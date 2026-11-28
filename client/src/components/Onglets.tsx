@@ -12,6 +12,12 @@ export interface Onglet<T extends string> {
    * se compte à peu près ; `entier`, le compte d'un catalogue, qui dit sa taille : le codex montrait « 99+ » sur ses 120 cartes.
    */
   pastille?: { n: number; label: string; entier?: true }
+  /**
+   * Quelque chose l'attend derrière, qui ne se compte pas : un point d'or à l'œil, sa phrase au lecteur d'écran (« une
+   * étape t'attend », sur le volet des parcours d'« Apprendre »). L'accueil en avait un sur l'onglet du défi jusqu'au
+   * 9 novembre 2026, parti avec sa tuile.
+   */
+  point?: string
 }
 
 /** Les touches du motif d'onglets, et l'onglet où chacune mène. */
@@ -87,6 +93,12 @@ export function Onglets<T extends string>({
                 {o.pastille.n > 99 && !o.pastille.entier ? '99+' : o.pastille.n}
               </span>
               <span className="sr-only">{`, ${o.pastille.label}`}</span>
+            </>
+          )}
+          {o.point && (
+            <>
+              <span className="onglet-point" aria-hidden="true" />
+              <span className="sr-only">{`, ${o.point}`}</span>
             </>
           )}
         </button>

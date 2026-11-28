@@ -156,7 +156,7 @@ const NEUF = {
   sentiers: {},
 }
 
-test('l’album compte tout ce qui se gagne par ce qu’on a fait : 250 trophées, une page par mode — et s’ouvre où l’on joue', () => {
+test('l’album compte tout ce qui se gagne par ce qu’on a fait : 259 trophées, une page par mode — et s’ouvre où l’on joue', () => {
   const pages = albumDesTrophees(NEUF as any)
   assert.deepEqual(
     pages.map(p => `${p.page} ${p.acquis}/${p.total}`),
@@ -167,24 +167,25 @@ test('l’album compte tout ce qui se gagne par ce qu’on a fait : 250 trophée
     // ligues, six bordures serties ; les sentiers : trois pistes, deux exploits, douze maîtres ; le Cabinet, depuis le
     // 1er novembre 2026 : L'Explorateur, rangé en campagne jusque-là, et depuis le 4 ses six pistes de fond, ses dix
     // jeux de trois métaux et ses cinq exploits ; partout : douze écussons de trois métaux, le niveau et les Éclats.
-    ['soiree 0/64', 'jour 0/39', 'campagne 0/14', 'duels 0/12', 'sentiers 0/23', 'cabinet 0/56', 'partout 0/42'],
+    ['soiree 0/64', 'jour 0/39', 'campagne 0/23', 'duels 0/12', 'sentiers 0/23', 'cabinet 0/56', 'partout 0/42'],
   )
-  assert.deepEqual(compteDesTrophees(NEUF as any), { acquis: 0, total: 250 })
+  assert.deepEqual(compteDesTrophees(NEUF as any), { acquis: 0, total: 259 })
   // Les pistes du Cabinet ne se comptent que là où le serveur les cite — là où le Cabinet s'ouvre : un serveur où il est
   // fermé les tait, et sa collection ne compte pas ce qu'elle ne montre nulle part — ni ses exploits, qui n'ont de case
   // que là ; sans rien d'autre du Cabinet, sa page ne s'ouvre pas.
   const sansLui = { ...NEUF, hautsFaits: NEUF.hautsFaits.filter(h => !HAUTS_FAITS_DE_CARRIERE.some(x => x.auCabinet && x.key === h.key)) }
-  assert.deepEqual(compteDesTrophees(sansLui as any), { acquis: 0, total: 194 })
+  assert.deepEqual(compteDesTrophees(sansLui as any), { acquis: 0, total: 203 })
   assert.ok(!albumDesTrophees(sansLui as any).some(p => p.sections.some(s => s.cases.some(c => c.cle === 'hf:explorateur'))))
   assert.ok(!albumDesTrophees(sansLui as any).some(p => p.page === 'cabinet'), 'pas de page « Cabinet 0/0 »')
   // Le Globe-trotter a quitté le catalogue avec l'Expédition (le 16 novembre 2026) : plus aucune collection ne compte un
-  // passeport qu'aucune page ne tamponnait. Les trois autres pistes de la campagne restent.
+  // passeport qu'aucune page ne tamponnait. Les trois autres pistes de la campagne restent — et, depuis le 28 novembre
+  // 2026, les trois des parcours de thème à leur suite (`sentiers-sujets.test.ts`).
   assert.ok(!NEUF.hautsFaits.some(h => h.key === 'hf:globe-trotter'), 'le catalogue ne le connaît plus')
-  assert.deepEqual(pages.find(p => p.page === 'campagne')!.sections[0].cases.map(c => c.cle), ['hf:alpiniste', 'hf:erudit', 'hf:marathonien'])
+  assert.deepEqual(pages.find(p => p.page === 'campagne')!.sections[0].cases.map(c => c.cle), ['hf:alpiniste', 'hf:erudit', 'hf:marathonien', 'hf:incollable', 'hf:firmament', 'hf:eclectique'])
   // Même cité — par un serveur d'avant, le temps d'une mise en ligne —, il n'a plus de case, et le compte ne bouge pas.
   const cite = { ...NEUF, hautsFaits: [...NEUF.hautsFaits, { ...NEUF.hautsFaits.find(h => h.key === 'hf:marathonien')!, key: 'hf:globe-trotter', fois: 1, valeur: 12, prochain: 40 }] }
   assert.equal(albumDesTrophees(cite as any).find(p => p.page === 'campagne')!.sections[0].cases.find(c => c.cle === 'hf:globe-trotter'), undefined)
-  assert.deepEqual(compteDesTrophees(cite as any), { acquis: 0, total: 250 })
+  assert.deepEqual(compteDesTrophees(cite as any), { acquis: 0, total: 259 })
   // Cité, sa case compte des traversées gagnées — « 0 traversée » pour qui n'a pas encore gagné la première : elles
   // s'additionnent, comme les salles qu'il comptait du 26 octobre au 1er novembre 2026 ; le niveau d'explorateur,
   // qu'il comptait avant, n'en avait pas de zéro, d'où son « 0 » à part.
@@ -267,7 +268,7 @@ test('la page du Cabinet : ses pistes, ses dix jeux, ses exploits payés selon l
       ['defis', 5, 30],
     ],
   )
-  assert.deepEqual(compteDesTrophees(tient as any), { acquis: 5, total: 250 + 30 })
+  assert.deepEqual(compteDesTrophees(tient as any), { acquis: 5, total: 259 + 30 })
   // Les pistes : L'Explorateur d'abord, puis celles de fond ; leurs mots courts sous leur case.
   const [pistes, jeux, exploits, sesDefis] = page.sections
   assert.deepEqual(

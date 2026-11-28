@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, motifDe } from '../api'
 import { Icon } from '../components/Icon'
 import { Shape } from '../components/Shape'
@@ -21,18 +21,21 @@ import { answersSizeClass, questionSizeClass } from '../games/quiz/questionSize'
 import { toucher } from '../toucher'
 import { iconeDuSujet } from '../iconeDuSujet'
 import { BarreDEpreuve } from './Sentiers'
-import { ADRESSE_D_APPRENDRE } from '../../../shared/depart'
+import { ADRESSE_DES_PARCOURS } from '../../../shared/depart'
 import { aPorterDesTrophees, partsDeLXp, tropheesTombes, xpDesTrophees } from '../../../shared/gains'
 import { difficulteDuMelange, texteDuMelange } from '../../../shared/sentiers'
-import { FAMILLES_DE_SUJETS, sujetParCle, type FamilleDeSujet } from '../../../shared/sujets'
+import { FAMILLES_DE_SUJETS, sujetParCle, sujetsTrouves, type FamilleDeSujet } from '../../../shared/sujets'
 import {
   PALIERS_DES_SUJETS,
   PALIERS_D_UN_SUJET,
   QUESTIONS_D_UN_PALIER_DE_SUJET,
   SEUIL_D_UN_SUJET,
   etoilesDuSujet,
+  parcoursAccompli,
+  parcoursPourToi,
   type EpreuveDeSujet,
   type EtatDesSujets,
+  type ParcoursPropose,
   type ReponseDuSujet,
   type SentierDeSujet,
 } from '../../../shared/sentiersDeSujets'
@@ -42,50 +45,86 @@ import { NOM_NIVEAU, QUESTION_A_LA_MARCHE, type CorrectionDeCampagne, type Quest
 // thème » jusqu'au 12 octobre 2026) : un thème, une époque ou un fil rouge,
 // monté en six étapes de dix questions, sans vies. Ils vivaient repliés sous
 // les douze sentiers, dont ils n'ont ni les vies ni les avatars, et l'on
-// prenait l'un pour l'autre ; ils sont dans l'onglet « Apprendre », sous le
-// carnet — on y apprend, on n'y perd rien (la proposition 1 de la maquette,
-// validée par le propriétaire le 12 octobre 2026). Le serveur et ses tables
-// gardent leurs noms d'avant (`mode = 'sujet'`, `palier`) : seuls les mots
-// de la page ont changé, et ceux de ses refus.
+// prenait l'un pour l'autre ; ils sont passés dans l'onglet « Apprendre » le
+// 12 octobre 2026, sous le carnet — on y apprend, on n'y perd rien —, puis,
+// le 28 novembre 2026, dans leur volet à eux (`PageDuCarnet`, `Carnet.tsx`) :
+// sous le carnet, leur titre commençait 673 px plus bas qu'un écran de 640, et
+// leurs quatre-vingt-dix-neuf lignes disaient toutes « à commencer · facile »
+// (le propriétaire : « ça fait un peu délaissé car déjà ça fait scroller »,
+// « vraiment trop de thèmes de proposés » ; la maquette et ses mesures :
+// `retours/2026-11-28/parcours-de-theme/`). Le serveur et ses tables gardent
+// leurs noms d'avant (`mode = 'sujet'`, `palier`) : seuls les mots de la page
+// ont changé, et ceux de ses refus.
 
 /** Une étape qu'on peut jouer : sa question en cours est là. */
 export type EtapeAJouer = EpreuveDeSujet & { question: QuestionDeCampagne }
 export const aJouer = (e: EpreuveDeSujet | null | undefined): e is EtapeAJouer => !!e?.question
 
-/**
- * La famille qu'il regardait : l'étape jouée prend la place de la liste, et
- * revenu d'elle, il retrouve ses époques plutôt que les thèmes. Le temps de
- * la page seulement.
- */
-let familleVue: FamilleDeSujet | null = null
-
+/** Ce que la feuille de tous les parcours montre : ceux qu'il a commencés ou accomplis, ou une famille. */
+type Rayon = FamilleDeSujet | 'miens'
 
 /**
- * Les parcours, sous le carnet : l'étape laissée en route d'abord, ceux qu'on
- * a commencés, puis les autres, une famille à la fois — les thèmes, les
- * époques, les fils rouges (`FAMILLES_DE_SUJETS`). Vingt-cinq tuiles en
- * trois rangées faisaient un écran de cases ; une ligne chacun, une famille à
- * la fois, se lisent d'un coup d'œil. Toucher un parcours ouvre sa fiche —
- * ses six étapes, ce qu'elles posent —, d'où il se joue.
+ * Le rayon qu'il regardait : l'étape jouée prend la place de la page, et
+ * revenu d'elle, la feuille se rouvre sur ses époques plutôt que sur les
+ * thèmes. Le temps de la page seulement.
  */
-export function ParcoursDeTheme({ etat, onEtape }: { etat: EtatDesSujets; onEtape: (e: EtapeAJouer) => void }) {
+let rayonVu: Rayon | null = null
+
+const familleDe = (cle: string) => sujetParCle(cle)?.famille
+
+/** Ce que la page dit d'une proposition, devant sa ligne : pourquoi ce parcours-là. */
+function raisonDite(p: ParcoursPropose): string {
+  if (p.raison === 'commence') return 'Commencé'
+  if (p.raison === 'carnet') return p.n === 1 ? 'Une question de ton carnet' : `${p.n} questions de ton carnet`
+  if (p.raison === 'serie') return 'Ta dernière série'
+  return FAMILLES_DE_SUJETS.find(f => f.famille === familleDe(p.sujet))?.nom ?? 'Un sujet'
+}
+
+/**
+ * Les parcours, dans leur volet d'« Apprendre » (la maquette validée par le
+ * propriétaire le 28 novembre 2026 : « J'aime bien la carte du parcours de
+ * thèmes ») : une carte — où il en est, la règle en une ligne, l'étape laissée
+ * à reprendre et ses six points, deux ou trois parcours proposés, chacun avec
+ * sa raison (`parcoursPourToi`), la recherche —, puis une entrée par famille
+ * et « Les miens ». Tous les parcours se lisent dans une feuille
+ * (`FeuilleDesParcours`), une famille à la fois, en tuiles : la liste dans la
+ * page faisait 3,9 écrans. Toucher un parcours ouvre sa fiche — ses six
+ * étapes, ce qu'elles posent —, d'où il se joue.
+ */
+export function ParcoursDeTheme({
+  etat,
+  carnet,
+  retenu,
+  onEtape,
+}: {
+  etat: EtatDesSujets
+  /** Ce que son carnet tient, sujet par sujet : de quoi lui proposer les parcours dont il rate les questions. */
+  carnet?: readonly { sujet: string; enTout: number }[]
+  /** Le sujet de sa dernière série, s'il en jouait un. */
+  retenu?: string | null
+  onEtape: (e: EtapeAJouer) => void
+}) {
   const [fiche, setFiche] = useState<string | null>(null)
+  // La feuille de tous les parcours : fermée, ouverte sur un rayon, ou par la recherche — son champ prend alors le focus.
+  const [feuille, setFeuille] = useState<{ rayon: Rayon; chercher: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [erreur, setErreur] = useState('')
+  // Ce que le hasard propose ne change pas sous le doigt, d'un rendu à l'autre : une graine par visite.
+  const [graine] = useState(() => Math.floor(Math.random() * 2 ** 31))
   const laissee = aJouer(etat.epreuve) ? etat.epreuve : null
-  // En cours : une étape validée au moins, pas toutes — ou une laissée en route, qui passe devant.
-  const enCours = etat.sujets
-    .filter(s => (s.paliers > 0 && s.paliers < PALIERS_D_UN_SUJET) || s.sujet === laissee?.sujet)
-    .sort((a, b) => Number(b.sujet === laissee?.sujet) - Number(a.sujet === laissee?.sujet))
-  const familles = FAMILLES_DE_SUJETS.filter(f => etat.sujets.some(s => sujetParCle(s.sujet)?.famille === f.famille))
-  const [famille, setFamilleBrut] = useState<FamilleDeSujet>(() => familles.find(f => f.famille === familleVue)?.famille ?? familles[0]?.famille ?? 'theme')
-  const setFamille = (f: FamilleDeSujet) => {
-    familleVue = f
-    setFamilleBrut(f)
-  }
-  const ici = etat.sujets.filter(s => sujetParCle(s.sujet)?.famille === famille && !enCours.includes(s))
+  const sujetLaisse = laissee ? sujetParCle(laissee.sujet) : undefined
+  const familles = FAMILLES_DE_SUJETS.filter(f => etat.sujets.some(s => familleDe(s.sujet) === f.famille))
+  const total = etat.sujets.length
+  const accomplis = etat.sujets.filter(parcoursAccompli).length
+  // Les siens : commencés, accomplis, ou celui dont l'étape attend.
+  const miens = etat.sujets.filter(s => s.paliers > 0 || s.sujet === laissee?.sujet)
+  const proposes = parcoursPourToi(etat, { carnet, retenu, familleDe, familles: familles.map(f => f.famille), graine })
   const parcours = fiche ? etat.sujets.find(s => s.sujet === fiche) : undefined
   const sujet = parcours ? sujetParCle(parcours.sujet) : undefined
+  const ouvrir = (rayon: Rayon, chercher = false) => {
+    rayonVu = rayon
+    setFeuille({ rayon, chercher })
+  }
 
   const jouer = async (cle: string, etape: number) => {
     if (busy) return
@@ -103,55 +142,81 @@ export function ParcoursDeTheme({ etat, onEtape }: { etat: EtatDesSujets; onEtap
 
   return (
     <section className="parcours" aria-labelledby="parcours-titre">
-      <h2 id="parcours-titre">Les parcours de thème</h2>
-      <p className="muted small">{`${PALIERS_D_UN_SUJET} étapes de ${QUESTIONS_D_UN_PALIER_DE_SUJET} questions, ${SEUIL_D_UN_SUJET} bonnes réponses pour passer, sans vies : on y apprend, on n’y perd rien.`}</p>
-      {erreur && (
-        <p className="error" role="alert">
-          {erreur}
-        </p>
-      )}
-      {laissee && (
-        <button type="button" className="btn btn-block" aria-disabled={busy || undefined} onClick={() => onEtape(laissee)}>
-          <Icon name="play" />
-          {`Reprendre · ${sujetParCle(laissee.sujet)?.nom ?? 'ton parcours'}, étape ${laissee.palier}`}
-        </button>
-      )}
-      {enCours.length > 0 && (
-        <>
-          <p className="label">En cours</p>
-          <ul className="parcours-liste" aria-label="Tes parcours en cours">
-            {enCours.map(s => (
-              <li key={s.sujet}>
-                <LigneDeParcours parcours={s} enRoute={s.sujet === laissee?.sujet ? laissee.palier : undefined} onFiche={() => setFiche(s.sujet)} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {familles.length > 1 && (
-        <Onglets
-          onglets={familles.map(f => ({ id: f.famille, nom: f.pluriel }))}
-          actif={famille}
-          onChoisir={setFamille}
-          label="Les familles de parcours"
-          idOnglet={f => `parcours-${f}`}
-          idPanneau={() => 'parcours-famille'}
-          className="onglets-petits"
-        />
-      )}
-      <div {...(familles.length > 1 ? { id: 'parcours-famille', role: 'tabpanel', 'aria-labelledby': `parcours-${famille}` } : {})}>
-        {ici.length > 0 ? (
-          <ul className="parcours-liste" aria-label={FAMILLES_DE_SUJETS.find(f => f.famille === famille)?.pluriel}>
-            {ici.map(s => (
-              <li key={s.sujet}>
-                <LigneDeParcours parcours={s} onFiche={() => setFiche(s.sujet)} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">Tous commencés : ils sont plus haut.</p>
+      <div className="parcours-carte">
+        <div className="parcours-tete">
+          <h2 id="parcours-titre">Les parcours de thème</h2>
+          <span className="muted small">{accomplis > 0 ? `${accomplis} accompli${accomplis > 1 ? 's' : ''} sur ${total}` : `${total} sujet${total > 1 ? 's' : ''}`}</span>
+        </div>
+        <p className="muted small parcours-regle">{`${PALIERS_D_UN_SUJET} étapes · ${SEUIL_D_UN_SUJET} sur ${QUESTIONS_D_UN_PALIER_DE_SUJET} pour passer · sans vies`}</p>
+        {erreur && (
+          <p className="error" role="alert">
+            {erreur}
+          </p>
         )}
+        {laissee && (
+          <button
+            type="button"
+            className="parcours-reprise"
+            aria-disabled={busy || undefined}
+            aria-label={`Reprendre ${sujetLaisse?.nom ?? 'ton parcours'}, étape ${laissee.palier} sur ${PALIERS_D_UN_SUJET}`}
+            onClick={() => onEtape(laissee)}
+          >
+            <span className="quoi-medaillon">
+              <Icon name={sujetLaisse ? iconeDuSujet(sujetLaisse) : 'play'} />
+            </span>
+            <span className="parcours-nom">
+              <b>{sujetLaisse?.nom ?? 'Ton parcours'}</b>
+              <span className="muted small">{`Reprendre · étape ${laissee.palier} sur ${PALIERS_D_UN_SUJET}`}</span>
+            </span>
+            <PointsDuParcours faites={etat.sujets.find(s => s.sujet === laissee.sujet)?.paliers ?? 0} visee={laissee.palier} />
+          </button>
+        )}
+        {proposes.length > 0 && (
+          <>
+            <p className="label">{laissee || miens.length > 0 ? 'Pour toi' : 'Pour commencer'}</p>
+            <ul className="parcours-liste" aria-label={laissee || miens.length > 0 ? 'Des parcours pour toi' : 'Des parcours pour commencer'}>
+              {proposes.map(p => {
+                const s = etat.sujets.find(x => x.sujet === p.sujet)
+                return (
+                  s && (
+                    <li key={p.sujet}>
+                      <LigneDeParcours parcours={s} raison={raisonDite(p)} onFiche={() => setFiche(p.sujet)} />
+                    </li>
+                  )
+                )
+              })}
+            </ul>
+          </>
+        )}
+        <button type="button" className="parcours-chercher" onClick={() => ouvrir(rayonVu ?? familles[0]?.famille ?? 'theme', true)}>
+          <Icon name="search" />
+          <span>{`Chercher parmi les ${total} sujets…`}</span>
+        </button>
       </div>
+      <div className="parcours-familles">
+        <p className="label" id="parcours-tous">
+          Tous les parcours
+        </p>
+        <div className="parcours-entrees" role="group" aria-labelledby="parcours-tous">
+          {miens.length > 0 && (
+            <button type="button" className="parcours-entree parcours-entree-miens" aria-label={`Les miens : ${miens.length} parcours`} onClick={() => ouvrir('miens')}>
+              Les miens<b aria-hidden="true">{miens.length}</b>
+            </button>
+          )}
+          {familles.map(f => {
+            const n = etat.sujets.filter(s => familleDe(s.sujet) === f.famille).length
+            return (
+              <button key={f.famille} type="button" className="parcours-entree" aria-label={`${f.pluriel} : ${n} parcours`} onClick={() => ouvrir(f.famille)}>
+                {f.pluriel}
+                <b aria-hidden="true">{n}</b>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      {feuille && (
+        <FeuilleDesParcours etat={etat} laissee={laissee} depart={feuille.rayon} chercher={feuille.chercher} onRayon={r => (rayonVu = r)} onFiche={setFiche} onFermer={() => setFeuille(null)} />
+      )}
       {parcours && sujet && (
         <Feuille titre={sujet.nom} onFermer={() => setFiche(null)}>
           <FicheDuParcours
@@ -161,6 +226,7 @@ export function ParcoursDeTheme({ etat, onEtape }: { etat: EtatDesSujets; onEtap
             busy={busy}
             onJouer={n => {
               setFiche(null)
+              setFeuille(null)
               void jouer(parcours.sujet, n)
             }}
           />
@@ -170,25 +236,170 @@ export function ParcoursDeTheme({ etat, onEtape }: { etat: EtatDesSujets; onEtap
   )
 }
 
+/** Les six étapes d'un parcours, en points : les validées pleines, celle qu'on joue cerclée d'or. */
+function PointsDuParcours({ faites, visee }: { faites: number; visee: number }) {
+  return (
+    <span className="parcours-points" aria-hidden="true">
+      {PALIERS_DES_SUJETS.map(r => (
+        <i key={r.n} className={r.n <= faites ? 'parcours-point-fait' : r.n === visee ? 'parcours-point-vise' : undefined} />
+      ))}
+    </span>
+  )
+}
+
+/**
+ * Où il en est d'un parcours, sous son nom dans une tuile : un seul fait, court — une tuile de téléphone a cent pixels
+ * pour l'écrire, et « étape 3 sur 6 · en route » y passait sur deux lignes ; ses étoiles se lisent dans sa fiche, sauf
+ * accompli. Rien pour celui qu'il n'a pas commencé : quatre-vingt-dix-neuf « à commencer » ne disaient rien.
+ */
+function etatDeLaTuile(s: SentierDeSujet, enRoute: number | undefined): string | null {
+  if (enRoute) return `étape ${enRoute} en route`
+  const etoiles = s.etoiles.reduce((n, e) => n + e, 0)
+  if (parcoursAccompli(s)) return `accompli${etoiles > 0 ? ` · ★ ${etoiles}` : ''}`
+  return s.paliers > 0 ? `étape ${s.paliers + 1} sur ${PALIERS_D_UN_SUJET}` : null
+}
+
+/**
+ * Tous les parcours, dans une feuille : la recherche d'abord — on tape
+ * « Japon » au lieu de lire cinq listes —, puis un rayon à la fois, « Les
+ * miens » et chaque famille, en tuiles sur deux colonnes : celles de la
+ * feuille du choix d'une série (`SujetsDuChoix`), le même dessin pour les
+ * mêmes sujets. Une tuile ne dit que ce qui est à lui — son étape, ses
+ * étoiles, « accompli » — et ouvre la fiche du parcours, par-dessus : fermée,
+ * on retrouve le rayon et ce qu'on cherchait.
+ */
+export function FeuilleDesParcours({
+  etat,
+  laissee,
+  depart,
+  chercher,
+  onRayon,
+  onFiche,
+  onFermer,
+}: {
+  etat: EtatDesSujets
+  laissee: EpreuveDeSujet | null
+  /** Le rayon où elle s'ouvre : celui de l'entrée touchée. */
+  depart: Rayon
+  /** Ouverte par la recherche : son champ prend le focus. */
+  chercher: boolean
+  onRayon?: (r: Rayon) => void
+  onFiche: (cle: string) => void
+  onFermer: () => void
+}) {
+  const [texte, setTexte] = useState('')
+  const champ = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    // Après la feuille, qui prend le focus à son ouverture (`useModale`).
+    if (chercher) champ.current?.focus()
+  }, [chercher])
+  const tous = etat.sujets.flatMap(s => {
+    const sujet = sujetParCle(s.sujet)
+    return sujet ? [{ parcours: s, sujet }] : []
+  })
+  const miens = tous.filter(x => x.parcours.paliers > 0 || x.parcours.sujet === laissee?.sujet)
+  const rayons: { id: Rayon; nom: string; ceux: typeof tous }[] = [
+    ...(miens.length > 0 ? [{ id: 'miens' as const, nom: 'Les miens', ceux: miens }] : []),
+    ...FAMILLES_DE_SUJETS.map(f => ({ id: f.famille, nom: f.pluriel, ceux: tous.filter(x => x.sujet.famille === f.famille) })).filter(r => r.ceux.length > 0),
+  ]
+  const [rayon, setRayonBrut] = useState<Rayon>(() => (rayons.some(r => r.id === depart) ? depart : (rayons[0]?.id ?? 'theme')))
+  const setRayon = (r: Rayon) => {
+    setRayonBrut(r)
+    onRayon?.(r)
+  }
+  const cherche = texte.trim() !== ''
+  const trouves = cherche ? sujetsTrouves(tous.map(x => x.sujet), texte).flatMap(sujet => tous.filter(x => x.sujet === sujet)) : null
+  const montres = trouves ?? rayons.find(r => r.id === rayon)?.ceux ?? []
+  return (
+    <Feuille titre="Les parcours de thème" onFermer={onFermer} className="parcours-feuille">
+      {/* Le champ sobre du salon (« Chercher un quiz ») : le texte et un trait. */}
+      <label className="recherche-sobre">
+        <Icon name="search" />
+        <input
+          ref={champ}
+          type="search"
+          value={texte}
+          placeholder="Chercher un sujet…"
+          aria-label="Chercher un sujet"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={e => setTexte(e.target.value)}
+        />
+      </label>
+      {cherche ? (
+        <p className="muted small" role="status">
+          {montres.length === 0 ? 'Aucun parcours ne porte ce nom : essaie un autre mot.' : montres.length === 1 ? 'Un parcours trouvé' : `${montres.length} parcours trouvés`}
+        </p>
+      ) : (
+        rayons.length > 1 && (
+          <Onglets
+            onglets={rayons.map(r => ({ id: r.id, nom: r.nom, pastille: { n: r.ceux.length, label: `${r.ceux.length} parcours`, entier: true as const } }))}
+            actif={rayon}
+            onChoisir={setRayon}
+            label="Les familles de parcours"
+            idOnglet={r => `parcours-${r}`}
+            idPanneau={() => 'parcours-rayon'}
+            className="onglets-puces"
+          />
+        )
+      )}
+      {montres.length > 0 && (
+        <div className="quoi-tuiles" {...(!cherche && rayons.length > 1 ? { id: 'parcours-rayon', role: 'tabpanel', 'aria-labelledby': `parcours-${rayon}` } : { role: 'group', 'aria-label': 'Les parcours trouvés' })}>
+          {montres.map(({ parcours: s, sujet }) => {
+            const enRoute = laissee?.sujet === s.sujet ? laissee.palier : undefined
+            const dit = etatDeLaTuile(s, enRoute)
+            const accompli = parcoursAccompli(s) && !enRoute
+            return (
+              <button
+                key={s.sujet}
+                type="button"
+                className={'quoi-tuile' + (accompli ? ' parcours-tuile-accomplie' : '')}
+                aria-label={dit ? `${sujet.nom} : ${dit.replace(/★ (\d+)/, (_, n: string) => `${n} étoile${Number(n) > 1 ? 's' : ''}`).replace(/ · /g, ', ')}` : sujet.nom}
+                onClick={() => onFiche(s.sujet)}
+              >
+                <span className="quoi-medaillon">
+                  <Icon name={accompli ? 'crown' : iconeDuSujet(sujet)} />
+                </span>
+                <span className="quoi-nom">
+                  {sujet.nom}
+                  {dit && <span className="quoi-compte vif">{dit}</span>}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </Feuille>
+  )
+}
+
 /** Un parcours sur une ligne : son icône, où il en est et la difficulté de l'étape à jouer, ses étoiles. */
 export function LigneDeParcours({
   parcours: s,
   enRoute,
+  raison,
   onFiche,
 }: {
   parcours: SentierDeSujet
   /** L'étape laissée en route sur ce parcours : « à commencer » mentait sur un parcours qu'on joue. */
   enRoute?: number
+  /** Pourquoi il lui est proposé (« 4 questions de ton carnet ») : dit d'abord, à la place d'« à commencer ». */
+  raison?: string
   onFiche: () => void
 }) {
   const sujet = sujetParCle(s.sujet)
   if (!sujet) return null
   const etoiles = s.etoiles.reduce((n, e) => n + e, 0)
-  const accompli = s.paliers >= PALIERS_D_UN_SUJET
+  const accompli = parcoursAccompli(s)
   const ou = enRoute ? [`étape ${enRoute} sur ${PALIERS_D_UN_SUJET}`, 'en route'] : accompli ? ['accompli'] : [s.paliers === 0 ? 'à commencer' : `étape ${s.paliers + 1} sur ${PALIERS_D_UN_SUJET}`]
   // La difficulté de l'étape à jouer, d'un mot, comme sur la tuile d'un sentier : on sait contre quoi on joue avant d'entrer.
   const difficulte = enRoute || accompli ? null : difficulteDuMelange(PALIERS_DES_SUJETS[s.paliers].melange)
-  const dit = difficulte ? [...ou, difficulte] : ou
+  // Proposé, sa raison tient lieu d'« à commencer », devant la difficulté de sa première étape ; commencé, devant son
+  // étape seule — avec sa difficulté, la ligne passait sur deux dans la carte d'un téléphone.
+  const suite = raison ? (s.paliers === 0 && !enRoute ? (difficulte ? [difficulte] : []) : [ou[0]]) : difficulte ? [...ou, difficulte] : ou
+  const dit = raison ? [raison, ...suite] : suite
   return (
     <button
       type="button"
@@ -201,7 +412,10 @@ export function LigneDeParcours({
       </span>
       <span className="parcours-nom">
         <b>{sujet.nom}</b>
-        <span className="muted small">{dit.join(' · ')}</span>
+        <span className="muted small">
+          {raison && <span className="parcours-raison">{raison}</span>}
+          {(raison && suite.length > 0 ? ' · ' : '') + suite.join(' · ')}
+        </span>
       </span>
       {etoiles > 0 && <span className="parcours-etoiles">{`★ ${etoiles}`}</span>}
       <Icon name="chevron-right" className="parcours-chevron" />
@@ -272,7 +486,7 @@ type Ecran =
 
 /**
  * Une étape qu'on joue, puis sa fin — réessayer, l'étape d'après, rejouer
- * pour une étoile —, jusqu'au retour à « Apprendre » (`onRetour`). Sans
+ * pour une étoile —, jusqu'au retour aux parcours (`onRetour`). Sans
  * vies : partir ne coûte rien, l'étape attend, et en ouvrir une autre la
  * referme.
  */
@@ -413,7 +627,7 @@ function EcranDeLEtape({
     <div className="player-shell campagne sentiers">
       <div className="quiz-player epreuve">
         {/* Sans vies, rien ne se perd : l'étape attend, et en ouvrir une autre la refermera. */}
-        {!r?.epreuve.finie && <Sortie vers="Partir" href={`/campagne${ADRESSE_D_APPRENDRE}`} onClick={onPartir} />}
+        {!r?.epreuve.finie && <Sortie vers="Partir" href={`/campagne${ADRESSE_DES_PARCOURS}`} onClick={onPartir} />}
         <div className="quiz-topbar">
           <span className="label">{`${sujet?.nom ?? 'Parcours'} · étape ${e.palier} · ${q.index + 1}/${e.total}`}</span>
           {e.rejeu && <span className="label epreuve-rejeu">Rejeu</span>}

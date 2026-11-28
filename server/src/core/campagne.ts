@@ -275,8 +275,11 @@ import {
   epreuveDeSujetFinie,
   etoilesDuSujet,
   issueDuSujet,
+  parcoursLus,
   regleDuPalierDeSujet,
+  statsDesParcours,
   type EpreuveDeSujet,
+  type EtapeValidee,
   type EtatDesSujets,
   type ReponseDuSujet,
   type SentierDeSujet,
@@ -1541,6 +1544,12 @@ export class CampagneStore {
         // 'sentier' AND issue = 'validee'` ; couvrant, sans un aller dans la table. Sans statistiques, SQLite le préfère
         // quel que soit l'ordre où la base a créé ses index (`campagne-index.test.ts`).
         "CREATE INDEX IF NOT EXISTS idx_campagne_series_validees ON campagne_series(profile_id, branche, palier, justes, seuil) WHERE mode = 'sentier' AND issue = 'validee'",
+        // Les étapes validées de ses parcours de thème, de même (le 28 novembre 2026) : leurs trois pistes les comptent
+        // dans le lot de `statsDe`, lu à chaque fin de partie et à chaque page du profil, et leur volet à chaque
+        // ouverture (`lectureDesEtapesValidees`). Par l'index du profil et du mode, elles relisaient aussi ses étapes
+        // ratées et laissées, une à une dans la table ; partiel et couvrant, il ne lit que ce qu'elles demandent
+        // (`campagne-index.test.ts`).
+        "CREATE INDEX IF NOT EXISTS idx_campagne_series_etapes ON campagne_series(profile_id, sujet, palier, justes, seuil) WHERE mode = 'sujet' AND issue = 'validee'",
         // Les parties d'un mode d'un profil, rangées par leur date : les missions y lisent celles des seuls modes qu'elles
         // comptent, depuis une date (`activiteDepuis`) — par l'index du profil, elles relisaient à chaque bilan et à chaque
         // accueil les parties du Cabinet, dix par jour —, et les dernières rencontres de la page des duels s'y arrêtent aux
@@ -2657,7 +2666,8 @@ export class CampagneStore {
    * épreuves des sentiers comprises pour ces deux-là —, et ce que ses
    * épreuves ont validé sur les sentiers (`statsDesSentiers`). Le niveau
    * d'une question est celui que la série lui donnait quand elle l'a posée.
-   * Et ce que le Cabinet y ajoute (`statsEnPlus` : ses traversées gagnées,
+   * Ce que ses parcours de thème ont validé aussi (`statsDesParcours`, le
+   * 28 novembre 2026), par leur index à elles. Et ce que le Cabinet y ajoute (`statsEnPlus` : ses traversées gagnées,
    * pour L'Explorateur, et ce que ses traversées finies laissent à ses pistes
    * de fond — une ligne par traversée, `lectureDesComptesDuCabinet`), lu dans
    * le même lot : `statsDe` se lit à chaque fin
@@ -2676,7 +2686,7 @@ export class CampagneStore {
     const enPlus = this.statsEnPlus
     const desValidees = this.lectureDesValidees(profileId)
     const {
-      lus: [record, validees, ...duCabinet],
+      lus: [record, validees, etapes, ...duCabinet],
       journal,
     } = await this.lireAvecLeJournal([
       {
@@ -2684,6 +2694,7 @@ export class CampagneStore {
         args: [profileId],
       },
       desValidees.instruction,
+      lectureDesEtapesValidees(profileId),
       ...(enPlus?.lectures(profileId) ?? []),
     ])
     return {
@@ -2700,6 +2711,8 @@ export class CampagneStore {
       expertes: journal.expertesDe(profileId),
       // Ses épreuves seules : un palier repris des portraits d'avant n'a pas d'étoile.
       ...statsDesSentiers(sentiersLus([], desValidees.lue(validees))),
+      // Ses parcours de thème : ceux qu'il a accomplis, leurs étoiles, leurs familles — un sujet remplacé garde la sienne.
+      ...statsDesParcours(parcoursLus(etapesValidees(etapes)).values(), cle => sujetParCle(cle)?.famille),
     }
   }
 
@@ -2882,6 +2895,30 @@ export class CampagneStore {
       args: ['relecture_des_epreuves', String(VERSION_DES_EPREUVES)],
     })
     return { epreuves: res.rows.length, profils: profils.size }
+  }
+
+  /**
+   * Donne les pistes des parcours de thème à qui les tenait déjà, une fois
+   * par version (`VERSION_DES_PARCOURS`, le 28 novembre 2026) : un passage par
+   * joueur qui a validé une étape — par le mode, jamais toute la table —, et
+   * les paliers que sa campagne atteint, rangés sous la relecture. Ajoute
+   * sans rien reprendre ; rien à relire étape par étape : un parcours n'a pas
+   * d'exploit à lui.
+   */
+  async relireLesParcours(): Promise<{ profils: number } | null> {
+    if (!this.recompenses) return null
+    const fait = await this.client.execute({ sql: 'SELECT valeur FROM campagne_meta WHERE cle = ?', args: ['relecture_des_parcours'] })
+    if (Number(fait.rows[0]?.valeur ?? 0) >= VERSION_DES_PARCOURS) return null
+    const joueurs = await this.client.execute(`SELECT DISTINCT profile_id FROM campagne_series WHERE mode = 'sujet' AND issue = 'validee'`)
+    for (const r of joueurs.rows) {
+      const id = String(r.profile_id)
+      await this.avecVerrou(id, async () => this.recompenses!.accorderPaliersDeCampagne(id, cleDeSerie('relecture'), await this.statsDe(id)))
+    }
+    await this.client.execute({
+      sql: 'INSERT INTO campagne_meta (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur',
+      args: ['relecture_des_parcours', String(VERSION_DES_PARCOURS)],
+    })
+    return { profils: joueurs.rows.length }
   }
 
   /**
@@ -7288,7 +7325,7 @@ export class CampagneStore {
     const [[validees, ouverte], jouables] = await Promise.all([
       this.client.batch(
         [
-          { sql: `SELECT sujet, palier, justes, seuil FROM campagne_series WHERE profile_id = ? AND mode = 'sujet' AND issue = 'validee'`, args: [profileId] },
+          lectureDesEtapesValidees(profileId),
           { sql: `SELECT * FROM campagne_series WHERE profile_id = ? AND mode = 'sujet' AND finie_le IS NULL ${LA_PLUS_RECENTE}`, args: [profileId] },
         ],
         'read',
@@ -7302,13 +7339,8 @@ export class CampagneStore {
     for (const s of [...SUJETS, ...SUJETS_REMPLACES.filter(s => commences.has(s.cle))]) {
       if (aUnParcours(s) && (compte.get(s.cle) ?? 0) >= QUESTIONS_POUR_UN_SENTIER_DE_SUJET) parSujet.set(s.cle, { sujet: s.cle, paliers: 0, etoiles: PALIERS_DES_SUJETS.map(() => 0) })
     }
-    for (const r of validees.rows) {
-      const s = parSujet.get(String(r.sujet))
-      const palier = Number(r.palier)
-      if (!s || !regleDuPalierDeSujet(palier)) continue
-      s.paliers = Math.max(s.paliers, palier)
-      s.etoiles[palier - 1] = Math.max(s.etoiles[palier - 1], etoilesDuSujet(Number(r.justes), Number(r.seuil ?? SEUIL_D_UN_SUJET)))
-    }
+    // Où il en est de chacun, par la règle que ses trophées lisent aussi (`parcoursLus`) : ceux que la base sert encore.
+    for (const lu of parcoursLus(etapesValidees(validees)).values()) if (parSujet.has(lu.sujet)) parSujet.set(lu.sujet, lu)
     return { sujets: [...parSujet.values()], epreuve: ouverte.rows[0] ? vueDEpreuveDeSujet(versSerie(ouverte.rows[0])) : null }
   }
 
@@ -9190,6 +9222,13 @@ const VERSION_DES_SERIES = 1
  */
 const VERSION_DES_EPREUVES = 1
 
+/**
+ * La version des règles des parcours de thème que la relecture a appliquées
+ * (`relireLesParcours`) : 1 depuis leurs trois pistes (le 28 novembre 2026).
+ * Une piste de plus, ou un seuil adouci, la fait monter.
+ */
+const VERSION_DES_PARCOURS = 1
+
 /** Le Funambule : autant de bonnes réponses d'affilée sur sa dernière vie. */
 export const FUNAMBULE = 9
 /** La Grande Série : autant de bonnes réponses dans une série de toutes les catégories. */
@@ -10000,6 +10039,19 @@ function finDeLEpreuveValidee(
     ...(regle?.avatar !== null && regle?.avatar !== undefined && { avatar: b.portraits[regle.avatar].key }),
     ...(regle?.maitre && { maitre: titreDeMaitre(b) }),
   }
+}
+
+/**
+ * Les étapes validées de ses parcours de thème, rejeux compris — où il en est de chacun, ses étoiles : la page des
+ * parcours et leurs trophées (`statsDe`) envoient le même texte, que leur index sert seul (`idx_campagne_series_etapes`).
+ */
+function lectureDesEtapesValidees(profileId: string): InStatement {
+  return { sql: `SELECT sujet, palier, justes, seuil FROM campagne_series WHERE profile_id = ? AND mode = 'sujet' AND issue = 'validee'`, args: [profileId] }
+}
+
+/** Ces étapes, telles que `parcoursLus` les lit : une étape d'avant la colonne du seuil lit celui des parcours. */
+function etapesValidees(lues: ResultSet): EtapeValidee[] {
+  return lues.rows.map(r => ({ sujet: String(r.sujet), palier: Number(r.palier), justes: Number(r.justes), seuil: Number(r.seuil ?? SEUIL_D_UN_SUJET) }))
 }
 
 /**

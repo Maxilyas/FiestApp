@@ -124,7 +124,7 @@ test('le compte de la collection : trois familles, leurs lignes, un total — ce
     // et trois de moins depuis le 10 novembre : l'Expédition effacée, le
     // serveur ne le cite plus qu'à ses détenteurs, et Léa n'en est pas ;
     // trois depuis le 2 novembre 2026 : La Plume, les questions du public jouées.
-    ['trophees', '7/146', ['trophees 7/146']],
+    ['trophees', '7/155', ['trophees 7/155']],
     // Le style, et ses bordures de ligue depuis le 13 octobre 2026 : la loge
     // les proposait, la collection ne les rangeait nulle part. Sans duel
     // classé, le serveur les tait : zéro sur six, pas absentes. Les six fonds
@@ -134,14 +134,14 @@ test('le compte de la collection : trois familles, leurs lignes, un total — ce
     // finitions du 30 au 50 le même jour.
     ['style', '9/104', ['themes 3/36', 'fonds 1/25', 'gerbes 2/25', 'finitions 3/12', 'bordures 0/6']],
   ])
-  assert.deepEqual(total, { acquis: 25, total: 435 })
+  assert.deepEqual(total, { acquis: 25, total: 444 })
   assert.deepEqual(
     compteDeLaCollection({ ...LEA, bordures: [{ ligue: 'bronze', crans: 12 }, { ligue: 'argent', crans: 3 }] } as any)
       .familles.find(f => f.famille === 'style')!
       .parties.find(p => p.partie === 'bordures'),
     { partie: 'bordures', acquis: 2, total: 6 },
   )
-  assert.deepEqual(compteDesTrophees(LEA as any), { acquis: 7, total: 146 })
+  assert.deepEqual(compteDesTrophees(LEA as any), { acquis: 7, total: 155 })
   // Les vingt-quatre emojis de l'inscription sont à tout le monde : ils ne se comptent pas.
   // Et ce qu'un serveur d'avant ne dit pas ne se compte pas : le total n'annonce jamais ce que la page ne montrerait pas.
   const avant = compteDeLaCollection({ ...LEA, boutique: undefined, fonds: undefined, gerbes: undefined, calendrier: undefined } as any)
@@ -231,12 +231,13 @@ test('les trophées se rangent par où ils se gagnent : une page par mode, ses p
   // Le Globe-trotter, le passeport de l'Expédition, se rangeait ici du 18 octobre au 16 novembre 2026 — cité à ses seuls
   // détenteurs depuis le 10 novembre. Parti du catalogue avec elle : même cité par un serveur d'avant, le temps d'une mise
   // en ligne, l'album ne lui fait plus de case — il ne bâtit que ce que son catalogue connaît.
-  assert.deepEqual(pistes('campagne'), ['hf:alpiniste', 'hf:erudit', 'hf:marathonien'])
+  // Les trois pistes des parcours de thème avec celles de la campagne, depuis le 28 novembre 2026 (`sentiers-sujets.test.ts`).
+  assert.deepEqual(pistes('campagne'), ['hf:alpiniste', 'hf:eclectique', 'hf:erudit', 'hf:firmament', 'hf:incollable', 'hf:marathonien'])
   const citee = { key: 'hf:globe-trotter', famille: 'carriere', emoji: '🧳', title: 'Le Globe-trotter', rule: 'tampons au passeport de l’expédition', ton: 'eclat', fois: 1, valeur: 12, prochain: 40 }
   const pagesDUnServeurDAvant = albumDesTrophees({ ...LEA, hautsFaits: [...LEA.hautsFaits, citee] } as any)
   assert.deepEqual(
     pagesDUnServeurDAvant.find(p => p.page === 'campagne')!.sections.find(s => s.cle === 'pistes')!.cases.map(c => c.cle).sort(),
-    ['hf:alpiniste', 'hf:erudit', 'hf:marathonien'],
+    ['hf:alpiniste', 'hf:eclectique', 'hf:erudit', 'hf:firmament', 'hf:incollable', 'hf:marathonien'],
   )
   assert.deepEqual(
     pagesDUnServeurDAvant.map(p => [p.page, p.acquis, p.total]),
@@ -260,9 +261,9 @@ test('les trophées se rangent par où ils se gagnent : une page par mode, ses p
 test('la collection : son total, trois familles, une ligne par collection — repliées, sans rien à porter', async () => {
   lieu.hash = ''
   const html = await rendu('components/Collection', 'MaCollection', { profil: LEA })
-  assert.match(html, /<p class="collection-total"><b>25<\/b> sur 435<\/p>/)
+  assert.match(html, /<p class="collection-total"><b>25<\/b> sur 444<\/p>/)
   const familles = [...html.matchAll(/<h2 id="famille-\w+">([^<]+)<span class="collection-compte">([^<]+)<\/span><\/h2>/g)].map(m => `${m[1].trim()} ${m[2]}`)
-  assert.deepEqual(familles, ['Avatars 9 sur 185', 'Trophées 7 sur 146', 'Style 9 sur 104'])
+  assert.deepEqual(familles, ['Avatars 9 sur 185', 'Trophées 7 sur 155', 'Style 9 sur 104'])
   const lignes = [...html.matchAll(/<span class="trophee-texte"><b>([^<]+)<\/b>/g)].map(m => m[1])
   assert.deepEqual(lignes, [
     // Trois lignes — le savoir, les légendaires et les Divins, les emojis —
@@ -322,7 +323,7 @@ test('la collection en lignes : chaque ligne dit l’essentiel puis ses suites, 
   // La tête ne garde que le total et sa jauge : ses trois lignes d'explication prenaient 56 px au-dessus des listes — elles
   // se lisent dessous, une fois les huit lignes vues.
   const tete = html.slice(html.indexOf('<div class="collection-tete">'), html.indexOf('<section class="collection-famille"'))
-  assert.match(tete, /^<div class="collection-tete"><p class="collection-total"><b>26<\/b> sur 445<\/p><span class="jauge-fine" aria-hidden="true"><span style="width:\d+%"><\/span><\/span><\/div>$/)
+  assert.match(tete, /^<div class="collection-tete"><p class="collection-total"><b>26<\/b> sur 454<\/p><span class="jauge-fine" aria-hidden="true"><span style="width:\d+%"><\/span><\/span><\/div>$/)
   const note = html.indexOf('<p class="muted small collection-note">Touche une ligne')
   assert.ok(note > html.lastIndexOf('</section>'), 'la note, sous la dernière famille')
 })
@@ -369,10 +370,10 @@ test('le carnet des fêtes : sa ligne avec les trophées, une page par année, c
   const trophees = compteDeLaCollection(AVEC_LE_CARNET as any).familles.find(f => f.famille === 'trophees')!
   // 2026 : Halloween et Noël ; 2027, ouverte par le Nouvel An en cours : ses huit fêtes.
   assert.deepEqual(trophees.parties, [
-    { partie: 'trophees', acquis: 7, total: 146 },
+    { partie: 'trophees', acquis: 7, total: 155 },
     { partie: 'timbres', acquis: 1, total: 10 },
   ])
-  assert.deepEqual(compteDeLaCollection(AVEC_LE_CARNET as any).total, { acquis: 26, total: 445 })
+  assert.deepEqual(compteDeLaCollection(AVEC_LE_CARNET as any).total, { acquis: 26, total: 454 })
 
   lieu.hash = '#collection-timbres'
   const html = await rendu('components/Collection', 'MaCollection', { profil: AVEC_LE_CARNET })

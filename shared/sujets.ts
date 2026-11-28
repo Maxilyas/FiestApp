@@ -605,6 +605,40 @@ export const rubriqueDe = (meta: Pick<MetadonneesDeQuestion, 'categorie' | 'sous
  */
 export const aUnParcours = (s: Pick<Sujet, 'famille'>): boolean => s.famille !== 'rubrique' && s.famille !== 'fete'
 
+/** Un texte tel qu'on le cherche : sans accents ni casse, l'apostrophe et la ponctuation en espaces (« L’Égypte » : « l egypte »). */
+const aChercher = (texte: string): string =>
+  texte
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+/**
+ * Les sujets qu'un texte tapé désigne (le 28 novembre 2026 : quatre-vingt-dix-neuf
+ * parcours de thème, et rien pour en trouver un que de lire cinq listes) :
+ * chaque mot tapé doit se retrouver, accents et casse à part, dans son nom —
+ * ceux-là d'abord, dans l'ordre du catalogue —, sinon dans ce qu'il raconte
+ * (« pirates » trouve « La mer et les marins »). Rien de tapé, rien de trouvé.
+ */
+export function sujetsTrouves<S extends Pick<Sujet, 'nom' | 'description'>>(sujets: readonly S[], texte: string): S[] {
+  const mots = aChercher(texte).split(' ').filter(Boolean)
+  if (mots.length === 0) return []
+  const parLeNom: S[] = []
+  const parLeReste: S[] = []
+  for (const s of sujets) {
+    const nom = aChercher(s.nom)
+    if (mots.every(m => nom.includes(m))) parLeNom.push(s)
+    else {
+      const tout = `${nom} ${aChercher(s.description)}`
+      if (mots.every(m => tout.includes(m))) parLeReste.push(s)
+    }
+  }
+  return [...parLeNom, ...parLeReste]
+}
+
 /**
  * Les fêtes, de la plus proche à la plus lointaine — celle du jour d'abord,
  * celle d'hier au bout de l'année —, les fêtes sans jour à la fin : en
