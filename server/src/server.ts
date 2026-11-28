@@ -924,6 +924,9 @@ export async function createQuizServer(opts: QuizServerOptions) {
   // Et ses épreuves : les trophées des sentiers, à qui les avait déjà gagnés.
   const epreuves = await campagne.relireLesEpreuves()
   if (epreuves) console.log(`[sentiers] ${epreuves.epreuves} épreuve(s) relue(s), ${epreuves.profils} profil(s)`)
+  // Et ses parcours de thème : leurs trois pistes, à qui en avait déjà accompli (le 28 novembre 2026).
+  const parcours = await campagne.relireLesParcours()
+  if (parcours) console.log(`[parcours] ${parcours.profils} profil(s) relu(s)`)
   // Les défis de tes cartes (le 1er novembre 2026), les exploits et les pistes du Cabinet (le 4) : ce que les traversées
   // avaient déjà tenu se range, une fois par version de leurs règles (`VERSION_DES_DEFIS`) — là où le Cabinet s'ouvre.
   if (cabinetEstOuvert) {

@@ -74,8 +74,12 @@ test('l’accueil range ses boutons en lignes : une carte par section, le quiz d
   assert.match(lisible(seul), /<b>Le quiz du jour<\/b><span class="gros-detail">Série de 12 jours<\/span><\/span><span class="pastille-attente">À jouer<\/span>/)
   assert.match(seul, /<b>Le défi de la semaine<\/b>.*?<span class="pastille-attente">À relever<\/span>/)
   assert.ok(!existsSync(client('components/JourEtDefi.tsx')), 'la tuile à onglets s’en va avec ses onglets')
-  assert.doesNotMatch(readFileSync(client('components/Onglets.tsx'), 'utf8'), /onglet-point|point\?:/, 'son point d’or n’avait pas d’autre lecteur')
-  assert.doesNotMatch(feuille(), /\.jour-defi|\.onglet-point/)
+  // Son point d'or n'avait pas d'autre lecteur, et il est parti avec elle. Un onglet en porte un de nouveau depuis le
+  // 28 novembre 2026 — le volet des parcours d'« Apprendre », quand une étape y attend (`parcours.test.ts`) — : il n'a
+  // que ce lecteur-là, et l'accueil n'en pose aucun.
+  const lecteursDuPoint = ['components/AccueilDesRoles.tsx', 'views/ProfilApp.tsx', 'views/CampagneApp.tsx', 'views/Carnet.tsx'].filter(f => /\bpoint: /.test(readFileSync(client(f), 'utf8')))
+  assert.deepEqual(lecteursDuPoint, ['views/Carnet.tsx'], 'le point d’or d’un onglet n’a que le volet des parcours pour lecteur')
+  assert.doesNotMatch(feuille(), /\.jour-defi/)
 
   // Une soirée où l'on joue déjà passe toujours devant tout, hors des cartes ; la ligne du lendemain reste dessous.
   const enSoiree = await accueil({ ...LEA, enCours: [{ nom: 'Hugo', slug: 'chez-hugo' }], lendemain: React.createElement('p', { className: 'lendemain' }, 'Chez Hugo') })

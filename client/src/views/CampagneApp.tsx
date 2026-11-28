@@ -34,7 +34,7 @@ import { nicheRetientSonSouffle, porterNiche } from '../niche'
 import { answersSizeClass, questionSizeClass } from '../games/quiz/questionSize'
 import { toucher } from '../toucher'
 import { placeDuJour } from '../../../shared/course'
-import { versLesSentiers } from '../../../shared/depart'
+import { versApprendre, versLesSentiers } from '../../../shared/depart'
 import { CHANCE_ECLAT_DU_DEFI, eclatChez, type PublicProfile } from '../../../shared/profil'
 import { sonAvatar } from '../../../shared/sonAvatar'
 import { cibleEclat } from '../../../shared/legendaires'
@@ -289,7 +289,7 @@ const modeDe = (hash: string): Mode =>
         : 'duels'
     : hash === ADRESSE_DU_DEFI
       ? 'defi'
-      : hash === ADRESSE_DU_CARNET
+      : versApprendre(hash)
         ? 'carnet'
         : versLesSentiers(hash)
           ? 'sentiers'
@@ -405,7 +405,7 @@ export function CampagneApp() {
         // `#defi`, se tient sans eux ; ceux des amis sont aux duels (`/duels`).
         { id: 'serie', nom: 'La série', court: 'Série', icone: 'list' },
         { id: 'sentiers', nom: 'Les sentiers', court: 'Sentiers', icone: 'target' },
-        // Le carnet, puis les parcours de thème (le choix du 12 octobre 2026) : on y apprend, on n'y perd rien.
+        // Le carnet et les parcours de thème, chacun son volet (le 28 novembre 2026) : on y apprend, on n'y perd rien.
         // Ce qui l'attend aujourd'hui se compte sur l'onglet : sinon, il faudrait l'ouvrir pour le savoir.
         {
           id: 'carnet',
@@ -977,7 +977,7 @@ export function CampagneApp() {
   if (surSonOnglet && mode === 'carnet') {
     return (
       <>
-        <PageDuCarnet onglets={onglets} onReviser={jouerLaRevision} onLu={c => setARevoir(c.aRevoir)} />
+        <PageDuCarnet onglets={onglets} onReviser={jouerLaRevision} onLu={c => setARevoir(c.aRevoir)} sujet={sujet} />
         {toastVu}
       </>
     )

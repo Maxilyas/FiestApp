@@ -53,7 +53,7 @@ export const DEPART = {
   sentiers: '/api/campagne/sentiers',
   /** Le carnet de révision, en tête de l'onglet « Apprendre » — préchargé comme les sentiers. */
   carnet: '/api/campagne/carnet',
-  /** Les parcours de thème, sous le carnet — préchargés avec lui. */
+  /** Les parcours de thème, le second volet d'« Apprendre » — préchargés avec le carnet. */
   sujets: '/api/campagne/sujets',
   /** Les quiz de l'espace (« Mes quiz »). */
   quiz: '/api/quizzes',
@@ -149,8 +149,22 @@ export function versLesSentiers(hash: string): boolean {
   return hash === '#sentiers' || hash.startsWith('#sentier-')
 }
 
-/** L'adresse de l'onglet « Apprendre » — le carnet, puis les parcours de thème (`ADRESSE_DU_CARNET`, `Carnet.tsx`). */
+/** L'adresse de l'onglet « Apprendre », ouvert sur son carnet — son volet d'office (`ADRESSE_DU_CARNET`, `Carnet.tsx`). */
 export const ADRESSE_D_APPRENDRE = '#carnet'
+
+/**
+ * L'adresse du second volet d'« Apprendre », les parcours de thème (le
+ * 28 novembre 2026). Sous le carnet, ils commençaient 673 px plus bas que
+ * l'écran d'un petit téléphone, et le bouton « Les parcours » de la mission
+ * du jour ouvrait le haut du carnet, sans un parcours en vue : ils ont leur
+ * volet, et leur adresse y mène tout droit.
+ */
+export const ADRESSE_DES_PARCOURS = '#parcours'
+
+/** Les deux adresses d'« Apprendre » : son carnet, ou ses parcours de thème (`modeDe`, `CampagneApp`). */
+export function versApprendre(hash: string): boolean {
+  return hash === ADRESSE_D_APPRENDRE || hash === ADRESSE_DES_PARCOURS
+}
 
 /**
  * Ce que la page demandera dès son code arrivé, et que le serveur ne peut pas
@@ -162,12 +176,14 @@ export const ADRESSE_D_APPRENDRE = '#carnet'
  *
  * Les sentiers seuls ; l'onglet « Apprendre », son carnet et ses parcours de
  * thème ensemble — sa page les demande à son ouverture, quel que soit le
- * visiteur. Les parcours partaient avec les sentiers quand ils vivaient sous
+ * visiteur et quel que soit son volet (`versApprendre`) : le carnet compte ce
+ * qui attend sur l'onglet, les parcours disent si une étape est restée en
+ * route. Les parcours partaient avec les sentiers quand ils vivaient sous
  * eux (jusqu'au 12 octobre 2026) : demandés au montage, ils revenaient un
  * aller-retour après la carte et la redessinaient en entier.
  */
 export function donneesDuFragment(route: Route, hash: string): string[] {
   if (route.kind !== 'account' || route.page !== 'campagne') return []
   if (versLesSentiers(hash)) return [DEPART.sentiers]
-  return hash === ADRESSE_D_APPRENDRE ? [DEPART.carnet, DEPART.sujets] : []
+  return versApprendre(hash) ? [DEPART.carnet, DEPART.sujets] : []
 }

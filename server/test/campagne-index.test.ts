@@ -103,6 +103,9 @@ const validees = new Map<string, unknown[]>()
 
 /** Les épreuves validées d'un profil : son profil, le mode des sentiers et l'issue validée, dans un même `WHERE`. */
 const SES_VALIDEES = /\bFROM campagne_series WHERE profile_id = \? AND mode = 'sentier' AND issue = 'validee'$/
+/** Les lectures des étapes validées de ses parcours de thème — leur volet, leurs trophées —, de même. */
+const etapes = new Map<string, unknown[]>()
+const SES_ETAPES = /\bFROM campagne_series WHERE profile_id = \? AND mode = 'sujet' AND issue = 'validee'$/
 
 const proto = Sqlite3Client.prototype as unknown as Record<'execute' | 'batch', (...args: unknown[]) => Promise<unknown>>
 for (const methode of ['execute', 'batch'] as const) {
@@ -116,6 +119,7 @@ for (const methode of ['execute', 'batch'] as const) {
       if (rechercheTriee(sql)) triees.set(sql, Array.isArray(valeurs) ? valeurs : [])
       if (LES_PARTIES_DES_MISSIONS.test(sql)) missions.set(sql, Array.isArray(valeurs) ? valeurs : [])
       if (SES_VALIDEES.test(sql.replace(/\s+/g, ' ').trim())) validees.set(sql, Array.isArray(valeurs) ? valeurs : [])
+      if (SES_ETAPES.test(sql.replace(/\s+/g, ' ').trim())) etapes.set(sql, Array.isArray(valeurs) ? valeurs : [])
     }
     return origine.apply(this, args)
   }
@@ -435,6 +439,73 @@ test('ses épreuves validées se lisent par leur index à elles, sans ses épreu
       // Sans lui, elles partent de l'index des sentiers ou du mode, et lisent aussi ses épreuves ratées.
       db.exec('DROP INDEX idx_campagne_series_validees')
       for (const [sql, args] of validees) {
+        const plan = unPlan(db, sql, args)
+        assert.ok(plan.some(e => PAR_LE_PROFIL_ET_LE_MODE.test(e.detail)), `sans l’index partiel :\n${ditLePlan(plan, sql)}`)
+      }
+    } finally {
+      db.close()
+    }
+    const sous = await sousCesStatistiques(DE_LA_PRODUCTION)
+    try {
+      lirePlans(sous.db, 'sous les statistiques d’une production')
+    } finally {
+      sous.fermer()
+    }
+  } finally {
+    campagne.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Les étapes validées de ses parcours de thème (le 28 novembre 2026) : leurs
+// trois pistes les comptent dans le lot de `statsDe` — lu à chaque fin de
+// partie et à chaque page du profil —, et leur volet à chaque ouverture. Par
+// l'index du profil et du mode, elles auraient relu aussi ses étapes ratées
+// et laissées, une à une dans la table ; leur index partiel
+// (`idx_campagne_series_etapes`) les sert seul, comme celui des épreuves.
+test('les étapes validées de ses parcours se lisent par leur index à elles — leur volet et leurs trophées, d’un même texte', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'quizz-etapes-'))
+  const fichier = path.join(dir, 'permanente.db')
+  const campagne = new CampagneStore(`file:${fichier.replace(/\\/g, '/')}`, undefined, { base: baseDEssai(30), recompenses: RIEN })
+  etapes.clear()
+  try {
+    await campagne.init()
+    const lea = 'profil-lea'
+    await campagne.etatDesSujets(lea)
+    await campagne.statsDe(lea)
+    // La page et les trophées envoient la même lecture : une règle, un plan.
+    assert.equal(etapes.size, 1, `le volet et les trophées :\n${[...etapes.keys()].join('\n')}`)
+
+    const PAR_SES_ETAPES = /^SEARCH campagne_series USING COVERING INDEX idx_campagne_series_etapes \(profile_id=\?\)$/
+    const lirePlans = (db: Database.Database, quand: string) => {
+      for (const [sql, args] of etapes) {
+        const plan = unPlan(db, sql, args)
+        assert.deepEqual(
+          plan.filter(e => /\bcampagne_series\b/.test(e.detail)).map(e => PAR_SES_ETAPES.test(e.detail)),
+          [true],
+          `${quand} :\n${ditLePlan(plan, sql)}`,
+        )
+      }
+    }
+    const db = new Database(fichier)
+    try {
+      lirePlans(db, 'sans statistiques')
+      // Créé après les autres, comme en production — ou avant eux, sur une base neuve : le même plan.
+      for (const index of ['idx_campagne_series_sentiers', 'idx_campagne_series_profil_mode']) {
+        const { sql } = db.prepare('SELECT sql FROM sqlite_master WHERE name = ?').get(index) as { sql: string }
+        db.exec(`DROP INDEX ${index}`)
+        db.exec(sql)
+      }
+      lirePlans(db, 'les autres index créés après lui')
+      // L'étape d'un parcours cherchée pour dire une meilleure note (`repondreAuSujet`) le prend aussi, jusqu'à son étape.
+      const note = unPlan(db, `SELECT justes FROM campagne_series WHERE profile_id = ? AND mode = 'sujet' AND sujet = ? AND palier = ? AND issue = 'validee' AND id <> ?`, [lea, 'annees-80', 1, 'x'])
+      assert.ok(
+        note.some(e => /USING (COVERING )?INDEX idx_campagne_series_etapes \(profile_id=\? AND sujet=\? AND palier=\?\)/.test(e.detail)),
+        ditLePlan(note, 'ses notes d’avant sur une étape'),
+      )
+      // Sans lui, elles partent de l'index du profil et du mode, et lisent aussi ses étapes ratées.
+      db.exec('DROP INDEX idx_campagne_series_etapes')
+      for (const [sql, args] of etapes) {
         const plan = unPlan(db, sql, args)
         assert.ok(plan.some(e => PAR_LE_PROFIL_ET_LE_MODE.test(e.detail)), `sans l’index partiel :\n${ditLePlan(plan, sql)}`)
       }

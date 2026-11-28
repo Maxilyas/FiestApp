@@ -12,7 +12,7 @@ La campagne se joue seul, à ton rythme, sans chronomètre ni animateur. Elle vi
 |---|---|---|
 | « La série » | `/campagne` | Une série à trois vies qui monte de marche en marche |
 | « Les sentiers » | `/campagne#sentiers` | Les sentiers du savoir ([leur page](les-sentiers-du-savoir.md)) |
-| « Apprendre » | `/campagne#carnet` | Le carnet de révision, puis les parcours de thème |
+| « Apprendre » | `/campagne#carnet`, `/campagne#parcours` | Deux volets : le carnet de révision, d'office, et les parcours de thème ([leur section](les-sentiers-du-savoir.md#les-parcours-de-thème)) |
 
 Le défi de la semaine — la même série pour tous, une tentative par semaine — a sa page à lui, `/campagne#defi`, sans ces onglets : on y vient de l'accueil, où il a sa ligne, sous celle du quiz du jour ([plus bas](#le-défi-de-la-semaine)).
 

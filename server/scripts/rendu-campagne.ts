@@ -4,7 +4,7 @@
 // des séries ratées, une révision et ses réponses (retrouvée, apprise,
 // ratée), sa fin, ce qu'il a appris —, le rappel en fin de série, un duel
 // au dé contre Automate et les défis entre amis — dans leur page,
-// `/duels` —, et les parcours de thème, sous le carnet dans « Apprendre ».
+// `/duels` —, et les parcours de thème, dans leur volet d'« Apprendre ».
 // Le client construit d'abord (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-campagne.ts [dossier]
@@ -249,17 +249,22 @@ try {
   await page.waitForSelector('.duels-barres')
   await photo('14-mes-duels')
 
-  // 6. Les parcours de thème, sous le carnet dans « Apprendre » : une famille
-  // à la fois, la fiche d'un parcours, une étape sans vies, sa fin validée,
-  // et le retour aux parcours, où il est en cours.
+  // 6. Les parcours de thème, dans leur volet d'« Apprendre » (le 28 novembre
+  // 2026 ; sous le carnet jusque-là) : le carnet d'office et la barre de ses
+  // deux volets, la carte des parcours, une famille dans leur feuille, la
+  // fiche d'un parcours, une étape sans vies, sa fin validée, et le retour
+  // aux parcours, où il est commencé.
   await ouvrir('/campagne#carnet')
-  await page.waitForSelector('.parcours-ligne')
-  await page.locator('#parcours-titre').scrollIntoViewIfNeeded()
+  await page.waitForSelector('.volets-apprendre')
+  await page.waitForSelector('.carnet-heros .campagne-record-hud b:not(:empty)')
+  await photo('15-apprendre-le-carnet-d-office')
+  await page.getByRole('tab', { name: /Parcours de thème/ }).click()
+  await page.waitForSelector('.parcours-carte')
   await photo('15-parcours-de-theme')
-  await page.click('#parcours-epoque')
-  await page.locator('.parcours-ligne', { hasText: 'Les années 80' }).scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: /^Époques/ }).click()
+  await page.waitForSelector('.parcours-feuille .quoi-tuile')
   await photo('16-parcours-des-epoques')
-  await page.locator('.parcours-ligne', { hasText: 'Les années 80' }).click()
+  await page.locator('.parcours-feuille .quoi-tuile', { hasText: 'Les années 80' }).click()
   await page.waitForSelector('.parcours-etapes')
   await photo('17-fiche-d-un-parcours')
   await page.locator('.parcours-etapes button', { hasText: 'Jouer' }).click()
@@ -275,7 +280,7 @@ try {
   await page.waitForSelector('.epreuve-fin-tete')
   await photo('19-fin-d-une-etape', true)
   await page.click('text=Retour aux parcours')
-  await page.waitForSelector('[aria-label="Tes parcours en cours"]')
+  await page.waitForSelector('.parcours-carte')
   await photo('20-une-etape-validee')
 
   // 7. Les amis : Tom a relevé un défi de Léa, ils sont amis. Léa le défie

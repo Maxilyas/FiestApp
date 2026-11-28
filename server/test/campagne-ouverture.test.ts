@@ -102,11 +102,12 @@ test('chaque partie de la campagne se quitte d’un « ← Partir » en haut ; r
   assert.match(page, /\{ecran\.revision && !r\?\.finie && \(\s*<GesteDuBas icone="rotate" busy=\{busy\} onClick=\{\(\) => void recommencerLaRevision\(\)\}>/)
   // Les épreuves des sentiers : partir garde l'épreuve en jeu, abandonner
   // coûte une vie — chacun son geste ; l'étape d'un parcours de thème, sans
-  // vies, part vers « Apprendre », où elle se reprend (`Parcours.tsx`).
+  // vies, part vers le volet des parcours d'« Apprendre », où elle se reprend
+  // (`Parcours.tsx` — à l'adresse du carnet jusqu'au 28 novembre 2026, quand ils vivaient sous lui).
   const sentiers = readFileSync(client('views/Sentiers.tsx'), 'utf8')
   assert.equal([...sentiers.matchAll(/<Sortie vers="Partir"/g)].length, 1, 'l’épreuve d’un sentier')
   const parcours = readFileSync(client('views/Parcours.tsx'), 'utf8')
-  assert.equal([...parcours.matchAll(/<Sortie vers="Partir" href=\{`\/campagne\$\{ADRESSE_D_APPRENDRE\}`\} onClick=\{onPartir\} \/>/g)].length, 1, 'l’étape d’un parcours')
+  assert.equal([...parcours.matchAll(/<Sortie vers="Partir" href=\{`\/campagne\$\{ADRESSE_DES_PARCOURS\}`\} onClick=\{onPartir\} \/>/g)].length, 1, 'l’étape d’un parcours')
   // Validée, la même pilule s'arrête là, sans rien coûter : sa fin et le portrait qu'elle ouvre (`sentiers.test.ts`).
   assert.match(
     sentiers,

@@ -858,6 +858,48 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     valeur: c => c.campagne.justes,
     deCampagne: 'justes',
   },
+  // Les parcours de thème (le 28 novembre 2026 ; le propriétaire : « je veux
+  // bien les trophées avec ce chantier ») : un parcours accompli ne laissait
+  // qu'une couronne sur sa ligne, et rien ne donnait envie d'aller au bout du
+  // sixième. Trois pistes, comptées de ses étapes validées (`statsDesParcours`)
+  // et décernées avec celles de la campagne, à la fin d'une étape : ceux qu'il
+  // a accomplis ; leurs étoiles, aux seuils de La Constellation ; et les
+  // familles où il en a accompli un — deux d'abord : à une, elle doublait le
+  // bronze de L'Incollable, et les cinq à l'or. Ni titre par parcours, ni
+  // confettis pour leurs étoiles : proposés le même jour, pas retenus.
+  {
+    key: 'hf:incollable',
+    famille: 'carriere',
+    emoji: '🧠',
+    title: 'L’Incollable',
+    mesure: 'parcours de thème accomplis',
+    mesureUne: 'parcours de thème accompli',
+    paliers: [1, 5, 15],
+    valeur: c => c.campagne.parcoursAccomplis,
+    deCampagne: 'parcoursAccomplis',
+  },
+  {
+    key: 'hf:firmament',
+    famille: 'carriere',
+    emoji: '🌠',
+    title: 'Le Firmament',
+    mesure: 'étoiles sur les parcours de thème',
+    mesureUne: 'étoile sur les parcours de thème',
+    paliers: [25, 100, 250],
+    valeur: c => c.campagne.etoilesDesParcours,
+    deCampagne: 'etoilesDesParcours',
+  },
+  {
+    key: 'hf:eclectique',
+    famille: 'carriere',
+    emoji: '🧩',
+    title: 'L’Éclectique',
+    mesure: 'familles de sujets où tu as accompli un parcours',
+    mesureUne: 'famille de sujets où tu as accompli un parcours',
+    paliers: [2, 3, 5],
+    valeur: c => c.campagne.famillesDeParcours,
+    deCampagne: 'famillesDeParcours',
+  },
   // Le Globe-trotter (`hf:globe-trotter`, du 18 octobre au 16 novembre 2026)
   // comptait ici les tampons du passeport de l'Expédition, dix, quarante,
   // quatre-vingt-douze. Il est parti avec elle : plus rien ne pouvait le
@@ -1389,6 +1431,21 @@ export const PART_DES_JOUEURS: Readonly<Record<string, number>> = {
   'hf:marathonien:1': 0.35,
   'hf:marathonien:2': 0.1,
   'hf:marathonien:3': 0.03,
+  // Ceux des parcours de thème (le 28 novembre 2026), estimés : rangés sous le
+  // carnet, hors du premier écran, peu les jouaient — bien moins que les
+  // sentiers, dont le bronze est à un joueur sur quatre. Un parcours accompli,
+  // c'est six étapes validées ; vingt-cinq étoiles, une dizaine d'étapes ; deux
+  // familles, deux parcours au moins. À mesurer sur la production une fois
+  // leur volet ouvert.
+  'hf:incollable:1': 0.08,
+  'hf:incollable:2': 0.02,
+  'hf:incollable:3': 0.005,
+  'hf:firmament:1': 0.06,
+  'hf:firmament:2': 0.015,
+  'hf:firmament:3': 0.004,
+  'hf:eclectique:1': 0.04,
+  'hf:eclectique:2': 0.02,
+  'hf:eclectique:3': 0.008,
   // Estimés le 1er novembre 2026, aux traversées gagnées : le joueur moyen du
   // calibrage en gagne une sur quatre, l'occasionnel une sur seize, le fort
   // huit sur dix (`calibrage-cabinet.ts --sections traversee`) — la première

@@ -530,6 +530,15 @@ export interface StatsDeCampagne extends EpreuvesDesJeux {
   /** Les sentiers validés en épreuve jusqu'au palier du Cartographe (`PALIER_DU_CARTOGRAPHE`), ou plus haut. */
   sentiersMenes: number
   /**
+   * Ce que ses parcours de thème laissent à leurs trois pistes (le 28 novembre
+   * 2026, `statsDesParcours`) : ceux qu'il a accomplis — leur sixième étape
+   * validée —, la meilleure note de chacune de leurs étapes validées, en
+   * étoiles, additionnées, et les familles de sujets où il en a accompli un.
+   */
+  parcoursAccomplis: number
+  etoilesDesParcours: number
+  famillesDeParcours: number
+  /**
    * Ses traversées gagnées au Cabinet de curiosités, que L'Explorateur compte
    * (le 1er novembre 2026). Le Cabinet les lit de ses traversées dans le lot
    * même de ces comptes (`statsEnPlus`, la porte de la campagne) ; 0 là où il
@@ -580,7 +589,18 @@ export const RIEN_DU_CABINET = {
 } as const satisfies Partial<StatsDeCampagne>
 
 /** Aucune campagne : un profil qui n'y a jamais joué, ou une carrière sans elle. */
-export const AUCUNE_CAMPAGNE: StatsDeCampagne = { record: 0, expertes: 0, justes: 0, paliersValides: 0, etoiles: 0, sentiersMenes: 0, ...RIEN_DU_CABINET }
+export const AUCUNE_CAMPAGNE: StatsDeCampagne = {
+  record: 0,
+  expertes: 0,
+  justes: 0,
+  paliersValides: 0,
+  etoiles: 0,
+  sentiersMenes: 0,
+  parcoursAccomplis: 0,
+  etoilesDesParcours: 0,
+  famillesDeParcours: 0,
+  ...RIEN_DU_CABINET,
+}
 
 /** Ce qu'un profil a accumulé sur toutes ses soirées : la fiche, et la base des hauts faits de carrière. */
 export interface Carriere {

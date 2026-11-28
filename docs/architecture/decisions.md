@@ -1357,6 +1357,15 @@ Le détail : [les sentiers du savoir](../produit/les-sentiers-du-savoir.md).
 
 *Fichiers : `shared/sentiersDeSujets.ts`, `client/src/views/Parcours.tsx`, `server/src/core/campagne.ts`*
 
+### Les parcours de thème ont leur volet dans « Apprendre », et trois trophées
+**Contexte** : sous le carnet, les parcours ne se voyaient pas — leur titre commençait 673 px plus bas qu'un écran haut de 640, la page faisait 3,9 écrans, et leurs quatre-vingt-dix-neuf lignes disaient toutes « à commencer · facile ». Le bouton « Les parcours » d'une mission du jour ouvrait le haut du carnet. Et un parcours accompli ne rapportait rien qui lui soit propre : une couronne sur sa ligne.
+
+**Décision** (le 28 novembre 2026, sur maquette) : « Apprendre » a deux volets sous une barre fine, le carnet d'office — sa tuile intacte, frise comprise — et les parcours à leur adresse (`#parcours`). Leur volet tient sur un écran : une carte — l'étape à reprendre, deux parcours proposés avec leur raison, la recherche —, puis une entrée par famille ; tous les parcours dans une feuille, en tuiles. Trois pistes de trophées les comptent : les parcours accomplis, leurs étoiles, les familles où l'on en a accompli un. Écartés : un onglet de plus à côté des sentiers (la confusion que le 12 octobre avait défaite), un carnet ramassé (« Je ne veux pas perdre la frise du carnet »), une sélection de la semaine (« Je ne veux pas rajouter de choses à faire de la semaine »), un titre par parcours et des confettis pour leurs étoiles.
+
+**Conséquence** : la barre prend 36 px au carnet — sur le plus petit téléphone, « Ce que j'ai appris » passe de 33 px sous l'écran. Le volet des parcours tient à 30 px sur le plus petit téléphone : une ligne de plus le fait défiler. Les pistes se comptent des étapes validées, par un index partiel à elles, et se donnent une fois à qui les tenait déjà (`VERSION_DES_PARCOURS`). L'or de L'Éclectique demande les cinq familles d'aujourd'hui.
+
+*Fichiers : `client/src/views/Carnet.tsx`, `client/src/views/Parcours.tsx`, `shared/sentiersDeSujets.ts`, `shared/depart.ts`, `shared/hautsfaits.ts`, `server/src/core/campagne.ts`, `retours/2026-11-28/parcours-de-theme/README.md`*
+
 ## Les duels
 
 Le détail : [les duels](../produit/les-duels.md).
