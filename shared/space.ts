@@ -36,6 +36,8 @@ export const RESERVED_SLUGS = new Set([
   'collectionneurs',
   // Le Grand Prix d'un jour (`shared/grandPrix.ts`).
   'grand-prix',
+  // Le puits du Sphinx : réservé avec sa page, un espace à son nom n'aurait plus d'adresse.
+  'puits',
   'deconnexion',
   'stats',
   'souvenir',

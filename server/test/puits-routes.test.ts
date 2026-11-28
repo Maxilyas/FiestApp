@@ -1,0 +1,231 @@
+// Le puits du Sphinx par ses routes, sur un serveur jetable : scellé tant que
+// personne ne tient ses douze maîtres, descellé pour tous par le premier qui
+// les tient ; une partie jugée par le rejeu de ses gestes, jamais par la parole
+// du téléphone ; et ce qu'un réseau qui bégaie, un coup refusé ou une charge
+// mal formée ne doivent pas casser. Ses énigmes, une à une : `puits-enigmes.test.ts`.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import Database from 'better-sqlite3'
+import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { BRANCHES } from '../../shared/branches'
+import { MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
+import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
+
+type Reponse = { status: number; corps: any }
+const lire = (banc: Banc, cookie: string, chemin = '/api/puits'): Promise<Reponse> =>
+  fetch(`${banc.url}${chemin}`, { headers: { Cookie: cookie } }).then(async r => ({ status: r.status, corps: await r.json() }))
+const poster = (banc: Banc, cookie: string, chemin: string, corps: unknown = {}): Promise<Reponse> =>
+  ecrire(banc.url, chemin, corps, cookie).then(async r => ({ status: r.status, corps: await r.json() }))
+const enBase = <T>(banc: Banc, faire: (db: Database.Database) => T): T => {
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try { return faire(db) } finally { db.close() }
+}
+const idDe = (banc: Banc, login: string): string => enBase(banc, db => (db.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+/** Des maîtres donnés à la main : une ligne de `sentier_acquis` au palier de maître suffit (`sentiersLus`). */
+const maitres = (banc: Banc, profileId: string, n: number) =>
+  enBase(banc, db => {
+    const ligne = db.prepare('INSERT OR REPLACE INTO sentier_acquis (profile_id, branche, paliers, retenu_le) VALUES (?, ?, 13, 1)')
+    for (const b of BRANCHES.slice(0, n)) ligne.run(profileId, b.key)
+  })
+/** Le QG ouvre la page à la main : ce que fait le propriétaire, hors production, pour l'essayer. */
+const ouvrir = async (banc: Banc) => {
+  const admin = await connexionAnimateur(banc.url)
+  const r = await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: 'ouverte' }, admin, 'PUT')
+  assert.equal(r.status, 200, 'le QG ouvre la page du puits')
+}
+/** Les gestes qui résolvent une énigme à livre ouvert, par le programme qui la vérifie. */
+const solutionDe = (corde: Corde): Geste[] => {
+  const f = ficheOuverte(corde)!
+  return verifier(MOULES_OUVERTS[f.moule]!, f).solution!.map(coup => ({ coup }))
+}
+
+test('le puits naît scellé : la page le dit avec les maîtres qu’on tient, et ses portes sont fermées', async () => {
+  const banc = await demarrer()
+  try {
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🦊')
+    maitres(banc, idDe(banc, 'tom'), 3)
+    const page = await lire(banc, tom)
+    assert.equal(page.status, 200)
+    assert.deepEqual(page.corps, { fermee: 'bientot', maitres: 3, pour: 12 })
+    const porte = await poster(banc, tom, '/api/puits/parties', { enigme: 'loup-chevre-chou' })
+    assert.equal(porte.status, 423)
+    // Sans profil, pas de puits (invariant 8).
+    assert.equal((await lire(banc, '')).status, 401)
+  } finally { await banc.close() }
+})
+
+test('le premier qui tient ses douze maîtres descelle le puits pour tous, et son nom y reste', async () => {
+  const banc = await demarrer()
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    maitres(banc, idDe(banc, 'lea'), 11)
+    assert.equal((await lire(banc, lea)).corps.fermee, 'bientot', 'onze maîtres ne suffisent pas')
+    maitres(banc, idDe(banc, 'lea'), 12)
+    // Son accueil suffit : ses sentiers y sont lus de toute façon.
+    assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).status, 200)
+    const chezTom = await lire(banc, tom)
+    assert.equal(chezTom.corps.fermee, undefined, 'le puits est ouvert pour Tom, qui n’a aucun maître')
+    assert.equal(chezTom.corps.ouvertPar.nom, 'Léa')
+    assert.equal(chezTom.corps.cordes.length, 3)
+    // Un second aux douze maîtres n'efface pas le nom du premier.
+    maitres(banc, idDe(banc, 'tom'), 12)
+    await lire(banc, tom, '/api/joueur/moi?accueil')
+    assert.equal((await lire(banc, tom)).corps.ouvertPar.nom, 'Léa')
+  } finally { await banc.close() }
+})
+
+test('un testeur de la page y entre avant tout le monde, sans un seul maître', async () => {
+  const banc = await demarrer()
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    const r = await ecrire(banc.url, `/api/admin/maintenance/pages/puits/testeurs/${idDe(banc, 'lea')}`, {}, admin, 'PUT')
+    assert.equal(r.status, 200)
+    assert.equal((await lire(banc, lea)).corps.cordes.length, 3)
+    assert.equal((await lire(banc, tom)).corps.fermee, 'bientot')
+  } finally { await banc.close() }
+})
+
+test('une partie de l’atelier : les gestes rejoués par le serveur la disent gagnée, trois étoiles, sans faire descendre', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const debut = await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })
+    assert.equal(debut.status, 200)
+    const partie = debut.corps as PartieDuPuits
+    assert.deepEqual([partie.enigme, partie.origine, partie.gestes], ['loup-chevre-chou', 'atelier', []])
+    const gestes = solutionDe({ id: 'loup-chevre-chou' })
+    // En deux envois : le second repart de ce que le serveur tient.
+    const un = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: gestes.slice(0, 3) })
+    assert.deepEqual(un.corps, { gestes: 3 })
+    // La page rend la partie laissée en route, ses gestes dedans.
+    const enRoute = (await lire(banc, lea)).corps as PageDuPuits
+    assert.equal(enRoute.partie?.id, partie.id)
+    assert.equal(enRoute.partie?.gestes.length, 3)
+    // Le réseau bégaie : les trois premiers reviennent avec les suivants, et rien ne se compte deux fois.
+    const deux = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })
+    assert.equal(deux.corps.gestes, gestes.length)
+    assert.deepEqual(deux.corps.fin, { issue: 'gagnee', etoiles: 3, chute: 0, profondeur: 0 })
+    const apres = (await lire(banc, lea)).corps as PageDuPuits
+    assert.deepEqual(apres.faites['loup-chevre-chou'], { e: 'or', etoiles: 3 })
+    assert.equal(apres.partie, null)
+    // Finie, elle ne prend plus de gestes.
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).status, 409)
+  } finally { await banc.close() }
+})
+
+test('une corde du puits fait descendre de sa chute, et le palier d’après a d’autres cordes', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const page = (await lire(banc, lea)).corps as PageDuPuits
+    assert.equal(page.profondeur, 0)
+    const corde = page.cordes[0] as EnigmeProposee
+    const partie = (await poster(banc, lea, '/api/puits/parties', { corde: 0 })).corps as PartieDuPuits
+    assert.deepEqual([partie.enigme, partie.origine], [corde.enigme, 'puits'])
+    const gestes = solutionDe(partie.corde)
+    const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).corps.fin
+    assert.deepEqual(fin, { issue: 'gagnee', etoiles: 3, chute: chuteDe(corde.niveau), profondeur: chuteDe(corde.niveau) })
+    const apres = (await lire(banc, lea)).corps as PageDuPuits
+    assert.equal(apres.profondeur, chuteDe(corde.niveau))
+    assert.notDeepEqual(apres.cordes.map(c => c.enigme), page.cordes.map(c => c.enigme))
+    // L'accueil le dit de mémoire, sans relire la base.
+    assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).corps.profile.puits?.profondeur, chuteDe(corde.niveau))
+  } finally { await banc.close() }
+})
+
+test('un coup que la règle refuse arrête la liste là, et la partie continue', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const partie = (await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })).corps as PartieDuPuits
+    const r = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, {
+      depuis: 0,
+      gestes: [{ coup: { traverse: ['homme', 'chevre'] } }, { coup: { traverse: ['loup'] } }, { coup: { traverse: ['homme'] } }],
+    })
+    assert.equal(r.status, 200)
+    // Le loup ne sait pas mener la barque : le premier geste est gardé, pas les suivants.
+    assert.deepEqual(r.corps, { gestes: 1, refus: 'La barque est sur l’autre rive.' })
+    // Le téléphone a pris de l'avance : le serveur lui dit où il en est, sans rien garder.
+    assert.deepEqual((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 5, gestes: [{ coup: { traverse: ['homme'] } }] })).corps, { gestes: 1 })
+  } finally { await banc.close() }
+})
+
+test('la langue au chat ensable l’énigme, change les cordes du puits, et ne reprend jamais son or', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const avant = (await lire(banc, lea)).corps as PageDuPuits
+    const partie = (await poster(banc, lea, '/api/puits/parties', { corde: 1 })).corps as PartieDuPuits
+    const fin = await poster(banc, lea, `/api/puits/parties/${partie.id}/abandon`)
+    assert.deepEqual(fin.corps, { issue: 'ensablee', chute: 0, profondeur: 0 })
+    const apres = (await lire(banc, lea)).corps as PageDuPuits
+    assert.notDeepEqual(apres.cordes.map(c => c.enigme), avant.cordes.map(c => c.enigme), 'ses cordes se retirent')
+    if (!ficheOuverte(partie.corde)!.tiree) assert.deepEqual(apres.faites[partie.enigme], { e: 'sable' })
+    // Résolue puis abandonnée à l'atelier : son or reste.
+    const or = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    await poster(banc, lea, `/api/puits/parties/${or.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })
+    const encore = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    await poster(banc, lea, `/api/puits/parties/${encore.id}/abandon`)
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites['fontaine-5-3'], { e: 'or', etoiles: 3 })
+    // « D'autres cordes » les retire aussi, sans rien coûter.
+    const autres = await poster(banc, lea, '/api/puits/cordes')
+    assert.equal(autres.corps.cordes.length, 3)
+  } finally { await banc.close() }
+})
+
+test('une charge mal formée est un refus, la partie d’un autre aussi, et une énigme tirée se joue comme une écrite', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    assert.equal((await poster(banc, lea, '/api/puits/parties', { enigme: 'inconnue' })).status, 404)
+    assert.equal((await poster(banc, lea, '/api/puits/parties', 'x')).status, 404)
+    const partie = (await poster(banc, lea, '/api/puits/parties', { moule: 'cruches', niveau: 2 })).corps as PartieDuPuits
+    assert.ok('graine' in partie.corde && partie.corde.niveau === 2, 'une énigme tirée garde sa graine')
+    for (const corps of [{}, { depuis: 0 }, { depuis: 0, gestes: 'x' }, { depuis: -1, gestes: [] }, { depuis: 0, gestes: [3] }, { depuis: 0, gestes: [{ autre: 1 }] }]) {
+      assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, corps)).status, 400, JSON.stringify(corps))
+    }
+    // Un coup sans queue ni tête est un refus de la règle, pas une exception.
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: [{ coup: 7 }] })).corps.gestes, 0)
+    assert.equal((await poster(banc, tom, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: [] })).status, 409)
+    const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: solutionDe(partie.corde) })).corps.fin
+    assert.equal(fin.issue, 'gagnee')
+    // Une énigme tirée ne se retient pas : il y en a sans fin.
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites, {})
+  } finally { await banc.close() }
+})
+
+test('en production, tant qu’il n’y est pas, le puits n’existe pas : ni route, ni rangée sur l’accueil', async () => {
+  const banc = await demarrer({ online: true, appEnv: 'production' })
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    assert.equal((await lire(banc, lea)).status, 404)
+    assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).corps.profile.puits, undefined)
+  } finally { await banc.close() }
+})
+
+test('un profil supprimé emporte ses parties et son résumé', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const id = idDe(banc, 'lea')
+    const partie = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })
+    const lignes = () => enBase(banc, db => ['puits_parties', 'puits_profils'].map(t => (db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE profile_id = ?`).get(id) as { n: number }).n))
+    assert.deepEqual(lignes(), [1, 1])
+    const admin = await connexionAnimateur(banc.url)
+    const r = await ecrire(banc.url, `/api/admin/profils/${id}`, {}, admin, 'DELETE')
+    assert.ok(r.status < 300, `la suppression répond ${r.status}`)
+    assert.deepEqual(lignes(), [0, 0])
+  } finally { await banc.close() }
+})

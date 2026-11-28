@@ -15,6 +15,7 @@ import type { DefiDAccueil } from '../../../shared/campagne'
 import { placeDuJour } from '../../../shared/course'
 import { DUELS_POUR_LA_RECOMPENSE, ligueParCle, type DuelsDAccueil } from '../../../shared/duels'
 import type { CabinetDAccueil } from '../../../shared/cabinet/vues'
+import type { PuitsDAccueil } from '../../../shared/puits/vues'
 import type { AnnonceDeLAdministrateur, ProfilDAccueil } from '../../../shared/profil'
 import { saison } from '../../../shared/saisons'
 // Ses cartes n'importent que ce que l'accueil a déjà : l'en-tête tire `shared/profil.ts` (`Identite.tsx`).
@@ -260,6 +261,20 @@ export function boutonDuCabinet(c: CabinetDAccueil | undefined): LigneDuBouton &
   return { detail: `Acte ${c.acte} sur 3 · ${c.coeurs} ${c.coeurs > 1 ? 'cœurs' : 'cœur'}`, pastille: 'En route' }
 }
 
+/**
+ * Le bouton du puits du Sphinx : son palier et l'énigme laissée en route, que
+ * le serveur ne dit que de sa mémoire (`ProfilDAccueil.puits`, comme le
+ * Cabinet) ; sinon ce qu'on y fait. Scellé, ce qui l'ouvrira : douze maîtres,
+ * tenus par un seul joueur, l'ouvrent à tous (`MAITRES_POUR_LE_PUITS`).
+ */
+export function boutonDuPuits(p: Partial<PuitsDAccueil> | undefined, etat?: BoutonDeLaPage): LigneDuBouton {
+  if (etat === 'maintenance') return { detail: 'En maintenance' }
+  if (etat === 'bientot') return { detail: 'Scellé : douze maîtres' }
+  if (p?.enCours) return { detail: 'Énigme en cours', suite: p.profondeur ? [` · palier ${p.profondeur}`] : [] }
+  if (p?.profondeur) return { detail: `Palier ${p.profondeur}`, suite: [' · trois cordes'] }
+  return { detail: etat === 'avant-premiere' ? 'En avant-première' : 'Un puits sans fond', suite: [' · des énigmes à jouer'] }
+}
+
 /** Rien de fermé, rien d'essayé avant tout le monde. */
 const RIEN_DE_FERME: Partial<Record<PageEnMaintenance, BoutonDeLaPage>> = {}
 /** Aucune page à l'affiche. */
@@ -311,6 +326,7 @@ export function AccueilJouer({
   fete,
   etats = RIEN_DE_FERME,
   cabinet = cabinetIci(),
+  puits,
   nouvelles = RIEN_DE_NOUVEAU,
   epingle,
 }: {
@@ -335,6 +351,11 @@ export function AccueilJouer({
   etats?: Partial<Record<PageEnMaintenance, BoutonDeLaPage>>
   /** Le Cabinet de curiosités répond-il sur ce serveur ? Le serveur le dit dans la page (`cabinetIci`) ; fermé, pas de bouton. */
   cabinet?: boolean
+  /**
+   * Le puits du Sphinx, là où il existe : le serveur le dit en le posant dans l'accueil (`ProfilDAccueil.puits`, vide tant
+   * qu'il n'y est pas descendu) — absent, pas de bouton. Il partage la rangée du Cabinet, sans une ligne de plus.
+   */
+  puits?: Partial<PuitsDAccueil>
   /** Les pages à l'affiche où il n'est pas encore allé (`ceQueMontreLAccueil`) : « Nouveau » sur leur bouton. */
   nouvelles?: readonly PageALAffiche[]
   /**
@@ -367,6 +388,7 @@ export function AccueilJouer({
   const leDefi = boutonDuDefi(defi)
   const lesDuels = boutonDesDuels(duels)
   const leCabinet = boutonDuCabinet(traversee)
+  const lePuits = boutonDuPuits(puits, etats.puits)
   // Une fête en cours, son timbre de l'année pas encore à lui : le bouton du quiz du jour l'annonce — c'est là qu'il se gagne,
   // ses jours comptés. Gagné, il redit sa ligne de toujours.
   const laFete = fete && !fete.timbre ? saison(fete.cle) : undefined
@@ -382,7 +404,7 @@ export function AccueilJouer({
       ))}
       {/* Deux sections, nommées : seul, et à plusieurs — quatre boutons de même
           poids ne disaient pas lesquels se jouent sans personne. Chacune sa carte, ses boutons en lignes dedans. */}
-      <section className="jouer-section" aria-labelledby="jouer-seul" style={part(4 + (cabinet ? 1 : 0))}>
+      <section className="jouer-section" aria-labelledby="jouer-seul" style={part(4 + (cabinet || puits ? 1 : 0))}>
         <span className="label" id="jouer-seul">
           Seul
         </span>
@@ -446,7 +468,7 @@ export function AccueilJouer({
           )}
           {/* Le musée à remplir, là où le serveur l'ouvre — la préproduction d'abord : une constante du code ne la
               distingue pas de la production. Il a pris la place de l'Expédition, effacée le 31 octobre 2026. */}
-          {cabinet && (
+          {cabinet && !puits && (
             <GrosBouton
               icone={<Icon name="landmark" />}
               titre="Le Cabinet de curiosités"
@@ -457,6 +479,40 @@ export function AccueilJouer({
               href="/cabinet"
             />
           )}
+          {/* Le puits du Sphinx, à côté du Cabinet (le choix du propriétaire du 28 novembre 2026 : « Sa page, à côté du
+              Cabinet ») : les deux se partagent une rangée, comme « Créer un salon » et « Rejoindre une soirée » — une
+              ligne de plus passait sous le menu en 360 × 640, où il reste treize pixels. Leur nom se dit entier à
+              l'oreille, et s'écrit court : la moitié d'une rangée n'a pas la place de « de curiosités ». Ni pastille ni
+              chevron dans une demi-rangée : ce qui les attend là se lit dans leur ligne. */}
+          {cabinet && puits && (
+            <div className="jouer-paire jouer-duo">
+              <GrosBouton
+                icone={<Icon name="landmark" />}
+                titre={
+                  <>
+                    Le Cabinet<span className="sr-only"> de curiosités</span>
+                  </>
+                }
+                detail={eteinte('cabinet') ? pourquoi('cabinet').detail : leCabinet.detail}
+                suite={eteinte('cabinet') ? undefined : leCabinet.suite}
+                ferme={eteinte('cabinet')}
+                href="/cabinet"
+              />
+              <GrosBouton
+                icone={<Icon name="help" />}
+                titre={
+                  <>
+                    Le puits<span className="sr-only"> du Sphinx</span>
+                  </>
+                }
+                detail={lePuits.detail}
+                suite={lePuits.suite}
+                ferme={eteinte('puits')}
+                href="/puits"
+              />
+            </div>
+          )}
+          {!cabinet && puits && <GrosBouton icone={<Icon name="help" />} titre="Le puits du Sphinx" detail={lePuits.detail} suite={lePuits.suite} ferme={eteinte('puits')} href="/puits" />}
         </div>
       </section>
       <section className="jouer-section" aria-labelledby="jouer-amis" style={part(1.2)}>

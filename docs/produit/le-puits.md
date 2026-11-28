@@ -1,0 +1,85 @@
+# Le puits du Sphinx
+
+> Un mode solo pour les profils : **un puits sans fond**. À chaque palier, le Sphinx tend trois cordes — trois énigmes de catégories différentes, de la plus sage à la plus dure — et on choisit la sienne. Des énigmes **qu'on joue** sur un plateau (faire traverser une rivière, verser de l'eau d'une cruche dans l'autre), pas auxquelles on répond. Résolue, elle rapporte de une à trois étoiles ; un peu de profondeur, aussi. Pas encore ouvert à tous : la page s'ouvre le jour où un joueur tient ses douze maîtres des sentiers.
+
+Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses douze maîtres ait encore quelque chose à faire, avec « un jeu unique », « orienté énigme, c'est vraiment le but », « plutôt un puits sans fond », « beaucoup d'énigmes, plus ou moins difficiles, avec plein de jeux différents » et « modulaire ». La maquette validée et les sources de chaque énigme : `retours/2026-11-28/le-puits/` ; la décision : « Le puits du Sphinx » (`docs/architecture/decisions.md`).
+
+**Dans cette page** : [En bref](#en-bref) · [Qui y entre, et quand](#qui-y-entre-et-quand) · [Le puits](#le-puits) · [Une énigme](#une-énigme) · [Les étoiles](#les-étoiles) · [La langue au chat](#la-langue-au-chat) · [L'atelier](#latelier) · [Les énigmes d'aujourd'hui](#les-énigmes-daujourdhui) · [Ce qu'on y gagne](#ce-quon-y-gagne)
+
+## En bref
+
+- **Un palier, trois cordes** : trois énigmes de catégories différentes, la plus sage, une à la mesure du palier, la plus dure. On choisit sa corde — et son risque.
+- **Une énigme facile fait descendre d'un palier, une difficile de trois.** Le puits n'a pas de fond : le niveau des énigmes monte d'un cran tous les six paliers.
+- **Des énigmes qu'on joue**, sur un plateau : on touche, la règle répond, et le Sphinx commente en bas de l'écran, dans la boîte de dialogue de l'accueil.
+- **Du Sphinx, pas de tricherie** : les étoiles se comptent contre la meilleure façon possible, que le programme connaît.
+- **Beaucoup d'énigmes, et jamais à court** : les énigmes écrites viennent d'abord ; quand il n'y en a plus à la mesure du palier, certaines catégories en fabriquent de neuves, à l'infini.
+- **Seul, gratuit, sans classement** : ce qu'on y fait ne donne aucun avantage face aux autres (l'invariant 8), et un invité anonyme n'en voit rien — l'accueil d'un profil y mène.
+- **Pour l'instant, il ne paie que des étoiles et de la profondeur** : ni expérience, ni confettis, ni avatar. Le barème reste à décider avec le propriétaire.
+
+## Qui y entre, et quand
+
+Sa page est `/puits`, et son bouton sur l'accueil d'un profil, dans la carte « Seul » : **à côté du Cabinet**, en une paire, sans une ligne de plus — l'accueil tient toujours sur un écran.
+
+Le puits naît **scellé** : le bouton dit « Scellé : douze maîtres », et la page, « bientôt » : l'écran dit ce qu'elle attend, comme celui de toute page pas encore ouverte. **Il s'ouvre à tout le monde le jour où un joueur tient ses douze maîtres des sentiers du savoir** (le choix du propriétaire, le 28 novembre 2026 : « la page s'ouvre à tout le monde une fois qu'une personne ait réussi les 12 maîtres »). Le serveur le constate là où les maîtres sont lus de toute façon — l'accueil du joueur, la fin d'une épreuve de maître, la page du puits — et le nom du premier y reste, affiché sur la page : un second joueur qui tient ses douze maîtres ne l'efface pas.
+
+Deux portes s'ouvrent avant :
+
+- **Un testeur de la page** y entre sans attendre, comme pour les autres pages « bientôt disponibles ».
+- **Le QG** l'ouvre ou le referme à la main (`/admin#maintenance`, [administrer](../guides/administrer.md#le-puits-du-sphinx)) : c'est ainsi que le propriétaire l'essaie, hors production.
+
+**En production, il n'existe pas encore** : ni rangée sur l'accueil, ni route, tant que son drapeau de déploiement n'est pas passé à vrai (`PUITS_EN_PRODUCTION`) ; passé à vrai, il y naît scellé, comme partout.
+
+## Le puits
+
+La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La margelle » avant la première descente), ce que le palier vise, et les trois cordes. Chacune dit sa catégorie, son titre, sa difficulté en cinq losanges, de combien de paliers elle fait descendre, et d'où vient l'énigme. L'énigme laissée en route attend, « Reprendre ».
+
+- **« D'autres cordes »** tire de nouvelles cordes, sans rien coûter.
+- **Un palier ne se descend qu'une fois** : une corde résolue plus tard, quand une autre a déjà fait descendre, ne fait pas descendre une seconde fois.
+- **Les mêmes cordes à chaque visite** : elles se tirent du profil, de sa profondeur et du nombre de fois où il en a demandé d'autres — recharger la page ne les change pas.
+- **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois.
+
+## Une énigme
+
+On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa boîte de l'accueil), puis le plateau se pose : le nom de l'énigme, ce qu'elle compte (« 3 traversées »), la règle en une ligne, le plateau, et en bas la boîte du Sphinx, plus basse pour laisser la place.
+
+- **Le téléphone joue sans attendre** : un coup se voit tout de suite. Le serveur, lui, rejoue la partie depuis le départ et c'est lui, seul, qui la dit gagnée, avec ses étoiles : l'écran n'affiche une fin qu'il a rendue.
+- **Un coup refusé** se dit dans la boîte du Sphinx, et ne compte pas.
+- **Un malheur** — la chèvre mangée, la lanterne éteinte — se montre le temps de le constater, puis l'énigme repart.
+- **« Recommencer »** reprend l'énigme du début. **« Plus tard »** la quitte sans la perdre : elle attend au puits, avec ses coups.
+- **Rien ne se perd** : les coups partent au serveur par paquets — à la fin, en quittant la page, après vingt secondes de silence.
+
+## Les étoiles
+
+Résolue, une énigme vaut **une à trois étoiles**, contre la meilleure façon possible : trois étoiles, c'est jouer au mieux ; moins, c'est y être arrivé par un détour. Chaque famille d'énigmes se juge à sa manière — les coups d'un chemin, les fois où l'on a dû recommencer, les parties perdues d'un duel contre le Sphinx.
+
+**L'or d'une énigme ne se reprend pas** : la rejouer en moins bien ne baisse pas ses étoiles, la rejouer mieux les relève.
+
+## La langue au chat
+
+« Je donne ma langue au chat » **ensable** l'énigme : le sable la recouvre, les cordes du puits changent, rien ne descend. La solution se joue alors **sous les yeux** : le Sphinx la montre coup après coup, et on ne peut que regarder. Ce qu'on avait déjà résolu de cette énigme reste à l'or.
+
+Une énigme dont les essais sont épuisés (une qui n'en laisse que quelques-uns) s'ensable de la même façon.
+
+## L'atelier
+
+Toutes les **énigmes écrites**, rangées par catégorie : on les rejoue dans l'ordre qu'on veut, **sans descendre**. Chacune dit ses étoiles, ou son sable. Les catégories qui fabriquent des énigmes proposent « En tirer une autre » : une énigme neuve, sans fin, au niveau du palier. C'est le terrain d'entraînement, et la preuve que le puits n'a pas de fond.
+
+## Les énigmes d'aujourd'hui
+
+La maquette en compte vingt et un genres de jeu, qui entrent par lots ; **deux sont jouables**, avec sept énigmes écrites :
+
+- **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800. Aujourd'hui : *Le loup, la chèvre et le chou*, *Les missionnaires et les cannibales*, *Les couples jaloux* (Dudeney), un grand cas de Dudeney, et *Le pont et la lanterne*.
+- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney. Aujourd'hui : une fontaine et deux cruches, et un cas de Dudeney. Cette catégorie **fabrique** des énigmes sans fin.
+
+**Le droit d'auteur** : les énigmes du domaine public sont reprises ; un texte protégé n'est jamais copié — on en raconte la mécanique, avec nos mots. Chaque énigme dit sa source. Les sources et ce qu'on en a pris : `retours/2026-11-28/le-puits/sources.md`.
+
+Les prochains genres sont écrits sur les mêmes bases : une énigme est une fiche, un genre de jeu un moule. Certains, où la réponse ne doit pas partir au téléphone, vivront au serveur seul.
+
+## Ce qu'on y gagne
+
+- **Des étoiles** par énigme, et la **profondeur** : la somme des chutes de ses énigmes résolues au puits.
+- **Rien d'autre pour l'instant** : ni expérience, ni confettis, ni avatar. Le barème reste à décider.
+- **Aucun avantage de jeu**, ni aucun Divin : rien du puits ne passe dans une soirée, et rien des légendes du Sphinx de l'accueil n'y entre.
+- **Sur l'accueil**, le bouton dit où l'on en est : « Palier 3 · trois cordes », ou « Énigme en cours ».
+
+Ce que le propriétaire verra ensuite : les nombres — [les barèmes](../reference/baremes.md#le-puits-du-sphinx) —, les routes — [l'API](../reference/api-http.md) — et les tables — [la base](../reference/base-de-donnees.md).

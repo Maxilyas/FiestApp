@@ -500,6 +500,14 @@ Ce que les joueurs en voient vit dans [Le Sphinx de l'accueil](../produit/le-sph
 
 Pour le refermer : « Mettre en maintenance » — sa visite ne surgit plus, ses gestes répondent qu'il est en maintenance, ses missions se taisent ; ce qui est trouvé reste.
 
+## Le puits du Sphinx
+
+Ce que les joueurs en voient vit dans [Le puits du Sphinx](../produit/le-puits.md). Il n'a pas de page au QG : il s'ouvre et se ferme par [la maintenance](#la-maintenance), sa ligne « Le puits du Sphinx ».
+
+- **L'essayer avant tout le monde, hors production.** Il y est déjà « bientôt disponible », scellé. Deux moyens : « Ajouter un testeur » sur sa ligne — le testeur entre, sans un seul maître, par son bouton de l'accueil, à côté du Cabinet —, ou « Ouvrir à tous », confirmé, pour toute la préproduction. Toi, tu y entres de toute façon, par la session de ta console. Vérifie : le bouton de l'accueil dit « Scellé : douze maîtres » à qui n'est pas testeur ; une corde résolue fait descendre, une énigme laissée en route se reprend, la langue au chat ensable.
+- **Ce qui l'ouvrira seul.** Le jour où un joueur tient ses douze maîtres des sentiers, le serveur le constate — à son accueil, à la fin de son épreuve de maître, à sa visite de la page — et ouvre le puits à tous, une seule fois : le nom du premier y reste, et un second ne l'efface pas. Un puits que tu as déjà ouvert, ou mis en maintenance, ne bouge pas : seul un puits scellé s'ouvre ainsi. « Mettre en maintenance » le referme ; ce qui est gagné reste.
+- **En production, il n'existe pas.** Ni bouton sur l'accueil, ni route, tant que `PUITS_EN_PRODUCTION` (`shared/puits/ouverture.ts`) est faux. Pour qu'il y existe : passer ce drapeau à vrai et déployer à la main — il y naît scellé, et suit alors le même chemin. Décide d'abord le barème des récompenses : pour l'instant, il ne paie que des étoiles et de la profondeur.
+
 ## Les duels
 
 Les règles vivent dans [Les duels](../produit/les-duels.md) ; leur page au QG suit les duels contre Automate comme ceux entre joueurs, et ceux qui attendent leur adversaire.

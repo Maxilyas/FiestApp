@@ -69,7 +69,7 @@ Dans les règles, `core/`, `games/` et `auth/` sont sous `server/src/` ; `compon
 | Les avatars peints, la lumière, les portraits des branches | `medaillons.md` |
 | Le profil, l'accueil, la carte d'un joueur, la collection | `profil.md` |
 | Les thèmes, les fonds, les gerbes, la boutique · le CSS | `themes.md` · `css.md` |
-| Les missions du jour, le coffre de la semaine, le trésor, « À la une » · le Sphinx de l'accueil | `missions.md` · `sphinx.md` |
+| Les missions, le coffre, le trésor, « À la une » · le Sphinx, son puits | `missions.md` · `sphinx.md` · `puits.md` |
 | L'écran commun (`/host`) | `ecran-commun.md` |
 | Ce que la page charge : l'entrée, la navigation, le préchargement | `client.md` |
 | Le quiz du jour · sa réserve · le rappel du soir et l'installation | `jour.md` · `jour-reserve.md` · `rappel-et-installation.md` |

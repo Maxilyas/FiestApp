@@ -6,7 +6,7 @@ Ces valeurs sont des **choix de produit**, pas des réglages techniques : on n'e
 
 **Cette page est relue contre le code.** `server/test/documentation.test.ts` importe le fichier de chaque ligne : chaque constante doit y être déclarée, et un nombre écrit nu dans la colonne « Valeur » doit être exactement celui du code. Une valeur qui change sans que sa ligne change fait rougir le test. Les valeurs qui ne sont pas des nombres (`[50, 100, 200]`, « voir `LIGUES` », `24 h`) se lisent sans se comparer ; une constante qui vit dans un fichier du navigateur, que Node ne sait pas importer, est dite en remarque sous son tableau.
 
-**Dans cette page** : [ce qu'un changement fait au passé](#ce-quun-changement-fait-au-passé) · [le quiz](#le-quiz--les-points-dune-question) · [la salle](#la-salle) · [l'expérience et les récompenses](#lexpérience-et-les-récompenses) · [la fin de soirée](#la-fin-de-soirée-et-les-prix) · [le quiz du jour](#le-quiz-du-jour) · [la campagne](#la-campagne-et-le-défi) · [les sentiers](#les-sentiers-du-savoir) · [le Cabinet](#le-cabinet-de-curiosités) · [les duels](#les-duels) · [le profil](#le-profil) · [les collectionneurs](#les-collectionneurs) · [les soins du compagnon](#les-soins-du-compagnon) · [la boutique](#les-confettis-et-la-boutique) · [les missions](#les-missions-du-jour-et-le-coffre-de-la-semaine) · [le Sphinx](#le-sphinx-de-laccueil) · [les quiz](#les-quiz-de-lanimateur) · [les comptes](#les-comptes-et-le-qg) · [la page](#la-page) · [l'exploitation](#lexploitation) · [l'outillage](#loutillage)
+**Dans cette page** : [ce qu'un changement fait au passé](#ce-quun-changement-fait-au-passé) · [le quiz](#le-quiz--les-points-dune-question) · [la salle](#la-salle) · [l'expérience et les récompenses](#lexpérience-et-les-récompenses) · [la fin de soirée](#la-fin-de-soirée-et-les-prix) · [le quiz du jour](#le-quiz-du-jour) · [la campagne](#la-campagne-et-le-défi) · [les sentiers](#les-sentiers-du-savoir) · [le Cabinet](#le-cabinet-de-curiosités) · [les duels](#les-duels) · [le profil](#le-profil) · [les collectionneurs](#les-collectionneurs) · [les soins du compagnon](#les-soins-du-compagnon) · [la boutique](#les-confettis-et-la-boutique) · [les missions](#les-missions-du-jour-et-le-coffre-de-la-semaine) · [le Sphinx](#le-sphinx-de-laccueil) · [le puits](#le-puits-du-sphinx) · [les quiz](#les-quiz-de-lanimateur) · [les comptes](#les-comptes-et-le-qg) · [la page](#la-page) · [l'exploitation](#lexploitation) · [l'outillage](#loutillage)
 
 ## Ce qu'un changement fait au passé
 
@@ -1038,6 +1038,17 @@ Parfois, sur l'accueil d'un habitué, une énigme de 1858 ; résolue, un mot de 
 | `QUI_A_DES_MOTS_MONTRES` | 8 | `shared/sphinx.ts` | Combien de ceux qui ont trouvé des mots la phrase nomme — ses amis d'abord, puis les plus riches en mots —, avant « et N autres » | — |
 | `ENIGMES_DEJA_VUES_DU_PROPRIETAIRE` | huit numéros | `server/src/core/sphinx.ts` | Les énigmes que le propriétaire connaissait le jour où le Sphinx est né : son profil — celui que tient le compte d'administration — les compte pour vues, une fois au démarrage (drapeau `sphinx_vues_du_proprietaire`) | posées une fois : changées ensuite, elles ne se reposent pas |
 | `ORDRE_DU_SPHINX` | dix-huit Divins | `server/src/core/sphinx.ts` | L'ordre des Divins du moment : le premier dont tous les profils ensemble n'ont pas trouvé chaque mot caché, au catalogue — un Divin dont le bijou n'est pas peint ne se tire pas. Son pourquoi vit dans le code, à côté des règles | relu à chaque lecture : changé, le Divin du moment peut changer d'un coup ; les mots gagnés restent à leur Divin |
+
+## Le puits du Sphinx
+
+Un mode solo d'énigmes à descendre, scellé jusqu'à ce qu'un joueur tienne ses douze maîtres (le choix du propriétaire du 28 novembre 2026). Rien n'y rapporte d'expérience ni d'avantage de jeu.
+
+| Constante | Valeur | Fichier | Ce qu'elle règle | Ce que la changer implique |
+|---|---|---|---|---|
+| `MAITRES_POUR_LE_PUITS` | 12 | `shared/puits/ouverture.ts` | Les maîtres qu'un joueur doit tenir pour desceller le puits pour tous : les douze sentiers | ne vaut que pour le descellement à venir : un puits ouvert ne se referme pas |
+| `PALIERS_PAR_NIVEAU` | 6 | `shared/puits/socle.ts` | Le niveau des énigmes monte d'un cran tous les six paliers (cinq niveaux au plus) | relu à chaque page : les cordes du palier d'un joueur changent d'un coup, sa profondeur reste |
+| `METRES_PAR_PALIER` | 5 | `shared/puits/socle.ts` | Ce qu'un palier pèse sous le sable, pour le dire en mètres | un mot, pas une règle : la profondeur se lit d'un coup, sans rien reprendre |
+| `GESTES_MAX` | 600 | `shared/puits/vues.ts` | Ce que le serveur retient d'une partie au plus : au-delà, on recommence l'énigme | ne vaut que pour les gestes à venir : une partie déjà gardée se rejoue telle qu'elle est |
 
 ## Les quiz de l'animateur
 

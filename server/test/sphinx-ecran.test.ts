@@ -67,7 +67,10 @@ test('seul un accueil que le Sphinx visite le fait venir, avec sa feuille : jama
   assert.match(leger, /import\(['"]\.\/components\/sphinx\.css['"]\)/)
   const tous = (readdirSync(client, { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f))
   const quiLaCite = tous.filter(f => /sphinx\.css/.test(readFileSync(path.join(client, f), 'utf8')))
-  assert.deepEqual(quiLaCite, ['sphinx.ts'], 'la feuille du Sphinx ne part qu’avec lui')
+  // Avec lui, ou avec son puits (`/puits`, le 28 novembre 2026), dont la scène reprend sa boîte : là aussi à la demande,
+  // d'un chargeur qu'aucun écran d'entrée n'importe — jamais d'un composant.
+  assert.deepEqual(quiLaCite.sort(), ['puits.ts', 'sphinx.ts'], 'la feuille du Sphinx ne part qu’avec lui, ou avec son puits')
+  assert.match(readFileSync(path.join(client, 'puits.ts'), 'utf8'), /aLaDemande\(\(\) => Promise\.all\(\[import\(['"]\.\/components\/sphinx\.css['"]\)/)
 })
 
 // ── La police pixel ───────────────────────────────────────────────────────

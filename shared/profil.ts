@@ -39,6 +39,7 @@ import type { ActiviteDUnJoueur } from './qgActivite'
 import type { EtatDUnSalon } from './qgAnimateurs'
 import type { TraverseeEnRouteAuQg } from './qgCabinet'
 import type { CabinetDAccueil } from './cabinet/vues'
+import type { PuitsDAccueil } from './puits/vues'
 import type { CleDeSaison } from './saisons'
 import { formeDeCompagnon, type CleDeCompagnon, type CompagnonPossede } from './compagnons'
 import { matiereOuverte, type EclatPorte, type Matiere, type MatiereTaillee } from './matieres'
@@ -1447,6 +1448,12 @@ export type ProfilDAccueil = PublicProfile &
      * fermé — l'accueil ne paie pas un aller-retour pour lui.
      */
     cabinet?: CabinetDAccueil
+    /**
+     * Le puits du Sphinx, pour sa rangée : sa profondeur et l'énigme laissée en route. Présent si et seulement si le puits
+     * existe sur ce serveur (`puitsIci`) — vide tant que ce serveur n'a pas lu ses lignes, de la mémoire seulement : l'accueil
+     * ne paie pas un aller-retour pour lui. Absent là où il n'y a pas de puits.
+     */
+    puits?: Partial<PuitsDAccueil>
     /**
      * Le jour de Paris au serveur (`2026-10-11`) : l'accueil sait s'il a joué
      * aujourd'hui sans le calculer — le premier `Intl` d'une page charge les

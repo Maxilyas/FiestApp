@@ -1,0 +1,771 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { ApiError, UnauthorizedError, api, motifDe } from '../api'
+import { useALaDemande } from '../aLaDemande'
+import { PieceTete, Sortie } from '../components/Pieces'
+import { BoiteDuSphinx, SphinxCouche, fabriquerLesSons, moinsDeMouvement } from '../components/Sphinx'
+import { espacesFines } from '../format'
+import { lesFeuillesDuPuits } from '../puits'
+import { retenirLeSon, sonVoulu } from '../sphinx'
+import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
+import { SOCLES, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Verdict } from '../../../shared/puits/socle'
+import type { FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../../shared/puits/vues'
+import { MaintenanceApp } from './MaintenanceApp'
+import { Atelier, Margelle } from './puits/Margelle'
+import { EtoilesDuPuits, Glyphe, Points } from './puits/Pieces'
+import { Salle } from './puits/Salle'
+import { apresUnCoup, bilanDe, resteDit } from './puits/partie'
+import { PLATEAUX } from './puits/plateaux'
+
+// La page du puits du Sphinx (`/puits`, la maquette validée le 28 novembre
+// 2026, `retours/2026-11-28/le-puits/`) : un puits sans fond, trois cordes par
+// palier, une énigme au bout de chacune — et un atelier où les rejouer.
+//
+// Une scène, comme la visite du Sphinx : sa nuit, son or, sa boîte de dialogue
+// en bas, qu'aucun thème ne repeint. Le Sphinx y parle par un scénario qui
+// attend chaque toucher (`jouer`, `dire`, `demander`) ; un scénario neuf coupe
+// le précédent.
+//
+// Une énigme se joue ici, sur le téléphone, sans attendre le serveur : sa règle
+// est dans `shared/puits/`. Ses gestes partent par paquets — à la fin, en
+// quittant, après un silence — et c'est le serveur, en les rejouant, qui dit la
+// partie finie, ses étoiles et sa chute (invariant 1). L'écran n'affiche une fin
+// que le serveur a rendue.
+
+type Etat =
+  | { e: 'chargement' }
+  | { e: 'anonyme' | 'absent' | 'erreur'; motif: string }
+  | { e: 'fermee'; pourquoi: 'bientot' | 'maintenance' }
+  | { e: 'pret'; page: PageDuPuits }
+
+type Vue =
+  | { v: 'seuil' }
+  | { v: 'margelle' }
+  | { v: 'atelier' }
+  | { v: 'recit' }
+  | { v: 'salle' }
+  | { v: 'fin'; fin: FinDUnePartie; bilan: string | null }
+  | { v: 'etapes'; vues: number }
+
+/** L'énigme sur la table : sa partie, sa règle, ses gestes — ceux que le serveur tient déjà, et ce que l'écran montre par-dessus. */
+interface Jeu {
+  partie: PartieDuPuits
+  fiche: Fiche
+  moule: MouleQuelconque
+  verdict: Verdict
+  gestes: Geste[]
+  /** Combien de ses gestes le serveur tient. */
+  envoyes: number
+  /** Le plateau d'un malheur, le temps de le constater. */
+  montre: { etat: unknown } | null
+  fige: boolean
+  /** La solution qu'on regarde : ses coups ne partent nulle part. */
+  solution: boolean
+}
+
+/** Un scénario coupé par le suivant : il s'arrête là, sans rien dire. */
+class Coupe extends Error {}
+
+/** Après ce silence, les gestes joués partent au serveur : une énigme laissée ouverte ne se perd pas. */
+const SILENCE_AVANT_L_ENVOI_MS = 20_000
+
+/** La présentation du puits, dite une fois sur ce téléphone. */
+const CLE_DU_SEUIL = 'quizz.puits.seuil'
+function seuilPasse(): boolean {
+  try {
+    return localStorage.getItem(CLE_DU_SEUIL) === '1'
+  } catch {
+    return false
+  }
+}
+function retenirLeSeuil(): void {
+  try {
+    localStorage.setItem(CLE_DU_SEUIL, '1')
+  } catch {
+    // Refusé : le Sphinx se présentera encore à la prochaine visite, rien d'autre ne se perd.
+  }
+}
+
+/** Ce qui se lit de la page sans profil, ou là où le puits n'existe pas : la phrase du serveur, et comment entrer. */
+export function EcranSansPuits({ sorte, motif }: { sorte: 'anonyme' | 'absent' | 'erreur'; motif: string }) {
+  const retour = encodeURIComponent('/puits')
+  return (
+    <div className="player-shell">
+      <Sortie />
+      <PieceTete piece="Seul" titre="Le puits du Sphinx" />
+      <p className={sorte === 'erreur' ? 'error' : 'muted'}>{espacesFines(motif)}</p>
+      {/* Le chemin anonyme reste la valeur de l'application : se connecter ouvre le puits, sans rien fermer ailleurs. */}
+      {sorte === 'anonyme' && (
+        <>
+          <p className="muted">{espacesFines('Ta descente vit avec ton profil : chaque énigme résolue t’y attend.')}</p>
+          <a className="btn btn-primary btn-big btn-block" href={`/?next=${retour}`}>
+            Me connecter
+          </a>
+          <a className="btn btn-block" href={`/?creer=1&next=${retour}`}>
+            Créer mon profil
+          </a>
+        </>
+      )}
+      {sorte === 'erreur' && (
+        <button type="button" className="btn btn-block" onClick={() => window.location.reload()}>
+          Réessayer
+        </button>
+      )}
+    </div>
+  )
+}
+
+const estFermee = (lu: PageDuPuits | PuitsFerme): lu is PuitsFerme => 'fermee' in lu
+
+export function PuitsApp() {
+  const feuilles = useALaDemande(lesFeuillesDuPuits)
+  const [etat, setEtat] = useState<Etat>({ e: 'chargement' })
+
+  useEffect(() => {
+    let vivant = true
+    api.puits.page().then(
+      lu => vivant && setEtat(estFermee(lu) ? { e: 'fermee', pourquoi: lu.fermee } : { e: 'pret', page: lu }),
+      (e: unknown) => {
+        if (!vivant) return
+        if (e instanceof UnauthorizedError) setEtat({ e: 'anonyme', motif: e.message })
+        else if (e instanceof ApiError && e.statut === 404) setEtat({ e: 'absent', motif: e.message })
+        else setEtat({ e: 'erreur', motif: motifDe(e) })
+      },
+    )
+    return () => {
+      vivant = false
+    }
+  }, [])
+
+  if (etat.e === 'anonyme' || etat.e === 'absent' || etat.e === 'erreur') return <EcranSansPuits sorte={etat.e} motif={etat.motif} />
+  // Scellé ou en réparation depuis que la page a été servie : l'écran de toute page fermée.
+  if (etat.e === 'fermee') return <MaintenanceApp page="puits" pourquoi={etat.pourquoi} />
+  if (etat.e !== 'pret' || !feuilles) {
+    return (
+      <div className="player-shell" aria-busy="true">
+        <Sortie />
+        <PieceTete piece="Seul" titre="Le puits du Sphinx" />
+        <p className="muted">Chargement…</p>
+      </div>
+    )
+  }
+  // Ses feuilles perdues en route : la scène serait nue. On le dit, et on propose de recharger.
+  if (feuilles === 'perdu') return <EcranSansPuits sorte="erreur" motif="Le puits n’a pas fini d’arriver. Vérifie ta connexion, puis réessaie." />
+  return <SceneDuPuits depart={etat.page} />
+}
+
+/** La scène : le Sphinx, sa boîte, et au-dessus l'écran du moment. */
+export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
+  const [page, setPage] = useState(depart)
+  const [vue, setVue] = useState<Vue>({ v: seuilPasse() || depart.profondeur > 0 || depart.partie ? 'margelle' : 'seuil' })
+  const [jeu, setJeuVu] = useState<Jeu | null>(null)
+  const [occupe, setOccupe] = useState(false)
+  const [replique, setReplique] = useState<{ n: number; texte: string; erreur?: boolean } | null>(null)
+  const [attend, setAttend] = useState(false)
+  const [choix, setChoix] = useState<readonly (readonly [string, string])[] | null>(null)
+  const [son, setSon] = useState(sonVoulu)
+  const [refuse, setRefuse] = useState(0)
+  const calme = useMemo(moinsDeMouvement, [])
+
+  const scene = useRef<HTMLDivElement>(null)
+  const haut = useRef<HTMLDivElement>(null)
+  const boite = useRef<HTMLDivElement>(null)
+  const fin = useRef<{ finir: () => void } | null>(null)
+  const sonRef = useRef(son)
+  sonRef.current = son
+  const sons = useMemo(() => fabriquerLesSons(() => sonRef.current), [])
+
+  // ── L'énigme sur la table ────────────────────────────────────────────────
+  // Lue par des minuteries et des réponses du réseau : sa dernière valeur vit dans une référence, l'état n'en est que le reflet.
+  const jeuRef = useRef<Jeu | null>(null)
+  const poserLeJeu = useCallback((suivant: Jeu | null | ((avant: Jeu | null) => Jeu | null)) => {
+    jeuRef.current = typeof suivant === 'function' ? suivant(jeuRef.current) : suivant
+    setJeuVu(jeuRef.current)
+  }, [])
+
+  // ── Le Sphinx parle ──────────────────────────────────────────────────────
+  const jeton = useRef(0)
+  const numero = useRef(0)
+  const frappe = useRef<{ finie: () => void; coupee: () => void } | null>(null)
+  const toucher = useRef<(() => void) | null>(null)
+  const choisir = useRef<((valeur: string) => void) | null>(null)
+
+  /** Écrit une réplique lettre par lettre ; tenue quand elle est écrite. Une réplique neuve coupe celle qui s'écrivait. */
+  const ecrire = useCallback(
+    (j: number, texte: string, erreur = false) =>
+      new Promise<void>((ok, non) => {
+        if (j !== jeton.current) return non(new Coupe())
+        frappe.current?.coupee()
+        frappe.current = {
+          finie: () => {
+            frappe.current = null
+            if (j === jeton.current) ok()
+            else non(new Coupe())
+          },
+          coupee: () => non(new Coupe()),
+        }
+        setAttend(false)
+        setReplique({ n: ++numero.current, texte, erreur })
+      }),
+    [],
+  )
+  /** Une réplique, puis un toucher : le ▼ l'attend. */
+  const dire = useCallback(
+    async (j: number, texte: string, erreur = false) => {
+      await ecrire(j, texte, erreur)
+      await new Promise<void>((ok, non) => {
+        toucher.current = () => {
+          toucher.current = null
+          setAttend(false)
+          sons.menu()
+          if (j === jeton.current) ok()
+          else non(new Coupe())
+        }
+        setAttend(true)
+      })
+    },
+    [ecrire, sons],
+  )
+  /** Une question, et son petit menu au-dessus de la boîte. */
+  const demander = useCallback(
+    async (j: number, texte: string, options: readonly (readonly [string, string])[]) => {
+      await ecrire(j, texte)
+      return new Promise<string>((ok, non) => {
+        choisir.current = valeur => {
+          choisir.current = null
+          setChoix(null)
+          sons.menu()
+          if (j === jeton.current) ok(valeur)
+          else non(new Coupe())
+        }
+        setChoix(options)
+      })
+    },
+    [ecrire, sons],
+  )
+  const patienter = useCallback((j: number, ms: number) => new Promise<void>((ok, non) => window.setTimeout(() => (j === jeton.current ? ok() : non(new Coupe())), ms)), [])
+  /** Une réaction du Sphinx, sans rien attendre : l'énigme reste jouable pendant qu'il parle. */
+  const parler = useCallback((texte: string, erreur = false) => void ecrire(jeton.current, texte, erreur).catch(() => {}), [ecrire])
+  /** Lance un scénario : il coupe celui d'avant, et une panne s'y dit dans la boîte, en rouge. */
+  const jouer = useCallback(
+    (scenario: (j: number) => Promise<void>) => {
+      const j = ++jeton.current
+      toucher.current = null
+      choisir.current = null
+      setChoix(null)
+      setAttend(false)
+      scenario(j).catch((e: unknown) => {
+        if (e instanceof Coupe || j !== jeton.current) return
+        setOccupe(false)
+        parler(motifDe(e), true)
+      })
+    },
+    [parler],
+  )
+  // La page démontée coupe tout : plus rien ne s'écrit ni ne part.
+  useEffect(
+    () => () => {
+      jeton.current = -1
+    },
+    [],
+  )
+
+  // ── Les gestes partent au serveur ────────────────────────────────────────
+  const enVol = useRef<Promise<unknown>>(Promise.resolve())
+  const silence = useRef(0)
+  /**
+   * Envoie ce que le serveur ne tient pas encore, un envoi à la fois. Il répond
+   * combien il en garde : moins que prévu sans refus, il lui en manquait — on
+   * renvoie depuis là, le réseau a pu en perdre.
+   */
+  const envoyer = useCallback(
+    (enPartant = false): Promise<IssueDesGestes | null> => {
+      const tour = enVol.current.then(async () => {
+        const j = jeuRef.current
+        if (!j || j.solution) return null
+        if (j.envoyes >= j.gestes.length && !enPartant) return { gestes: j.envoyes }
+        let depuis = j.envoyes
+        let issue: IssueDesGestes = { gestes: depuis }
+        for (let essai = 0; essai < 3; essai++) {
+          issue = await api.puits.jouer(j.partie.id, depuis, j.gestes.slice(depuis), enPartant)
+          if (issue.fin || issue.refus || issue.gestes >= j.gestes.length) break
+          depuis = issue.gestes
+        }
+        const tenus = issue.gestes
+        poserLeJeu(avant => (avant && avant.partie.id === j.partie.id && !avant.solution ? { ...avant, envoyes: Math.min(tenus, avant.gestes.length) } : avant))
+        return issue
+      })
+      enVol.current = tour.catch(() => {})
+      return tour
+    },
+    [poserLeJeu],
+  )
+  const envoyerApresUnSilence = useCallback(() => {
+    window.clearTimeout(silence.current)
+    silence.current = window.setTimeout(() => void envoyer().catch(() => {}), SILENCE_AVANT_L_ENVOI_MS)
+  }, [envoyer])
+  // L'onglet qui passe derrière ou se ferme : ce qui est joué part tout de suite, la requête survivant à la page.
+  useEffect(() => {
+    const partir = () => {
+      const j = jeuRef.current
+      if (document.visibilityState === 'hidden' && j && !j.solution && j.envoyes < j.gestes.length) void envoyer(true).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', partir)
+    window.addEventListener('pagehide', partir)
+    return () => {
+      document.removeEventListener('visibilitychange', partir)
+      window.removeEventListener('pagehide', partir)
+      window.clearTimeout(silence.current)
+    }
+  }, [envoyer])
+
+  // ── Les scénarios ────────────────────────────────────────────────────────
+
+  /** Le puits relu, puis la margelle ou l'atelier — d'où venait l'énigme. */
+  const revenir = useCallback(
+    async (j: number, vers: 'margelle' | 'atelier', phrase?: string) => {
+      setOccupe(true)
+      let lu: PageDuPuits | PuitsFerme
+      try {
+        lu = await api.puits.page()
+      } finally {
+        // Rendus avant que le Sphinx parle : ses boutons ne restent pas éteints le temps d'une réplique.
+        setOccupe(false)
+      }
+      if (j !== jeton.current) throw new Coupe()
+      // Fermé entre-temps : la page rechargée dira pourquoi.
+      if (estFermee(lu)) return window.location.reload()
+      setPage(lu)
+      poserLeJeu(null)
+      setVue({ v: vers })
+      await ecrire(
+        j,
+        phrase ??
+          (vers === 'atelier'
+            ? 'Mon atelier : chaque énigme, à jouer dans l’ordre que tu veux.'
+            : lu.profondeur
+              ? `Palier *${lu.profondeur}*. Trois cordes : laquelle ?`
+              : 'Trois cordes. Plus l’énigme est dure, plus tu descends.'),
+      )
+    },
+    [ecrire, poserLeJeu],
+  )
+
+  /** Le récit de l'énigme, phrase par phrase, puis son plateau. */
+  const raconterPuisJouer = useCallback(
+    async (j: number, raconter: boolean) => {
+      const sur = jeuRef.current
+      if (!sur) return
+      if (raconter) {
+        setVue({ v: 'recit' })
+        for (const phrase of sur.fiche.recit) await dire(j, phrase)
+      }
+      setVue({ v: 'salle' })
+      // La règle est écrite au-dessus du plateau : le Sphinx ne la redit pas.
+      await ecrire(j, sur.moule.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
+    },
+    [dire, ecrire],
+  )
+
+  /** Une partie posée sur la table : neuve, elle se raconte d'abord ; reprise, elle se rouvre où elle en était. */
+  const ouvrir = useCallback(
+    async (j: number, partie: PartieDuPuits) => {
+      const fiche = ficheOuverte(partie.corde)
+      const moule = fiche ? MOULES_OUVERTS[fiche.moule] : undefined
+      // Une énigme que cette page ne sait pas jouer : le serveur a été mis à jour depuis qu'elle est ouverte.
+      if (!fiche || !moule || !PLATEAUX[moule.cle]) return ecrire(j, 'Cette énigme vient d’arriver au puits : recharge la page pour la jouer.', true)
+      poserLeJeu({ partie, fiche, moule, verdict: verifier(moule, fiche), gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false })
+      await raconterPuisJouer(j, partie.gestes.length === 0)
+    },
+    [ecrire, poserLeJeu, raconterPuisJouer],
+  )
+
+  const commencer = (demande: Parameters<typeof api.puits.commencer>[0]) =>
+    jouer(async j => {
+      setOccupe(true)
+      let partie: PartieDuPuits
+      try {
+        partie = await api.puits.commencer(demande)
+      } finally {
+        setOccupe(false)
+      }
+      if (j !== jeton.current) return
+      await ouvrir(j, partie)
+    })
+
+  /** La solution : rejouée coup par coup sur le plateau quand le programme en tient une, dite en mots sinon. */
+  const montrerLaSolution = useCallback(
+    async (j: number) => {
+      const sur = jeuRef.current
+      if (!sur) return
+      const { verdict, fiche, moule } = sur
+      if (verdict.solution && !fiche.explication) {
+        poserLeJeu({ ...sur, gestes: [], envoyes: 0, montre: null, fige: true, solution: true })
+        setVue({ v: 'salle' })
+        await ecrire(j, 'Regarde.')
+        for (const coup of verdict.solution) {
+          await patienter(j, calme ? 350 : 800)
+          poserLeJeu(avant => (avant ? { ...avant, gestes: [...avant.gestes, { coup }] } : avant))
+          sons.lettre()
+        }
+        await patienter(j, 500)
+        await dire(j, verdict.coups != null ? `Voilà : ${pluriel(verdict.coups, moule.unite[0], moule.unite[1])}.` : 'Voilà.')
+        return
+      }
+      const etapes = fiche.explication ?? ['Celle-là, je garde son secret.']
+      for (let i = 0; i < etapes.length; i++) {
+        setVue({ v: 'etapes', vues: i + 1 })
+        await dire(j, etapes[i]!)
+      }
+    },
+    [calme, dire, ecrire, patienter, poserLeJeu, sons],
+  )
+
+  /** La fin que le serveur a rendue : l'or ou le sable, la solution si on la veut, puis le puits. */
+  const montrerLaFin = useCallback(
+    async (j: number, issue: FinDUnePartie, malheur?: string) => {
+      const sur = jeuRef.current
+      if (!sur) return
+      const origine = sur.partie.origine
+      const gagnee = issue.issue === 'gagnee'
+      const rejeu = rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes)
+      poserLeJeu({ ...sur, fige: true })
+      if (gagnee) {
+        sons.juste()
+        await patienter(j, calme ? 0 : 500)
+      }
+      setVue({ v: 'fin', fin: issue, bilan: gagnee ? bilanDe(sur.moule, sur.fiche, sur.verdict, rejeu) : null })
+      if (gagnee) {
+        await dire(j, issue.etoiles === 3 ? '*Résolue*, et de la plus belle façon.' : '*Résolue*.')
+        if ((issue.etoiles ?? 3) < 3 && sur.verdict.solution && sur.moule.socle === 'chemin') {
+          const veut = await demander(j, 'Tu veux voir la plus courte ?', [
+            ['oui', 'Montre-moi'],
+            ['non', 'Pas la peine'],
+          ])
+          if (veut === 'oui') await montrerLaSolution(j)
+        }
+      } else {
+        await dire(j, `${malheur ?? 'Soit.'} Regarde comment on la résout.`)
+        await montrerLaSolution(j)
+      }
+      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle')
+    },
+    [calme, demander, dire, montrerLaSolution, patienter, poserLeJeu, revenir, sons],
+  )
+
+  /** La partie est finie d'après la règle : au serveur de le dire, en rejouant les mêmes gestes. */
+  const conclure = (malheur?: string) =>
+    jouer(async j => {
+      for (;;) {
+        let issue: IssueDesGestes | null
+        try {
+          issue = await envoyer()
+        } catch (e) {
+          // Le réseau a lâché au pire moment : rien n'est perdu, les gestes sont ici. Un toucher les renvoie.
+          if (e instanceof ApiError && e.statut && e.statut < 500) throw e
+          await dire(j, `${motifDe(e)} Touche pour réessayer.`, true)
+          continue
+        }
+        if (j !== jeton.current) return
+        if (issue?.fin) return montrerLaFin(j, issue.fin, malheur)
+        // Le serveur ne conclut pas comme l'écran : on reprend d'où il en est, lui seul fait foi.
+        const tenus = issue?.gestes ?? 0
+        poserLeJeu(avant => (avant ? { ...avant, gestes: avant.gestes.slice(0, tenus), envoyes: tenus, montre: null, fige: false } : avant))
+        return ecrire(j, issue?.refus ?? 'Le puits ne compte pas comme toi : reprends d’ici.', true)
+      }
+    })
+
+  /** Un coup du plateau : refusé, le Sphinx dit pourquoi ; joué, il s'ajoute — et la règle dit si l'énigme vient de finir. */
+  const agir = (coup: unknown) => {
+    const sur = jeuRef.current
+    if (!sur || sur.fige || sur.solution) return
+    const r = apresUnCoup(sur.moule, sur.fiche, sur.partie.graine, sur.gestes, coup)
+    if ('refus' in r) {
+      sons.faux()
+      setRefuse(n => n + 1)
+      return parler(r.refus)
+    }
+    sons.lettre()
+    const partie = sur.partie.id
+    const rang = r.gestes.length
+    /** Toujours cette partie, au même geste : une minuterie qui sonne après un « Plus tard » ne touche à rien. */
+    const encoreLa = (j: Jeu | null): j is Jeu => !!j && j.partie.id === partie && j.gestes.length === rang && !j.solution
+    const suite = () => {
+      if (r.gagnee || r.ensablee) {
+        poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: r.perdue ? { etat: r.perdue.etat } : null, fige: true } : avant))
+        return conclure(r.perdue?.phrase)
+      }
+      if (!r.perdue) {
+        poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: null, fige: false } : avant))
+        return envoyerApresUnSilence()
+      }
+      // Un malheur : on le voit, le Sphinx le dit, puis l'énigme repart du début — elle est déjà repartie dans la liste.
+      sons.faux()
+      setRefuse(n => n + 1)
+      const malheur = r.perdue
+      poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: { etat: malheur.etat }, fige: true } : avant))
+      parler(sur.fiche.essais != null ? `${malheur.phrase} ${resteDit(sur.fiche.essais - r.rejeu.defaites)}` : malheur.phrase)
+      window.setTimeout(() => poserLeJeu(avant => (encoreLa(avant) && avant.montre ? { ...avant, montre: null, fige: false } : avant)), calme ? 600 : 1700)
+      envoyerApresUnSilence()
+    }
+    // Un duel : son coup se voit d'abord, le plateau figé le temps que le Sphinx pose le sien — sa riposte est déjà dans la liste.
+    if (r.avantLaRiposte) {
+      poserLeJeu({ ...sur, gestes: r.gestes, montre: r.avantLaRiposte, fige: true })
+      window.setTimeout(() => encoreLa(jeuRef.current) && (sons.lettre(), suite()), calme ? 150 : 650)
+      return
+    }
+    poserLeJeu({ ...sur, gestes: r.gestes })
+    suite()
+  }
+
+  const recommencer = () => {
+    const sur = jeuRef.current
+    if (!sur || sur.fige || sur.solution) return
+    poserLeJeu({ ...sur, gestes: [...sur.gestes, { recommence: true }] })
+    envoyerApresUnSilence()
+    parler('On reprend du début.')
+  }
+
+  const plusTard = () =>
+    jouer(async j => {
+      const origine = jeuRef.current?.partie.origine
+      // Ce qui est joué part d'abord : l'énigme se reprendra où on la laisse. Un envoi perdu n'empêche pas de sortir.
+      await envoyer().catch(() => {})
+      if (j !== jeton.current) return
+      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle', 'Prends ton temps. Mon énigme t’attendra.')
+    })
+
+  const langueAuChat = () =>
+    jouer(async j => {
+      const sur = jeuRef.current
+      if (!sur) return
+      const veut = await demander(j, 'Tu donnes ta langue au chat ?', [
+        ['non', 'Je cherche encore'],
+        ['oui', 'Oui, montre-moi'],
+      ])
+      if (veut !== 'oui') return ecrire(j, 'À toi.')
+      poserLeJeu(avant => (avant ? { ...avant, fige: true } : avant))
+      let issue: FinDUnePartie
+      try {
+        issue = await api.puits.abandonner(sur.partie.id)
+      } catch (e) {
+        poserLeJeu(avant => (avant ? { ...avant, fige: false } : avant))
+        throw e
+      }
+      if (j !== jeton.current) return
+      await montrerLaFin(j, issue)
+    })
+
+  const autresCordes = () =>
+    jouer(async j => {
+      setOccupe(true)
+      try {
+        const { cordes } = await api.puits.autresCordes()
+        if (j !== jeton.current) return
+        setPage(avant => ({ ...avant, cordes }))
+      } finally {
+        setOccupe(false)
+      }
+      await ecrire(j, 'D’autres cordes, alors.')
+    })
+
+  // L'arrivée : le Sphinx présente son puits une fois, puis ses trois cordes.
+  useEffect(() => {
+    jouer(async j => {
+      if (vue.v === 'seuil') {
+        await dire(j, 'Tu aimes les énigmes ? Alors approche.')
+        await dire(j, 'Voici *mon puits*. Il n’a pas de fond.')
+        await dire(j, 'À chaque palier, trois cordes : trois énigmes. Tu choisis la tienne.')
+        await dire(j, 'Ici, on ne répond pas : on *joue*. Et rien ne presse.')
+        retenirLeSeuil()
+        setVue({ v: 'margelle' })
+      }
+      await ecrire(j, depart.partie ? 'Te revoilà. Ton énigme t’a attendu.' : depart.profondeur ? `Palier *${depart.profondeur}*. Trois cordes : laquelle ?` : 'Trois cordes. Plus l’énigme est dure, plus tu descends.')
+    })
+    // Une fois, à l'arrivée : la suite se joue par les gestes.
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── L'écran ──────────────────────────────────────────────────────────────
+
+  // La boîte change de hauteur avec sa réplique : l'écran du dessus s'arrête où elle commence.
+  useLayoutEffect(() => {
+    const b = boite.current
+    const s = scene.current
+    if (!b || !s || typeof ResizeObserver !== 'function') return
+    const mesurer = () => s.style.setProperty('--sx-boite-h', `${Math.round(b.getBoundingClientRect().height)}px`)
+    mesurer()
+    const o = new ResizeObserver(mesurer)
+    o.observe(b)
+    return () => o.disconnect()
+  }, [])
+
+  // Chaque écran commence en haut, le focus à son titre — sans le voler à qui joue : la salle garde le sien entre deux coups.
+  useEffect(() => {
+    if (haut.current) haut.current.scrollTop = 0
+    haut.current?.querySelector<HTMLElement>('h1[tabindex], h2[tabindex]')?.focus({ preventScroll: true })
+  }, [vue.v])
+
+  // Un toucher hors de tout ce qui se joue : finir la réplique qui s'écrit, ou passer à la suivante.
+  const avancer = () => {
+    if (frappe.current) fin.current?.finir()
+    else toucher.current?.()
+  }
+  const auToucher = (ev: MouseEvent) => {
+    if ((ev.target as HTMLElement).closest('button, a, input, [role="group"], .pz-plateau')) return
+    avancer()
+  }
+  useEffect(() => {
+    const auClavier = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return
+      if ((ev.target as HTMLElement | null)?.closest?.('button, a, input, [role="group"]')) return
+      if (!frappe.current && !toucher.current) return
+      ev.preventDefault()
+      avancer()
+    }
+    document.addEventListener('keydown', auClavier)
+    return () => document.removeEventListener('keydown', auClavier)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const basculerLeSon = () => {
+    const allume = !son
+    setSon(allume)
+    sonRef.current = allume
+    retenirLeSon(allume)
+    if (allume) {
+      sons.ouvrir()
+      sons.menu()
+    }
+  }
+
+  // Trois allures, comme dans la maquette : le Sphinx raconte (grand), on se promène (moyen), on joue (petit, la boîte basse).
+  const allure = vue.v === 'seuil' || vue.v === 'recit' ? 'raconte' : vue.v === 'salle' ? 'joue' : 'promene'
+  const rejeu = useMemo(() => (jeu ? rejouer(jeu.moule, jeu.fiche, jeu.partie.graine, jeu.gestes) : null), [jeu])
+
+  return (
+    <div ref={scene} className={`sx-scene pz-scene pz-${allure}`} onClick={auToucher}>
+      <div ref={haut} className={vue.v === 'seuil' || vue.v === 'recit' || vue.v === 'fin' ? 'pz-haut pz-centre' : 'pz-haut'}>
+        {vue.v === 'seuil' && (
+          <div className="pz-recit pz-vue">
+            <p className="pz-sourcil">Seul</p>
+            <h1 className="pz-titre" tabIndex={-1}>
+              Le puits du Sphinx
+            </h1>
+          </div>
+        )}
+        {vue.v === 'margelle' && (
+          <Margelle
+            page={page}
+            occupe={occupe}
+            onCorde={rang => commencer({ corde: rang })}
+            onReprendre={() => page.partie && jouer(j => ouvrir(j, page.partie!))}
+            onAtelier={() =>
+              jouer(async j => {
+                setVue({ v: 'atelier' })
+                await ecrire(j, 'Mon atelier : chaque énigme, à jouer dans l’ordre que tu veux.')
+              })
+            }
+            onAutresCordes={autresCordes}
+          />
+        )}
+        {vue.v === 'atelier' && (
+          <Atelier
+            page={page}
+            occupe={occupe}
+            onEnigme={enigme => commencer({ enigme })}
+            // Le niveau d'une énigme tirée tourne d'un tirage à l'autre : l'atelier fait le tour des cinq.
+            onTirer={moule => commencer({ moule, niveau: 1 + (numero.current % 5) })}
+            onRetour={() => jouer(j => revenir(j, 'margelle'))}
+          />
+        )}
+        {vue.v === 'recit' && jeu && (
+          <div className="pz-recit pz-vue">
+            <Glyphe moule={jeu.moule.cle} taille={54} />
+            <p className="pz-sourcil">
+              {jeu.moule.nom} · {SOCLES[jeu.moule.socle].nom}
+            </p>
+            <h2 className="pz-titre" tabIndex={-1}>
+              {espacesFines(jeu.fiche.titre)}
+            </h2>
+            <p className="pz-source">{espacesFines(jeu.fiche.source)}</p>
+            <Points niveau={jeu.fiche.niveau} />
+            <button type="button" className="pz-lien" onClick={() => jouer(j => raconterPuisJouer(j, false))}>
+              Passer le récit
+            </button>
+          </div>
+        )}
+        {vue.v === 'salle' && jeu && rejeu && (
+          <Salle
+            fiche={jeu.fiche}
+            moule={jeu.moule}
+            verdict={jeu.verdict}
+            rejeu={rejeu}
+            montre={jeu.montre}
+            fige={jeu.fige}
+            solution={jeu.solution}
+            rang={jeu.gestes.length}
+            onAgir={agir}
+            onDire={parler}
+            onPlusTard={plusTard}
+            onRecommencer={recommencer}
+            onRelire={() => jouer(j => raconterPuisJouer(j, true))}
+            onLangueAuChat={langueAuChat}
+          />
+        )}
+        {vue.v === 'fin' && jeu && (
+          <div className={vue.fin.issue === 'gagnee' ? 'pz-gain pz-vue' : 'pz-gain pz-de-sable pz-vue'}>
+            <Glyphe moule={jeu.moule.cle} taille={54} />
+            {vue.fin.etoiles && <EtoilesDuPuits n={vue.fin.etoiles} grandes />}
+            <h2 tabIndex={-1}>{espacesFines(jeu.fiche.titre)}</h2>
+            {vue.bilan && (
+              <p>
+                <b>{espacesFines(vue.bilan)}</b>
+              </p>
+            )}
+            {vue.fin.issue === 'gagnee' ? <p>{espacesFines(jeu.fiche.source)}</p> : <p>Elle s’ensable. Tu peux toujours la rejouer à l’atelier.</p>}
+            {vue.fin.chute > 0 && (
+              <p>
+                <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
+              </p>
+            )}
+          </div>
+        )}
+        {vue.v === 'etapes' && jeu && (
+          <section className="pz-salle pz-vue">
+            <p className="pz-sourcil">La solution, pas à pas</p>
+            <h2 className="pz-titre" tabIndex={-1}>
+              {espacesFines(jeu.fiche.titre)}
+            </h2>
+            <ol className="pz-etapes">
+              {(jeu.fiche.explication ?? []).slice(0, vue.vues).map((etape, i) => (
+                <li key={i}>{espacesFines(etape)}</li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+      {/* À chaque refus il secoue la tête : deux classes jumelles, l'une après l'autre, font repartir l'animation sans le repeindre. */}
+      <div className={refuse === 0 ? 'pz-perche' : refuse % 2 ? 'pz-perche pz-non-a' : 'pz-perche pz-non-b'}>
+        <SphinxCouche />
+      </div>
+      {choix && (
+        <div className="sx-choix" role="group" aria-label="Ta réponse">
+          {choix.map(([valeur, libelle]) => (
+            <button key={valeur} type="button" onClick={() => choisir.current?.(valeur)}>
+              {libelle}
+            </button>
+          ))}
+        </div>
+      )}
+      <BoiteDuSphinx
+        replique={replique}
+        calme={calme}
+        attend={attend}
+        son={son}
+        onSon={basculerLeSon}
+        onFini={() => frappe.current?.finie()}
+        fin={fin}
+        bip={sons.bip}
+        refBoite={boite}
+      />
+    </div>
+  )
+}
