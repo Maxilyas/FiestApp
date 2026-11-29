@@ -314,6 +314,23 @@ try {
     // Les moules à secret avec les autres : leur plateau se rend des vues du serveur, et leur solution se dit en mots.
     for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)]) {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
+      // Une catégorie sans énigme écrite — le Sphinx les invente toutes — se photographie d'une énigme inventée, au niveau 3.
+      if (![...FICHES_OUVERTES, ...FICHES_A_SECRET].some(x => x.moule === m.cle)) {
+        await deplier(page, m.nom)
+        await page.locator(`.pz-niveaux[aria-label="M’en inventer une : ${m.nom}"] .pz-niveau`).nth(2).tap()
+        await page.waitForSelector('.pz-recit')
+        await page.getByRole('button', { name: 'Passer le récit' }).tap()
+        await page.waitForSelector('.pz-salle')
+        await photo(page, `30-${m.cle}-inventee-depart`)
+        await page.getByRole('button', { name: 'Langue au chat' }).tap()
+        await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
+        await page.waitForSelector('.pz-de-sable')
+        await passer(page, '.pz-salle, .pz-etapes')
+        await page.waitForTimeout(6000)
+        await photo(page, `31-${m.cle}-inventee-solution`)
+        await passer(page, '.pz-atelier')
+        continue
+      }
       for (const f of [...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(x => x.moule === m.cle).slice(0, voulus ? 9 : 1)) {
         await deplier(page, m.nom)
         // Son nom exact, tel que la ligne le lit : ses espaces fines comprises, d'où le motif.
