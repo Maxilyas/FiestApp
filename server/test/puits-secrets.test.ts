@@ -118,9 +118,15 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
       assert.equal(typeof partie.secret.compteur.nombre, 'string')
       sansRevelation('la partie', debut, partie.secret)
       // La page relue la porte de même : rechargée, elle se reprend sans rien apprendre de plus.
+      // La page ne porte que le nom et le compte de ses gestes ; c'est la rouvrir qui rend la vue.
       const relue = await lire(banc, lea)
-      assert.equal(relue.corps.partie?.id, partie.id)
-      sansRevelation('la page', relue, relue.corps.partie.secret)
+      // Sans un coup gardé, elle n'est pas « en route » : la page ne la liste pas, mais sa ligne reste et se rouvre.
+      assert.ok(!(relue.corps as PageDuPuits).enRoute.some(e => e.partie === partie.id), `${f.id} est en route sans un coup`)
+      const rouverte = await poster(banc, lea, '/api/puits/parties', { partie: partie.id })
+      assert.equal((rouverte.corps as PartieDuPuits).id, partie.id)
+      sansRevelation('la page', relue, partie.secret)
+      assert.ok((rouverte.corps as PartieDuPuits).secret, `${f.id} rouverte sans sa vue`)
+      sansRevelation('la partie rouverte', rouverte, (rouverte.corps as PartieDuPuits).secret!)
       // Une charge tordue : refusée en mots, la partie intacte, et toujours rien du secret.
       const tordue = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: [{ coup: { n: 'importe quoi' } }] })
       assert.equal(tordue.status, 200)

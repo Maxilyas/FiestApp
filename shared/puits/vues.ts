@@ -1,6 +1,7 @@
 // Ce que la page du puits reçoit du serveur. Des types seulement : les lire ne
 // fait venir ni le socle ni une énigme.
 import type { Corde } from './catalogue'
+import type { EnigmeFaite, GainsDuPuits } from './gains'
 import type { Fiche, Geste, Niveau, Socle } from './socle'
 
 /** Une énigme telle que le puits ou l'atelier la propose : de quoi lire sa corde, pas de quoi la jouer. */
@@ -24,8 +25,7 @@ export interface MouleDuPuits {
   tire: boolean
 }
 
-/** Ce qu'il a fait d'une énigme écrite : résolue (ses meilleures étoiles) ou ensablée. */
-export type EnigmeFaite = { e: 'or'; etoiles: 1 | 2 | 3 } | { e: 'sable' }
+export type { EnigmeFaite } from './gains'
 
 /** D'où vient une partie : une corde du puits fait descendre, l'atelier non. */
 export type OrigineDUnePartie = 'puits' | 'atelier'
@@ -56,17 +56,46 @@ export interface PartieDuPuits {
   secret?: VueDuSecret
 }
 
+/**
+ * Une énigme laissée en route : de quoi la nommer et la rouvrir. Ses gestes
+ * restent au serveur — on quitte une énigme pour en faire une autre sans rien
+ * perdre de la première, et sans que sa solution se montre (le souhait du
+ * propriétaire du 29 novembre 2026).
+ */
+export interface EnigmeEnRoute {
+  /** Sa partie : `commencer({ partie })` la rouvre où elle en était. */
+  partie: string
+  enigme: string
+  moule: string
+  titre: string
+  niveau: Niveau
+  /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre ; sinon elle se finit comme à l'atelier. */
+  origine: OrigineDUnePartie
+  /** Combien de gestes elle tient déjà. */
+  gestes: number
+}
+
+/** La corde que le Sphinx invente : une énigme tirée au niveau du palier. Son moule ne se dit pas — c'est sa surprise. */
+export interface CordeDuSphinx {
+  /** Le nom de code de l'énigme qu'elle ouvrirait : de quoi la reconnaître parmi celles en route. */
+  enigme: string
+  niveau: Niveau
+  chute: number
+}
+
 export interface PageDuPuits {
   /** Les paliers descendus : la somme des chutes de ses énigmes résolues au puits. */
   profondeur: number
   /** Les trois cordes de son palier. */
   cordes: EnigmeProposee[]
+  /** La quatrième : « Le Sphinx en invente une ». Rien si aucun moule n'en tire. */
+  inventee: CordeDuSphinx | null
   /** Chaque énigme écrite, pour l'atelier. */
   atelier: EnigmeProposee[]
   moules: MouleDuPuits[]
   faites: Record<string, EnigmeFaite>
-  /** La partie laissée en route, s'il en a une. */
-  partie: PartieDuPuits | null
+  /** Les énigmes laissées en route, la dernière commencée d'abord. */
+  enRoute: EnigmeEnRoute[]
   /** Qui a descellé le puits en tenant ses douze maîtres, et quand ; rien s'il a été ouvert à la main. */
   ouvertPar: { nom: string | null; le: number } | null
 }
@@ -100,14 +129,23 @@ export interface FinDUnePartie {
   bilan?: string
   /** Une énigme à secret : ce qui se révèle une fois finie, pas à pas — sa réponse et son pourquoi. */
   revele?: readonly string[]
+  /** Ce que cette partie vient de rapporter ; rien quand elle ne rapporte rien. */
+  gains?: GainsDuPuits
 }
 
 /** Ce que l'accueil dit du puits, lu en mémoire : rien tant qu'il n'a pas ouvert sa page sur ce serveur. */
 export interface PuitsDAccueil {
   profondeur: number
-  /** Le titre de l'énigme laissée en route. */
+  /** Le titre de la dernière énigme laissée en route. */
   enCours?: string
 }
 
 /** Ce que le serveur retient d'une partie au plus : au-delà, on recommence l'énigme. */
 export const GESTES_MAX = 600
+
+/**
+ * Combien d'énigmes peuvent attendre en route : la suivante fait oublier la
+ * plus ancienne. Les énigmes tirées sont sans fin — sans borne, la page lirait
+ * une ligne de plus à chaque énigme tirée puis quittée.
+ */
+export const ENIGMES_EN_ROUTE_MAX = 8

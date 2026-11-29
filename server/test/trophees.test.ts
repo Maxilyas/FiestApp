@@ -146,9 +146,16 @@ const vu = (key: string, fois: number, plus: Partial<HautFaitVu> = {}): HautFait
   return { key, famille: h.famille, emoji: h.emoji, title: h.title, rule: 'règle', ton: 'ton' in h ? h.ton : 'eclat', fois, ...plus } as HautFaitVu
 }
 
-/** Un profil qui n'a encore rien : tout le catalogue à zéro, comme sa page le reçoit. */
+/**
+ * Un profil qui n'a encore rien : tout le catalogue à zéro, comme sa page le reçoit — celui d'un serveur où le puits du
+ * Sphinx n'existe pas ou reste scellé, qui ne cite pas ses trophées (`puits-trophees.test.ts` compte ceux d'un serveur
+ * où il est ouvert, et ce que la page montre alors).
+ */
 const NEUF = {
-  hautsFaits: [...HAUTS_FAITS_REGAGNABLES.map(h => vu(h.key, 0)), ...HAUTS_FAITS_DE_CARRIERE.map(h => vu(h.key, 0, { valeur: 0 }))],
+  hautsFaits: [
+    ...HAUTS_FAITS_REGAGNABLES.filter(h => h.origine !== 'puits').map(h => vu(h.key, 0)),
+    ...HAUTS_FAITS_DE_CARRIERE.filter(h => !h.auPuits).map(h => vu(h.key, 0, { valeur: 0 })),
+  ],
   prix: Array.from({ length: 20 }, (_, i) => ({ key: `prix-${i}`, emoji: '🏅', title: `Prix ${i}`, rule: 'règle', fois: 0 })),
   ecussons: Array.from({ length: 12 }, (_, i) => ({ categorie: `Catégorie ${i}`, palier: 0, justes: 0 })),
   calendrier: { pages: [], dorees: [], mois: '2026-10', joursCeMois: 0 },

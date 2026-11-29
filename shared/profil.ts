@@ -25,6 +25,7 @@ import type { CleDeJeu } from './cabinet/jeux/regle'
 import type { AfficheDAccueil } from './affiches'
 import type { BadgePorte } from './badges'
 import type { HautFaitVu } from './hautsfaits'
+import { RIEN_DU_PUITS, type StatsDuPuits } from './puits/gains'
 import { divin, type DivinDescendu } from './divins'
 import type { CarriereDuJour, LaurierPorte } from './jour'
 import type { Ecusson } from './ecussons'
@@ -272,6 +273,14 @@ export const PRIX_D_UN_ECLAT = 3000
  */
 export const CHANCE_ECLAT_DU_JOUR = 40
 export const CHANCE_ECLAT_DU_DEFI = 20
+/**
+ * L'Éclat du puits du Sphinx : une chance sur quarante, tirée une fois par jour de Paris, à la première corde du
+ * puits résolue — pas à chaque corde. Le choix du propriétaire, le 29 novembre 2026 : « une chance d'éclat pour une
+ * corde résolue, c'est carrément trop — le quiz du jour est fait une seule fois par jour ». Le garde-fou est donc le
+ * calendrier, comme au quiz du jour : une énigme se rejoue à volonté, un tirage par corde aurait fait de l'atelier une
+ * machine à Éclats. Tiré, il ne se refait jamais.
+ */
+export const CHANCE_ECLAT_DU_PUITS = 40
 
 // ── Barème d'expérience ───────────────────────────────────────────────────
 //
@@ -642,12 +651,14 @@ export interface Carriere {
   jour: StatsDuJour
   /** La campagne, pour ses paliers (L'Alpiniste, L'Érudit, Le Marathonien). */
   campagne: StatsDeCampagne
+  /** Le puits du Sphinx, pour ses huit pistes (`RIEN_DU_PUITS` tant qu'il n'y a rien fait, ou là où il n'existe pas). */
+  puits: StatsDuPuits
 }
 
 /** Additionne des relevés en une carrière. */
 export function carriereDe(
   soirees: { releve: ReleveSoiree; gain: GainSoiree; spaceId: string }[],
-  extra: { eclats: number; niveau: number; jour?: StatsDuJour; campagne?: StatsDeCampagne },
+  extra: { eclats: number; niveau: number; jour?: StatsDuJour; campagne?: StatsDeCampagne; puits?: StatsDuPuits },
 ): Carriere {
   const c: Carriere = {
     soirees: 0,
@@ -680,6 +691,7 @@ export function carriereDe(
     niveau: extra.niveau,
     jour: { ...(extra.jour ?? AUCUN_JOUR) },
     campagne: { ...(extra.campagne ?? AUCUNE_CAMPAGNE) },
+    puits: { ...(extra.puits ?? RIEN_DU_PUITS) },
     categories: {},
   }
   const hotes = new Set<string>()

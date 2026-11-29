@@ -5,7 +5,7 @@ import { buildProgress } from './progress'
 import { hautsFaitsDeSoiree, xpDesHautsFaits } from './hautsfaits'
 import { laureatsDeSaison } from './saisons'
 import { pourquoiInjoignable } from './distante'
-import { LIGNE_CAMPAGNE, LIGNE_JOUR, LIGNE_MISSIONS, LIGNE_PALIERS, LIGNE_RATTRAPAGE, cleDeSoiree, decodeDetail, revaloriser, type PrixDeSoiree, type ProfileStore } from '../auth/profiles'
+import { LIGNE_CAMPAGNE, LIGNE_JOUR, LIGNE_MISSIONS, LIGNE_PALIERS, LIGNE_PUITS, LIGNE_RATTRAPAGE, cleDeSoiree, decodeDetail, revaloriser, type PrixDeSoiree, type ProfileStore } from '../auth/profiles'
 import { hautFaitDeSoiree } from '../../../shared/hautsfaits'
 import type { PartyArchive } from '../../../shared/archive'
 
@@ -154,7 +154,7 @@ export async function recalculerHistorique(deps: {
     // Le quiz du jour, la campagne et les missions ont leur propre barème, que
     // celui des soirées ne touche pas, et le rattrapage des niveaux gelés s'est
     // écrit une fois pour toutes : leur ligne prend la version du jour, sans rien relire.
-    if (l.soireeId === LIGNE_JOUR || l.soireeId === LIGNE_CAMPAGNE || l.soireeId === LIGNE_RATTRAPAGE || l.soireeId === LIGNE_MISSIONS) {
+    if (l.soireeId === LIGNE_JOUR || l.soireeId === LIGNE_CAMPAGNE || l.soireeId === LIGNE_RATTRAPAGE || l.soireeId === LIGNE_MISSIONS || l.soireeId === LIGNE_PUITS) {
       await profiles.remettreAuBareme(l.profileId, l.soireeId)
       continue
     }

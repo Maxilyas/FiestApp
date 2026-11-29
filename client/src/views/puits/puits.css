@@ -122,14 +122,15 @@
   font: 600 0.9375rem/1.2 var(--sx-texte);
   text-wrap: balance;
 }
-.pz-margelle { position: relative; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0 2px 4px; }
+.pz-margelle { position: relative; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0 2px; }
 /* La pierre de la margelle, d'où pendent les cordes. */
 .pz-margelle::before { content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 10px; border-radius: 4px; background: linear-gradient(180deg, #5d4a34, #3a2c1a); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
 .pz-corde {
   position: relative;
   /* Assez pour un titre de trois lignes, pas plus : avec « Reprendre » au-dessus, ses portes passaient sous le Sphinx en 360 × 640. */
-  min-height: 148px;
-  padding: 46px 5px 8px;
+  min-height: 142px;
+  /* La corde raccourcie de six pixels le 29 novembre 2026 : avec la quatrième corde dessous, la margelle défilait de huit en 360 × 640. */
+  padding: 40px 5px 8px;
   display: grid;
   justify-items: center;
   align-content: start;
@@ -142,12 +143,35 @@
   color: var(--sx-muted);
   text-align: center;
 }
-.pz-corde::before { content: ''; position: absolute; top: 6px; left: 50%; width: 4px; height: 36px; margin-left: -2px; background: repeating-linear-gradient(180deg, #a98a55 0 4px, #6e5631 4px 8px); }
+.pz-corde::before { content: ''; position: absolute; top: 6px; left: 50%; width: 4px; height: 30px; margin-left: -2px; background: repeating-linear-gradient(180deg, #a98a55 0 4px, #6e5631 4px 8px); }
 .pz-corde:active { translate: 0 2px; }
 .pz-corde[disabled], .pz-porte[disabled], .pz-ligne[disabled], .pz-reprendre[disabled] { opacity: 0.6; cursor: default; }
 .pz-cat { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-or); }
 .pz-corde .pz-nom { font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
 .pz-chute { margin-top: auto; font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); }
+/* La quatrième corde, que le Sphinx invente : une ligne sous les trois, de toute leur largeur — une colonne de plus les
+   aurait serrées sous leurs titres. */
+.pz-invente {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre));
+  border: 1px dashed rgba(var(--sx-or-rgb), 0.5);
+  border-radius: 8px;
+  color: var(--sx-ink);
+  text-align: left;
+}
+.pz-invente .pz-nom { flex: 1; font: 600 0.9375rem/1.15 var(--sx-titre); }
+.pz-invente .pz-chute { margin-top: 0; white-space: nowrap; }
+.pz-invente .pz-infini { color: var(--sx-or); }
+.pz-invente[disabled] { opacity: 0.6; cursor: default; }
+.pz-invente:active { translate: 0 2px; }
+/* Une énigme laissée en route : son bord plein, d'or — elle a gardé ses coups. */
+.pz-corde.pz-en-route, .pz-invente.pz-en-route, .pz-ligne.pz-en-route { border-color: var(--sx-or); border-style: solid; }
+.pz-en-route .pz-cat { color: var(--sx-or-clair); }
 .pz-portes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pz-porte {
   display: inline-flex;
@@ -240,6 +264,10 @@
 .pz-gain h2 { margin: 0; font: 600 1.875rem/1.05 var(--sx-titre); color: #fff4d6; text-wrap: balance; font-variant-numeric: lining-nums; }
 .pz-gain p { max-width: 32ch; margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--sx-muted); text-wrap: balance; }
 .pz-gain p b { color: var(--sx-or-clair); font-weight: 600; }
+/* Ce que l'énigme vient de rapporter : des pastilles sur une rangée, qui passent à la ligne plutôt que de se serrer. */
+.pz-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pz-gains li { padding: 4px 10px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 999px; background: rgba(0, 0, 0, 0.3); font: 600 0.8125rem/1.2 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums; }
+.pz-gains b { color: var(--sx-or-clair); font-weight: 700; }
 .pz-de-sable > .pz-glyphe { color: var(--sx-muted); filter: none; }
 .pz-de-sable h2 { color: var(--sx-muted); font-style: italic; }
 

@@ -9,7 +9,7 @@ import { quiEstCe } from './maintenance'
 import { MAITRES_POUR_LE_PUITS } from '../../shared/puits/ouverture'
 
 export interface DepsDesRoutesDuPuits {
-  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'noterLOuverture'>
+  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -89,9 +89,11 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
     }),
   )
 
-  // Commencer une énigme : une corde du palier (`{ corde }`), une énigme de
-  // l'atelier (`{ enigme }`), une énigme tirée (`{ moule, niveau }`). Sa porte
-  // se ferme avec sa page (`PORTES_DES_PAGES.puits`, 423, devant cette route).
+  // Commencer une énigme : une corde du palier (`{ corde }`), celle que le
+  // Sphinx invente (`{ invente: true }`), une énigme de l'atelier
+  // (`{ enigme }`), une énigme tirée (`{ moule, niveau }`) — ou en rouvrir une
+  // laissée en route (`{ partie }`). Sa porte se ferme avec sa page
+  // (`PORTES_DES_PAGES.puits`, 423, devant cette route).
   app.post(
     '/api/puits/parties',
     petit,
@@ -125,7 +127,7 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
     }),
   )
 
-  // « D'autres cordes » : les trois se retirent.
+  // « D'autres cordes » : les trois se retirent, et celle que le Sphinx invente avec elles.
   app.post(
     '/api/puits/cordes',
     petit,
@@ -133,6 +135,18 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       const profil = await profilDe(req, res)
       if (!profil) return
       res.json(await deps.puits.autresCordes(profil.id))
+    }),
+  )
+
+  // « Tu veux voir la plus courte ? » : la solution d'une énigme déjà résolue lui est montrée (`{ enigme }`), et ses gains
+  // s'arrêtent à sa note. La page le dit, et sa parole suffit : elle ne peut que lui retirer.
+  app.post(
+    '/api/puits/solutions',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      res.json(await deps.puits.voirLaSolution(profil.id, req.body))
     }),
   )
 }

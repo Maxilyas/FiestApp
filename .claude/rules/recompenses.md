@@ -160,6 +160,7 @@ paths:
   jeux, ses exploits et les défis des cartes (`PISTES_DU_CABINET`,
   `shared/pagesDesTrophees.ts`), et sa fiche mène au Cabinet, pas à une
   série (`ouJouer`, `shared/trophees.ts`).
+- **Les trophées du puits du Sphinx ont leur origine, `'puits'`, et leur page de l'album** (le 29 novembre 2026, règle `puits.md`) : huit pistes (`auPuits`, lues de `Carriere.puits` — `StatsDuPuits`, que le serveur tient en mémoire par `ProfileStore.puitsDuProfil`) et deux exploits (`HAUTS_FAITS_DU_PUITS`, 200 chacun, une seule fois), décernés à la fin d'une partie du puits (`accorderLesTropheesDuPuits`, qui juge aussi La Légende : sa ligne d'expérience `#puits`, `LIGNE_PUITS`, une ligne à part que `ecrireXpDuPuits` réécrit entière) — jamais à la clôture d'une soirée (`paliersAtteints` les écarte). La page « Puits » de l'album, après le Cabinet, ne paraît que si le serveur cite ses trophées : le puits ouvert (`puitsOuvert`), ou déjà joué par ce profil, ou un palier rangé — scellé et jamais joué, il reste une surprise, et en production il n'existe pas (`hautsFaitsVusDe`, la mécanique du Cabinet fermé). Aucun texte que tout joueur lit ne le nomme. Leur lieu d'avatar ou de style, s'ils en ouvraient un, serait à créer : aucun n'en ouvre.
 - **Un trophée qu'on ne peut plus gagner se tait à qui ne l'a pas, jamais à
   ses détenteurs** (le Globe-trotter, le 10 novembre 2026, le choix du
   propriétaire) : il compte les tampons du passeport de l'Expédition, effacée

@@ -28,6 +28,7 @@ import {
   HAUTS_FAITS_DES_SENTIERS,
   HAUTS_FAITS_DU_CABINET,
   HAUTS_FAITS_DU_JOUR,
+  HAUTS_FAITS_DU_PUITS,
   XP_PALIER,
   clePalier,
   hautFait,
@@ -65,6 +66,7 @@ export const OU_DE_LA_PAGE: Readonly<Record<PageDesTrophees, string>> = {
   duels: 'Aux duels',
   sentiers: 'Sur les sentiers',
   cabinet: 'Au Cabinet',
+  puits: 'Au puits',
   partout: 'Partout',
 }
 
@@ -76,6 +78,7 @@ export const CE_QUE_RANGE_LA_PAGE: Readonly<Record<PageDesTrophees, string>> = {
   duels: 'Ta cote, tes ligues et leurs bordures, duel après duel.',
   sentiers: 'Ce que tu valides en épreuve, et le maître de chaque sentier du savoir. Leurs portraits sont dans l’album des avatars.',
   cabinet: 'Tes traversées et tes dix jeux, tes exploits, et le défi au dos de chacune de tes cartes. Les légendaires des gardiens sont dans l’album des avatars.',
+  puits: 'Tes paliers descendus et tes énigmes résolues, genre par genre, et tes exploits.',
   partout: 'Ce que tous les modes nourrissent : tes écussons, ton niveau, tes Éclats.',
 }
 
@@ -195,6 +198,15 @@ const COURT: Readonly<Record<string, readonly [string, string]>> = {
   'hf:coffre-fort': ['pièce', 'pièces'],
   'hf:perfectionniste': ['parfaite', 'parfaites'],
   'hf:invaincu': ['d’affilée', 'd’affilée'],
+  // Le puits du Sphinx (le 29 novembre 2026).
+  'hf:speleologue': ['palier', 'paliers'],
+  'hf:orfevre': ['énigme', 'énigmes'],
+  'hf:passeur': ['énigme', 'énigmes'],
+  'hf:geometre': ['énigme', 'énigmes'],
+  'hf:stratege': ['duel', 'duels'],
+  'hf:limier': ['énigme', 'énigmes'],
+  'hf:logicien': ['énigme', 'énigmes'],
+  'hf:dechiffreur': ['énigme', 'énigmes'],
 }
 
 /** Ce qu'une piste compte, en court : « 7 victoires », « niveau 14 », « record 18 ». */
@@ -248,6 +260,7 @@ export const OU_JOUER: Readonly<Partial<Record<PageDesTrophees, { nom: string; h
   campagne: { nom: 'Jouer une série', href: '/campagne' },
   duels: { nom: 'Aller aux duels', href: '/duels' },
   sentiers: { nom: 'Aller aux sentiers', href: '/campagne#sentiers' },
+  puits: { nom: 'Descendre au puits', href: '/puits' },
 }
 
 /** L'écran du Cabinet de curiosités : sa page, et ses pistes (`PISTES_DU_CABINET`), qu'une série n'avance pas. */
@@ -353,7 +366,7 @@ function section(cle: CleDeSection, titre: string, aide: string, cases: CaseDeTr
 const exploits = (liste: readonly HautFaitDeSoiree[]) => liste.filter(h => h.ton === 'eclat' && !ABSORBES[h.key])
 const coups = (liste: readonly HautFaitDeSoiree[]) => liste.filter(h => h.ton === 'ombre')
 
-const PISTES_DE: Readonly<Record<'soiree' | 'jour' | 'campagne' | 'sentiers' | 'cabinet' | 'jeux' | 'partout', readonly HautFaitDeCarriere[]>> = {
+const PISTES_DE: Readonly<Record<'soiree' | 'jour' | 'campagne' | 'sentiers' | 'cabinet' | 'puits' | 'jeux' | 'partout', readonly HautFaitDeCarriere[]>> = {
   soiree: HAUTS_FAITS_DE_CARRIERE.filter(h => !origineDe(h) && h.key !== 'hf:legende' && h.key !== 'hf:eclats'),
   jour: HAUTS_FAITS_DE_CARRIERE.filter(h => origineDe(h) === 'jour'),
   campagne: HAUTS_FAITS_DE_CARRIERE.filter(h => origineDe(h) === 'campagne' && !PISTES_DU_CABINET.has(h.key)),
@@ -361,6 +374,7 @@ const PISTES_DE: Readonly<Record<'soiree' | 'jour' | 'campagne' | 'sentiers' | '
   // et les pistes de fond d'abord, ses dix jeux dans leur section.
   cabinet: HAUTS_FAITS_DE_CARRIERE.filter(h => PISTES_DU_CABINET.has(h.key) && !CLES_DES_PISTES_DES_JEUX.has(h.key)),
   jeux: HAUTS_FAITS_DE_CARRIERE.filter(h => CLES_DES_PISTES_DES_JEUX.has(h.key)),
+  puits: HAUTS_FAITS_DE_CARRIERE.filter(h => h.auPuits),
   sentiers: HAUTS_FAITS_DE_CARRIERE.filter(h => origineDe(h) === 'sentiers'),
   partout: HAUTS_FAITS_DE_CARRIERE.filter(h => h.key === 'hf:legende' || h.key === 'hf:eclats'),
 }
@@ -437,8 +451,9 @@ export function albumDesTrophees(p: ProfilDeLAlbumDesTrophees): PageDeTrophees[]
   const bordures = p.bordures ?? []
   // Un trophée réservé (`montreParLeServeur`) n'a de case que si le serveur le cite : en production, L'Explorateur se
   // serait compté « 0 sur 3 » dans la collection de chacun, pour des salles du Cabinet qui ne s'y voient nulle part. Le
-  // serveur le cite à ses détenteurs partout : leur case reste, et leur collection le compte.
-  const pistes = (page: keyof typeof PISTES_DE) => PISTES_DE[page].filter(h => !h.montreParLeServeur || vus.has(h.key)).map(h => caseDePiste(h, vus))
+  // serveur le cite à ses détenteurs partout : leur case reste, et leur collection le compte. Les pistes du puits de
+  // même (`auPuits`) : citées seulement là où il est ouvert, ou à qui y a déjà fait quelque chose.
+  const pistes = (page: keyof typeof PISTES_DE) => PISTES_DE[page].filter(h => (!h.montreParLeServeur && !h.auPuits) || vus.has(h.key)).map(h => caseDePiste(h, vus))
   const sections: Record<PageDesTrophees, SectionDeLAlbum[]> = {
     soiree: [
       section('pistes', 'Les pistes', AIDE_DES_PISTES, pistes('soiree')),
@@ -536,6 +551,14 @@ export function albumDesTrophees(p: ProfilDeLAlbumDesTrophees): PageDeTrophees[]
         : []),
       ...(p.defisDuCabinet ? [sectionDesDefis(p.defisDuCabinet)] : []),
     ],
+    // Le puits du Sphinx : ses pistes là où le serveur les cite (`puitsOuvert`, ou déjà joué), puis ses exploits. Ailleurs
+    // rien — scellé, il reste une surprise, et en production il n'existe pas : un onglet « 0/0 » le trahirait.
+    puits: [
+      ...(pistes('puits').length > 0 ? [section('pistes', 'Les pistes', AIDE_DES_PISTES, pistes('puits'))] : []),
+      ...(pistes('puits').length > 0 || HAUTS_FAITS_DU_PUITS.some(h => (vus.get(h.key)?.fois ?? 0) > 0)
+        ? [section('exploits', 'Les exploits', 'Ils ne paient qu’une fois : le nombre dit s’ils sont à toi.', HAUTS_FAITS_DU_PUITS.map(h => caseDExploit(h, vus)))]
+        : []),
+    ],
     sentiers: [
       section('pistes', 'Les pistes', AIDE_DES_PISTES, pistes('sentiers')),
       section('exploits', 'Les exploits', 'Une épreuve en jeu : ils se regagnent, le nombre dit combien de fois.', HAUTS_FAITS_DES_SENTIERS.map(h => caseDExploit(h, vus))),
@@ -594,7 +617,8 @@ export function albumDesTrophees(p: ProfilDeLAlbumDesTrophees): PageDeTrophees[]
     ],
   }
   // Le Cabinet fermé ici — rien cité, rien de ses défis —, sa page ne s'ouvre pas : un onglet « 0/0 » n'y mènerait à rien.
-  return PAGES_DES_TROPHEES.filter(page => page !== 'cabinet' || sections.cabinet.length > 0).map(page => {
+  // Le puits de même : rien cité, sa page ne s'ouvre pas.
+  return PAGES_DES_TROPHEES.filter(page => (page !== 'cabinet' || sections.cabinet.length > 0) && (page !== 'puits' || sections.puits.length > 0)).map(page => {
     const s = sections[page]
     return { page, acquis: s.reduce((n, x) => n + x.acquis, 0), total: s.reduce((n, x) => n + x.total, 0), sections: s }
   })

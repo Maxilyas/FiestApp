@@ -1380,6 +1380,7 @@ export class CampagneStore {
     const secret = enPlus.secret
     // Le schéma des tables du Cabinet qui ont gagné une colonne depuis leur naissance, lu dans ce lot : une par table.
     const sesTables = [...new Set((enPlus.colonnesDeSesTables ?? []).map(([table]) => table))]
+    const lecturesEnPlus = enPlus.lecturesEnPlus ?? []
     const resultats = await this.client.batch(
       [
         `CREATE TABLE IF NOT EXISTS campagne_series (
@@ -1458,6 +1459,8 @@ export class CampagneStore {
         // Chaque réveil en propose un neuf ; la base ne le prend que si elle n'en a pas : deux serveurs pendant une
         // mise en ligne, un redémarrage relisent le même — jamais un secret neuf au réveil (règle `cabinet.md`).
         ...(secret ? [{ sql: 'INSERT INTO campagne_meta (cle, valeur) VALUES (?, ?) ON CONFLICT (cle) DO NOTHING', args: [secret, randomBytes(32).toString('hex')] }] : []),
+        // Ce qu'un magasin relit de ses tables au réveil (le puits, sa mémoire) : après leur création, dans ce même aller-retour.
+        ...lecturesEnPlus.map(l => l.sql),
         // Créées plus haut dans ce lot s'il le fallait : leur schéma se lit après elles.
         ...sesTables.map(table => ({ sql: 'SELECT name FROM pragma_table_info(?)', args: [table] })),
         // Dans le même aller-retour : un réveil de l'hébergeur n'en paie pas un de plus.
@@ -1474,6 +1477,9 @@ export class CampagneStore {
     // Une colonne qui manque à sa table — une base née avant elle — s'ajoute ici, une fois : `ajouterColonne` relit le
     // schéma et lève toute autre panne, qui arrête le démarrage.
     const schemas = resultats.slice(secret ? -5 - sesTables.length : -4 - sesTables.length, secret ? -5 : -4)
+    // Juste avant les schémas, dans l'ordre où elles sont parties : chacune rend ses lignes à qui les a demandées.
+    const finDesLectures = resultats.length - (secret ? 5 : 4) - sesTables.length
+    lecturesEnPlus.forEach((l, i) => l.recevoir(resultats[finDesLectures - lecturesEnPlus.length + i]!.rows))
     for (const [table, colonne, type] of enPlus.colonnesDeSesTables ?? []) {
       const lues = schemas[sesTables.indexOf(table)]?.rows.map(r => String(r.name)) ?? []
       if (!lues.includes(colonne)) await ajouterColonne(this.client, table, colonne, type)

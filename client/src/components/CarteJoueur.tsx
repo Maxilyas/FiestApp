@@ -1229,7 +1229,7 @@ export interface CadranDuDos {
   nom: string
   valeur: string
   base?: string
-  icone?: 'prix' | 'jour' | 'duels' | 'campagne' | 'maitres'
+  icone?: 'prix' | 'jour' | 'duels' | 'campagne' | 'maitres' | 'puits'
   /** Sa ligue, pour le blason des duels. */
   ligue?: CleDeLigue
 }
@@ -1251,6 +1251,8 @@ export function cadransDuDos(p: Profil): CadranDuDos[] {
   }
   if (p.duels) cases.push({ nom: 'Duels', valeur: formatNumber(p.duels.cote), base: ligueParCle(p.duels.ligue).nom, icone: 'duels', ligue: p.duels.ligue })
   if (p.campagne && p.fiche.soirees > 0) cases.push({ nom: 'Campagne', valeur: formatNumber(p.campagne.record), base: 'record en série', icone: 'campagne' })
+  // Le puits, de même : sans soirée, il est déjà dans les cadrans du solo (`cadransDeLaCarte`).
+  if (p.puits && p.fiche.soirees > 0) cases.push({ nom: 'Le puits', valeur: formatNumber(p.puits.profondeur), base: paliersDuPuits(p.puits.profondeur), icone: 'puits' })
   return cases
 }
 
@@ -1272,6 +1274,7 @@ function Cadrans({ cases }: { cases: CadranDuDos[] }) {
             {c.icone === 'duels' && c.ligue && <BlasonDeLigue ligue={c.ligue} taille={15} decoratif />}
             {c.icone === 'campagne' && <Icon name="target" />}
             {c.icone === 'maitres' && <Icon name="crown" />}
+            {c.icone === 'puits' && <Icon name="arrow-down" />}
             {c.valeur}
           </dd>
           {c.base && <dd className="carte-cadran-base">{c.base}</dd>}
@@ -1316,8 +1319,13 @@ export function cadransDeLaCarte(p: Profil): Chiffre[] {
         ...(c.justes > 0 ? [['Justes', formatNumber(c.justes), 'en campagne'] satisfies Chiffre] : []),
       ]
     : []
-  return [hautsFaits, precision, ...solo]
+  // Le puits du Sphinx, s'il en a descendu un palier : le nombre de paliers, comme « Sentiers ».
+  const puits: Chiffre[] = p.puits ? [['Le puits', formatNumber(p.puits.profondeur), paliersDuPuits(p.puits.profondeur)]] : []
+  return [hautsFaits, precision, ...solo, ...puits]
 }
+
+/** La base du cadran du puits : « palier » au singulier, « paliers » sinon. */
+const paliersDuPuits = (n: number) => (n > 1 ? 'paliers' : 'palier')
 
 /** Les mots maison qu'une carte affiche vraiment, dans l'ordre où elle les montre. */
 function motsDeLaCarte(carte: CarteDeJoueur, avecDessins: { legendaires: boolean; divins: boolean }, fond: boolean): Mot[] {

@@ -15,7 +15,7 @@
 // propriétaire l'a abandonnée le 25 octobre 2026 (chacun commence son musée à
 // zéro). Ce fichier n'importe que des types : le Cabinet le lit sans tirer la
 // campagne.
-import type { InStatement, ResultSet } from '@libsql/client'
+import type { InStatement, ResultSet, Row } from '@libsql/client'
 import type { Client } from './distante'
 import type { QuestionDeLaBase } from './baseCampagne'
 import type { JournalDesReponses } from './journalDesReponses'
@@ -178,6 +178,14 @@ export interface ReponsesEcrites {
 export interface CeQueLeReveilAjoute {
   /** Ses tables (`CREATE TABLE IF NOT EXISTS`), créées avec celles de la campagne. */
   tablesEnPlus?: readonly string[]
+  /**
+   * Ce qu'un magasin relit de ses propres tables au réveil, dans ce même lot,
+   * après leur création : le puits y reprend sa mémoire (`puits_comptes`), sans
+   * un aller-retour de plus avant que le port s'ouvre. Chaque lecture ne nomme
+   * que des colonnes nées avec sa table — une colonne venue après n'existe pas
+   * encore dans ce lot, et le ferait échouer tout entier.
+   */
+  lecturesEnPlus?: readonly { sql: string; recevoir: (lignes: readonly Row[]) => void }[]
   /**
    * Ses colonnes de `campagne_series`, ajoutées par `ajouterColonne` après
    * celles de la campagne, dont le schéma de la table est déjà lu (`schemaDe`,

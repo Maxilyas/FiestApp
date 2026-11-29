@@ -103,6 +103,12 @@ export interface CarteDeJoueur extends Distinctions {
      */
     campagne?: { record: number; justes: number; paliers: number }
     /**
+     * Les paliers qu'il a descendus au puits du Sphinx (`ProfileStore.puitsDuProfil`, de la mémoire du puits).
+     * Absent tant qu'il n'a rien descendu — l'absence, pas zéro (invariant 8) : un profil qui n'y est jamais allé, ou un
+     * serveur sans puits, n'a pas de cadran.
+     */
+    puits?: { profondeur: number }
+    /**
      * Ses écussons de savoir les plus hauts, trois au plus (`plusBeauxEcussons`).
      * Absents tant qu'il n'en a aucun.
      */

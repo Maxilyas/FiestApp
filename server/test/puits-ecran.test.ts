@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { chuteDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import type { EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
+import type { EnigmeEnRoute, EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
 Object.assign(globalThis, {
@@ -41,10 +41,16 @@ const PAGE: PageDuPuits = {
   atelier: DE_LA_PAGE.map(f => proposee(f.id)),
   moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
   faites: { 'loup-chevre-chou': { e: 'or', etoiles: 3 }, 'couples-jaloux': { e: 'sable' } },
-  partie: null,
+  inventee: { enigme: 'tiree-du-sphinx', niveau: 3, chute: 2 },
+  enRoute: [],
   ouvertPar: { nom: 'Ben', le: 1 },
 }
 const rien = () => {}
+/** Une énigme laissée en route, telle que la page la liste : de quoi la nommer et la rouvrir. */
+const enRoute = (id: string, partie: string, gestes = 0, origine: 'puits' | 'atelier' = 'atelier'): EnigmeEnRoute => {
+  const f = FICHES_OUVERTES.find(x => x.id === id)!
+  return { partie, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes }
+}
 
 test('chaque moule du catalogue a son plateau et son dessin : une énigme que le serveur propose se joue à l’écran', async () => {
   const { PLATEAUX, GLYPHES } = await import(client('views/puits/plateaux/index.ts').href)
@@ -98,28 +104,54 @@ test('un coup du téléphone mène où le serveur conclura : refusé il ne s’a
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {
   const { Margelle, Atelier } = await import(client('views/puits/Margelle.tsx').href)
-  const gestes = { occupe: false, onCorde: rien, onReprendre: rien, onAtelier: rien, onAutresCordes: rien }
+  const gestes = { occupe: false, onCorde: rien, onInventee: rien, onReprendre: rien, onEnRoute: rien, onAtelier: rien, onAutresCordes: rien }
   const margelle = await rendre(Margelle, { page: PAGE, ...gestes })
   assert.match(margelle, /<h1[^>]*>Palier 3<\/h1>/)
   assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
   assert.equal([...margelle.matchAll(/class="pz-corde"/g)].length, 3)
   for (const titre of ['Les trois ogres et les trois moines', 'La fontaine et les deux cruches', 'Le pont et la lanterne']) assert.ok(margelle.includes(titre), titre)
   // Sa chute se lit sur chaque corde : on choisit son risque.
-  assert.deepEqual([...margelle.matchAll(/class="pz-chute">↓ ([^<]*)</g)].map(x => x[1]), ['2 paliers', '1 palier', '2 paliers'])
+  assert.deepEqual([...margelle.matchAll(/class="pz-chute">↓ ([^<]*)</g)].map(x => x[1]), ['2 paliers', '1 palier', '2 paliers', '2 paliers' /* la quatrième : celle que le Sphinx invente */])
   assert.match(margelle, /L’atelier · 7 énigmes/)
   assert.match(margelle, /D’autres cordes/)
   assert.match(margelle, /Descellé par Ben/)
   assert.match(margelle, /<a class="pz-sortie" href="\/">/)
   assert.doesNotMatch(margelle, /Reprendre/)
   // La margelle d'un nouveau venu, et une énigme laissée en route.
-  const neuve = await rendre(Margelle, { page: { ...PAGE, profondeur: 0, faites: {}, ouvertPar: null, partie: { id: 'p', corde: { id: 'dudeney-375' }, enigme: 'dudeney-375', origine: 'atelier', graine: 1, gestes: [] } }, ...gestes })
+  const neuve = await rendre(Margelle, { page: { ...PAGE, profondeur: 0, faites: {}, ouvertPar: null, enRoute: [enRoute('dudeney-375', 'p')] }, ...gestes })
   assert.match(neuve, /<h1[^>]*>La margelle<\/h1>/)
   assert.match(neuve, /Reprendre : Les cinq maris jaloux/)
+  assert.doesNotMatch(neuve, /Reprendre ·/)
   assert.doesNotMatch(neuve, /Descellé/)
-  // Une demande en route : rien ne part deux fois.
-  assert.equal([...(await rendre(Margelle, { page: PAGE, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 5)
+  // Plusieurs énigmes en route : un seul bouton, qui dit combien — et n'en nomme aucune.
+  const plusieurs = await rendre(Margelle, { page: { ...PAGE, enRoute: [enRoute('dudeney-375', 'p'), enRoute('missionnaires', 'q', 4, 'puits'), enRoute('fontaine-5-3', 'r')] }, ...gestes })
+  assert.match(plusieurs, /Reprendre · 3 énigmes en route/)
+  assert.doesNotMatch(plusieurs, /Reprendre : /)
+  assert.equal([...plusieurs.matchAll(/class="pz-reprendre"/g)].length, 1)
+  // Une corde du palier déjà en route le dit, au lieu de son genre.
+  assert.match(await rendre(Margelle, { page: { ...PAGE, enRoute: [enRoute('missionnaires', 'q', 4, 'puits')] }, ...gestes }), /class="pz-corde pz-en-route"[^>]*>.*?<span class="pz-cat">En route<\/span>/)
+  // La quatrième corde : « Le Sphinx en invente une » paraît quand la page la porte, et pas sinon — sans dire son genre.
+  assert.match(margelle, /class="pz-invente"[^>]*>.*?Le Sphinx en invente une/)
+  assert.match(margelle, /class="pz-invente".*?↓ 2 paliers/)
+  const sansInventee = await rendre(Margelle, { page: { ...PAGE, inventee: null }, ...gestes })
+  assert.doesNotMatch(sansInventee, /pz-invente|Le Sphinx en invente une/)
+  // Elle est déjà en route : elle le dit, et sa partie se reprend d'où qu'on la rouvre.
+  assert.match(await rendre(Margelle, { page: { ...PAGE, enRoute: [{ ...enRoute('fontaine-5-3', 'z', 2, 'puits'), enigme: 'tiree-du-sphinx' }] }, ...gestes }), /class="pz-invente pz-en-route"[^>]*>.*?Celle du Sphinx, en route/)
+  // Une demande en route : rien ne part deux fois. Les trois cordes, celle du Sphinx, l'atelier et « D'autres cordes ».
+  assert.equal([...(await rendre(Margelle, { page: PAGE, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 6)
+  assert.equal([...(await rendre(Margelle, { page: { ...PAGE, inventee: null }, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 5)
 
-  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onRetour: rien })
+  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  // Rien en route : pas de section « En route ».
+  assert.doesNotMatch(atelier, /En route/)
+  // En route, l'atelier les range en tête, avant le premier socle, chacune avec ses coups ; la corde du puits le dit.
+  const route = await rendre(Atelier, { page: { ...PAGE, enRoute: [enRoute('missionnaires', 'q', 4, 'puits'), enRoute('dudeney-375', 'p')] }, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  const enTete = route.indexOf('<h2 class="pz-sourcil">En route</h2>')
+  assert.ok(enTete >= 0, 'la section « En route » manque')
+  assert.ok(enTete < route.indexOf('<h2 class="pz-sourcil">Le Chemin</h2>'), '« En route » passe après le premier socle')
+  assert.match(route, /4 coups joués · une corde du puits/)
+  assert.match(route, /pas encore commencée/)
+  assert.equal([...route.matchAll(/class="pz-ligne pz-en-route"/g)].length, 2)
   assert.match(atelier, /7 énigmes écrites ; 1 moule en tire d’autres sans fin\. Ici, rien ne fait descendre\./)
   assert.match(atelier, /<h2 class="pz-sourcil">Le Chemin<\/h2>/)
   for (const f of DE_LA_PAGE) assert.ok(atelier.includes(lisible(f.titre)), f.titre)

@@ -105,7 +105,9 @@ function lieuDe(cle: string): LieuDuStyle {
   const h = hautFait(cle)
   if (!h) return 'soiree'
   if (h.key === 'hf:legende') return 'niveau'
-  return origineDe(h) ?? 'soiree'
+  // Rien du style ne s'ouvre au puits (le 29 novembre 2026) : il n'a pas de lieu à lui ici.
+  const origine = origineDe(h)
+  return (origine === 'puits' ? undefined : origine) ?? 'soiree'
 }
 
 /** L'étape d'une piste qui ouvre quelque chose : son métal s'il en a un, son seuil, où il en est. */

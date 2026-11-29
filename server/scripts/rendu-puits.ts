@@ -240,12 +240,26 @@ try {
   {
     const { ctx, page } = await telephone(lea, [360, 640])
     await page.goto(`${banc.url}/puits`)
+    // Un téléphone neuf, et rien en route : le Sphinx s'y présente encore.
+    await passer(page, '.pz-margelle')
+    // Une énigme n'est en route qu'une fois un coup joué : un malheur suffit — l'homme emmène le chou —, puis on la quitte.
+    await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
+    await passer(page, '.pz-salle')
+    await page.getByRole('button', { name: 'L’homme', exact: true }).tap()
+    await page.getByRole('button', { name: 'Le chou', exact: true }).tap()
+    await page.getByRole('button', { name: /Traverser/ }).tap()
+    await page.waitForTimeout(2200)
+    await page.getByRole('button', { name: 'Quitter l’énigme' }).tap()
+    await page.waitForSelector('.pz-atelier')
+    await photo(page, '22-atelier-en-route')
+    await page.getByRole('button', { name: 'Revenir au puits' }).tap()
     await page.waitForSelector('.pz-margelle')
     await photo(page, '22-reprendre')
     await page.getByRole('button', { name: /Reprendre/ }).tap()
-    // Laissée avant son premier coup, elle se raconte encore.
-    await passer(page, '.pz-salle')
-    await photo(page, '23-cinq-couples-360')
+    // Reprise où elle en était : ses coups gardés, sans son récit.
+    await page.waitForSelector('.pz-salle')
+    await photo(page, '23-reprise-360')
     await ctx.close()
   }
 

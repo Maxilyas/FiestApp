@@ -172,7 +172,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   // Les moules tels que le serveur les nomme : une énigme à secret n'a ici que ce nom-là.
   const moulesVus = useRef(depart.moules)
   moulesVus.current = page.moules
-  const [vue, setVue] = useState<Vue>({ v: seuilPasse() || depart.profondeur > 0 || depart.partie ? 'margelle' : 'seuil' })
+  const [vue, setVue] = useState<Vue>({ v: seuilPasse() || depart.profondeur > 0 || depart.enRoute.length > 0 ? 'margelle' : 'seuil' })
   const [jeu, setJeuVu] = useState<Jeu | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [replique, setReplique] = useState<{ n: number; texte: string; erreur?: boolean } | null>(null)
@@ -469,11 +469,18 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       if (gagnee) {
         await dire(j, issue.etoiles === 3 ? '*Résolue*, et de la plus belle façon.' : '*Résolue*.')
         if ((issue.etoiles ?? 3) < 3 && sur.verdict?.solution && sur.info.socle === 'chemin') {
-          const veut = await demander(j, 'Tu veux voir la plus courte ?', [
+          // Une énigme écrite paie son progrès : la solution vue, ses gains s'arrêtent à sa note — il le sait avant de choisir.
+          const ecrite = !sur.fiche.tiree
+          const veut = await demander(j, ecrite ? 'Tu veux voir la plus courte ? Tes gains s’arrêteront à cette note.' : 'Tu veux voir la plus courte ?', [
             ['oui', 'Montre-moi'],
-            ['non', 'Pas la peine'],
+            ['non', ecrite ? 'Non, je la retenterai' : 'Pas la peine'],
           ])
-          if (veut === 'oui') await montrerLaSolution(j)
+          if (veut === 'oui') {
+            // Dit au serveur avant de montrer : un envoi perdu ne lui montre rien qu'il pourrait encore se faire payer.
+            if (ecrite) await api.puits.solutionVue(sur.fiche.id)
+            if (j !== jeton.current) return
+            await montrerLaSolution(j)
+          }
         }
         // Une énigme à secret résolue : son pourquoi, que le serveur vient seulement de rendre, se dit à qui le veut.
         if (sur.secret && issue.revele?.length) {
@@ -633,9 +640,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     jouer(async j => {
       setOccupe(true)
       try {
-        const { cordes } = await api.puits.autresCordes()
+        const { cordes, inventee } = await api.puits.autresCordes()
         if (j !== jeton.current) return
-        setPage(avant => ({ ...avant, cordes }))
+        setPage(avant => ({ ...avant, cordes, inventee }))
       } finally {
         setOccupe(false)
       }
@@ -688,7 +695,16 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         retenirLeSeuil()
         setVue({ v: 'margelle' })
       }
-      await ecrire(j, depart.partie ? 'Te revoilà. Ton énigme t’a attendu.' : depart.profondeur ? `Palier *${depart.profondeur}*. Trois cordes : laquelle ?` : 'Trois cordes. Plus l’énigme est dure, plus tu descends.')
+      await ecrire(
+        j,
+        depart.enRoute.length > 1
+          ? 'Te revoilà. Tes énigmes t’ont attendu.'
+          : depart.enRoute.length
+            ? 'Te revoilà. Ton énigme t’a attendu.'
+            : depart.profondeur
+              ? `Palier *${depart.profondeur}*. Trois cordes : laquelle ?`
+              : 'Trois cordes. Plus l’énigme est dure, plus tu descends.',
+      )
     })
     // Une fois, à l'arrivée : la suite se joue par les gestes.
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -770,7 +786,14 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             page={page}
             occupe={occupe}
             onCorde={rang => commencer({ corde: rang })}
-            onReprendre={() => page.partie && jouer(j => ouvrir(j, page.partie!))}
+            onInventee={() => commencer({ invente: true })}
+            onReprendre={partie => commencer({ partie })}
+            onEnRoute={() =>
+              jouer(async j => {
+                setVue({ v: 'atelier' })
+                await ecrire(j, 'Elles t’attendent en tête de mon atelier, chacune avec tes coups.')
+              })
+            }
             onAtelier={() =>
               jouer(async j => {
                 setVue({ v: 'atelier' })
@@ -785,6 +808,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             page={page}
             occupe={occupe}
             onEnigme={enigme => commencer({ enigme })}
+            onReprendre={partie => commencer({ partie })}
             // Le niveau d'une énigme tirée tourne d'un tirage à l'autre : l'atelier fait le tour des cinq.
             onTirer={moule => commencer({ moule, niveau: 1 + (numero.current % 5) })}
             onRetour={() => jouer(j => revenir(j, 'margelle'))}
@@ -839,6 +863,31 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
               <p>
                 <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
               </p>
+            )}
+            {/* Ce que le serveur dit qu'elle rapporte — rien ne s'en devine ici (invariant 1). */}
+            {vue.fin.gains && (
+              <ul className="pz-gains" aria-label="Ce que tu gagnes">
+                {vue.fin.gains.xp > 0 && (
+                  <li>
+                    <b>+{vue.fin.gains.xp}</b> XP
+                  </li>
+                )}
+                {vue.fin.gains.confettis > 0 && (
+                  <li>
+                    <b>+{vue.fin.gains.confettis}</b> {vue.fin.gains.confettis > 1 ? 'confettis' : 'confetti'}
+                  </li>
+                )}
+                {vue.fin.gains.recompenses?.map(r => (
+                  <li key={r.key}>
+                    {r.emoji} <b>{r.title}</b>
+                  </li>
+                ))}
+                {vue.fin.gains.eclat && (
+                  <li>
+                    ✨ <b>Un Éclat</b> pour ton avatar
+                  </li>
+                )}
+              </ul>
             )}
           </div>
         )}

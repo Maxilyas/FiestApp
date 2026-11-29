@@ -1,6 +1,6 @@
 # Le puits du Sphinx
 
-> Un mode solo pour les profils : **un puits sans fond**. À chaque palier, le Sphinx tend trois cordes — trois énigmes de catégories différentes, de la plus sage à la plus dure — et on choisit la sienne. Des énigmes **qu'on joue** sur un plateau (faire traverser une rivière, verser de l'eau d'une cruche dans l'autre), pas auxquelles on répond. Résolue, elle rapporte de une à trois étoiles ; un peu de profondeur, aussi. Pas encore ouvert à tous : la page s'ouvre le jour où un joueur tient ses douze maîtres des sentiers.
+> Un mode solo pour les profils : **un puits sans fond**. À chaque palier, le Sphinx tend trois cordes — trois énigmes de catégories différentes, de la plus sage à la plus dure — et on choisit la sienne ; une quatrième, « Le Sphinx en invente une », tire une énigme neuve. Des énigmes **qu'on joue** sur un plateau (faire traverser une rivière, verser de l'eau d'une cruche dans l'autre), pas auxquelles on répond. Résolue, elle rapporte de une à trois étoiles, de l'expérience, des confettis, des trophées ; la profondeur aussi, sans fin. Pas encore ouvert à tous : la page s'ouvre le jour où un joueur tient ses douze maîtres des sentiers.
 
 Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses douze maîtres ait encore quelque chose à faire, avec « un jeu unique », « orienté énigme, c'est vraiment le but », « plutôt un puits sans fond », « beaucoup d'énigmes, plus ou moins difficiles, avec plein de jeux différents » et « modulaire ». La maquette validée et les sources de chaque énigme : `retours/2026-11-28/le-puits/` ; la décision : « Le puits du Sphinx » (`docs/architecture/decisions.md`).
 
@@ -14,7 +14,8 @@ Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses do
 - **Du Sphinx, pas de tricherie** : les étoiles se comptent contre la meilleure façon possible, que le programme connaît.
 - **Beaucoup d'énigmes, et jamais à court** : les énigmes écrites viennent d'abord ; quand il n'y en a plus à la mesure du palier, certaines catégories en fabriquent de neuves, à l'infini.
 - **Seul, gratuit, sans classement** : ce qu'on y fait ne donne aucun avantage face aux autres (l'invariant 8), et un invité anonyme n'en voit rien — l'accueil d'un profil y mène.
-- **Pour l'instant, il ne paie que des étoiles et de la profondeur** : ni expérience, ni confettis, ni avatar. Le barème reste à décider avec le propriétaire.
+- **Il paie** (le barème du 29 novembre 2026) : de l'expérience et des confettis pour chaque énigme écrite, à sa meilleure note, et pour chaque palier ; des trophées ; une chance d'Éclat par jour. Voir [Ce qu'on y gagne](#ce-quon-y-gagne).
+- **Plusieurs énigmes peuvent attendre en route**, et on peut quitter l'une sans voir sa solution.
 
 ## Qui y entre, et quand
 
@@ -31,9 +32,11 @@ Deux portes s'ouvrent avant :
 
 ## Le puits
 
-La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La margelle » avant la première descente), ce que le palier vise, et les trois cordes. Chacune dit sa catégorie, son titre, sa difficulté en cinq losanges, de combien de paliers elle fait descendre, et d'où vient l'énigme. L'énigme laissée en route attend, « Reprendre ».
+La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La margelle » avant la première descente), ce que le palier vise, et les cordes. Chacune des trois premières dit sa catégorie, son titre, sa difficulté en cinq losanges, de combien de paliers elle fait descendre, et d'où vient l'énigme.
 
-- **« D'autres cordes »** tire de nouvelles cordes, sans rien coûter.
+- **La quatrième corde, « Le Sphinx en invente une »** : une énigme tirée au niveau du palier, d'une catégorie que les trois autres n'ont pas prise. Elle ne dit ni sa catégorie ni son titre — c'est sa surprise —, et fait descendre comme les autres. C'est par elle que le puits n'a pas de fond dès le premier jour.
+- **Plusieurs énigmes en route** : chaque énigme garde ses coups quand on en commence une autre, jusqu'à huit ; la neuvième fait oublier la plus ancienne. Une énigme n'est « en route » qu'une fois un coup joué : seulement regardée, elle n'encombre pas la margelle. Avec une seule, « Reprendre : son titre » ; avec plusieurs, « Reprendre · N énigmes en route », qui ouvre l'atelier, où une section « En route » les range en tête.
+- **« D'autres cordes »** tire de nouvelles cordes — et une nouvelle quatrième —, sans rien coûter.
 - **Un palier ne se descend qu'une fois** : une corde résolue plus tard, quand une autre a déjà fait descendre, ne fait pas descendre une seconde fois.
 - **Les mêmes cordes à chaque visite** : elles se tirent du profil, de sa profondeur et du nombre de fois où il en a demandé d'autres — recharger la page ne les change pas.
 - **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois.
@@ -45,14 +48,16 @@ On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa bo�
 - **Le téléphone joue sans attendre** : un coup se voit tout de suite. Le serveur, lui, rejoue la partie depuis le départ et c'est lui, seul, qui la dit gagnée, avec ses étoiles : l'écran n'affiche une fin qu'il a rendue.
 - **Un coup refusé** se dit dans la boîte du Sphinx, et ne compte pas.
 - **Un malheur** — la chèvre mangée, la lanterne éteinte — se montre le temps de le constater, puis l'énigme repart.
-- **« Recommencer »** reprend l'énigme du début. **« Quitter »**, la croix en haut à gauche, la quitte sans la perdre : elle attend au puits, avec ses coups, et « Reprendre » la rouvre. Le retour du téléphone fait de même — il remonte d'un écran, de l'énigme à l'atelier ou au puits, et ne quitte la page que depuis le puits.
+- **« Recommencer »** reprend l'énigme du début. **« Quitter »**, la croix en haut à gauche, la quitte sans la perdre et **sans montrer sa solution** (le souhait du propriétaire du 29 novembre 2026 : « peut-être que l'on veut en faire une autre mais ne pas savoir la réponse à celle-ci ») : elle attend au puits, avec ses coups, et « Reprendre » la rouvre où elle en était. Le retour du téléphone fait de même — il remonte d'un écran, de l'énigme à l'atelier ou au puits, et ne quitte la page que depuis le puits.
 - **Rien ne se perd** : les coups partent au serveur par paquets — à la fin, en quittant la page, après vingt secondes de silence.
 
 ## Les étoiles
 
 Résolue, une énigme vaut **une à trois étoiles**, contre la meilleure façon possible : trois étoiles, c'est jouer au mieux ; moins, c'est y être arrivé par un détour. Chaque famille d'énigmes se juge à sa manière — les coups d'un chemin, les fois où l'on a dû recommencer, les parties perdues d'un duel contre le Sphinx.
 
-**L'or d'une énigme ne se reprend pas** : la rejouer en moins bien ne baisse pas ses étoiles, la rejouer mieux les relève.
+**L'or d'une énigme ne se reprend pas** : la rejouer en moins bien ne baisse pas ses étoiles, la rejouer mieux les relève — et ce qu'elle rapporte ne grandit que de la différence.
+
+À la fin d'une énigme résolue, l'écran liste ce qu'elle rapporte. Une fois résolue, « Tu veux voir la plus courte ? » montre la solution : **les gains de cette énigme s'arrêtent alors à la note qu'elle avait**, et le Sphinx le dit avant. Pour les énigmes dont la réponse se sait une fois trouvée — un coupable, un code, un mot —, la note se fige dès la première résolution : les refaire mieux ne prouverait rien.
 
 ## La langue au chat
 
@@ -114,8 +119,12 @@ Ces sept-là sont **à secret** : leur réponse ne part jamais au téléphone av
 ## Ce qu'on y gagne
 
 - **Des étoiles** par énigme, et la **profondeur** : la somme des chutes de ses énigmes résolues au puits.
-- **Rien d'autre pour l'instant** : ni expérience, ni confettis, ni avatar. Le barème reste à décider.
+- **De l'expérience**, sur une ligne à part : pour chaque énigme écrite, son niveau × ses étoiles ; pour chaque palier descendu, sans plafond — « la profondeur paie sans fin » ; et un peu pour les énigmes tirées de l'atelier, cinq par jour au plus (ailleurs, une énigme tirée ne paie qu'en faisant descendre). Une énigme écrite paie une fois, à sa meilleure note.
+- **Des confettis** : pour une énigme écrite à deux étoiles ou à trois, et une prime tous les dix paliers. Une solution vue avant d'avoir résolu l'énigme ne paie qu'une étoile d'expérience, aucun confetti. Ils se lisent dans le solde, comme les autres. Les nombres : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
+- **Des trophées**, dans la page « Puits » de l'album : huit pistes — Le Spéléologue (la profondeur), L'Orfèvre (les énigmes écrites à trois étoiles), Le Passeur (le Chemin), Le Géomètre (la Pose), Le Stratège (les duels), Le Limier (la Sonde), Le Logicien (la Preuve), Le Déchiffreur (la Lettre) — et deux exploits : « Du premier regard » (une énigme du plus haut niveau à trois étoiles, dès la première tentative) et « Le Maître des clés » (une énigme résolue dans chaque genre). La page de l'album se tait tant que le puits est scellé et qu'on n'y a rien fait. La carte d'un joueur a son cadran « Le puits ».
+- **Une chance d'Éclat par jour**, tirée à la première corde du puits résolue — pas à chaque corde (le propriétaire : « une chance d'éclat pour une corde résolue c'est carrément trop — le quiz du jour est fait une seule fois par jour »).
 - **Aucun avantage de jeu**, ni aucun Divin : rien du puits ne passe dans une soirée, et rien des légendes du Sphinx de l'accueil n'y entre.
-- **Sur l'accueil**, le bouton dit où l'on en est : « Palier 3 · trois cordes », ou « Énigme en cours ».
+- **À venir, sans être fait** : des fonds de carte et des thèmes à gagner en descendant, des légendaires, un Divin, le classement des plus profonds, des générateurs pour d'autres catégories d'énigmes.
+- **Sur l'accueil**, le bouton dit où l'on en est : « Palier 3 · trois cordes », ou « Énigme en cours » quand une énigme attend.
 
 Ce que le propriétaire verra ensuite : les nombres — [les barèmes](../reference/baremes.md#le-puits-du-sphinx) —, les routes — [l'API](../reference/api-http.md) — et les tables — [la base](../reference/base-de-donnees.md).

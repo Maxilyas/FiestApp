@@ -434,20 +434,30 @@ Les visites du Sphinx de l'accueil (`server/src/core/sphinx.ts`) : une par jour 
 
 Le résumé du puits du Sphinx d'un profil (`server/src/core/puits.ts`) : où il en est, tenu à jour dans le lot même qui finit une partie — aucune lecture ne grandit avec l'histoire.
 
-- **Colonnes clés** : `profile_id` (la clé), `profondeur` (les paliers descendus), `tirages` (combien de fois ses cordes ont été retirées : la graine du prochain tirage), `faites` (JSON : les énigmes écrites déjà faites, leur médaille et leurs étoiles ; une énigme tirée ne s'y retient pas).
+- **Colonnes clés** : `profile_id` (la clé), `profondeur` (les paliers descendus), `tirages` (combien de fois ses cordes ont été retirées : la graine du prochain tirage), `faites` (JSON : les énigmes écrites déjà faites — `or` avec ses meilleures étoiles, ou `sable` —, et pour une énigme d'or `gel`, la note à laquelle ses gains se sont figés : parce que sa solution lui a été montrée, ou que sa réponse se sait ; une énigme tirée ne s'y retient pas).
 - **Espace** : non.
-- **Écrite par** : `PuitsStore` — la fin d'une partie (`POST /api/puits/parties/:id/gestes`, `.../abandon`) et « D'autres cordes » (`POST /api/puits/cordes`, `tirages` seul), `ON CONFLICT DO UPDATE`.
-- **Lue par** : `PuitsStore.page` et ses gestes, d'un lot avec la partie en cours ; l'accueil n'en lit rien, il garde la profondeur en mémoire.
+- **Écrite par** : `PuitsStore` — la fin d'une partie (`POST /api/puits/parties/:id/gestes`, `.../abandon`), `ON CONFLICT DO UPDATE`, sous la condition que la partie vienne de se finir ici (`SI_ELLE_VIENT_DE_FINIR`) ; « D'autres cordes » (`POST /api/puits/cordes`, `tirages` seul) ; « Tu veux voir la plus courte ? » (`POST /api/puits/solutions`, `faites` seul).
+- **Lue par** : `PuitsStore.page` et ses gestes, d'un lot avec les parties en route ; l'accueil n'en lit rien, il garde la profondeur en mémoire.
 - **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
 
 ### `puits_parties`
 
 Le journal du puits : une ligne par partie, ses gestes dedans. Le serveur la rejoue pour la juger (`rejouer`) ; la parole du téléphone ne compte pas.
 
-- **Colonnes clés** : `id`, `profile_id`, `corde` (JSON : une énigme écrite ou une énigme tirée et sa graine), `enigme`, `origine` (`puits` — une corde du palier, la seule qui fait descendre —, ou `atelier` : une énigme écrite ou tirée, rejouée sans descendre), `palier` (la profondeur au départ), `graine`, `gestes` (JSON, au plus `GESTES_MAX`), `issue` (nulle tant qu'elle est en cours ; `gagnee`, `ensablee`, `laissee` quand une autre commence), `etoiles`, `chute`, `commencee_le`, `finie_le`. Un index partiel (`idx_puits_parties_en_cours`) ne tient que les parties en cours, une par profil au plus.
+- **Colonnes clés** : `id`, `profile_id`, `corde` (JSON : une énigme écrite ou une énigme tirée et sa graine), `enigme`, `origine` (`puits` — une corde du palier, la seule qui fait descendre —, ou `atelier` : une énigme écrite ou tirée, rejouée sans descendre), `palier` (la profondeur au départ), `graine`, `gestes` (JSON, au plus `GESTES_MAX`), `issue` (nulle tant qu'elle est en cours ; `gagnee`, `ensablee`, `laissee` quand une autre commence), `etoiles`, `chute`, `commencee_le`, `finie_le`. Un index partiel (`idx_puits_parties_en_cours`) ne tient que les parties en cours : plusieurs par profil, `ENIGMES_EN_ROUTE_MAX` (huit) au plus — une énigme garde ses coups quand on en commence une autre, et la neuvième ligne fait passer la plus ancienne à `laissee`. Une partie sans geste n'est pas « en route » pour la page : elle a sa ligne, mais n'a rien gardé.
 - **Espace** : non.
-- **Écrite par** : `PuitsStore` — `commencer` (`POST /api/puits/parties`, qui laisse la précédente), `jouer` (les gestes gardés, `POST .../gestes`), `abandonner`.
-- **Lue par** : `PuitsStore` — la partie en cours d'un profil, par l'index partiel.
+- **Écrite par** : `PuitsStore` — `commencer` (`POST /api/puits/parties`, qui ne ferme plus la précédente ; il remonte la corde d'une énigme déjà en route à ce palier), `jouer` (les gestes gardés, `POST .../gestes`), `abandonner`.
+- **Lue par** : `PuitsStore` — les parties en cours d'un profil, par l'index partiel, ou une seule d'elles quand il en joue une.
+- **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
+
+### `puits_comptes`
+
+Ce qui se compte du puits d'un joueur (`ComptesDuPuits`, `shared/puits/gains.ts`) : une ligne courte, écrite avec chaque fin de partie, que le solde, la carte, les trophées et le classement des plus profonds lisent de la mémoire du serveur. À part de `puits_profils`, dont les énigmes faites pèsent cent fois plus ; et **une table plutôt qu'une colonne**, parce que le lot du réveil de la campagne la relit tout entière au démarrage (`CeQueLeReveilAjoute.lecturesEnPlus`) : une colonne ajoutée à une table plus ancienne n'existe pas encore dans ce lot-là.
+
+- **Colonnes clés** : `profile_id` (la clé), `profondeur` (les paliers descendus, copie de celle du résumé : la ligne se lit seule), `comptes` (JSON, `ComptesDuPuits` : `resolues`, `trois` — énigmes écrites payées trois étoiles —, `points` — niveau × étoiles payées, sommé —, `deux`, `ecrites` et `tirees` — résolues moule par moule —, `payees`, `jour` et `duJour` — les énigmes tirées que l'atelier a payées en tout, et ce jour de Paris —, `eclat` — le dernier jour où l'Éclat a été tiré —, `exploits` — chacun sous la partie qui l'a donné). Des comptes, jamais des montants : une constante du barème changée vaut pour tous à la lecture suivante.
+- **Espace** : non.
+- **Écrite par** : `PuitsStore.finir` — dans le lot même qui finit la partie, sous la même condition que le résumé (`SI_ELLE_VIENT_DE_FINIR`) ; `PuitsStore.rattraper`, une fois, pour un profil qui avait joué avant le barème (`ON CONFLICT DO NOTHING`).
+- **Lue par** : le réveil de la campagne, une fois (`PuitsStore.lectureDuReveil`, tenue ensuite en mémoire) ; `PuitsStore.lireUne`, dans le lot d'une écriture — jamais de la mémoire, qui ne connaît pas encore ce que l'autre serveur d'une mise en ligne a écrit.
 - **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
 
 ### `profile_envies`
