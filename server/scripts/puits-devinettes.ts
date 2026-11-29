@@ -2,7 +2,7 @@
 // (`server/content/puits/devinettes.json`, lu par `core/secretsDuPuits/devinette.ts`).
 //
 //   npx tsx scripts/puits-devinettes.ts verifier <candidats.json> …     ce que le rangement refuserait, et pourquoi ; les doublons entre fichiers
-//   npx tsx scripts/puits-devinettes.ts aveugle <candidats.json> …      les feuilles du test à l'aveugle : les vers, jamais la réponse (--par=40)
+//   npx tsx scripts/puits-devinettes.ts aveugle <candidats.json> …      les feuilles du test à l'aveugle : les vers, jamais la réponse (--par=40, --lot=a : `feuille-a01.json`)
 //   npx tsx scripts/puits-devinettes.ts juger <candidats.json> …        ce que les joueurs à l'aveugle ont trouvé : le niveau mesuré, les autres réponses à relire
 //   npx tsx scripts/puits-devinettes.ts ranger <candidats.json> …       range les candidats jugés et relus dans la réserve (--decisions=<fichier>)
 //   npx tsx scripts/puits-devinettes.ts stats                            la réserve, par famille et par niveau
@@ -169,7 +169,7 @@ function verifier(fichiers: string[]) {
 }
 
 /** Les feuilles du test à l'aveugle : identifiant, famille, vers — rien de la réponse, et dans un ordre mêlé. */
-function aveugle(fichiers: string[], par: number) {
+function aveugle(fichiers: string[], par: number, lot: string) {
   const tous = fichiers.flatMap(fichier => {
     const f = lire(fichier)
     return f.candidats.filter(c => !refusDe(c, f.famille, f.sources ?? []).length).map(c => ({ id: c.id, famille: f.famille, vers: c.vers }))
@@ -180,9 +180,9 @@ function aveugle(fichiers: string[], par: number) {
   let k = 0
   for (let i = 0; i < meles.length; i += par) {
     k++
-    writeFileSync(path.join(dossier, `feuille-${String(k).padStart(2, '0')}.json`), JSON.stringify(meles.slice(i, i + par), null, 1) + '\n')
+    writeFileSync(path.join(dossier, `feuille-${lot}${String(k).padStart(2, '0')}.json`), JSON.stringify(meles.slice(i, i + par), null, 1) + '\n')
   }
-  console.log(`${meles.length} devinettes en ${k} feuilles de ${par} au plus : ${path.relative(RACINE, dossier)}/feuille-NN.json`)
+  console.log(`${meles.length} devinettes en ${k} feuilles de ${par} au plus : ${path.relative(RACINE, dossier)}/feuille-${lot}NN.json`)
 }
 
 /**
@@ -198,7 +198,7 @@ function juger(fichiers: string[]) {
   const dossier = path.join(TRAVAIL, 'aveugle')
   const reponses = new Map<string, Map<string, string[]>>()
   for (const nom of existsSync(dossier) ? readdirSync(dossier) : []) {
-    const m = /^reponses-([a-z]+)-\d+\.json$/.exec(nom)
+    const m = /^reponses-([a-z]+)-[a-z]*\d+\.json$/.exec(nom)
     if (!m) continue
     const joueur = m[1]!
     const lus = JSON.parse(readFileSync(path.join(dossier, nom), 'utf8')) as { id: string; reponses: string[] }[]
@@ -293,7 +293,7 @@ const [commande, ...reste] = process.argv.slice(2)
 const options = Object.fromEntries(reste.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=') as [string, string]))
 const fichiers = reste.filter(a => !a.startsWith('--'))
 if (commande === 'verifier') verifier(fichiers)
-else if (commande === 'aveugle') aveugle(fichiers, Number(options.par) || 40)
+else if (commande === 'aveugle') aveugle(fichiers, Number(options.par) || 40, options.lot ?? '')
 else if (commande === 'juger') juger(fichiers)
 else if (commande === 'ranger') ranger(fichiers, options.decisions ? JSON.parse(readFileSync(options.decisions, 'utf8')) : {})
 else if (commande === 'stats') stats()
