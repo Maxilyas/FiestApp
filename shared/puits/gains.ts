@@ -31,6 +31,18 @@ export const PALIERS_PAR_PRIME_DU_PUITS = 10
 export const CONFETTIS_D_UNE_PRIME_DU_PUITS = 30
 
 /**
+ * Le palier qui fait descendre Dédale, le légendaire de la profondeur (`lg:dedale`). Un choix de produit
+ * (`docs/reference/baremes.md`) ; relevé, il ne reprend rien : la voie est rangée (`cleDuPuits`), jamais relue de la
+ * profondeur à chaque lecture (invariant 22).
+ */
+export const PALIER_DE_DEDALE = 100
+/**
+ * Combien d'énigmes écrites à trois étoiles ouvrent Œdipe (`lg:oedipe`) : `StatsDuPuits.trois`, celles qui paient trois
+ * étoiles sans solution montrée. Un choix de produit ; relevé, il ne reprend rien — la voie est rangée.
+ */
+export const TROIS_ETOILES_POUR_OEDIPE = 50
+
+/**
  * Les socles dont la réponse se sait une fois trouvée : un coupable, un code,
  * un mot. Les résoudre mieux la seconde fois ne prouve rien — leur note se fige
  * à la première résolution. Un chemin plus court, une pose, un duel mieux mené

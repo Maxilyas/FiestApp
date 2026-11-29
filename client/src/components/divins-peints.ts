@@ -1,4 +1,4 @@
-// Les dix-huit Divins, peints : leurs fichiers, dans `client/public/medaillons`.
+// Les dix-neuf Divins, peints : leurs fichiers, dans `client/public/medaillons`.
 //
 // Écrit par `server/scripts/anime/legendaires.ts --livrer` : on ne le retouche
 // pas à la main, on relance la chaîne. Chaque fichier est nommé par son
@@ -26,4 +26,5 @@ export const BADGES: Record<string, [string, string]> = {
   'dv:hecate': ['/medaillons/hecate-badge-512.4c8ed7b525.webp', '/medaillons/hecate-badge-256.b04364eab7.webp'],
   'dv:artemis': ['/medaillons/artemis-badge-512.25c5f323ae.webp', '/medaillons/artemis-badge-256.0e62092381.webp'],
   'dv:pantheon': ['/medaillons/pantheon-badge-512.aaae25cc02.webp', '/medaillons/pantheon-badge-256.151975879c.webp'],
+  'dv:hades': ['/medaillons/hades-badge-512.bed2d5d74b.webp', '/medaillons/hades-badge-256.704c332eaa.webp'],
 }

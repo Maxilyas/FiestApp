@@ -79,8 +79,9 @@ test('l’album : tous les avatars qui se gagnent, une fois chacun, rangés en s
   // les dix emojis des niveaux 18 à 29, peu communs, le même jour encore ; et ceux du 31 au 49, huit rares, huit épiques.
   // L'album entier : les deux secrets d'un Grand Prix compris (Pégase et Pégase couronné) — la valeur d'une collection s'y
   // lit —, que les pages ne montrent qu'à qui les a (`pagesDeLAlbum`, plus bas) ; et le premier légendaire offert,
-  // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même.
-  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 59, divin: 18 })
+  // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même ; et Dédale et
+  // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), qu'une surprise tait à qui le puits ne se montre pas.
+  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 61, divin: 19 })
 })
 
 test('la rareté dit ce qu’un avatar demande : plus haut sur le sentier, plus rare ; sa forme ultime, légendaire', () => {
@@ -157,6 +158,9 @@ test('chaque avatar dit où il se gagne — voie après voie ; un Divin, nulle p
     jormungandr: 'cadeau',
     baleine: 'cadeau',
     drakkar: 'cadeau',
+    // Ils se gagnent au puits du Sphinx : rangés quand on y descend (`cleDuPuits`).
+    dedale: 'puits',
+    oedipe: 'puits',
   })
   for (const p of PORTRAITS) assert.deepEqual(avatarDeLAlbum(p.key, FERME)!.lieux, ['sentiers'], p.key)
   for (const c of COLLECTION) assert.deepEqual(avatarDeLAlbum(c.emoji, FERME)!.lieux, ['niveau'], c.emoji)
@@ -205,7 +209,7 @@ test('une page par rareté : ce qu’on a d’abord, puis ce qui reste, chacun d
   assert.deepEqual(
     pages.map(p => `${p.rarete} ${p.acquis}/${p.total}`),
     // Le blaireau (palier 4) et l'écureuil (palier 2) ; cinq emojis jusqu'au niveau 8 ; le Phénix ; le Séraphin.
-    ['commune 6/23', 'peucommune 1/28', 'rare 0/37', 'epique 0/25', 'legendaire 1/54', 'divin 1/18'],
+    ['commune 6/23', 'peucommune 1/28', 'rare 0/37', 'epique 0/25', 'legendaire 1/54', 'divin 1/19'],
   )
   const commune = pages[0].avatars
   assert.deepEqual(
@@ -217,8 +221,11 @@ test('une page par rareté : ce qu’on a d’abord, puis ce qui reste, chacun d
   // douze formes ultimes des sentiers, et les quatre des compagnons, chacune suivie de sa métamorphose.
   const legendaires = pages[4].avatars.map(a => a.avatar.cle)
   assert.equal(legendaires[0], 'lg:phenix')
-  // Les secrets d'un Grand Prix se taisent : il n'en a aucun.
-  assert.deepEqual(legendaires.slice(1, 32), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret).map(l => l.key))
+  // Les secrets d'un Grand Prix se taisent : il n'en a aucun. Ceux du puits du Sphinx aussi : il ne se montre pas à elle.
+  assert.deepEqual(legendaires.slice(1, 32), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret && !l.puits).map(l => l.key))
+  // Le puits ouvert ou déjà joué, Dédale et Œdipe prennent leur place, à la suite des autres.
+  const avecLePuits = pagesDeLAlbum({ ...LEA, puitsMontre: true })[4].avatars.map(a => a.avatar.cle)
+  assert.deepEqual(avecLePuits.slice(1, 34), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret).map(l => l.key))
   assert.deepEqual(legendaires.slice(32, 44), BRANCHES.map(b => b.portraits[5].key))
   assert.deepEqual(legendaires.slice(44), [
     'cp:loup-ultime',
@@ -234,10 +241,10 @@ test('une page par rareté : ce qu’on a d’abord, puis ce qui reste, chacun d
   ])
   assert.deepEqual(legendaires.slice(44), COMPAGNONS.flatMap(c => [c.formes[3].key, ...(c.lumiere ? [c.lumiere.key] : [])]))
   // Une seule règle compte l'album, sa ligne de « Ma collection » et son total.
-  assert.deepEqual(compteDeLAlbum(LEA), { acquis: 9, total: 185 })
+  assert.deepEqual(compteDeLAlbum(LEA), { acquis: 9, total: 186 })
   assert.deepEqual(compteDeLAlbum(LEA), { acquis: pages.reduce((s, p) => s + p.acquis, 0), total: pages.reduce((s, p) => s + p.total, 0) })
   const avatars = compteDeLaCollection({ ...LEA, ouvertes: [], prix: [], ecussons: [] } as any).familles.find(f => f.famille === 'avatars')!
-  assert.deepEqual(avatars.parties, [{ partie: 'avatars', acquis: 9, total: 185 }])
+  assert.deepEqual(avatars.parties, [{ partie: 'avatars', acquis: 9, total: 186 }])
 })
 
 test('les compagnons dans l’album : chaque forme à sa page, achetées en boutique, puis grandies dans sa niche', () => {
@@ -255,7 +262,7 @@ test('les compagnons dans l’album : chaque forme à sa page, achetées en bout
     compagnons: [{ compagnon: 'loup' as const, rang: 1 }],
     boutique: { confettis: { gagnes: 0, depenses: 0, solde: 0 }, possedes: [], porte: null, jour: '2026-10-13', compagnons: [{ compagnon: 'loup' as const, rang: 1, justes: 162 }] },
   }
-  assert.deepEqual(compteDeLAlbum(AVEC_LE_LOUP), { acquis: 11, total: 185 })
+  assert.deepEqual(compteDeLAlbum(AVEC_LE_LOUP), { acquis: 11, total: 186 })
   assert.equal(pageDuDebut(AVEC_LE_LOUP), 'rare', 'il porte le jeune loup : la page rare')
   assert.equal(pageDuProchain(LEA, 'compagnon'), 'commune', 'aucun acheté : la première forme de chacun')
   assert.equal(pageDuProchain(AVEC_LE_LOUP, 'compagnon'), 'commune', 'le chat et la tortue restent à acheter')
@@ -299,13 +306,13 @@ test('les compagnons dans l’album : chaque forme à sa page, achetées en bout
   // L'Éclat tombé — sur le louveteau, il y a longtemps — : tenu ; sa métamorphose s'ouvre à sa forme ultime, et pas avant.
   const ECLATE = { ...AVEC_LE_LOUP, compagnons: [{ compagnon: 'loup' as const, rang: 1, eclat: true as const }] }
   assert.equal(voiesDeLAvatar('cp:loup-tempete', ECLATE, FERME)[0][2].tenue, true)
-  assert.deepEqual(compteDeLAlbum(ECLATE), { acquis: 11, total: 185 })
+  assert.deepEqual(compteDeLAlbum(ECLATE), { acquis: 11, total: 186 })
   const ULTIME = { ...ECLATE, compagnons: [{ compagnon: 'loup' as const, rang: 3, eclat: true as const }] }
-  assert.deepEqual(compteDeLAlbum(ULTIME), { acquis: 14, total: 185 }, 'ses quatre formes, et sa métamorphose')
+  assert.deepEqual(compteDeLAlbum(ULTIME), { acquis: 14, total: 186 }, 'ses quatre formes, et sa métamorphose')
   // La luciole éclatée à sa forme ultime : ses quatre formes, et sa luciole-aurore (le 20 octobre 2026) ; sans l'Éclat, les quatre seules.
   const LUCIOLE = { ...LEA, compagnons: [{ compagnon: 'luciole' as const, rang: 3, eclat: true as const }] }
-  assert.deepEqual(compteDeLAlbum(LUCIOLE), { acquis: 14, total: 185 })
-  assert.deepEqual(compteDeLAlbum({ ...LEA, compagnons: [{ compagnon: 'luciole' as const, rang: 3 }] }), { acquis: 13, total: 185 })
+  assert.deepEqual(compteDeLAlbum(LUCIOLE), { acquis: 14, total: 186 })
+  assert.deepEqual(compteDeLAlbum({ ...LEA, compagnons: [{ compagnon: 'luciole' as const, rang: 3 }] }), { acquis: 13, total: 186 })
   assert.ok(pagesDeLAlbum(ULTIME)[4].avatars.some(a => a.aLui && a.avatar.cle === 'cp:loup-tempete'))
   // Sa voie part de la boutique, comme ses formes : l'achat, sa forme ultime, puis l'Éclat.
   assert.deepEqual(

@@ -64,6 +64,8 @@ const RECITS: Record<string, Omit<DivinDescendu, 'key'>> = {
   'dv:hecate': { legende: 'En un seul jour, trois traversées gagnées : la déesse aux trois visages l’a reconnu pour sien.', ton: 'eclat' },
   'dv:artemis': { legende: 'Trente mille bonnes réponses avec le même compagnon : ils chassent ensemble depuis longtemps.', ton: 'eclat' },
   'dv:pantheon': { legende: 'Le même jour : un sans-faute, trois étoiles, un duel et une traversée. Tous les dieux étaient là.', ton: 'eclat' },
+  // Le dix-neuvième, le 29 novembre 2026 : celui du puits du Sphinx.
+  'dv:hades': { legende: 'Trois cents paliers sous la margelle au moins, une porte, une énigme des plus dures : passée du premier regard, trois étoiles au front.', ton: 'eclat' },
 }
 
 /** Les Divins descendus, avec leur récit — pour leur seul porteur. */
@@ -373,6 +375,44 @@ const ECHECS_DE_SISYPHE = 11
  */
 export function divinsDuPalier(echecsDuJourSurCePalier: number): string[] {
   return echecsDuJourSurCePalier >= ECHECS_DE_SISYPHE ? ['dv:sisyphe'] : []
+}
+
+// ── Le puits du Sphinx ──────────────────────────────────────────────────────
+
+/** Hadès : sa première porte, très loin sous le palier du dernier légendaire du puits. Personne n'avait joué au puits le jour où elle est arrivée. */
+const PORTE_D_HADES = 300
+/** Hadès : une porte de plus tous les tant de paliers, sans fin — une porte manquée n'est pas la dernière. */
+const PALIERS_ENTRE_DEUX_PORTES = 100
+/** Hadès : le niveau de l'énigme qui fait passer une porte — le plus haut du puits. */
+const NIVEAU_D_HADES = 5
+
+/** Une corde du puits qui vient d'être résolue, telle que les Divins la lisent : des faits, que le magasin du puits apporte. */
+export interface CordeDuDivin {
+  /** Sa profondeur avant elle, et après. */
+  avant: number
+  apres: number
+  /** Le niveau de l'énigme, ses étoiles. */
+  niveau: number
+  etoiles: number
+  /** Résolue à sa première tentative : jamais faite, sans malheur ni « recommencer ». */
+  premiereTentative: boolean
+}
+
+/**
+ * Ce qu'une corde du puits résolue fait descendre. Hadès, le maître d'en bas :
+ * on n'entre chez lui que par une de ses portes — la corde qui en fait
+ * passer une doit être une énigme du plus haut niveau, résolue de la plus
+ * belle façon, à sa première tentative. Sa profondeur ne remonte jamais, une
+ * porte passée autrement ne se repasse donc pas : mais il y en a une tous les
+ * cent paliers, sans fin, et la suivante attend. Une corde seulement —
+ * l'atelier se rejoue à volonté et ne fait pas descendre : le magasin du
+ * puits n'appelle ce juge que pour une corde qui a fait descendre.
+ */
+export function divinsDuPuits(c: CordeDuDivin): string[] {
+  // La dernière porte au-dessus de lui, après sa corde : il l'a passée si elle était encore sous lui avant.
+  const porte = Math.floor(c.apres / PALIERS_ENTRE_DEUX_PORTES) * PALIERS_ENTRE_DEUX_PORTES
+  const passeUnePorte = porte >= PORTE_D_HADES && c.avant < porte
+  return passeUnePorte && c.niveau >= NIVEAU_D_HADES && c.etoiles >= 3 && c.premiereTentative ? ['dv:hades'] : []
 }
 
 // ── Ce qu'un profil garde ───────────────────────────────────────────────────

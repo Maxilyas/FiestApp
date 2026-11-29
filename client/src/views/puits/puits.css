@@ -301,6 +301,10 @@
 .pz-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pz-gains li { padding: 4px 10px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 999px; background: rgba(0, 0, 0, 0.3); font: 600 0.8125rem/1.2 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums; }
 .pz-gains b { color: var(--sx-or-clair); font-weight: 700; }
+/* Un Divin descendu : à part de ses gains, cerné d'or — c'est une apparition, pas une récompense de plus. */
+.pz-divin { margin: 4px 0 0; padding: 10px 12px; border: 1px solid rgba(var(--sx-or-rgb), 0.6); border-radius: 12px; background: rgba(0, 0, 0, 0.36); font: 500 0.875rem/1.4 var(--sx-texte); color: var(--sx-ink); }
+.pz-divin b { display: block; color: var(--sx-or-clair); font-weight: 700; }
+.pz-divin a { display: inline-block; min-height: 44px; padding: 12px 6px 0; color: var(--sx-or-clair); font-weight: 700; }
 .pz-de-sable > .pz-glyphe { color: var(--sx-muted); filter: none; }
 .pz-de-sable h2 { color: var(--sx-muted); font-style: italic; }
 

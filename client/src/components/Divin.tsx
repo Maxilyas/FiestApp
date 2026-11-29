@@ -4,7 +4,7 @@ import { inscrireDessin } from './medaillons'
 import { BADGES } from './divins-peints'
 
 /**
- * Les avatars divins : dix-huit bijoux au-dessus des légendaires
+ * Les avatars divins : dix-neuf bijoux au-dessus des légendaires
  * (`shared/divins.ts`). Personne ne sait ce qui les fait descendre.
  *
  * Un légendaire est une carte peinte, ronde, tenue dans son cadre. Un Divin,
@@ -70,6 +70,8 @@ const THEMES: Record<string, Theme> = {
   'dv:hecate': { fond: ['#3b2463', '#1a0f33', '#07030f'], anneau: ['#f2f4ff', '#b8bdd6', '#5d6285'], aura: '#9a6bff' },
   'dv:artemis': { fond: ['#1e3a5f', '#0c1b33', '#03080f'], anneau: ['#f5fbff', '#c3d2e6', '#6a7f9c'], aura: '#cfe6ff' },
   'dv:pantheon': { fond: ['#3a3f9a', '#191c52', '#06071c'], anneau: ['#fff4c7', '#e3b04b', '#8a5a10'], aura: '#fff0a8' },
+  // Le saphir à la flamme pâle de sa couronne, sur la nuit d'en bas.
+  'dv:hades': { fond: ['#24304f', '#0e1428', '#04060d'], anneau: ['#eef3ff', '#9fb0d6', '#4a5880'], aura: '#8fc4ff' },
 }
 
 const n = (v: number) => Number(v.toFixed(2))

@@ -136,6 +136,7 @@ export const ORDRE_DU_SPHINX: readonly string[] = [
   'dv:heracles',
   'dv:arbre',
   'dv:artemis',
+  'dv:hades',
 ]
 
 /** Les Divins que le catalogue nomme (`shared/divins.ts`) : un Divin dont le bijou n'est pas peint ne se tire pas. */

@@ -119,6 +119,10 @@ export const EMBLEMES: Record<string, string> = {
   // avatar, on doit y lire la bête, pas une tache.
   'bannieres-clans': `<path f d="${CLANS}"/>`,
   'bannieres-royaume': `<path f d="${ROYAUME}"/>`,
+  // Le rouleau de papyrus : ses deux enroulements et les lignes du texte.
+  papyrus: `<ellipse f cx="12" cy="5.2" rx="8" ry="2.6"/><ellipse f cx="12" cy="18.8" rx="8" ry="2.6"/><path s="1.7" d="M5 5.4v13.2M19 5.4v13.2"/><path s="1.5" d="M9 10.2h6M9 13.4h6"/>`,
+  // La pyramide sous son croissant de lune, la nuit du Sphinx.
+  nuitdusphinx: `<path f d="M2.5 21.5 11 9l8.5 12.5z"/><path f d="M17.4 2.6A5 5 0 1 0 21.4 9 4.2 4.2 0 0 1 17.4 2.6z"/>`,
   // La montagne et son drapeau.
   sommet: `<path f d="M2 20.5 9.2 8l4 6.6 2.6-3.8 6.2 9.7z"/><path s="1.3" d="M9.2 8V2.8"/><path f d="M9.6 2.8h4.4l-1.3 1.5 1.3 1.5H9.6z"/>`,
 }

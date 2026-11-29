@@ -1,0 +1,172 @@
+/* ── La Nuit du Sphinx · Légendaire, gagnée au palier 80 du puits du Sphinx ──
+   Le désert sous les étoiles : le bleu-noir de la nuit et l'or chaud de la
+   scène du Sphinx (`.sx-scene`, `client/src/components/sphinx.css` : son
+   or, son encre, ses voiles), un ciel d'étoiles discret, des dunes et une
+   pyramide au bas de l'écran, des surfaces bleu nuit.
+
+   Chargée à la demande (`client/src/themeJoueur.ts`), sur le seul
+   téléphone du profil qui porte ce thème. Les jetons de couleur
+   remplacent ceux de Velours (`styles.css`) ; le décor vit dans deux
+   couches fixes seulement (`body::before` : le ciel d'étoiles, qui
+   scintille doucement ; `body::after` : le croissant, les dunes et la
+   pyramide), qui ne captent jamais un doigt et ne bougent que par
+   `opacity`. Rien n'est peint : tout est en CSS et en SVG de la feuille,
+   et les polices sont celles de la maison. `design.test.ts` en mesure les
+   contrastes.
+
+   Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
+   écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
+   nocturne sous tous les thèmes (`fonds.test.ts`). */
+
+:root[data-theme='nuitdusphinx'] {
+  --bg: #0a0f20;
+  --bg-halo: #1b2144;
+  --bg-raised: #121933;
+  --ink: #f3ece2;
+  --muted: #aab0c8;
+  --accent: #d9b56a;
+  --accent-rgb: 217, 181, 106;
+  --accent-hover: #e6c783;
+  --accent-text: #f3dea6;
+  --accent-text-hover: #fff0c4;
+  --focus: #f3dea6;
+  --on-accent: #0a0f20;
+  --alert: #ee7b7b;
+  --alert-rgb: 238, 123, 123;
+  --alert-hover: #f49494;
+  --on-alert: #0a0f20;
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-faint: rgba(255, 255, 255, 0.03);
+  --surface-strong: rgba(255, 255, 255, 0.09);
+  --track: rgba(255, 255, 255, 0.14);
+  --edge: rgba(217, 181, 106, 0.26);
+  --edge-strong: rgba(217, 181, 106, 0.6);
+  --accent-soft: rgba(217, 181, 106, 0.14);
+  --scroll-thumb: rgba(217, 181, 106, 0.34);
+  --backdrop: rgba(0, 0, 0, 0.72);
+  --shape-0: #ee7b7b;
+  --shape-1: #f3dea6;
+  --shape-2: #7fa8e8;
+  --shape-3: #8fd1a8;
+  --bronze-text: #e6ab7e;
+  --argent-text: #cfd4ee;
+  --anneau-legendaire: #e0935a;
+  --anneau-divin: #a99ad6;
+  --anneau-collection: #7fbf95;
+  --anneau-collection-haut: #7fa6dd;
+  color-scheme: dark;
+}
+
+:root[data-theme='nuitdusphinx'] {
+  --radius: 12px;
+}
+
+/* La nuit, et l'or de l'horizon qui monte du bas de l'écran. */
+:root[data-theme='nuitdusphinx'] body {
+  background-color: #0a0f20;
+  background-image: radial-gradient(90% 38% at 50% 104%, rgba(217, 181, 106, .2), transparent 72%), radial-gradient(70% 30% at 24% 8%, rgba(60, 74, 150, .32), transparent 72%), linear-gradient(#0a0f20, #0d1330);
+  background-size: 100% 100vh;
+  background-repeat: no-repeat;
+}
+
+/* Le ciel d'étoiles, discret : il ne fait que respirer. */
+:root[data-theme='nuitdusphinx'] body::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  inset: 0;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'><circle cx='0' cy='32' r='0.8' fill='%23ffffff' opacity='0.43'/><circle cx='11' cy='163' r='1.1' fill='%23ffffff' opacity='0.61'/><circle cx='199' cy='8' r='1.3' fill='%23ffffff' opacity='0.70'/><circle cx='2' cy='92' r='1.3' fill='%23ffffff' opacity='0.71'/><circle cx='141' cy='223' r='0.8' fill='%23f3dea6' opacity='0.69'/><circle cx='100' cy='168' r='1.0' fill='%23f3dea6' opacity='0.33'/><circle cx='177' cy='79' r='1.0' fill='%23ffffff' opacity='0.52'/><circle cx='59' cy='236' r='1.0' fill='%23ffffff' opacity='0.34'/><circle cx='152' cy='212' r='0.8' fill='%23ffffff' opacity='0.59'/><circle cx='57' cy='66' r='0.6' fill='%23ffffff' opacity='0.84'/><circle cx='218' cy='15' r='0.8' fill='%23ffffff' opacity='0.49'/><circle cx='237' cy='119' r='0.6' fill='%23ffffff' opacity='0.34'/><circle cx='120' cy='92' r='1.0' fill='%23ffffff' opacity='0.58'/><circle cx='226' cy='12' r='1.0' fill='%23ffffff' opacity='0.38'/><circle cx='4' cy='165' r='0.9' fill='%23ffffff' opacity='0.74'/><circle cx='240' cy='213' r='0.7' fill='%23ffffff' opacity='0.61'/><circle cx='142' cy='203' r='1.0' fill='%23f3dea6' opacity='0.55'/><circle cx='129' cy='112' r='0.6' fill='%23f3dea6' opacity='0.64'/><circle cx='193' cy='8' r='0.8' fill='%23ffffff' opacity='0.75'/><circle cx='133' cy='214' r='1.0' fill='%23f3dea6' opacity='0.43'/><circle cx='172' cy='31' r='1.3' fill='%23f3dea6' opacity='0.30'/><circle cx='99' cy='6' r='1.1' fill='%23f3dea6' opacity='0.41'/><circle cx='76' cy='213' r='0.6' fill='%23ffffff' opacity='0.53'/><circle cx='93' cy='120' r='1.3' fill='%23ffffff' opacity='0.81'/><circle cx='142' cy='229' r='0.6' fill='%23ffffff' opacity='0.55'/><circle cx='34' cy='136' r='0.8' fill='%23ffffff' opacity='0.88'/><circle cx='30' cy='48' r='0.9' fill='%23f3dea6' opacity='0.69'/><circle cx='149' cy='193' r='0.8' fill='%23ffffff' opacity='0.42'/><circle cx='7' cy='216' r='0.6' fill='%23ffffff' opacity='0.55'/><circle cx='31' cy='213' r='1.3' fill='%23f3dea6' opacity='0.34'/></svg>");
+  background-size: 240px 240px;
+  animation: nuitdusphinx-scintille 5s ease-in-out infinite alternate;
+}
+
+/* Le croissant d'or, et, au bas, les dunes et la pyramide, dans un bleu à peine plus clair que la nuit. */
+:root[data-theme='nuitdusphinx'] body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='150' viewBox='0 0 360 150' preserveAspectRatio='xMidYMax slice'><path d='M0 112C60 96 110 106 170 118S300 112 360 98V150H0Z' fill='%23131a38'/><path d='M0 128C80 116 140 128 210 132S320 126 360 120V150H0Z' fill='%230f1530'/><path transform='translate(40 52) scale(.5)' d='M36 6A22 22 0 1 0 50 40 17 17 0 0 1 36 6z' fill='%23f3dea6' opacity='.3'/><path d='M262 112L300 62 338 110Z' fill='%23182047'/><path d='M300 62L338 110 316 114Z' fill='%23101733'/><path d='M262 112L300 62' stroke='%23d9b56a' stroke-width='1' opacity='.45' fill='none'/><path d='M0 112C60 96 110 106 170 118S300 112 360 98' stroke='%23d9b56a' stroke-width='1' opacity='.3' fill='none'/></svg>") center bottom / 100% 150px no-repeat;
+}
+
+:root[data-theme='nuitdusphinx'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme='nuitdusphinx'] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='nuitdusphinx'] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='nuitdusphinx'] .onglets {
+  background: rgba(18, 25, 51, .88);
+  border-color: rgba(217, 181, 106, .3);
+  box-shadow: 0 0 20px rgba(217, 181, 106, .06), inset 0 1px 0 rgba(243, 222, 166, .08);
+}
+
+:root[data-theme='nuitdusphinx'] .ans-btn {
+  font-weight: 600;
+}
+
+:root[data-theme='nuitdusphinx'] .ans-btn.chosen {
+  background: rgba(217, 181, 106, .16);
+  border: 1.5px solid #f3dea6;
+  box-shadow: 0 0 16px rgba(217, 181, 106, .35);
+}
+
+:root[data-theme='nuitdusphinx'] .quiz-question {
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.12;
+}
+
+:root[data-theme='nuitdusphinx'] .quiz-categorie::before {
+  content: '✦ ';
+  color: #d9b56a;
+}
+
+:root[data-theme='nuitdusphinx'] .timer-track {
+  height: 4px;
+  border-radius: 99px;
+}
+
+:root[data-theme='nuitdusphinx'] .timer-fill,
+:root[data-theme='nuitdusphinx'] .xp-fill {
+  background: linear-gradient(90deg, #a8843c, #d9b56a, #f3dea6);
+}
+
+:root[data-theme='nuitdusphinx'] .timer-seconds {
+  font-weight: 400;
+  color: #f3dea6;
+}
+
+:root[data-theme='nuitdusphinx'] .result-banner .big,
+:root[data-theme='nuitdusphinx'] .fin-xp {
+  background: linear-gradient(100deg, #d9b56a, #f3dea6 50%, #d9b56a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme='nuitdusphinx'] h1,
+:root[data-theme='nuitdusphinx'] h2,
+:root[data-theme='nuitdusphinx'] h3 {
+  font-weight: 700;
+}
+
+@keyframes nuitdusphinx-scintille {
+  from {
+    opacity: .45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Moins de mouvement, demandé par le système : le ciel reste, immobile. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='nuitdusphinx'] body::before {
+    animation: none !important;
+  }
+}

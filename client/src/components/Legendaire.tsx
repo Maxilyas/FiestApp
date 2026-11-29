@@ -102,6 +102,9 @@ const FONDS: Record<string, [string, string, string]> = {
   'lg:jormungandr': ['#4fa8a0', '#0f3f4a', '#03121a'],
   'lg:baleine': ['#5fc3d0', '#14506a', '#041726'],
   'lg:drakkar': ['#c9a35a', '#1f4a46', '#06161a'],
+  // Les légendaires du puits du Sphinx (`Legendaire.puits`) : Dédale, bronze et or sur une nuit de lapis ; Œdipe, cramoisi et ivoire sur le crépuscule.
+  'lg:dedale': ['#d9b26a', '#1f3a82', '#060b24'],
+  'lg:oedipe': ['#e8c9a0', '#8a2a4a', '#1a1442'],
 }
 
 /**
@@ -150,6 +153,9 @@ const FONDS_ECLAT: Record<string, [string, string, string]> = {
   'lg:baleine': ['#ffd2b8', '#c0566e', '#2e0c1e'],
   // La braise d'une source volcanique sous l'obsidienne.
   'lg:drakkar': ['#ffb25a', '#8a2a14', '#1a0504'],
+  // Dédale au couchant, cramoisi et ambre ; Œdipe sous une nuit de saphir et d'argent.
+  'lg:dedale': ['#ffb866', '#b0243a', '#2a0612'],
+  'lg:oedipe': ['#cfdcf0', '#2a4f9e', '#060c2c'],
 }
 
 /**

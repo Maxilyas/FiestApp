@@ -21,7 +21,7 @@ import { albumDesTrophees, compteDesTrophees } from '../../shared/trophees'
 import { avatarDeLAlbum } from '../../shared/album'
 import { DIVINS } from '../../shared/divins'
 import { LEGENDAIRES } from '../../shared/legendaires'
-import { NOM_DE_RARETE, RARETES_DE_THEME, THEMES } from '../../shared/themes'
+import { NOM_DE_RARETE, RARETES_DE_THEME, THEMES, themesMontres } from '../../shared/themes'
 import { GERBES } from '../../shared/gerbes'
 import { LIGUES } from '../../shared/duels'
 import { MOTIFS } from '../../shared/motifs'
@@ -113,7 +113,7 @@ test('le compte de la collection : trois familles, leurs lignes, un total — ce
     // luciole-aurore, depuis le 20 ; les cinq légendaires des fêtes du
     // printemps à la rentrée depuis le 1er novembre, et les vingt-six emojis
     // des niveaux 18 à 49 le même jour.
-    ['avatars', '9/185', ['avatars 9/185']],
+    ['avatars', '9/186', ['avatars 9/186']],
     // Les trophées aussi, en un album — une page par mode (la maquette 1, le
     // 13 octobre 2026) —, juste après les avatars, comptés par sa règle : en
     // soirée, L'Habitué à l'argent (deux métaux), le Phénix, la Lanterne
@@ -134,7 +134,7 @@ test('le compte de la collection : trois familles, leurs lignes, un total — ce
     // finitions du 30 au 50 le même jour.
     ['style', '9/104', ['themes 3/36', 'fonds 1/25', 'gerbes 2/25', 'finitions 3/12', 'bordures 0/6']],
   ])
-  assert.deepEqual(total, { acquis: 25, total: 444 })
+  assert.deepEqual(total, { acquis: 25, total: 445 })
   assert.deepEqual(
     compteDeLaCollection({ ...LEA, bordures: [{ ligue: 'bronze', crans: 12 }, { ligue: 'argent', crans: 3 }] } as any)
       .familles.find(f => f.famille === 'style')!
@@ -261,9 +261,9 @@ test('les trophées se rangent par où ils se gagnent : une page par mode, ses p
 test('la collection : son total, trois familles, une ligne par collection — repliées, sans rien à porter', async () => {
   lieu.hash = ''
   const html = await rendu('components/Collection', 'MaCollection', { profil: LEA })
-  assert.match(html, /<p class="collection-total"><b>25<\/b> sur 444<\/p>/)
+  assert.match(html, /<p class="collection-total"><b>25<\/b> sur 445<\/p>/)
   const familles = [...html.matchAll(/<h2 id="famille-\w+">([^<]+)<span class="collection-compte">([^<]+)<\/span><\/h2>/g)].map(m => `${m[1].trim()} ${m[2]}`)
-  assert.deepEqual(familles, ['Avatars 9 sur 185', 'Trophées 7 sur 155', 'Style 9 sur 104'])
+  assert.deepEqual(familles, ['Avatars 9 sur 186', 'Trophées 7 sur 155', 'Style 9 sur 104'])
   const lignes = [...html.matchAll(/<span class="trophee-texte"><b>([^<]+)<\/b>/g)].map(m => m[1])
   assert.deepEqual(lignes, [
     // Trois lignes — le savoir, les légendaires et les Divins, les emojis —
@@ -323,7 +323,7 @@ test('la collection en lignes : chaque ligne dit l’essentiel puis ses suites, 
   // La tête ne garde que le total et sa jauge : ses trois lignes d'explication prenaient 56 px au-dessus des listes — elles
   // se lisent dessous, une fois les huit lignes vues.
   const tete = html.slice(html.indexOf('<div class="collection-tete">'), html.indexOf('<section class="collection-famille"'))
-  assert.match(tete, /^<div class="collection-tete"><p class="collection-total"><b>26<\/b> sur 454<\/p><span class="jauge-fine" aria-hidden="true"><span style="width:\d+%"><\/span><\/span><\/div>$/)
+  assert.match(tete, /^<div class="collection-tete"><p class="collection-total"><b>26<\/b> sur 455<\/p><span class="jauge-fine" aria-hidden="true"><span style="width:\d+%"><\/span><\/span><\/div>$/)
   const note = html.indexOf('<p class="muted small collection-note">Touche une ligne')
   assert.ok(note > html.lastIndexOf('</section>'), 'la note, sous la dernière famille')
 })
@@ -373,7 +373,7 @@ test('le carnet des fêtes : sa ligne avec les trophées, une page par année, c
     { partie: 'trophees', acquis: 7, total: 155 },
     { partie: 'timbres', acquis: 1, total: 10 },
   ])
-  assert.deepEqual(compteDeLaCollection(AVEC_LE_CARNET as any).total, { acquis: 26, total: 454 })
+  assert.deepEqual(compteDeLaCollection(AVEC_LE_CARNET as any).total, { acquis: 26, total: 455 })
 
   lieu.hash = '#collection-timbres'
   const html = await rendu('components/Collection', 'MaCollection', { profil: AVEC_LE_CARNET })
@@ -465,7 +465,8 @@ test('une ligne de la collection a son adresse : « Mon thème » y mène, sur l
   const possedes = new Set(LEA.boutique.possedes)
   for (const [i, r] of RARETES_DE_THEME.entries()) {
     const page = pages[i]
-    const themes = THEMES.filter(t => t.rarete === r)
+    // Le puits restant une surprise pour Léa (`puitsMontre` absent), ses deux thèmes ne se nomment ni ne se comptent.
+    const themes = themesMontres(LEA.boutique.possedes, (LEA as { puitsMontre?: boolean }).puitsMontre).filter(t => t.rarete === r)
     assert.equal(page.groupe, `${NOM_DE_RARETE[r]} : ${themes.filter(t => possedes.has(t.key)).length} sur ${themes.length}`)
     // Chacun à sa place du catalogue, bordé de la gemme de sa page.
     assert.deepEqual(
@@ -533,7 +534,7 @@ test('l’album des avatars : six gemmes et leur compte, ce qu’il a en couleur
     'rare Rare, 0 sur 37',
     'epique Épique, 0 sur 25',
     'legendaire* Légendaire, 1 sur 54',
-    'divin Divin, 1 sur 18',
+    'divin Divin, 1 sur 19',
   ])
   assert.match(html, /<div class="gemmes gemmes-album" role="tablist" aria-label="Les raretés">/)
   assert.equal(html.match(/tabindex="0"/g)?.length, 1)
@@ -547,8 +548,10 @@ test('l’album des avatars : six gemmes et leur compte, ce qu’il a en couleur
   // Cinquante-trois cases : le Phénix d'abord, porté — sa coche —, puis ce qui reste — les légendaires, les
   // formes ultimes des sentiers et des cinq compagnons, leurs cinq métamorphoses —, chacun dit où il se gagne.
   const cases = [...html.matchAll(/<button type="button" class="album-case([^"]*)" aria-expanded="false" aria-label="([^"]+)"/g)].map(m => ({ classes: m[1], nom: m[2] }))
-  // Ceux des Grands Prix sont secrets : ni case ni silhouette à qui ne les a pas (`taitA`, `shared/album.ts`).
-  assert.equal(cases.length, LEGENDAIRES.filter(l => !l.secret).length + 12 + 5 + 5)
+  // Ceux des Grands Prix sont secrets : ni case ni silhouette à qui ne les a pas (`taitA`, `shared/album.ts`) — et ceux du
+  // puits du Sphinx de même, tant qu'il ne se montre pas à elle : la surprise.
+  assert.equal(cases.length, LEGENDAIRES.filter(l => !l.secret && !l.puits).length + 12 + 5 + 5)
+  assert.ok(!cases.some(c => /Dédale|Œdipe/.test(c.nom)) && !/puits/i.test(html), 'rien du puits dans la page')
   assert.deepEqual(cases[0], { classes: '', nom: 'Le Phénix, légendaire, porté' })
   assert.equal(html.match(/class="album-coche"/g)?.length, 1)
   assert.ok(cases.slice(1).every(c => c.classes.includes('album-manque')))
@@ -584,14 +587,14 @@ test('l’album des avatars : six gemmes et leur compte, ce qu’il a en couleur
   // 22 novembre 2026, pas même lui : « Un Divin, inconnu », dix-sept fois, et rien à chercher.
   const divins = await album('divin')
   const voiles = [...divins.matchAll(/class="album-case([^"]*)" aria-expanded="false" aria-label="([^"]+)"/g)].map(m => m[2])
-  assert.equal(DIVINS.length, 18)
+  assert.equal(DIVINS.length, 19)
   const autres = DIVINS.filter(d => d.key !== 'dv:seraphin')
   assert.deepEqual(voiles, ['Le Séraphin, divin, à toi', ...autres.map(d => `${d.nom}, divin, pas encore descendu`)])
   // Sous chaque case, son nom à l'œil : le sien en clair, les autres voilés comme leur dessin.
   assert.match(divins, /<span class="album-nom" aria-hidden="true">Le Séraphin<\/span>/)
   for (const d of autres) assert.ok(divins.includes(`<span class="album-nom album-nom-voile" aria-hidden="true">${d.nom}</span>`), d.nom)
-  // Leur bijou, lui, ne part pas : dix-sept voiles, un seul peint.
-  assert.equal((divins.match(/dv-voile/g) ?? []).length, 17)
+  // Leur bijou, lui, ne part pas : dix-huit voiles, un seul peint.
+  assert.equal((divins.match(/dv-voile/g) ?? []).length, 18)
   assert.equal((divins.match(/dv-peint/g) ?? []).length, 1)
   assert.doesNotMatch(divins, /album-lieu|album-legende/)
   // Les autres pages n'écrivent aucun nom sous leurs cases.
@@ -759,9 +762,11 @@ test('la boutique ne montre que ce qui se vend : ceux qui se gagnent ont leur li
     'Le Ciel du jour → Le quiz du jour (/jour)',
     'Les Très Riches Heures → Le quiz du jour (/jour)',
     'Le Sommet → La série (/campagne)',
+    'Le Papyrus → Le puits du Sphinx (/puits)',
+    'La Nuit du Sphinx → Le puits du Sphinx (/puits)',
   ])
   // Chaque thème qui se gagne dit où : un thème de plus devra le dire aussi.
-  for (const t of THEMES.filter(t => t.gagne)) assert.match(t.gagne!.ou.lien, /^\/(campagne|jour)/, t.key)
+  for (const t of THEMES.filter(t => t.gagne)) assert.match(t.gagne!.ou.lien, /^\/(campagne|jour|puits)/, t.key)
 })
 
 test('la vitrine d’une carte : une seule règle, que lisent le serveur, la carte de la loge et le choix de la vitrine', () => {

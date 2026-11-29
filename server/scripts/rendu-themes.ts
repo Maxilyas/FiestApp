@@ -16,7 +16,7 @@ import path from 'node:path'
 import Database from 'better-sqlite3'
 import { ADMIN, attendre, connexionAnimateur, creerQuiz, ecranCommun, ecrire, inscrireProfil, invite, lancerQuiz, patienter, demarrer } from '../test/banc'
 import { SERVEUR } from '../src/racine'
-import { THEMES } from '../../shared/themes'
+import { PALIERS_DES_THEMES_DU_PUITS, THEMES } from '../../shared/themes'
 import { BRANCHES } from '../../shared/branches'
 import { PAGES, cleDeLaPage } from '../../shared/calendrier'
 import { contrasteDeLaPage } from './a-l-ecran'
@@ -77,6 +77,9 @@ try {
     for (const t of THEMES) if (t.rarete !== 'offert' && !t.gagne) achat.run(id, t.key)
     const maitre = base.prepare('INSERT INTO sentier_acquis (profile_id, branche, paliers, retenu_le) VALUES (?, ?, 13, 1)')
     for (const b of BRANCHES) maitre.run(id, b.key)
+    // Les thèmes du puits du Sphinx : sa profondeur, lue au démarrage (`puits_profils`).
+    base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, Math.max(...Object.values(PALIERS_DES_THEMES_DU_PUITS)))
+    base.prepare(`INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, Math.max(...Object.values(PALIERS_DES_THEMES_DU_PUITS)))
     const badge = base.prepare(`INSERT INTO profile_badges (profile_id, badge, soiree_id, space_id, emoji, title, created_at) VALUES (?, ?, ?, '', '🏅', ?, 1)`)
     for (let i = 0; i < 50; i++) badge.run(id, 'hf:laurier', `#jour:2026-01-${i}`, 'Laurier')
     for (const cle of ['hf:infatigable:2', 'hf:alpiniste:3', 'hf:elite:2', 'mois:2026-09']) badge.run(id, cle, '#jour:2026-09-30', cle)

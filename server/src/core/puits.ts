@@ -20,6 +20,8 @@ import { bilanDe, compteurDe } from '../../../shared/puits/dire'
 import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from './secretsDuPuits'
 import { jourDe, type PalierTombe } from '../../../shared/jour'
+import type { DivinDescendu } from '../../../shared/divins'
+import { divinsDuPuits, estUnDivin, raconter } from './divins'
 import { CHANCE_ECLAT_DU_PUITS } from '../../../shared/profil'
 import {
   AUCUN_COMPTE,
@@ -94,6 +96,8 @@ export interface ProfilsDuPuits {
   accorderLesTropheesDuPuits(profileId: string, sous: string, stats: StatsDuPuits, exploits: Readonly<Record<string, string>>, quand: number): Promise<{ recompenses: PalierTombe[]; legendaires: string[] }>
   /** Un tirage de l'Éclat, rangé sous `sous` : l'avatar où il tombe, ou rien. */
   tirerUnEclat(profileId: string, sous: string, chance: number): Promise<{ avatar: string } | null>
+  /** Range ce qu'une partie fait descendre, sous elle (`ProfileStore.ranger`) : un Divin ne s'y range qu'une fois. Rend ce qui est neuf. */
+  ranger(profileId: string, sous: string, cles: readonly string[], quand?: number): Promise<string[]>
 }
 
 /** Un refus qui se dit avec son statut : la route le rend tel quel. */
@@ -625,18 +629,34 @@ export class PuitsStore {
     const tenu = this.memoire.get(profileId)
     this.memoire.set(profileId, { profondeur: ecrite ? apres.profondeur : (tenu?.profondeur ?? profil.profondeur), enRoute: (tenu?.enRoute ?? []).filter(p => p.partie !== partie.id) })
     let gains: GainsDuPuits | undefined
+    let divins: DivinDescendu[] = []
     if (ecrite) {
       this.comptes.set(profileId, { profondeur: apres.profondeur, comptes })
       const du = { xp: xpDuPuits(apres.profondeur, comptes) - xpDuPuits(profil.profondeur, avant), confettis: confettisDuPuits(apres.profondeur, comptes) - confettisDuPuits(profil.profondeur, avant) }
       const paye: Pick<GainsDuPuits, 'recompenses' | 'legendaires' | 'eclat'> = gagnee ? await this.payer(profileId, sous, { profondeur: apres.profondeur, comptes, stats }, t, tireLEclat ? jour : null) : {}
-      if (du.xp > 0 || du.confettis > 0 || paye.recompenses?.length || paye.eclat) gains = { xp: Math.max(0, du.xp), confettis: Math.max(0, du.confettis), ...paye }
+      if (du.xp > 0 || du.confettis > 0 || paye.recompenses?.length || paye.legendaires?.length || paye.eclat) gains = { xp: Math.max(0, du.xp), confettis: Math.max(0, du.confettis), ...paye }
+      // Ce qu'une corde qui a fait descendre fait descendre à son tour : le puits apporte ses faits, `core/divins.ts` juge
+      // (invariant 21) — jamais un seuil recopié ici. Rangé sous la partie, une seule fois ; sa fin l'annonce à part de ses trophées.
+      if (gagnee && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
     }
     // Finie, une énigme à secret se révèle : sa réponse et son pourquoi, que le téléphone n'a jamais eus — et la phrase de sa
     // victoire, qu'il ne sait pas compter.
     const m = secretDe(f.moule)
     const revele = m && r ? (m.reveler?.(f, r.etat) ?? f.explication ?? []) : undefined
     const bilan = m && r && gagnee ? bilanDe(m, f, this.verdictDe(m, f), r) : undefined
-    return { issue, ...(gagnee && { etoiles: gagnee.etoiles }), chute, profondeur: ecrite ? apres.profondeur : profil.profondeur, ...(bilan && { bilan }), ...(revele && { revele }), ...(gains && { gains }) }
+    return { issue, ...(gagnee && { etoiles: gagnee.etoiles }), chute, profondeur: ecrite ? apres.profondeur : profil.profondeur, ...(bilan && { bilan }), ...(revele && { revele }), ...(gains && { gains }), ...(divins.length > 0 && { divins }) }
+  }
+
+  /** Les Divins qu'une corde résolue fait descendre, rangés sous elle et racontés à leur porteur. Sous son filet, comme chaque pas de `payer` : une panne se dit au journal, la partie reste gagnée. */
+  private async divinsDeLaCorde(profileId: string, sous: string, corde: Parameters<typeof divinsDuPuits>[0], quand: number): Promise<DivinDescendu[]> {
+    const cles = divinsDuPuits(corde)
+    if (cles.length === 0 || !this.deps.profils) return []
+    try {
+      return raconter((await this.deps.profils.ranger(profileId, sous, cles, quand)).filter(estUnDivin))
+    } catch (e) {
+      console.error('[puits] un Divin n’a pas pu se ranger :', e)
+      return []
+    }
   }
 
   /**

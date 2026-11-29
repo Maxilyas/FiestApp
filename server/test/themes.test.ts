@@ -55,9 +55,9 @@ Object.assign(globalThis, { React })
 
 // ── Le catalogue, pur ─────────────────────────────────────────────────────
 
-test('trente et un thèmes en boutique, rangés à l’échelle de rareté — et cinq qui se gagnent', () => {
-  assert.equal(THEMES.length, 36)
-  assert.equal(new Set(THEMES.map(t => t.key)).size, 36, 'une clé par thème')
+test('trente et un thèmes en boutique, rangés à l’échelle de rareté — et sept qui se gagnent', () => {
+  assert.equal(THEMES.length, 38)
+  assert.equal(new Set(THEMES.map(t => t.key)).size, 38, 'une clé par thème')
   const de = (rarete: string) => THEMES.filter(t => t.rarete === rarete && !t.gagne).map(t => t.key)
   assert.deepEqual(de('offert'), ['velours', 'ivoire'], 'deux offerts à tous')
   assert.deepEqual(
@@ -74,6 +74,8 @@ test('trente et un thèmes en boutique, rangés à l’échelle de rareté — e
       ['ciel', { cle: 'hf:infatigable:2' }],
       ['heures', { pages: 12 }],
       ['sommet', { cle: 'hf:alpiniste:3' }],
+      ['papyrus', { puits: 40 }],
+      ['nuitdusphinx', { puits: 80 }],
     ],
   )
   for (const t of THEMES.filter(x => x.gagne)) assert.equal(enBoutique(t, '2026-09-29'), false, `${t.key} : jamais en boutique`)

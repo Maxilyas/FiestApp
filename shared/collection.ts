@@ -9,7 +9,7 @@
 
 import { compteDeLAlbum } from './album'
 import { compteDesTrophees, type ProfilDeLAlbumDesTrophees } from './trophees'
-import { THEMES } from './themes'
+import { themesMontres } from './themes'
 import { fondsMontres } from './fonds'
 import { GERBES } from './gerbes'
 import { FINITIONS, type PublicProfileDetail } from './profil'
@@ -82,7 +82,7 @@ export function compteDeLaCollection(p: ProfilDeLaCollection): { familles: Famil
       : []),
   ]
   const style: LigneDuCompte[] = [
-    ...(p.boutique ? [{ partie: 'themes' as const, acquis: p.boutique.possedes.length, total: THEMES.length }] : []),
+    ...(p.boutique ? [{ partie: 'themes' as const, acquis: p.boutique.possedes.length, total: themesMontres(p.boutique.possedes, p.puitsMontre).length }] : []),
     ...(p.fonds ? [{ partie: 'fonds' as const, acquis: p.fonds.length, total: fondsMontres(p.fonds, p.puitsMontre).length }] : []),
     ...(p.gerbes ? [{ partie: 'gerbes' as const, acquis: p.gerbes.length, total: GERBES.length }] : []),
     { partie: 'finitions', acquis: p.ouvertes.length, total: FINITIONS.length },

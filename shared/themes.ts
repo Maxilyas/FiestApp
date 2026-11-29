@@ -6,7 +6,8 @@
 //
 // Deux sont offerts à tous ; les autres s'achètent en confettis, rangés à
 // l'échelle de rareté de l'étagère (`shared/badges.ts`), du Commun au
-// Légendaire — sauf cinq, qu'aucune boutique ne vend : Babel, au douzième
+// Légendaire — sauf sept, qu'aucune boutique ne vend : les deux du puits du
+// Sphinx, à ses paliers (plus bas, `PALIERS_DES_THEMES_DU_PUITS`) ; Babel, au douzième
 // palier de maître des sentiers du savoir ; L'Horloge astronomique, à la
 // cinquantième victoire au quiz du jour ; Le Ciel du jour, à trente jours
 // d'affilée ; Les Très Riches Heures, aux douze pages du calendrier ; Le
@@ -108,6 +109,15 @@ export interface OuSeGagne {
 const AUX_SENTIERS: OuSeGagne = { nom: 'Les sentiers', lien: '/campagne#sentiers' }
 const AU_QUIZ_DU_JOUR: OuSeGagne = { nom: 'Le quiz du jour', lien: '/jour' }
 const DANS_LA_SERIE: OuSeGagne = { nom: 'La série', lien: '/campagne' }
+const AU_PUITS: OuSeGagne = { nom: 'Le puits du Sphinx', lien: '/puits' }
+
+/**
+ * Les paliers du puits qui ouvrent un thème — un choix de produit (le propriétaire, le 29 novembre 2026), dans
+ * `docs/reference/baremes.md`. Comme les fonds du puits (`PALIERS_DES_FONDS_DU_PUITS`), un thème gagné ne se retient
+ * pas : il se relit à chaque lecture (`themeGagne`). Relever un palier le reprendrait donc à qui le porte ou l'a déjà,
+ * et sa profondeur ne le lui rendrait plus : retiens d'abord ce que chacun avait. L'abaisser n'ôte rien à personne.
+ */
+export const PALIERS_DES_THEMES_DU_PUITS = { papyrus: 40, nuitdusphinx: 80 } as const
 
 /**
  * Ce qui ouvre un thème qui se gagne : des paliers de maître des sentiers
@@ -115,7 +125,7 @@ const DANS_LA_SERIE: OuSeGagne = { nom: 'La série', lien: '/campagne' }
  * clé rangée — un palier de carrière (`cle`) —, ou toutes les pages du
  * calendrier (`pages`).
  */
-export type CeQuiOuvreUnTheme = { maitres: number } | { hautFait: string; fois: number } | { cle: string } | { pages: number }
+export type CeQuiOuvreUnTheme = { maitres: number } | { hautFait: string; fois: number } | { cle: string } | { puits: number } | { pages: number }
 
 /** Ce qu'il faut savoir d'un profil pour ses thèmes gagnés. */
 export interface CeQuOuvreUnTheme {
@@ -123,6 +133,8 @@ export interface CeQuOuvreUnTheme {
   maitres: number
   /** Ses récompenses rangées : victoires, paliers, pages du calendrier. */
   recompenses: ReadonlyMap<string, number>
+  /** Sa profondeur au puits du Sphinx (`StatsDuPuits.profondeur`) : les thèmes du puits. Aucune s'il n'est pas dit. */
+  puits?: number
 }
 
 /** Ce thème, qui se gagne, est-il à lui ? Faux pour un thème qui s'achète. */
@@ -132,6 +144,7 @@ export function themeGagne(t: Theme, c: CeQuOuvreUnTheme): boolean {
   if ('maitres' in par) return c.maitres >= par.maitres
   if ('hautFait' in par) return (c.recompenses.get(par.hautFait) ?? 0) >= par.fois
   if ('cle' in par) return (c.recompenses.get(par.cle) ?? 0) > 0
+  if ('puits' in par) return (c.puits ?? 0) >= par.puits
   return pagesOuvertes(c.recompenses).length >= par.pages
 }
 
@@ -280,9 +293,41 @@ export const THEMES: readonly Theme[] = [
     humeur: 'Quatre camps jusqu’au sommet : la neige, les drapeaux de prière, l’aube sur les crêtes.',
     gagne: { regle: 'une série de vingt en campagne (L’Alpiniste · Or)', par: { cle: 'hf:alpiniste:3' }, ou: DANS_LA_SERIE },
   },
+  // Les deux du puits du Sphinx (le 29 novembre 2026) : une surprise tant que le puits est scellé et que rien n'y a été
+  // fait — `themesMontres` les tait alors, comme les fonds du puits (`fondsMontres`).
+  {
+    key: 'papyrus',
+    nom: 'Le Papyrus',
+    rarete: 'legendaire',
+    clair: true,
+    humeur: 'Le rouleau du scribe : des fibres crème et ocre, l’encre brune, le lapis-lazuli et des cartouches.',
+    gagne: { regle: `le palier ${PALIERS_DES_THEMES_DU_PUITS.papyrus} du puits du Sphinx`, par: { puits: PALIERS_DES_THEMES_DU_PUITS.papyrus }, ou: AU_PUITS },
+  },
+  {
+    key: 'nuitdusphinx',
+    nom: 'La Nuit du Sphinx',
+    rarete: 'legendaire',
+    clair: false,
+    humeur: 'Le désert sous les étoiles : le bleu-noir de la nuit et l’or chaud de la scène du Sphinx.',
+    gagne: { regle: `le palier ${PALIERS_DES_THEMES_DU_PUITS.nuitdusphinx} du puits du Sphinx`, par: { puits: PALIERS_DES_THEMES_DU_PUITS.nuitdusphinx }, ou: AU_PUITS },
+  },
 ]
 
 const PAR_CLE = new Map(THEMES.map(t => [t.key, t]))
+
+/** Les thèmes du puits : ceux que seule la profondeur ouvre. */
+export const THEMES_DU_PUITS: readonly Theme[] = THEMES.filter(t => t.gagne && 'puits' in t.gagne.par)
+
+/**
+ * Les thèmes qu'un joueur peut voir nommés ou comptés : tout le catalogue, moins ceux du puits tant que le puits reste
+ * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production). Un thème du puits
+ * qu'il possède se montre toujours. Une seule porte pour la collection, la loge, la boutique, les pistes et les
+ * collectionneurs : la surprise ne tient que si personne n'énumère `THEMES` de son côté.
+ */
+export function themesMontres(possedes: readonly string[] | undefined, puitsMontre: boolean | undefined): readonly Theme[] {
+  if (puitsMontre) return THEMES
+  return THEMES.filter(t => !THEMES_DU_PUITS.includes(t) || (possedes?.includes(t.key) ?? false))
+}
 
 export function theme(key: unknown): Theme | undefined {
   return typeof key === 'string' ? PAR_CLE.get(key) : undefined

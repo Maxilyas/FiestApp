@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 import { ongletVise } from './Onglets'
 import { rendreLeFocus } from '../focus'
 import { espacesFines, formatNumber } from '../format'
-import { NOM_DE_RARETE, THEMES, campDuTheme, enBoutique, prixDe, retourEnBoutique, theme, type Theme } from '../../../shared/themes'
+import { NOM_DE_RARETE, THEMES, campDuTheme, enBoutique, prixDe, retourEnBoutique, theme, themesMontres, type Theme } from '../../../shared/themes'
 import { nomDeLaPlaque } from '../../../shared/plaques'
 import { enConfettis, themesEnRayon } from '../../../shared/rayons'
 import type { PublicProfileDetail } from '../../../shared/profil'
@@ -411,7 +411,8 @@ export function MesThemes({ profil, essai, essayer, neufs }: PropsDUnePiece) {
   const possedes = new Set(boutique.possedes)
   const siens = THEMES.filter(t => possedes.has(t.key)).sort((a, b) => Number(b.key === porte) - Number(a.key === porte))
   const aVendre = themesEnRayon(boutique.possedes, boutique.jour).length
-  const aGagner = THEMES.filter(t => t.gagne && !possedes.has(t.key)).length
+  // Les thèmes du puits ne se comptent pas tant qu'il reste une surprise (`themesMontres`).
+  const aGagner = themesMontres(boutique.possedes, profil.puitsMontre).filter(t => t.gagne && !possedes.has(t.key)).length
   const plaques = plaquesDeLaLoge(profil, essai)
   const toucher = (cle: string) => essayer({ theme: cle === 'velours' ? null : cle })
   return (

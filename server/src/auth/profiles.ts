@@ -65,7 +65,7 @@ import {
   xpHorsDesSoirees,
   type HautFaitVu,
 } from '../../../shared/hautsfaits'
-import { RIEN_DU_PUITS, type ResumeDuPuits, type StatsDuPuits } from '../../../shared/puits/gains'
+import { PALIER_DE_DEDALE, RIEN_DU_PUITS, TROIS_ETOILES_POUR_OEDIPE, type ResumeDuPuits, type StatsDuPuits } from '../../../shared/puits/gains'
 import type { PalierTombe } from '../../../shared/jour'
 import { fond, fondsOuverts, FONDS_EN_BOUTIQUE, PRIX_D_UN_FOND, type CleDeFond } from '../../../shared/fonds'
 import { AUCUNE_GERBE, GERBE_PAR_DEFAUT, gerbe, gerbeOuverte, gerbesOuvertes, type CleDeGerbe } from '../../../shared/gerbes'
@@ -105,8 +105,10 @@ import {
   PREFIXE_DE_LA_RESERVE,
   PREFIXE_DES_DONS_D_ECLAT,
   PREFIXE_D_UN_CADEAU,
+  PREFIXE_DU_PUITS,
   LEGENDAIRES_OFFERTS,
   cleDuCadeau,
+  cleDuPuits,
   PREFIXE_DES_ACHATS_D_ECLAT,
   legendairesDebloques,
   legendairesScelles,
@@ -1077,6 +1079,9 @@ function etiquetteDe(cle: string): { emoji: string; title: string } {
   // Un légendaire offert par l'administrateur (`Legendaire.offert`, `offrirUnLegendaire`).
   const cadeau = cle.startsWith(PREFIXE_D_UN_CADEAU) ? legendaire(`lg:${cle.slice(PREFIXE_D_UN_CADEAU.length)}`) : undefined
   if (cadeau) return { emoji: '🎁', title: `Un cadeau : ${cadeau.nom}` }
+  // Un légendaire du puits du Sphinx (`Legendaire.puits`), rangé sous `#puits:…` : hors de l'étagère, mais sa ligne garde un nom qui se lit.
+  const duPuits = cle.startsWith(PREFIXE_DU_PUITS) ? legendaire(`lg:${cle.slice(PREFIXE_DU_PUITS.length)}`) : undefined
+  if (duPuits) return { emoji: '🕳️', title: `Le puits : ${duPuits.nom}` }
   return { emoji: '✨', title: cle }
 }
 
@@ -2746,7 +2751,8 @@ export class ProfileStore {
 
   /** Les thèmes qu'il a : les offerts, ceux qu'il a achetés, ceux que ses trophées et ses maîtres ouvrent. */
   private themesPossedes(p: ProfileRec, achetes: ReadonlyMap<string, number>, maitres: number): string[] {
-    return THEMES.filter(t => t.rarete === 'offert' || achetes.has(t.key) || themeGagne(t, { maitres, recompenses: this.recompensesOf(p.id) })).map(t => t.key)
+    const puits = this.puitsDuProfil?.(p.id)?.stats.profondeur
+    return THEMES.filter(t => t.rarete === 'offert' || achetes.has(t.key) || themeGagne(t, { maitres, recompenses: this.recompensesOf(p.id), puits })).map(t => t.key)
   }
 
   /**
@@ -5386,7 +5392,9 @@ export class ProfileStore {
   private async verifierQuIlALeTheme(id: string, choisi: NonNullable<ReturnType<typeof themeDuCatalogue>>): Promise<void> {
     if (choisi.gagne) {
       const maitres = 'maitres' in choisi.gagne.par ? maitresDe(await this.paliersDe(id)).length : 0
-      if (!themeGagne(choisi, { maitres, recompenses: this.recompensesOf(id) })) {
+      if (!themeGagne(choisi, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) {
+        // Un thème du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
+        if ('puits' in choisi.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
         throw new Error(`Le thème ${choisi.nom} se gagne avec ${choisi.gagne.regle}`)
       }
     } else if (choisi.rarete !== 'offert' && !(await this.achatsDe(id)).themes.has(choisi.key)) {
@@ -7925,6 +7933,19 @@ export class ProfileStore {
       if ((this.recompensesOf(profileId).get(cle) ?? 0) > 0) continue
       tombees.push(...(await this.ranger(profileId, sousDeLExploit, [cle], quand)))
     }
+    // Les deux légendaires du puits se rangent, ils ne se dérivent pas des statistiques à la lecture (invariant 22) :
+    // un seuil relevé ne les reprend pas. Une voie rangée — `puits:dedale` — n'est pas un trophée : elle ouvre son
+    // légendaire (`legendairesOuverts`), jamais une ligne de « Nouveaux trophées ». Déjà tenue, elle n'est pas rangée
+    // sous une seconde partie : la clé est la même sous chaque `sous`, rien ne la dédoublerait sinon la base.
+    const voies: string[] = []
+    const voiesDuPuits: [boolean, string][] = [
+      [stats.profondeur >= PALIER_DE_DEDALE, cleDuPuits('lg:dedale')],
+      [stats.trois >= TROIS_ETOILES_POUR_OEDIPE, cleDuPuits('lg:oedipe')],
+    ]
+    for (const [tenue, cle] of voiesDuPuits) {
+      if (!tenue || (this.recompensesOf(profileId).get(cle) ?? 0) > 0) continue
+      voies.push(...(await this.ranger(profileId, sous, [cle], quand)))
+    }
     // La Légende se juge après le total, sous son propre garde-fou : un échec ici ne doit pas perdre ce qui est rangé.
     try {
       tombees.push(...(await this.accorderLaLegende(profileId, sous)))
@@ -7932,7 +7953,8 @@ export class ProfileStore {
       console.error('[puits] La Légende non jugée :', e)
     }
     const recompenses = tombees.map((cle): PalierTombe => ({ key: cle, ...etiquetteDe(cle) }))
-    return { recompenses, legendaires: tombees.length > 0 ? this.legendairesOuverts(profileId, tombees) : [] }
+    const ouvrent = [...tombees, ...voies]
+    return { recompenses, legendaires: ouvrent.length > 0 ? this.legendairesOuverts(profileId, ouvrent) : [] }
   }
 
   /**
