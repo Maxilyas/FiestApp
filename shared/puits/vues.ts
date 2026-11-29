@@ -17,14 +17,18 @@ export interface EnigmeProposee {
   source: string
   /** De combien de paliers elle fait descendre, prise au puits. */
   chute: number
+  /** Sa famille dans son moule, quand il en a (`MouleDuPuits.familles`). */
+  famille?: string
 }
 
-/** Un moule, pour ranger l'atelier : sa catégorie, son socle, et s'il tire des énigmes sans fin. */
+/** Un moule, pour ranger l'atelier : sa catégorie, son socle, s'il tire des énigmes sans fin, et ses familles. */
 export interface MouleDuPuits {
   cle: string
   nom: string
   socle: Socle
   tire: boolean
+  /** Ses familles, dans l'ordre de l'atelier : l'atelier range ses énigmes écrites sous elles. */
+  familles?: readonly { cle: string; nom: string; dit: string }[]
 }
 
 export type { EnigmeFaite } from './gains'
@@ -44,6 +48,8 @@ export interface VueDuSecret {
   etat: unknown
   /** Ce que l'en-tête compte, dit par le serveur (`compteurDe`). */
   compteur: { nombre: string; mots: string }
+  /** Le Sphinx y souffle (`MouleASecret.souffle`) : combien de pas au plus, et combien il en a déjà soufflé. */
+  souffle?: { max: number; deja: number }
 }
 
 /** Une partie en cours : son énigme, le hasard du Sphinx, et ses gestes — tout ce qu'il faut pour la rejouer. */

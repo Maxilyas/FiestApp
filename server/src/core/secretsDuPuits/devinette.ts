@@ -1,0 +1,183 @@
+// Les devinettes : une lettre (socle `lettre`) qu'on ne déchiffre pas — on la
+// devine. Des devinettes, des charades, des énigmes en vers, **toutes écrites
+// par des humains** (le souhait du propriétaire du 29 novembre 2026 : « des
+// centaines uniquement réalisées par des humains »), tirées de livres et de
+// traditions du domaine public ou racontées avec nos mots, chacune citant sa
+// source. Aucune ne se tire : il n'y a pas de `tirer`. Leur réserve,
+// `server/content/puits/devinettes.json`, se range par
+// `server/scripts/puits-devinettes.ts`, après un test à l'aveugle qui mesure
+// leur niveau.
+//
+// Au serveur seul : la fiche porte la solution, les réponses acceptées, celles
+// qui brûlent et le pourquoi. Le téléphone n'en reçoit que les vers et la forme
+// que le Sphinx a soufflée. Une réponse se juge comme au Sphinx de l'accueil
+// (`normaliser`, `core/sphinx.ts`) : sans casse, accents, ponctuation ni
+// espaces, l'article de tête ôté ; une réponse qui brûle se dit sans coûter
+// d'essai. Trois essais, et le Sphinx souffle jusqu'à trois pas — la longueur
+// du mot, sa première lettre, sa dernière —, chacun une troisième étoile qui
+// s'envole.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { SERVEUR } from '../../racine'
+import { normaliser } from '../sphinx'
+import { tronquer } from '../../../../shared/avatars'
+import { FAMILLES_DES_DEVINETTES, type CoupDeDevinette, type DevinetteVu, type DevinetteVue, type FamilleDeDevinette, type FormeDeLaReponse } from '../../../../shared/puits/secrets/devinette'
+import type { Joue, MouleASecret, Niveau, Verdict } from '../../../../shared/puits/socle'
+
+export interface FicheDeDevinette extends DevinetteVue {
+  /** La réponse telle qu'on l'annonce, avec son article. */
+  solution: string
+  /** Toutes les façons justes de la taper. */
+  acceptees: readonly string[]
+  /** Ce qui brûle : voisin, pas juste — sans coûter d'essai. */
+  presque: readonly string[]
+  /** Le découpage d'une charade. */
+  cle?: string
+  /** Ce qui explique chaque image. */
+  pourquoi: readonly string[]
+}
+export interface EtatDeDevinette {
+  tour: number
+  propose?: string
+}
+
+/** Combien de pas le Sphinx souffle au plus : la longueur, la première lettre, la dernière. */
+export const SOUFFLES_DES_DEVINETTES = 3
+
+const comparable = (s: string) => normaliser(s).replace(/ /g, '')
+function juger(f: FicheDeDevinette, reponse: string): 'juste' | 'brulant' | 'faux' {
+  const r = comparable(reponse)
+  if (!r) return 'faux'
+  if (r === comparable(f.solution) || f.acceptees.some(a => comparable(a) === r)) return 'juste'
+  if (f.presque.some(p => comparable(p) === r)) return 'brulant'
+  return 'faux'
+}
+
+/**
+ * La forme de la réponse, après `souffles` pas : son mot sans l'article de tête, chaque lettre tue — sauf, au deuxième
+ * pas, la première, et au troisième, la dernière. Une espace, un trait d'union, une apostrophe se montrent toujours :
+ * ils disent combien de mots, pas lesquels.
+ */
+export function formeDe(solution: string, souffles: number): FormeDeLaReponse {
+  const mot = solution.replace(/^(?:les|le|la|l['’]|une|un|des|du|de la|de l['’])\s*/i, '').trim()
+  const lettres = [...mot]
+  const rangs = lettres.map((l, i) => (/\p{L}|\p{N}/u.test(l) ? i : -1)).filter(i => i >= 0)
+  const montrees = new Set<number>()
+  if (souffles >= 2 && rangs.length) montrees.add(rangs[0]!)
+  if (souffles >= 3 && rangs.length > 2) montrees.add(rangs[rangs.length - 1]!)
+  return lettres.map((l, i) => (rangs.includes(i) ? (montrees.has(i) ? l.toUpperCase() : null) : l))
+}
+
+const RECITS: Record<FamilleDeDevinette, string> = {
+  populaire: 'Une devinette des veillées d’autrefois.',
+  monde: 'Une devinette venue de loin.',
+  charade: 'Une charade : chaque morceau d’abord, puis le tout.',
+  enigme: 'Une énigme en vers, du temps où l’on en faisait dans les salons.',
+  antique: 'Une énigme très ancienne.',
+}
+const REGLES: Record<FamilleDeDevinette, string> = {
+  populaire: 'Lis la devinette, puis écris ta réponse : un mot, ou deux.',
+  monde: 'Lis la devinette, puis écris ta réponse : un mot, ou deux.',
+  charade: 'Trouve chaque morceau, puis écris le tout.',
+  enigme: 'Lis l’énigme, puis écris ta réponse : un mot, ou deux.',
+  antique: 'Lis l’énigme, puis écris ta réponse : un mot, ou deux.',
+}
+
+export const devinette: MouleASecret<FicheDeDevinette, EtatDeDevinette, CoupDeDevinette, DevinetteVue, DevinetteVu> = {
+  cle: 'devinette',
+  nom: 'Les devinettes',
+  socle: 'lettre',
+  unite: ['réponse', 'réponses'],
+  secrets: ['solution', 'acceptees', 'presque', 'cle', 'pourquoi'],
+  familles: FAMILLES_DES_DEVINETTES,
+  souffle: { max: SOUFFLES_DES_DEVINETTES },
+  // `tour` suit le numéro de la reprise : le plateau vide sa réponse après une erreur.
+  depart: (_f, tour) => ({ tour: tour || 0 }),
+  jouer(f, e, coup: unknown): Joue<EtatDeDevinette> {
+    if (typeof coup !== 'object' || coup === null || Array.isArray(coup)) return { refus: 'Écris ta réponse, puis touche « Répondre ».' }
+    // Un pas soufflé ne change rien à l'état : ce qu'il révèle se lit du compte des pas (`voir`), qui survit à une erreur.
+    if ((coup as { souffle?: unknown }).souffle === true) return { etat: { ...e } }
+    const repond = (coup as { repond?: unknown }).repond
+    if (typeof repond !== 'string') return { refus: 'Écris ta réponse, puis touche « Répondre ».' }
+    if (e.propose !== undefined) return { refus: 'Tu as déjà répondu.' }
+    if (!comparable(repond)) return { refus: 'Écris d’abord ta réponse.' }
+    if (repond.length > 40) return { refus: 'C’est trop long : un mot ou deux suffisent.' }
+    // Ce qui brûle ne coûte pas d'essai : un refus, que le Sphinx dit, et rien ne s'écrit.
+    if (juger(f, repond) === 'brulant') return { refus: `« ${tronquer(repond.trim(), 24)} » : tu brûles ! Cherche encore un peu.` }
+    return { etat: { tour: e.tour, propose: repond.trim() } }
+  },
+  fini(f, e) {
+    if (e.propose === undefined) return null
+    if (juger(f, e.propose) === 'juste') return { gagne: true }
+    return { perdu: `« ${tronquer(e.propose, 24)} » : non, ce n’est pas ça.` }
+  },
+  vue: f => ({ id: f.id, moule: 'devinette', niveau: f.niveau, titre: f.titre, source: f.source, recit: f.recit, regle: f.regle, essais: f.essais, coupsMax: f.coupsMax, famille: f.famille, vers: f.vers }),
+  voir: (f, e, souffles = 0) => ({ tour: e.tour, ...(e.propose !== undefined && { propose: e.propose }), ...(souffles > 0 && { forme: formeDe(f.solution, Math.min(souffles, SOUFFLES_DES_DEVINETTES)) }) }),
+  reveler: f => [`La réponse : « ${f.solution} ».`, ...(f.cle ? [f.cle] : []), ...f.pourquoi],
+  verifier(f): Verdict<CoupDeDevinette> {
+    if (!f.vers.length) return { ok: false, note: 'pas de vers' }
+    if (!f.acceptees.length || !f.acceptees.some(a => comparable(a) === comparable(f.solution))) return { ok: false, note: 'la solution n’est pas parmi les réponses acceptées' }
+    if (f.presque.some(p => juger(f, p) === 'juste')) return { ok: false, note: 'une réponse qui brûle est aussi juste' }
+    return { ok: true, coups: 1, solution: [{ repond: f.solution }] }
+  },
+}
+
+/** Une devinette de la réserve, telle que `puits-devinettes.ts ranger` l'écrit. */
+interface DevinetteDeLaReserve {
+  id: string
+  famille: FamilleDeDevinette
+  niveau: Niveau
+  titre: string
+  vers: string[]
+  solution: string
+  acceptees: string[]
+  presque?: string[]
+  cle?: string
+  pourquoi: string[]
+  source: string
+  presentation?: string
+}
+
+/** La fiche d'une devinette de la réserve : son récit et sa règle viennent de sa famille. */
+export function ficheDeDevinette(d: DevinetteDeLaReserve): FicheDeDevinette {
+  return {
+    id: d.id,
+    moule: 'devinette',
+    niveau: d.niveau,
+    titre: d.titre,
+    source: d.source,
+    recit: [d.presentation ?? RECITS[d.famille], 'Trois essais. Si tu sèches, je peux te souffler un peu du mot.'],
+    regle: REGLES[d.famille],
+    essais: 3,
+    famille: d.famille,
+    vers: d.vers,
+    solution: d.solution,
+    acceptees: d.acceptees,
+    presque: d.presque ?? [],
+    ...(d.cle && { cle: d.cle }),
+    pourquoi: d.pourquoi,
+  }
+}
+
+/**
+ * La réserve, lue une fois au chargement : un fichier absent ou mal formé ne pose aucune devinette, et le reste du
+ * puits vit sans elles. Une devinette qui ne se lit pas s'écarte seule, sans emporter les autres.
+ */
+function lireLaReserve(): FicheDeDevinette[] {
+  try {
+    const brut = JSON.parse(readFileSync(path.join(SERVEUR, 'content/puits/devinettes.json'), 'utf8')) as { devinettes?: unknown }
+    if (!Array.isArray(brut.devinettes)) return []
+    return brut.devinettes.flatMap(d => {
+      const x = d as DevinetteDeLaReserve
+      const bon =
+        typeof x?.id === 'string' && x.famille in FAMILLES_DES_DEVINETTES && Number.isInteger(x.niveau) && x.niveau >= 1 && x.niveau <= 5 &&
+        typeof x.titre === 'string' && Array.isArray(x.vers) && x.vers.every(v => typeof v === 'string') && typeof x.solution === 'string' &&
+        Array.isArray(x.acceptees) && Array.isArray(x.pourquoi) && typeof x.source === 'string'
+      return bon ? [ficheDeDevinette(x)] : []
+    })
+  } catch {
+    return []
+  }
+}
+
+export const DEVINETTES: readonly FicheDeDevinette[] = lireLaReserve()

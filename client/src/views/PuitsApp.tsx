@@ -654,7 +654,21 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const souffler = () =>
     jouer(async j => {
       const sur = jeuRef.current
-      if (!sur?.moule || sur.fige || sur.solution) return
+      if (!sur || sur.fige || sur.solution) return
+      // Une énigme à secret : le téléphone n'a pas sa règle — le pas part au serveur, qui rend la vue de ce qu'il révèle.
+      const s = sur.secret?.souffle
+      if (sur.secret && s) {
+        if (s.deja >= s.max) return ecrire(j, 'Je t’ai soufflé tout ce que je pouvais. La suite est à toi.')
+        if (!s.deja) {
+          const veut = await demander(j, 'Je te souffle la forme du mot ? Ta troisième étoile s’envolera.', [
+            ['non', 'Non, je cherche'],
+            ['oui', 'Oui, souffle-moi'],
+          ])
+          if (veut !== 'oui') return ecrire(j, 'À toi.')
+        }
+        return auServeur({ coup: { souffle: true }, indice: true }, s.deja === 0 ? 'Voici sa forme : une case par lettre.' : s.deja === 1 ? 'Sa première lettre.' : 'Et sa dernière.')
+      }
+      if (!sur.moule) return
       if (!rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes).indices) {
         const veut = await demander(j, 'Je te souffle le pas suivant ? Ta troisième étoile s’envolera.', [
           ['non', 'Non, je cherche'],
@@ -935,7 +949,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             onRecommencer={recommencer}
             onAnnuler={jeu.moule && peutAnnuler(jeu.moule) ? annuler : undefined}
             peutAnnuler={!!rejeu && rejeu.coups > 0}
-            onIndice={jeu.moule && jeu.verdict?.ok && peutSouffler(jeu.moule) ? souffler : undefined}
+            onIndice={jeu.secret?.souffle || (jeu.moule && jeu.verdict?.ok && peutSouffler(jeu.moule)) ? souffler : undefined}
             onRelire={() => jouer(j => raconterPuisJouer(j, true))}
             onLangueAuChat={langueAuChat}
           />

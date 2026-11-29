@@ -237,6 +237,10 @@
 .pz-categorie .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
 .pz-categorie .pz-ouvert { rotate: 180deg; }
 .pz-sous-liste { margin: 5px 0 4px 14px; padding-left: 8px; border-left: 1px solid rgba(var(--sx-or-rgb), 0.28); }
+/* La famille d'une catégorie (les devinettes) : une ligne sans dessin, son nom et ce qu'elle rassemble. */
+.pz-famille { grid-template-columns: minmax(0, 1fr) auto; }
+.pz-famille .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
+.pz-famille .pz-ouvert { rotate: 180deg; }
 .pz-inventer { display: grid; gap: 6px; padding: 6px 0 2px; font-size: 0.75rem; color: var(--sx-muted); }
 .pz-niveaux { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 5px; }
 .pz-niveau { min-height: 44px; padding: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed rgba(var(--sx-or-rgb), 0.5); border-radius: 8px; }
@@ -847,6 +851,22 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-de-carre, .pz-de-x { flex: none; width: 16px; height: 16px; }
 .pz-de-carre { background: linear-gradient(var(--pz-de-encre), var(--pz-de-encre)) center / 10px 10px no-repeat, var(--pz-de-papyrus); }
 .pz-de-x { background-color: var(--pz-de-papyrus); }
+/* ── Les devinettes ───────────────────────────────────────────────────────── */
+/* Les vers sur un parchemin, dans la serif des titres : une devinette se lit comme un poème, pas comme une consigne. */
+.pz-dv { display: grid; gap: 10px; }
+.pz-dv-vers { margin: 0; padding: 12px 14px; display: grid; gap: 3px; background: linear-gradient(180deg, rgba(var(--sx-or-rgb), 0.1), rgba(var(--sx-or-rgb), 0.04)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; }
+.pz-dv-vers p { margin: 0; font: italic 500 1.0625rem/1.35 var(--sx-titre); color: var(--sx-ink); text-wrap: pretty; }
+/* Ce que le Sphinx a soufflé : une case par lettre, la lettre montrée en or, une espace pour un blanc. */
+.pz-dv-forme { margin: 0; display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 4px; }
+.pz-dv-trou, .pz-dv-lettre { display: grid; place-items: center; width: 1.375rem; height: 1.75rem; border-bottom: 2px solid var(--sx-or); font: 700 1rem/1 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-dv-blanc { width: 0.75rem; }
+.pz-dv-forme small { flex-basis: 100%; text-align: center; font-size: 0.75rem; color: var(--sx-muted); }
+.pz-dv-reponse { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-top: 4px; }
+/* 16 px au moins dans le champ : en dessous, l'iPhone agrandit la page à la saisie. */
+.pz-dv-champ { min-width: 0; height: 46px; padding: 0 12px; font: 600 1rem var(--sx-texte); color: var(--sx-ink); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-dv-champ::placeholder { font-weight: 500; color: var(--sx-muted); }
+.pz-dv-champ[disabled] { opacity: 0.6; }
+
 /* À la fin d'une énigme dont la récompense est ce qu'elle cache, le plateau figé prend la place du dessin de la catégorie. */
 .pz-fin-plateau { width: 100%; max-width: 20rem; pointer-events: none; }
 

@@ -246,6 +246,8 @@ export function Atelier({
                 const montrees = aResoudre ? ecrites.filter(e => !resolue(e.enigme)) : ecrites
                 const ouverte = ouvertes.has(m.cle)
                 const finie = ecrites.length > 0 && faites === ecrites.length
+                // Ni énigme écrite ni invention (une réserve de devinettes absente) : rien à proposer.
+                if (!ecrites.length && !m.tire) return null
                 return (
                   <li key={m.cle}>
                     <button type="button" className={finie ? 'pz-ligne pz-categorie pz-ligne-or' : 'pz-ligne pz-categorie'} aria-expanded={ouverte} onClick={() => basculer(m.cle)}>
@@ -261,7 +263,37 @@ export function Atelier({
                     </button>
                     {ouverte && (
                       <ul className="pz-liste pz-sous-liste">
-                        {montrees.map(ligne)}
+                        {/* Une catégorie à familles (les devinettes, des centaines) les range à leur tour, repliées : une seule
+                            liste en ferait des dizaines d'écrans. */}
+                        {m.familles
+                          ? m.familles.map(fa => {
+                              const siennes = ecrites.filter(e => e.famille === fa.cle)
+                              if (!siennes.length) return null
+                              const cle = `${m.cle}/${fa.cle}`
+                              const dedans = ouvertes.has(cle)
+                              const resolues = siennes.filter(e => resolue(e.enigme)).length
+                              const vues = aResoudre ? siennes.filter(e => !resolue(e.enigme)) : siennes
+                              return (
+                                <li key={fa.cle}>
+                                  <button type="button" className={resolues === siennes.length ? 'pz-ligne pz-famille pz-ligne-or' : 'pz-ligne pz-famille'} aria-expanded={dedans} onClick={() => basculer(cle)}>
+                                    <span>
+                                      <span className="pz-nom">{espacesFines(fa.nom)}</span>
+                                      <span className="pz-detail">
+                                        {resolues} sur {pluriel(siennes.length, 'résolue', 'résolues')} · {espacesFines(fa.dit)}
+                                      </span>
+                                    </span>
+                                    <Icon name="chevron-down" className={dedans ? 'pz-chevron pz-ouvert' : 'pz-chevron'} />
+                                  </button>
+                                  {dedans && (
+                                    <ul className="pz-liste pz-sous-liste">
+                                      {vues.map(ligne)}
+                                      {aResoudre && !vues.length && <li className="pz-vide">Toutes résolues.</li>}
+                                    </ul>
+                                  )}
+                                </li>
+                              )
+                            })
+                          : montrees.map(ligne)}
                         {aResoudre && !montrees.length && <li className="pz-vide">Toutes résolues.</li>}
                         {m.tire && (
                           <li className="pz-inventer">
