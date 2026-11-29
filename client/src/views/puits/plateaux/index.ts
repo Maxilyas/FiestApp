@@ -1,4 +1,5 @@
 import { PlateauDAllumettes } from './Allumettes'
+import { PlateauDeBlocs } from './Blocs'
 import { PlateauDeCailloux } from './Cailloux'
 import { PlateauDeCarre } from './Carre'
 import { PlateauDeChiffre } from './Chiffre'
@@ -36,6 +37,7 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   sabliers: PlateauDeSabliers,
   grenouilles: PlateauDeGrenouilles,
   glisser: PlateauDeGlisser,
+  blocs: PlateauDeBlocs,
   echiquier: PlateauDEchiquier,
   damier: PlateauDeDamier,
   carre: PlateauDeCarre,

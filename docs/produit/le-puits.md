@@ -84,6 +84,7 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 - **Les sabliers** — mesurer une durée qu'aucun sablier ne mesure, en les retournant.
 - **Les grenouilles** — faire changer de rive deux rangées qui se croisent, d'un pas ou d'un saut ; inventées, des rangées inégales.
 - **Les pièces qui glissent** — ranger une boîte où une seule case est libre.
+- **Les blocs du tombeau** — pousser des blocs de pierre sur les dalles marquées d'or, dans une petite salle vue de dessus : on pousse, jamais on ne tire, un bloc à la fois. Un toucher sur une case voisine, ou la croix de flèches. **Aucune n'est écrite** : le Sphinx les invente toutes, à rebours depuis les blocs posés — chacune est donc faisable —, et n'en garde que celles où il faut contourner un bloc ou revenir à un autre. Le genre est générique ; ses salles sont à nous.
 
 **Les poses** — poser, tracer ou déplacer jusqu'à ce que tout tienne ; trois étoiles sans avoir recommencé.
 
