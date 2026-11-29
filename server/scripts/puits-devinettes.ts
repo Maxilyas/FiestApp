@@ -158,7 +158,8 @@ function verifier(fichiers: string[]) {
     idsVus.set(c.id, fichier)
   }
   // Ce que la réserve a déjà, et les doublons entre candidats.
-  const reserve = existsSync(RESERVE) ? (JSON.parse(readFileSync(RESERVE, 'utf8')) as Reserve).devinettes : []
+  // La réserve, sans les devinettes que ces fichiers apportent déjà (sous le même nom) : rangées, elles s'y retrouvent.
+  const reserve = existsSync(RESERVE) ? (JSON.parse(readFileSync(RESERVE, 'utf8')) as Reserve).devinettes.filter(d => !idsVus.has(d.id)) : []
   const dejaLa = reserve.map(d => ({ fichier: 'réserve', c: { ...d, ref: '', original: '', source: d.source } as unknown as Candidat }))
   const doublons = voisins([...dejaLa, ...tous])
   for (const d of doublons) console.log(`  voisins : ${d}`)
@@ -283,9 +284,17 @@ function ranger(fichiers: string[], decisions: Record<string, Partial<DevinetteR
   for (const fichier of fichiers) {
     const f = lire(fichier)
     for (const s of f.sources ?? []) sources.set(s.cle, s)
-    for (const c of f.candidats) {
-      const d = decisions[c.id]
-      if (d?.retirer || refusDe(c, f.famille, f.sources ?? []).length) continue
+    for (const brut of f.candidats) {
+      const d = decisions[brut.id]
+      if (d?.retirer) continue
+      // La devinette telle que la relecture l'a corrigée repasse le contrôle : un titre refait ne doit pas trahir la réponse.
+      const c: Candidat = { ...brut, ...(d && Object.fromEntries(Object.entries(d).filter(([k]) => ['titre', 'vers', 'acceptees', 'presque', 'cle', 'pourquoi', 'solution', 'presentation'].includes(k)))) }
+      const refus = refusDe(c, f.famille, f.sources ?? [])
+      if (refus.length) {
+        console.log(`  ${c.id} — écartée au rangement : ${refus.join(' ; ')}`)
+        process.exitCode = 1
+        continue
+      }
       const source = f.sources.find(s => s.cle === c.source)!
       const niveau = (d?.niveau ?? juge[c.id]?.niveau ?? c.niveau_estime ?? 3) as Niveau
       devinettes.push({
