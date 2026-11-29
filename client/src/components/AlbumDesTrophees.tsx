@@ -58,6 +58,8 @@ const ICONE_DE_LA_PAGE: Record<PageDesTrophees, IconName> = {
   duels: 'swords',
   sentiers: 'mountain',
   cabinet: 'landmark',
+  // Le puits descend : la flèche vers le bas, faute d'une icône à lui.
+  puits: 'arrow-down',
   partout: 'star',
 }
 

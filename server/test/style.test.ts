@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs'
 import React from 'react'
 import { objetsDuStyle } from '../../shared/style'
 import { essaiDemande } from '../../shared/loge'
-import { FONDS } from '../../shared/fonds'
+import { FONDS, FONDS_DU_PUITS } from '../../shared/fonds'
 import { GERBES } from '../../shared/gerbes'
 import { FINITIONS } from '../../shared/profil'
 import { LIGUES } from '../../shared/duels'
@@ -84,9 +84,11 @@ const loge = { essai: {}, essayer: () => {}, busy: false }
 
 test('le style se dit comme les albums : chaque objet, ce qu’il faut, où, et où il en est — aux règles qui l’ouvrent', () => {
   const p = MAYA as any
-  for (const [partie, n] of [['fonds', FONDS.length], ['gerbes', GERBES.length], ['finitions', FINITIONS.length], ['bordures', LIGUES.length]] as const) {
+  // Maya n'a rien fait au puits, qui reste scellé pour elle : ses quatre fonds ne se nomment pas (`fondsMontres`).
+  for (const [partie, n] of [['fonds', FONDS.length - FONDS_DU_PUITS.length], ['gerbes', GERBES.length], ['finitions', FINITIONS.length], ['bordures', LIGUES.length]] as const) {
     assert.equal(objetsDuStyle(partie, p).length, n, partie)
   }
+  assert.equal(objetsDuStyle('fonds', { ...p, puitsMontre: true }).length, FONDS.length, 'le puits ouvert, tous les fonds se montrent')
   const fonds = new Map(objetsDuStyle('fonds', p).map(o => [o.cle, o]))
   // La Nuit étoilée : L'Assidu · Argent, trente jours — elle en a douze.
   assert.deepEqual(fonds.get('nuit'), {

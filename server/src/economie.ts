@@ -112,7 +112,7 @@ export function economieDuQg(deps: DepsDeLEconomie) {
         ([parts, duJour, deCampagne, actifs]) =>
           circulationDes(
             [...parts].map(([id, p]) => ({
-              solde: p.soirees + p.dons + p.missions + p.coffres + p.defis + (duJour.get(id) ?? 0) + (deCampagne.get(id) ?? 0) - p.depenses,
+              solde: p.soirees + p.dons + p.missions + p.coffres + p.defis + p.puits + (duJour.get(id) ?? 0) + (deCampagne.get(id) ?? 0) - p.depenses,
               actif: !p.suspendu && actifs.has(id),
             })),
             maintenant,

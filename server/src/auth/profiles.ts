@@ -57,12 +57,16 @@ import {
   paliersDeCampagneAtteints,
   paliersDuJourAtteints,
   paliersDesEclats,
+  HAUTS_FAITS_DU_PUITS,
   paliersDuNiveau,
+  paliersDuPuitsAtteints,
   titreDePalier,
   xpDe,
   xpHorsDesSoirees,
   type HautFaitVu,
 } from '../../../shared/hautsfaits'
+import { RIEN_DU_PUITS, type ResumeDuPuits, type StatsDuPuits } from '../../../shared/puits/gains'
+import type { PalierTombe } from '../../../shared/jour'
 import { fond, fondsOuverts, FONDS_EN_BOUTIQUE, PRIX_D_UN_FOND, type CleDeFond } from '../../../shared/fonds'
 import { AUCUNE_GERBE, GERBE_PAR_DEFAUT, gerbe, gerbeOuverte, gerbesOuvertes, type CleDeGerbe } from '../../../shared/gerbes'
 import { AUCUNE_PLAQUE, choixDePlaque, plaqueAvecSonCamp, plaqueDuTheme, plaquePortee } from '../../../shared/plaques'
@@ -425,11 +429,20 @@ export const LIGNE_RATTRAPAGE = '#rattrapage'
 export const LIGNE_MISSIONS = '#missions'
 
 /**
+ * La ligne d'expérience du puits du Sphinx (le 29 novembre 2026) : ses énigmes
+ * écrites, sa profondeur et les énigmes tirées que l'atelier paie, recalculées
+ * entières par `core/puits.ts` à chaque fin de partie (`xpDuPuits`). Comme
+ * celles de la campagne et du quiz du jour, elle compte dans le total et le
+ * niveau, et l'historique des soirées l'ignore.
+ */
+export const LIGNE_PUITS = '#puits'
+
+/**
  * Les lignes qui ne sont pas des soirées : tout ce qui lit `profile_xp`
  * comme des soirées les écarte — l'historique, la série du jour. Une ligne
  * de plus s'ajoute ici, et nulle part ailleurs.
  */
-export const LIGNES_A_PART: readonly string[] = [LIGNE_PALIERS, LIGNE_JOUR, LIGNE_CAMPAGNE, LIGNE_RATTRAPAGE, LIGNE_MISSIONS]
+export const LIGNES_A_PART: readonly string[] = [LIGNE_PALIERS, LIGNE_JOUR, LIGNE_CAMPAGNE, LIGNE_RATTRAPAGE, LIGNE_MISSIONS, LIGNE_PUITS]
 
 /** `NOT IN (…)` des lignes à part, à poser dans une requête qui lit les soirées. */
 export const HORS_LIGNES_A_PART = `soiree_id NOT IN (${LIGNES_A_PART.map(l => `'${l}'`).join(', ')})`
@@ -1514,6 +1527,23 @@ export class ProfileStore {
   cabinet = false
 
   /**
+   * Ce que le puits du Sphinx sait de ce profil (`PuitsStore`, de sa mémoire,
+   * sans aller-retour) : ses statistiques, que lisent les huit pistes et la
+   * carte, et ses confettis, que le solde ajoute. Rien (`null`) pour qui n'y a
+   * rien fait. Branché au démarrage là où le puits existe ; ailleurs absent, et
+   * le profil ne le compte pas — `profil-charge.test.ts` compte les
+   * allers-retours de l'accueil, et le solde n'en doit pas un de plus.
+   */
+  puitsDuProfil?: (profileId: string) => ResumeDuPuits | null
+
+  /**
+   * Le puits existe sur ce serveur et n'est plus scellé. Tant qu'il l'est, ses
+   * trophées se taisent à qui n'y a rien fait (`hautsFaitsVusDe`) : le
+   * propriétaire veut qu'il reste une surprise, et en production il n'existe pas.
+   */
+  puitsOuvert?: () => boolean
+
+  /**
    * Sa ligue des duels, sa cote et ses bordures de ligue (`CampagneStore.coteDe`),
    * pour sa carte et pour la bordure qu'il choisit ; null tant qu'il n'a fini
    * aucun duel classé.
@@ -2411,7 +2441,17 @@ export class ProfileStore {
       maitres,
       tresors: this.tresorsOf(p.id),
       achetes: this.fondsAchetesOf(p.id),
+      puits: this.puitsDuProfil?.(p.id)?.stats.profondeur,
     })
+  }
+
+  /**
+   * Le puits du Sphinx se montre-t-il à lui ? Ouvert (existant et plus scellé), ou déjà joué : sinon c'est une
+   * surprise, et ses fonds de carte ne se nomment ni ne se comptent (`fondsMontres`). La même règle que ses trophées
+   * (`hautsFaitsVusDe`), moins les paliers rangés : un fond du puits qu'il a se montre de toute façon.
+   */
+  puitsMontreA(id: string): boolean {
+    return !!this.puitsOuvert?.() || !!this.puitsDuProfil?.(id)
   }
 
   /** Le fond qu'on voit derrière sa carte : celui qu'il a choisi, s'il le mérite encore. */
@@ -2670,7 +2710,9 @@ export class ProfileStore {
       offerts +
       achats.missions +
       achats.coffres +
-      confettisDesDefis(this.recompensesOf(p.id))
+      confettisDesDefis(this.recompensesOf(p.id)) +
+      // Ceux du puits, relus de sa mémoire à chaque lecture : une constante du barème changée vaut pour tous.
+      (this.puitsDuProfil?.(p.id)?.confettis ?? 0)
     const somme = (prix: Map<string, number>) => [...prix.values()].reduce((n, x) => n + x, 0)
     const depenses = somme(achats.themes) + achats.vies + achats.sabliers + achats.eclats + achats.compagnons + somme(achats.fonds) + somme(achats.motifs)
     const sien = this.ceQuIlADeLaBoutique(p, achats, maitresDe(deCampagne.paliers).length)
@@ -4270,7 +4312,7 @@ export class ProfileStore {
    * jour (`/admin#economie`).
    */
   async partsDesSoldes(): Promise<
-    Map<string, { soirees: number; dons: number; missions: number; coffres: number; defis: number; depenses: number; vuLe: number | null; suspendu: boolean }>
+    Map<string, { soirees: number; dons: number; missions: number; coffres: number; defis: number; puits: number; depenses: number; vuLe: number | null; suspendu: boolean }>
   > {
     const [profils, soirees, dons, missions, coffres, defis, ...depenses] = await this.client.batch(
       [
@@ -4296,7 +4338,7 @@ export class ProfileStore {
     const parts = new Map(
       profils.rows.map(r => [
         String(r.id),
-        { soirees: 0, dons: 0, missions: 0, coffres: 0, defis: 0, depenses: 0, vuLe: r.last_seen_at == null ? null : Number(r.last_seen_at), suspendu: r.disabled_at != null },
+        { soirees: 0, dons: 0, missions: 0, coffres: 0, defis: 0, puits: this.puitsDuProfil?.(String(r.id))?.confettis ?? 0, depenses: 0, vuLe: r.last_seen_at == null ? null : Number(r.last_seen_at), suspendu: r.disabled_at != null },
       ]),
     )
     for (const r of missions.rows) {
@@ -4868,6 +4910,7 @@ export class ProfileStore {
       niveau: this.niveauOf(p),
       jour,
       campagne,
+      puits: this.puitsDuProfil?.(p.id)?.stats ?? RIEN_DU_PUITS,
     })
     return {
       ...this.toPublic(p),
@@ -4893,6 +4936,7 @@ export class ProfileStore {
       hautsFaits: await this.hautsFaitsVus(p.id, carriere, vitrine),
       fond: this.fondPorte(p, jour, maitres),
       ...this.ouvertsDe(p, jour, maitres),
+      puitsMontre: this.puitsMontreA(p.id),
       ...this.defisVus(p.id),
       calendrier: {
         pages: pagesOuvertes(this.recompensesOf(p.id)),
@@ -5075,7 +5119,11 @@ export class ProfileStore {
   private hautsFaitsVusDe(id: string, carriere: Carriere | null, vitrine: readonly BadgePorte[]): HautFaitVu[] {
     const recompenses = this.recompensesOf(id)
     const rarete = new Map(vitrine.map(b => [b.key, b]))
-    const soiree: HautFaitVu[] = HAUTS_FAITS_REGAGNABLES.map(h => {
+    // Le puits reste une surprise tant qu'il est scellé, et n'existe pas en production : ses trophées se taisent à qui
+    // n'y a rien fait. Qui en tient un — ou a déjà joué (`puitsDuProfil`) — les voit toujours : un palier rangé ne se
+    // cache pas (invariant 22). Même mécanique que le Cabinet fermé (`montreParLeServeur`).
+    const puitsMontre = !!this.puitsOuvert?.() || !!this.puitsDuProfil?.(id) || [...HAUTS_FAITS_DU_PUITS, ...HAUTS_FAITS_DE_CARRIERE.filter(h => h.auPuits)].some(h => (h.famille === 'soiree' ? (recompenses.get(h.key) ?? 0) > 0 : [1, 2, 3].some(p => (recompenses.get(clePalier(h.key, p)) ?? 0) > 0)))
+    const soiree: HautFaitVu[] = HAUTS_FAITS_REGAGNABLES.filter(h => h.origine !== 'puits' || puitsMontre).map(h => {
       const porte = rarete.get(h.key)
       const origine = origineDe(h)
       return {
@@ -5098,6 +5146,7 @@ export class ProfileStore {
       let palier = 0
       for (let i = 1; i <= 3; i++) if ((recompenses.get(clePalier(h.key, i)) ?? 0) > 0) palier = i
       if (h.montreParLeServeur && !this.cabinet && palier === 0) return []
+      if (h.auPuits && !puitsMontre) return []
       const porte = palier > 0 ? rarete.get(clePalier(h.key, palier)) : undefined
       const origine = origineDe(h)
       return [
@@ -5466,6 +5515,8 @@ export class ProfileStore {
         if (!choisi) throw new Error('Ce fond de carte n’existe pas')
         const [jour, paliers] = await Promise.all([this.statsDuJourDe(id), this.paliersDe(id)])
         if (!this.fondsOuvertsDe(rec, jour, maitresDe(paliers).length).includes(choisi.key)) {
+          // Un fond du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
+          if (choisi.puits !== undefined && !this.puitsMontreA(id)) throw new Error('Ce fond de carte n’existe pas')
           throw new Error(`Ce fond se gagne d’abord : ${choisi.regle}`)
         }
         champs.fond = choisi.key
@@ -7685,7 +7736,7 @@ export class ProfileStore {
     const rec = await this.byId(profileId)
     const jour = await this.statsDuJourDe(profileId)
     if (soirees.length === toutes.length) {
-      return carriereDe(soirees, { eclats: this.eclatsPosesOf(profileId), niveau: rec ? this.niveauOf(rec) : 1, jour })
+      return carriereDe(soirees, { eclats: this.eclatsPosesOf(profileId), niveau: rec ? this.niveauOf(rec) : 1, jour, puits: this.puitsDuProfil?.(profileId)?.stats })
     }
     // Les soirées écartées ont aussi porté l'expérience du profil, et peut-
     // être un Éclat : les laisser dans le niveau ou le compte d'Éclats, c'était
@@ -7695,7 +7746,7 @@ export class ProfileStore {
     const eclats = await this.eclatsHors(profileId, new Set(ecartees.map(s => s.soireeId)))
     const xpEcartee = ecartees.reduce((n, s) => n + s.xp, 0)
     const niveau = rec ? niveauDuProfil(Math.max(0, rec.xp - xpEcartee), this.gardesOf(profileId)) : 1
-    return carriereDe(soirees, { eclats, niveau, jour })
+    return carriereDe(soirees, { eclats, niveau, jour, puits: this.puitsDuProfil?.(profileId)?.stats })
   }
 
   // ── Le recalcul ─────────────────────────────────────────────────────────
@@ -7756,8 +7807,8 @@ export class ProfileStore {
       await this.recalculerTotal(profileId)
       return
     }
-    if (soireeId === LIGNE_JOUR || soireeId === LIGNE_CAMPAGNE || soireeId === LIGNE_RATTRAPAGE || soireeId === LIGNE_MISSIONS) {
-      // Le quiz du jour, la campagne et les missions ne dépendent pas du barème des soirées,
+    if (soireeId === LIGNE_JOUR || soireeId === LIGNE_CAMPAGNE || soireeId === LIGNE_RATTRAPAGE || soireeId === LIGNE_MISSIONS || soireeId === LIGNE_PUITS) {
+      // Le quiz du jour, la campagne, le puits et les missions ne dépendent pas du barème des soirées,
       // ni le rattrapage, écrit une fois pour toutes : leur ligne garde
       // son expérience, et ne prend que la version du jour. En entier : le
       // nombre lié part en flottant, et `{"v":7.0,…}` n'était jamais « du
@@ -7826,6 +7877,62 @@ export class ProfileStore {
         : { sql: 'DELETE FROM profile_xp WHERE profile_id = ? AND soiree_id = ?', args: [profileId, LIGNE_CAMPAGNE] }
     await this.recalculerTotal(profileId, ecrire)
     return this.byId(profileId)
+  }
+
+  /**
+   * Écrit la ligne du puits du Sphinx (`LIGNE_PUITS`) : son expérience entière,
+   * que `core/puits.ts` recalcule de ses énigmes et de sa profondeur
+   * (`xpDuPuits`), et le total avec, dans la même transaction. Réécrite, jamais
+   * ajoutée : rejouer la fin d'une partie redonne la même somme, et deux appels
+   * à la même valeur ne doublent rien. Effacée à zéro.
+   */
+  async ecrireXpDuPuits(profileId: string, xp: number): Promise<void> {
+    const ecrire: InStatement =
+      xp > 0
+        ? {
+            sql: `INSERT INTO profile_xp (profile_id, soiree_id, space_id, xp, detail, created_at)
+                  VALUES (?, ?, '', ?, ?, ?)
+                  ON CONFLICT(profile_id, soiree_id) DO UPDATE SET xp = excluded.xp`,
+            args: [profileId, LIGNE_PUITS, xp, JSON.stringify({ v: VERSION_BAREME }), Date.now()],
+          }
+        : { sql: 'DELETE FROM profile_xp WHERE profile_id = ? AND soiree_id = ?', args: [profileId, LIGNE_PUITS] }
+    await this.recalculerTotal(profileId, ecrire)
+  }
+
+  /**
+   * Range les trophées que le puits vient de faire tomber : les paliers de ses
+   * huit pistes que `stats` atteint (`paliersDuPuitsAtteints`), rangés sous
+   * `sous` — la partie qui les a fait tomber —, et chaque exploit de
+   * `exploits`, rangé sous le « sous » qui lui est propre : redit à chaque fin
+   * de partie, il ne se range ni ne se paie deux fois (un exploit déjà tenu est
+   * laissé tel quel, sous quelque « sous » que ce soit). Leur expérience entre
+   * dans la ligne des paliers, comme celle des autres hauts faits hors des
+   * soirées. Rend ce qui vient de tomber, dans la forme que la campagne
+   * annonce, et les légendaires que ça ouvre — La Légende y comprise : la ligne
+   * du puits vient de faire monter le niveau, et personne d'autre ne la juge.
+   */
+  async accorderLesTropheesDuPuits(
+    profileId: string,
+    sous: string,
+    stats: StatsDuPuits,
+    exploits: Readonly<Record<string, string>>,
+    quand: number,
+  ): Promise<{ recompenses: PalierTombe[]; legendaires: string[] }> {
+    const tombees: string[] = []
+    tombees.push(...(await this.accorderDesPaliers(profileId, sous, paliersDuPuitsAtteints(stats))))
+    for (const [cle, sousDeLExploit] of Object.entries(exploits)) {
+      if (!HAUTS_FAITS_DU_PUITS.some(h => h.key === cle)) continue
+      if ((this.recompensesOf(profileId).get(cle) ?? 0) > 0) continue
+      tombees.push(...(await this.ranger(profileId, sousDeLExploit, [cle], quand)))
+    }
+    // La Légende se juge après le total, sous son propre garde-fou : un échec ici ne doit pas perdre ce qui est rangé.
+    try {
+      tombees.push(...(await this.accorderLaLegende(profileId, sous)))
+    } catch (e) {
+      console.error('[puits] La Légende non jugée :', e)
+    }
+    const recompenses = tombees.map((cle): PalierTombe => ({ key: cle, ...etiquetteDe(cle) }))
+    return { recompenses, legendaires: tombees.length > 0 ? this.legendairesOuverts(profileId, tombees) : [] }
   }
 
   /**

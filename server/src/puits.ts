@@ -7,9 +7,10 @@ import { wrap } from './core/http'
 import { readPlayerToken } from './auth/http'
 import { quiEstCe } from './maintenance'
 import { MAITRES_POUR_LE_PUITS } from '../../shared/puits/ouverture'
+import type { ClassementDuPuits } from '../../shared/puits/vues'
 
 export interface DepsDesRoutesDuPuits {
-  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'noterLOuverture'>
+  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -19,6 +20,8 @@ export interface DepsDesRoutesDuPuits {
   maitresDe: (profileId: string) => Promise<number>
   /** Ouvre la page du puits à tous, comme le ferait le QG. */
   ouvrirATous: () => Promise<void>
+  /** Les plus profonds, vus par ce profil (`ClassementDesProfonds.classement`). */
+  classement: (profileId: string) => Promise<ClassementDuPuits>
 }
 
 /** Sa page fermée pour qui demande — en maintenance, ou scellée et lui pas testeur —, ou null. Lu en mémoire. */
@@ -89,9 +92,24 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
     }),
   )
 
-  // Commencer une énigme : une corde du palier (`{ corde }`), une énigme de
-  // l'atelier (`{ enigme }`), une énigme tirée (`{ moule, niveau }`). Sa porte
-  // se ferme avec sa page (`PORTES_DES_PAGES.puits`, 423, devant cette route).
+  // Les plus profonds : de mémoire seule, fermés comme la page — un puits scellé ou en maintenance pour lui ne dit rien de
+  // ceux qui y sont descendus.
+  app.get(
+    '/api/puits/classement',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const fermee = puitsFermePour(deps, req)
+      if (fermee) return void res.json({ fermee })
+      res.json(await deps.classement(profil.id))
+    }),
+  )
+
+  // Commencer une énigme : une corde du palier (`{ corde }`), celle que le
+  // Sphinx invente (`{ invente: true }`), une énigme de l'atelier
+  // (`{ enigme }`), une énigme tirée (`{ moule, niveau }`) — ou en rouvrir une
+  // laissée en route (`{ partie }`). Sa porte se ferme avec sa page
+  // (`PORTES_DES_PAGES.puits`, 423, devant cette route).
   app.post(
     '/api/puits/parties',
     petit,
@@ -125,7 +143,7 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
     }),
   )
 
-  // « D'autres cordes » : les trois se retirent.
+  // « D'autres cordes » : les trois se retirent, et celle que le Sphinx invente avec elles.
   app.post(
     '/api/puits/cordes',
     petit,
@@ -133,6 +151,18 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       const profil = await profilDe(req, res)
       if (!profil) return
       res.json(await deps.puits.autresCordes(profil.id))
+    }),
+  )
+
+  // « Tu veux voir la plus courte ? » : la solution d'une énigme déjà résolue lui est montrée (`{ enigme }`), et ses gains
+  // s'arrêtent à sa note. La page le dit, et sa parole suffit : elle ne peut que lui retirer.
+  app.post(
+    '/api/puits/solutions',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      res.json(await deps.puits.voirLaSolution(profil.id, req.body))
     }),
   )
 }

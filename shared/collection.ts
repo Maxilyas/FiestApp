@@ -10,7 +10,7 @@
 import { compteDeLAlbum } from './album'
 import { compteDesTrophees, type ProfilDeLAlbumDesTrophees } from './trophees'
 import { THEMES } from './themes'
-import { FONDS } from './fonds'
+import { fondsMontres } from './fonds'
 import { GERBES } from './gerbes'
 import { FINITIONS, type PublicProfileDetail } from './profil'
 import { LIGUES } from './duels'
@@ -48,7 +48,7 @@ export interface FamilleDuCompte extends Compte {
 }
 
 /** Ce que le compte lit d'un profil : sa page au complet, ou ce qu'il en faut. */
-export type ProfilDeLaCollection = Pick<PublicProfileDetail, 'niveau' | 'legendaires' | 'divins' | 'ouvertes' | 'fonds' | 'gerbes' | 'motifs' | 'boutique' | 'sentiers' | 'carnet'> &
+export type ProfilDeLaCollection = Pick<PublicProfileDetail, 'niveau' | 'legendaires' | 'divins' | 'ouvertes' | 'fonds' | 'puitsMontre' | 'gerbes' | 'motifs' | 'boutique' | 'sentiers' | 'carnet'> &
   ProfilDeLAlbumDesTrophees
 
 const somme = (parties: LigneDuCompte[]): Compte => ({
@@ -83,7 +83,7 @@ export function compteDeLaCollection(p: ProfilDeLaCollection): { familles: Famil
   ]
   const style: LigneDuCompte[] = [
     ...(p.boutique ? [{ partie: 'themes' as const, acquis: p.boutique.possedes.length, total: THEMES.length }] : []),
-    ...(p.fonds ? [{ partie: 'fonds' as const, acquis: p.fonds.length, total: FONDS.length }] : []),
+    ...(p.fonds ? [{ partie: 'fonds' as const, acquis: p.fonds.length, total: fondsMontres(p.fonds, p.puitsMontre).length }] : []),
     ...(p.gerbes ? [{ partie: 'gerbes' as const, acquis: p.gerbes.length, total: GERBES.length }] : []),
     { partie: 'finitions', acquis: p.ouvertes.length, total: FINITIONS.length },
     // Une par ligue atteinte en duel, qu'il porte autour de son avatar : la

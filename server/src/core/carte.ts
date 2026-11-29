@@ -73,6 +73,7 @@ export async function carteDuProfil(
   // Ce que vaut sa collection (le souhait du propriétaire du 9 novembre 2026 : « la valeur de la collection sur la
   // carte joueur ») : le dernier relevé des collectionneurs, de mémoire — la carte ne l'attend jamais, ni ne le refait.
   const collection = profiles.resumeDuCollectionneur?.(profil.id)
+  const puits = profiles.puitsDuProfil?.(profil.id)
   const sonProfil: NonNullable<CarteDeJoueur['profil']> = {
     prenom: profil.name,
     niveau: profiles.niveauOf(profil),
@@ -91,6 +92,8 @@ export async function carteDuProfil(
     ...(duels && { duels: { ligue: duels.ligue, cote: duels.cote } }),
     // Absente tant qu'il n'y a rien gagné : l'absence, pas « 0 ».
     ...(campagne && (campagne.justes > 0 || paliersValides > 0) && { campagne: { record: campagne.record, justes: campagne.justes, paliers: paliersValides } }),
+    // Le puits : sa profondeur, de la mémoire du puits ; absent tant qu'il n'a rien descendu.
+    ...(puits && puits.stats.profondeur > 0 && { puits: { profondeur: puits.stats.profondeur } }),
     ...(ecussons.length > 0 && { ecussons }),
     ...(savoir.length > 0 && { savoir }),
     ...(savoir.length > 0 && moyennes && Object.keys(moyennes).length > 0 && { moyennes }),

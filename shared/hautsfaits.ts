@@ -30,12 +30,13 @@
 import type { Carriere, StatsDeCampagne, StatsDuJour } from './profil'
 import type { CleDeJeu } from './cabinet/jeux/regle'
 import type { Rarete } from './badges'
+import type { StatsDuPuits } from './puits/gains'
 import { formatNumber } from './typographie'
 
 export type Ton = 'eclat' | 'ombre'
 
-/** Où se gagne un haut fait, s'il ne se gagne pas en soirée (`origineDe`) — le Cabinet de curiosités depuis le 4 novembre 2026. */
-export type Origine = 'jour' | 'campagne' | 'sentiers' | 'cabinet'
+/** Où se gagne un haut fait, s'il ne se gagne pas en soirée (`origineDe`) — le Cabinet de curiosités depuis le 4 novembre 2026, le puits du Sphinx depuis le 29. */
+export type Origine = 'jour' | 'campagne' | 'sentiers' | 'cabinet' | 'puits'
 
 export interface HautFaitDeSoiree {
   key: string
@@ -97,6 +98,14 @@ export interface HautFaitDeCarriere {
    * (`origineDe`).
    */
   auCabinet?: true
+  /**
+   * Ce qu'il compte se fait au puits du Sphinx : il tombe à la fin d'une partie du puits
+   * (`accorderLesTropheesDuPuits`, `paliersDuPuitsAtteints`), jamais à la clôture d'une soirée ni avec les
+   * paliers de la campagne, et l'album, les lieux et la page du profil le disent « Au puits » (`origineDe`).
+   * Comme L'Explorateur il se tait là où le puits n'existe pas ou reste scellé (`montreParLeServeur` ne suffit
+   * pas : le serveur le cite aussi à qui y a déjà fait quelque chose, `puitsOuvert`, `puitsDuProfil`).
+   */
+  auPuits?: true
   /**
    * Il ne se montre que là où le serveur le cite (`PublicProfileDetail.hautsFaits`)
    * : L'Explorateur, là où le Cabinet de curiosités reste fermé — ses
@@ -1033,6 +1042,98 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     auCabinet: true,
     montreParLeServeur: true,
   },
+  // Les huit pistes du puits du Sphinx (le 29 novembre 2026), lues de `Carriere.puits` (`StatsDuPuits`, que le serveur
+  // tient en mémoire) et décernées à la fin d'une partie du puits seulement (`paliersDuPuitsAtteints`) : jamais avec une
+  // soirée (`paliersAtteints` les écarte), ni avec la campagne. Les paliers sont estimés : personne n'y a encore joué.
+  // Le Stratège s'arrête à huit : il n'existe que dix duels écrits, et aucun ne se fabrique.
+  {
+    key: 'hf:speleologue',
+    famille: 'carriere',
+    emoji: '🕳️',
+    title: 'Le Spéléologue',
+    mesure: 'paliers descendus au puits',
+    mesureUne: 'palier descendu au puits',
+    paliers: [10, 30, 60],
+    valeur: c => c.puits.profondeur,
+    auPuits: true,
+  },
+  {
+    key: 'hf:orfevre',
+    famille: 'carriere',
+    emoji: '⭐',
+    title: 'L’Orfèvre',
+    mesure: 'énigmes écrites résolues de la plus belle façon',
+    mesureUne: 'énigme écrite résolue de la plus belle façon',
+    paliers: [10, 30, 60],
+    valeur: c => c.puits.trois,
+    auPuits: true,
+  },
+  {
+    key: 'hf:passeur',
+    famille: 'carriere',
+    emoji: '🚣',
+    title: 'Le Passeur',
+    mesure: 'énigmes du Chemin résolues',
+    mesureUne: 'énigme du Chemin résolue',
+    paliers: [3, 10, 25],
+    valeur: c => c.puits.chemin,
+    auPuits: true,
+  },
+  {
+    key: 'hf:geometre',
+    famille: 'carriere',
+    emoji: '📐',
+    title: 'Le Géomètre',
+    mesure: 'énigmes de la Pose résolues',
+    mesureUne: 'énigme de la Pose résolue',
+    paliers: [3, 10, 25],
+    valeur: c => c.puits.pose,
+    auPuits: true,
+  },
+  {
+    key: 'hf:stratege',
+    famille: 'carriere',
+    emoji: '♟️',
+    title: 'Le Stratège',
+    mesure: 'duels gagnés contre le Sphinx',
+    mesureUne: 'duel gagné contre le Sphinx',
+    paliers: [2, 5, 8],
+    valeur: c => c.puits.duel,
+    auPuits: true,
+  },
+  {
+    key: 'hf:limier',
+    famille: 'carriere',
+    emoji: '🔎',
+    title: 'Le Limier',
+    mesure: 'énigmes de la Sonde résolues',
+    mesureUne: 'énigme de la Sonde résolue',
+    paliers: [3, 10, 25],
+    valeur: c => c.puits.sonde,
+    auPuits: true,
+  },
+  {
+    key: 'hf:logicien',
+    famille: 'carriere',
+    emoji: '🧩',
+    title: 'Le Logicien',
+    mesure: 'énigmes de la Preuve résolues',
+    mesureUne: 'énigme de la Preuve résolue',
+    paliers: [3, 10, 25],
+    valeur: c => c.puits.preuve,
+    auPuits: true,
+  },
+  {
+    key: 'hf:dechiffreur',
+    famille: 'carriere',
+    emoji: '📜',
+    title: 'Le Déchiffreur',
+    mesure: 'énigmes de la Lettre résolues',
+    mesureUne: 'énigme de la Lettre résolue',
+    paliers: [3, 10, 25],
+    valeur: c => c.puits.lettre,
+    auPuits: true,
+  },
   // Les sentiers du savoir (le 15 octobre 2026) : ce qui s'y valide en
   // épreuve — un palier, ses étoiles, un sentier mené au bout de ses
   // chapitres (`statsDesSentiers`). Un palier repris des portraits d'avant
@@ -1078,11 +1179,42 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
   },
 ]
 
-/** Tous ceux qui se regagnent : de soirée, du quiz du jour, de la campagne, des sentiers, du Cabinet. */
-export const HAUTS_FAITS_REGAGNABLES: readonly HautFaitDeSoiree[] = [...HAUTS_FAITS_DE_SOIREE, ...HAUTS_FAITS_DU_JOUR, ...HAUTS_FAITS_DE_CAMPAGNE, ...HAUTS_FAITS_DES_SENTIERS, ...HAUTS_FAITS_DU_CABINET]
+/**
+ * Les deux exploits du puits du Sphinx (le 29 novembre 2026) : ils ne paient qu'une fois (`paieUneFois`, 200 chacun),
+ * rangés sous le « sous » qui leur est propre (`EXPLOIT_DU_PREMIER_REGARD`, `EXPLOIT_DES_GENRES`,
+ * `shared/puits/gains.ts` : la partie qui les a donnés, ou le profil entier) — redits à chaque fin de partie, ils ne se
+ * comptent pas deux fois. Leur règle se juge au serveur, d'après le rejeu : le catalogue ne la lit pas.
+ */
+export const HAUTS_FAITS_DU_PUITS: HautFaitDeSoiree[] = [
+  {
+    key: 'hf:premier-regard',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '👁️',
+    title: 'Du premier regard',
+    rule: 'Résoudre une énigme du plus haut niveau de la plus belle façon, à ta première tentative',
+    ton: 'eclat',
+    xp: 200,
+    paieUneFois: true,
+  },
+  {
+    key: 'hf:maitre-des-cles',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '🗝️',
+    title: 'Le Maître des clés',
+    rule: 'Résoudre une énigme dans chacun des genres du puits',
+    ton: 'eclat',
+    xp: 200,
+    paieUneFois: true,
+  },
+]
 
-/** Ceux qui se gagnent hors des soirées — au quiz du jour, en campagne, sur les sentiers, au Cabinet : leur expérience vit dans la ligne des paliers. */
-export const HAUTS_FAITS_HORS_SOIREE: readonly HautFaitDeSoiree[] = [...HAUTS_FAITS_DU_JOUR, ...HAUTS_FAITS_DE_CAMPAGNE, ...HAUTS_FAITS_DES_SENTIERS, ...HAUTS_FAITS_DU_CABINET]
+/** Tous ceux qui se regagnent : de soirée, du quiz du jour, de la campagne, des sentiers, du Cabinet, du puits. */
+export const HAUTS_FAITS_REGAGNABLES: readonly HautFaitDeSoiree[] = [...HAUTS_FAITS_DE_SOIREE, ...HAUTS_FAITS_DU_JOUR, ...HAUTS_FAITS_DE_CAMPAGNE, ...HAUTS_FAITS_DES_SENTIERS, ...HAUTS_FAITS_DU_CABINET, ...HAUTS_FAITS_DU_PUITS]
+
+/** Ceux qui se gagnent hors des soirées — au quiz du jour, en campagne, sur les sentiers, au Cabinet, au puits : leur expérience vit dans la ligne des paliers. */
+export const HAUTS_FAITS_HORS_SOIREE: readonly HautFaitDeSoiree[] = [...HAUTS_FAITS_DU_JOUR, ...HAUTS_FAITS_DE_CAMPAGNE, ...HAUTS_FAITS_DES_SENTIERS, ...HAUTS_FAITS_DU_CABINET, ...HAUTS_FAITS_DU_PUITS]
 
 const PAR_CLE = new Map<string, HautFait>([...HAUTS_FAITS_REGAGNABLES, ...HAUTS_FAITS_DE_CARRIERE].map(h => [h.key, h]))
 
@@ -1107,7 +1239,7 @@ export function hautFaitDeSoiree(key: string): HautFaitDeSoiree | undefined {
  */
 export function origineDe(h: HautFait): Origine | undefined {
   if (h.famille === 'soiree') return h.origine
-  return h.duJour ? 'jour' : h.surLesSentiers ? 'sentiers' : h.auCabinet ? 'cabinet' : h.deCampagne ? 'campagne' : undefined
+  return h.duJour ? 'jour' : h.surLesSentiers ? 'sentiers' : h.auCabinet ? 'cabinet' : h.auPuits ? 'puits' : h.deCampagne ? 'campagne' : undefined
 }
 
 /** Le palier de carrière derrière une clé rangée (`hf:bavard:2`), s'il en est un. */
@@ -1219,7 +1351,7 @@ export function cleRangee(cle: string, recompenses: ReadonlyMap<string, number>)
  */
 export function paliersAtteints(c: Carriere): string[] {
   return HAUTS_FAITS_DE_CARRIERE.flatMap(h => {
-    if (h.duJour || h.deCampagne) return []
+    if (h.duJour || h.deCampagne || h.auPuits) return []
     const v = h.valeur(c)
     return h.paliers.flatMap((seuil, i) => (v >= seuil ? [clePalier(h.key, i + 1)] : []))
   })
@@ -1239,6 +1371,19 @@ export function paliersDeCampagneAtteints(stats: StatsDeCampagne): string[] {
   return HAUTS_FAITS_DE_CARRIERE.flatMap(h => {
     if (!h.deCampagne) return []
     const v = stats[h.deCampagne]
+    return h.paliers.flatMap((seuil, i) => (v >= seuil ? [clePalier(h.key, i + 1)] : []))
+  })
+}
+
+/**
+ * Les paliers du puits que ses statistiques font atteindre. Les pistes du puits lisent `Carriere.puits` : la
+ * carrière n'est ici qu'un écrin pour ces seules statistiques, rien d'autre n'en est lu.
+ */
+export function paliersDuPuitsAtteints(stats: StatsDuPuits): string[] {
+  const c = { puits: stats } as Carriere
+  return HAUTS_FAITS_DE_CARRIERE.flatMap(h => {
+    if (!h.auPuits) return []
+    const v = h.valeur(c)
     return h.paliers.flatMap((seuil, i) => (v >= seuil ? [clePalier(h.key, i + 1)] : []))
   })
 }
@@ -1505,6 +1650,34 @@ export const PART_DES_JOUEURS: Readonly<Record<string, number>> = {
   'hf:cartographe:3': 0.01,
   'hf:impeccable': 0.005,
   'hf:contre-toute-attente': 0.06,
+  // Ceux du puits du Sphinx (le 29 novembre 2026) : personne n'y a joué, leurs parts sont estimées et modestes — le
+  // bronze à un joueur sur dix, l'argent à un sur vingt-cinq, l'or à un sur cent ; les deux exploits à un sur cinquante.
+  'hf:speleologue:1': 0.1,
+  'hf:speleologue:2': 0.04,
+  'hf:speleologue:3': 0.01,
+  'hf:orfevre:1': 0.1,
+  'hf:orfevre:2': 0.04,
+  'hf:orfevre:3': 0.01,
+  'hf:passeur:1': 0.1,
+  'hf:passeur:2': 0.04,
+  'hf:passeur:3': 0.01,
+  'hf:geometre:1': 0.1,
+  'hf:geometre:2': 0.04,
+  'hf:geometre:3': 0.01,
+  'hf:stratege:1': 0.1,
+  'hf:stratege:2': 0.04,
+  'hf:stratege:3': 0.01,
+  'hf:limier:1': 0.1,
+  'hf:limier:2': 0.04,
+  'hf:limier:3': 0.01,
+  'hf:logicien:1': 0.1,
+  'hf:logicien:2': 0.04,
+  'hf:logicien:3': 0.01,
+  'hf:dechiffreur:1': 0.1,
+  'hf:dechiffreur:2': 0.04,
+  'hf:dechiffreur:3': 0.01,
+  'hf:premier-regard': 0.02,
+  'hf:maitre-des-cles': 0.02,
 }
 
 /**

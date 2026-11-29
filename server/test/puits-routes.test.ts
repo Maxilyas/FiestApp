@@ -10,7 +10,12 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BRANCHES } from '../../shared/branches'
 import { MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { CONFETTIS_DES_ETOILES_DU_PUITS, XP_PAR_ETOILE_DU_PUITS, XP_PAR_PALIER_DU_PUITS } from '../../shared/puits/gains'
+import { ProfileStore } from '../src/auth/profiles'
 import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
+
+// Le hasard ne décide de rien ici : l'Éclat tomberait une fois sur quarante, et ferait tomber un palier avec lui.
+ProfileStore.tirageEclat = () => false
 
 type Reponse = { status: number; corps: any }
 const lire = (banc: Banc, cookie: string, chemin = '/api/puits'): Promise<Reponse> =>
@@ -102,17 +107,24 @@ test('une partie de l’atelier : les gestes rejoués par le serveur la disent g
     // En deux envois : le second repart de ce que le serveur tient.
     const un = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: gestes.slice(0, 3) })
     assert.deepEqual(un.corps, { gestes: 3 })
-    // La page rend la partie laissée en route, ses gestes dedans.
+    // La page liste l'énigme laissée en route, le nombre de ses gestes dedans.
     const enRoute = (await lire(banc, lea)).corps as PageDuPuits
-    assert.equal(enRoute.partie?.id, partie.id)
-    assert.equal(enRoute.partie?.gestes.length, 3)
+    assert.equal(enRoute.enRoute.length, 1)
+    assert.equal(enRoute.enRoute[0]?.partie, partie.id)
+    assert.equal(enRoute.enRoute[0]?.gestes, 3)
+    // Et la rouvrir rend la partie telle qu'elle en était, ses gestes dedans.
+    const rouverte = (await poster(banc, lea, '/api/puits/parties', { partie: partie.id })).corps as PartieDuPuits
+    assert.equal(rouverte.id, partie.id)
+    assert.equal(rouverte.gestes.length, 3)
     // Le réseau bégaie : les trois premiers reviennent avec les suivants, et rien ne se compte deux fois.
     const deux = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })
     assert.equal(deux.corps.gestes, gestes.length)
-    assert.deepEqual(deux.corps.fin, { issue: 'gagnee', etoiles: 3, chute: 0, profondeur: 0 })
+    // Une énigme écrite jamais faite paie ses trois étoiles : le barème du puits, pas un chiffre écrit ici.
+    const niveau = ficheOuverte({ id: 'loup-chevre-chou' })!.niveau
+    assert.deepEqual(deux.corps.fin, { issue: 'gagnee', etoiles: 3, chute: 0, profondeur: 0, gains: { xp: XP_PAR_ETOILE_DU_PUITS * niveau * 3, confettis: CONFETTIS_DES_ETOILES_DU_PUITS[3] } })
     const apres = (await lire(banc, lea)).corps as PageDuPuits
     assert.deepEqual(apres.faites['loup-chevre-chou'], { e: 'or', etoiles: 3 })
-    assert.equal(apres.partie, null)
+    assert.deepEqual(apres.enRoute, [])
     // Finie, elle ne prend plus de gestes.
     assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).status, 409)
   } finally { await banc.close() }
@@ -127,7 +139,8 @@ test('une corde du puits fait descendre de sa chute, et le palier d’après a d
     // se tirent du profil, neuf à chaque banc — on en demande d'autres jusqu'à en avoir une, jamais un nombre fixe de fois.
     let page = (await lire(banc, lea)).corps as PageDuPuits
     assert.equal(page.profondeur, 0)
-    const seRejoue = (c: EnigmeProposee) => !!verifier(MOULES_OUVERTS[c.moule]!, ficheOuverte(c.corde)!).solution
+    // Une corde à secret (le serveur seul la connaît) ne se rejoue pas d'ici : il en faut une à livre ouvert.
+    const seRejoue = (c: EnigmeProposee) => !!MOULES_OUVERTS[c.moule] && !!ficheOuverte(c.corde) && !!verifier(MOULES_OUVERTS[c.moule]!, ficheOuverte(c.corde)!).solution
     for (let essais = 0; !page.cordes.some(seRejoue); essais++) {
       assert.ok(essais < 50, 'aucune corde à rejouer en cinquante tirages')
       await poster(banc, lea, '/api/puits/cordes', {})
@@ -139,7 +152,10 @@ test('une corde du puits fait descendre de sa chute, et le palier d’après a d
     assert.deepEqual([partie.enigme, partie.origine], [corde.enigme, 'puits'])
     const gestes = solutionDe(partie.corde)
     const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).corps.fin
-    assert.deepEqual(fin, { issue: 'gagnee', etoiles: 3, chute: chuteDe(corde.niveau), profondeur: chuteDe(corde.niveau) })
+    // Une corde écrite paie ses étoiles et sa chute ; une corde tirée, sa chute seule (`gains.test` : le barème en détail).
+    const tiree = !!ficheOuverte(partie.corde)!.tiree
+    const paye = { xp: (tiree ? 0 : XP_PAR_ETOILE_DU_PUITS * corde.niveau * 3) + XP_PAR_PALIER_DU_PUITS * chuteDe(corde.niveau), confettis: tiree ? 0 : CONFETTIS_DES_ETOILES_DU_PUITS[3] }
+    assert.deepEqual(fin, { issue: 'gagnee', etoiles: 3, chute: chuteDe(corde.niveau), profondeur: chuteDe(corde.niveau), gains: paye })
     const apres = (await lire(banc, lea)).corps as PageDuPuits
     assert.equal(apres.profondeur, chuteDe(corde.niveau))
     assert.notDeepEqual(apres.cordes.map(c => c.enigme), page.cordes.map(c => c.enigme))
@@ -174,7 +190,8 @@ test('la langue au chat ensable l’énigme, change les cordes du puits, et ne r
     const avant = (await lire(banc, lea)).corps as PageDuPuits
     const partie = (await poster(banc, lea, '/api/puits/parties', { corde: 1 })).corps as PartieDuPuits
     const fin = await poster(banc, lea, `/api/puits/parties/${partie.id}/abandon`)
-    assert.deepEqual(fin.corps, { issue: 'ensablee', chute: 0, profondeur: 0 })
+    // Une corde à secret se révèle en s'ensablant (`revele`) : on ne compare que ce que le barème dit, jamais ce qui se révèle.
+    assert.deepEqual([fin.corps.issue, fin.corps.chute, fin.corps.profondeur, fin.corps.gains], ['ensablee', 0, 0, undefined])
     const apres = (await lire(banc, lea)).corps as PageDuPuits
     assert.notDeepEqual(apres.cordes.map(c => c.enigme), avant.cordes.map(c => c.enigme), 'ses cordes se retirent')
     if (!ficheOuverte(partie.corde)!.tiree) assert.deepEqual(apres.faites[partie.enigme], { e: 'sable' })
@@ -183,7 +200,7 @@ test('la langue au chat ensable l’énigme, change les cordes du puits, et ne r
     await poster(banc, lea, `/api/puits/parties/${or.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })
     const encore = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
     await poster(banc, lea, `/api/puits/parties/${encore.id}/abandon`)
-    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites['fontaine-5-3'], { e: 'or', etoiles: 3 })
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites['fontaine-5-3'], { e: 'or', etoiles: 3, gel: 3 }, 'laissée après son or, elle garde ses étoiles et fige sa note')
     // « D'autres cordes » les retire aussi, sans rien coûter.
     const autres = await poster(banc, lea, '/api/puits/cordes')
     assert.equal(autres.corps.cordes.length, 3)

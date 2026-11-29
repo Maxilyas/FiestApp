@@ -1,0 +1,205 @@
+// Ce que le puits rapporte, et comment ça se compte : des constantes — toutes
+// des choix de produit (`docs/reference/baremes.md`) — et des fonctions pures.
+// Le serveur seul les applique (invariant 1) ; la page ne lit ici que des types
+// et de quoi dire un barème.
+//
+// Le barème, arrêté avec le propriétaire le 29 novembre 2026 :
+//  - une énigme écrite paie une fois, à sa meilleure note — un progrès paie la
+//    différence ;
+//  - la profondeur paie sans fin : le niveau des énigmes plafonne, pas le puits ;
+//  - une énigme tirée ne paie qu'en faisant descendre — à l'atelier, où elle ne
+//    fait pas descendre, quelques-unes par jour ;
+//  - l'Éclat se tire une fois par jour, à la première corde résolue : « une
+//    chance d'éclat pour une corde résolue, c'est carrément trop — le quiz du
+//    jour est fait une seule fois par jour » (le propriétaire).
+import type { PalierTombe } from '../jour'
+import type { Niveau, Socle } from './socle'
+
+/** L'expérience d'une énigme écrite : ce nombre × son niveau × ses étoiles — de 10 à 150. */
+export const XP_PAR_ETOILE_DU_PUITS = 10
+/** L'expérience de chaque palier descendu, sans plafond. */
+export const XP_PAR_PALIER_DU_PUITS = 5
+/** L'expérience d'une énigme tirée résolue à l'atelier, où elle ne fait pas descendre. */
+export const XP_D_UNE_ENIGME_TIREE = 10
+/** Combien d'énigmes tirées l'atelier paie par jour de Paris : il y en a sans fin. */
+export const ENIGMES_TIREES_PAYEES_PAR_JOUR = 5
+/** Les confettis d'une énigme écrite, à sa meilleure note : ceux d'un palier de sentier (`CONFETTIS_DES_ETOILES`). */
+export const CONFETTIS_DES_ETOILES_DU_PUITS: Readonly<Record<0 | 1 | 2 | 3, number>> = { 0: 0, 1: 0, 2: 10, 3: 25 }
+/** Tous les combien de paliers la descente paie sa prime de confettis. */
+export const PALIERS_PAR_PRIME_DU_PUITS = 10
+/** Les confettis de cette prime, pour toujours. */
+export const CONFETTIS_D_UNE_PRIME_DU_PUITS = 30
+
+/**
+ * Les socles dont la réponse se sait une fois trouvée : un coupable, un code,
+ * un mot. Les résoudre mieux la seconde fois ne prouve rien — leur note se fige
+ * à la première résolution. Un chemin plus court, une pose, un duel mieux mené
+ * restent à trouver : ceux-là paient leur progrès.
+ */
+export const SOCLES_A_REPONSE: ReadonlySet<Socle> = new Set<Socle>(['preuve', 'sonde', 'lettre'])
+
+/**
+ * Ce qu'il a fait d'une énigme écrite : résolue (ses meilleures étoiles) ou
+ * ensablée. `gel` : la note à laquelle ses gains se sont figés, parce que sa
+ * solution lui a été montrée (0 : avant qu'il ne la résolve) ou que sa réponse
+ * se sait (`SOCLES_A_REPONSE`). Ses étoiles, elles, restent celles qu'il a.
+ */
+export type EnigmeFaite = { e: 'or'; etoiles: 1 | 2 | 3; gel?: 0 | 1 | 2 | 3 } | { e: 'sable' }
+
+/**
+ * Les étoiles qu'une énigme écrite paie. Solution vue avant de la résoudre :
+ * l'expérience d'une étoile, aucun confetti ; note figée : celle d'alors ;
+ * sinon ses étoiles.
+ */
+export function etoilesPayees(f: EnigmeFaite | undefined): { xp: 0 | 1 | 2 | 3; confettis: 0 | 1 | 2 | 3 } {
+  if (!f || f.e !== 'or') return { xp: 0, confettis: 0 }
+  if (f.gel === undefined) return { xp: f.etoiles, confettis: f.etoiles }
+  if (f.gel === 0) return { xp: 1, confettis: 0 }
+  const n = Math.min(f.etoiles, f.gel) as 1 | 2 | 3
+  return { xp: n, confettis: n }
+}
+
+/**
+ * Une énigme écrite après une partie : résolue, sa meilleure note — figée
+ * d'emblée si sa réponse se sait, ou à une étoile sans confetti s'il en avait vu
+ * la solution ; laissée (langue au chat, essais épuisés), sa solution se
+ * montre : ensablée, ou sa note d'alors figée s'il l'avait déjà résolue.
+ * L'or d'une énigme ne se reprend jamais.
+ */
+export function apresUnePartie(avant: EnigmeFaite | undefined, socle: Socle, gagnee: { etoiles: 1 | 2 | 3 } | null): EnigmeFaite {
+  if (!gagnee) return avant?.e === 'or' ? { ...avant, gel: avant.gel ?? avant.etoiles } : { e: 'sable' }
+  if (avant?.e === 'or') return { ...avant, etoiles: Math.max(avant.etoiles, gagnee.etoiles) as 1 | 2 | 3 }
+  if (avant?.e === 'sable') return { e: 'or', etoiles: gagnee.etoiles, gel: 0 }
+  return SOCLES_A_REPONSE.has(socle) ? { e: 'or', etoiles: gagnee.etoiles, gel: gagnee.etoiles } : { e: 'or', etoiles: gagnee.etoiles }
+}
+
+/** Sa solution montrée après coup (« Tu veux voir la plus courte ? ») : ses gains s'arrêtent à sa note. */
+export function apresLaSolution(avant: EnigmeFaite | undefined): EnigmeFaite | undefined {
+  return avant?.e === 'or' ? { ...avant, gel: avant.gel ?? avant.etoiles } : avant
+}
+
+/**
+ * Ce qui se compte du puits d'un joueur : une ligne courte, écrite avec chaque
+ * fin de partie et tenue en mémoire par le serveur — le solde, la carte, les
+ * trophées et le classement la lisent sans aller-retour. Des comptes, jamais
+ * des montants : une constante du barème changée vaut pour tous à la lecture
+ * suivante.
+ */
+export interface ComptesDuPuits {
+  /** Ses énigmes écrites résolues. Relu de ses énigmes faites à chaque fin de partie, comme les quatre suivants. */
+  resolues: number
+  /** Celles qui paient trois étoiles : résolues de la plus belle façon, sans que leur solution ait été montrée. */
+  trois: number
+  /** La somme, sur ses énigmes écrites, de leur niveau × leurs étoiles payées. */
+  points: number
+  /** Celles dont la note payée vaut deux étoiles, puis trois : ses confettis. */
+  deux: number
+  /** Ses énigmes écrites résolues, moule par moule. */
+  ecrites: Record<string, number>
+  /** Ses énigmes tirées résolues, moule par moule : elles ne se retiennent pas une à une, il y en a sans fin. */
+  tirees: Record<string, number>
+  /** Les énigmes tirées que l'atelier lui a payées, en tout. */
+  payees: number
+  /** Le dernier jour de Paris où l'atelier en a payé, et combien ce jour-là. */
+  jour?: string
+  duJour?: number
+  /** Le dernier jour de Paris où une corde résolue a tiré l'Éclat. */
+  eclat?: string
+  /** Ses exploits, chacun sous la partie qui l'a donné : redits à chaque fin, rangés une fois. */
+  exploits?: Record<string, string>
+}
+
+export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, tirees: {}, payees: 0 }
+
+/** Ses comptes relus de ses énigmes écrites : ce qui s'en dérive est refait, ce qui se compte à côté est gardé. */
+export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<string, EnigmeFaite>>, ficheDe: (enigme: string) => { niveau: Niveau; moule: string } | undefined): ComptesDuPuits {
+  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {} }
+  for (const [enigme, faite] of Object.entries(faites)) {
+    const f = ficheDe(enigme)
+    // Une énigme retirée du catalogue ne compte plus : ce qu'elle payait part avec elle, comme une question retirée.
+    if (!f || faite.e !== 'or') continue
+    const paie = etoilesPayees(faite)
+    apres.resolues++
+    apres.ecrites[f.moule] = (apres.ecrites[f.moule] ?? 0) + 1
+    apres.points += f.niveau * paie.xp
+    if (paie.xp === 3) apres.trois++
+    if (paie.confettis === 2) apres.deux++
+  }
+  return apres
+}
+
+/** L'expérience de sa ligne du puits, entière : ses énigmes écrites, sa profondeur, les énigmes tirées payées. */
+export function xpDuPuits(profondeur: number, c: ComptesDuPuits): number {
+  return XP_PAR_ETOILE_DU_PUITS * c.points + XP_PAR_PALIER_DU_PUITS * profondeur + XP_D_UNE_ENIGME_TIREE * c.payees
+}
+
+/** Ses confettis du puits, relus à chaque lecture du solde : ses notes, et une prime tous les dix paliers. */
+export function confettisDuPuits(profondeur: number, c: ComptesDuPuits): number {
+  // Une énigme qui paie trois étoiles d'expérience paie aussi celles de confettis : vue avant d'être résolue, elle n'en paie qu'une.
+  return CONFETTIS_DES_ETOILES_DU_PUITS[2] * c.deux + CONFETTIS_DES_ETOILES_DU_PUITS[3] * c.trois + CONFETTIS_D_UNE_PRIME_DU_PUITS * Math.floor(profondeur / PALIERS_PAR_PRIME_DU_PUITS)
+}
+
+/** Ce que les pistes de trophées du puits mesurent. */
+export interface StatsDuPuits {
+  /** Les paliers descendus. */
+  profondeur: number
+  /** Ses énigmes écrites à trois étoiles, sans solution montrée. */
+  trois: number
+  /** Dans combien de genres (de moules) il a résolu une énigme, écrite ou tirée. */
+  genres: number
+  /** Ses énigmes résolues, écrites et tirées, socle par socle. */
+  chemin: number
+  pose: number
+  preuve: number
+  sonde: number
+  duel: number
+  lettre: number
+}
+
+export const RIEN_DU_PUITS: StatsDuPuits = { profondeur: 0, trois: 0, genres: 0, chemin: 0, pose: 0, preuve: 0, sonde: 0, duel: 0, lettre: 0 }
+
+/** Ses statistiques, de sa profondeur et de ses comptes ; `socleDe` dit le socle d'un moule (rien pour un moule parti du catalogue). */
+export function statsDuPuits(profondeur: number, c: ComptesDuPuits, socleDe: (moule: string) => Socle | undefined): StatsDuPuits {
+  const stats: StatsDuPuits = { ...RIEN_DU_PUITS, profondeur, trois: c.trois }
+  const genres = new Set<string>()
+  for (const comptes of [c.ecrites, c.tirees]) {
+    for (const [moule, n] of Object.entries(comptes)) {
+      const socle = socleDe(moule)
+      if (!socle || n <= 0) continue
+      stats[socle] += n
+      genres.add(moule)
+    }
+  }
+  stats.genres = genres.size
+  return stats
+}
+
+/**
+ * Ce que le reste de l'application lit du puits d'un profil — son solde, sa
+ * carte, ses trophées —, de la mémoire du serveur. Rien (`null`) pour qui n'y a
+ * rien fait : l'absence, pas zéro.
+ */
+export interface ResumeDuPuits {
+  stats: StatsDuPuits
+  /** Ses confettis du puits, au barème du jour. */
+  confettis: number
+}
+
+/** Les clés des deux exploits du puits, que `shared/hautsfaits.ts` décrit. */
+export const EXPLOIT_DU_PREMIER_REGARD = 'hf:premier-regard'
+export const EXPLOIT_DES_GENRES = 'hf:maitre-des-cles'
+/** Le niveau qu'une énigme doit avoir pour « Du premier regard » : le plus haut. */
+export const NIVEAU_DU_PREMIER_REGARD: Niveau = 5
+
+/** Ce qu'une partie finie vient de rapporter, dit avec sa fin. */
+export interface GainsDuPuits {
+  /** L'expérience que cette partie ajoute à sa ligne du puits — pas celle de ses trophées, que la page compte de leurs clés. */
+  xp: number
+  confettis: number
+  /** Les trophées qui viennent de tomber. */
+  recompenses?: PalierTombe[]
+  /** Les légendaires qu'ils ouvrent. */
+  legendaires?: string[]
+  /** L'avatar où l'Éclat du jour vient de tomber. */
+  eclat?: string
+}

@@ -5,15 +5,17 @@
 
 import { HAUTS_FAITS_DE_CARRIERE, hautFaitDeSoiree, origineDe, palierDe } from './hautsfaits'
 
-export type PageDesTrophees = 'soiree' | 'jour' | 'campagne' | 'duels' | 'sentiers' | 'cabinet' | 'partout'
+export type PageDesTrophees = 'soiree' | 'jour' | 'campagne' | 'duels' | 'sentiers' | 'cabinet' | 'puits' | 'partout'
 
 /**
  * Les sept pages, dans l'ordre des onglets. Le Cabinet de curiosités a la sienne depuis le 1er novembre 2026 (« est-ce
  * que l'on voit quelque part dans la collection, album des trophées, une section cabinets ? », le propriétaire) : les
  * défis de ses cartes, et L'Explorateur, rangé jusque-là en campagne ; depuis le 4 novembre 2026, ses pistes de fond,
- * ses dix jeux et ses exploits — ses épreuves de maître parties.
+ * ses dix jeux et ses exploits — ses épreuves de maître parties. Le puits du Sphinx a la sienne depuis le 29 novembre
+ * 2026, après le Cabinet : elle ne paraît que si le serveur cite ses trophées (le puits ouvert, ou déjà joué), comme
+ * celle du Cabinet — le puits reste une surprise tant qu'il est scellé (`albumDesTrophees`).
  */
-export const PAGES_DES_TROPHEES: readonly PageDesTrophees[] = ['soiree', 'jour', 'campagne', 'duels', 'sentiers', 'cabinet', 'partout']
+export const PAGES_DES_TROPHEES: readonly PageDesTrophees[] = ['soiree', 'jour', 'campagne', 'duels', 'sentiers', 'cabinet', 'puits', 'partout']
 
 /**
  * Les pistes qui se gagnent au Cabinet (`auCabinet`) : leurs paliers tombent comme ceux de la campagne (`deCampagne`),
@@ -29,6 +31,7 @@ export const NOM_DE_LA_PAGE: Readonly<Record<PageDesTrophees, string>> = {
   duels: 'Duels',
   sentiers: 'Sentiers',
   cabinet: 'Cabinet',
+  puits: 'Puits',
   partout: 'Partout',
 }
 

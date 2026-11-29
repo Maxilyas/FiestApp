@@ -45,6 +45,7 @@ import type { Missions } from './core/missions'
 import { mountSphinx, sphinxFermePour } from './sphinx'
 import { mountPuits } from './puits'
 import type { PuitsStore } from './core/puits'
+import { ClassementDesProfonds } from './core/puitsClassement'
 import { maitresDe } from '../../shared/sentiers'
 import { PAGES_FERMABLES } from '../../shared/maintenance'
 import type { Sphinx } from './core/sphinx'
@@ -178,8 +179,16 @@ export function mountApi(app: Express, deps: ApiDeps) {
   const duSphinx = { sphinx: deps.sphinx, profiles: deps.profiles, auth: deps.auth, maintenance: deps.maintenance }
   // Le puits du Sphinx : ouvert à tous par le premier joueur aux douze maîtres, par le chemin que prend le QG — le même
   // changement d'état —, et noté au journal comme un geste, sans administrateur : « serveur ».
+  // Les plus profonds : un seul calcul pour le serveur, qui garde les fiches lues quelques minutes (`core/puitsClassement.ts`).
+  const profonds = new ClassementDesProfonds({
+    profondeurs: () => deps.puits.magasin.profondeursDeTous(),
+    profils: deps.profiles,
+    masque: id => deps.jour.estMasque(id),
+    maintenant: deps.maintenant,
+  })
   const duPuits = {
     puits: deps.puits.magasin,
+    classement: (profileId: string) => profonds.classement(profileId),
     profiles: deps.profiles,
     auth: deps.auth,
     maintenance: deps.maintenance,

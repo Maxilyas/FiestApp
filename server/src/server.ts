@@ -611,7 +611,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
   // Le puits du Sphinx : ses tables naissent dans le même premier lot que celles du Cabinet (pas d'`init` à lui), et il
   // lit la base permanente par la porte de la campagne, à la même horloge que les autres magasins.
   const puitsEstIci = opts.puits ?? puitsIci({ online: !!opts.online, env: opts.appEnv ?? 'production' })
-  const puits = new PuitsStore({ client: campagne.porte().client, maintenant: maintenantDuJour })
+  const puits = new PuitsStore({ client: campagne.porte().client, maintenant: maintenantDuJour, profils: profiles })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un
   // retrait du QG —, le Cabinet prépare ses tas en fond, avant que le premier départ ne les attende : le 5 novembre 2026,
@@ -797,7 +797,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
     partages.init(),
     salons.init(),
     // Les tables du Cabinet de curiosités, sa colonne et son secret, dans le premier lot de la campagne : pas un aller-retour de plus au réveil.
-    campagne.init(puitsEstIci ? { ...REVEIL_DU_CABINET, tablesEnPlus: [...REVEIL_DU_CABINET.tablesEnPlus, ...TABLES_DU_PUITS] } : REVEIL_DU_CABINET),
+    // Le puits y pose ses tables et y relit sa mémoire — ce que chacun y a gagné —, sans un aller-retour de plus.
+    campagne.init(puitsEstIci ? { ...REVEIL_DU_CABINET, tablesEnPlus: [...REVEIL_DU_CABINET.tablesEnPlus, ...TABLES_DU_PUITS], lecturesEnPlus: [puits.lectureDuReveil()] } : REVEIL_DU_CABINET),
     gestes.init(),
     sante.init(),
     memoireDuQg.init(),
@@ -852,6 +853,13 @@ export async function createQuizServer(opts: QuizServerOptions) {
   // Ses bonnes réponses du quiz du jour lui valent des confettis, comme celles des soirées.
   profiles.justesDuJour = id => jour.justesDe(id)
   profiles.campagneDuProfil = id => campagne.duProfil(id)
+  // Ce que le puits rapporte — ses confettis, sa profondeur sur sa carte, ses trophées —, lu de la mémoire du puits. Là où
+  // il n'existe pas, rien n'est branché : ni un confetti, ni une page de trophées. Et tant qu'il est scellé, ses trophées
+  // se taisent pour qui n'y a rien fait : il reste une surprise.
+  if (puitsEstIci) {
+    profiles.puitsDuProfil = id => puits.resumeDe(id)
+    profiles.puitsOuvert = () => maintenance.etatDe('puits') !== 'bientot'
+  }
   // Et celles qu'il donne en portant un compagnon le font grandir.
   profiles.compagnonsDuJour = id => jour.compagnonsDe(id)
   profiles.compagnonsDeCampagne = id => campagne.compagnonsDe(id)

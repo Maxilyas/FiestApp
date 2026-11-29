@@ -122,7 +122,10 @@ function lieuDuHautFait(cle: string): LieuDAvatar {
   // Un légendaire offert par l'administrateur (`Legendaire.offert`) : rangé à qui l'a reçu, et à lui seul.
   if (cle.startsWith(PREFIXE_D_UN_CADEAU)) return 'cadeau'
   const h = hautFait(cle)
-  return (h && origineDe(h)) ?? 'soiree'
+  const origine = h && origineDe(h)
+  // Aucun avatar ne s'ouvre au puits (le 29 novembre 2026) : il n'a pas de lieu à lui. Un trophée du puits qui en
+  // ouvrirait un devrait en prendre un — ici, une pastille de plus dans les cartes de l'album —, et ne se dit pas « en soirée ».
+  return (origine === 'puits' ? undefined : origine) ?? 'soiree'
 }
 
 /**
