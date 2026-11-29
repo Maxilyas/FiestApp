@@ -68,6 +68,10 @@ const MESURES = `(() => {
     const t = parseFloat(getComputedStyle(el).fontSize)
     if (t < 10.9) r.push('texte de ' + t + ' px : ' + nom(el))
   }
+  // Une catégorie ou un titre coupé d'un « … » sur une corde : un nom trop long pour sa colonne.
+  for (const el of document.querySelectorAll('.pz-corde .pz-cat, .pz-corde .pz-nom')) {
+    if (el.scrollHeight > el.clientHeight + 1) r.push('coupé sur une corde : ' + el.textContent)
+  }
   const haut = document.querySelector('.pz-haut')
   // L'atelier défile par nature — sa liste est son contenu. Le puits, un récit, une salle et une fin tiennent sur l'écran.
   if (haut) {
@@ -97,6 +101,12 @@ async function telephone(cookie: string, [w, h]: [number, number]) {
   const page = await ctx.newPage()
   page.on('pageerror', (e: Error) => soucis.push(`erreur de page : ${e.message}`))
   return { ctx, page }
+}
+
+/** Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. */
+async function deplier(page: Page, nom: string) {
+  const categorie = page.locator('.pz-categorie', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first()
+  if ((await categorie.getAttribute('aria-expanded')) !== 'true') await categorie.tap()
 }
 
 /** Passe les répliques du Sphinx jusqu'à ce que `attendu` paraisse. */
@@ -142,6 +152,8 @@ try {
     await page.getByRole('button', { name: /L’atelier/ }).tap()
     await page.waitForSelector('.pz-atelier')
     await photo(page, '03-atelier')
+    await deplier(page, 'Les traversées')
+    await photo(page, '03-atelier-deplie')
 
     await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
     await page.waitForSelector('.pz-recit')
@@ -176,6 +188,10 @@ try {
     await photo(page, '09-resolue')
     await passer(page, '.pz-atelier')
     await photo(page, '10-atelier-apres')
+    // Une catégorie qui invente : ses cinq niveaux, au bout de ses énigmes.
+    await deplier(page, 'Les cruches')
+    await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
+    await photo(page, '10-atelier-inventer')
 
     // Les cruches, et la langue au chat : la solution se rejoue sur le plateau.
     await page.getByRole('button', { name: /La fontaine et les deux cruches/ }).tap()
@@ -205,11 +221,19 @@ try {
     await page.waitForSelector('.pz-recit')
     await page.getByRole('button', { name: 'Passer le récit' }).tap()
     await page.waitForSelector('.pz-salle')
+    // Un indice : le Sphinx dit ce qu'il coûte, puis joue le pas suivant ; « Annuler » le reprend.
+    await page.getByRole('button', { name: 'Un indice' }).tap()
+    await page.waitForSelector('.sx-choix')
+    await photo(page, '18-indice-demande')
+    await page.getByRole('button', { name: 'Oui, souffle-moi' }).tap()
+    await page.waitForTimeout(400)
+    await photo(page, '18-indice-joue')
+    await page.getByRole('button', { name: 'Annuler' }).tap()
+    await photo(page, '18-annule')
     await page.getByRole('button', { name: 'Quitter l’énigme' }).tap()
     await page.waitForSelector('.pz-atelier')
-    await page.getByRole('button', { name: /Les trois ogres et les trois moines/ }).tap()
-    await page.waitForSelector('.pz-recit')
-    await page.getByRole('button', { name: 'Passer le récit' }).tap()
+    // Elle a gardé ses gestes (le pas soufflé, puis annulé) : elle se rouvre sur son plateau, sans son récit.
+    await page.getByRole('button', { name: /Les trois ogres et les trois moines/ }).first().tap()
     await page.waitForSelector('.pz-salle')
     await page.goBack()
     await page.waitForSelector('.pz-atelier')
@@ -237,6 +261,7 @@ try {
     await passer(page, '.pz-margelle')
     await photo(page, '20-margelle-390')
     await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await deplier(page, 'Les traversées')
     await page.getByRole('button', { name: /Les cinq maris jaloux/ }).tap()
     await page.waitForSelector('.pz-recit')
     await page.getByRole('button', { name: 'Passer le récit' }).tap()
@@ -251,6 +276,7 @@ try {
     await passer(page, '.pz-margelle')
     // Une énigme n'est en route qu'une fois un coup joué : un malheur suffit — l'homme emmène le chou —, puis on la quitte.
     await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await deplier(page, 'Les traversées')
     await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
     await passer(page, '.pz-salle')
     await page.getByRole('button', { name: 'L’homme', exact: true }).tap()
@@ -264,6 +290,9 @@ try {
     await page.waitForSelector('.pz-margelle')
     await photo(page, '22-reprendre')
     await page.getByRole('button', { name: /Reprendre/ }).tap()
+    // Plusieurs en route (celle du pas soufflé aussi) : l'atelier les range en tête, et la traversée s'y rouvre.
+    await page.waitForSelector('.pz-salle, .pz-atelier')
+    if (await page.locator('.pz-atelier').count()) await page.locator('.pz-ligne.pz-en-route', { hasText: 'Le loup' }).first().tap()
     // Reprise où elle en était : ses coups gardés, sans son récit.
     await page.waitForSelector('.pz-salle')
     await photo(page, '23-reprise-360')
@@ -286,6 +315,7 @@ try {
     for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)]) {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
       for (const f of [...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(x => x.moule === m.cle).slice(0, voulus ? 9 : 1)) {
+        await deplier(page, m.nom)
         // Son nom exact, tel que la ligne le lit : ses espaces fines comprises, d'où le motif.
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()

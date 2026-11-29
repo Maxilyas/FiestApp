@@ -152,8 +152,15 @@
 .pz-corde:active { translate: 0 2px; }
 .pz-corde[disabled], .pz-porte[disabled], .pz-ligne[disabled], .pz-reprendre[disabled] { opacity: 0.6; cursor: default; }
 .pz-cat { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-or); }
-.pz-corde .pz-nom { font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
+/* Deux lignes de catégorie et trois de titre au plus, coupées d'un « … » au-delà : les énigmes tirées viennent de partout,
+   et une corde plus haute que les autres faisait passer les portes sous le Sphinx (22 à 26 px en 360 × 640). */
+.pz-corde .pz-cat, .pz-corde .pz-nom { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.pz-corde .pz-cat { -webkit-line-clamp: 2; line-clamp: 2; }
+.pz-corde .pz-nom { -webkit-line-clamp: 3; line-clamp: 3; font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
 .pz-chute { margin-top: auto; font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); }
+/* Le risque se lit d'un coup d'œil : plus la corde descend, plus son or s'allume (la plus sage, d'un palier, reste sourde). */
+.pz-chute-1 { color: var(--sx-muted); }
+.pz-chute-3 { color: var(--sx-or-clair); text-shadow: 0 0 6px rgba(var(--sx-sable), 0.55); }
 /* La quatrième corde, que le Sphinx invente : une ligne sous les trois, de toute leur largeur — une colonne de plus les
    aurait serrées sous leurs titres. */
 .pz-invente {
@@ -222,6 +229,19 @@
 .pz-ligne-or { border-color: var(--sx-or); }
 .pz-ligne-sable { border-style: dashed; }
 .pz-infini { font-size: 1rem; color: var(--sx-muted); }
+/* Toutes, ou seulement celles à résoudre : deux pastilles, la choisie pleine d'or. */
+.pz-filtre { display: flex; gap: 6px; }
+.pz-filtre button { min-height: 44px; padding: 0 14px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 999px; color: var(--sx-muted); font: 600 0.8125rem var(--sx-texte); }
+.pz-filtre button[aria-pressed='true'] { background: rgba(var(--sx-or-rgb), 0.18); border-color: var(--sx-or); color: var(--sx-or-clair); }
+/* Une catégorie repliée sur sa ligne ; dépliée, ses énigmes en retrait dessous, et l'invention au bout. */
+.pz-categorie .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
+.pz-categorie .pz-ouvert { rotate: 180deg; }
+.pz-sous-liste { margin: 5px 0 4px 14px; padding-left: 8px; border-left: 1px solid rgba(var(--sx-or-rgb), 0.28); }
+.pz-inventer { display: grid; gap: 6px; padding: 6px 0 2px; font-size: 0.75rem; color: var(--sx-muted); }
+.pz-niveaux { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 5px; }
+.pz-niveau { min-height: 44px; padding: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed rgba(var(--sx-or-rgb), 0.5); border-radius: 8px; }
+.pz-niveau[disabled] { opacity: 0.6; cursor: default; }
+.pz-niveau:active { translate: 0 2px; }
 
 /* ── Les plus profonds : le classement du puits ───────────────────────────── */
 
@@ -267,7 +287,20 @@
 .pz-regle { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sx-muted); }
 /* La police pixel est la voix du Sphinx, pas celle des plateaux : son 5 s'y lit « S » (la maquette). */
 .pz-plateau { font-family: var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; }
-.pz-issues { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+/* Les outils de l'énigme : un rond et son mot, comme « Quitter » — cinq tiennent sur une ligne de 360 px, le mot le plus
+   long sur deux lignes. */
+.pz-outils { display: flex; justify-content: center; gap: 2px; }
+.pz-outil { flex: 0 1 66px; min-width: 0; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 2px 0; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1.1 var(--sx-texte); text-align: center; }
+.pz-outil-rond { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: var(--sx-or-clair); }
+.pz-outil-rond .icon { width: 16px; height: 16px; }
+.pz-outil:active .pz-outil-rond { translate: 0 1px; }
+.pz-outil[disabled] { opacity: 0.45; cursor: default; }
+.pz-continuer { justify-self: center; min-width: 160px; margin-top: 4px; }
+/* Le geste principal d'un plateau plus haut que l'écran reste sous le pouce (la pièce `SousLePouce` des autres pages,
+   règle `css.md`) : collé au bas du cadre qui défile, la nuit de la scène fondue au-dessus de lui. À sa place tant que le
+   plateau tient. Enfant direct du plateau : collé dans un cadre plus petit, il ne pourrait pas en sortir. */
+.pz-geste { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 12px -4px var(--sx-nuit); }
+div.pz-geste { display: grid; gap: 6px; padding-top: 4px; background: var(--sx-nuit); box-shadow: 0 -14px 12px -6px var(--sx-nuit); }
 
 /* Le récit : ce que le Sphinx raconte avant qu'on joue. */
 .pz-recit { display: grid; gap: 10px; justify-items: center; text-align: center; }

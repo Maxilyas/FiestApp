@@ -62,6 +62,7 @@ export type IconName =
   | 'plus'
   | 'plus-square'
   | 'rotate'
+  | 'annuler'
   | 'skip'
   | 'sparkles'
   | 'star'
@@ -464,6 +465,15 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
       <>
         <path d="M3 4v6h6" />
         <path d="M4.5 14A8 8 0 1 0 6.5 7L3 10" />
+      </>
+    ),
+  },
+  // « Annuler » le dernier coup : une flèche qui revient en arrière d'un pas — `rotate`, elle, reprend tout du début.
+  annuler: {
+    paths: (
+      <>
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
       </>
     ),
   },

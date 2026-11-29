@@ -114,7 +114,7 @@ test('Hadès descend dans la fin de la corde qui passe sa porte — avec son ré
   await avecBanc(async banc => {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const id = idDe(banc, 'lea')
-    const pas = chuteDe(5)
+    const pas = chuteDe(5, 300)
 
     // Tout près de sa porte, une corde du plus haut niveau, à trois étoiles, du premier coup.
     descendreA(banc, id, 300 - pas)
@@ -144,7 +144,7 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
   await avecBanc(async banc => {
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐼')
     const id = idDe(banc, 'tom')
-    const pas = chuteDe(5)
+    const pas = chuteDe(5, 300)
 
     // Très profond, mais entre deux portes : rien.
     descendreA(banc, id, 310)

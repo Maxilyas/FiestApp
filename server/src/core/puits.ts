@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { bilanDe, compteurDe } from '../../../shared/puits/dire'
-import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from './secretsDuPuits'
 import { jourDe, type PalierTombe } from '../../../shared/jour'
 import type { DivinDescendu } from '../../../shared/divins'
@@ -113,7 +113,8 @@ const refus = (statut: number, error: string): RefusDuPuits => ({ refus: statut,
 const MOULES: Readonly<Record<string, MouleQuelconque>> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
 const FICHES: readonly Fiche[] = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
 const SECRETES = new Map(FICHES_A_SECRET.map(f => [f.id, f]))
-function ficheDe(c: Corde): Fiche | null {
+/** L'énigme qu'une corde désigne, ouverte ou à secret : au serveur seul, qui tient les deux. */
+export function ficheDe(c: Corde): Fiche | null {
   const ouverte = ficheOuverte(c)
   if (ouverte) return ouverte
   if ('id' in c) return SECRETES.get(c.id) ?? null
@@ -129,9 +130,10 @@ const ecriteDe = (enigme: string) => ECRITES.get(enigme)
 const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[moule]!.socle : undefined)
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
 
-const proposee = (corde: Corde, f: Fiche): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau) })
+/** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
+const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier) })
 const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer }))
-const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f))
+const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null))
 
 /** Une corde lue d'un téléphone ou de la base : sa forme, rien de plus. */
 function lireUneCorde(brut: unknown): Corde | null {
@@ -145,22 +147,23 @@ function lireUneCorde(brut: unknown): Corde | null {
 }
 
 /**
- * Les trois cordes d'un palier : trois énigmes de moules différents, autour du
- * niveau que ce palier vise — une plus facile, une à sa mesure, une plus dure.
- * D'abord une énigme écrite qu'il n'a pas faite ; sinon une énigme tirée, et
+ * Les trois cordes d'un palier : trois énigmes de moules différents, aux trois
+ * niveaux que ce palier tend (`niveauxDuPalier`) — la plus sage, celle à sa
+ * mesure, la plus dure, qui font descendre d'un, deux et trois paliers.
+ * D'abord une énigme écrite qu'il n'a pas faite, **au niveau exact** : à un cran
+ * près, deux cordes voisines tombaient au même niveau et la margelle promettait
+ * deux risques différents pour une même difficulté. Sinon une énigme tirée, et
  * c'est par elles que le puits n'a pas de fond. Les mêmes à chaque visite :
  * le hasard se tire du profil, de sa profondeur et du nombre de fois où il a
  * demandé d'autres cordes.
  */
 export function cordesDuPalier(profileId: string, profondeur: number, tirages: number, faites: Readonly<Record<string, unknown>>): Corde[] {
   const hasard = alea(graineDe(`${profileId}|${profondeur}|${tirages}`))
-  const base = niveauDuPalier(profondeur)
   const pris = new Set<string>()
   const cordes: Corde[] = []
   const tireurs = Object.values(MOULES).filter(m => m.tirer)
-  for (const cible of [base - 1, base, base + 1].map(n => Math.min(5, Math.max(1, n)) as Niveau)) {
-    const ecrites = melanger(hasard, FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && Math.abs(f.niveau - cible) <= 1))
-      .sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible))
+  for (const cible of niveauxDuPalier(profondeur)) {
+    const ecrites = melanger(hasard, FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible))
     if (ecrites[0]) { pris.add(ecrites[0].moule); cordes.push({ id: ecrites[0].id }); continue }
     const libres = tireurs.filter(m => !pris.has(m.cle))
     const m = libres.length ? parmi(hasard, libres) : tireurs.length ? parmi(hasard, tireurs) : null
@@ -180,7 +183,8 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
  * La quatrième corde, « Le Sphinx en invente une » (le choix du propriétaire du
  * 29 novembre 2026 : « trois cordes mais aussi un bouton de génération
  * aléatoire », et elle fait descendre comme les autres) : une énigme tirée, au
- * niveau même du palier, d'un moule que ses trois cordes n'ont pas pris. Par
+ * niveau de la corde du milieu — à sa mesure, deux paliers —, d'un moule que
+ * ses trois cordes n'ont pas pris. Par
  * elle, le puits n'a pas de fond dès le premier jour, sans attendre d'avoir
  * épuisé les énigmes écrites. La même à chaque visite, comme ses sœurs : elle
  * change quand il descend ou demande d'autres cordes.
@@ -192,17 +196,21 @@ export function cordeDuSphinx(profileId: string, profondeur: number, tirages: nu
   const pris = new Set(cordes.map(c => ficheDe(c)?.moule))
   const libres = tireurs.filter(m => !pris.has(m.cle))
   const m = parmi(hasard, libres.length ? libres : tireurs)
-  return { moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: niveauDuPalier(profondeur) }
+  return { moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: niveauxDuPalier(profondeur)[1] }
 }
 
-/** Les gestes d'un envoi, lus d'un téléphone : une liste d'objets, chacun un coup ou un « recommencer ». */
+/**
+ * Les gestes d'un envoi, lus d'un téléphone : une liste d'objets, chacun un coup (soufflé ou non), un « recommencer »
+ * ou un « annuler ». Recopiés champ par champ : un champ de plus, venu d'ailleurs, n'entre pas dans le journal.
+ */
 function lireDesGestes(brut: unknown): Geste[] | null {
   if (!Array.isArray(brut) || brut.length > GESTES_MAX) return null
   const gestes: Geste[] = []
   for (const g of brut) {
     if (typeof g !== 'object' || g === null) return null
     if ((g as { recommence?: unknown }).recommence === true) gestes.push({ recommence: true })
-    else if ('coup' in g) gestes.push({ coup: (g as { coup: unknown }).coup })
+    else if ((g as { annule?: unknown }).annule === true) gestes.push({ annule: true })
+    else if ('coup' in g) gestes.push((g as { indice?: unknown }).indice === true ? { coup: (g as { coup: unknown }).coup, indice: true } : { coup: (g as { coup: unknown }).coup })
     else return null
   }
   return gestes
@@ -395,9 +403,9 @@ export class PuitsStore {
     const quatrieme = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, trois)
     const f = quatrieme && ficheDe(quatrieme)
     return {
-      cordes: trois.flatMap(c => { const fiche = ficheDe(c); return fiche ? [proposee(c, fiche)] : [] }),
+      cordes: trois.flatMap(c => { const fiche = ficheDe(c); return fiche ? [proposee(c, fiche, profil.profondeur)] : [] }),
       // Ni son moule ni son titre : on ne sait pas ce qu'il invente avant de tirer sa corde.
-      inventee: f ? { enigme: f.id, niveau: f.niveau, chute: chuteDe(f.niveau) } : null,
+      inventee: f ? { enigme: f.id, niveau: f.niveau, chute: chuteDe(f.niveau, profil.profondeur) } : null,
     }
   }
 
@@ -575,7 +583,7 @@ export class PuitsStore {
   private async finir(profileId: string, lu: ProfilEtComptes, partie: LigneDePartie, f: Fiche, gestes: readonly Geste[], gagnee: { etoiles: 1 | 2 | 3 } | null, r: Rejeu<unknown> | null): Promise<FinDUnePartie> {
     const { profil } = lu
     // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
-    const chute = gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur ? chuteDe(f.niveau) : 0
+    const chute = gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur ? chuteDe(f.niveau, partie.palier) : 0
     const t = this.deps.maintenant()
     const jour = jourDe(t)
     const sous = cleDeLaPartie(partie.id)
@@ -583,8 +591,8 @@ export class PuitsStore {
     // Ses comptes d'avant, relus de ses énigmes : un profil d'avant le barème n'a pas encore sa ligne, et sa première fin ne doit pas lui dire tout son passé gagné d'un coup.
     const avant = comptesRelus(lu.comptes, profil.faites, ecriteDe)
     let comptes: ComptesDuPuits = { ...avant, tirees: { ...avant.tirees } }
-    // À sa première tentative : jamais faite — ni résolue, ni ensablée —, sans malheur ni « recommencer ».
-    const premiereTentative = !!r && r.defaites === 0 && !gestes.some(g => 'recommence' in g) && (f.tiree || profil.faites[f.id] === undefined)
+    // À sa première tentative : jamais faite — ni résolue, ni ensablée —, sans malheur ni « recommencer », ni pas soufflé.
+    const premiereTentative = !!r && r.defaites === 0 && r.indices === 0 && !gestes.some(g => 'recommence' in g) && (f.tiree || profil.faites[f.id] === undefined)
     if (!f.tiree) {
       // L'or d'une énigme ne se reprend pas ; sa note payée, elle, suit ce qu'il en a vu (`apresUnePartie`).
       faites[f.id] = apresUnePartie(faites[f.id], socleDuMoule(f.moule) ?? 'chemin', gagnee)

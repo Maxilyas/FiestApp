@@ -30,7 +30,7 @@ const rendre = async (composant: unknown, props: object) => {
 
 const proposee = (id: string): EnigmeProposee => {
   const f = FICHES_OUVERTES.find(x => x.id === id)!
-  return { corde: { id }, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau) }
+  return { corde: { id }, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau, 3) }
 }
 /** Les deux premiers moules, et leurs sept énigmes : la page d'essai ne grossit pas avec le catalogue. */
 const DE_LA_PAGE = FICHES_OUVERTES.filter(f => f.moule === 'traversee' || f.moule === 'cruches')
@@ -134,8 +134,9 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
   assert.equal([...margelle.matchAll(/class="pz-corde"/g)].length, 3)
   for (const titre of ['Les trois ogres et les trois moines', 'La fontaine et les deux cruches', 'Le pont et la lanterne']) assert.ok(margelle.includes(titre), titre)
-  // Sa chute se lit sur chaque corde : on choisit son risque.
-  assert.deepEqual([...margelle.matchAll(/class="pz-chute">↓ ([^<]*)</g)].map(x => x[1]), ['2 paliers', '1 palier', '2 paliers', '2 paliers' /* la quatrième : celle que le Sphinx invente */])
+  // Sa chute se lit sur chaque corde, et sa classe la dit à la feuille, qui allume les plus risquées : on choisit son risque.
+  assert.deepEqual([...margelle.matchAll(/class="pz-chute pz-chute-(\d)">↓ ([^<]*)</g)].map(x => `${x[1]} ${x[2]}`), ['3 3 paliers', '2 2 paliers', '3 3 paliers', '2 2 paliers' /* la quatrième : celle que le Sphinx invente */])
+  assert.match(margelle, /La plus sage descend|sous le sable/)
   assert.match(margelle, /L’atelier · 7 énigmes/)
   assert.match(margelle, /D’autres cordes/)
   assert.match(margelle, /Descellé par Ben/)
@@ -144,6 +145,8 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   // La margelle d'un nouveau venu, et une énigme laissée en route.
   const neuve = await rendre(Margelle, { page: { ...PAGE, profondeur: 0, faites: {}, ouvertPar: null, enRoute: [enRoute('dudeney-375', 'p')] }, ...gestes })
   assert.match(neuve, /<h1[^>]*>La margelle<\/h1>/)
+  // Sans énigme en route, la margelle d'un nouveau venu dit le risque avant qu'il choisisse.
+  assert.match(await rendre(Margelle, { page: { ...PAGE, profondeur: 0, faites: {}, ouvertPar: null }, ...gestes }), /La plus sage descend d’un palier, la plus dure de trois\./)
   assert.match(neuve, /Reprendre : Les cinq maris jaloux/)
   assert.doesNotMatch(neuve, /Reprendre ·/)
   assert.doesNotMatch(neuve, /Descellé/)
@@ -168,7 +171,15 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(margelle, /<div class="pz-barre"><a class="pz-sortie" href="\/">.*?Accueil<\/a><button type="button" class="pz-classement">.*?Classement<\/button><\/div>/)
   assert.equal([...margelle.matchAll(/Classement/g)].length, 1)
 
-  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  // Repliée, chaque catégorie tient sur sa ligne : son nom, ce qu'on en a résolu, et rien de ses énigmes.
+  const replie = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  assert.deepEqual([...replie.matchAll(/class="pz-ligne pz-categorie[^"]*" aria-expanded="(true|false)">.*?<span class="pz-nom">([^<]*)<\/span><span class="pz-detail">([^<]*)</g)].map(x => [x[1], x[2], lisible(x[3]!)]), [
+    ['false', 'Les traversées', '1 sur 5 résolues'],
+    ['false', 'Les cruches', '0 sur 2 résolues · et sans fin'],
+  ])
+  for (const f of DE_LA_PAGE) assert.ok(!replie.includes(lisible(f.titre)), `${f.titre} se lit dans une catégorie repliée`)
+  assert.match(replie, /<div class="pz-filtre" role="group"[^>]*><button type="button" aria-pressed="true">Toutes<\/button><button type="button" aria-pressed="false">À résoudre<\/button><\/div>/)
+  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien, ouvrir: ['traversee', 'cruches'] })
   // Rien en route : pas de section « En route ».
   assert.doesNotMatch(atelier, /En route/)
   // En route, l'atelier les range en tête, avant le premier socle, chacune avec ses coups ; la corde du puits le dit.
@@ -179,14 +190,18 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(route, /4 coups joués · une corde du puits/)
   assert.match(route, /pas encore commencée/)
   assert.equal([...route.matchAll(/class="pz-ligne pz-en-route"/g)].length, 2)
-  assert.match(atelier, /7 énigmes écrites ; 1 moule en tire d’autres sans fin\. Ici, rien ne fait descendre\./)
+  // Le mot du code (« moule ») ne se lit plus : on parle de catégories.
+  assert.match(atelier, /<b>1<\/b> sur 7 énigmes écrites, et 1 catégorie où j’en invente sans fin\. Ici, rien ne fait descendre\./)
+  assert.doesNotMatch(atelier, /moule/)
   assert.match(atelier, /<h2 class="pz-sourcil">Le Chemin<\/h2>/)
   for (const f of DE_LA_PAGE) assert.ok(atelier.includes(lisible(f.titre)), f.titre)
   // Résolue, ses étoiles et son filet d'or ; ensablée, son pointillé ; les autres, leur difficulté.
   assert.match(atelier, /class="pz-ligne pz-ligne-or"[^>]*>.*?aria-label="3 étoiles sur 3"/)
   assert.match(atelier, /class="pz-ligne pz-ligne-sable"/)
-  assert.equal([...atelier.matchAll(/aria-label="difficulté \d sur 5"/g)].length, 6)
-  assert.match(atelier, /En tirer une autre<\/span><span class="pz-detail">Les cruches · le Sphinx en fabrique sans fin/)
+  assert.equal([...atelier.matchAll(/<span class="pz-points" role="img" aria-label="difficulté \d sur 5">/g)].length, 6 + 5, 'six énigmes à faire, et les cinq niveaux d’une invention')
+  // Une catégorie qui invente : le niveau se choisit, un bouton par niveau — il tournait au gré des répliques du Sphinx.
+  assert.match(atelier, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
+  assert.deepEqual([...atelier.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
 })
 
 test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus d’issue quand on regarde la solution', async () => {
@@ -211,7 +226,14 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   assert.equal([...salle.matchAll(/class="pz-tr-qui"/g)].length, 4)
   assert.match(salle, /<button type="button" class="pz-tr-part" disabled="">La barque · 2 places<\/button>/)
   for (const nom of ['L’homme', 'Le loup', 'La chèvre', 'Le chou']) assert.ok(salle.includes(`aria-label="${nom}"`), nom)
-  for (const issue of ['Recommencer', 'Relire', 'Langue au chat']) assert.match(salle, new RegExp(`class="pz-lien">${issue}<`))
+  // Ses outils, chacun son dessin et son mot ; « Annuler » et « Un indice » seulement quand la page les donne.
+  const outils = (html: string) => [...html.matchAll(/<button type="button" class="pz-outil"[^>]*><span class="pz-outil-rond" aria-hidden="true"><svg[^>]*>.*?<\/svg><\/span><span>([^<]*)<\/span><\/button>/g)].map(x => x[1])
+  assert.deepEqual(outils(salle), ['Du début', 'Relire', 'Langue au chat'])
+  // « Du début » : le mot court, et l'oreille entend le geste entier, qui le contient.
+  assert.match(salle, /<button type="button" class="pz-outil" aria-label="Recommencer du début">/)
+  const aide = await rendre(Salle, { ...props, onAnnuler: rien, peutAnnuler: false, onIndice: rien })
+  assert.deepEqual(outils(aide), ['Annuler', 'Du début', 'Un indice', 'Relire', 'Langue au chat'])
+  assert.match(aide, /<button type="button" class="pz-outil" disabled=""><span class="pz-outil-rond"[^>]*><svg[^>]*>.*?<\/svg><\/span><span>Annuler<\/span>/, 'rien à annuler : éteint')
   // Quitter, en toutes lettres sous sa croix : l'énigme attend, on la reprend quand on veut.
   assert.match(salle, /<button type="button" class="pz-quitter" aria-label="Quitter l’énigme">.*?<span aria-hidden="true">Quitter<\/span><\/button>/)
 
@@ -221,7 +243,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   // La solution : son nom, plus d'issue ni de retour — on regarde.
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
   assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)
-  assert.doesNotMatch(solution, /pz-issues|Quitter l’énigme/)
+  assert.doesNotMatch(solution, /pz-outils|Quitter l’énigme/)
 
   // Les cruches : leur but en une phrase, une cruche par vase, la fontaine tant qu'on n'en tient aucune éteinte.
   const c = MOULES_OUVERTS.cruches!

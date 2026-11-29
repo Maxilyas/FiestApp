@@ -11,7 +11,9 @@
 //   - une charge tordue est un refus en mots, jamais une exception — un coup
 //     arrive du téléphone ;
 //   - une énigme tirée se retire à l'identique de la même graine, et se résout
-//     à chaque graine essayée, aux cinq niveaux ;
+//     à chaque graine essayée, aux cinq niveaux ; son plateau se rend ; et ce
+//     que le juge de `puits-enigmes.test.ts` exige (variété, rien de trivial,
+//     un titre qui tient sur une corde) se lit ici niveau par niveau ;
 //   - dans un duel, le Sphinx répond toujours par un coup permis, quel que soit
 //     le hasard ;
 //   - le plateau se rend au départ et après chaque coup de la solution ;
@@ -83,6 +85,25 @@ async function essayer(m: MouleQuelconque, fiches: readonly Fiche[], plateau?: P
       }
     }
     dire(`  ${tirees} énigmes tirées (${GRAINES.length} graines × 5 niveaux)`)
+    // Le relevé du juge : combien d'énigmes différentes sur vingt graines, et ce que demande la plus courte et la plus longue.
+    for (const niveau of [1, 2, 3, 4, 5] as Niveau[]) {
+      const ids = new Set<string>()
+      const coups: number[] = []
+      for (let graine = 1; graine <= 20; graine++) {
+        try {
+          const f = m.tirer(graine * 7919 + niveau, niveau)
+          ids.add(f.id)
+          const v = verifier(m, f)
+          if (v.coups != null) coups.push(v.coups)
+          if (f.titre.length > 40) souci(`${f.id} : « ${f.titre} » ne tient pas sur une corde`)
+        } catch {
+          // Dit plus haut, graine par graine.
+        }
+      }
+      const etendue = coups.length ? `, ${Math.min(...coups)} à ${Math.max(...coups)} ${m.unite[1]}` : ''
+      dire(`  niveau ${niveau} : ${ids.size} différentes sur vingt graines${etendue}`)
+      if (ids.size < 5) souci(`niveau ${niveau} : ${ids.size} énigmes différentes seulement sur vingt graines`)
+    }
   }
   for (const f of aEssayer) {
     const ou = `${f.id}${f.tiree ? ' (tirée)' : ''}`
@@ -150,14 +171,15 @@ async function essayer(m: MouleQuelconque, fiches: readonly Fiche[], plateau?: P
         if (!m.fini(f, e)) souci(`${ou} : un duel au hasard ne finit pas en 400 coups`)
       }
     }
-    // Le plateau : au départ, puis à chaque coup de la solution, figé à la fin.
-    if (plateau && !f.tiree) {
+    // Le plateau : au départ, puis à chaque coup de la solution, figé à la fin. Une énigme tirée aussi — chacune a sa
+    // forme, et une salle plus grande qu'aucune écrite pouvait lever au rendu —, à son départ et à sa fin seulement.
+    if (plateau) {
       try {
         let e = m.depart(f, 0)
         if (!(await rendu(plateau, fVue(f), eVu(f, e))).length) souci(`${ou} : son plateau ne rend rien`)
         for (const coup of v.solution ?? []) {
           e = m.jouer(f, e, coup).etat ?? e
-          await rendu(plateau, fVue(f), eVu(f, e))
+          if (!f.tiree) await rendu(plateau, fVue(f), eVu(f, e))
         }
         await rendu(plateau, fVue(f), eVu(f, e), true)
       } catch (e) {

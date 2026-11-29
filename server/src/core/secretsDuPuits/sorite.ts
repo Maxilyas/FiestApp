@@ -82,7 +82,9 @@ function verifierSorite(f: FicheDeSorite): Verdict<CoupDeSorite> {
 
 export const sorite: MouleASecret<FicheDeSorite, EtatDeSorite, CoupDeSorite, SoriteVue, SoriteVu> = {
   cle: 'sorite',
-  nom: 'Les sorites de Lewis Carroll',
+  // Le nom court : en capitales sur une corde, « Les sorites de Lewis Carroll » prenait trois lignes, et la margelle
+  // défilait sous le Sphinx (la revue du 29 novembre 2026). Carroll reste dans la source de chaque énigme.
+  nom: 'Les sorites',
   socle: 'preuve',
   unite: ['conclusion', 'conclusions'],
   secrets: ['reponse'],

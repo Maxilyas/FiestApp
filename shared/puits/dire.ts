@@ -13,7 +13,8 @@ export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pi
   }
   if (f.essais != null) {
     const restants = Math.max(0, f.essais - r.defaites)
-    return { nombre: String(restants), mots: restants > 1 ? 'essais' : 'essai' }
+    // « 3 essais » seul ne disait pas si on les avait joués ou s'il les restait (la revue du 29 novembre 2026).
+    return { nombre: String(restants), mots: restants > 1 ? 'essais restants' : 'essai restant' }
   }
   if (m.socle === 'duel') return { nombre: String(r.defaites + 1), mots: r.defaites ? 'parties' : 'partie' }
   // Une énigme sans solution ne dit pas son compte : « sur 1 » trahirait qu'il n'y a rien à poser.
