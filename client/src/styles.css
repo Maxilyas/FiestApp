@@ -7917,6 +7917,30 @@ a.carte-collection:hover .carte-collection-pierre { box-shadow: 0 0 16px rgba(24
 /* Ce que disait une pastille garde son icône, à côté de son chiffre. */
 .carte-cadran .admin-cadran-chiffre { display: flex; align-items: center; gap: 5px; font-size: 1.15rem; white-space: nowrap; }
 .carte-cadran .admin-cadran-chiffre > svg { flex: none; width: 15px; height: 15px; }
+
+/* La carotte de forage du puits (`Carotte.tsx`) : les strates traversées en couches égales, la sienne en bas, remplie
+   de ce qu'il y a descendu (`--part`). Ses couleurs sont une convention, les mêmes sous tous les thèmes, comme les
+   balises des sentiers ; un fond sombre et un liseré la détachent d'une carte claire comme de la nuit du Sphinx. Ici et
+   pas dans `puits.css` : la carte d'un joueur la montre hors du puits. En `em`, elle suit le texte où elle se pose. */
+.carotte {
+  display: inline-flex;
+  flex-direction: column;
+  flex: none;
+  width: 0.36em;
+  height: 1em;
+  border-radius: 0.18em;
+  overflow: hidden;
+  /* Au milieu de la ligne, pas sur sa ligne de base : une boîte en flex sans texte prend celle de sa première couche,
+     et la carotte pendait sous le titre de la margelle. */
+  vertical-align: middle;
+  background: rgba(10, 8, 6, 0.55);
+  /* Un liseré sombre, puis un clair : la couche vide se voit sur la nuit du Sphinx comme sur une carte claire. */
+  box-shadow: 0 0 0 1px rgba(10, 8, 6, 0.6), 0 0 0 2px rgba(255, 244, 214, 0.22);
+}
+.carotte-couche { flex: 1 1 0; background: var(--teinte); }
+.carotte-couche + .carotte-couche { border-top: 1px solid rgba(10, 8, 6, 0.45); }
+.carotte-couche:last-child { background: linear-gradient(180deg, var(--teinte) calc(var(--part) * 100%), transparent calc(var(--part) * 100%)); }
+.carte-cadran .admin-cadran-chiffre > .carotte { font-size: 17px; }
 .carte-cadran-base { font-size: var(--t-label); line-height: 1.2; color: var(--muted); }
 /* Le dernier d'une rangée incomplète la finit ; seul sur la sienne, il se couche — son nom, son chiffre et sa base sur une ligne. */
 .carte-cadrans > .carte-cadran:last-child:nth-child(3n + 1) { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }

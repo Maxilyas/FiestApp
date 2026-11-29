@@ -817,6 +817,14 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `server/src/core/secretsDuPuits/devinette.ts`, `shared/puits/secrets/devinette.ts`, `server/content/puits/devinettes.json`, `server/scripts/puits-devinettes.ts`, `client/src/views/puits/plateaux/Devinette.tsx`, `server/test/puits-devinettes.test.ts`*
 
+
+### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
+
+**Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».
+
+**Décision** : la descente traverse des strates de plus en plus épaisses (25, 25, 50, 50, 100, 100, puis 150 sans fin), sept nommées du Sable au Magma, puis sans nom ; chacune son nom sur la margelle, sa couleur en lueur et sur la pierre, une réplique du Sphinx au passage, et une **carotte de forage** — les strates traversées en couches colorées — sur la margelle et la carte du joueur. **Purement visuelles** (le choix du propriétaire, parmi « une contrainte par strate », « une porte pour entrer », « un fossile à collectionner ») : ni règle de jeu, ni gain, ni avantage (invariant 8). Une règle pure, partagée (`shared/puits/strates.ts`), lue de la profondeur que le serveur dit (invariant 1).
+
+**Ce qu'on a écarté** : des strates régulières (toutes les 25 ou les 50 paliers) — vite banales, ou trop rares au début ; une ligne de plus à la margelle — elle tient en 360 × 640 à quelques pixels, la strate prend la place du sourcil et la carotte se pose dans le titre.
 ### Les trophées se rangent par mode, et se disent avec les mêmes mots
 **Contexte** : « très confus, les trophées que les gens gagnent » — dix lignes les rangeaient selon la logique du code (« Paliers des soirées », « Paliers de toujours »…), un même exploit tombait sous deux noms (Le Laurier et le palier du Champion du jour, aux mêmes seuils), et chaque fin de partie montrait ses gains à sa façon.
 

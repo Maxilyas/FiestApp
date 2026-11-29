@@ -108,6 +108,13 @@
 /* ── Le puits : la profondeur, et trois cordes qui descendent ─────────────── */
 
 .pz-puits { display: grid; gap: 10px; justify-items: center; text-align: center; }
+/* La lueur de sa strate monte derrière les cordes, et teinte la pierre de sa margelle — éteinte avant chaque bord
+   (`closest-side`) : poussée jusqu'au bas du puits, elle y dessinait une boîte aux arêtes nettes. Sans
+   `color-mix` (un navigateur d'avant 2023), la nuit et la pierre restent les leurs. */
+@supports (background: color-mix(in srgb, red 50%, blue)) {
+  .pz-puits[style] { background: radial-gradient(closest-side at 50% 62%, color-mix(in srgb, var(--pz-strate) 18%, transparent), transparent); }
+  .pz-puits[style] .pz-margelle::before { background: linear-gradient(180deg, color-mix(in srgb, var(--pz-strate) 45%, #5d4a34), #3a2c1a); }
+}
 /* « Accueil » à gauche, « Classement » à droite, sur une seule ligne : aucune ligne de plus sur la margelle. */
 .pz-barre { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -8px; }
 .pz-sortie { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 0 -4px; padding: 0 4px; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: none; }
@@ -116,6 +123,11 @@
 .pz-classement .icon { width: 16px; height: 16px; color: var(--sx-or); }
 .pz-classement[disabled] { opacity: 0.6; cursor: default; }
 .pz-puits h1 { margin: 2px 0 0; font: 600 1.6875rem/1.05 var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums; }
+/* Les strates : la carotte à côté du palier, à la hauteur de ses capitales. */
+.pz-puits h1 .carotte { width: 0.3em; height: 0.8em; margin-right: 0.28em; }
+/* Une strate franchie, à la fin d'une corde : sa carotte, à la taille du texte. */
+.pz-strate-franchie { margin: 0; color: var(--sx-or-clair); }
+.pz-strate-franchie .carotte { font-size: 1.6em; margin-right: 0.25em; }
 .pz-reprendre {
   width: 100%;
   min-height: 46px;

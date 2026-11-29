@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { strateDe } from '../../../../shared/puits/strates'
+import { Carotte } from '../../components/Carotte'
 import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, pluriel, type Niveau } from '../../../../shared/puits/socle'
 import type { EnigmeProposee, PageDuPuits } from '../../../../shared/puits/vues'
 import { Icon } from '../../components/Icon'
@@ -42,8 +44,12 @@ export function Margelle({
   const resolues = Object.values(page.faites).filter(x => x.e === 'or').length
   const enRoute = new Set(page.enRoute.map(e => e.enigme))
   const seule = page.enRoute.length === 1 ? page.enRoute[0]! : null
+  // Sa strate (les strates du puits, le 29 novembre 2026 au soir) : son nom à la place du sourcil, sa couleur dans la
+  // lueur du puits et sur sa margelle, sa carotte à côté du palier — rien qui ajoute une ligne : la margelle tient en
+  // 360 × 640 à quelques pixels. Sur la margelle même, avant le premier palier, le puits garde son nom.
+  const strate = page.profondeur > 0 ? strateDe(page.profondeur) : null
   return (
-    <div className="pz-puits pz-vue">
+    <div className="pz-puits pz-vue" style={strate ? ({ '--pz-strate': strate.teinte } as CSSProperties) : undefined}>
       {/* Sur la ligne de « Accueil », pas dessous : la margelle tient en 360 × 640 au pixel près. */}
       <div className="pz-barre">
         <a className="pz-sortie" href="/">
@@ -55,8 +61,11 @@ export function Margelle({
           Classement
         </button>
       </div>
-      <p className="pz-sourcil">Le puits du Sphinx</p>
-      <h1 tabIndex={-1}>{page.profondeur ? `Palier ${page.profondeur}` : 'La margelle'}</h1>
+      <p className="pz-sourcil">{strate ? strate.nom : 'Le puits du Sphinx'}</p>
+      <h1 tabIndex={-1}>
+        {strate && <Carotte profondeur={page.profondeur} decorative />}
+        {page.profondeur ? `Palier ${page.profondeur}` : 'La margelle'}
+      </h1>
       {/* Sur la margelle, une énigme laissée en route : « Reprendre » prend la place de la consigne, que le Sphinx dit déjà. */}
       {(page.profondeur > 0 || !page.enRoute.length) && (
         <p className="pz-fond">

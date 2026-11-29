@@ -42,6 +42,12 @@ La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La 
 - **Les mêmes cordes à chaque visite** : elles se tirent du profil, de sa profondeur et du nombre de fois où il en a demandé d'autres — recharger la page ne les change pas.
 - **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois.
 
+**Les strates** (le choix du propriétaire du 29 novembre 2026 au soir) : la descente traverse des couches de terre, de plus en plus épaisses — Le Sable jusqu'au palier 24, puis Le Calcaire (25), L'Argile (50), La Nappe (100), Le Granite (150), L'Obsidienne (250), Le Magma (350), et passé 500 des strates sans nom, une tous les 150 paliers (« La 8ᵉ strate »…), de plus en plus sombres, sans fin. Elles sont **purement visuelles** : ni le jeu ni les gains n'en dépendent.
+
+- Sur la margelle, le nom de sa strate prend la place de « Le puits du Sphinx », sa couleur monte en lueur derrière les cordes et teinte la pierre de la margelle, et sa **carotte de forage** se pose à côté du palier : les strates traversées en couches colorées, la sienne en bas, qui se remplit à mesure.
+- Une corde qui fait entrer dans une strate le dit à sa fin (« Tu entres dans le Calcaire »), et le Sphinx l'annonce en revenant au puits, d'une réplique à elle.
+- La carte d'un joueur montre sa carotte au cadran « Le puits », à côté de ses paliers.
+
 ## Une énigme
 
 On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa boîte de l'accueil), puis le plateau se pose : le nom de l'énigme, ce qu'elle compte (« 3 traversées »), la règle en une ligne, le plateau, et en bas la boîte du Sphinx, plus basse pour laisser la place.

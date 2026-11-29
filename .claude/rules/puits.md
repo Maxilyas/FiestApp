@@ -51,6 +51,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; seize le 29 novembre 2026, et **tous tirent** : sept chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs` et `dessins` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
 - `server/src/core/secretsDuPuits/` — **les huit moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
+- `shared/puits/strates.ts` — les strates (le 29 novembre 2026 au soir) : `strateDe`, `strateDeRang`, `strateFranchie`, `carotteDe`, `EPAISSEURS_DES_STRATES`, `EPAISSEUR_DES_STRATES_SUIVANTES`, `REPLIQUE_D_UNE_STRATE_MAX` — pures ; `client/src/components/Carotte.tsx` (`Carotte`, `dansLaPhrase`), ses styles dans `styles.css`, pas dans `puits.css` : la carte d'un joueur la montre hors du puits
 - `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret
 - `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
 - `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, `EnigmeEnRoute`, `CordeDuSphinx`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret), `GESTES_MAX` et `ENIGMES_EN_ROUTE_MAX`
@@ -63,7 +64,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - Le QG (`/admin#puits`, « Puits » sous « Modes », après le Sphinx, le 29 novembre 2026 ; règle `qg.md`) : `shared/qgPuits.ts` — ce que la page reçoit, des comptes et des noms (`PageDuPuitsAuQg`, `ISSUES_DU_PUITS`, `issueLue`, `partiesParJour`, `profondeurDeTous`, `lesPlusProfonds`, `reussiteAuPuits`) — ; `server/src/puitsDuQg.ts` — `GET /api/admin/puits` — ; dans `PuitsStore`, `auQg` (la lecture d'un lot, `idx_puits_parties_qg`) ; `client/src/components/QgPuits.tsx` ; `server/test/qg-puits.test.ts` ; `server/scripts/rendu-puits-qg.ts` la photographie
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-strates.test.ts` (les strates, la carotte, la margelle et la carte) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -395,6 +396,20 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   et se rangent au jour de Paris dans `partiesParJour` (Paris est à un nombre entier d'heures du temps universel) ; ses
   énigmes de tout temps se rangent par la corde (`$.id`, `$.moule`), jamais par `enigme`, qui porte la graine d'une tirée.
   Une colonne de plus qu'elle lirait rejoint l'index. Là où le puits n'existe pas, elle ne lit rien : ses tables n'y sont pas.
+- **Les strates sont purement visuelles** (le choix du propriétaire du 29 novembre
+  2026 au soir) : ni règle de jeu ni gain n'en dépendent — une contrainte, une porte
+  ou un fossile par strate ont été proposés et écartés. Elles se lisent de la
+  profondeur que le serveur dit (`strateFranchie` sur `FinDUnePartie`), jamais
+  devinées. **Rien d'une strate n'ajoute de ligne à la margelle** : son nom prend
+  la place du sourcil, sa carotte se pose dans le titre (en `vertical-align:
+  middle` : une boîte en flex sans texte prend la ligne de base de sa première
+  couche, et la carotte pendait sous le titre), sa lueur s'éteint avant les bords
+  (`closest-side` : poussée jusqu'en bas, elle dessinait une boîte), et sa
+  réplique tient sur deux lignes de la boîte du Sphinx
+  (`REPLIQUE_D_UNE_STRATE_MAX` : sur trois, la margelle défilait de 11 px).
+  `rendu-puits.ts` les photographie (`24-strate-*`, `25-strate-*`), sa profondeur
+  écrite en base. Une couche vide se voyait mal sur la nuit : la sienne garde un
+  mince remplissage, et la carotte un liseré clair en plus du sombre.
 - **Les photos et les textes ne disent aucune solution** : `rendu-puits.ts` joue
   la solution des énigmes pour la photographier — elle ne se montre jamais dans un
   compte rendu, un commit, ni la doc. Il ne lit rien de `server/content/sphinx/`.

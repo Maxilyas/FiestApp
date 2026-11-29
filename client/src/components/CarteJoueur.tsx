@@ -38,6 +38,7 @@ import { Glossaire } from './Glossaire'
 import type { Mot } from '../../../shared/glossaire'
 import { fond as fondDeCarte } from '../../../shared/fonds'
 import { ligueParCle, type CleDeLigue } from '../../../shared/duels'
+import { Carotte } from './Carotte'
 import { BlasonDeLigue } from './Blason'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
 import type { GestesDeLaCarte } from './GestesDuJoueur'
@@ -1232,6 +1233,8 @@ export interface CadranDuDos {
   icone?: 'prix' | 'jour' | 'duels' | 'campagne' | 'maitres' | 'puits'
   /** Sa ligue, pour le blason des duels. */
   ligue?: CleDeLigue
+  /** Sa profondeur, pour la carotte de forage du puits : ses strates à la place de la flèche. */
+  profondeur?: number
 }
 
 /**
@@ -1243,7 +1246,13 @@ export interface CadranDuDos {
  * tiennent déjà.
  */
 export function cadransDuDos(p: Profil): CadranDuDos[] {
-  const cases: CadranDuDos[] = cadransDeLaCarte(p).map(([nom, valeur, base]) => ({ nom, valeur, ...(base && { base }) }))
+  // Le puits d'un joueur sans soirée est dans les cadrans du solo : il y prend aussi sa carotte.
+  const cases: CadranDuDos[] = cadransDeLaCarte(p).map(([nom, valeur, base]) => ({
+    nom,
+    valeur,
+    ...(base && { base }),
+    ...(nom === 'Le puits' && p.puits && { icone: 'puits' as const, profondeur: p.puits.profondeur }),
+  }))
   if (p.prix && p.prix.eus > 0) cases.push({ nom: 'Prix', valeur: formatNumber(p.prix.eus), base: `sur ${formatNumber(p.prix.total)}`, icone: 'prix' })
   if (p.jour) {
     const v = p.jour.victoires
@@ -1252,7 +1261,7 @@ export function cadransDuDos(p: Profil): CadranDuDos[] {
   if (p.duels) cases.push({ nom: 'Duels', valeur: formatNumber(p.duels.cote), base: ligueParCle(p.duels.ligue).nom, icone: 'duels', ligue: p.duels.ligue })
   if (p.campagne && p.fiche.soirees > 0) cases.push({ nom: 'Campagne', valeur: formatNumber(p.campagne.record), base: 'record en série', icone: 'campagne' })
   // Le puits, de même : sans soirée, il est déjà dans les cadrans du solo (`cadransDeLaCarte`).
-  if (p.puits && p.fiche.soirees > 0) cases.push({ nom: 'Le puits', valeur: formatNumber(p.puits.profondeur), base: paliersDuPuits(p.puits.profondeur), icone: 'puits' })
+  if (p.puits && p.fiche.soirees > 0) cases.push({ nom: 'Le puits', valeur: formatNumber(p.puits.profondeur), base: paliersDuPuits(p.puits.profondeur), icone: 'puits', profondeur: p.puits.profondeur })
   return cases
 }
 
@@ -1274,7 +1283,7 @@ function Cadrans({ cases }: { cases: CadranDuDos[] }) {
             {c.icone === 'duels' && c.ligue && <BlasonDeLigue ligue={c.ligue} taille={15} decoratif />}
             {c.icone === 'campagne' && <Icon name="target" />}
             {c.icone === 'maitres' && <Icon name="crown" />}
-            {c.icone === 'puits' && <Icon name="arrow-down" />}
+            {c.icone === 'puits' && (c.profondeur !== undefined ? <Carotte profondeur={c.profondeur} /> : <Icon name="arrow-down" />)}
             {c.valeur}
           </dd>
           {c.base && <dd className="carte-cadran-base">{c.base}</dd>}
