@@ -22,6 +22,7 @@ import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import { nomDuJour } from '../src/core/puits'
 import type { PageDuPuits } from '../../shared/puits/vues'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
@@ -327,7 +328,8 @@ try {
       corde = (await lire()).cordes.find(c => c.moule === 'devinette')
     }
     if (!corde) throw new Error('aucune devinette parmi les cordes en soixante tirages')
-    const reponse = DEVINETTES.find(d => d.id === corde!.enigme)!.acceptees[0]!
+    // La page ne connaît qu'une clé à une énigme à secret : son nom se relit au serveur (`nomDuJour`).
+    const reponse = DEVINETTES.find(d => d.id === nomDuJour(corde!.enigme))!.acceptees[0]!
     await page.goto(`${banc.url}/puits`)
     await page.waitForSelector('.pz-margelle')
     await page.locator('.pz-corde', { hasText: 'Les devinettes' }).first().tap()

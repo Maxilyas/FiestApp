@@ -226,12 +226,14 @@ test('la langue au chat ensable l’énigme, change les cordes du puits, et ne r
     // Une énigme écrite — sa corde porte son nom, à livre ouvert comme à secret — s'ensable ; une énigme tirée ne se retient
     // pas. `ficheOuverte` ne connaît pas les énigmes à secret : lue par elle, une corde à secret levait ici une fois sur six.
     if ('id' in partie.corde) assert.deepEqual(apres.faites[partie.enigme], { e: 'sable' })
-    // Résolue puis abandonnée à l'atelier : son or reste.
-    const or = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
-    await poster(banc, lea, `/api/puits/parties/${or.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })
-    const encore = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    // Résolue puis abandonnée à l'atelier : son or reste. Jamais celle de la corde ensablée juste avant — une fois sur dix-huit,
+    // la corde du milieu tombait sur elle, et résolue après le sable, sa note se figeait à zéro (`apresUnePartie`).
+    const ecrite = partie.enigme === 'fontaine-5-3' ? 'loup-chevre-chou' : 'fontaine-5-3'
+    const or = (await poster(banc, lea, '/api/puits/parties', { enigme: ecrite })).corps as PartieDuPuits
+    await poster(banc, lea, `/api/puits/parties/${or.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: ecrite }) })
+    const encore = (await poster(banc, lea, '/api/puits/parties', { enigme: ecrite })).corps as PartieDuPuits
     await poster(banc, lea, `/api/puits/parties/${encore.id}/abandon`)
-    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites['fontaine-5-3'], { e: 'or', etoiles: 3, gel: 3 }, 'laissée après son or, elle garde ses étoiles et fige sa note')
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites[ecrite], { e: 'or', etoiles: 3, gel: 3 }, 'laissée après son or, elle garde ses étoiles et fige sa note')
     // « D'autres cordes » les retire aussi, sans rien coûter.
     const autres = await poster(banc, lea, '/api/puits/cordes')
     assert.equal(autres.corps.cordes.length, 3)

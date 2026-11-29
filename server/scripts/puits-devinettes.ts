@@ -6,6 +6,7 @@
 //   npx tsx scripts/puits-devinettes.ts juger <candidats.json> …        ce que les joueurs à l'aveugle ont trouvé : le niveau mesuré, les autres réponses à relire
 //   npx tsx scripts/puits-devinettes.ts fiche <candidats.json> …        la fiche de relecture de chaque famille : les réponses, le niveau mesuré, ce que les joueurs ont dit
 //   npx tsx scripts/puits-devinettes.ts ranger <candidats.json> …       range les candidats jugés et relus dans la réserve (--decisions=<fichier>, plusieurs séparés par des virgules)
+//   npx tsx scripts/puits-devinettes.ts renommer                         donne un nom neutre à chaque devinette de la réserve dont le nom dit la réponse
 //   npx tsx scripts/puits-devinettes.ts stats                            la réserve, par famille et par niveau
 //
 // Une devinette du puits est **écrite par des humains** (le souhait du
@@ -20,6 +21,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { normaliser } from '../src/core/sphinx'
+import { empreinteDuNom, nomQuiTrahit } from '../src/core/secretsDuPuits/devinette'
 import { alea, melanger, type Niveau } from '../../shared/puits/socle'
 import { FAMILLES_DES_DEVINETTES, type FamilleDeDevinette } from '../../shared/puits/secrets/devinette'
 
@@ -64,7 +66,12 @@ export interface DevinetteRangee {
   lien?: string
   presentation?: string
 }
-export interface Reserve { releve_le: string; sources: SourceDeDevinettes[]; devinettes: DevinetteRangee[] }
+/**
+ * La réserve. `renommees` : l'empreinte de chaque nom qu'une devinette a quitté (`empreinteDuNom`), et son nom
+ * d'aujourd'hui — jamais l'ancien nom, qui disait la réponse. Les parties et les résumés écrits sous l'ancien la
+ * retrouvent par là (`nomDuJour`, `core/puits.ts`), et un fichier de candidats d'avant se range sous le nouveau.
+ */
+export interface Reserve { releve_le: string; sources: SourceDeDevinettes[]; renommees?: Record<string, string>; devinettes: DevinetteRangee[] }
 
 const comparable = (s: string) => normaliser(s).replace(/ /g, '')
 // Les bornes d'une devinette jouable au téléphone : des vers qu'on lit sans défiler, une réponse qui se tape d'un jet.
@@ -80,16 +87,49 @@ function lire(fichier: string): FichierDeCandidats {
   return brut
 }
 
-/** Ce que le rangement refuserait d'un candidat. Vide : il entre. */
-/**
- * Un nom de code qui contient une réponse acceptée, lettres seules, sans article de tête : le nom d'une énigme part au
- * téléphone avec l'atelier, sa réponse jamais. Trois lettres au moins — en deçà, n'importe quel nom en contiendrait.
- */
-export function nomQuiTrahit(id: string, reponses: readonly string[]): boolean {
-  const lettres = (s: string) => normaliser(s).replace(/[^a-z]/g, '')
-  return reponses.map(lettres).some(r => r.length >= 3 && lettres(id).includes(r))
+/** La réserve telle qu'elle est écrite, ou rien. */
+function reserveLue(): Reserve | null {
+  return existsSync(RESERVE) ? (JSON.parse(readFileSync(RESERVE, 'utf8')) as Reserve) : null
 }
 
+/** Le nom d'aujourd'hui d'une devinette, d'après le nom sous lequel un fichier de candidats la connaît. */
+const nomDuJour = (nom: string, renommees: ReadonlyMap<string, string>) => renommees.get(empreinteDuNom(nom)) ?? nom
+
+/**
+ * Un nom neutre pour une devinette dont le nom dit la réponse : sa source et un numéro (« rtp-1886-n01 »), le premier
+ * qui n'est pas pris — ni par une devinette, ni par un nom déjà donné à une renommée : une renommée retirée depuis
+ * garde le sien, que des parties d'avant désignent encore. Une source qui dirait elle-même la réponse cède la place à
+ * deux lettres, qui n'en contiennent aucune.
+ */
+function nomNeutre(source: string, reponses: readonly string[], pris: Set<string>): string {
+  const base = /^[a-z0-9][a-z0-9-]{1,50}$/.test(source) && !nomQuiTrahit(source, reponses) ? source : 'dv'
+  for (let n = 1; ; n++) {
+    const nom = `${base}-n${String(n).padStart(2, '0')}`
+    if (!pris.has(nom)) {
+      pris.add(nom)
+      return nom
+    }
+  }
+}
+
+/** Retient qu'une devinette a quitté `ancien` pour `neuf` : par l'empreinte, et pour ce qui pointait déjà vers `ancien`. */
+function retenirLeRenommage(renommees: Map<string, string>, ancien: string, neuf: string) {
+  for (const [empreinte, nom] of renommees) if (nom === ancien) renommees.set(empreinte, neuf)
+  renommees.set(empreinteDuNom(ancien), neuf)
+}
+
+/**
+ * La réserve, écrite : une devinette par ligne — une relecture de PR s'y fait devinette par devinette —, la
+ * correspondance des noms quittés sur une ligne avant elles.
+ */
+function ecrireLaReserve(r: Reserve) {
+  mkdirSync(path.dirname(RESERVE), { recursive: true })
+  const renommees = r.renommees && Object.keys(r.renommees).length ? `\n "renommees": ${JSON.stringify(r.renommees)},` : ''
+  const lignes = r.devinettes.map(d => '  ' + JSON.stringify(d))
+  writeFileSync(RESERVE, `{\n "releve_le": ${JSON.stringify(r.releve_le)},\n "sources": ${JSON.stringify(r.sources)},${renommees}\n "devinettes": [\n${lignes.join(',\n')}\n ]\n}\n`)
+}
+
+/** Ce que le rangement refuserait d'un candidat. Vide : il entre. */
 export function refusDe(c: Candidat, famille: string, sources: readonly SourceDeDevinettes[]): string[] {
   const r: string[] = []
   const texte = (x: unknown) => typeof x === 'string' && x.trim().length > 0
@@ -113,8 +153,9 @@ export function refusDe(c: Candidat, famille: string, sources: readonly SourceDe
   const ditDans = (t: string) => mots.some(m => ` ${normaliser(t)} `.includes(` ${m} `) || ` ${normaliser(t)} `.includes(` ${m}s `))
   if (texte(c.titre) && ditDans(c.titre)) r.push('titre : il dit la réponse')
   if (Array.isArray(c.vers) && c.vers.some(v => texte(v) && ditDans(v)) && famille !== 'charade') r.push('vers : ils disent la réponse')
-  // Le nom de code part au téléphone avec chaque énigme de l'atelier : treize devinettes nommées par leur réponse
-  // (« auteur-année-mot ») la donnaient avant qu'on la trouve (la revue du QG, le 29 novembre 2026).
+  // Le nom de code s'écrit dans la base, les journaux, les comptes rendus — et il partait au téléphone avec chaque
+  // énigme de l'atelier : treize devinettes nommées par leur réponse (« auteur-année-mot ») la donnaient avant qu'on la
+  // trouve (la revue du QG, le 29 novembre 2026). Le rangement en donne un neutre ; un collecteur le choisit d'emblée.
   if (texte(c.id) && nomQuiTrahit(c.id, [c.solution ?? '', ...(c.acceptees ?? [])])) r.push('id : il dit la réponse — un nom « source-année-numéro »')
   for (const [champ, valeur] of [['titre', c.titre], ['vers', (c.vers ?? []).join(' ')], ['pourquoi', (c.pourquoi ?? []).join(' ')], ['presentation', c.presentation ?? '']] as const) {
     if (EMOJI.test(valeur)) r.push(`${champ} : pas d’emoji`)
@@ -145,22 +186,35 @@ function voisins(tous: { fichier: string; c: Candidat }[]): string[] {
   return dits
 }
 
+/**
+ * Un candidat sous le nom que la réserve lui donne aujourd'hui (`renommees`) : un fichier d'avant un renommage se
+ * vérifie et se range sous le nom neutre, sans être refusé pour l'ancien.
+ */
+const sousSonNomDuJour = (c: Candidat, renommees: ReadonlyMap<string, string>): Candidat => (typeof c.id === 'string' ? { ...c, id: nomDuJour(c.id, renommees) } : c)
+/** Ce qui désigne un candidat à l'écran : son nom, sauf s'il dit la réponse — son rang dans son fichier, alors. */
+const nomMontre = (c: Candidat, fichier: string, rang: number) =>
+  typeof c.id === 'string' && nomQuiTrahit(c.id, [c.solution ?? '', ...(c.acceptees ?? [])]) ? `${path.basename(fichier)} n° ${rang + 1} (son nom dit la réponse)` : (c.id ?? '(sans id)')
+
 function verifier(fichiers: string[]) {
+  const renommees = new Map(Object.entries(reserveLue()?.renommees ?? {}))
   const tous: { fichier: string; c: Candidat }[] = []
   let refus = 0
   for (const fichier of fichiers) {
     const f = lire(fichier)
     const ids = new Set<string>()
     let bons = 0
-    for (const c of f.candidats) {
+    for (const [rang, brut] of f.candidats.entries()) {
+      const c = sousSonNomDuJour(brut, renommees)
       const r = refusDe(c, f.famille, f.sources ?? [])
       if (ids.has(c.id)) r.push('id : déjà pris dans ce fichier')
       ids.add(c.id)
+      // Les doublons et les voisins se disent eux aussi par ce nom-là.
+      const montre = nomMontre(c, fichier, rang)
       if (r.length) {
         refus++
-        console.log(`  ${c.id ?? '(sans id)'} — ${r.join(' ; ')}`)
+        console.log(`  ${montre} — ${r.join(' ; ')}`)
       } else bons++
-      tous.push({ fichier, c })
+      tous.push({ fichier, c: { ...c, id: montre } })
     }
     console.log(`${path.basename(fichier)} — famille « ${f.famille} », ${f.candidats.length} candidats, ${bons} complets, ${f.sources?.length ?? 0} sources`)
   }
@@ -171,7 +225,7 @@ function verifier(fichiers: string[]) {
   }
   // Ce que la réserve a déjà, et les doublons entre candidats.
   // La réserve, sans les devinettes que ces fichiers apportent déjà (sous le même nom) : rangées, elles s'y retrouvent.
-  const reserve = existsSync(RESERVE) ? (JSON.parse(readFileSync(RESERVE, 'utf8')) as Reserve).devinettes.filter(d => !idsVus.has(d.id)) : []
+  const reserve = (reserveLue()?.devinettes ?? []).filter(d => !idsVus.has(d.id))
   const dejaLa = reserve.map(d => ({ fichier: 'réserve', c: { ...d, ref: '', original: '', source: d.source } as unknown as Candidat }))
   const doublons = voisins([...dejaLa, ...tous])
   for (const d of doublons) console.log(`  voisins : ${d}`)
@@ -288,27 +342,43 @@ function fiche(fichiers: string[]) {
 /**
  * Le rangement : les candidats complets, au niveau mesuré à l'aveugle (sinon estimé), corrigés de ce que la relecture
  * décide (`--decisions=<fichier>` : `{ "<id>": { "retirer": true } | { "niveau": n, "acceptees": [...], "presque": [...], ... } }`).
+ * Chacun sous son nom d'aujourd'hui : un nom quitté reprend le neuf (`renommees`), un nom qui dit la réponse en prend
+ * un neutre, retenu par son empreinte — la devinette entre, et ce qui s'était écrit sous l'ancien la retrouve.
  */
 function ranger(fichiers: string[], decisions: Record<string, Partial<DevinetteRangee> & { retirer?: boolean }>) {
   const juge = existsSync(path.join(TRAVAIL, 'juge.json')) ? (JSON.parse(readFileSync(path.join(TRAVAIL, 'juge.json'), 'utf8')) as Record<string, { niveau: number }>) : {}
+  const renommees = new Map(Object.entries(reserveLue()?.renommees ?? {}))
+  const lus = fichiers.map(fichier => ({ fichier, f: lire(fichier) }))
+  // Un nom neutre n'en prend aucun d'un candidat, ni un déjà donné : des parties d'avant le désignent peut-être encore.
+  const pris = new Set([...renommees.values(), ...lus.flatMap(({ f }) => f.candidats.map(c => sousSonNomDuJour(c, renommees).id))])
   const sources = new Map<string, SourceDeDevinettes>()
   const devinettes: DevinetteRangee[] = []
-  for (const fichier of fichiers) {
-    const f = lire(fichier)
+  for (const { fichier, f } of lus) {
     for (const s of f.sources ?? []) sources.set(s.cle, s)
-    for (const brut of f.candidats) {
+    for (const [rang, brut] of f.candidats.entries()) {
+      // La relecture et le test à l'aveugle le connaissent sous le nom de son fichier.
       const d = decisions[brut.id]
       if (d?.retirer) continue
+      const sien = sousSonNomDuJour(brut, renommees)
       // La devinette telle que la relecture l'a corrigée repasse le contrôle : un titre refait ne doit pas trahir la réponse.
-      const c: Candidat = { ...brut, ...(d && Object.fromEntries(Object.entries(d).filter(([k]) => ['titre', 'vers', 'acceptees', 'presque', 'cle', 'pourquoi', 'solution', 'presentation'].includes(k)))) }
+      // Un nom refait par la relecture est un renommage comme un autre : il se retient.
+      const c: Candidat = { ...sien, ...(d && Object.fromEntries(Object.entries(d).filter(([k]) => ['id', 'titre', 'vers', 'acceptees', 'presque', 'cle', 'pourquoi', 'solution', 'presentation'].includes(k)))) }
+      if (typeof c.id === 'string' && c.id !== sien.id && typeof sien.id === 'string') retenirLeRenommage(renommees, sien.id, c.id)
+      const reponses = [c.solution ?? '', ...(c.acceptees ?? [])]
+      if (typeof c.id === 'string' && nomQuiTrahit(c.id, reponses)) {
+        const neuf = nomNeutre(c.source, reponses, pris)
+        console.log(`  ${nomMontre(c, fichier, rang)} — rangée sous un nom neutre`)
+        retenirLeRenommage(renommees, c.id, neuf)
+        c.id = neuf
+      }
       const refus = refusDe(c, f.famille, f.sources ?? [])
       if (refus.length) {
-        console.log(`  ${c.id} — écartée au rangement : ${refus.join(' ; ')}`)
+        console.log(`  ${nomMontre(c, fichier, rang)} — écartée au rangement : ${refus.join(' ; ')}`)
         process.exitCode = 1
         continue
       }
       const source = f.sources.find(s => s.cle === c.source)!
-      const niveau = (d?.niveau ?? juge[c.id]?.niveau ?? c.niveau_estime ?? 3) as Niveau
+      const niveau = (d?.niveau ?? juge[brut.id]?.niveau ?? juge[c.id]?.niveau ?? c.niveau_estime ?? 3) as Niveau
       devinettes.push({
         id: c.id,
         famille: f.famille,
@@ -323,7 +393,8 @@ function ranger(fichiers: string[], decisions: Record<string, Partial<DevinetteR
         source: `${source.titre}${c.ref ? `, ${c.ref}` : ''}`,
         ...(source.lien ? { lien: source.lien } : {}),
         ...(c.presentation ? { presentation: c.presentation } : {}),
-        ...(d && Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'retirer' && k !== 'niveau'))),
+        // Son nom est déjà décidé plus haut : celui de la relecture, ou le neutre qui le remplace.
+        ...(d && Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'retirer' && k !== 'niveau' && k !== 'id'))),
       })
     }
   }
@@ -343,13 +414,40 @@ function ranger(fichiers: string[], decisions: Record<string, Partial<DevinetteR
     if (d.cle) d.cle = apostrophe(d.cle)
     if (d.presentation) d.presentation = apostrophe(d.presentation)
   }
-  mkdirSync(path.dirname(RESERVE), { recursive: true })
-  const reserve: Reserve = { releve_le: new Date().toISOString().slice(0, 10), sources: [...sources.values()], devinettes }
-  // Une devinette par ligne : une relecture de PR s'y fait devinette par devinette.
-  const lignes = devinettes.map(d => '  ' + JSON.stringify(d))
-  writeFileSync(RESERVE, `{\n "releve_le": ${JSON.stringify(reserve.releve_le)},\n "sources": ${JSON.stringify(reserve.sources)},\n "devinettes": [\n${lignes.join(',\n')}\n ]\n}\n`)
+  ecrireLaReserve({ releve_le: new Date().toISOString().slice(0, 10), sources: [...sources.values()], renommees: Object.fromEntries(renommees), devinettes })
   console.log(`${devinettes.length} devinettes rangées dans ${path.relative(RACINE, RESERVE)}`)
   stats()
+}
+
+/** La source d'une devinette rangée : celle dont la clé ouvre son nom, sinon celle dont le titre ouvre sa citation. */
+function sourceDe(d: DevinetteRangee, sources: readonly SourceDeDevinettes[]): string {
+  const parLeNom = sources.filter(s => d.id.startsWith(`${s.cle}-`)).sort((a, b) => b.cle.length - a.cle.length)[0]
+  return (parLeNom ?? sources.find(s => d.source === s.titre || d.source.startsWith(`${s.titre}, `)))?.cle ?? 'dv'
+}
+
+/**
+ * Dans la réserve même, un nom neutre pour chaque devinette dont le nom dit la réponse (`nomNeutre`), et l'empreinte
+ * de l'ancien retenue (`renommees`) : les parties et les résumés écrits sous lui la retrouvent. Rien d'autre ne bouge —
+ * ni l'ordre, ni la date du relevé —, et rien ne s'écrit à l'écran que des comptes : les anciens noms disaient la
+ * réponse.
+ */
+function renommer() {
+  const r = reserveLue()
+  if (!r) return console.log('Pas encore de réserve.')
+  const renommees = new Map(Object.entries(r.renommees ?? {}))
+  const pris = new Set([...r.devinettes.map(d => d.id), ...renommees.values()])
+  let n = 0
+  for (const d of r.devinettes) {
+    const reponses = [d.solution, ...d.acceptees]
+    if (!nomQuiTrahit(d.id, reponses)) continue
+    const neuf = nomNeutre(sourceDe(d, r.sources), reponses, pris)
+    retenirLeRenommage(renommees, d.id, neuf)
+    d.id = neuf
+    n++
+  }
+  if (!n) return console.log('Aucun nom ne dit sa réponse : rien à renommer.')
+  ecrireLaReserve({ ...r, renommees: Object.fromEntries(renommees) })
+  console.log(`${n} devinettes renommées ; ${renommees.size} anciens noms retenus par leur empreinte (renommees).`)
 }
 
 function stats() {
@@ -370,8 +468,9 @@ else if (commande === 'aveugle') aveugle(fichiers, Number(options.par) || 40, op
 else if (commande === 'juger') juger(fichiers)
 else if (commande === 'fiche') fiche(fichiers)
 else if (commande === 'ranger') ranger(fichiers, Object.assign({}, ...(options.decisions ?? '').split(',').filter(Boolean).map(f => JSON.parse(readFileSync(f, 'utf8')) as object)))
+else if (commande === 'renommer') renommer()
 else if (commande === 'stats') stats()
 else {
-  console.error('Commandes : verifier, aveugle, juger, ranger, stats (voir l’en-tête du script).')
+  console.error('Commandes : verifier, aveugle, juger, fiche, ranger, renommer, stats (voir l’en-tête du script).')
   process.exitCode = 1
 }

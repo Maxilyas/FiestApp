@@ -19,3 +19,5 @@ import { sorite, SORITES } from './sorite'
 // L'ordre est celui de l'atelier : les sondes, les preuves, les lettres — les devinettes au bout, leurs familles dedans.
 export const MOULES_A_SECRET: Readonly<Record<string, SecretQuelconque>> = { code, sarcophage, menteurs, sorite, grille, chiffre, cryptarithme, devinette }
 export const FICHES_A_SECRET: readonly Fiche[] = [...CODE, ...SARCOPHAGE, ...MENTEURS, ...SORITES, ...GRILLES, ...CHIFFRE, ...CRYPTARITHME, ...DEVINETTES]
+// Les noms que des énigmes à secret ont quittés, par leur empreinte : seules des devinettes en ont changé (`renommees`).
+export { DEVINETTES_RENOMMEES as NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './devinette'

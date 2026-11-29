@@ -8,8 +8,13 @@ import type { Fiche, Geste, Niveau, Socle } from './socle'
 
 /** Une énigme telle que le puits ou l'atelier la propose : de quoi lire sa corde, pas de quoi la jouer. */
 export interface EnigmeProposee {
+  /** Sa corde ; celle d'une énigme écrite porte le même nom qu'`enigme`. */
   corde: Corde
-  /** Son nom de code, qu'elle soit écrite ou tirée. */
+  /**
+   * Le nom sous lequel la page la connaît, qu'elle soit écrite ou tirée : son nom de code pour une énigme à livre
+   * ouvert — le téléphone a sa fiche —, une clé opaque pour une énigme à secret, dont le nom ne quitte pas le serveur
+   * (`nomAuTelephone`). La page ne fait que le renvoyer.
+   */
   enigme: string
   moule: string
   titre: string
@@ -56,6 +61,7 @@ export interface VueDuSecret {
 export interface PartieDuPuits {
   id: string
   corde: Corde
+  /** Le nom que la page connaît à son énigme (`EnigmeProposee.enigme`). */
   enigme: string
   origine: OrigineDUnePartie
   graine: number
@@ -85,7 +91,7 @@ export interface EnigmeEnRoute {
 
 /** La corde que le Sphinx invente : une énigme tirée au niveau du palier. Son moule ne se dit pas — c'est sa surprise. */
 export interface CordeDuSphinx {
-  /** Le nom de code de l'énigme qu'elle ouvrirait : de quoi la reconnaître parmi celles en route. */
+  /** Le nom que la page connaît à l'énigme qu'elle ouvrirait (`EnigmeProposee.enigme`) : de quoi la reconnaître parmi celles en route. */
   enigme: string
   niveau: Niveau
   chute: number
@@ -101,6 +107,7 @@ export interface PageDuPuits {
   /** Chaque énigme écrite, pour l'atelier. */
   atelier: EnigmeProposee[]
   moules: MouleDuPuits[]
+  /** Ses énigmes écrites faites, chacune sous le nom que la page lui connaît (`EnigmeProposee.enigme`). */
   faites: Record<string, EnigmeFaite>
   /** Les énigmes laissées en route, la dernière commencée d'abord. */
   enRoute: EnigmeEnRoute[]

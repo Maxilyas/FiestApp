@@ -56,7 +56,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
 - `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, `EnigmeEnRoute`, `CordeDuSphinx`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret), `GESTES_MAX` et `ENIGMES_EN_ROUTE_MAX`
 - `shared/puits/gains.ts` — ce que le puits rapporte : les constantes du barème et des fonctions pures (`etoilesPayees`, `apresUnePartie`, `apresLaSolution`, `comptesRelus`, `xpDuPuits`, `confettisDuPuits`, `statsDuPuits`), `ComptesDuPuits` (ce qui se compte, jamais des montants), `EnigmeFaite` et son `gel`, `GainsDuPuits`. Le serveur seul les applique ; la page n'y lit que des types
-- `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie
+- `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), les noms d'une énigme (`nomAuTelephone`, `nomDuJour`, `NOMS_QUITTES` ; plus bas), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie
 - `server/src/core/puitsClassement.ts` — « Les plus profonds » (`ClassementDesProfonds`), qui reçoit la profondeur de tous, les profils et le masque par ses arguments (`PuitsStore` n'importe pas `ProfileStore`) : rang partagé par `classer`, masqués du quiz du jour écartés sauf pour eux-mêmes, suspendus écartés, homonymes marqués dans l'ordre des identifiants (faute de date d'arrivée), chaque ligne portant ce que le joueur porte — celle de `LigneDuDefi`, sans le score (`LigneDuClassementDuPuits`, `shared/puits/vues.ts`, `LIGNES_DU_CLASSEMENT_DU_PUITS`). Branché dans `api.ts` là où `duPuits` se construit
 - `server/src/puits.ts` — les sept routes (`GET /api/puits/classement`, fermée comme la page, `GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`, `POST /api/puits/solutions`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
 - `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
@@ -64,7 +64,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - Le QG (`/admin#puits`, « Puits » sous « Modes », après le Sphinx, le 29 novembre 2026 ; règle `qg.md`) : `shared/qgPuits.ts` — ce que la page reçoit, des comptes et des noms (`PageDuPuitsAuQg`, `ISSUES_DU_PUITS`, `issueLue`, `partiesParJour`, `profondeurDeTous`, `lesPlusProfonds`, `reussiteAuPuits`) — ; `server/src/puitsDuQg.ts` — `GET /api/admin/puits` — ; dans `PuitsStore`, `auQg` (la lecture d'un lot, `idx_puits_parties_qg`) ; `client/src/components/QgPuits.tsx` ; `server/test/qg-puits.test.ts` ; `server/scripts/rendu-puits-qg.ts` la photographie
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-strates.test.ts` (les strates, la carotte, la margelle et la carte) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-strates.test.ts` (les strates, la carotte, la margelle et la carte) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin, ni le nom d'une énigme à secret) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les noms de code et les noms quittés, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -182,18 +182,48 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   l'aveugle (les vers, jamais la réponse), deux joueurs simulés y répondent — un
   ordinaire et un fort —, `juger` en tire le niveau (trouvée du premier coup par
   l'ordinaire : 1 ; par personne : 5) et les autres lectures possibles, une
-  relecture décide, `ranger` écrit la réserve. Une devinette de plus repasse par
+  relecture décide, `ranger` écrit la réserve ; `renommer` y donne un nom neutre
+  à qui dit sa réponse (plus bas). Une devinette de plus repasse par
   le test à l'aveugle. **Le Sphinx de l'accueil puise au même livre de 1858** :
   le propriétaire accepte les redites (« ça fera pour tous les joueurs qui n'ont
   jamais eu le Sphinx »), mais la collecte préfère ce qu'il ne pose pas
   (`recoupe.mjs`).
-- **Le nom de code d'une énigme part au téléphone, sa réponse jamais** :
-  l'atelier envoie l'identifiant de chaque énigme écrite (`EnigmeProposee.enigme`).
-  Treize devinettes s'appelaient « auteur-année-réponse » et la donnaient avant
-  qu'on la trouve (trouvé en écrivant la page du QG, le 29 novembre 2026) : une
-  devinette se nomme « source-année-numéro », `refusDe` refuse un nom qui
-  contient une réponse acceptée (`nomQuiTrahit`) et `puits-devinettes.test.ts`
-  relit la réserve — sans écrire le nom fautif, qui la dirait.
+- **Le nom d'une énigme à secret ne quitte pas le serveur** (`nomAuTelephone`,
+  `core/puits.ts`) : le téléphone n'en connaît qu'une clé opaque tirée de son
+  nom — dans l'atelier et les cordes (`EnigmeProposee.enigme`, sa `corde`), la
+  partie et sa fiche vue (`VueDuSecret.fiche.id`), la corde du Sphinx, les
+  énigmes en route et les énigmes faites —, la même sur chaque serveur, et il la
+  renvoie telle quelle (`{ enigme }`). Une énigme à livre ouvert garde son nom :
+  sa fiche, nom compris, est déjà dans le paquet du téléphone (`ficheOuverte`).
+  Tout nom qui arrive, du téléphone ou de la base, passe par `nomDuJour` : la
+  clé, le nom de code (une page ouverte avant la clé) ou un nom quitté. Treize
+  devinettes s'appelaient « auteur-année-réponse » et la donnaient dans la
+  réponse de la page (trouvé en écrivant la page du QG, le 29 novembre 2026) :
+  la clé garde le secret même d'un nom mal choisi plus tard. Un champ de plus
+  qui part au téléphone avec une énigme passe par `nomAuTelephone`
+  (`puits-secrets.test.ts` cherche chaque nom d'énigme à secret dans chaque
+  réponse).
+- **Un nom de code ne dit pas sa réponse, et un nom quitté ne se retient que par
+  son empreinte** : une devinette se nomme d'après sa source et un numéro
+  (`rtp-1886-n01`) ; `nomQuiTrahit` (`devinette.ts` — `normaliser`, lettres
+  seules, la réponse entière d'au moins trois lettres) la refuse au rangement,
+  et `puits-devinettes.test.ts` relit la réserve, sans écrire le nom fautif, qui
+  la dirait. Le script renomme lui-même — `renommer` dans la réserve, `ranger`
+  pour un candidat d'un fichier d'avant — et retient l'empreinte de l'ancien
+  nom, jamais le nom (`renommees`, `empreinteDuNom`) ; le serveur relit par
+  elle ce qui s'était écrit avant (`NOMS_QUITTES`, `nomDuJour`, dans
+  `lireUneCorde`, `partieLue`, `profilLu` et `auQg`) : une partie en route se
+  reprend, une énigme faite garde son or — lue sous l'ancien nom, `comptesRelus`
+  l'écartait comme retirée, et son or partait à la fin de partie suivante —, et
+  le QG compte ses parties. Relu plutôt que réécrit au démarrage : pas un
+  aller-retour de plus avant que le port s'ouvre, et ce que l'autre serveur
+  d'une mise en ligne écrit encore sous l'ancien nom se relit aussi ; le résumé
+  se réécrit sous les noms neufs à la fin de partie suivante (deux lignes pour
+  une même énigme : la meilleure, `laMeilleure`). Un nom se change par le
+  script, jamais à la main — à la main, l'empreinte ne se retient pas —, et un
+  nom donné ne se redonne jamais à une autre devinette (`nomNeutre`) : des
+  parties d'avant le désignent. Les feuilles à l'aveugle portent le nom du
+  candidat : `aveugle` n'y met que ceux que `refusDe` laisse passer.
 - **Une réponse tapée se juge comme au Sphinx de l'accueil** (`normaliser`,
   `core/sphinx.ts`) : sans casse, accents, ponctuation, espaces ni article de
   tête ; une réponse **qui brûle** (`presque`) est un refus en mots, sans essai
@@ -380,7 +410,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   corde dessinée est raccourcie de six pixels (`puits.css`) ; une ligne de plus la
   ferait défiler, et `rendu-puits.ts` le mesure (`22-reprendre`, `23-reprise-360`).
 - **La page du QG ne montre jamais une solution, et une énigme écrite n'y part que champ par champ** (`PuitsStore.auQg`) :
-  son titre, son genre, sa famille, son niveau, son rang dans le catalogue (`n`) — **pas son nom de code**, qui dit la
+  son titre, son genre, sa famille, son niveau, son rang dans le catalogue (`n`) — **pas son nom de code**, qui disait la
   réponse de treize devinettes —, ni sa source, ni rien de sa fiche. `qg-puits.test.ts` tient la liste des clés que la
   réponse a le droit de porter, et cherche dans ses valeurs — hors titres, et hors ce qu'il compare mot pour mot : le
   nom d'un genre ou d'une famille — chaque réponse de devinette, chaque champ secret des moules à secret, chaque
