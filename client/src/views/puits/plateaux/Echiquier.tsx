@@ -21,6 +21,8 @@ function Piece({ piece }: { piece: PieceDEchiquier }) {
  * toucher une pièce l'ôte. Rien à tenir en main — chaque toucher est un coup.
  * Le nom d'une case (« e4 ») ne change pas : « pièce posée » se dit par
  * `aria-pressed`, et le compte sous le damier dit ce que l'œil cherche mal.
+ * Une pièce du Sphinx (`imposees`) se touche aussi : la règle la refuse, et
+ * c'est lui qui dit qu'elle reste.
  */
 export function PlateauDEchiquier({ f, e, agir, fige }: PropsDuPlateau<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier>) {
   const p = PIECES_DEchiquier[f.piece]
@@ -37,10 +39,13 @@ export function PlateauDEchiquier({ f, e, agir, fige }: PropsDuPlateau<FicheDEch
       <div className="pz-ec-plateau" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, maxWidth: n * 54 }} role="group" aria-label={`Un damier de ${n} cases de côté`}>
         {m.map((sous, i) => {
           const la = e.poses.includes(i)
+          const sienne = !!f.imposees?.includes(i)
           const conflit = la && sous > 0 && f.but !== 'garde'
-          const classes = ['pz-ec-case', (Math.floor(i / n) + (i % n)) % 2 ? 'pz-ec-sombre' : '', sous ? 'pz-ec-menacee' : '', conflit ? 'pz-ec-conflit' : ''].filter(Boolean).join(' ')
+          // Une pièce que le Sphinx a posée lui-même prend le fond d'or de ses nombres donnés au carré magique : ce qui ne
+          // s'ôte pas se voit d'un coup d'œil, avant qu'on le touche.
+          const classes = ['pz-ec-case', (Math.floor(i / n) + (i % n)) % 2 ? 'pz-ec-sombre' : '', sous ? 'pz-ec-menacee' : '', conflit ? 'pz-ec-conflit' : '', sienne ? 'pz-ec-imposee' : ''].filter(Boolean).join(' ')
           return (
-            <button key={i} type="button" className={classes} aria-label={`Case ${'abcdefgh'[i % n]}${n - Math.floor(i / n)}`} aria-pressed={la} disabled={fige} onClick={() => agir(la ? { ote: i } : { pose: i })}>
+            <button key={i} type="button" className={classes} aria-label={`Case ${'abcdefgh'[i % n]}${n - Math.floor(i / n)}${sienne ? `, ${p.une} ${p.nom} du Sphinx` : ''}`} aria-pressed={la} disabled={fige} onClick={() => agir(la ? { ote: i } : { pose: i })}>
               {la && <Piece piece={f.piece} />}
             </button>
           )

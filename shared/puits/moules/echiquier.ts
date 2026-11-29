@@ -5,14 +5,20 @@
 // huit fous de Dudeney.
 //
 // Une fiche donne : `cote` (le damier), `piece` (reine ou fou), `combien` (les
-// pièces à poser), `but` (`paix` ou `garde`), et `borne` quand elle annonce un
-// record : le programme vérifie alors qu'une pièce de plus (en paix) ou de
-// moins (en garde) ne se peut pas.
+// pièces du damier fini), `but` (`paix` ou `garde`), `imposees` (celles que le
+// Sphinx a posées d'avance, et qui ne s'ôtent pas), et `borne` quand elle
+// annonce un record : le programme vérifie alors qu'une pièce de plus (en paix)
+// ou de moins (en garde) ne se peut pas.
 //
 // Les huit reines ou les quatorze fous ne se résolvent pas par un parcours en
 // largeur du socle (des millions d'états) : le moule a son propre `verifier`, un
 // retour arrière qui compte toutes les dispositions et en garde une.
-import { pluriel, type Fiche, type Moule, type Verdict } from '../socle'
+//
+// Le moule tire aussi ses énigmes. Huit reines en paix se posent de 92 façons,
+// et le joueur qui en trouve une n'a rien eu à déduire : le Sphinx pose donc
+// quelques pièces lui-même (`imposees`), juste assez pour qu'il ne reste qu'une
+// façon de finir — c'est ce qui fait d'une pose une énigme, et non un essai.
+import { alea, melanger, parmi, pluriel, type Fiche, type Moule, type Niveau, type Verdict } from '../socle'
 
 export type PieceDEchiquier = 'reine' | 'fou'
 
@@ -21,21 +27,26 @@ export interface FicheDEchiquier extends Fiche {
   /** Le côté du damier (huit au plus : les cases d'un compte « en garde » tiennent en deux entiers de 32 bits). */
   cote: number
   piece: PieceDEchiquier
-  /** Les pièces à poser. */
+  /** Les pièces du damier fini, celles du Sphinx comprises. */
   combien: number
   but: 'paix' | 'garde'
   /** Un record annoncé : le programme prouve qu'on ne fait pas mieux. */
   borne?: boolean
+  /** Les cases où le Sphinx a posé une pièce avant le joueur : elles comptent dans `combien`, et ne s'ôtent pas. */
+  imposees?: readonly number[]
 }
 /** `poses` garde l'ordre des poses : la solution se rejoue pièce après pièce. */
 export interface EtatDEchiquier { poses: number[] }
 export type CoupDEchiquier = { pose: number } | { ote: number }
 
 // `pas` : les directions où la pièce glisse. La première sert au programme pour ranger les cases en lignes.
-export const PIECES_DEchiquier: Record<PieceDEchiquier, { nom: string; noms: string; une: string; deplacer: string; pas: readonly (readonly [number, number])[] }> = {
-  reine: { nom: 'reine', noms: 'reines', une: 'une', deplacer: 'ôtes-en une pour la déplacer', pas: [[0, 1], [1, 0], [1, 1], [1, -1]] },
-  fou: { nom: 'fou', noms: 'fous', une: 'un', deplacer: 'ôtes-en un pour le déplacer', pas: [[1, 1], [1, -1]] },
+export const PIECES_DEchiquier: Record<PieceDEchiquier, { nom: string; noms: string; une: string; deplacer: string; mienne: string; pas: readonly (readonly [number, number])[] }> = {
+  reine: { nom: 'reine', noms: 'reines', une: 'une', deplacer: 'ôtes-en une pour la déplacer', mienne: 'Celle-là, c’est moi qui l’ai posée : elle reste.', pas: [[0, 1], [1, 0], [1, 1], [1, -1]] },
+  fou: { nom: 'fou', noms: 'fous', une: 'un', deplacer: 'ôtes-en un pour le déplacer', mienne: 'Celui-là, c’est moi qui l’ai posé : il reste.', pas: [[1, 1], [1, -1]] },
 }
+const imposeesDe = (f: FicheDEchiquier): readonly number[] => f.imposees ?? []
+/** Ce que le joueur pose lui-même : la jauge et le refus d'une pièce de trop ne comptent que les siennes. */
+const aPoser = (f: FicheDEchiquier): number => f.combien - imposeesDe(f).length
 // Ce qui ne change pas le long d'une direction : deux cases de même clé sont sur la même ligne.
 const cle = (n: number, i: number, [dr, dc]: readonly [number, number]) => Math.floor(i / n) * dc - (i % n) * dr
 
@@ -70,9 +81,11 @@ interface Compte { n: number; solution: number[] | null }
  * En paix : chaque pièce tient seule sa ligne. On descend donc ligne après
  * ligne — une pièce, ou rien si la fiche laisse des lignes vides — et chaque
  * disposition se compte une fois. Case par case, les quatorze fous
- * demandaient des dizaines de millions d'essais.
+ * demandaient des dizaines de millions d'essais. Une pièce imposée tient déjà
+ * sa ligne, et menace d'avance ce qu'elle menace : la solution ne dit que les
+ * pièces du joueur, `chaque` reçoit le damier entier.
  */
-function enPaix(f: FicheDEchiquier, combien: number): Compte {
+function enPaix(f: FicheDEchiquier, combien: number, fixes: readonly number[] = [], chaque?: (poses: number[]) => void): Compte {
   const n = f.cote
   const menace = portees(f)
   const rangs = new Map<number, number[]>()
@@ -80,15 +93,19 @@ function enPaix(f: FicheDEchiquier, combien: number): Compte {
     const k = cle(n, i, PIECES_DEchiquier[f.piece].pas[0]!)
     rangs.set(k, [...(rangs.get(k) ?? []), i])
   }
-  // Les lignes courtes d'abord : un coin n'a qu'une case, et son choix ferme aussitôt les grandes diagonales.
-  const lignes = [...rangs.values()].sort((a, b) => a.length - b.length)
-  if (combien > lignes.length) return { n: 0, solution: null }
   const sous = new Array<number>(n * n).fill(0)
+  for (const i of fixes) for (const j of menace[i]!) sous[j]!++
+  // Deux pièces du Sphinx qui se menacent : rien ne se finit en paix.
+  if (fixes.some(i => sous[i])) return { n: 0, solution: null }
+  // Les lignes courtes d'abord : un coin n'a qu'une case, et son choix ferme aussitôt les grandes diagonales.
+  const lignes = [...rangs.values()].filter(l => !l.some(i => fixes.includes(i))).sort((a, b) => a.length - b.length)
+  const reste = combien - fixes.length
+  if (reste < 0 || reste > lignes.length) return { n: 0, solution: null }
   const prises: number[] = []
   let total = 0
   let solution: number[] | null = null
   const descend = (l: number, vides: number) => {
-    if (prises.length === combien) { total++; solution = solution ?? prises.slice(); return }
+    if (prises.length === reste) { total++; solution = solution ?? prises.slice(); chaque?.([...fixes, ...prises]); return }
     if (l >= lignes.length) return
     for (const i of lignes[l]!) {
       if (sous[i]) continue
@@ -100,7 +117,7 @@ function enPaix(f: FicheDEchiquier, combien: number): Compte {
     }
     if (vides) descend(l + 1, vides - 1)
   }
-  descend(0, lignes.length - combien)
+  descend(0, lignes.length - reste)
   return { n: total, solution }
 }
 
@@ -111,9 +128,10 @@ function enPaix(f: FicheDEchiquier, combien: number): Compte {
  * disposition se compterait autant de fois qu'elle a d'ordres de pose. On
  * prend la case sans garde qui a le moins de secours : une impasse se voit
  * tout de suite. Les cases tiennent dans deux entiers de 32 bits — un damier
- * de 64 cases au plus —, parce que ce compte se refait à chaque visite.
+ * de 64 cases au plus —, parce que ce compte se refait à chaque visite. Une
+ * pièce imposée garde d'avance, et sa case est écartée comme une case prise.
  */
-function enGarde(f: FicheDEchiquier, combien: number): Compte {
+function enGarde(f: FicheDEchiquier, combien: number, fixes: readonly number[] = []): Compte {
   const n2 = f.cote * f.cote
   const lignes = portees(f)
   const LO = lignes.map((_, i) => (i < 32 ? 1 << i : 0))
@@ -158,7 +176,14 @@ function enGarde(f: FicheDEchiquier, combien: number): Compte {
       prises.pop()
     }
   }
-  descend(combien, 0, 0, 0, 0)
+  if (combien < fixes.length) return { n: 0, solution: null }
+  descend(
+    combien - fixes.length,
+    fixes.reduce((m, c) => m | GLO[c]!, 0),
+    fixes.reduce((m, c) => m | GHI[c]!, 0),
+    fixes.reduce((m, c) => m | LO[c]!, 0),
+    fixes.reduce((m, c) => m | HI[c]!, 0),
+  )
   return { n: total, solution }
 }
 
@@ -167,11 +192,15 @@ export const echiquier: Moule<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier> =
   nom: 'L’échiquier',
   socle: 'pose',
   unite: ['pose', 'poses'],
-  depart: () => ({ poses: [] }),
-  jauge: (f, e) => `${e.poses.length} ${PIECES_DEchiquier[f.piece][e.poses.length > 1 ? 'noms' : 'nom']} sur ${f.combien}`,
+  // Les pièces du Sphinx sont là dès le départ : la solution, rejouée, ne pose que celles du joueur.
+  depart: f => ({ poses: [...imposeesDe(f)] }),
+  jauge(f, e) {
+    const siennes = e.poses.length - imposeesDe(f).length
+    return `${siennes} ${PIECES_DEchiquier[f.piece][siennes > 1 ? 'noms' : 'nom']} sur ${aPoser(f)}`
+  },
   coups(f, e) {
     const libres = e.poses.length < f.combien ? [...Array(f.cote * f.cote).keys()].filter(i => !e.poses.includes(i)) : []
-    return [...libres.map(i => ({ pose: i })), ...e.poses.map(i => ({ ote: i }))]
+    return [...libres.map(i => ({ pose: i })), ...e.poses.filter(i => !imposeesDe(f).includes(i)).map(i => ({ ote: i }))]
   },
   jouer(f, e, coup) {
     const p = PIECES_DEchiquier[f.piece]
@@ -180,27 +209,165 @@ export const echiquier: Moule<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier> =
     if (typeof coup !== 'object' || coup === null) return { refus: 'Touche une case du damier.' }
     if ('ote' in coup && Number.isInteger(coup.ote) && coup.ote >= 0 && coup.ote < n2) {
       if (!e.poses.includes(coup.ote)) return { refus: 'Il n’y a rien à ôter ici.' }
+      if (imposeesDe(f).includes(coup.ote)) return { refus: p.mienne }
       return { etat: { poses: e.poses.filter(i => i !== coup.ote) } }
     }
     if (!('pose' in coup) || !Number.isInteger(coup.pose) || coup.pose < 0 || coup.pose >= n2) return { refus: 'Touche une case du damier.' }
     if (e.poses.includes(coup.pose)) return { refus: 'Cette case est prise.' }
-    if (e.poses.length >= f.combien) return { refus: `Tu as posé tes ${f.combien} ${p.noms} : ${p.deplacer}.` }
+    if (e.poses.length >= f.combien) return { refus: `Tu as posé tes ${aPoser(f)} ${p.noms} : ${p.deplacer}.` }
     return { etat: { poses: [...e.poses, coup.pose] } }
   },
   fini: (f, e) => (e.poses.length === f.combien && tient(f, e) ? { gagne: true } : null),
   verifier(f): Verdict<CoupDEchiquier> {
     const p = PIECES_DEchiquier[f.piece]
+    const fixes = imposeesDe(f)
+    const n2 = f.cote * f.cote
+    if (fixes.some(i => !Number.isInteger(i) || i < 0 || i >= n2) || new Set(fixes).size !== fixes.length || fixes.length >= f.combien) return { ok: false, note: 'des pièces imposées hors du damier, en double, ou plus rien à poser' }
     const compter = f.but === 'garde' ? enGarde : enPaix
-    const r = compter(f, f.combien)
+    const r = compter(f, f.combien, fixes)
     if (!r.n || !r.solution) return { ok: false, note: 'aucune solution' }
     let note = pluriel(r.n, 'solution')
     if (f.borne) {
       // Un record annoncé se prouve : « le plus de fous possible » ne vaut que si quinze ne tiennent pas.
-      if (compter(f, f.combien + (f.but === 'garde' ? -1 : 1)).n) return { ok: false, note: `on fait mieux que ${f.combien} ${p.noms}` }
+      if (compter(f, f.combien + (f.but === 'garde' ? -1 : 1), fixes).n) return { ok: false, note: `on fait mieux que ${f.combien} ${p.noms}` }
       note += `, et pas ${p.une} ${p.nom} de ${f.but === 'garde' ? 'moins' : 'plus'}`
     }
-    return { ok: true, coups: f.combien, solution: r.solution.map(i => ({ pose: i })), note }
+    return { ok: true, coups: aPoser(f), solution: r.solution.map(i => ({ pose: i })), note }
   },
+  /* Un gabarit du niveau (`GABARITS_DE_L_ECHIQUIER`), puis le Sphinx pose ses
+     pièces. En paix, on part d'une disposition entière, tirée parmi toutes, et
+     on lui retire des pièces tant qu'elle reste la seule à les contenir : ce qui
+     reste est imposé. En garde, les dispositions se comptent par milliers sur
+     huit cases de côté : on tire les pièces imposées au hasard, et le programme
+     compte ce qu'il reste de façons de finir — une fois sur vingt au pire, en
+     moins d'une demi-milliseconde chaque fois. Le gabarit tiré s'essaie jusqu'à
+     réussir : passer au suivant à chaque échec ferait de la garde, plus rare à
+     réussir, une énigme qu'on ne verrait jamais. */
+  tirer(graine, niveau) {
+    const hasard = alea(graine * 104729 + niveau * 7919)
+    const gabarits = GABARITS_DE_L_ECHIQUIER[niveau]
+    for (const g of [parmi(hasard, gabarits), ...gabarits]) {
+      const modele = { moule: 'echiquier', cote: g.cote, piece: g.piece, combien: g.combien, but: g.but } as FicheDEchiquier
+      for (let essai = 0; essai < 300; essai++) {
+        const imposees = g.but === 'paix' ? enPaixImposees(modele, g, hasard) : enGardeImposees(modele, g, hasard)
+        if (imposees) return ficheTiree(g, niveau, imposees.slice().sort((a, b) => a - b))
+      }
+    }
+    throw new Error(`Aucun échiquier de niveau ${niveau} pour la graine ${graine}.`)
+  },
+}
+
+/* ------------------------------------------------------------------ */
+/* Le tirage                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface GabaritDEchiquier {
+  piece: PieceDEchiquier
+  but: 'paix' | 'garde'
+  cote: number
+  /** Les pièces du damier fini. */
+  combien: number
+  /** Celles que le joueur pose : le reste est au Sphinx. */
+  poser: number
+  /** Combien de façons de finir on tolère : une en paix, deux au plus en garde, où l'unicité ne laisserait qu'une pièce à poser. */
+  solutions: number
+}
+const gabarit = (piece: PieceDEchiquier, but: 'paix' | 'garde', cote: number, combien: number, poser: number, solutions = 1): GabaritDEchiquier => ({ piece, but, cote, combien, poser, solutions })
+/**
+ * Le barème du tirage, un choix de produit mesuré par le programme : à chaque
+ * niveau un damier plus grand et plus de pièces à poser pour une seule façon de
+ * finir — de trois reines sur cinq cases de côté au niveau 1 à six sur huit au
+ * niveau 5 —, les fous et la garde en variantes, les reines en paix deux fois
+ * nommées pour revenir le plus souvent.
+ */
+export const GABARITS_DE_L_ECHIQUIER: Readonly<Record<Niveau, readonly GabaritDEchiquier[]>> = {
+  1: [gabarit('reine', 'paix', 5, 5, 3), gabarit('reine', 'paix', 6, 6, 4)],
+  2: [gabarit('reine', 'paix', 6, 6, 5), gabarit('reine', 'paix', 7, 7, 4), gabarit('reine', 'paix', 7, 7, 4), gabarit('fou', 'paix', 5, 8, 3)],
+  3: [gabarit('reine', 'paix', 7, 7, 5), gabarit('reine', 'paix', 7, 7, 5), gabarit('reine', 'paix', 8, 8, 4), gabarit('fou', 'paix', 6, 10, 4)],
+  4: [gabarit('reine', 'paix', 8, 8, 5), gabarit('reine', 'paix', 8, 8, 5), gabarit('reine', 'garde', 7, 4, 2), gabarit('fou', 'paix', 7, 12, 5)],
+  5: [gabarit('reine', 'paix', 8, 8, 6), gabarit('reine', 'paix', 8, 8, 6), gabarit('reine', 'garde', 8, 5, 3, 2), gabarit('fou', 'paix', 8, 14, 6)],
+}
+
+// Toutes les dispositions en paix d'un damier : 92 pour huit reines, 256 pour quatorze fous — calculées une fois.
+const EN_PAIX = new Map<string, number[][]>()
+function toutesEnPaix(f: FicheDEchiquier): number[][] {
+  const cle = `${f.piece}-${f.cote}-${f.combien}`
+  let toutes = EN_PAIX.get(cle)
+  if (!toutes) {
+    const liste: number[][] = []
+    enPaix(f, f.combien, [], poses => liste.push(poses))
+    toutes = liste
+    EN_PAIX.set(cle, toutes)
+  }
+  return toutes
+}
+
+/** Une disposition au hasard, et le moins de pièces qui la désignent seule — jamais moins que le gabarit n'en impose. */
+function enPaixImposees(f: FicheDEchiquier, g: GabaritDEchiquier, hasard: () => number): number[] | null {
+  const toutes = toutesEnPaix(f)
+  if (!toutes.length) return null
+  let imposees = parmi(hasard, toutes)
+  const seule = (pieces: readonly number[]) => toutes.filter(d => pieces.every(i => d.includes(i))).length === 1
+  for (const i of melanger(hasard, imposees)) {
+    if (g.combien - imposees.length >= g.poser) break
+    const moins = imposees.filter(j => j !== i)
+    if (seule(moins)) imposees = moins
+  }
+  return g.combien - imposees.length === g.poser ? imposees : null
+}
+
+/** Des pièces au hasard, et assez peu de façons de finir : au moins une, pas plus que le gabarit n'en tolère. */
+function enGardeImposees(f: FicheDEchiquier, g: GabaritDEchiquier, hasard: () => number): number[] | null {
+  const n2 = g.cote * g.cote
+  const imposees = melanger(hasard, [...Array(n2).keys()]).slice(0, g.combien - g.poser)
+  const r = enGarde(f, g.combien, imposees)
+  return r.n >= 1 && r.n <= g.solutions ? imposees : null
+}
+
+const NOMBRES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze']
+/** Un nombre en lettres, accordé à sa pièce : « une reine », « un fou ». */
+const enLettres = (n: number, piece: PieceDEchiquier): string => (n === 1 && piece === 'reine' ? 'une' : NOMBRES[n] ?? String(n))
+const majuscule = (s: string): string => s[0]!.toUpperCase() + s.slice(1)
+
+function ficheTiree(g: GabaritDEchiquier, niveau: Niveau, imposees: number[]): FicheDEchiquier {
+  const p = PIECES_DEchiquier[g.piece]
+  const k = imposees.length
+  const mes = `${enLettres(k, g.piece)} ${k > 1 ? p.noms : p.nom}`
+  const tes = enLettres(g.poser, g.piece)
+  const cote = `Un damier de ${NOMBRES[g.cote]} cases de côté`
+  const commun = {
+    id: `echiquier-${g.piece}-${g.but}-${g.cote}-${g.combien}-${imposees.join('.')}`, moule: 'echiquier' as const, niveau, tiree: true,
+    cote: g.cote, piece: g.piece, combien: g.combien, but: g.but, imposees,
+  }
+  const reine = g.piece === 'reine'
+  if (g.but === 'garde') {
+    return {
+      ...commun,
+      titre: `${majuscule(NOMBRES[g.combien]!)} ${p.noms} pour tout garder`,
+      source: 'Tirée par le programme, sur le modèle des cinq reines de C. F. de Jaenisch, Traité des applications de l’analyse mathématique au jeu des échecs, 1862',
+      recit: [
+        `${cote}. J’y ai posé ${mes}, et je n’y toucherai plus.`,
+        `Ajoutes-en ${tes}, pour que chaque case soit occupée ou sous la menace ${reine ? 'd’une reine' : 'd’un fou'}.`,
+        `${reine ? 'Elles' : 'Ils'} peuvent se menacer entre ${reine ? 'elles' : 'eux'}, peu importe.`,
+      ],
+      regle: `Touche une case pour y poser ${p.une} ${p.nom}. Les cases gardées se teintent.`,
+    }
+  }
+  return {
+    ...commun,
+    titre: `${majuscule(NOMBRES[g.combien]!)} ${p.noms}, dont ${enLettres(k, g.piece)} à moi`,
+    source: reine
+      ? 'Tirée par le programme, sur le modèle des huit reines de Max Bezzel, Schachzeitung, 1848'
+      : 'Tirée par le programme, sur le modèle des fous de H. E. Dudeney, Amusements in Mathematics, n° 299, 1917',
+    recit: [
+      `${cote}. J’y ai posé ${mes}, et je n’y toucherai plus.`,
+      reine
+        ? `Poses-en ${tes} autres, sans qu’aucune n’en menace une autre : ni en ligne, ni en colonne, ni en biais.`
+        : `Un fou ne va qu’en biais, aussi loin que va sa diagonale. Poses-en ${tes} autres, sans qu’aucun n’en menace un autre.`,
+      'Il n’y a qu’une façon d’y arriver.',
+    ],
+    regle: `Touche une case pour y poser ${p.une} ${p.nom}, touche-${reine ? 'la' : 'le'} pour l’ôter. ${reine ? 'Les miennes restent.' : 'Les miens restent.'}`,
+  }
 }
 
 /* ------------------------------------------------------------------ */

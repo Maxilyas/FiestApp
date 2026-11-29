@@ -401,6 +401,8 @@ div.pz-geste { display: grid; gap: 6px; padding-top: 4px; background: var(--sx-n
 .pz-ec-plateau { display: grid; width: 100%; border: 2px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 6px; overflow: hidden; }
 .pz-ec-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; display: grid; place-items: center; background: #5d4c3a; color: var(--sx-or-clair); touch-action: manipulation; }
 .pz-ec-sombre { background: #3a2e26; }
+/* Une pièce que le Sphinx a posée lui-même : le fond d'or des nombres donnés du carré magique (`.pz-ca-donnee`). */
+.pz-ec-case.pz-ec-imposee { background: linear-gradient(180deg, #4a3a22, #3a2c1a); box-shadow: inset 0 0 0 2px var(--sx-or); }
 .pz-ec-case[disabled] { cursor: default; }
 .pz-ec-case:focus-visible { outline-offset: -3px; }
 .pz-ec-menacee::after { content: ""; position: absolute; inset: 0; background: rgba(111, 151, 196, 0.42); }
