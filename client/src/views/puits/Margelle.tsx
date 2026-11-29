@@ -92,7 +92,8 @@ export function Margelle({
       <div className="pz-margelle">
         {page.cordes.map((c, i) => (
           <button key={c.enigme} type="button" className={enRoute.has(c.enigme) ? 'pz-corde pz-en-route' : 'pz-corde'} disabled={occupe} onClick={() => onCorde(i)}>
-            <Glyphe moule={c.moule} taille={30} />
+            {/* 27 px, trois par case de sa grille de neuf : à 30, ses cases tombaient inégales, et la margelle n'avait pas ces trois pixels. */}
+            <Glyphe moule={c.moule} taille={27} />
             <span className="pz-cat">{enRoute.has(c.enigme) ? 'En route' : nomDuMoule(page, c.moule)}</span>
             <span className="pz-nom">{espacesFines(c.titre)}</span>
             <Points niveau={c.niveau} />
@@ -120,7 +121,9 @@ export function Margelle({
           D’autres cordes
         </button>
       </div>
-      {page.ouvertPar?.nom && <p className="pz-descelle">Descellé par {page.ouvertPar.nom}, le premier à tenir ses douze maîtres.</p>}
+      {/* Le nom du premier se lit sur la margelle même, comme son nom au sourcil : à un palier, la ligne de son fond prend
+          sa place, et les deux ensemble faisaient défiler le pire cas de 26 px de plus en 360 × 640 (le 29 novembre 2026). */}
+      {page.ouvertPar?.nom && !page.profondeur && <p className="pz-descelle">Descellé par {page.ouvertPar.nom}, le premier à tenir ses douze maîtres.</p>}
     </div>
   )
 }
