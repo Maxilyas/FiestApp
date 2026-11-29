@@ -291,7 +291,7 @@
    tiennent en 360 px (311 px de mots), et la rangée ne prend pas plus de hauteur que les liens d'avant — à deux lignes,
    « Langue au chat » faisait défiler une grande tablette de 15 px. Le texte agrandi la fait passer sur deux rangées. */
 .pz-outils { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 2px; }
-.pz-outil { flex: 0 1 auto; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 1px 3px; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1.1 var(--sx-texte); text-align: center; white-space: nowrap; }
+.pz-outil { flex: 0 1 auto; min-width: 44px; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 1px 3px; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1.1 var(--sx-texte); text-align: center; white-space: nowrap; }
 .pz-outil-rond { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: var(--sx-or-clair); }
 .pz-outil-rond .icon { width: 15px; height: 15px; }
 .pz-outil:active .pz-outil-rond { translate: 0 1px; }
