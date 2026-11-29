@@ -74,7 +74,7 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 
 ## Les énigmes d'aujourd'hui
 
-**Vingt-trois genres de jeu** — les vingt et un de la maquette, et deux nés de la revue du 29 novembre 2026, les blocs du tombeau et les dessins cachés — et soixante-douze énigmes écrites. **Tous en inventent de neuves, sans fin** (onze seulement avant la revue) : le puits ne fond pas une fois les énigmes écrites épuisées. Une énigme inventée est jugée avant d'être tendue — juste, variée, jamais triviale, plus longue au fond qu'en haut — et chaque genre a ce qui le rend sympa : un duel où presque tout coup gagne est écarté, une pose n'a qu'une solution, les dangers d'une traversée doivent l'allonger. Elle dit de quel modèle elle est tirée, et n'est jamais une énigme écrite ni une variante qui en trahirait la solution. L'atelier les range par ce qu'on y fait :
+**Vingt-quatre genres de jeu** — les vingt et un de la maquette, deux nés de la revue du 29 novembre 2026, les blocs du tombeau et les dessins cachés, et les devinettes — et soixante-douze énigmes écrites, plus les centaines de devinettes. **Tous en inventent de neuves, sans fin, sauf les devinettes**, écrites par des humains (onze seulement inventaient avant la revue) : le puits ne fond pas une fois les énigmes écrites épuisées. Une énigme inventée est jugée avant d'être tendue — juste, variée, jamais triviale, plus longue au fond qu'en haut — et chaque genre a ce qui le rend sympa : un duel où presque tout coup gagne est écarté, une pose n'a qu'une solution, les dangers d'une traversée doivent l'allonger. Elle dit de quel modèle elle est tirée, et n'est jamais une énigme écrite ni une variante qui en trahirait la solution. L'atelier les range par ce qu'on y fait :
 
 **Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
 
@@ -119,7 +119,17 @@ Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impo
 - **Les messages chiffrés** — remettre en clair un message : un décalage, un miroir, des nombres pour des lettres.
 - **Les sommes codées** — une addition où chaque lettre cache un chiffre.
 
-Ces sept-là sont **à secret** : leur réponse ne part jamais au téléphone avant la fin. On y joue de la même façon, mais chaque coup est jugé par le serveur, qui ne montre que ce qu'il a répondu ; la solution et son pourquoi se disent une fois l'énigme résolue ou ensablée.
+**Les devinettes** — des devinettes, des charades, des énigmes en vers : on lit, on tape sa réponse. **Toutes écrites par des humains** (le souhait du propriétaire du 29 novembre 2026 : « des centaines uniquement réalisées par des humains »), tirées de livres du domaine public — recueils de folkloristes, almanachs, poètes, auteurs de l'Antiquité et du Moyen Âge —, chacune citant sa source à la page près ; une devinette étrangère est traduite avec nos mots. Aucune ne s'invente. Elles se rangent en cinq familles, que l'atelier déplie l'une après l'autre :
+
+- **Les devinettes des veillées** — notées dans les campagnes de France au XIXe siècle (Rolland, Sébillot, Bladé, *Mélusine*…) ;
+- **Les devinettes du monde** — d'autres langues et d'autres veillées, traduites ;
+- **Les charades** — mon premier, mon second, mon tout (et quelques logogriphes) ;
+- **Les énigmes en vers** — des poètes et des almanachs des XVIIe-XIXe siècles ;
+- **Les énigmes anciennes** — le Sphinx, Samson, Symphosius, Aldhelm, le *Livre d'Exeter*…
+
+Une réponse se juge comme au Sphinx de l'accueil : sans casse, accents, ponctuation ni article de tête, et les synonymes justes acceptés. Une réponse **qui brûle** — voisine mais pas juste — se dit sans coûter d'essai ; une fausse en coûte un sur trois. « Un indice » souffle la forme du mot (une case par lettre), puis sa première lettre, puis sa dernière ; la troisième étoile s'envole au premier. À la fin, le Sphinx dit la réponse, le découpage d'une charade et le pourquoi de chaque image. Le niveau de chacune a été mesuré à l'aveugle — deux joueurs y ont répondu sans la réponse —, puis relu. **Le Sphinx de l'accueil puise au même livre de 1858** : les redites sont rares, et acceptées (« ça fera pour tous les joueurs qui n'ont jamais eu le Sphinx »).
+
+Ces huit-là sont **à secret** : leur réponse ne part jamais au téléphone avant la fin. On y joue de la même façon, mais chaque coup est jugé par le serveur, qui ne montre que ce qu'il a répondu ; la solution et son pourquoi se disent une fois l'énigme résolue ou ensablée.
 
 ## Ce qu'on y gagne
 

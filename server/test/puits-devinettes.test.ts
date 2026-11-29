@@ -4,7 +4,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import { devinette, ficheDeDevinette, formeDe, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import { devinette, DEVINETTES, ficheDeDevinette, formeDe, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import { cordesDuPalier, ficheDe } from '../src/core/puits'
+import { FAMILLES_DES_DEVINETTES } from '../../shared/puits/secrets/devinette'
 
 const THEBES = ficheDeDevinette({
   id: 'essai-thebes',
@@ -50,8 +52,8 @@ test('ce qui brûle se dit sans coûter d’essai ; une réponse fausse en coût
   const trois = rejouer(devinette, THEBES, 1, ['chat', 'chien', 'cheval'].map(r => ({ coup: { repond: r } })))
   assert.equal(trois.defaites, 3, 'ses trois essais perdus : elle s’ensable')
   // Une charge tordue : un refus, jamais une exception.
-  for (const coup of [null, 3, 'homme', {}, { repond: 4 }, { repond: '' }, { repond: '   ' }, { souffle: 'oui' }]) {
-    const r = devinette.jouer(THEBES, devinette.depart(THEBES, 0), coup)
+  for (const coup of [null, 3, 'homme', {}, { repond: 4 }, { repond: '' }, { repond: '   ' }, { souffle: 'oui' }] as unknown[]) {
+    const r = devinette.jouer(THEBES, devinette.depart(THEBES, 0), coup as never)
     assert.ok(typeof r.refus === 'string' && !r.etat, JSON.stringify(coup))
   }
 })
@@ -74,6 +76,46 @@ test('le Sphinx souffle la forme du mot, puis sa première lettre, puis sa derni
   assert.deepEqual(gagne.fin, { gagne: true })
   assert.equal(etoilesDe(devinette, THEBES, verifier(devinette, THEBES), gagne), 2, 'soufflée, deux étoiles au plus')
   assert.equal(devinette.souffle?.max, SOUFFLES_DES_DEVINETTES)
+})
+
+test('la réserve : des centaines de devinettes, chaque famille et chaque niveau, chacune juste, citée, et qui ne se trahit pas', () => {
+  // Le souhait du propriétaire : « des centaines », toutes écrites par des humains et citées.
+  assert.ok(DEVINETTES.length >= 300, `${DEVINETTES.length} devinettes seulement`)
+  assert.equal(new Set(DEVINETTES.map(d => d.id)).size, DEVINETTES.length, 'deux devinettes portent le même nom')
+  for (const famille of Object.keys(FAMILLES_DES_DEVINETTES)) {
+    const siennes = DEVINETTES.filter(d => d.famille === famille)
+    assert.ok(siennes.length >= 25, `${famille} : ${siennes.length} devinettes`)
+  }
+  // Chaque niveau a ses devinettes : les cordes d'un palier n'en prennent qu'au niveau exact.
+  for (const niveau of [1, 2, 3, 4, 5]) assert.ok(DEVINETTES.filter(d => d.niveau === niveau).length >= 15, `niveau ${niveau}`)
+  const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ')
+  for (const d of DEVINETTES) {
+    assert.ok(verifier(devinette, d).ok, `${d.id} : ${verifier(devinette, d).note}`)
+    assert.ok(d.source.length > 10 && d.pourquoi.length && d.vers.length && d.titre.length <= 40, `${d.id} : incomplète`)
+    // Le titre ne dit pas la réponse (son mot principal, quatre lettres ou plus).
+    const mots = normal(d.solution).split(' ').filter(m => m.length >= 4 && !['les', 'des'].includes(m))
+    assert.ok(!mots.some(m => ` ${normal(d.titre)} `.includes(` ${m} `)), `${d.id} : son titre dit la réponse`)
+    // Rien de la réponse dans ce qui part au téléphone avant la fin.
+    assert.deepEqual([...cles(devinette.vue(d))].filter(k => SECRETS.includes(k)), [], d.id)
+    // Une réponse qui brûle n'est jamais juste.
+    for (const p of d.presque) assert.notDeepEqual(rejouer(devinette, d, 1, [{ coup: { repond: p } }]).fin, { gagne: true }, `${d.id} : « presque » juste`)
+  }
+})
+
+test('les cordes tirent la catégorie avant l’énigme : des centaines de devinettes ne tiennent pas chaque corde', () => {
+  let devinettes = 0
+  let cordes = 0
+  for (let tirages = 0; tirages < 120; tirages++) {
+    for (const palier of [0, 12, 30]) {
+      for (const c of cordesDuPalier(`essai-${tirages}`, palier, tirages, {})) {
+        cordes++
+        if (ficheDe(c)?.moule === 'devinette') devinettes++
+      }
+    }
+  }
+  // Une catégorie parmi une vingtaine : à peu près une corde sur vingt, jamais la moitié comme au tirage parmi toutes les énigmes.
+  assert.ok(devinettes > 0, 'aucune devinette ne tombe jamais')
+  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
 })
 
 test('rien de la réponse ne part au téléphone avant la fin ; la fin dit la réponse et son pourquoi', () => {

@@ -19,7 +19,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
-import { verifier } from '../../shared/puits/socle'
+import { verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
@@ -105,7 +105,7 @@ async function telephone(cookie: string, [w, h]: [number, number]) {
 
 /** Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. */
 async function deplier(page: Page, nom: string) {
-  const categorie = page.locator('.pz-categorie', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first()
+  const categorie = page.locator('.pz-categorie, .pz-famille', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first()
   if ((await categorie.getAttribute('aria-expanded')) !== 'true') await categorie.tap()
 }
 
@@ -333,6 +333,12 @@ try {
       }
       for (const f of [...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(x => x.moule === m.cle).slice(0, voulus ? 9 : 1)) {
         await deplier(page, m.nom)
+        // Une catégorie à familles (les devinettes) : sa famille se déplie à son tour.
+        const famille = f.famille && m.familles?.[f.famille]
+        if (famille) {
+          await deplier(page, famille.nom)
+          await photo(page, `29-${m.cle}-atelier`)
+        }
         // Son nom exact, tel que la ligne le lit : ses espaces fines comprises, d'où le motif.
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()
@@ -341,6 +347,15 @@ try {
         await page.waitForSelector('.pz-salle')
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
+        // Un moule à secret qui souffle : la forme du mot, puis sa première lettre — ce que le serveur révèle.
+        if ((m as SecretQuelconque).souffle) {
+          await page.getByRole('button', { name: 'Un indice' }).tap()
+          await page.getByRole('button', { name: 'Oui, souffle-moi' }).tap()
+          await page.waitForSelector('.pz-dv-forme')
+          await page.getByRole('button', { name: 'Un indice' }).tap()
+          await page.waitForTimeout(600)
+          await photo(page, `30-${m.cle}-${f.id}-souffle`, seLit)
+        }
         await page.getByRole('button', { name: 'Langue au chat' }).tap()
         await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
         await page.waitForSelector('.pz-de-sable')
