@@ -553,12 +553,12 @@ Plus de trois cents fichiers au 26 octobre 2026, quelque trois mille épreuves ;
 - `server/test/sentiers-par-coeur.test.ts` — ce qui s'apprend par cœur (une année, le réalisateur d'un film) : aucune question avant le cinquième palier, deux au plus ensuite, sans redite ni sortie du chapitre ; une personne mesurée dans sa famille ; le sentier du cinéma de la base livrée.
 - `server/test/sentiers-panorama.test.ts` — le haut des sentiers en un seul bloc.
 - `server/test/sentiers-reprise.test.ts` — les portraits d'avant les sentiers, repris en paliers.
-- `server/test/sentiers-sujets.test.ts` — les sentiers à thème, sans vies.
+- `server/test/sentiers-sujets.test.ts` — les sentiers à thème, sans vies ; et leurs trois trophées (L'Incollable, Le Firmament, L'Éclectique) : ce qu'ils comptent, la sixième étape qui les fait tomber, un second parcours d'une autre famille, le rattrapage du démarrage sans doublon.
 - `server/test/sentiers-une-epreuve.test.ts` — une épreuve à la fois, dite à l'écran.
 - `server/test/sentiers-vies.test.ts` — les vies du jour, celles qu'on achète, l'administration des paliers.
 - `server/test/sentiers-pour-toi.test.ts` — sa chance sur chaque sentier, en couleur de piste, et ce qu'elle valait il y a une semaine.
 - `server/test/force-tenue.test.ts` — sa force sur les sentiers tenue à jour de ses seules réponses nouvelles : la même, au bit près, que relue de toutes ses premières réponses, à chaque lecture du journal — revues, aidées, hors de la base, en retard —, sans relire les anciennes.
-- `server/test/parcours.test.ts` — les parcours de thème, dans « Apprendre ».
+- `server/test/parcours.test.ts` — les parcours de thème, dans leur volet d'« Apprendre » : les deux volets et leurs adresses, la carte, les parcours proposés et leur raison, la recherche, la feuille en tuiles, la fiche, la fin d'une étape.
 - `server/test/sentiers-trophees.test.ts` — les trophées des sentiers : Le Randonneur, La Constellation, Le Cartographe, L'Impeccable et Contre toute attente ; les paliers repris des portraits d'avant n'y comptent qu'une fois rejoués ; le Divin qu'une épreuve de maître fait descendre, annoncé à sa fin, rattrapé par un rejeu, une seule fois.
 
 ### Les duels et les amis

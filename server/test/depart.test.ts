@@ -126,7 +126,7 @@ test('les sentiers et l’onglet « Apprendre », que le serveur ne peut pas pr�
   const sentiers = ['/api/campagne/sentiers']
   assert.deepEqual(donneesDuFragment(campagne, '#sentiers'), sentiers)
   for (const b of BRANCHES) assert.deepEqual(donneesDuFragment(campagne, `#sentier-${b.key}`), sentiers, b.key)
-  for (const hash of ['', '#defi', '#duel-K7M2QX', '#sentiersx', '#sentier', '#carnets']) assert.deepEqual(donneesDuFragment(campagne, hash), [], hash)
+  for (const hash of ['', '#defi', '#duel-K7M2QX', '#sentiersx', '#sentier', '#carnets', '#parcoursx', '#parcour']) assert.deepEqual(donneesDuFragment(campagne, hash), [], hash)
   assert.deepEqual(donneesDuFragment(parseRoute('/profil'), '#sentiers'), [], 'ailleurs que la campagne, rien')
   assert.deepEqual(donneesDuFragment(parseRoute('/profil'), '#carnet'), [], 'ailleurs que la campagne, rien')
   // Les adresses que `Sentiers.tsx` écrit tombent sous la règle.
@@ -141,12 +141,16 @@ test('les sentiers et l’onglet « Apprendre », que le serveur ne peut pas pr�
   // Un défi entre amis (`#duel-K7M2QX`) et sa préparation vivent dans la page des duels : la campagne n'y lit jamais un sentier.
   assert.match(
     source('views/CampagneApp.tsx'),
-    /const modeDe = \(hash: string\): Mode =>\s*DUELS\s*\? estLeLancement\(hash\)\s*\? 'defier'\s*: codeDuLien\(hash\)\s*\? 'duel'\s*: 'duels'\s*: hash === ADRESSE_DU_DEFI\s*\? 'defi'\s*: hash === ADRESSE_DU_CARNET\s*\? 'carnet'\s*: versLesSentiers\(hash\)\s*\? 'sentiers'\s*: 'serie'/,
+    /const modeDe = \(hash: string\): Mode =>\s*DUELS\s*\? estLeLancement\(hash\)\s*\? 'defier'\s*: codeDuLien\(hash\)\s*\? 'duel'\s*: 'duels'\s*: hash === ADRESSE_DU_DEFI\s*\? 'defi'\s*: versApprendre\(hash\)\s*\? 'carnet'\s*: versLesSentiers\(hash\)\s*\? 'sentiers'\s*: 'serie'/,
   )
   // L'onglet « Apprendre » (`#carnet`) : son carnet et ses parcours de thème, que sa page demande ensemble à son
-  // ouverture, quel que soit le visiteur (`parcours.test.ts`) — par la même adresse que la règle lit.
-  assert.deepEqual(donneesDuFragment(campagne, '#carnet'), ['/api/campagne/carnet', '/api/campagne/sujets'], '#carnet')
+  // ouverture, quel que soit le visiteur (`parcours.test.ts`) — par la même adresse que la règle lit. Ouvert sur le
+  // volet des parcours (`#parcours`, le 28 novembre 2026), les deux partent de même : le carnet compte ce qui attend
+  // sur l'onglet, les parcours disent l'étape laissée en route.
+  for (const hash of ['#carnet', '#parcours']) assert.deepEqual(donneesDuFragment(campagne, hash), ['/api/campagne/carnet', '/api/campagne/sujets'], hash)
+  assert.deepEqual(donneesDuFragment(parseRoute('/profil'), '#parcours'), [], 'ailleurs que la campagne, rien')
   assert.match(source('views/Carnet.tsx'), /export const ADRESSE_DU_CARNET = ADRESSE_D_APPRENDRE/)
+  assert.match(source('../../shared/depart.ts'), /return versApprendre\(hash\) \? \[DEPART\.carnet, DEPART\.sujets\] : \[\]/)
   // La préparation d'un défi non plus — contre quelqu'un compris (`#defier-<id>`) : elle lit l'état de la campagne, que la page demande toujours.
   assert.deepEqual(donneesDuFragment(campagne, '#defier'), [], '#defier')
   assert.deepEqual(donneesDuFragment(campagne, '#defier-a1b2'), [], '#defier-a1b2')

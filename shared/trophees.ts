@@ -180,6 +180,9 @@ const COURT: Readonly<Record<string, readonly [string, string]>> = {
   'hf:infatigable': ['d’affilée', 'd’affilée'],
   'hf:erudit': ['experte', 'expertes'],
   'hf:marathonien': ['juste', 'justes'],
+  'hf:incollable': ['parcours', 'parcours'],
+  'hf:firmament': ['étoile', 'étoiles'],
+  'hf:eclectique': ['famille', 'familles'],
   'hf:explorateur': ['traversée', 'traversées'],
   'hf:randonneur': ['palier', 'paliers'],
   'hf:constellation': ['étoile', 'étoiles'],
@@ -259,8 +262,17 @@ const AU_CABINET = { nom: 'Aller au Cabinet', href: '/cabinet' }
  */
 export function ouJouer(cle: string, page: PageDesTrophees, cabinet = true): { nom: string; href: string } | undefined {
   if (PISTES_DU_CABINET.has(cle) || page === 'cabinet') return cabinet ? AU_CABINET : undefined
+  if (PISTES_DES_PARCOURS.has(cle)) return AUX_PARCOURS
   return OU_JOUER[page]
 }
+
+/**
+ * Les pistes des parcours de thème (le 28 novembre 2026) : rangées sur la page
+ * de la campagne, mais une série ne les avance pas — leur fiche mène au volet
+ * des parcours, à son adresse (`ADRESSE_DES_PARCOURS`, `shared/depart.ts`).
+ */
+const PISTES_DES_PARCOURS: ReadonlySet<string> = new Set(['hf:incollable', 'hf:firmament', 'hf:eclectique'])
+const AUX_PARCOURS = { nom: 'Aller aux parcours', href: '/campagne#parcours' }
 
 /** Ce qu'on a d'abord, dans l'ordre du catalogue ; le reste ensuite — l'album des avatars range de même. */
 const aLuiDAbord = (cases: CaseDeTrophee[]) => [...cases.filter(c => c.aLui), ...cases.filter(c => !c.aLui)]

@@ -5,9 +5,16 @@
 // portrait ; une bonne réponse paie comme en série.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import Database from 'better-sqlite3'
 import { demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { BaseDeLaCampagne, lireQuestionDeLaBase, type QuestionDeLaBase } from '../src/core/baseCampagne'
+import { ProfileStore } from '../src/auth/profiles'
+import { HAUTS_FAITS_DE_CARRIERE, clePalier, paliersDeCampagneAtteints } from '../../shared/hautsfaits'
+import { pageDuTrophee } from '../../shared/pagesDesTrophees'
+import { AUCUNE_CAMPAGNE } from '../../shared/profil'
+import { sujetParCle } from '../../shared/sujets'
+import { ouJouer } from '../../shared/trophees'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import type { Categorie } from '../../shared/categories'
 import { niveauDeQuestion, xpDeLaBonneReponse } from '../../shared/campagne'
@@ -21,7 +28,12 @@ import {
   epreuveDeSujetFinie,
   etoilesDuSujet,
   issueDuSujet,
+  parcoursLus,
+  statsDesParcours,
 } from '../../shared/sentiersDeSujets'
+
+// Un Éclat tiré au hasard ferait tomber La Pluie d'Éclats parmi les trophées comptés.
+ProfileStore.tirageEclat = () => false
 
 test('six paliers de dix questions, des faciles aux difficiles, sept pour passer — la règle d’une ligne', () => {
   assert.equal(PALIERS_DES_SUJETS.length, PALIERS_D_UN_SUJET)
@@ -47,8 +59,8 @@ test('six paliers de dix questions, des faciles aux difficiles, sept pour passer
   assert.ok(QUESTIONS_POUR_UN_SENTIER_DE_SUJET <= 100)
 })
 
-/** Une question d'essai des années 80 — ou sans date —, de la catégorie et de la difficulté qu'on veut. */
-function question(i: number, categorie: Categorie, difficulte: number, annee: string | null): QuestionDeLaBase {
+/** Une question d'essai des années 80 — ou sans date —, de la catégorie et de la difficulté qu'on veut ; `sousTheme`, pour un thème qui lit le sien. */
+function question(i: number, categorie: Categorie, difficulte: number, annee: string | null, sousTheme?: string): QuestionDeLaBase {
   const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${i}`)
   const lu = lireQuestionDeLaBase({
     id: `them${String(i).padStart(4, '0')}`,
@@ -57,7 +69,7 @@ function question(i: number, categorie: Categorie, difficulte: number, annee: st
     bonne: 0,
     anecdote: `L'anecdote de la question ${i}.`,
     categorie,
-    sousTheme: SOUS_THEMES[categorie][0].cle,
+    sousTheme: sousTheme ?? SOUS_THEMES[categorie][0].cle,
     etiquettes: [],
     difficulte,
     ageMin: 10,
@@ -203,6 +215,180 @@ test('une épreuve à thème finie, même ratée, fait tomber les paliers de la 
       (fin.recompenses ?? []).map((r: any) => r.key),
       ['hf:marathonien:1'],
     )
+  } finally {
+    await banc.close()
+  }
+})
+
+// ── Les trophées des parcours (le 28 novembre 2026) ─────────────────────────
+//
+// Un parcours accompli ne laissait qu'une couronne sur sa ligne (« d'un point
+// de vue récompense, qu'est ce qu'on y gagne ? », le propriétaire, puis : « je
+// veux bien les trophées avec ce chantier »). Trois pistes, comptées de ses
+// étapes validées et décernées avec celles de la campagne, à la fin d'une
+// étape : L'Incollable, les parcours accomplis ; Le Firmament, leurs étoiles ;
+// L'Éclectique, les familles de sujets où il en a accompli un.
+
+test('les pistes des parcours comptent ses étapes validées : les parcours accomplis, la meilleure note de chaque étape, leurs familles', () => {
+  const famille = (cle: string) => sujetParCle(cle)?.famille
+  const validee = (sujet: string, palier: number, justes: number) => ({ sujet, palier, justes, seuil: SEUIL_D_UN_SUJET })
+  assert.deepEqual(statsDesParcours(parcoursLus([]).values(), famille), { parcoursAccomplis: 0, etoilesDesParcours: 0, famillesDeParcours: 0 })
+  // Les années 80 jusqu'au bout, une étoile par étape — la première rejouée sans faute : sa meilleure note compte, une fois.
+  const annees80 = [1, 2, 3, 4, 5, 6].map(p => validee('annees-80', p, 7))
+  const lus = parcoursLus([...annees80, validee('annees-80', 1, 10), validee('annees-80', 1, 8)])
+  assert.deepEqual(lus.get('annees-80'), { sujet: 'annees-80', paliers: 6, etoiles: [3, 1, 1, 1, 1, 1] })
+  assert.deepEqual(statsDesParcours(lus.values(), famille), { parcoursAccomplis: 1, etoilesDesParcours: 8, famillesDeParcours: 1 })
+  // Cinq étapes ne font pas un parcours : ses étoiles comptent, pas sa famille.
+  const cinq = [1, 2, 3, 4, 5].map(p => validee('animaux', p, 9))
+  assert.deepEqual(statsDesParcours(parcoursLus([...annees80, ...cinq]).values(), famille), { parcoursAccomplis: 1, etoilesDesParcours: 16, famillesDeParcours: 1 })
+  // Deux époques accomplies : deux parcours, une famille ; un thème de plus, deux familles.
+  const annees90 = [1, 2, 3, 4, 5, 6].map(p => validee('annees-90', p, 7))
+  assert.deepEqual(statsDesParcours(parcoursLus([...annees80, ...annees90]).values(), famille), { parcoursAccomplis: 2, etoilesDesParcours: 12, famillesDeParcours: 1 })
+  assert.deepEqual(statsDesParcours(parcoursLus([...annees80, ...annees90, ...cinq, validee('animaux', 6, 10)]).values(), famille), {
+    parcoursAccomplis: 3,
+    etoilesDesParcours: 25,
+    famillesDeParcours: 2,
+  })
+  // Une époque redécoupée, que son joueur a finie, compte encore — sa famille aussi ; une étape qui n'existe pas, non.
+  assert.deepEqual(statsDesParcours(parcoursLus([1, 2, 3, 4, 5, 6].map(p => validee('avant-1800', p, 7))).values(), famille), { parcoursAccomplis: 1, etoilesDesParcours: 6, famillesDeParcours: 1 })
+  assert.equal(parcoursLus([validee('annees-80', 7, 10)]).size, 0)
+})
+
+test('trois pistes de plus sur la page de la campagne, à leurs seuils — leur fiche mène au volet des parcours', () => {
+  const pistes = HAUTS_FAITS_DE_CARRIERE.filter(h => pageDuTrophee(clePalier(h.key, 1)) === 'campagne')
+  assert.deepEqual(
+    pistes.map(h => [h.key, h.title, [...h.paliers]]),
+    [
+      ['hf:alpiniste', 'L’Alpiniste', [10, 15, 20]],
+      ['hf:erudit', 'L’Érudit', [25, 100, 300]],
+      ['hf:marathonien', 'Le Marathonien', [250, 1000, 2000]],
+      ['hf:incollable', 'L’Incollable', [1, 5, 15]],
+      ['hf:firmament', 'Le Firmament', [25, 100, 250]],
+      ['hf:eclectique', 'L’Éclectique', [2, 3, 5]],
+    ],
+  )
+  // Ce que ses parcours comptent les fait tomber, avec ceux de la campagne. Deux familles d'abord : à une, L'Éclectique
+  // aurait doublé le bronze de L'Incollable.
+  assert.deepEqual(paliersDeCampagneAtteints({ ...AUCUNE_CAMPAGNE, parcoursAccomplis: 1, etoilesDesParcours: 24, famillesDeParcours: 1 }), ['hf:incollable:1'])
+  assert.deepEqual(paliersDeCampagneAtteints({ ...AUCUNE_CAMPAGNE, parcoursAccomplis: 5, etoilesDesParcours: 100, famillesDeParcours: 5 }).sort(), [
+    'hf:eclectique:1',
+    'hf:eclectique:2',
+    'hf:eclectique:3',
+    'hf:firmament:1',
+    'hf:firmament:2',
+    'hf:incollable:1',
+    'hf:incollable:2',
+  ])
+  // Une série ne les avance pas : leur fiche mène aux parcours, à leur volet ; celles de la campagne, à la série.
+  for (const cle of ['hf:incollable', 'hf:firmament', 'hf:eclectique']) assert.deepEqual(ouJouer(cle, 'campagne'), { nom: 'Aller aux parcours', href: '/campagne#parcours' }, cle)
+  assert.deepEqual(ouJouer('hf:marathonien', 'campagne'), { nom: 'Jouer une série', href: '/campagne' })
+})
+
+/** Quatre-vingt-dix questions des années 80 et quatre-vingt-dix sur les animaux — trente de chaque marche : deux parcours, de deux familles. */
+const DEUX_PARCOURS = new BaseDeLaCampagne([
+  ...Array.from({ length: 90 }, (_, i) => question(i, CATEGORIES_DU_BANC[i % 4], [2, 3, 4][i % 3], '1985')),
+  ...Array.from({ length: 90 }, (_, i) => question(200 + i, 'Nature', [2, 3, 4][i % 3], null, ['mammiferes', 'oiseaux', 'aquatique', 'petites-betes'][i % 4])),
+])
+
+const idDuProfil = async (banc: Banc, cookie: string) => (await lire(banc, cookie, '/api/joueur/moi?leger')).corps.profile.id as string
+
+/** Des étapes déjà validées, écrites au journal : `[sujet, étape, bonnes réponses]`. */
+function validerDesEtapes(banc: Banc, profileId: string, etapes: readonly [string, number, number][]) {
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try {
+    const ligne = db.prepare(
+      `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, sujet, palier, seuil, rejeu, issue)
+       VALUES (?, ?, '[]', 10, 0, ?, ?, ?, 'sujet', ?, ?, ?, 0, 'validee')`,
+    )
+    etapes.forEach(([sujet, palier, justes], i) => ligne.run(randomUUID(), profileId, justes, 1_000 + i, 2_000 + i, sujet, palier, SEUIL_D_UN_SUJET))
+  } finally {
+    db.close()
+  }
+}
+
+const tombes = (fin: any): string[] => (fin.recompenses ?? []).map((r: any) => r.key).sort()
+
+/** Ce que sa page dit d'une piste : ses métaux, où il en est, et où elle se gagne. */
+async function vu(banc: Banc, cookie: string, cle: string) {
+  const h = ((await lire(banc, cookie, '/api/joueur/moi')).corps.profile.hautsFaits as any[]).find(x => x.key === cle)
+  return [h.fois, h.valeur, h.origine]
+}
+
+test('la sixième étape validée fait tomber L’Incollable ; un second parcours, d’une autre famille, L’Éclectique et Le Firmament', async () => {
+  const banc = await demarrer({ baseDeLaCampagne: DEUX_PARCOURS })
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa')
+    const id = await idDuProfil(banc, lea)
+    // Les cinq premières étapes des années 80, sans faute : quinze étoiles, et rien encore — cinq étapes ne font pas un parcours.
+    validerDesEtapes(banc, id, [1, 2, 3, 4, 5].map((p): [string, number, number] => ['annees-80', p, 10]))
+    assert.deepEqual(await vu(banc, lea, 'hf:incollable'), [0, 0, 'campagne'])
+    assert.deepEqual(await vu(banc, lea, 'hf:firmament'), [0, 15, 'campagne'])
+
+    // La sixième, à sept bonnes réponses : le parcours est accompli.
+    const sixieme = (await poster(banc, lea, '/api/campagne/sujets/epreuve', { sujet: 'annees-80', palier: 6 })).corps
+    assert.equal(sixieme.palier, 6, sixieme.error)
+    const fin = await jouer(banc, lea, sixieme.id, 7)
+    assert.deepEqual([fin.epreuve.issue, fin.etoiles], ['validee', 1])
+    assert.deepEqual(
+      (fin.recompenses as any[]).map(r => [r.key, r.emoji, r.title]),
+      [['hf:incollable:1', '🧠', 'L’Incollable · Bronze']],
+    )
+    assert.deepEqual(await vu(banc, lea, 'hf:incollable'), [1, 1, 'campagne'])
+    assert.deepEqual(await vu(banc, lea, 'hf:firmament'), [0, 16, 'campagne'])
+    assert.deepEqual(await vu(banc, lea, 'hf:eclectique'), [0, 1, 'campagne'], 'une famille : pas encore')
+
+    // Rejouée sans faute, sa meilleure note compte — dix-huit étoiles —, et rien ne retombe.
+    const rejeu = (await poster(banc, lea, '/api/campagne/sujets/epreuve', { sujet: 'annees-80', palier: 6 })).corps
+    assert.equal(rejeu.rejeu, true)
+    assert.deepEqual(tombes(await jouer(banc, lea, rejeu.id, 10)), [])
+    assert.deepEqual(await vu(banc, lea, 'hf:firmament'), [0, 18, 'campagne'])
+
+    // Les animaux, un thème : cinq étapes déjà validées à neuf — dix étoiles de plus —, puis la sixième. Le deuxième
+    // parcours, la deuxième famille, et la vingt-cinquième étoile passée.
+    validerDesEtapes(banc, id, [1, 2, 3, 4, 5].map((p): [string, number, number] => ['animaux', p, 9]))
+    const derniere = (await poster(banc, lea, '/api/campagne/sujets/epreuve', { sujet: 'animaux', palier: 6 })).corps
+    assert.equal(derniere.palier, 6, derniere.error)
+    assert.deepEqual(tombes(await jouer(banc, lea, derniere.id, 9)), ['hf:eclectique:1', 'hf:firmament:1'])
+    assert.deepEqual(await vu(banc, lea, 'hf:incollable'), [1, 2, 'campagne'])
+    assert.deepEqual(await vu(banc, lea, 'hf:firmament'), [1, 30, 'campagne'])
+    assert.deepEqual(await vu(banc, lea, 'hf:eclectique'), [1, 2, 'campagne'])
+    // La page des parcours dit les mêmes étapes, par la même règle.
+    assert.deepEqual((await lire(banc, lea, '/api/campagne/sujets')).corps.sujets, [
+      { sujet: 'animaux', paliers: 6, etoiles: [2, 2, 2, 2, 2, 2] },
+      { sujet: 'annees-80', paliers: 6, etoiles: [3, 3, 3, 3, 3, 3] },
+    ])
+  } finally {
+    await banc.close()
+  }
+})
+
+test('au démarrage, les parcours d’avant se relisent une fois : leurs pistes à qui les tenait déjà, sans rien doubler', async () => {
+  const banc = await demarrer({ baseDeLaCampagne: DEUX_PARCOURS })
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa')
+    const hugo = await inscrireProfil(banc.url, 'hugo', 'Hugo')
+    // Léa avait accompli les années 80 avant les trophées ; Hugo n'en a validé que trois étapes.
+    validerDesEtapes(banc, await idDuProfil(banc, lea), [1, 2, 3, 4, 5, 6].map((p): [string, number, number] => ['annees-80', p, 8]))
+    validerDesEtapes(banc, await idDuProfil(banc, hugo), [1, 2, 3].map((p): [string, number, number] => ['annees-80', p, 10]))
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    try {
+      db.prepare(`DELETE FROM campagne_meta WHERE cle = 'relecture_des_parcours'`).run()
+    } finally {
+      db.close()
+    }
+    await banc.redemarrer()
+    assert.deepEqual(await vu(banc, lea, 'hf:incollable'), [1, 1, 'campagne'])
+    assert.deepEqual(await vu(banc, hugo, 'hf:incollable'), [0, 0, 'campagne'])
+    // Relue une fois : un autre démarrage n'y revient pas, et rien ne se double.
+    await banc.redemarrer()
+    assert.deepEqual(await vu(banc, lea, 'hf:incollable'), [1, 1, 'campagne'])
+    const range = new Database(banc.quizDbUrl.replace(/^file:/, ''), { readonly: true })
+    try {
+      assert.equal((range.prepare(`SELECT COUNT(*) AS n FROM profile_badges WHERE badge = 'hf:incollable:1'`).get() as { n: number }).n, 1)
+      assert.equal((range.prepare(`SELECT valeur FROM campagne_meta WHERE cle = 'relecture_des_parcours'`).get() as { valeur: string }).valeur, '1')
+    } finally {
+      range.close()
+    }
   } finally {
     await banc.close()
   }

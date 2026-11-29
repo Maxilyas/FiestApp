@@ -114,16 +114,27 @@ La réserve, c'est ce que tu as acheté, moins les échecs qui ont dépassé dou
 
 ## Les parcours de thème
 
-Dans l'onglet « Apprendre » (`/campagne#carnet`), sous le carnet de révision : « 6 étapes de 10 questions, 7 bonnes réponses pour passer, sans vies : on y apprend, on n’y perd rien. »
+Dans l'onglet « Apprendre », le second volet (`/campagne#parcours`) : l'onglet s'ouvre toujours sur le carnet de révision, et une barre fine juste au-dessus — « Carnet », « Parcours de thème » — mène aux parcours. Leur carte dit la règle en une ligne : « 6 étapes · 7 sur 10 pour passer · sans vies ».
 
-- **Un parcours par sujet** de la campagne — un thème (les animaux, le petit écran…), une époque ou un fil rouge (la France, les pièges…) — qui a au moins soixante questions jouables : chacun des vingt-cinq sujets en a un.
+- **Un parcours par sujet** de la campagne — un thème (les animaux, le petit écran…), un univers (Harry Potter, Astérix…), un pays, une époque ou un fil rouge (la France, les pièges…) — qui a au moins soixante questions jouables : chaque sujet du catalogue en a un, quatre-vingt-dix-neuf au 28 novembre 2026.
 - **Six étapes de dix questions**, des faciles aux difficiles, jamais d'experte, sans vrai ou faux dès la troisième, les sous-thèmes du sujet à tour de rôle ; **sept bonnes réponses** pour passer.
 - **Rien à perdre** : ratée à la quatrième faute, l'étape se rejoue tout de suite, sur d'autres questions ; laissée par « ← Partir », elle t'attend ; en ouvrir une autre la referme. Pas d'abandon.
 - **Ce qu'elles rapportent** : chaque bonne réponse paie comme en série, une étape finie peut faire tomber Le Marathonien, et tes erreurs vont au carnet. Ni portrait, ni titre, ni expérience d'étape ; les étoiles (à sept, neuf et dix bonnes réponses) ne paient pas de confettis. Sa fin passe par le même écran des gains qu'une épreuve.
-- **La liste** : l'étape laissée d'abord, tes parcours en cours, puis une famille à la fois (« Thèmes », « Époques », « Fils rouges »).
+- **Leurs trois trophées**, des pistes à trois étapes (bronze, argent, or), rangées sur la page « Campagne » de l'album et décernées à la fin d'une étape :
+
+  | Trophée | Ce qu'il compte | Bronze · Argent · Or |
+  |---|---|---|
+  | 🧠 L'Incollable | Tes parcours accomplis — leur sixième étape validée | 1 · 5 · 15 |
+  | 🌠 Le Firmament | Tes étoiles : la meilleure note de chaque étape validée, additionnées | 25 · 100 · 250 |
+  | 🧩 L'Éclectique | Les familles de sujets où tu as accompli un parcours | 2 · 3 · 5 |
+
+  Chaque étape d'une piste paie l'expérience d'un palier de carrière (50, 100, 200). Leur fiche, dans l'album, mène au volet des parcours.
+- **Leur volet** tient sur un écran de téléphone : une carte — combien tu en as accompli, l'étape laissée à reprendre et ses six points, deux parcours proposés avec leur raison (« Commencé », « 4 questions de ton carnet », « Ta dernière série » ; trois, de trois familles tirées au hasard, à qui n'a encore rien joué), et « Chercher parmi les 99 sujets… » —, puis une entrée par famille : « Les miens », « Thèmes », « Univers », « Pays », « Époques », « Fils rouges », chacune son compte.
+- **Tous les parcours** se lisent dans une feuille, que la recherche ou une entrée ouvre : un champ — « japon », « pirates » : par le nom d'abord, puis par ce que le sujet raconte, accents à part —, un rayon à la fois, et des tuiles sur deux colonnes qui ne disent que ce qui est à toi (« étape 3 sur 6 », « étape 1 en route », « accompli · ★ 14 »). Une tuile ouvre la fiche du parcours, ses six étapes.
+- **Un point d'or** sur « Parcours de thème » dit qu'une étape t'y attend. Le bouton « Les parcours » d'une mission du jour ouvre ce volet, et la fin d'une étape y ramène.
 
 > [!NOTE]
-> Sous les douze sentiers, on prenait les parcours pour eux, alors qu'ils n'en ont ni les vies ni les avatars : ils sont passés dans « Apprendre ». Le code, les tables et l'API gardent leurs noms d'avant, des « sentiers à thème » montés en paliers (`shared/sentiersDeSujets.ts`, `mode = 'sujet'`).
+> Sous les douze sentiers, on prenait les parcours pour eux, alors qu'ils n'en ont ni les vies ni les avatars : ils sont passés dans « Apprendre » le 12 octobre 2026, sous le carnet. Leur titre y commençait 673 px plus bas qu'un écran haut de 640, et la page faisait 3,9 écrans : ils ont leur volet depuis le 28 novembre 2026 (la maquette : `retours/2026-11-28/parcours-de-theme/`). Le code, les tables et l'API gardent leurs noms d'avant, des « sentiers à thème » montés en paliers (`shared/sentiersDeSujets.ts`, `mode = 'sujet'`).
 
 ## Les règles chiffrées
 

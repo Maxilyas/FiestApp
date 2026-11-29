@@ -716,9 +716,12 @@ export function lienDeLaMission(m: Mission): LienDUneMission {
     }
     case 'sentier-justes':
       return { href: '/campagne#sentiers', libelle: 'Les sentiers' }
+    // Les parcours à leur volet d'« Apprendre » (`ADRESSE_DES_PARCOURS`, le 28 novembre 2026) : à l'adresse du carnet,
+    // « Les parcours » ouvrait le haut du carnet, sans un parcours à l'écran.
     case 'parcours':
+      return { href: '/campagne#parcours', libelle: 'Les parcours' }
     case 'revision':
-      return { href: '/campagne#carnet', libelle: m.sorte === 'revision' ? 'Mon carnet' : 'Les parcours' }
+      return { href: '/campagne#carnet', libelle: 'Mon carnet' }
     case 'defi':
       return { href: '/campagne#defi', libelle: 'Le défi' }
     case 'cabinet':
