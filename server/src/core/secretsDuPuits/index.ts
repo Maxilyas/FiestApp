@@ -10,11 +10,12 @@ import type { Fiche, SecretQuelconque } from '../../../../shared/puits/socle'
 import { chiffre, CHIFFRE } from './chiffre'
 import { code, CODE } from './code'
 import { cryptarithme, CRYPTARITHME } from './cryptarithme'
+import { devinette, DEVINETTES } from './devinette'
 import { grille, GRILLES } from './grille'
 import { menteurs, MENTEURS } from './menteurs'
 import { sarcophage, SARCOPHAGE } from './sarcophage'
 import { sorite, SORITES } from './sorite'
 
-// L'ordre est celui de l'atelier : les sondes, les preuves, les lettres.
-export const MOULES_A_SECRET: Readonly<Record<string, SecretQuelconque>> = { code, sarcophage, menteurs, sorite, grille, chiffre, cryptarithme }
-export const FICHES_A_SECRET: readonly Fiche[] = [...CODE, ...SARCOPHAGE, ...MENTEURS, ...SORITES, ...GRILLES, ...CHIFFRE, ...CRYPTARITHME]
+// L'ordre est celui de l'atelier : les sondes, les preuves, les lettres — les devinettes au bout, leurs familles dedans.
+export const MOULES_A_SECRET: Readonly<Record<string, SecretQuelconque>> = { code, sarcophage, menteurs, sorite, grille, chiffre, cryptarithme, devinette }
+export const FICHES_A_SECRET: readonly Fiche[] = [...CODE, ...SARCOPHAGE, ...MENTEURS, ...SORITES, ...GRILLES, ...CHIFFRE, ...CRYPTARITHME, ...DEVINETTES]

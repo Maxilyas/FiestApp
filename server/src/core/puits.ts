@@ -131,8 +131,14 @@ const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[m
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
 
 /** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
-const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier) })
-const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer }))
+const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
+const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
+  cle: m.cle,
+  nom: m.nom,
+  socle: m.socle,
+  tire: !!m.tirer,
+  ...(m.familles && { familles: Object.entries(m.familles).map(([cle, x]) => ({ cle, nom: x.nom, dit: x.dit })) }),
+}))
 const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null))
 
 /** Une corde lue d'un téléphone ou de la base : sa forme, rien de plus. */
@@ -152,7 +158,8 @@ function lireUneCorde(brut: unknown): Corde | null {
  * mesure, la plus dure, qui font descendre d'un, deux et trois paliers.
  * D'abord une énigme écrite qu'il n'a pas faite, **au niveau exact** : à un cran
  * près, deux cordes voisines tombaient au même niveau et la margelle promettait
- * deux risques différents pour une même difficulté. Sinon une énigme tirée, et
+ * deux risques différents pour une même difficulté — sa catégorie tirée
+ * d'abord, chacune la même chance quel que soit son nombre d'énigmes. Sinon une énigme tirée, et
  * c'est par elles que le puits n'a pas de fond. Les mêmes à chaque visite :
  * le hasard se tire du profil, de sa profondeur et du nombre de fois où il a
  * demandé d'autres cordes.
@@ -163,8 +170,18 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
   const cordes: Corde[] = []
   const tireurs = Object.values(MOULES).filter(m => m.tirer)
   for (const cible of niveauxDuPalier(profondeur)) {
-    const ecrites = melanger(hasard, FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible))
-    if (ecrites[0]) { pris.add(ecrites[0].moule); cordes.push({ id: ecrites[0].id }); continue }
+    // La catégorie d'abord, parmi celles qui ont une énigme écrite à ce niveau, puis l'énigme : tirées parmi toutes les
+    // énigmes écrites, les devinettes — des centaines, contre deux à huit pour les autres catégories — auraient tenu
+    // presque chaque corde.
+    const aCeNiveau = FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible)
+    const categories = [...new Set(aCeNiveau.map(f => f.moule))].sort()
+    if (categories.length) {
+      const categorie = parmi(hasard, categories)
+      const ecrite = parmi(hasard, aCeNiveau.filter(f => f.moule === categorie))
+      pris.add(categorie)
+      cordes.push({ id: ecrite.id })
+      continue
+    }
     const libres = tireurs.filter(m => !pris.has(m.cle))
     const m = libres.length ? parmi(hasard, libres) : tireurs.length ? parmi(hasard, tireurs) : null
     // Ni énigme écrite à sa mesure, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
@@ -343,9 +360,10 @@ export class PuitsStore {
    * Ce que le téléphone voit d'une énigme à secret, à ce point de la partie : sa fiche et son état passés par les deux
    * vues du moule, et ce que son en-tête compte. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
    */
-  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>): VueDuSecret | undefined {
+  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>): VueDuSecret | undefined {
     const m = secretDe(f.moule)
-    return m && { fiche: m.vue(f), etat: m.voir(f, r.etat), compteur: compteurDe(m, f, this.verdictDe(m, f), r) }
+    // Ce que le Sphinx a soufflé se lit du compte des pas de toute la partie : une réponse fausse fait repartir l'état, pas lui.
+    return m && { fiche: m.vue(f), etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
   /** Une partie telle qu'elle part au téléphone : ses gestes, et la vue de son secret quand elle en a un. */
   private partieVue(partie: PartieDuPuits, f: Fiche): PartieDuPuits {

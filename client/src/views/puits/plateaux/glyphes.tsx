@@ -27,6 +27,8 @@ export const GLYPHES: Readonly<Record<string, readonly string[]>> = {
   grille: ['.........', '.#######.', '.#..#..#.', '.#..#..#.', '.#######.', '.#..#..#.', '.#..#..#.', '.#######.', '.........'],
   chiffre: ['...###...', '..#...#..', '..#...#..', '.#######.', '.#.....#.', '.#..#..#.', '.#..#..#.', '.#.....#.', '.#######.'],
   cryptarithme: ['....#....', '....#....', '..#####..', '....#....', '....#....', '.........', '.#######.', '.........', '.#######.'],
+  // Un point d'interrogation : la devinette, sans autre dessin qu'elle-même.
+  devinette: ['..#####..', '.##...##.', '.##...##.', '......##.', '....###..', '...##....', '...##....', '.........', '...##....'],
 }
 
 /** Le dessin d'un moule, point par point : un pictogramme de jeu d'autrefois, à la couleur du texte. */

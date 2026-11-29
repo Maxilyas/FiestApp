@@ -37,8 +37,8 @@ const interdits = (f: Fiche, vue: unknown) => [...mouleDe(f).secrets, 'explicati
 /** Les premières énigmes écrites de chaque moule à secret : de quoi passer par les routes sans y jouer les cinquante. */
 const UNE_PAR_MOULE = Object.keys(MOULES_A_SECRET).map(cle => FICHES_A_SECRET.find(f => f.moule === cle)!).filter(Boolean)
 
-test('les sept moules à secret de la maquette sont là, chacun ses champs secrets nommés, et aucun n’est aussi à livre ouvert', () => {
-  assert.deepEqual(Object.keys(MOULES_A_SECRET).sort(), ['chiffre', 'code', 'cryptarithme', 'grille', 'menteurs', 'sarcophage', 'sorite'])
+test('les sept moules à secret de la maquette et les devinettes sont là, chacun ses champs secrets nommés, et aucun n’est aussi à livre ouvert', () => {
+  assert.deepEqual(Object.keys(MOULES_A_SECRET).sort(), ['chiffre', 'code', 'cryptarithme', 'devinette', 'grille', 'menteurs', 'sarcophage', 'sorite'])
   for (const [cle, m] of Object.entries(MOULES_A_SECRET)) {
     assert.equal(m.cle, cle)
     assert.ok(m.secrets.length > 0, `${cle} ne nomme aucun champ secret`)

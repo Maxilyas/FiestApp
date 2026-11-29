@@ -9,6 +9,7 @@ import { PlateauDeCryptarithme } from './Cryptarithme'
 import { PlateauDeDalles } from './Dalles'
 import { PlateauDeDamier } from './Damier'
 import { PlateauDeDessins } from './Dessins'
+import { PlateauDeDevinette } from './Devinette'
 import { PlateauDEchiquier } from './Echiquier'
 import { PlateauDeGlisser } from './Glisser'
 import { PlateauDeGrenouilles } from './Grenouilles'
@@ -55,6 +56,7 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   grille: PlateauDeGrille,
   chiffre: PlateauDeChiffre,
   cryptarithme: PlateauDeCryptarithme,
+  devinette: PlateauDeDevinette,
 }
 
 /**

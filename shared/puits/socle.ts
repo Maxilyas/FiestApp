@@ -52,6 +52,8 @@ export interface Fiche {
   explication?: readonly string[]
   /** Fabriquée par son moule (`tirer`), pas écrite : c'est par elles que le puits n'a pas de fond. */
   tiree?: boolean
+  /** Sa famille dans son moule (`Moule.familles`), quand le moule en a : l'atelier les range par elle. */
+  famille?: string
 }
 
 export type Fin = { gagne: true } | { perdu: string } | null
@@ -96,6 +98,11 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
   jauge?(f: F, e: E): string | null
   /** Le pas que le Sphinx souffle de cet état, quand le parcours du socle n'y suffit pas (`indiceDe`) : null s'il n'en sait rien. */
   indice?(f: F, e: E): C | null
+  /**
+   * Ses familles, dans l'ordre de l'atelier, quand ses énigmes écrites sont trop nombreuses pour une seule liste (les
+   * devinettes, des centaines) : chaque fiche dit la sienne (`Fiche.famille`).
+   */
+  familles?: Readonly<Record<string, { readonly nom: string; readonly dit: string }>>
 }
 
 /** Un moule dont on ne sait pas le détail : ce que le serveur et l'écran manient, chaque moule ayant sa fiche, son état et son coup. */
@@ -111,8 +118,17 @@ export type MouleQuelconque = Moule<any, any, any>
 export interface MouleASecret<F extends Fiche = Fiche, E = unknown, C = unknown, FV extends Fiche = Fiche, EV = unknown> extends Moule<F, E, C> {
   /** La fiche telle que le téléphone la reçoit : de quoi la raconter et dessiner son plateau, sans rien de sa réponse. */
   vue(f: F): FV
-  /** L'état tel que le téléphone le reçoit : ce qu'il a joué, et ce que le Sphinx lui a répondu. */
-  voir(f: F, e: E): EV
+  /**
+   * L'état tel que le téléphone le reçoit : ce qu'il a joué, et ce que le Sphinx lui a répondu. `souffles` compte les
+   * pas soufflés de toute la partie (`Rejeu.indices`) : ce qu'ils ont révélé survit à une réponse fausse, qui fait
+   * repartir l'état.
+   */
+  voir(f: F, e: E, souffles?: number): EV
+  /**
+   * Le Sphinx y souffle : le coup `{ souffle: true }`, envoyé comme un pas soufflé (`indice`), est permis, et la vue
+   * d'après dit ce qu'il révèle. Un moule à secret n'a pas sa règle au téléphone : c'est ici qu'il le dit.
+   */
+  souffle?: { readonly max: number }
   /** Ce qui se révèle une fois la partie finie, pas à pas : la réponse et son pourquoi. Sans elle, l'explication de la fiche. */
   reveler?(f: F, e: E): readonly string[]
   /**

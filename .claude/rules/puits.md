@@ -10,6 +10,8 @@ paths:
   - "server/test/puits-*.test.ts"
   - "server/scripts/rendu-puits.ts"
   - "server/scripts/puits-moules.ts"
+  - "server/scripts/puits-devinettes.ts"
+  - "server/content/puits/**"
 ---
 
 # Le puits du Sphinx
@@ -46,7 +48,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
 - `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; seize le 29 novembre 2026, et **tous tirent** : sept chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs` et `dessins` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
-- `server/src/core/secretsDuPuits/` — **les sept moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), deux lettres (`chiffre`, `cryptarithme`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
+- `server/src/core/secretsDuPuits/` — **les huit moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
 - `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret
 - `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
@@ -59,7 +61,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -166,6 +168,37 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   qu'on quitte le puits et retire quand on y revient par un bouton ; rechargée
   sur une entrée marquée, elle la retire aussi. Sans elle, le geste du pouce en
   pleine énigme ramenait à l'accueil.
+- **Les devinettes sont écrites par des humains, jamais tirées** (le souhait du
+  propriétaire du 29 novembre 2026 : « des centaines uniquement réalisées par des
+  humains », « catégorisées dans la catégorie ») : `devinette.ts` n'a pas de
+  `tirer`, et sa réserve, `server/content/puits/devinettes.json`, ne se lit qu'au
+  serveur (une ligne par devinette, sa source à la page près). Elle se remplit
+  par `server/scripts/puits-devinettes.ts` : des collecteurs suivent la consigne
+  (`retours/2026-11-29/les-devinettes/consigne.md`), `verifier`
+  dit ce qui manque et les doublons, `aveugle` écrit les feuilles du test à
+  l'aveugle (les vers, jamais la réponse), deux joueurs simulés y répondent — un
+  ordinaire et un fort —, `juger` en tire le niveau (trouvée du premier coup par
+  l'ordinaire : 1 ; par personne : 5) et les autres lectures possibles, une
+  relecture décide, `ranger` écrit la réserve. Une devinette de plus repasse par
+  le test à l'aveugle. **Le Sphinx de l'accueil puise au même livre de 1858** :
+  le propriétaire accepte les redites (« ça fera pour tous les joueurs qui n'ont
+  jamais eu le Sphinx »), mais la collecte préfère ce qu'il ne pose pas
+  (`recoupe.mjs`).
+- **Une réponse tapée se juge comme au Sphinx de l'accueil** (`normaliser`,
+  `core/sphinx.ts`) : sans casse, accents, ponctuation, espaces ni article de
+  tête ; une réponse **qui brûle** (`presque`) est un refus en mots, sans essai
+  perdu et sans rien écrire ; une fausse coûte un essai sur trois.
+- **Un moule à secret peut souffler** (`MouleASecret.souffle`) : le téléphone
+  n'a pas sa règle, il envoie le coup `{ souffle: true }` marqué `indice` — compté
+  par le rejeu (`Rejeu.indices`, deux étoiles au plus) —, et le serveur passe ce
+  compte à `voir(f, e, souffles)` : ce qui est révélé survit à une réponse fausse,
+  qui fait repartir l'état. La vue dit combien il en a soufflé
+  (`VueDuSecret.souffle`). Une devinette souffle la forme de son mot, puis sa
+  première lettre, puis sa dernière (`formeDe`, `SOUFFLES_DES_DEVINETTES`).
+- **Une catégorie à familles** (`Moule.familles`, `Fiche.famille`) se range à
+  l'atelier en familles repliées sous sa ligne ; et **les cordes tirent la
+  catégorie avant l'énigme** (`cordesDuPalier`) : parmi toutes les énigmes
+  écrites, les devinettes — des centaines — auraient tenu presque chaque corde.
 - **Un tirage retouché change ce que ses graines refont.** Une partie ne retient
   d'une énigme tirée que sa corde (`{ moule, graine, niveau }`) : changer le
   `tirer` d'un moule — son barème, l'ordre de ses candidats, un appel au hasard de

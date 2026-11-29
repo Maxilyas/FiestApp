@@ -120,7 +120,9 @@ export function Margelle({
  * Ce que l'atelier garde le temps de la page : ses catégories ouvertes et son filtre. L'atelier se démonte à chaque
  * énigme ouverte ; sans cette mémoire, on revenait d'une cruche à un atelier tout replié.
  */
-const ATELIER_VU: { ouvertes: Set<string>; aResoudre: boolean } = { ouvertes: new Set(), aResoudre: false }
+const ATELIER_VU: { ouvertes: Set<string>; aResoudre: boolean; montrees: Map<string, number> } = { ouvertes: new Set(), aResoudre: false, montrees: new Map() }
+/** Les énigmes d'une famille, par vingt : une famille de devinettes en compte plus de cent, sept écrans d'un coup. */
+const PAR_PAGE_DE_FAMILLE = 20
 
 /**
  * L'atelier : toutes les énigmes écrites, rangées par socle puis par catégorie, chacune repliée sur sa ligne — son nom,
@@ -152,6 +154,13 @@ export function Atelier({
     return new Set(ATELIER_VU.ouvertes)
   })
   const [aResoudre, setAResoudre] = useState(ATELIER_VU.aResoudre)
+  const [parPage, setParPage] = useState(() => new Map(ATELIER_VU.montrees))
+  const montrerPlus = (cle: string) => {
+    const suite = new Map(parPage)
+    suite.set(cle, (suite.get(cle) ?? PAR_PAGE_DE_FAMILLE) + PAR_PAGE_DE_FAMILLE)
+    ATELIER_VU.montrees = suite
+    setParPage(suite)
+  }
   const basculer = (cle: string) => {
     const suite = new Set(ouvertes)
     if (!suite.delete(cle)) suite.add(cle)
@@ -246,6 +255,8 @@ export function Atelier({
                 const montrees = aResoudre ? ecrites.filter(e => !resolue(e.enigme)) : ecrites
                 const ouverte = ouvertes.has(m.cle)
                 const finie = ecrites.length > 0 && faites === ecrites.length
+                // Ni énigme écrite ni invention (une réserve de devinettes absente) : rien à proposer.
+                if (!ecrites.length && !m.tire) return null
                 return (
                   <li key={m.cle}>
                     <button type="button" className={finie ? 'pz-ligne pz-categorie pz-ligne-or' : 'pz-ligne pz-categorie'} aria-expanded={ouverte} onClick={() => basculer(m.cle)}>
@@ -261,7 +272,45 @@ export function Atelier({
                     </button>
                     {ouverte && (
                       <ul className="pz-liste pz-sous-liste">
-                        {montrees.map(ligne)}
+                        {/* Une catégorie à familles (les devinettes, des centaines) les range à leur tour, repliées : une seule
+                            liste en ferait des dizaines d'écrans. */}
+                        {m.familles
+                          ? m.familles.map(fa => {
+                              const siennes = ecrites.filter(e => e.famille === fa.cle)
+                              if (!siennes.length) return null
+                              const cle = `${m.cle}/${fa.cle}`
+                              const dedans = ouvertes.has(cle)
+                              const resolues = siennes.filter(e => resolue(e.enigme)).length
+                              const vues = aResoudre ? siennes.filter(e => !resolue(e.enigme)) : siennes
+                              const combien = parPage.get(cle) ?? PAR_PAGE_DE_FAMILLE
+                              return (
+                                <li key={fa.cle}>
+                                  <button type="button" className={resolues === siennes.length ? 'pz-ligne pz-famille pz-ligne-or' : 'pz-ligne pz-famille'} aria-expanded={dedans} onClick={() => basculer(cle)}>
+                                    <span>
+                                      <span className="pz-nom">{espacesFines(fa.nom)}</span>
+                                      <span className="pz-detail">
+                                        {resolues} sur {pluriel(siennes.length, 'résolue', 'résolues')} · {espacesFines(fa.dit)}
+                                      </span>
+                                    </span>
+                                    <Icon name="chevron-down" className={dedans ? 'pz-chevron pz-ouvert' : 'pz-chevron'} />
+                                  </button>
+                                  {dedans && (
+                                    <ul className="pz-liste pz-sous-liste">
+                                      {vues.slice(0, combien).map(ligne)}
+                                      {vues.length > combien && (
+                                        <li>
+                                          <button type="button" className="pz-lien pz-suite" onClick={() => montrerPlus(cle)}>
+                                            Voir les {Math.min(PAR_PAGE_DE_FAMILLE, vues.length - combien)} suivantes ({vues.length - combien} encore)
+                                          </button>
+                                        </li>
+                                      )}
+                                      {aResoudre && !vues.length && <li className="pz-vide">Toutes résolues.</li>}
+                                    </ul>
+                                  )}
+                                </li>
+                              )
+                            })
+                          : montrees.map(ligne)}
                         {aResoudre && !montrees.length && <li className="pz-vide">Toutes résolues.</li>}
                         {m.tire && (
                           <li className="pz-inventer">
