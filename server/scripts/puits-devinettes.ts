@@ -4,7 +4,8 @@
 //   npx tsx scripts/puits-devinettes.ts verifier <candidats.json> …     ce que le rangement refuserait, et pourquoi ; les doublons entre fichiers
 //   npx tsx scripts/puits-devinettes.ts aveugle <candidats.json> …      les feuilles du test à l'aveugle : les vers, jamais la réponse (--par=40, --lot=a : `feuille-a01.json`)
 //   npx tsx scripts/puits-devinettes.ts juger <candidats.json> …        ce que les joueurs à l'aveugle ont trouvé : le niveau mesuré, les autres réponses à relire
-//   npx tsx scripts/puits-devinettes.ts ranger <candidats.json> …       range les candidats jugés et relus dans la réserve (--decisions=<fichier>)
+//   npx tsx scripts/puits-devinettes.ts fiche <candidats.json> …        la fiche de relecture de chaque famille : les réponses, le niveau mesuré, ce que les joueurs ont dit
+//   npx tsx scripts/puits-devinettes.ts ranger <candidats.json> …       range les candidats jugés et relus dans la réserve (--decisions=<fichier>, plusieurs séparés par des virgules)
 //   npx tsx scripts/puits-devinettes.ts stats                            la réserve, par famille et par niveau
 //
 // Une devinette du puits est **écrite par des humains** (le souhait du
@@ -232,6 +233,46 @@ function juger(fichiers: string[]) {
 }
 
 /**
+ * La fiche de relecture d'une famille (`export/devinettes/relecture/<famille>.json`) : chaque candidat, ce qu'il
+ * accepte, son niveau estimé et mesuré, et ce que les deux joueurs ont répondu à l'aveugle — un synonyme juste qu'ils ont
+ * trouvé sans qu'il soit accepté s'y voit, et s'ajoute. Pour le relecteur seul : elle porte les réponses.
+ */
+function fiche(fichiers: string[]) {
+  const juge = existsSync(path.join(TRAVAIL, 'juge.json')) ? (JSON.parse(readFileSync(path.join(TRAVAIL, 'juge.json'), 'utf8')) as Record<string, { niveau: number; autres: string[] }>) : {}
+  const dossier = path.join(TRAVAIL, 'aveugle')
+  const donnees = new Map<string, Record<string, string[]>>()
+  for (const nom of existsSync(dossier) ? readdirSync(dossier) : []) {
+    const m = /^reponses-([a-z]+)-[a-z]*\d+\.json$/.exec(nom)
+    if (!m) continue
+    for (const l of JSON.parse(readFileSync(path.join(dossier, nom), 'utf8')) as { id: string; reponses: string[] }[]) {
+      donnees.set(l.id, { ...(donnees.get(l.id) ?? {}), [m[1]!]: l.reponses })
+    }
+  }
+  mkdirSync(path.join(TRAVAIL, 'relecture'), { recursive: true })
+  for (const fichier of fichiers) {
+    const f = lire(fichier)
+    const lignes = f.candidats.map(c => ({
+      id: c.id,
+      titre: c.titre,
+      vers: c.vers,
+      solution: c.solution,
+      acceptees: c.acceptees,
+      presque: c.presque ?? [],
+      cle: c.cle ?? undefined,
+      pourquoi: c.pourquoi,
+      note: c.note,
+      niveau_estime: c.niveau_estime,
+      niveau_mesure: juge[c.id]?.niveau,
+      autre_lecture: juge[c.id]?.autres?.length ? juge[c.id]!.autres : undefined,
+      aveugle: donnees.get(c.id),
+    }))
+    const sortie = path.join(TRAVAIL, 'relecture', `${path.basename(fichier, '.json')}.json`)
+    writeFileSync(sortie, JSON.stringify({ famille: f.famille, candidats: lignes }, null, 1) + '\n')
+    console.log(`${path.relative(RACINE, sortie)} : ${lignes.length} fiches`)
+  }
+}
+
+/**
  * Le rangement : les candidats complets, au niveau mesuré à l'aveugle (sinon estimé), corrigés de ce que la relecture
  * décide (`--decisions=<fichier>` : `{ "<id>": { "retirer": true } | { "niveau": n, "acceptees": [...], "presque": [...], ... } }`).
  */
@@ -295,7 +336,8 @@ const fichiers = reste.filter(a => !a.startsWith('--'))
 if (commande === 'verifier') verifier(fichiers)
 else if (commande === 'aveugle') aveugle(fichiers, Number(options.par) || 40, options.lot ?? '')
 else if (commande === 'juger') juger(fichiers)
-else if (commande === 'ranger') ranger(fichiers, options.decisions ? JSON.parse(readFileSync(options.decisions, 'utf8')) : {})
+else if (commande === 'fiche') fiche(fichiers)
+else if (commande === 'ranger') ranger(fichiers, Object.assign({}, ...(options.decisions ?? '').split(',').filter(Boolean).map(f => JSON.parse(readFileSync(f, 'utf8')) as object)))
 else if (commande === 'stats') stats()
 else {
   console.error('Commandes : verifier, aveugle, juger, ranger, stats (voir l’en-tête du script).')
