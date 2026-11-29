@@ -7,8 +7,9 @@
 //   npm run build -w client
 //   cd server && npx tsx scripts/rendu-puits.ts ../export/puits
 //
-// À chaque photo, ce qui élargit la page, ce qui sort de son cadre sans qu'il
-// défile, les cibles de doigt sous 44 px et le texte sous 11 px. Il sort en
+// À chaque photo, ce qui élargit la page, un écran qui défile alors qu'il doit
+// tenir (tous, sauf l'atelier), les cibles de doigt sous 44 px et le texte sous
+// 11 px. Il sort en
 // erreur si l'un d'eux casse (`SEULEMENT=margelle,salle` : ces photos seulement
 // comptent ; sans dossier, `export/puits`).
 import { createRequire } from 'node:module'
@@ -44,7 +45,17 @@ const MESURES = `(() => {
   for (const el of document.querySelectorAll('.pz-scene button, .pz-scene a')) {
     if (!visible(el)) continue
     const b = el.getBoundingClientRect()
-    if (b.width < 43.5 || b.height < 43.5) r.push('cible de ' + Math.round(b.width) + ' × ' + Math.round(b.height) + ' : ' + nom(el))
+    // Une case de plateau peut descendre à 36 px : neuf pierres en rang, ou huit cases d'échiquier, n'en ont pas 44 dans un téléphone de 360.
+    // Une pièce fine — une allumette — se touche sur un halo qui la déborde (un pseudo-élément à marges négatives) :
+    // c'est lui qu'on mesure, et il lui suffit d'un grand côté de 36 px et d'un petit de 24.
+    const halo = Math.max(...['::before', '::after'].map(p => {
+      const s = getComputedStyle(el, p)
+      const bords = [s.top, s.right, s.bottom, s.left].map(parseFloat)
+      return s.content !== 'none' && s.position === 'absolute' && bords.every(x => x < 0) ? -Math.max(...bords) : 0
+    }))
+    const sur = el.closest('.pz-plateau')
+    const [petit, grand] = [b.width + 2 * halo, b.height + 2 * halo].sort((x, y) => x - y)
+    if (sur ? grand < 35.5 || petit < 23.5 : petit < 43.5) r.push('cible de ' + Math.round(b.width) + ' × ' + Math.round(b.height) + ' : ' + nom(el))
     if (b.left < -0.5 || b.right > innerWidth + 0.5) r.push('hors de l’écran, de côté : ' + nom(el))
   }
   const marcheur = document.createTreeWalker(document.querySelector('.pz-scene') || document.body, NodeFilter.SHOW_TEXT)
@@ -57,7 +68,12 @@ const MESURES = `(() => {
     if (t < 10.9) r.push('texte de ' + t + ' px : ' + nom(el))
   }
   const haut = document.querySelector('.pz-haut')
-  if (haut) r.push('(le haut défile de ' + (haut.scrollHeight - haut.clientHeight) + ' px)')
+  // L'atelier défile par nature — sa liste est son contenu. Le puits, un récit, une salle et une fin tiennent sur l'écran.
+  if (haut) {
+    const d = haut.scrollHeight - haut.clientHeight
+    const tient = !haut.querySelector('.pz-atelier, .pz-etapes')
+    r.push(d > 0 && tient ? 'le haut défile de ' + d + ' px' : '(le haut défile de ' + d + ' px)')
+  }
   return r
 })()`
 
@@ -83,10 +99,11 @@ async function telephone(cookie: string, [w, h]: [number, number]) {
 
 /** Passe les répliques du Sphinx jusqu'à ce que `attendu` paraisse. */
 async function passer(page: Page, attendu: string) {
-  for (let i = 0; i < 40; i++) {
+  // Jusqu'à une minute : une solution de trente coups se rejoue sous les yeux avant que le Sphinx rende la main.
+  for (let i = 0; i < 300; i++) {
     if (await page.locator(attendu).count()) return
-    await page.locator('.sx-boite').tap({ position: { x: 60, y: 60 } })
-    await page.waitForTimeout(120)
+    await page.locator('.sx-boite').tap({ position: { x: 60, y: 30 } })
+    await page.waitForTimeout(200)
   }
   throw new Error(`« ${attendu} » n’est jamais paru`)
 }

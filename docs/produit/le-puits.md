@@ -66,14 +66,34 @@ Toutes les **énigmes écrites**, rangées par catégorie : on les rejoue dans l
 
 ## Les énigmes d'aujourd'hui
 
-La maquette en compte vingt et un genres de jeu, qui entrent par lots ; **deux sont jouables**, avec sept énigmes écrites :
+La maquette compte vingt et un genres de jeu. **Quatorze sont jouables**, avec quarante-huit énigmes écrites ; quatre d'entre eux en **fabriquent** de neuves, sans fin. L'atelier les range par ce qu'on y fait :
 
-- **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800. Aujourd'hui : *Le loup, la chèvre et le chou*, *Les missionnaires et les cannibales*, *Les couples jaloux* (Dudeney), un grand cas de Dudeney, et *Le pont et la lanterne*.
-- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney. Aujourd'hui : une fontaine et deux cruches, et un cas de Dudeney. Cette catégorie **fabrique** des énigmes sans fin.
+**Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
+
+- **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800.
+- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney. *En fabrique sans fin.*
+- **Les lampes** — en toucher une la bascule, et ses voisines avec elle : les rallumer toutes. *En fabrique sans fin.*
+- **Les sabliers** — mesurer une durée qu'aucun sablier ne mesure, en les retournant.
+- **Les grenouilles** — faire changer de rive deux rangées qui se croisent, d'un pas ou d'un saut.
+- **Les pièces qui glissent** — ranger une boîte où une seule case est libre. *En fabrique sans fin.*
+
+**Les poses** — poser, tracer ou déplacer jusqu'à ce que tout tienne ; trois étoiles sans avoir recommencé.
+
+- **L'échiquier** — des reines, des fous qui ne se menacent pas, ou qui gardent tout l'échiquier.
+- **Les dominos** — couvrir un damier troué.
+- **Les carrés magiques** — des nombres dont chaque ligne fait la même somme.
+- **D'un seul trait** — tracer une figure sans lever la plume ni repasser.
+- **Les allumettes** — en déplacer une pour rendre une égalité juste. *En fabrique sans fin.*
+
+**Les duels** — on joue contre le Sphinx, qui répond à chaque coup ; trois étoiles en le battant du premier coup.
+
+- **Les dalles**, **les cailloux**, **la tablette empoisonnée** — trois jeux à deux où celui qui joue le dernier coup gagne, ou perd.
+
+Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impossible » est un coup comme un autre, proposé à chaque énigme de son genre — juste, il la résout ; faux, le Sphinx le dit.
 
 **Le droit d'auteur** : les énigmes du domaine public sont reprises ; un texte protégé n'est jamais copié — on en raconte la mécanique, avec nos mots. Chaque énigme dit sa source. Les sources et ce qu'on en a pris : `retours/2026-11-28/le-puits/sources.md`.
 
-Les prochains genres sont écrits sur les mêmes bases : une énigme est une fiche, un genre de jeu un moule. Certains, où la réponse ne doit pas partir au téléphone, vivront au serveur seul.
+Restent sept genres de la maquette, où la réponse ne doit pas partir au téléphone (deviner un code, démêler qui ment, déchiffrer une lettre) : ils vivront au serveur seul.
 
 ## Ce qu'on y gagne
 

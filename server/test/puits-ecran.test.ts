@@ -32,12 +32,14 @@ const proposee = (id: string): EnigmeProposee => {
   const f = FICHES_OUVERTES.find(x => x.id === id)!
   return { corde: { id }, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau) }
 }
+/** Les deux premiers moules, et leurs sept énigmes : la page d'essai ne grossit pas avec le catalogue. */
+const DE_LA_PAGE = FICHES_OUVERTES.filter(f => f.moule === 'traversee' || f.moule === 'cruches')
 /** Une page du puits telle que le serveur la rend : le palier 3, trois cordes, une énigme résolue, une ensablée. */
 const PAGE: PageDuPuits = {
   profondeur: 3,
   cordes: [proposee('missionnaires'), proposee('fontaine-5-3'), proposee('pont-lanterne')],
-  atelier: FICHES_OUVERTES.map(f => proposee(f.id)),
-  moules: Object.values(MOULES_OUVERTS).map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
+  atelier: DE_LA_PAGE.map(f => proposee(f.id)),
+  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
   faites: { 'loup-chevre-chou': { e: 'or', etoiles: 3 }, 'couples-jaloux': { e: 'sable' } },
   partie: null,
   ouvertPar: { nom: 'Ben', le: 1 },
@@ -120,7 +122,7 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onRetour: rien })
   assert.match(atelier, /7 énigmes écrites ; 1 moule en tire d’autres sans fin\. Ici, rien ne fait descendre\./)
   assert.match(atelier, /<h2 class="pz-sourcil">Le Chemin<\/h2>/)
-  for (const f of FICHES_OUVERTES) assert.ok(atelier.includes(lisible(f.titre)), f.titre)
+  for (const f of DE_LA_PAGE) assert.ok(atelier.includes(lisible(f.titre)), f.titre)
   // Résolue, ses étoiles et son filet d'or ; ensablée, son pointillé ; les autres, leur difficulté.
   assert.match(atelier, /class="pz-ligne pz-ligne-or"[^>]*>.*?aria-label="3 étoiles sur 3"/)
   assert.match(atelier, /class="pz-ligne pz-ligne-sable"/)
@@ -224,7 +226,8 @@ test('la page ne fait venir ses feuilles qu’à la demande, et sa feuille ne vi
   for (const [, selecteurs] of css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
     for (const s of selecteurs!.split(',').map(x => x.trim()).filter(Boolean)) {
       if (/^(from|to|\d+%)/.test(s)) continue
-      assert.match(s, /^\.pz-/, `« ${s} » ne commence pas par une classe du puits`)
+      // Un nom de balise devant sa classe reste une règle du puits (`button.pz-gr-pierre` : une pierre qu'on touche).
+      assert.match(s, /^[a-z]*\.pz-/, `« ${s} » ne commence pas par une classe du puits`)
     }
   }
   // Aucun texte sous 0,6875 rem (onze pixels), et aucune taille en pixels : le texte agrandi agrandit le puits.

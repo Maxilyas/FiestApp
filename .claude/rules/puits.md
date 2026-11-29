@@ -8,6 +8,7 @@ paths:
   - "client/src/puits.ts"
   - "server/test/puits-*.test.ts"
   - "server/scripts/rendu-puits.ts"
+  - "server/scripts/puits-moules.ts"
 ---
 
 # Le puits du Sphinx
@@ -38,7 +39,8 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (faux : en production il n'existe pas — ni rangée, ni route ; vrai, il y naît scellé), `puitsIci` (hors ligne et hors production, toujours), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
 - `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `verifier`), le rejeu (`rejouer`, `Geste`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
-- `shared/puits/moules/` — un fichier par moule, sa règle et ses fiches : `traversee.ts`, `cruches.ts`. Leur en-tête dit d'où vient l'énigme
+- `shared/puits/moules/` — un fichier par moule, sa règle et ses fiches ; quatorze le 28 novembre 2026 : six chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`), cinq poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`), trois duels (`dalles`, `cailloux`, `tablette`). Leur en-tête dit d'où vient l'énigme ; les sept moules à secret de la maquette (`code`, `sarcophage`, `menteurs`, `sorite`, `grille`, `chiffre`, `cryptarithme`) restent à porter, au serveur seul
+- `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
 - `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`) et `GESTES_MAX`
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`), son jugement (le rejeu, jamais la parole du téléphone), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans) et `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites), tenu à jour dans le lot même qui finit une partie
 - `server/src/puits.ts` — les cinq routes (`GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
@@ -50,9 +52,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 
 ## Les pièges
 
-- **Un moule de plus entre à trois endroits** : sa règle dans `shared/puits/moules/`
-  et une ligne au catalogue (`MOULES_OUVERTS`, `FICHES_OUVERTES`), son plateau et
-  son dessin dans `client/src/views/puits/plateaux/` (`PLATEAUX`, `GLYPHES`).
+- **Un moule de plus entre à trois endroits**, et passe d'abord le banc d'essai
+  (`puits-moules.ts`) : sa règle dans `shared/puits/moules/`
+  et une ligne au catalogue (`MOULES_OUVERTS`, `FICHES_OUVERTES`), son plateau
+  dans `client/src/views/puits/plateaux/` (`PLATEAUX`, `index.ts`) et son dessin
+  à côté (`GLYPHES`, `glyphes.tsx` — à part du registre : un plateau qui dessine
+  son moule l'importerait en rond) ; ses règles CSS dans `puits.css`, sous son
+  préfixe (`pz-<xx>-`).
   `puits-ecran.test.ts` refuse un moule du catalogue sans plateau — sans lui, le
   serveur proposerait une corde que l'écran ne saurait pas jouer. Un moule à
   secret (une sonde, une preuve) n'entrera pas au catalogue partagé : sa fiche
@@ -119,6 +125,24 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   le résumé grossirait à chaque partie. Elle se refait de sa graine (`Corde`), et
   l'or d'une énigme écrite ne se reprend jamais (le meilleur compte). Une corde
   ne fait descendre que du palier où on l'a prise.
+- **Une énigme sans solution se gagne en le disant** (`Fiche.impossible`) :
+  « C'est impossible » est un vrai coup (`{ impossible: true }`), que le serveur
+  rejoue comme les autres, et la seule solution de son verdict
+  (`puits-enigmes.test.ts`). Son bouton paraît sur **chaque** énigme de son moule,
+  possible ou non — sinon il la trahirait —, et l'en-tête d'une énigme
+  impossible ne dit pas son compte (`compteurDe` : « sur 1 » dirait qu'il n'y a
+  rien à poser). Sa solution se dit en mots (`explication`).
+- **Un duel** : `jouer` sert aux deux camps (l'état dit à qui c'est le tour),
+  `riposte` rend un coup que `jouer` accepte, et `rejouer` les enchaîne. À
+  l'écran, le coup du joueur se voit d'abord, plateau figé, puis celui du Sphinx
+  (`apresUnCoup` : `avantLaRiposte`, et le plateau d'une défaite refait au hasard
+  même du rejeu, `hasardDuCoup` au rang du geste). Un duel n'a pas de solution à
+  rejouer : après la langue au chat, sa stratégie se dit en mots (`explication`).
+  Une épreuve qui veut une corde à rejouer en demande d'autres jusqu'à en avoir
+  une (`puits-routes.test.ts`).
+- **Une case de plateau peut descendre sous 44 px, pas sous 36** : neuf pierres en rang, ou un échiquier
+  de huit cases n'en a pas 44 dans un téléphone de 360 (`rendu-puits.ts` le
+  mesure). Tout autre bouton garde ses 44 px.
 - **Les photos et les textes ne disent aucune solution** : `rendu-puits.ts` joue
   la solution des énigmes pour la photographier — elle ne se montre jamais dans un
   compte rendu, un commit, ni la doc. Il ne lit rien de `server/content/sphinx/`.

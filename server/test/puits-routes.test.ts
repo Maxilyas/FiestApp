@@ -123,10 +123,19 @@ test('une corde du puits fait descendre de sa chute, et le palier d’après a d
   try {
     await ouvrir(banc)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
-    const page = (await lire(banc, lea)).corps as PageDuPuits
+    // Une corde dont le programme sait rejouer la solution : un duel n'en a pas, il se gagne contre le Sphinx. Les cordes
+    // se tirent du profil, neuf à chaque banc — on en demande d'autres jusqu'à en avoir une, jamais un nombre fixe de fois.
+    let page = (await lire(banc, lea)).corps as PageDuPuits
     assert.equal(page.profondeur, 0)
-    const corde = page.cordes[0] as EnigmeProposee
-    const partie = (await poster(banc, lea, '/api/puits/parties', { corde: 0 })).corps as PartieDuPuits
+    const seRejoue = (c: EnigmeProposee) => !!verifier(MOULES_OUVERTS[c.moule]!, ficheOuverte(c.corde)!).solution
+    for (let essais = 0; !page.cordes.some(seRejoue); essais++) {
+      assert.ok(essais < 50, 'aucune corde à rejouer en cinquante tirages')
+      await poster(banc, lea, '/api/puits/cordes', {})
+      page = (await lire(banc, lea)).corps as PageDuPuits
+    }
+    const rang = page.cordes.findIndex(seRejoue)
+    const corde = page.cordes[rang] as EnigmeProposee
+    const partie = (await poster(banc, lea, '/api/puits/parties', { corde: rang })).corps as PartieDuPuits
     assert.deepEqual([partie.enigme, partie.origine], [corde.enigme, 'puits'])
     const gestes = solutionDe(partie.corde)
     const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).corps.fin

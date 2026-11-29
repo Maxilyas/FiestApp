@@ -37,15 +37,18 @@ export function Margelle({
       </a>
       <p className="pz-sourcil">Le puits du Sphinx</p>
       <h1 tabIndex={-1}>{page.profondeur ? `Palier ${page.profondeur}` : 'La margelle'}</h1>
-      <p className="pz-fond">
-        {page.profondeur ? (
-          <>
-            <b>{page.profondeur * METRES_PAR_PALIER} m</b> sous le sable · {pluriel(resolues, 'énigme résolue', 'énigmes résolues')}
-          </>
-        ) : (
-          'Trois cordes, trois énigmes. Choisis la tienne.'
-        )}
-      </p>
+      {/* Sur la margelle, une énigme laissée en route : « Reprendre » prend la place de la consigne, que le Sphinx dit déjà. */}
+      {(page.profondeur > 0 || !page.partie) && (
+        <p className="pz-fond">
+          {page.profondeur ? (
+            <>
+              <b>{page.profondeur * METRES_PAR_PALIER} m</b> sous le sable · {pluriel(resolues, 'énigme résolue', 'énigmes résolues')}
+            </>
+          ) : (
+            'Trois cordes, trois énigmes. Choisis la tienne.'
+          )}
+        </p>
+      )}
       {page.partie && (
         <button type="button" className="pz-reprendre" disabled={occupe} onClick={onReprendre}>
           Reprendre{enCours ? espacesFines(` : ${enCours.titre}`) : ' ton énigme'}

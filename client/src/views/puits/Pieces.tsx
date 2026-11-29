@@ -1,19 +1,11 @@
 import type { Niveau } from '../../../../shared/puits/socle'
-import { GLYPHES } from './plateaux'
+import { DessinDeMoule } from './plateaux/glyphes'
 
 // Les petites pièces que les écrans du puits partagent : le dessin d'un moule,
 // les losanges d'une difficulté, les étoiles d'une énigme résolue.
 
-/** Le dessin d'un moule, point par point : un pictogramme de jeu d'autrefois, à la couleur du texte. */
-export function Glyphe({ moule, taille }: { moule: string; taille: number }) {
-  const lignes = GLYPHES[moule]
-  if (!lignes) return <span className="pz-glyphe" style={{ width: taille, height: taille }} aria-hidden="true" />
-  return (
-    <svg className="pz-glyphe" width={taille} height={taille} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
-      {lignes.flatMap((ligne, y) => [...ligne].map((c, x) => (c === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" /> : null)))}
-    </svg>
-  )
-}
+/** Le dessin d'un moule : son icône sur une corde, à l'atelier, au récit (`plateaux/glyphes.tsx`). */
+export const Glyphe = DessinDeMoule
 
 /** La difficulté, en cinq losanges : elle se dit aussi en mots. */
 export function Points({ niveau }: { niveau: Niveau }) {

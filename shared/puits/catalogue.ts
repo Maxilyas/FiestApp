@@ -3,15 +3,29 @@
 // sans attendre le serveur — qui rejoue ensuite la partie pour la juger.
 //
 // Les énigmes à secret (une sonde, une preuve, une lettre) n'y sont pas : leur
-// fiche porte la réponse, et vit au serveur seulement (`server/src/core/puits/`).
-// Un moule de plus s'ajoute en une ligne ici, et son plateau dans
-// `client/src/puits/plateaux.ts`.
+// fiche porte la réponse, et vivra au serveur seulement.
+// Un moule de plus s'ajoute en une ligne ici, son plateau et son dessin dans
+// `client/src/views/puits/plateaux/` — et il passe d'abord le banc d'essai
+// (`server/scripts/puits-moules.ts`).
 import type { Fiche, MouleQuelconque, Niveau } from './socle'
+import { allumettes, ALLUMETTES } from './moules/allumettes'
+import { cailloux, CAILLOUX } from './moules/cailloux'
+import { carre, CARRES } from './moules/carre'
 import { cruches, CRUCHES } from './moules/cruches'
+import { dalles, DALLES } from './moules/dalles'
+import { damier, DAMIER } from './moules/damier'
+import { echiquier, ECHIQUIER } from './moules/echiquier'
+import { glisser, GLISSER } from './moules/glisser'
+import { grenouilles, GRENOUILLES } from './moules/grenouilles'
+import { lampes, LAMPES } from './moules/lampes'
+import { sabliers, SABLIERS } from './moules/sabliers'
+import { tablette, TABLETTE } from './moules/tablette'
+import { trait, TRAITS } from './moules/trait'
 import { traversee, TRAVERSEES } from './moules/traversee'
 
-export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches }
-export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES]
+// L'ordre est celui de l'atelier, socle par socle : les chemins, les poses, les duels.
+export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, echiquier, damier, carre, trait, allumettes, dalles, cailloux, tablette }
+export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DALLES, ...CAILLOUX, ...TABLETTE]
 
 /**
  * Ce qui refait une énigme : le nom d'une fiche écrite, ou la graine d'une

@@ -29,7 +29,8 @@ test('chaque énigme écrite se résout, et sa solution rejouée coup par coup m
     const m = mouleDe(f)
     const v = verifier(m, f)
     assert.ok(v.ok, `${f.id} : ${v.note}`)
-    if (f.impossible) { assert.equal(v.solution, undefined, `${f.id} est impossible et se résout`); continue }
+    // Une énigme sans solution se gagne en le disant : c'est un vrai coup, que le serveur rejoue comme les autres — et le seul.
+    if (f.impossible) assert.deepEqual(v.solution, [{ impossible: true }], `${f.id} est impossible, et se résout autrement qu’en le disant`)
     if (!v.solution) continue
     const r = rejouer(m, f, 1, v.solution.map(coup => ({ coup })))
     assert.equal(r.refus, undefined, `${f.id} : un coup de sa solution est refusé`)

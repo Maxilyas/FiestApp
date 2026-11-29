@@ -55,13 +55,15 @@ export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pi
     return { nombre: String(restants), mots: restants > 1 ? 'essais' : 'essai' }
   }
   if (m.socle === 'duel') return { nombre: String(r.defaites + 1), mots: r.defaites ? 'parties' : 'partie' }
-  const mieux = f.coupsMax ? `sur ${f.coupsMax}` : verdict.coups != null ? (m.socle === 'pose' ? `sur ${verdict.coups}` : `${verdict.coups} au mieux`) : ''
+  // Une énigme sans solution ne dit pas son compte : « sur 1 » trahirait qu'il n'y a rien à poser.
+  const mieux = f.impossible ? '' : f.coupsMax ? `sur ${f.coupsMax}` : verdict.coups != null ? (m.socle === 'pose' ? `sur ${verdict.coups}` : `${verdict.coups} au mieux`) : ''
   return { nombre: String(r.coups), mots: [m.unite[r.coups > 1 ? 1 : 0], mieux].filter(Boolean).join(' · ') }
 }
 
 /** La phrase d'une énigme résolue : ses coups, et s'il existait plus court. */
 export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'defaites'>): string {
   const u = (n: number) => pluriel(n, m.unite[0], m.unite[1])
+  if (f.impossible) return 'Bien vu : elle n’a pas de solution.'
   if (m.socle === 'duel') return r.defaites ? `Battu à la ${r.defaites + 1}ᵉ partie.` : 'Battu du premier coup.'
   if (f.essais != null) return r.defaites === 0 ? 'Du premier coup.' : `Au ${r.defaites + 1}ᵉ essai.`
   if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(r.coups)}.`
