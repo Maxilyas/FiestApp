@@ -16,7 +16,7 @@ import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, Par
 import { MaintenanceApp } from './MaintenanceApp'
 import { Atelier, Margelle } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
-import { EtoilesDuPuits, Glyphe, Points } from './puits/Pieces'
+import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
 import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, resteDit } from './puits/partie'
 import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
@@ -979,7 +979,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
                 <b>{espacesFines(vue.bilan)}</b>
               </p>
             )}
-            {vue.fin.issue === 'gagnee' ? <p>{espacesFines(jeu.fiche.source)}</p> : <p>Elle s’ensable. Tu peux toujours la rejouer à l’atelier.</p>}
+            {/* La source, deux lignes au plus (`.pz-source`) : le récit l'a montrée entière avant qu'on joue. */}
+            {vue.fin.issue === 'gagnee' ? <p className="pz-source">{espacesFines(jeu.fiche.source)}</p> : <p>Elle s’ensable. Tu peux toujours la rejouer à l’atelier.</p>}
             {vue.fin.chute > 0 && (
               <p>
                 <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
@@ -1033,11 +1034,14 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
               </p>
             ))}
             {/* Un toucher n'importe où fait avancer le Sphinx ; le dire d'un bouton, pour qui n'a pas vu le ▼ de sa boîte (la
-                revue du 29 novembre 2026). Caché le temps d'une question : ses réponses sont au-dessus de la boîte. */}
+                revue du 29 novembre 2026). Caché le temps d'une question : ses réponses sont au-dessus de la boîte. Collé au bas
+                du cadre quand la fin le dépasse (`GesteColle`) — un Divin descendu, un légendaire ouvert : il passait sous le Sphinx. */}
             {!choix && (
-              <button type="button" className="pz-bouton pz-continuer" onClick={avancer}>
-                Continuer
-              </button>
+              <GesteColle>
+                <button type="button" className="pz-bouton pz-continuer" onClick={avancer}>
+                  Continuer
+                </button>
+              </GesteColle>
             )}
           </div>
         )}

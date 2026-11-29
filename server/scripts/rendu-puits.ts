@@ -1,16 +1,19 @@
 // Le puits du Sphinx, au téléphone, au doigt, sur un serveur jetable : la page
 // scellée, le seuil, la margelle et ses trois cordes, l'atelier, le récit d'une
 // énigme, sa salle, un coup refusé, un malheur, la solution jouée jusqu'à la
-// fin que le serveur rend, puis les cruches, les strates, et le pire cas de la
-// margelle, cherché de corde en corde (`26-pire-*`) — en 360 × 640, et la
-// margelle et une salle en 390 × 844.
+// fin que le serveur rend, puis les cruches, les strates, la plus haute des fins
+// d'une devinette (`25-strate-franchie-*`), et le pire cas de la margelle,
+// cherché de corde en corde (`26-pire-*`) — en 360 × 640, et la margelle et une
+// salle en 390 × 844.
 //
 //   npm run build -w client
 //   cd server && npx tsx scripts/rendu-puits.ts ../export/puits
 //
 // À chaque photo, ce qui élargit la page, un écran qui défile alors qu'il doit
-// tenir (tous, sauf l'atelier et les énigmes faites de phrases à lire : les
-// preuves et les lettres), les cibles de doigt sous 44 px et le texte sous 11 px. Il sort en
+// tenir (tous, sauf l'atelier, les énigmes faites de phrases à lire — les
+// preuves et les lettres — et une fin chargée d'un Divin), ce que le cadre coupe
+// en haut hors d'atteinte, un geste collé qui en sort, les cibles de doigt sous
+// 44 px et le texte sous 11 px. Il sort en
 // erreur si l'un d'eux casse (`SEULEMENT=margelle,salle` : ces photos seulement
 // comptent ; sans dossier, `export/puits`).
 import { createRequire } from 'node:module'
@@ -20,11 +23,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
-import { verifier, type SecretQuelconque } from '../../shared/puits/socle'
+import { niveauxDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
-import { DRAPEAU_DE_L_OUVERTURE, nomDuJour } from '../src/core/puits'
-import type { PageDuPuits } from '../../shared/puits/vues'
+import { DRAPEAU_DE_L_OUVERTURE, cordesDuPalier, nomDuJour } from '../src/core/puits'
+import type { FinDUnePartie, IssueDesGestes, PageDuPuits } from '../../shared/puits/vues'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
 const sortie = path.resolve(process.argv[2] ?? path.join(ici, '../../export/puits'))
@@ -93,6 +96,18 @@ const MESURES = `(() => {
     // La margelle tient à quelques pixels : ce qu'il lui reste au-dessus du Sphinx, pour voir venir la ligne de trop.
     const puits = haut.querySelector('.pz-puits')
     if (puits && d <= 0) r.push('(il reste ' + Math.floor(haut.getBoundingClientRect().bottom - parseFloat(getComputedStyle(haut).paddingBottom) - puits.getBoundingClientRect().bottom) + ' px à la margelle)')
+    const cadre = haut.getBoundingClientRect()
+    // Ce qui dépasse au-dessus du cadre, défilé tout en haut, ne s'atteint plus : un écran centré qui déborde le coupait
+    // en deux, et le cadre ne disait défiler que de la moitié d'en bas.
+    const premier = haut.firstElementChild
+    if (premier && haut.scrollTop === 0 && premier.getBoundingClientRect().top < cadre.top - 0.5) r.push('le haut coupe ' + Math.round(cadre.top - premier.getBoundingClientRect().top) + ' px qu’on ne peut plus atteindre')
+    // Un geste collé (\`.pz-geste\`) reste entier dans le cadre, même quand l'écran défile sous lui.
+    for (const g of haut.querySelectorAll('.pz-geste')) {
+      if (!visible(g)) continue
+      const b = g.getBoundingClientRect()
+      const dehors = Math.max(b.bottom - cadre.bottom, cadre.top - b.top)
+      if (dehors > 0.5) r.push('le geste collé sort du cadre de ' + Math.round(dehors) + ' px : ' + nom(g))
+    }
   }
   return r
 })()`
@@ -110,12 +125,15 @@ const AU_PIRE = `(() => {
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof navigateur.newContext>>['newPage']>>
 
-/** `seLit` : une énigme faite de phrases à lire — une preuve, une lettre — défile par nature, comme l'atelier. */
-async function photo(page: Page, nom: string, seLit = false) {
+/**
+ * `peutDefiler` : un écran qui défile par nature, comme l'atelier — une énigme faite de phrases à lire (une preuve, une
+ * lettre), ou une fin chargée d'un Divin, son geste collé en bas du cadre.
+ */
+async function photo(page: Page, nom: string, peutDefiler = false) {
   await page.waitForTimeout(450)
   await page.screenshot({ path: path.join(sortie, `${nom}.png`) })
   const lus = (await page.evaluate(MESURES)) as string[]
-  const graves = lus.filter(l => !l.startsWith('(') && !(seLit && l.startsWith('le haut défile')))
+  const graves = lus.filter(l => !l.startsWith('(') && !(peutDefiler && l.startsWith('le haut défile')))
   console.log(`${nom} — ${lus.join(' ; ') || 'rien à dire'}`)
   if (graves.length && (!seulement || seulement.some(s => nom.includes(s)))) soucis.push(...graves.map(g => `${nom} : ${g}`))
 }
@@ -340,27 +358,77 @@ try {
       await page.waitForSelector('.pz-margelle')
       await photo(page, `24-strate-${profondeur}`)
     }
-    // Au palier 24, une devinette parmi les cordes — on en redemande jusqu'à en avoir une —, résolue du premier coup.
-    descendre('zoe', 24)
-    const lire = async () => (await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: zoe } })).json()) as PageDuPuits
-    let corde = (await lire()).cordes.find(c => c.moule === 'devinette')
-    for (let i = 0; !corde && i < 60; i++) {
-      await ecrire(banc.url, '/api/puits/cordes', {}, zoe)
-      corde = (await lire()).cordes.find(c => c.moule === 'devinette')
+
+    // Au palier 24, la plus haute des fins qu'une devinette y rende : celle dont la source est la plus longue, parmi les
+    // niveaux que ce palier tend. Prise au hasard parmi les cordes, la devinette changeait à chaque banc — les cordes se
+    // tirent du profil, neuf à chaque fois —, et une source de six lignes faisait défiler la fin de 10 px une exécution sur
+    // quelques-unes (le 29 novembre 2026). Les cordes sont celles de `cordesDuPalier` : le script cherche combien de fois
+    // demander « D'autres cordes » pour voir la sienne tendue, et l'écrit en base, comme la profondeur.
+    const PALIER = 24
+    const tendus: readonly number[] = niveauxDuPalier(PALIER)
+    type Devinette = (typeof DEVINETTES)[number]
+    const laPlus = (mesures: (d: Devinette) => number[]) =>
+      DEVINETTES.filter(d => tendus.includes(d.niveau)).sort((a, b) => mesures(b).reduce((r, x, i) => r || x - mesures(a)[i]!, 0) || a.id.localeCompare(b.id))[0]!
+    const longue = laPlus(d => [d.source.length, d.titre.length])
+    // Sa source bornée à deux lignes, la plus haute est celle au plus long titre — deux lignes sur une fin.
+    const haute = laPlus(d => [d.titre.length, d.source.length])
+    console.log(`au palier ${PALIER}, la plus longue source : « ${longue.titre} » (${longue.source.length} signes) ; le plus long titre : « ${haute.titre} » (${haute.titre.length})`)
+
+    /**
+     * Un profil au palier 24, cette devinette tendue parmi ses cordes, et résolue du premier coup : elle fait entrer dans
+     * le Calcaire. `enPlus` ajoute à la fin que le serveur rend ce qu'il pourrait y joindre et que ce banc ne provoque pas.
+     */
+    async function uneDevinetteResolue(cookie: string, login: string, devinette: Devinette, nom: string, enPlus?: (fin: FinDUnePartie) => FinDUnePartie) {
+      const id = idDe(login)
+      let tirages = 0
+      while (!cordesDuPalier(id, PALIER, tirages, {}).some(c => 'id' in c && c.id === devinette.id)) {
+        if (++tirages > 1_000_000) throw new Error(`aucun tirage ne tend « ${devinette.titre} » au palier ${PALIER}`)
+      }
+      // Écrit en base avec sa profondeur, comme si elle les avait demandées : ce que la page lit à chaque ouverture.
+      base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, ?, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, tirages = excluded.tirages`).run(id, PALIER, tirages)
+      // La page ne connaît qu'une clé à une énigme à secret : son nom se relit au serveur (`nomDuJour`).
+      const tendue = ((await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: cookie } })).json()) as PageDuPuits).cordes.find(c => c.moule === 'devinette')
+      if (!tendue || nomDuJour(tendue.enigme) !== devinette.id) throw new Error(`le serveur ne tend pas « ${devinette.titre} » au palier ${PALIER}`)
+      const ici = login === 'zoe' ? { ctx, page } : await telephone(cookie, [360, 640])
+      if (enPlus) {
+        await ici.page.route('**/api/puits/parties/*/gestes', async (route: any) => {
+          const rendue = await route.fetch()
+          const issue = (await rendue.json()) as IssueDesGestes
+          await route.fulfill({ response: rendue, json: issue.fin ? { ...issue, fin: enPlus(issue.fin) } : issue })
+        })
+      }
+      await ici.page.goto(`${banc.url}/puits`)
+      await ici.page.waitForSelector('.pz-margelle')
+      await ici.page.locator('.pz-corde', { hasText: 'Les devinettes' }).first().tap()
+      await ici.page.waitForSelector('.pz-recit')
+      await photo(ici.page, `${nom}-recit`)
+      await ici.page.getByRole('button', { name: 'Passer le récit' }).tap()
+      await ici.page.waitForSelector('.pz-dv-champ')
+      await ici.page.locator('.pz-dv-champ').fill(devinette.acceptees[0]!)
+      await ici.page.getByRole('button', { name: 'Répondre' }).tap()
+      await ici.page.waitForSelector('.pz-strate-franchie')
+      // Chargée d'un Divin, la fin peut défiler : « Continuer » reste alors collé au bas du cadre (`.pz-geste`), entier.
+      await photo(ici.page, nom, !!enPlus)
+      return ici
     }
-    if (!corde) throw new Error('aucune devinette parmi les cordes en soixante tirages')
-    // La page ne connaît qu'une clé à une énigme à secret : son nom se relit au serveur (`nomDuJour`).
-    const reponse = DEVINETTES.find(d => d.id === nomDuJour(corde!.enigme))!.acceptees[0]!
-    await page.goto(`${banc.url}/puits`)
-    await page.waitForSelector('.pz-margelle')
-    await page.locator('.pz-corde', { hasText: 'Les devinettes' }).first().tap()
-    await page.waitForSelector('.pz-recit')
-    await page.getByRole('button', { name: 'Passer le récit' }).tap()
-    await page.waitForSelector('.pz-dv-champ')
-    await page.locator('.pz-dv-champ').fill(reponse)
-    await page.getByRole('button', { name: 'Répondre' }).tap()
-    await page.waitForSelector('.pz-strate-franchie')
-    await photo(page, '25-strate-franchie')
+
+    // Le pire : le plus long titre, et ce qu'une corde résolue peut encore joindre à sa fin — un Éclat, un trophée, un
+    // Divin descendu (Hadès, le Divin du puits ; une légende inventée, plus longue que la plus longue des leurs, 135
+    // signes : la sienne ne se lit qu'au téléphone de son porteur, invariant 21).
+    const ines = await inscrireProfil(banc.url, 'ines', 'Inès', '🦉')
+    const pire = await uneDevinetteResolue(ines, 'ines', haute, '25-strate-franchie-pire', fin => ({
+      ...fin,
+      gains: {
+        xp: fin.gains?.xp ?? 0,
+        confettis: fin.gains?.confettis ?? 0,
+        recompenses: fin.gains?.recompenses?.length ? fin.gains.recompenses : [{ key: 'hf:speleologue:1', emoji: '🕳️', title: 'Le Spéléologue' }],
+        eclat: fin.gains?.eclat ?? '🦉',
+      },
+      divins: [{ key: 'dv:hades', ton: 'eclat', legende: 'Une phrase inventée pour le banc tient ici la place de sa légende, aussi longue que la plus longue des leurs : la vraie reste à son porteur.' }],
+    }))
+    await pire.ctx.close()
+
+    await uneDevinetteResolue(zoe, 'zoe', longue, '25-strate-franchie')
     // Le Sphinx l'annonce en revenant au puits : « Tu veux savoir pourquoi ? » d'abord, qu'on passe.
     for (let i = 0; i < 200 && !(await page.locator('.pz-margelle').count()); i++) {
       if (await page.getByRole('button', { name: 'Pas la peine' }).count()) await page.getByRole('button', { name: 'Pas la peine' }).tap()

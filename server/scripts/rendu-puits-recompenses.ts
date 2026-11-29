@@ -91,6 +91,9 @@ try {
     await passer(page, '.pz-margelle')
     await page.getByRole('button', { name: /L’atelier/ }).tap()
     await page.waitForSelector('.pz-atelier')
+    // L'atelier range ses catégories repliées : la sienne d'abord, ou la traversée ne s'y voit pas.
+    const traversees = page.locator('.pz-categorie', { has: page.locator('.pz-nom', { hasText: /^Les traversées$/ }) }).first()
+    if ((await traversees.getAttribute('aria-expanded')) !== 'true') await traversees.tap()
     await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
     await page.waitForSelector('.pz-recit')
     await passer(page, '.pz-salle')
