@@ -320,6 +320,17 @@ function ranger(fichiers: string[], decisions: Record<string, Partial<DevinetteR
     if (ids.has(d.id)) throw new Error(`${d.id} : deux fois`)
     ids.add(d.id)
   }
+  // Une seule apostrophe à l'écran, la typographique, comme dans le reste de l'application : les collecteurs mêlaient les
+  // deux. Les réponses acceptées n'en ont pas besoin — la comparaison ôte toute ponctuation.
+  const apostrophe = (s: string) => s.replace(/'/g, '’')
+  for (const d of devinettes) {
+    d.titre = apostrophe(d.titre)
+    d.vers = d.vers.map(apostrophe)
+    d.solution = apostrophe(d.solution)
+    d.pourquoi = d.pourquoi.map(apostrophe)
+    if (d.cle) d.cle = apostrophe(d.cle)
+    if (d.presentation) d.presentation = apostrophe(d.presentation)
+  }
   mkdirSync(path.dirname(RESERVE), { recursive: true })
   const reserve: Reserve = { releve_le: new Date().toISOString().slice(0, 10), sources: [...sources.values()], devinettes }
   // Une devinette par ligne : une relecture de PR s'y fait devinette par devinette.
