@@ -25,6 +25,17 @@ export const XP_D_UNE_ENIGME_TIREE = 10
 export const ENIGMES_TIREES_PAYEES_PAR_JOUR = 5
 /** Les confettis d'une énigme écrite, à sa meilleure note : ceux d'un palier de sentier (`CONFETTIS_DES_ETOILES`). */
 export const CONFETTIS_DES_ETOILES_DU_PUITS: Readonly<Record<0 | 1 | 2 | 3, number>> = { 0: 0, 1: 0, 2: 10, 3: 25 }
+/**
+ * Les catégories qui paient léger : des centaines d'énigmes écrites, vite faites — les devinettes (le choix du
+ * propriétaire du 29 novembre 2026, « paie allégée »). Au barème des autres, leurs 429 auraient rapporté jusqu'à
+ * 10 700 confettis — six fois les 72 énigmes du livre — et rendu Œdipe, L'Orfèvre et Le Déchiffreur triviaux. Elles
+ * paient la moitié de l'expérience, des confettis à trois étoiles seulement, et ne comptent que pour leur genre.
+ */
+export const MOULES_A_PAIE_LEGERE: ReadonlySet<string> = new Set(['devinette'])
+/** L'expérience d'une énigme qui paie léger : ce nombre × son niveau × ses étoiles — la moitié des autres. */
+export const XP_PAR_ETOILE_A_PAIE_LEGERE = 5
+/** Ses confettis, à trois étoiles seulement : à deux, rien. */
+export const CONFETTIS_A_PAIE_LEGERE = 5
 /** Tous les combien de paliers la descente paie sa prime de confettis. */
 export const PALIERS_PAR_PRIME_DU_PUITS = 10
 /** Les confettis de cette prime, pour toujours. */
@@ -98,14 +109,20 @@ export function apresLaSolution(avant: EnigmeFaite | undefined): EnigmeFaite | u
  * suivante.
  */
 export interface ComptesDuPuits {
-  /** Ses énigmes écrites résolues. Relu de ses énigmes faites à chaque fin de partie, comme les quatre suivants. */
+  /** Ses énigmes écrites résolues, toutes. Relu de ses énigmes faites à chaque fin de partie, comme les suivants. */
   resolues: number
-  /** Celles qui paient trois étoiles : résolues de la plus belle façon, sans que leur solution ait été montrée. */
+  /** Celles qui paient trois étoiles : résolues de la plus belle façon, sans que leur solution ait été montrée — hors paie légère. */
   trois: number
-  /** La somme, sur ses énigmes écrites, de leur niveau × leurs étoiles payées. */
+  /** La somme, sur ses énigmes écrites hors paie légère, de leur niveau × leurs étoiles payées. */
   points: number
-  /** Celles dont la note payée vaut deux étoiles, puis trois : ses confettis. */
+  /** Celles dont la note payée vaut deux étoiles, puis trois : ses confettis — hors paie légère. */
   deux: number
+  /**
+   * Ce que ses énigmes à paie légère (`MOULES_A_PAIE_LEGERE`) comptent, à part : leurs points (niveau × étoiles
+   * payées) et celles qui paient trois étoiles. Absent d'une ligne écrite avant le 29 novembre 2026 au soir : rien,
+   * jusqu'à sa fin de partie suivante, qui relit tout (`comptesRelus`).
+   */
+  legers?: { points: number; trois: number }
   /** Ses énigmes écrites résolues, moule par moule. */
   ecrites: Record<string, number>
   /** Ses énigmes tirées résolues, moule par moule : elles ne se retiennent pas une à une, il y en a sans fin. */
@@ -125,7 +142,7 @@ export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, 
 
 /** Ses comptes relus de ses énigmes écrites : ce qui s'en dérive est refait, ce qui se compte à côté est gardé. */
 export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<string, EnigmeFaite>>, ficheDe: (enigme: string) => { niveau: Niveau; moule: string } | undefined): ComptesDuPuits {
-  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {} }
+  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, legers: { points: 0, trois: 0 } }
   for (const [enigme, faite] of Object.entries(faites)) {
     const f = ficheDe(enigme)
     // Une énigme retirée du catalogue ne compte plus : ce qu'elle payait part avec elle, comme une question retirée.
@@ -133,6 +150,11 @@ export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<stri
     const paie = etoilesPayees(faite)
     apres.resolues++
     apres.ecrites[f.moule] = (apres.ecrites[f.moule] ?? 0) + 1
+    if (MOULES_A_PAIE_LEGERE.has(f.moule)) {
+      apres.legers!.points += f.niveau * paie.xp
+      if (paie.confettis === 3) apres.legers!.trois++
+      continue
+    }
     apres.points += f.niveau * paie.xp
     if (paie.xp === 3) apres.trois++
     if (paie.confettis === 2) apres.deux++
@@ -142,20 +164,25 @@ export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<stri
 
 /** L'expérience de sa ligne du puits, entière : ses énigmes écrites, sa profondeur, les énigmes tirées payées. */
 export function xpDuPuits(profondeur: number, c: ComptesDuPuits): number {
-  return XP_PAR_ETOILE_DU_PUITS * c.points + XP_PAR_PALIER_DU_PUITS * profondeur + XP_D_UNE_ENIGME_TIREE * c.payees
+  return XP_PAR_ETOILE_DU_PUITS * c.points + XP_PAR_ETOILE_A_PAIE_LEGERE * (c.legers?.points ?? 0) + XP_PAR_PALIER_DU_PUITS * profondeur + XP_D_UNE_ENIGME_TIREE * c.payees
 }
 
 /** Ses confettis du puits, relus à chaque lecture du solde : ses notes, et une prime tous les dix paliers. */
 export function confettisDuPuits(profondeur: number, c: ComptesDuPuits): number {
   // Une énigme qui paie trois étoiles d'expérience paie aussi celles de confettis : vue avant d'être résolue, elle n'en paie qu'une.
-  return CONFETTIS_DES_ETOILES_DU_PUITS[2] * c.deux + CONFETTIS_DES_ETOILES_DU_PUITS[3] * c.trois + CONFETTIS_D_UNE_PRIME_DU_PUITS * Math.floor(profondeur / PALIERS_PAR_PRIME_DU_PUITS)
+  return (
+    CONFETTIS_DES_ETOILES_DU_PUITS[2] * c.deux +
+    CONFETTIS_DES_ETOILES_DU_PUITS[3] * c.trois +
+    CONFETTIS_A_PAIE_LEGERE * (c.legers?.trois ?? 0) +
+    CONFETTIS_D_UNE_PRIME_DU_PUITS * Math.floor(profondeur / PALIERS_PAR_PRIME_DU_PUITS)
+  )
 }
 
 /** Ce que les pistes de trophées du puits mesurent. */
 export interface StatsDuPuits {
   /** Les paliers descendus. */
   profondeur: number
-  /** Ses énigmes écrites à trois étoiles, sans solution montrée. */
+  /** Ses énigmes écrites à trois étoiles, sans solution montrée, hors paie légère : L'Orfèvre et Œdipe. */
   trois: number
   /** Dans combien de genres (de moules) il a résolu une énigme, écrite ou tirée. */
   genres: number
@@ -178,8 +205,10 @@ export function statsDuPuits(profondeur: number, c: ComptesDuPuits, socleDe: (mo
     for (const [moule, n] of Object.entries(comptes)) {
       const socle = socleDe(moule)
       if (!socle || n <= 0) continue
-      stats[socle] += n
       genres.add(moule)
+      // Une catégorie à paie légère compte pour son genre (Le Maître des clés), pas pour sa piste : vingt-cinq
+      // devinettes faisaient Le Déchiffreur, qui veut vingt-cinq énigmes de lettres.
+      if (!MOULES_A_PAIE_LEGERE.has(moule)) stats[socle] += n
     }
   }
   stats.genres = genres.size

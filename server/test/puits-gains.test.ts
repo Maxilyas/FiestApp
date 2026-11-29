@@ -7,7 +7,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   AUCUN_COMPTE,
+  CONFETTIS_A_PAIE_LEGERE,
   CONFETTIS_DES_ETOILES_DU_PUITS,
+  MOULES_A_PAIE_LEGERE,
+  XP_PAR_ETOILE_A_PAIE_LEGERE,
   CONFETTIS_D_UNE_PRIME_DU_PUITS,
   PALIERS_PAR_PRIME_DU_PUITS,
   SOCLES_A_REPONSE,
@@ -148,4 +151,30 @@ test('les statistiques : écrites et tirées comptées par socle, chaque genre u
   // cruches (écrites et tirées), echiquier, dalles : trois genres ; lampes n'en a aucune, fantome n'existe plus.
   assert.equal(s.genres, 3)
   assert.deepEqual(statsDuPuits(0, comptes(), () => undefined).genres, 0)
+})
+
+test('les devinettes paient léger : la moitié de l’expérience, des confettis à trois étoiles seulement, et rien pour Œdipe ni leur piste', () => {
+  assert.deepEqual([...MOULES_A_PAIE_LEGERE], ['devinette'])
+  const niveaux: Record<string, { niveau: Niveau; moule: string }> = {
+    d1: { niveau: 3, moule: 'devinette' },
+    d2: { niveau: 2, moule: 'devinette' },
+    d3: { niveau: 4, moule: 'devinette' },
+    c1: { niveau: 3, moule: 'chiffre' },
+  }
+  // Trois devinettes — à trois étoiles, à deux, à trois mais vue avant sa résolution — et un chiffre à trois étoiles.
+  const c = comptesRelus(AUCUN_COMPTE, { d1: or(3), d2: or(2), d3: or(3, 0), c1: or(3) }, e => niveaux[e])
+  assert.equal(c.resolues, 4, 'toutes se disent résolues')
+  assert.deepEqual(c.ecrites, { devinette: 3, chiffre: 1 })
+  assert.deepEqual([c.points, c.trois, c.deux], [3 * 3, 1, 0], 'le chiffre seul compte au barème des autres')
+  assert.deepEqual(c.legers, { points: 3 * 3 + 2 * 2 + 4 * 1, trois: 1 }, 'une devinette vue avant sa résolution ne paie pas trois')
+  assert.equal(xpDuPuits(0, c), XP_PAR_ETOILE_DU_PUITS * 9 + XP_PAR_ETOILE_A_PAIE_LEGERE * 17)
+  assert.equal(confettisDuPuits(0, c), CONFETTIS_DES_ETOILES_DU_PUITS[3] * 1 + CONFETTIS_A_PAIE_LEGERE * 1)
+  // Ancré à la main, au barème du 29 novembre 2026 au soir (5 par étoile et par niveau, 5 confettis à trois étoiles) :
+  // 10 × 9 + 5 × 17 = 175 d'expérience ; 25 + 5 = 30 confettis.
+  assert.deepEqual([xpDuPuits(0, c), confettisDuPuits(0, c)], [175, 30])
+  // Une ligne d'avant, sans `legers`, se lit à zéro jusqu'à sa fin de partie suivante.
+  assert.equal(xpDuPuits(0, comptes({ points: 2 })), XP_PAR_ETOILE_DU_PUITS * 2)
+  // Les statistiques : la devinette compte pour son genre, ni pour sa piste (Le Déchiffreur) ni pour L'Orfèvre et Œdipe.
+  const s = statsDuPuits(0, c, m => (m === 'devinette' || m === 'chiffre' ? 'lettre' : undefined))
+  assert.deepEqual([s.lettre, s.trois, s.genres], [1, 1, 2])
 })

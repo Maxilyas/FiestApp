@@ -303,6 +303,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   Une énigme écrite paie à sa note (`etoilesPayees`) : sa solution vue ou une
   réponse qui se sait (`SOCLES_A_REPONSE`) la fige (`gel`) — `apresUnePartie` et
   `apresLaSolution` sont les seuls à écrire `gel`.
+- **Une catégorie en centaines paie léger** (`MOULES_A_PAIE_LEGERE` : les
+  devinettes ; le choix du propriétaire du 29 novembre 2026 au soir) : ses énigmes
+  se comptent à part (`ComptesDuPuits.legers`, ses points et ses trois étoiles),
+  à `XP_PAR_ETOILE_A_PAIE_LEGERE` et `CONFETTIS_A_PAIE_LEGERE` ; elles comptent
+  pour leur genre, jamais pour `trois` (L'Orfèvre, Œdipe) ni pour la piste de
+  leur socle (`statsDuPuits`). Au barème des autres, les 429 devinettes payaient
+  six fois les énigmes du livre. Une réserve de plus en centaines la rejoint.
 - **L'Éclat se retient dans le lot avant de se tirer** (`comptes.eclat`, le jour
   de Paris) : une panne entre les deux perd le tirage du jour, jamais deux. Une fois
   par jour, à la première corde du puits résolue (`CHANCE_ECLAT_DU_PUITS`), jamais à
