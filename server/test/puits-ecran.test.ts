@@ -141,7 +141,10 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(margelle, /La plus sage descend|sous le sable/)
   assert.match(margelle, /L’atelier · 7 énigmes/)
   assert.match(margelle, /D’autres cordes/)
-  assert.match(margelle, /Descellé par Ben/)
+  // Le nom de qui l'a descellé se lit sur la margelle même, une énigme en route comprise ; à un palier, la ligne du fond
+  // prend sa place — les deux ensemble faisaient défiler le pire cas de 71 px en 360 × 640 (le 29 novembre 2026).
+  assert.doesNotMatch(margelle, /Descellé/)
+  assert.match(await rendre(Margelle, { page: { ...PAGE, profondeur: 0, enRoute: [enRoute('dudeney-375', 'p')] }, ...gestes }), /Descellé par Ben, le premier à tenir ses douze maîtres\./)
   assert.match(margelle, /<a class="pz-sortie" href="\/">/)
   assert.doesNotMatch(margelle, /Reprendre/)
   // La margelle d'un nouveau venu, et une énigme laissée en route.

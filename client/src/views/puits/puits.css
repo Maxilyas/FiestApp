@@ -110,7 +110,13 @@
 
 /* ── Le puits : la profondeur, et trois cordes qui descendent ─────────────── */
 
-.pz-puits { display: grid; gap: 10px; justify-items: center; text-align: center; }
+/* La margelle tient en 360 × 640 au pire de ses cas, à quelques pixels (règle `puits.md`) : à un palier, « N m sous le
+   sable », « Reprendre » sur deux lignes, une corde à deux lignes de catégorie et trois de titre, la quatrième corde et les
+   portes — sur la margelle même, « Descellé par » prend la ligne du fond. Il y défilait de 45 px le 29 novembre 2026 ; tout
+   ce qui suit se resserre sans une ligne de moins ni un texte plus petit — ses écarts (8 px), le titre collé à son sourcil
+   et à son fond, la barre remontée dans la marge du cadre, la corde dessinée et le dessin plus courts, « Reprendre » à ses
+   44 px —, et il lui reste 7 à 8 px (`26-pire-*`, `rendu-puits.ts`, qui le dit à chaque photo). */
+.pz-puits { display: grid; gap: 8px; justify-items: center; text-align: center; }
 /* La lueur de sa strate monte derrière les cordes, et teinte la pierre de sa margelle — éteinte avant chaque bord
    (`closest-side`) : poussée jusqu'au bas du puits, elle y dessinait une boîte aux arêtes nettes. Sans
    `color-mix` (un navigateur d'avant 2023), la nuit et la pierre restent les leurs. */
@@ -118,23 +124,27 @@
   .pz-puits[style] { background: radial-gradient(closest-side at 50% 62%, color-mix(in srgb, var(--pz-strate) 18%, transparent), transparent); }
   .pz-puits[style] .pz-margelle::before { background: linear-gradient(180deg, color-mix(in srgb, var(--pz-strate) 45%, #5d4a34), #3a2c1a); }
 }
-/* « Accueil » à gauche, « Classement » à droite, sur une seule ligne : aucune ligne de plus sur la margelle. */
-.pz-barre { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -8px; }
+/* « Accueil » à gauche, « Classement » à droite, sur une seule ligne : aucune ligne de plus sur la margelle. Leurs 44 px
+   montent dans la marge du cadre, rien n'est au-dessus. */
+.pz-barre { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -10px 0 -8px; }
 .pz-sortie { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 0 -4px; padding: 0 4px; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: none; }
 .pz-sortie .icon { width: 16px; height: 16px; }
 .pz-classement { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 -4px 0 0; padding: 0 4px; background: none; border: 0; color: var(--sx-or-clair); font: 600 0.8125rem var(--sx-texte); }
 .pz-classement .icon { width: 16px; height: 16px; color: var(--sx-or); }
 .pz-classement[disabled] { opacity: 0.6; cursor: default; }
-.pz-puits h1 { margin: 2px 0 0; font: 600 1.6875rem/1.05 var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums; }
+/* Le titre se colle à son sourcil et à la ligne de son fond (4 px de l'un à l'autre) : un en-tête, pas trois blocs. */
+.pz-puits h1 { margin: -4px 0 0; font: 600 1.6875rem/1.05 var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums; }
+.pz-puits h1 + .pz-fond { margin-top: -4px; }
 /* Les strates : la carotte à côté du palier, à la hauteur de ses capitales. */
 .pz-puits h1 .carotte { width: 0.3em; height: 0.8em; margin-right: 0.28em; }
 /* Une strate franchie, à la fin d'une corde : sa carotte, à la taille du texte. */
 .pz-strate-franchie { margin: 0; color: var(--sx-or-clair); }
 .pz-strate-franchie .carotte { font-size: 1.6em; margin-right: 0.25em; }
+/* Sur deux lignes (« Reprendre : » et un long titre), ses 44 px, pas plus : 3 px de marge autour des 36 de son texte. */
 .pz-reprendre {
   width: 100%;
-  min-height: 46px;
-  padding: 6px 14px;
+  min-height: 44px;
+  padding: 3px 14px;
   background: rgba(var(--sx-or-rgb), 0.14);
   border: 1px solid var(--sx-or);
   border-radius: 10px;
@@ -149,12 +159,13 @@
   position: relative;
   /* Assez pour un titre de trois lignes, pas plus : avec « Reprendre » au-dessus, ses portes passaient sous le Sphinx en 360 × 640. */
   min-height: 142px;
-  /* La corde raccourcie de six pixels le 29 novembre 2026 : avec la quatrième corde dessous, la margelle défilait de huit en 360 × 640. */
-  padding: 40px 5px 8px;
+  /* La corde dessinée raccourcie de six pixels le 29 novembre 2026 (avec la quatrième corde dessous, la margelle défilait de
+     huit en 360 × 640), puis de dix le même soir, et ce qui s'y écrit à 3 px l'un de l'autre : le pire cas au palier. */
+  padding: 30px 5px 7px;
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 4px;
+  gap: 3px;
   background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre));
   border: 1px solid rgba(var(--sx-or-rgb), 0.38);
   border-top: 0;
@@ -163,7 +174,7 @@
   color: var(--sx-muted);
   text-align: center;
 }
-.pz-corde::before { content: ''; position: absolute; top: 6px; left: 50%; width: 4px; height: 30px; margin-left: -2px; background: repeating-linear-gradient(180deg, #a98a55 0 4px, #6e5631 4px 8px); }
+.pz-corde::before { content: ''; position: absolute; top: 6px; left: 50%; width: 4px; height: 20px; margin-left: -2px; background: repeating-linear-gradient(180deg, #a98a55 0 4px, #6e5631 4px 8px); }
 .pz-corde:active { translate: 0 2px; }
 .pz-corde[disabled], .pz-porte[disabled], .pz-ligne[disabled], .pz-reprendre[disabled] { opacity: 0.6; cursor: default; }
 .pz-cat { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-or); }
@@ -213,7 +224,8 @@
   font: 600 0.8125rem var(--sx-texte);
 }
 .pz-porte .icon { width: 16px; height: 16px; color: var(--sx-or); }
-.pz-descelle { margin: 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: balance; }
+/* Sous les portes, à 4 px d'elles : une légende de la margelle, pas un bloc de plus. */
+.pz-descelle { margin: -4px 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: balance; }
 
 /* ── L'atelier : toutes les énigmes, rangées par socle ────────────────────── */
 

@@ -324,7 +324,8 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   prenaient trois lignes et la margelle défilait sous le Sphinx (`22-reprendre`,
   26 px) ; coupés, ils se lisaient « Le sarcophage… ». En capitales, un mot de plus
   de douze lettres ne tient pas à côté d'un article sur les 93 px d'une corde.
-  `rendu-puits.ts` dit chaque corde coupée (« coupé sur une corde »).
+  `rendu-puits.ts` dit chaque corde coupée (« coupé sur une corde »), et photographie
+  une corde à 2 + 3 lignes à chaque banc (`26-pire-*`, plus bas).
 - **Une énigme sans solution se gagne en le disant** (`Fiche.impossible`) :
   « C'est impossible » est un vrai coup (`{ impossible: true }`), que le serveur
   rejoue comme les autres, et la seule solution de son verdict
@@ -423,9 +424,26 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   du calcul : gardé pour un autre, un classement ferait fuir un masqué. « Classement »
   est sur la ligne d'« Accueil » (`.pz-barre`), pas dessous : une ligne de plus, et la
   margelle défile (`rendu-puits.ts`).
-- **La margelle tient en 360 × 640 à quelques pixels** : avec la quatrième corde, la
-  corde dessinée est raccourcie de six pixels (`puits.css`) ; une ligne de plus la
-  ferait défiler, et `rendu-puits.ts` le mesure (`22-reprendre`, `23-reprise-360`).
+- **La margelle tient en 360 × 640 à quelques pixels, au pire de ses cas** : à un
+  palier, la ligne du fond (« N m sous le sable »), « Reprendre » sur deux lignes, une
+  corde à deux lignes de catégorie et trois de titre, la quatrième corde et les portes ;
+  sur la margelle même, « Descellé par » à la place du fond. Le 29 novembre 2026, ce
+  pire cas défilait de 45 px au palier (13 à 17 px sur la margelle, le relevé de
+  `22-reprendre` et `16-margelle-apres`) et de 71 avec « Descellé par » dessous — les
+  portes passaient sous le Sphinx, et le banc ne le voyait qu'une fois sur quelques-unes :
+  les cordes se tirent sur l'identifiant du profil, neuf à chaque banc, et il ne
+  photographiait aucun palier avec une énigme en route. Depuis, tout s'y resserre sans une
+  ligne de moins ni un texte plus petit (`puits.css`, en tête de la margelle : des écarts
+  de 8 px, le titre à 4 px de son sourcil et de son fond, la barre dans la marge du cadre,
+  la corde dessinée de 20 px, « Reprendre » à 44 px, le dessin d'un moule à 27 px — trois
+  par case de sa grille), et **« Descellé par » ne se lit que sur la margelle même**
+  (`!page.profondeur`, `puits-ecran.test.ts`) : à un palier, avec la ligne du fond, ils ne
+  tiendraient pas ensemble. `rendu-puits.ts` cherche le pire cas — il redemande « D'autres
+  cordes » jusqu'à ce que la page montre une corde à 2 + 3 lignes (`AU_PIRE`, quelques
+  tirages, `CORDES_POUR_LE_PIRE` au plus) — et le photographie au palier et sur la
+  margelle, le puits descellé par Léa dans la base (`26-pire-palier`, `26-pire-margelle`) ;
+  à chaque photo de la margelle, il dit ce qu'il lui reste (« il reste 7 px à la
+  margelle »). Une ligne de plus sur la margelle se paie ailleurs, ou la fait défiler.
 - **La page du QG ne montre jamais une solution, et une énigme écrite n'y part que champ par champ** (`PuitsStore.auQg`) :
   son titre, son genre, sa famille, son niveau, son rang dans le catalogue (`n`) — **pas son nom de code**, qui disait la
   réponse de treize devinettes —, ni sa source, ni rien de sa fiche. `qg-puits.test.ts` tient la liste des clés que la
