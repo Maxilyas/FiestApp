@@ -20,7 +20,7 @@ Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses do
 
 Sa page est `/puits`, et son bouton sur l'accueil d'un profil, dans la carte « Seul » : **à côté du Cabinet**, en une paire, sans une ligne de plus — l'accueil tient toujours sur un écran.
 
-Le puits naît **scellé** : le bouton dit « Scellé : douze maîtres », et la page, « bientôt » : l'écran dit ce qu'elle attend, comme celui de toute page pas encore ouverte. **Il s'ouvre à tout le monde le jour où un joueur tient ses douze maîtres des sentiers du savoir** (le choix du propriétaire, le 28 novembre 2026 : « la page s'ouvre à tout le monde une fois qu'une personne ait réussi les 12 maîtres »). Le serveur le constate là où les maîtres sont lus de toute façon — l'accueil du joueur, la fin d'une épreuve de maître, la page du puits — et le nom du premier y reste, affiché sur la page : un second joueur qui tient ses douze maîtres ne l'efface pas.
+Le puits naît **scellé**, et tant qu'il l'est **son bouton ne se montre pas** sur l'accueil : il y paraît le jour où le puits s'ouvre (le choix du propriétaire, le 29 novembre 2026 : « comme ça ça fait vraie surprise, et les gens ne se disent pas : c'est quoi ce bouton ? »). Qui taperait son adresse lirait l'écran d'une page pas encore ouverte, qui dit ce qu'elle attend. **Il s'ouvre à tout le monde le jour où un joueur tient ses douze maîtres des sentiers du savoir** (le choix du propriétaire, le 28 novembre 2026 : « la page s'ouvre à tout le monde une fois qu'une personne ait réussi les 12 maîtres »). Le serveur le constate là où les maîtres sont lus de toute façon — l'accueil du joueur, la fin d'une épreuve de maître, la page du puits — et le nom du premier y reste, affiché sur la page : un second joueur qui tient ses douze maîtres ne l'efface pas.
 
 Deux portes s'ouvrent avant :
 
@@ -45,7 +45,7 @@ On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa bo�
 - **Le téléphone joue sans attendre** : un coup se voit tout de suite. Le serveur, lui, rejoue la partie depuis le départ et c'est lui, seul, qui la dit gagnée, avec ses étoiles : l'écran n'affiche une fin qu'il a rendue.
 - **Un coup refusé** se dit dans la boîte du Sphinx, et ne compte pas.
 - **Un malheur** — la chèvre mangée, la lanterne éteinte — se montre le temps de le constater, puis l'énigme repart.
-- **« Recommencer »** reprend l'énigme du début. **« Plus tard »** la quitte sans la perdre : elle attend au puits, avec ses coups.
+- **« Recommencer »** reprend l'énigme du début. **« Quitter »**, la croix en haut à gauche, la quitte sans la perdre : elle attend au puits, avec ses coups, et « Reprendre » la rouvre. Le retour du téléphone fait de même — il remonte d'un écran, de l'énigme à l'atelier ou au puits, et ne quitte la page que depuis le puits.
 - **Rien ne se perd** : les coups partent au serveur par paquets — à la fin, en quittant la page, après vingt secondes de silence.
 
 ## Les étoiles

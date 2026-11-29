@@ -78,6 +78,9 @@ class Coupe extends Error {}
 /** Après ce silence, les gestes joués partent au serveur : une énigme laissée ouverte ne se perd pas. */
 const SILENCE_AVANT_L_ENVOI_MS = 20_000
 
+/** La marque de l'entrée d'historique posée sous un écran du puits : le retour du téléphone la consomme. */
+const ENTREE_DU_PUITS = 'fiestappPuits'
+
 /** La présentation du puits, dite une fois sur ce téléphone. */
 const CLE_DU_SEUIL = 'quizz.puits.seuil'
 function seuilPasse(): boolean {
@@ -595,7 +598,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     parler('On reprend du début.')
   }
 
-  const plusTard = () =>
+  /** Quitter l'énigme : ce qui est joué part d'abord, puis on revient d'où l'on venait — elle attend, rien n'est perdu. */
+  const quitter = () =>
     jouer(async j => {
       const origine = jeuRef.current?.partie.origine
       // Ce qui est joué part d'abord : l'énigme se reprendra où on la laisse. Un envoi perdu n'empêche pas de sortir.
@@ -637,6 +641,41 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       }
       await ecrire(j, 'D’autres cordes, alors.')
     })
+
+  // Le retour du téléphone remonte d'un écran, comme partout dans l'application : d'une énigme à là d'où l'on venait, de
+  // l'atelier au puits — et seulement du puits, il quitte la page. Sans cela, le geste du pouce en pleine énigme ramenait
+  // à l'accueil. Une entrée d'historique marquée tient lieu d'écran ; le retour la consomme, et la page fait le reste.
+  const profondeur = vue.v === 'margelle' || vue.v === 'seuil' ? 'puits' : vue.v === 'atelier' ? 'atelier' : 'enigme'
+  const ouEnEstOn = useRef(profondeur)
+  ouEnEstOn.current = profondeur
+  const quitterAuRetour = useRef(quitter)
+  quitterAuRetour.current = quitter
+  useEffect(() => {
+    try {
+      const marquee = !!window.history.state?.[ENTREE_DU_PUITS]
+      if (profondeur !== 'puits' && !marquee) window.history.pushState({ [ENTREE_DU_PUITS]: true }, '')
+      // Revenu au puits par un bouton — ou rechargé sur une entrée marquée : l'entrée de trop s'en va.
+      else if (profondeur === 'puits' && marquee) window.history.back()
+    } catch {
+      // Un historique refusé (une page enchâssée) : le retour quittera la page, comme avant.
+    }
+  }, [profondeur])
+  useEffect(() => {
+    const auRetour = () => {
+      let marquee = false
+      try {
+        marquee = !!window.history.state?.[ENTREE_DU_PUITS]
+      } catch {
+        // Illisible : on fait comme si l'entrée était partie.
+      }
+      // Encore sur une entrée marquée, ou déjà au puits (le recul que la page vient de faire elle-même) : rien à remonter.
+      if (marquee || ouEnEstOn.current === 'puits') return
+      if (ouEnEstOn.current === 'atelier') jouer(j => revenir(j, 'margelle'))
+      else quitterAuRetour.current()
+    }
+    window.addEventListener('popstate', auRetour)
+    return () => window.removeEventListener('popstate', auRetour)
+  }, [jouer, revenir])
 
   // L'arrivée : le Sphinx présente son puits une fois, puis ses trois cordes.
   useEffect(() => {
@@ -779,7 +818,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             rang={jeu.gestes.length}
             onAgir={agir}
             onDire={parler}
-            onPlusTard={plusTard}
+            onQuitter={quitter}
             onRecommencer={recommencer}
             onRelire={() => jouer(j => raconterPuisJouer(j, true))}
             onLangueAuChat={langueAuChat}

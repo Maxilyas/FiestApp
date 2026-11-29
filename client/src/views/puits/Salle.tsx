@@ -10,7 +10,7 @@ import { PLATEAUX } from './plateaux'
  * plateau la fiche et l'état qu'on lui donne — ceux qu'il rejoue lui-même, ou
  * la vue que le serveur donne d'une énigme à secret —, et ses coups à la page.
  *
- * Sous `solution`, plus d'issue : on regarde.
+ * Sous `solution`, plus d'issue ni de sortie : on regarde.
  */
 export function Salle({
   fiche,
@@ -23,7 +23,7 @@ export function Salle({
   rang,
   onAgir,
   onDire,
-  onPlusTard,
+  onQuitter,
   onRecommencer,
   onRelire,
   onLangueAuChat,
@@ -42,7 +42,8 @@ export function Salle({
   rang: number
   onAgir: (coup: unknown) => void
   onDire: (phrase: string) => void
-  onPlusTard: () => void
+  /** Quitter l'énigme : elle est gardée, on la reprend quand on veut. */
+  onQuitter: () => void
   onRecommencer: () => void
   onRelire: () => void
   onLangueAuChat: () => void
@@ -51,11 +52,17 @@ export function Salle({
   return (
     <section className="pz-salle">
       <header className="pz-salle-tete">
+        {/* Quitter, dit en toutes lettres sous sa croix (le propriétaire, le 29 novembre 2026 : « il faut un bouton quitter
+            pendant les énigmes ») : une flèche seule ne disait pas qu'on pouvait partir. Rien n'y est perdu — l'énigme
+            attend, « Reprendre » la rouvre —, d'où un seul toucher, sans « Quitter ? ». */}
         {solution ? (
-          <span className="pz-retour pz-retour-vide" aria-hidden="true" />
+          <span className="pz-quitter pz-quitter-vide" aria-hidden="true" />
         ) : (
-          <button type="button" className="pz-retour" aria-label="Plus tard : revenir au puits" onClick={onPlusTard}>
-            <Icon name="arrow-left" />
+          <button type="button" className="pz-quitter" aria-label="Quitter l’énigme" onClick={onQuitter}>
+            <span className="pz-quitter-rond" aria-hidden="true">
+              <Icon name="x" />
+            </span>
+            <span aria-hidden="true">Quitter</span>
           </button>
         )}
         <div>

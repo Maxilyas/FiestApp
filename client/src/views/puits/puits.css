@@ -197,7 +197,13 @@
 /* ── L'énigme qu'on joue ──────────────────────────────────────────────────── */
 
 .pz-salle { display: grid; gap: 8px; }
-.pz-salle-tete { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.pz-salle-tete { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+/* Quitter : une croix dans son rond, et le mot dessous — la croix d'une épreuve du Cabinet, le mot en plus. Pas plus haute
+   que les 44 px de l'en-tête d'avant : quatre pixels de plus, et l'échiquier de huit cases défilait d'un pixel en 360 × 640. */
+.pz-quitter { display: grid; justify-items: center; align-content: center; gap: 2px; width: 48px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1 var(--sx-texte); }
+.pz-quitter-rond { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: var(--sx-or-clair); }
+.pz-quitter-rond .icon { width: 15px; height: 15px; }
+.pz-quitter-vide { visibility: hidden; }
 .pz-salle-tete .pz-titre { font-size: 1.1875rem; }
 .pz-compteur { margin: 0; text-align: right; font-size: 0.6875rem; line-height: 1.2; color: var(--sx-muted); }
 .pz-compteur b { display: block; font: 700 1.25rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums tabular-nums; }

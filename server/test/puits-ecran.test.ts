@@ -142,7 +142,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   }
   const props = {
     ...departDe(m, f), fige: false, solution: false, rang: 0,
-    onAgir: rien, onDire: rien, onPlusTard: rien, onRecommencer: rien, onRelire: rien, onLangueAuChat: rien,
+    onAgir: rien, onDire: rien, onQuitter: rien, onRecommencer: rien, onRelire: rien, onLangueAuChat: rien,
   }
   const salle = await rendre(Salle, props)
   assert.match(salle, /<p class="pz-sourcil">Les traversées<\/p>/)
@@ -153,7 +153,8 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   assert.match(salle, /<button type="button" class="pz-tr-part" disabled="">La barque · 2 places<\/button>/)
   for (const nom of ['L’homme', 'Le loup', 'La chèvre', 'Le chou']) assert.ok(salle.includes(`aria-label="${nom}"`), nom)
   for (const issue of ['Recommencer', 'Relire', 'Langue au chat']) assert.match(salle, new RegExp(`class="pz-lien">${issue}<`))
-  assert.match(salle, /aria-label="Plus tard : revenir au puits"/)
+  // Quitter, en toutes lettres sous sa croix : l'énigme attend, on la reprend quand on veut.
+  assert.match(salle, /<button type="button" class="pz-quitter" aria-label="Quitter l’énigme">.*?<span aria-hidden="true">Quitter<\/span><\/button>/)
 
   // Un malheur se regarde : le plateau montré n'est pas celui de la liste, et rien ne se touche.
   const malheur = await rendre(Salle, { ...props, etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 }, fige: true })
@@ -161,7 +162,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   // La solution : son nom, plus d'issue ni de retour — on regarde.
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
   assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)
-  assert.doesNotMatch(solution, /pz-issues|Plus tard/)
+  assert.doesNotMatch(solution, /pz-issues|Quitter l’énigme/)
 
   // Les cruches : leur but en une phrase, une cruche par vase, la fontaine tant qu'on n'en tient aucune éteinte.
   const c = MOULES_OUVERTS.cruches!
@@ -172,7 +173,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   assert.match(cruches, /<button type="button" class="pz-bouton" disabled="">Remplir à la fontaine<\/button>/)
 })
 
-test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de plus, leur nom entier à l’oreille, et scellé il dit ce qui l’ouvrira', async () => {
+test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de plus, leur nom entier à l’oreille — et scellé, il ne s’y montre pas', async () => {
   const { AccueilJouer, boutonDuPuits } = await import(client('components/AccueilDesRoles.tsx').href)
   const accueil = (props: object) => rendre(AccueilJouer, { enCours: [], onRejoindre: rien, lendemain: null, jour: { serie: 0, jours: [] }, cabinet: true, ...props })
 
@@ -197,17 +198,22 @@ test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de
   // Une demi-rangée ne porte pas de pastille : ce qui l'attend se lit dans sa ligne.
   assert.doesNotMatch(paire, /pastille/)
 
-  // Scellé pour lui : éteint, et la ligne dit ce qui l'ouvrira. Ouvert, son palier et son énigme laissée.
+  // Scellé pour lui, il ne se montre pas du tout : ni bouton éteint, ni un mot — l'accueil est celui d'avant, le Cabinet sur
+  // sa rangée entière. Il paraîtra le jour où il s'ouvre.
   const scelle = await accueil({ puits: {}, etats: { puits: 'bientot' } })
-  assert.match(scelle, /class="gros-bouton gros-ferme gros-bientot" href="\/puits"/)
-  assert.match(scelle, /Scellé : douze maîtres/)
+  assert.equal(scelle, sans, 'scellé, l’accueil est celui d’un serveur sans puits')
+  assert.doesNotMatch(scelle, /puits|Scellé/)
+  // Qui l'essaie avant tout le monde le voit, et le lit ; une fois ouvert, une maintenance l'éteint sans le retirer.
+  assert.match(await accueil({ puits: {}, etats: { puits: 'avant-premiere' } }), /href="\/puits".*En avant-première/)
+  assert.match(await accueil({ puits: {}, etats: { puits: 'maintenance' } }), /class="gros-bouton gros-ferme" href="\/puits".*En maintenance/)
+  // Ouvert, son palier et son énigme laissée.
   assert.match(await accueil({ puits: { profondeur: 7, enCours: 'Le pont et la lanterne' } }), /Énigme en cours/)
   assert.match(await accueil({ puits: { profondeur: 7 } }), /Palier 7/)
   // Le Cabinet fermé ici, le puits ouvert : il prend une rangée à lui, sous son nom entier.
   assert.match(await accueil({ cabinet: false, puits: {} }), /<b>Le puits du Sphinx<\/b>/)
 
   // L'essentiel d'une ligne tient à côté d'un titre, en 360 de large : une trentaine de caractères, pas plus.
-  for (const ligne of [boutonDuPuits(undefined), boutonDuPuits({}, 'bientot'), boutonDuPuits({}, 'maintenance'), boutonDuPuits({}, 'avant-premiere'), boutonDuPuits({ profondeur: 128 }), boutonDuPuits({ profondeur: 128, enCours: 'x' })]) {
+  for (const ligne of [boutonDuPuits(undefined), boutonDuPuits({}, 'maintenance'), boutonDuPuits({}, 'avant-premiere'), boutonDuPuits({ profondeur: 128 }), boutonDuPuits({ profondeur: 128, enCours: 'x' })]) {
     assert.ok([...ligne.detail].length <= 24, `« ${ligne.detail} » ne tient pas dans une demi-rangée`)
   }
 

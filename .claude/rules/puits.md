@@ -142,6 +142,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   (`.jouer-paire`) : il reste 13 px en 360 × 640. Le puits ne passe pas
   sous le Cabinet, il se met à côté ; une ligne de plus à l'accueil se relance
   avec `rendu-accueil.ts`. Leur nom entier se dit à l'oreille.
+- **Scellé, le puits n'a pas de bouton sur l'accueil** (le choix du propriétaire
+  du 29 novembre 2026 : « ça fait vraie surprise, et les gens ne se disent pas :
+  c'est quoi ce bouton ? ») : `AccueilJouer` ne le pose pas tant que sa page est
+  « bientôt » pour lui (`etats.puits`), et l'accueil est alors celui d'un
+  serveur sans puits, au caractère près (`puits-ecran.test.ts`). Un testeur et
+  l'administrateur le voient (« En avant-première ») ; une fois ouvert, une
+  maintenance l'éteint sans le retirer. Ne remets pas un bouton éteint « pour
+  annoncer » : c'est ce qui a été refusé.
+- **On quitte une énigme d'un toucher, sans « Quitter ? »** (`Salle`, la croix
+  et son mot en haut à gauche — « il faut un bouton quitter pendant les
+  énigmes », le même jour) : rien n'y est perdu, la partie attend et
+  « Reprendre » la rouvre. **Le retour du téléphone remonte d'un écran** — de
+  l'énigme à là d'où l'on venait, de l'atelier au puits — par une entrée
+  d'historique marquée (`ENTREE_DU_PUITS`, `PuitsApp.tsx`) que la page pose dès
+  qu'on quitte le puits et retire quand on y revient par un bouton ; rechargée
+  sur une entrée marquée, elle la retire aussi. Sans elle, le geste du pouce en
+  pleine énigme ramenait à l'accueil.
 - **Une énigme tirée ne se retient pas dans `faites`** : il y en a sans fin, et
   le résumé grossirait à chaque partie. Elle se refait de sa graine (`Corde`), et
   l'or d'une énigme écrite ne se reprend jamais (le meilleur compte). Une corde

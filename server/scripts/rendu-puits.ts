@@ -199,9 +199,24 @@ try {
     await photo(page, '15-solution')
     await passer(page, '.pz-atelier')
 
-    // Une corde du puits : elle fait descendre.
-    await page.getByRole('button', { name: 'Revenir au puits' }).tap()
+    // Quitter une énigme, d'un toucher : elle attend à l'atelier. Puis le retour du téléphone, qui remonte d'un écran —
+    // de l'énigme à l'atelier, de l'atelier au puits — sans jamais quitter la page avant le puits.
+    await page.getByRole('button', { name: /Les trois ogres et les trois moines/ }).tap()
+    await page.waitForSelector('.pz-recit')
+    await page.getByRole('button', { name: 'Passer le récit' }).tap()
+    await page.waitForSelector('.pz-salle')
+    await page.getByRole('button', { name: 'Quitter l’énigme' }).tap()
+    await page.waitForSelector('.pz-atelier')
+    await page.getByRole('button', { name: /Les trois ogres et les trois moines/ }).tap()
+    await page.waitForSelector('.pz-recit')
+    await page.getByRole('button', { name: 'Passer le récit' }).tap()
+    await page.waitForSelector('.pz-salle')
+    await page.goBack()
+    await page.waitForSelector('.pz-atelier')
+    await page.goBack()
     await page.waitForSelector('.pz-margelle')
+    if (!page.url().endsWith('/puits')) soucis.push(`le retour du téléphone a quitté le puits : ${page.url()}`)
+    console.log('le retour du téléphone — de l’énigme à l’atelier, de l’atelier au puits, toujours sur', new URL(page.url()).pathname)
     await photo(page, '16-margelle-apres')
     await ctx.close()
   }

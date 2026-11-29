@@ -264,12 +264,11 @@ export function boutonDuCabinet(c: CabinetDAccueil | undefined): LigneDuBouton &
 /**
  * Le bouton du puits du Sphinx : son palier et l'énigme laissée en route, que
  * le serveur ne dit que de sa mémoire (`ProfilDAccueil.puits`, comme le
- * Cabinet) ; sinon ce qu'on y fait. Scellé, ce qui l'ouvrira : douze maîtres,
- * tenus par un seul joueur, l'ouvrent à tous (`MAITRES_POUR_LE_PUITS`).
+ * Cabinet) ; sinon ce qu'on y fait. Scellé, il n'a pas de bouton du tout
+ * (`AccueilJouer`) : il n'y a donc rien à en dire ici.
  */
 export function boutonDuPuits(p: Partial<PuitsDAccueil> | undefined, etat?: BoutonDeLaPage): LigneDuBouton {
   if (etat === 'maintenance') return { detail: 'En maintenance' }
-  if (etat === 'bientot') return { detail: 'Scellé : douze maîtres' }
   if (p?.enCours) return { detail: 'Énigme en cours', suite: p.profondeur ? [` · palier ${p.profondeur}`] : [] }
   if (p?.profondeur) return { detail: `Palier ${p.profondeur}`, suite: [' · trois cordes'] }
   return { detail: etat === 'avant-premiere' ? 'En avant-première' : 'Un puits sans fond', suite: [' · des énigmes à jouer'] }
@@ -353,7 +352,8 @@ export function AccueilJouer({
   cabinet?: boolean
   /**
    * Le puits du Sphinx, là où il existe : le serveur le dit en le posant dans l'accueil (`ProfilDAccueil.puits`, vide tant
-   * qu'il n'y est pas descendu) — absent, pas de bouton. Il partage la rangée du Cabinet, sans une ligne de plus.
+   * qu'il n'y est pas descendu) — absent, pas de bouton ; scellé pour lui (`etats.puits`), pas de bouton non plus. Il
+   * partage la rangée du Cabinet, sans une ligne de plus.
    */
   puits?: Partial<PuitsDAccueil>
   /** Les pages à l'affiche où il n'est pas encore allé (`ceQueMontreLAccueil`) : « Nouveau » sur leur bouton. */
@@ -388,7 +388,12 @@ export function AccueilJouer({
   const leDefi = boutonDuDefi(defi)
   const lesDuels = boutonDesDuels(duels)
   const leCabinet = boutonDuCabinet(traversee)
-  const lePuits = boutonDuPuits(puits, etats.puits)
+  // Scellé pour lui, le puits ne se montre pas : il paraît le jour où il s'ouvre — « comme ça ça fait vraie surprise, et
+  // les gens ne se disent pas : c'est quoi ce bouton ? » (le propriétaire, le 29 novembre 2026). Un bouton éteint à côté
+  // du Cabinet annonçait ce qu'on ne pouvait pas ouvrir. Qui l'essaie avant tout le monde — un testeur, l'administrateur —
+  // le voit, et une fois ouvert, une maintenance l'éteint sans le retirer.
+  const puitsMontre = etats.puits === 'bientot' ? undefined : puits
+  const lePuits = boutonDuPuits(puitsMontre, etats.puits)
   // Une fête en cours, son timbre de l'année pas encore à lui : le bouton du quiz du jour l'annonce — c'est là qu'il se gagne,
   // ses jours comptés. Gagné, il redit sa ligne de toujours.
   const laFete = fete && !fete.timbre ? saison(fete.cle) : undefined
@@ -404,7 +409,7 @@ export function AccueilJouer({
       ))}
       {/* Deux sections, nommées : seul, et à plusieurs — quatre boutons de même
           poids ne disaient pas lesquels se jouent sans personne. Chacune sa carte, ses boutons en lignes dedans. */}
-      <section className="jouer-section" aria-labelledby="jouer-seul" style={part(4 + (cabinet || puits ? 1 : 0))}>
+      <section className="jouer-section" aria-labelledby="jouer-seul" style={part(4 + (cabinet || puitsMontre ? 1 : 0))}>
         <span className="label" id="jouer-seul">
           Seul
         </span>
@@ -468,7 +473,7 @@ export function AccueilJouer({
           )}
           {/* Le musée à remplir, là où le serveur l'ouvre — la préproduction d'abord : une constante du code ne la
               distingue pas de la production. Il a pris la place de l'Expédition, effacée le 31 octobre 2026. */}
-          {cabinet && !puits && (
+          {cabinet && !puitsMontre && (
             <GrosBouton
               icone={<Icon name="landmark" />}
               titre="Le Cabinet de curiosités"
@@ -484,7 +489,7 @@ export function AccueilJouer({
               ligne de plus passait sous le menu en 360 × 640, où il reste treize pixels. Leur nom se dit entier à
               l'oreille, et s'écrit court : la moitié d'une rangée n'a pas la place de « de curiosités ». Ni pastille ni
               chevron dans une demi-rangée : ce qui les attend là se lit dans leur ligne. */}
-          {cabinet && puits && (
+          {cabinet && puitsMontre && (
             <div className="jouer-paire jouer-duo">
               <GrosBouton
                 icone={<Icon name="landmark" />}
@@ -512,7 +517,7 @@ export function AccueilJouer({
               />
             </div>
           )}
-          {!cabinet && puits && <GrosBouton icone={<Icon name="help" />} titre="Le puits du Sphinx" detail={lePuits.detail} suite={lePuits.suite} ferme={eteinte('puits')} href="/puits" />}
+          {!cabinet && puitsMontre && <GrosBouton icone={<Icon name="help" />} titre="Le puits du Sphinx" detail={lePuits.detail} suite={lePuits.suite} ferme={eteinte('puits')} href="/puits" />}
         </div>
       </section>
       <section className="jouer-section" aria-labelledby="jouer-amis" style={part(1.2)}>
