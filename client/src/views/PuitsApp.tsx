@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ApiError, UnauthorizedError, api, motifDe } from '../api'
 import { useALaDemande } from '../aLaDemande'
+import { Carotte, dansLaPhrase } from '../components/Carotte'
 import { LegendaireOuvert } from '../components/Ouverts'
 import { PieceTete, Sortie } from '../components/Pieces'
 import { BoiteDuSphinx, SphinxCouche, fabriquerLesSons, moinsDeMouvement } from '../components/Sphinx'
@@ -9,6 +10,7 @@ import { lesFeuillesDuPuits } from '../puits'
 import { retenirLeSon, sonVoulu } from '../sphinx'
 import { divin } from '../../../shared/divins'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
+import { strateFranchie } from '../../../shared/puits/strates'
 import { SOCLES, indiceDe, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
 import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
@@ -504,7 +506,10 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         await dire(j, `${malheur ?? 'Soit.'} Regarde comment on la résout.`)
         await montrerLaSolution(j, issue.revele)
       }
-      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle')
+      // Une strate franchie : le Sphinx l'annonce en revenant au puits, à la place de « Palier N » (les strates, le
+      // 29 novembre 2026 au soir). Lue de la profondeur que le serveur a dite, jamais devinée ici (invariant 1).
+      const franchie = gagnee && issue.chute > 0 ? strateFranchie(issue.profondeur - issue.chute, issue.profondeur) : null
+      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle', franchie?.dit)
     },
     [calme, demander, dire, montrerLaSolution, patienter, poserLeJeu, revenir, sons],
   )
@@ -980,6 +985,18 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
                 <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
               </p>
             )}
+            {(() => {
+              // Une strate franchie se fête ici, sa carotte avec elle — un moment de la descente, pas un gain.
+              const franchie = vue.fin.chute > 0 ? strateFranchie(vue.fin.profondeur - vue.fin.chute, vue.fin.profondeur) : null
+              return (
+                franchie && (
+                  <p className="pz-strate-franchie">
+                    <Carotte profondeur={vue.fin.profondeur} decorative />
+                    Tu entres dans <b>{dansLaPhrase(franchie.nom)}</b>.
+                  </p>
+                )
+              )
+            })()}
             {/* Ce que le serveur dit qu'elle rapporte — rien ne s'en devine ici (invariant 1). */}
             {vue.fin.gains && (
               <ul className="pz-gains" aria-label="Ce que tu gagnes">

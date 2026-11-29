@@ -110,6 +110,8 @@ function habituee(lue: any, ligue = 'or') {
       jour: { joues: 46, victoires: 3 },
       duels: { ligue, cote: 1262 },
       campagne: { record: 31, justes: 840, paliers: 12 },
+      // Le puits du Sphinx : sa carotte de forage au cadran, quatre strates traversées (les strates, le 29 novembre 2026 au soir).
+      puits: { profondeur: 137 },
       ecussons: [
         { categorie: 'Histoire', palier: 3 },
         { categorie: 'Cinéma & séries', palier: 2 },

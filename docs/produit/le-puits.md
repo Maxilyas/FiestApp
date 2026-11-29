@@ -26,7 +26,7 @@ Le puits naît **scellé**, et tant qu'il l'est **son bouton ne se montre pas** 
 Deux portes s'ouvrent avant :
 
 - **Un testeur de la page** y entre sans attendre, comme pour les autres pages « bientôt disponibles ».
-- **Le QG** l'ouvre ou le referme à la main (`/admin#maintenance`, [administrer](../guides/administrer.md#le-puits-du-sphinx)) : c'est ainsi que le propriétaire l'essaie, hors production.
+- **Le QG** l'ouvre ou le referme à la main (`/admin#maintenance`, [administrer](../guides/administrer.md#le-puits-du-sphinx)) : c'est ainsi que le propriétaire l'essaie, hors production. Sa page au QG (`/admin#puits`) le surveille — son état, ses parties, la profondeur de tous, chaque énigme écrite —, sans jamais montrer une solution.
 
 **En production, il n'existe pas encore** : ni rangée sur l'accueil, ni route, tant que son drapeau de déploiement n'est pas passé à vrai (`PUITS_EN_PRODUCTION`) ; passé à vrai, il y naît scellé, comme partout.
 
@@ -41,6 +41,12 @@ La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La 
 - **Un palier ne se descend qu'une fois** : une corde résolue plus tard, quand une autre a déjà fait descendre, ne fait pas descendre une seconde fois.
 - **Les mêmes cordes à chaque visite** : elles se tirent du profil, de sa profondeur et du nombre de fois où il en a demandé d'autres — recharger la page ne les change pas.
 - **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois.
+
+**Les strates** (le choix du propriétaire du 29 novembre 2026 au soir) : la descente traverse des couches de terre, de plus en plus épaisses — Le Sable jusqu'au palier 24, puis Le Calcaire (25), L'Argile (50), La Nappe (100), Le Granite (150), L'Obsidienne (250), Le Magma (350), et passé 500 des strates sans nom, une tous les 150 paliers (« La 8ᵉ strate »…), de plus en plus sombres, sans fin. Elles sont **purement visuelles** : ni le jeu ni les gains n'en dépendent.
+
+- Sur la margelle, le nom de sa strate prend la place de « Le puits du Sphinx », sa couleur monte en lueur derrière les cordes et teinte la pierre de la margelle, et sa **carotte de forage** se pose à côté du palier : les strates traversées en couches colorées, la sienne en bas, qui se remplit à mesure.
+- Une corde qui fait entrer dans une strate le dit à sa fin (« Tu entres dans le Calcaire »), et le Sphinx l'annonce en revenant au puits, d'une réplique à elle.
+- La carte d'un joueur montre sa carotte au cadran « Le puits », à côté de ses paliers.
 
 ## Une énigme
 
@@ -134,7 +140,7 @@ Ces huit-là sont **à secret** : leur réponse ne part jamais au téléphone av
 ## Ce qu'on y gagne
 
 - **Des étoiles** par énigme, et la **profondeur** : la somme des chutes de ses énigmes résolues au puits.
-- **De l'expérience**, sur une ligne à part : pour chaque énigme écrite, son niveau × ses étoiles ; pour chaque palier descendu, sans plafond — « la profondeur paie sans fin » ; et un peu pour les énigmes tirées de l'atelier, cinq par jour au plus (ailleurs, une énigme tirée ne paie qu'en faisant descendre). Une énigme écrite paie une fois, à sa meilleure note.
+- **De l'expérience**, sur une ligne à part : pour chaque énigme écrite, son niveau × ses étoiles ; pour chaque palier descendu, sans plafond — « la profondeur paie sans fin » ; et un peu pour les énigmes tirées de l'atelier, cinq par jour au plus (ailleurs, une énigme tirée ne paie qu'en faisant descendre). Une énigme écrite paie une fois, à sa meilleure note. **Les devinettes paient léger** — des centaines, vite faites : la moitié de l'expérience, 5 confettis à trois étoiles seulement, et elles ne comptent ni pour Œdipe ni pour L'Orfèvre ou Le Déchiffreur, seulement pour leur genre.
 - **Des confettis** : pour une énigme écrite à deux étoiles ou à trois, et une prime tous les dix paliers. Une solution vue avant d'avoir résolu l'énigme ne paie qu'une étoile d'expérience, aucun confetti. Ils se lisent dans le solde, comme les autres. Les nombres : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
 - **Des trophées**, dans la page « Puits » de l'album : huit pistes — Le Spéléologue (la profondeur), L'Orfèvre (les énigmes écrites à trois étoiles), Le Passeur (le Chemin), Le Géomètre (la Pose), Le Stratège (les duels), Le Limier (la Sonde), Le Logicien (la Preuve), Le Déchiffreur (la Lettre) — et deux exploits : « Du premier regard » (une énigme du plus haut niveau à trois étoiles, dès la première tentative) et « Le Maître des clés » (une énigme résolue dans chaque genre). La page de l'album se tait tant que le puits est scellé et qu'on n'y a rien fait. La carte d'un joueur a son cadran « Le puits ».
 - **Une chance d'Éclat par jour**, tirée à la première corde du puits résolue — pas à chaque corde (le propriétaire : « une chance d'éclat pour une corde résolue c'est carrément trop — le quiz du jour est fait une seule fois par jour »).

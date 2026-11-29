@@ -21,6 +21,8 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/ba
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
+import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import type { PageDuPuits } from '../../shared/puits/vues'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
 const sortie = path.resolve(process.argv[2] ?? path.join(ici, '../../export/puits'))
@@ -296,6 +298,55 @@ try {
     // Reprise où elle en était : ses coups gardés, sans son récit.
     await page.waitForSelector('.pz-salle')
     await photo(page, '23-reprise-360')
+    await ctx.close()
+  }
+
+  // ── Les strates (le 29 novembre 2026 au soir) : la margelle dans trois strates — sa profondeur écrite en base, une
+  //    vraie descente à 520 paliers demanderait des centaines de cordes —, puis une corde qui fait entrer dans le
+  //    Calcaire : une devinette, à secret, dont chaque réponse part au serveur, qui rend la fin et sa chute.
+  {
+    const Database = createRequire(import.meta.url)('better-sqlite3')
+    const zoe = await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐙')
+    const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const id = (base.prepare('SELECT id FROM profiles WHERE login = ?').get('zoe') as { id: string }).id
+    const descendre = (profondeur: number) =>
+      base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, profondeur)
+    const { ctx, page } = await telephone(zoe, [360, 640])
+    for (const profondeur of [30, 120, 520]) {
+      descendre(profondeur)
+      await page.goto(`${banc.url}/puits`)
+      await page.waitForSelector('.pz-margelle')
+      await photo(page, `24-strate-${profondeur}`)
+    }
+    // Au palier 24, une devinette parmi les cordes — on en redemande jusqu'à en avoir une —, résolue du premier coup.
+    descendre(24)
+    const lire = async () => (await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: zoe } })).json()) as PageDuPuits
+    let corde = (await lire()).cordes.find(c => c.moule === 'devinette')
+    for (let i = 0; !corde && i < 60; i++) {
+      await ecrire(banc.url, '/api/puits/cordes', {}, zoe)
+      corde = (await lire()).cordes.find(c => c.moule === 'devinette')
+    }
+    if (!corde) throw new Error('aucune devinette parmi les cordes en soixante tirages')
+    const reponse = DEVINETTES.find(d => d.id === corde!.enigme)!.acceptees[0]!
+    await page.goto(`${banc.url}/puits`)
+    await page.waitForSelector('.pz-margelle')
+    await page.locator('.pz-corde', { hasText: 'Les devinettes' }).first().tap()
+    await page.waitForSelector('.pz-recit')
+    await page.getByRole('button', { name: 'Passer le récit' }).tap()
+    await page.waitForSelector('.pz-dv-champ')
+    await page.locator('.pz-dv-champ').fill(reponse)
+    await page.getByRole('button', { name: 'Répondre' }).tap()
+    await page.waitForSelector('.pz-strate-franchie')
+    await photo(page, '25-strate-franchie')
+    // Le Sphinx l'annonce en revenant au puits : « Tu veux savoir pourquoi ? » d'abord, qu'on passe.
+    for (let i = 0; i < 200 && !(await page.locator('.pz-margelle').count()); i++) {
+      if (await page.getByRole('button', { name: 'Pas la peine' }).count()) await page.getByRole('button', { name: 'Pas la peine' }).tap()
+      else await page.locator('.sx-boite').tap({ position: { x: 60, y: 30 } })
+      await page.waitForTimeout(200)
+    }
+    await page.waitForTimeout(2500)
+    await photo(page, '25-strate-annoncee')
+    base.close()
     await ctx.close()
   }
 

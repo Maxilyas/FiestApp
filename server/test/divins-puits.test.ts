@@ -9,7 +9,8 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { ProfileStore } from '../src/auth/profiles'
 import { divinsDuPuits, type CordeDuDivin } from '../src/core/divins'
 import { DIVINS } from '../../shared/divins'
-import { MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
+import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
+import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, FinDUnePartie, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 
@@ -87,6 +88,17 @@ function descendreA(banc: Banc, id: string, profondeur: number) {
     db.prepare(`INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, profondeur)
   })
 }
+/**
+ * Ensable d'avance les énigmes écrites du plus haut niveau que ce fichier ne sait pas rejouer (un duel, une énigme à
+ * secret, les devinettes) : une écrite à faire passe avant une tirée, et une fois faites les trois qu'il rejoue, la
+ * plus dure des cordes n'était plus qu'une de celles-là — une chance sur deux cent cinquante de tomber sur une tirée,
+ * et la porte suivante manquait quatre fois sur dix sa corde en deux cents tirages (la CI du 29 novembre 2026).
+ */
+function ensablerCeQuOnNeRejouePas(banc: Banc, id: string) {
+  const ids = [...FICHES_OUVERTES.filter(f => f.niveau === 5 && !seRejoue({ id: f.id })), ...FICHES_A_SECRET.filter(f => f.niveau === 5)].map(f => f.id)
+  const faites = JSON.stringify(Object.fromEntries(ids.map(i => [i, { e: 'sable' }])))
+  enBase(banc, db => db.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?) ON CONFLICT(profile_id) DO UPDATE SET faites = excluded.faites`).run(id, faites))
+}
 /** Une corde du palier qu'on sait rejouer, et qui convient : on en demande d'autres jusqu'à l'avoir — jamais un nombre fixe de fois. */
 async function uneCorde(banc: Banc, cookie: string, veut: (c: EnigmeProposee) => boolean): Promise<number> {
   for (let essais = 0; ; essais++) {
@@ -145,6 +157,9 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐼')
     const id = idDe(banc, 'tom')
     const pas = chuteDe(5, 300)
+    // Trois cordes du plus haut niveau et une énigme de l'atelier, quand ce fichier ne sait en rejouer que trois
+    // écrites : la dernière corde peut devoir être une tirée.
+    ensablerCeQuOnNeRejouePas(banc, id)
 
     // Très profond, mais entre deux portes : rien.
     descendreA(banc, id, 310)

@@ -130,7 +130,9 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   const { Margelle, Atelier } = await import(client('views/puits/Margelle.tsx').href)
   const gestes = { occupe: false, onCorde: rien, onInventee: rien, onReprendre: rien, onEnRoute: rien, onAtelier: rien, onAutresCordes: rien, onClassement: rien }
   const margelle = await rendre(Margelle, { page: PAGE, ...gestes })
-  assert.match(margelle, /<h1[^>]*>Palier 3<\/h1>/)
+  // Le palier, sa carotte de forage devant lui, et sa strate à la place du sourcil (les strates, le 29 novembre 2026 au soir).
+  assert.match(margelle, /<h1[^>]*><span class="carotte" aria-hidden="true">(<span class="carotte-couche"[^>]*><\/span>)+<\/span>Palier 3<\/h1>/)
+  assert.match(margelle, /<p class="pz-sourcil">Le Sable<\/p>/)
   assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
   assert.equal([...margelle.matchAll(/class="pz-corde"/g)].length, 3)
   for (const titre of ['Les trois ogres et les trois moines', 'La fontaine et les deux cruches', 'Le pont et la lanterne']) assert.ok(margelle.includes(titre), titre)

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, ficheDeDevinette, formeDe, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe } from '../src/core/puits'
+import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
+import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { FAMILLES_DES_DEVINETTES } from '../../shared/puits/secrets/devinette'
 import type { PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 import { ProfileStore } from '../src/auth/profiles'
@@ -98,6 +100,11 @@ test('la réserve : des centaines de devinettes, chaque famille et chaque niveau
     // Le titre ne dit pas la réponse (son mot principal, quatre lettres ou plus).
     const mots = normal(d.solution).split(' ').filter(m => m.length >= 4 && !['les', 'des'].includes(m))
     assert.ok(!mots.some(m => ` ${normal(d.titre)} `.includes(` ${m} `)), `${d.id} : son titre dit la réponse`)
+    // Son nom de code non plus : il part au téléphone avec chaque énigme de l'atelier. Treize devinettes s'appelaient
+    // « auteur-année-réponse » (la revue du QG, le 29 novembre 2026) ; le message tait le nom, qui la dirait.
+    const lettres = (s: string) => normal(s).replace(/^(le|la|les|l|un|une|des|du|the|a|an) /, '').replace(/[^a-z]/g, '')
+    const trahit = [d.solution, ...d.acceptees].map(lettres).some(r => r.length >= 3 && lettres(d.id).includes(r))
+    assert.ok(!trahit, `une devinette de la famille ${d.famille}, niveau ${d.niveau}, a un nom de code qui dit sa réponse`)
     // Rien de la réponse dans ce qui part au téléphone avant la fin.
     assert.deepEqual([...cles(devinette.vue(d))].filter(k => SECRETS.includes(k)), [], d.id)
     // Une réponse qui brûle n'est jamais juste.
@@ -119,6 +126,29 @@ test('les cordes tirent la catégorie avant l’énigme : des centaines de devin
   // Une catégorie parmi une vingtaine : à peu près une corde sur vingt, jamais la moitié comme au tirage parmi toutes les énigmes.
   assert.ok(devinettes > 0, 'aucune devinette ne tombe jamais')
   assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
+})
+
+test('les autres énigmes écrites faites, les devinettes restent une catégorie parmi les tirées — pas une corde à chaque palier', () => {
+  // Un joueur qui a fait toutes les énigmes écrites des autres catégories : à chaque niveau, il ne reste d'écrites que
+  // des devinettes. Rangées d'office avec les écrites, elles tenaient une corde de chaque palier — la plus sage —, et
+  // la plus dure n'était plus jamais une énigme tirée tant qu'il en restait une de niveau 5.
+  const faites = Object.fromEntries(FICHES_OUVERTES.map(f => [f.id, true]).concat(FICHES_A_SECRET.filter(f => f.moule !== 'devinette').map(f => [f.id, true])))
+  let devinettes = 0
+  let cordes = 0
+  const plusDuresTirees = new Set<number>()
+  for (let tirages = 0; tirages < 120; tirages++) {
+    for (const palier of [12, 30, 300]) {
+      const trois = cordesDuPalier(`epuise-${tirages}`, palier, tirages, faites)
+      for (const c of trois) {
+        cordes++
+        if (ficheDe(c)?.moule === 'devinette') devinettes++
+      }
+      if (!('id' in trois[2]!)) plusDuresTirees.add(palier)
+    }
+  }
+  assert.ok(devinettes > 0, 'les devinettes tombent encore')
+  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
+  assert.deepEqual([...plusDuresTirees].sort((a, b) => a - b), [12, 30, 300], 'la plus dure des cordes est parfois une énigme tirée, à chaque profondeur')
 })
 
 test('par les routes : un pas soufflé révèle la forme, ce qui brûle ne coûte rien, la fin dit la réponse — et l’atelier range les familles', async () => {
