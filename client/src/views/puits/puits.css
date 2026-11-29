@@ -42,7 +42,10 @@
   z-index: 5;
 }
 .pz-haut::-webkit-scrollbar { display: none; }
-.pz-centre { align-content: center; }
+/* Centré tant qu'il tient, en haut dès qu'il déborde (`safe`) : centré, ce qui dépassait se coupait moitié en haut, hors
+   d'atteinte du défilement — le dessin d'une fin chargée d'un Divin — et le cadre ne disait défiler que de l'autre moitié
+   (le 29 novembre 2026). Un navigateur qui ne connaît pas `safe` garde la première ligne. */
+.pz-centre { align-content: center; align-content: safe center; }
 .pz-vue { animation: pz-parait 0.4s ease backwards; }
 @keyframes pz-parait { from { opacity: 0; translate: 0 6px; } }
 /* Un titre reçoit le focus par programme, à chaque écran : sans l'anneau du navigateur. */
@@ -314,6 +317,13 @@
 .pz-outil:active .pz-outil-rond { translate: 0 1px; }
 .pz-outil[disabled] { opacity: 0.45; cursor: default; }
 .pz-continuer { justify-self: center; min-width: 160px; margin-top: 4px; }
+/* « Continuer », sur toute la colonne (`GesteColle`) : à sa place, ni fond ni ombre — la fin qui tient garde son
+   allure d'avant ; collé au bas du cadre, la nuit fondue au-dessus de lui, comme sous la réponse d'une devinette, et
+   jusque dans la marge du bas du cadre (la seconde ombre), où ce qui défile se lisait encore. Sa marge du bas le sépare
+   de sa ligne de collage une fois la fin déroulée jusqu'au bout : dernier de la fin, sa place y tombait sur elle, et la
+   veille le croyait collé — son voile restait sous la légende d'un Divin qu'on venait de lire. */
+.pz-gain > .pz-geste { justify-self: stretch; display: grid; justify-items: center; margin-bottom: 3px; padding-top: 0; background: none; box-shadow: none; }
+.pz-gain > .pz-geste.pz-colle { background: var(--sx-nuit); box-shadow: 0 -14px 12px -6px var(--sx-nuit), 0 6px 0 var(--sx-nuit); }
 /* Le geste principal d'un plateau plus haut que l'écran reste sous le pouce (la pièce `SousLePouce` des autres pages,
    règle `css.md`) : collé au bas du cadre qui défile, la nuit de la scène fondue au-dessus de lui. À sa place tant que le
    plateau tient. Enfant direct du plateau : collé dans un cadre plus petit, il ne pourrait pas en sortir. */
@@ -348,14 +358,23 @@ div.pz-geste { display: grid; gap: 6px; padding-top: 4px; background: var(--sx-n
 .pz-gain h2 { margin: 0; font: 600 1.875rem/1.05 var(--sx-titre); color: #fff4d6; text-wrap: balance; font-variant-numeric: lining-nums; }
 .pz-gain p { max-width: 32ch; margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--sx-muted); text-wrap: balance; }
 .pz-gain p b { color: var(--sx-or-clair); font-weight: 600; }
+/* La source, à la fin : deux lignes au plus, coupées d'un « … » — le récit l'a montrée entière avant qu'on joue. Entière,
+   celle d'une devinette (un recueil, son titre traduit, sa provenance, jusqu'à la page) prenait six ou sept lignes : la fin
+   défilait en 360 × 640 et « Continuer » passait sous le Sphinx (le 29 novembre 2026, `25-strate-franchie`). Sans
+   `balance` : équilibrées sur sept lignes, les deux qu'on voit en disaient moins. */
+.pz-gain .pz-source { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 34ch; font-size: 0.75rem; line-height: 1.4; text-wrap: pretty; }
 /* Ce que l'énigme vient de rapporter : des pastilles sur une rangée, qui passent à la ligne plutôt que de se serrer. */
 .pz-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pz-gains li { padding: 4px 10px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 999px; background: rgba(0, 0, 0, 0.3); font: 600 0.8125rem/1.2 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums; }
 .pz-gains b { color: var(--sx-or-clair); font-weight: 700; }
 /* Un Divin descendu : à part de ses gains, cerné d'or — c'est une apparition, pas une récompense de plus. */
 .pz-divin { margin: 4px 0 0; padding: 10px 12px; border: 1px solid rgba(var(--sx-or-rgb), 0.6); border-radius: 12px; background: rgba(0, 0, 0, 0.36); font: 500 0.875rem/1.4 var(--sx-texte); color: var(--sx-ink); }
+/* De toute la largeur de la colonne, pas des 32 caractères d'une phrase de la fin : sa légende y prend une ligne de moins. */
+.pz-gain .pz-divin { max-width: none; }
 .pz-divin b { display: block; color: var(--sx-or-clair); font-weight: 700; }
-.pz-divin a { display: inline-block; min-height: 44px; padding: 12px 6px 0; color: var(--sx-or-clair); font-weight: 700; }
+/* « Le porter » se touche sur 44 px sans hausser sa ligne : ses marges négatives rendent à la ligne ce que sa hauteur lui
+   prend — la dernière ligne de la légende s'écartait de vingt pixels des autres. */
+.pz-divin a { display: inline-block; min-height: 44px; margin: -12px 0; padding: 12px 6px; color: var(--sx-or-clair); font-weight: 700; }
 .pz-de-sable > .pz-glyphe { color: var(--sx-muted); filter: none; }
 .pz-de-sable h2 { color: var(--sx-muted); font-style: italic; }
 

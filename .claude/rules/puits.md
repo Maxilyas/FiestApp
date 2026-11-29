@@ -59,7 +59,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), les noms d'une énigme (`nomAuTelephone`, `nomDuJour`, `NOMS_QUITTES` ; plus bas), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie
 - `server/src/core/puitsClassement.ts` — « Les plus profonds » (`ClassementDesProfonds`), qui reçoit la profondeur de tous, les profils et le masque par ses arguments (`PuitsStore` n'importe pas `ProfileStore`) : rang partagé par `classer`, masqués du quiz du jour écartés sauf pour eux-mêmes, suspendus écartés, homonymes marqués dans l'ordre des identifiants (faute de date d'arrivée), chaque ligne portant ce que le joueur porte — celle de `LigneDuDefi`, sans le score (`LigneDuClassementDuPuits`, `shared/puits/vues.ts`, `LIGNES_DU_CLASSEMENT_DU_PUITS`). Branché dans `api.ts` là où `duPuits` se construit
 - `server/src/puits.ts` — les sept routes (`GET /api/puits/classement`, fermée comme la page, `GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`, `POST /api/puits/solutions`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
-- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
+- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles, le geste collé au bas du cadre), `plateaux/` (un plateau et un dessin par moule), `puits.css`
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - Le QG (`/admin#puits`, « Puits » sous « Modes », après le Sphinx, le 29 novembre 2026 ; règle `qg.md`) : `shared/qgPuits.ts` — ce que la page reçoit, des comptes et des noms (`PageDuPuitsAuQg`, `ISSUES_DU_PUITS`, `issueLue`, `partiesParJour`, `profondeurDeTous`, `lesPlusProfonds`, `reussiteAuPuits`) — ; `server/src/puitsDuQg.ts` — `GET /api/admin/puits` — ; dans `PuitsStore`, `auQg` (la lecture d'un lot, `idx_puits_parties_qg`) ; `client/src/components/QgPuits.tsx` ; `server/test/qg-puits.test.ts` ; `server/scripts/rendu-puits-qg.ts` la photographie
@@ -301,6 +301,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   autres pages) : enfant direct du plateau, ou le bloc qui le porte avec ce qu'il
   faut voir en le touchant (la phrase composée d'un sorite). « Vérifier » de la
   grille et « Conclure » des sorites passaient sous le Sphinx en 360 × 640.
+- **La fin d'une énigme tient sous le Sphinx, et « Continuer » ne la quitte pas**
+  (le 29 novembre 2026 : la source d'une devinette, six lignes, la faisait
+  défiler de 10 px en 360 × 640, `25-strate-franchie`). Sa source y tient en
+  deux lignes (`.pz-gain .pz-source`, `line-clamp`) — le récit l'a montrée
+  entière ; ses gains et un Divin ne se bornent pas : « Continuer » se colle au
+  bas du cadre quand la fin le dépasse (`GesteColle`, `views/puits/Pieces.tsx`),
+  et ne prend son voile qu'alors — la veille d'un `IntersectionObserver` sur le
+  cadre, qui défile, pas sur l'écran ; sa marge du bas le sépare de sa ligne de
+  collage une fois la fin déroulée. Un écran centré (`.pz-centre` : le seuil, le
+  récit, la fin) l'est en `safe center` : centré, ce qui débordait se coupait
+  moitié en haut, hors d'atteinte, et le cadre ne disait défiler que de l'autre
+  moitié. `rendu-puits.ts` joue au palier 24 la devinette à la plus longue
+  source, puis celle au plus long titre chargée d'un Éclat, d'un trophée et d'un
+  Divin (`25-strate-franchie-pire`, qui défile, son geste entier dans le
+  cadre) : il cherche le tirage qui les tend (`cordesDuPalier`) et l'écrit en
+  base — tirées au hasard, le défaut ne paraissait qu'une exécution sur
+  quelques-unes.
 - **Une corde tient sa hauteur** : deux lignes de catégorie et trois de titre au
   plus (`line-clamp`), et le nom d'une catégorie reste court — « Les sorites »,
   « Les sommes codées », « Les sarcophages » : en capitales sur une corde, les longs

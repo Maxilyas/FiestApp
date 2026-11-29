@@ -309,6 +309,27 @@ test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de
   assert.match(css, /\.jouer-paire > \.gros-bouton \{ min-height: var\(--accueil-rang\);/)
 })
 
+test('la fin d’une énigme tient sous le Sphinx : sa source en deux lignes, rien de coupé en haut, et « Continuer » collé au bas du cadre quand elle le dépasse', async () => {
+  const page = lire('views/PuitsApp.tsx')
+  const css = lire('views/puits/puits.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const regle = (selecteur: string) => css.match(new RegExp(`(?:^|\\})\\s*${selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm'))?.[1] ?? ''
+  // La source, deux lignes au plus : celle d'une devinette en prenait sept en 360 × 640, et « Continuer » passait sous
+  // le Sphinx (le 29 novembre 2026). Le récit l'a montrée entière.
+  assert.match(page, /vue\.fin\.issue === 'gagnee' \? <p className="pz-source">\{espacesFines\(jeu\.fiche\.source\)\}<\/p>/)
+  assert.match(regle('.pz-gain .pz-source'), /-webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;/)
+  // Centré tant qu'il tient, en haut dès qu'il déborde : centré, le haut d'une fin chargée d'un Divin se coupait hors
+  // d'atteinte du défilement.
+  assert.match(regle('.pz-centre'), /align-content: safe center;/)
+  // « Continuer » dans la pièce qui le colle au bas du cadre : sans fond ni ombre à sa place, son voile une fois collé.
+  assert.match(page, /<GesteColle>\s*<button type="button" className="pz-bouton pz-continuer" onClick=\{avancer\}>\s*Continuer/)
+  assert.match(regle('.pz-gain > .pz-geste'), /background: none; box-shadow: none;/)
+  assert.match(regle('.pz-gain > .pz-geste.pz-colle'), /background: var\(--sx-nuit\);/)
+  const { GesteColle } = await import(client('views/puits/Pieces.tsx').href)
+  assert.equal(await rendre(GesteColle, { children: 'Continuer' }), '<div class="pz-geste">Continuer</div>')
+  // « Le porter » se touche sur 44 px sans hausser la dernière ligne de la légende d'un Divin.
+  assert.match(regle('.pz-divin a'), /min-height: 44px; margin: -12px 0; padding: 12px 6px;/)
+})
+
 test('la page ne fait venir ses feuilles qu’à la demande, et sa feuille ne vise que les siens, sans un texte sous onze pixels', async () => {
   // Aucun composant n'importe une feuille : rendu dans Node, l'import lèverait — c'est le chargeur qui les fait venir.
   for (const f of ['views/PuitsApp.tsx', 'views/puits/Margelle.tsx', 'views/puits/Profonds.tsx', 'views/puits/Salle.tsx', 'views/puits/Pieces.tsx', 'views/puits/partie.ts', 'views/puits/plateaux/index.ts', 'views/puits/plateaux/Traversee.tsx', 'views/puits/plateaux/Cruches.tsx']) {
