@@ -46,6 +46,7 @@ import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
 import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
+import type { PageDuPuitsAuQg } from '../../shared/qgPuits'
 import type { ClassementDuPuits, CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../shared/puits/vues'
 import type { Geste } from '../../shared/puits/socle'
 import type { CompagnonAcquis } from '../../shared/compagnons'
@@ -1116,6 +1117,8 @@ export const api = {
     /** La réponse d'une énigme : ce geste la range parmi celles que le profil de l'administrateur a vues. */
     reponseDuSphinx: (numero: string) =>
       req<ReponseDuSphinxAuQg>(`/api/admin/sphinx/enigmes/${encodeURIComponent(numero)}/reponse`, { method: 'POST', body: '{}' }),
+    /** Le puits du Sphinx : son état, ses parties, la profondeur de tous, chaque énigme écrite — jamais une solution ; ou qu'il n'existe pas ici. */
+    puits: () => req<PageDuPuitsAuQg>('/api/admin/puits'),
   },
 }
 

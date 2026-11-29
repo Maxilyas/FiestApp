@@ -199,6 +199,70 @@ test('la page du Sphinx lit les visites de tous d’un seul aller-retour, en com
   assert.equal(suivante.allersRetours, 1, 'la page d’un seul lot')
 })
 
+// La page du puits au QG compte les parties de tous, de tout temps : d'un lot, en comptes faits par la base — jamais
+// une partie à décoder, jamais ses gestes, qui pèsent des centaines de coups. L'index de la page tient tout ce qu'elle
+// lit (`idx_puits_parties_qg`) : la base ne touche pas la table.
+test('la page du puits lit les parties de tous d’un seul lot, en comptes, par l’index qui tient ce qu’elle lit', async () => {
+  const PARTIES = 60
+  // Ce que la base doit rendre : un compte par heure et par issue, un par corde, origine, issue et fraîcheur — jamais plus.
+  const heures = new Set<string>()
+  const cordes = new Set<string>()
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try {
+    const profils = (db.prepare('SELECT id FROM profiles ORDER BY id LIMIT 8').all() as { id: string }[]).map(p => p.id)
+    const partie = db.prepare(
+      `INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, gestes, issue, etoiles, chute, commencee_le, finie_le) VALUES (?, ?, ?, ?, ?, 0, 1, ?, ?, ?, 0, ?, ?)`,
+    )
+    const ecrites = ['loup-chevre-chou', 'fontaine-5-3']
+    const issues = [null, 'gagnee', 'ensablee', 'chat', 'laissee']
+    // Des gestes lourds, comme une vraie partie : la page ne doit jamais les lire.
+    const gestes = JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ coup: { pas: i } })))
+    const maintenant = Date.now()
+    for (let i = 0; i < PARTIES; i++) {
+      // Trois soirées de ces derniers jours, plusieurs parties à la même heure ; les six dernières, il y a un mois et demi.
+      const recente = i < PARTIES - 6
+      const quand = recente ? maintenant - (i % 3) * 86_400_000 - 60_000 : maintenant - 45 * 86_400_000
+      const issue = issues[i % issues.length]
+      // Une sur trois tirée, les autres écrites : les deux formes de corde.
+      const corde = i % 3 === 0 ? { moule: 'cruches', graine: i + 1, niveau: 2 } : { id: ecrites[i % 2] }
+      const origine = i % 2 ? 'puits' : 'atelier'
+      partie.run(`qg-puits-${i}`, profils[i % profils.length], JSON.stringify(corde), 'id' in corde ? corde.id : `cruches-${i}`, origine, gestes, issue, issue === 'gagnee' ? 3 : null, quand, issue ? quand : null)
+      if (recente) heures.add(`${Math.floor(quand / 3_600_000)}|${issue}`)
+      cordes.add(`${'id' in corde ? corde.id : '~'}|${'moule' in corde}|${origine}|${issue}|${recente}`)
+    }
+    // Trois profils descendus : la page les nomme, d'un aller-retour.
+    const compte = db.prepare('INSERT OR REPLACE INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, ?)')
+    for (const [i, id] of profils.slice(0, 3).entries()) compte.run(id, 5 + i, '{}')
+  } finally {
+    db.close()
+  }
+  await banc.redemarrer()
+  const premiere = await mesurer(() => lire<{ ici: boolean; ecrites: unknown[] }>('/api/admin/puits'))
+  assert.equal(premiere.resultat.ici, true)
+  assert.ok(premiere.allersRetours <= 2, `la page d’un lot, puis les profils à nommer — ${premiere.allersRetours}`)
+  const puits = compte.lignes.filter(l => /\bpuits_parties\b/.test(l.sql))
+  assert.equal(puits.length, 3, 'ses joueurs, ses heures, ses énigmes')
+  // Des comptes, déjà faits : jamais les soixante parties, une à une.
+  for (const l of puits) assert.ok(l.lignes < PARTIES / 2, `${l.lignes} lignes à décoder (${l.sql.slice(0, 80)}…)`)
+  assert.deepEqual(
+    puits.map(l => l.lignes),
+    [1, heures.size, cordes.size],
+    'un compte par groupe, rien de plus',
+  )
+  // Chaque lecture par l'index de la page, sans toucher la table.
+  const lue = new Database(banc.quizDbUrl.replace(/^file:/, ''), { readonly: true })
+  try {
+    for (const { sql } of puits) {
+      const plan = (lue.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => 0)) as { detail: string }[]).map(e => e.detail).join('\n')
+      assert.match(plan, /USING COVERING INDEX idx_puits_parties_qg/, `${sql.slice(0, 60)}… : ${plan}`)
+    }
+  } finally {
+    lue.close()
+  }
+  const suivante = await mesurer(() => lire('/api/admin/puits'))
+  assert.equal(suivante.allersRetours, 1, 'la page d’un seul lot : qui l’a descellé se garde, les profils nommés aussi')
+})
+
 // La vue d'ensemble coûtait une seconde par lecture en production — la moitié
 // des 89 lectures du 15 au 23 novembre 2026 au-delà, 2,7 % du temps du serveur —
 // et se recomptait à chaque retour au poste de commande, pour chaque onglet

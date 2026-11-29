@@ -16910,6 +16910,33 @@ button.qg-route:hover .qg-route-chemin { text-decoration: underline; }
 .qg-sphinx-voir { width: 100%; justify-content: center; }
 .qg-sphinx-reponse { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--edge-strong); border-radius: var(--radius-xs); background: var(--accent-soft); }
 .qg-sphinx-reponse > b { font: 600 1.25rem/1.2 var(--serif); color: var(--accent-text-hover); }
+/* La page du puits (`/admin#puits`, `QgPuits.tsx`) : ses parties aux couleurs d'état des traversées et des visites, dans
+   le même ordre de pile (`ISSUES_DU_PUITS`) — l'ambre de la langue au chat, le rouge d'une ensablée, l'ardoise de celles
+   en route, l'ardoise claire d'une laissée, le vert d'une résolue : les voisines déjà vérifiées sur la console. */
+.qg-puits-chat { fill: var(--qg-veille); background: var(--qg-veille); }
+.qg-puits-ensablee { fill: var(--qg-critique); background: var(--qg-critique); }
+.qg-puits-en-route { fill: var(--qg-en-route); background: var(--qg-en-route); }
+.qg-puits-laissee { fill: var(--qg-encre-2); background: var(--qg-encre-2); }
+.qg-puits-gagnee { fill: var(--qg-ok); background: var(--qg-ok); }
+/* Son état : un voyant et un mot, puis qui l'a descellé — son prénom ouvre sa fiche. */
+.qg-puits-etat { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.1rem; }
+.qg-puits-descelle { margin: 0; overflow-wrap: anywhere; }
+/* Les plus profonds : le rang, qui — son prénom et son identifiant —, son palier au bout. */
+.qg-puits-profonds > li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 6px 0; }
+.qg-puits-rang { color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
+.qg-puits-qui { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; overflow-wrap: anywhere; }
+.qg-puits-profonds b { font-family: var(--sans); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+/* Au téléphone, son nom et sa réussite seulement — le reste se lit sous le nom : à dix rem, le nom poussait « 10 sur 11 »
+   de cinq pixels hors du cadre, et la table défilait de côté (`rendu-puits-qg.ts`). */
+/* Les deux classes : `.qg-jouees-table`, plus bas dans la feuille, l'emportait à force égale. */
+.qg-jouees-table.qg-puits-table th[scope='row'] { min-width: 6.5rem; }
+/* Une famille des devinettes, sous la ligne de son genre : en retrait, à la couleur d'un détail. */
+.qg-puits-famille th[scope='row'] { padding-left: 16px; }
+.qg-puits-famille .qg-jouee-texte { color: var(--qg-encre-2); font-weight: 400; }
+/* Le genre des énigmes écrites : un menu sur toute sa rangée au téléphone — ses options disent leur compte —, à côté
+   de la recherche à l'ordinateur. */
+.qg-puits-genre { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.qg-puits-genre .input { flex: 1; width: auto; min-width: 0; }
 /* Chaque ligne de la page : son nom au-dessus de sa piste, sa part au bout, ce qu'elle dit de plus dessous — et en
    colonnes dans une carte large (`.qg-cabinet-colonnes`) : sur une seule ligne, le nom d'un gardien passait sur trois
    dans le tiers d'une carte. */
@@ -17355,6 +17382,8 @@ button.annonce-phrase-ligne { cursor: pointer; }
   .qg-jouee-sous { display: none; }
   .qg-jouees-trier { display: none; }
   .qg-jouees-table td.qg-jouees-plie { min-width: 6rem; white-space: normal; }
+  /* Le genre des énigmes écrites du puits reste, lui : il filtre, il ne trie pas. */
+  .qg-puits-genre { flex: 0 1 24rem; }
   /* Les animateurs : l'entonnoir à côté des états, le carnet et sa lecture sur toute la largeur. */
   .qg-animateurs-page { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
   .qg-animateurs-chapo,
