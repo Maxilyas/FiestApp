@@ -87,7 +87,7 @@ export function Salle({
       </header>
       {fiche.regle && <p className="pz-regle">{espacesFines(fiche.regle)}</p>}
       <div className="pz-plateau">{Plateau && <Plateau key={rang} f={fiche} e={etat} agir={onAgir} dire={onDire} fige={fige} />}</div>
-      {/* Une barre d'outils, chaque geste son dessin et son mot : cinq liens soulignés n'auraient pas tenu sur une ligne de
+      {/* Une barre d'outils, chaque geste son dessin et son mot : cinq liens soulignés ne tenaient pas sur une ligne de
           360 px, et « Annuler » ou « Un indice » s'y seraient perdus. Annuler et l'indice ne paraissent que là où ils
           existent — un chemin. */}
       {!solution && (

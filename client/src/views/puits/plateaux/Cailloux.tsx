@@ -1,7 +1,6 @@
-import type { CoupDeCailloux, EtatDeCailloux, FicheDeCailloux } from '../../../../../shared/puits/moules/cailloux'
+import { PRISES_DE_DUDENEY, type CoupDeCailloux, type EtatDeCailloux, type FicheDeCailloux } from '../../../../../shared/puits/moules/cailloux'
 import type { PropsDuPlateau } from './plateau'
 
-const PRISES = [1, 2, 3]
 const pluriel = (n: number) => (n > 1 ? `${n} cailloux` : `${n} caillou`)
 
 /** Une main : ce que tient l'un des deux, en cailloux et en parité. */
@@ -28,9 +27,12 @@ function Main({ classe, nom, sous, tient, auTrait }: { classe: string; nom: stri
 /**
  * Un tas de cailloux, et trois façons d'en prendre : chaque toucher est un
  * coup, rien à tenir en main. Le Sphinx a sa main en haut, le joueur la sienne
- * en bas ; la salle montre un instant le tas d'avant la riposte, figé.
+ * en bas ; la salle montre un instant le tas d'avant la riposte, figé. Les trois
+ * poignées sont celles de la fiche : un tas tiré en a souvent d'autres que celle
+ * de Dudeney.
  */
-export function PlateauDeCailloux({ e, agir, fige }: PropsDuPlateau<FicheDeCailloux, EtatDeCailloux, CoupDeCailloux>) {
+export function PlateauDeCailloux({ f, e, agir, fige }: PropsDuPlateau<FicheDeCailloux, EtatDeCailloux, CoupDeCailloux>) {
+  const prises = f.prises ?? PRISES_DE_DUDENEY
   const fin = !e.reste
   return (
     <div className="pz-cx">
@@ -45,7 +47,7 @@ export function PlateauDeCailloux({ e, agir, fige }: PropsDuPlateau<FicheDeCaill
       </p>
       <Main classe="pz-cx-moi" nom="Toi" sous={fin ? 'le tas est vide' : e.aMoi ? 'à toi de prendre' : 'tu attends'} tient={e.moi} auTrait={!fin && e.aMoi} />
       <div className="pz-cx-prises">
-        {PRISES.map(t => (
+        {prises.map(t => (
           <button key={t} type="button" className="pz-bouton" aria-label={`En prendre ${t}`} disabled={fige || !e.aMoi || t > e.reste} onClick={() => agir({ prend: t })}>
             En prendre {t}
           </button>
