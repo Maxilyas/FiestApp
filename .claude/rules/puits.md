@@ -166,6 +166,25 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   qu'on quitte le puits et retire quand on y revient par un bouton ; rechargée
   sur une entrée marquée, elle la retire aussi. Sans elle, le geste du pouce en
   pleine énigme ramenait à l'accueil.
+- **Un tirage retouché change ce que ses graines refont.** Une partie ne retient
+  d'une énigme tirée que sa corde (`{ moule, graine, niveau }`) : changer le
+  `tirer` d'un moule — son barème, l'ordre de ses candidats, un appel au hasard de
+  plus — refait une autre énigme de la même graine, et les gestes d'une partie en
+  route ne s'y rejouent plus (« Le puits ne compte pas comme toi »). Scellé, le
+  puits n'a que les essais du propriétaire et de ses testeurs à perdre ; ouvert,
+  un tirage se retouche en ajoutant un moule ou une version à la corde, jamais en
+  place. Le
+  barème de chaque tirage : `docs/reference/baremes.md` (`GESTES_DU_NIVEAU`…).
+- **Un tirage se juge, pas seulement se vérifie** (`puits-enigmes.test.ts`, « le
+  juge des énigmes tirées », et le relevé du banc d'essai niveau par niveau) :
+  vingt graines donnent au moins cinq énigmes différentes à chaque niveau, un
+  chemin tiré demande deux coups au moins, un titre tient sur une corde (40
+  caractères), le récit a deux phrases, et un chemin s'allonge du niveau 1 au 5.
+  Ce qui rend chacun **sympa** est à son moule, dit dans son barème : la part des
+  premiers coups gagnants d'un duel, une seule solution pour une pose, les
+  dangers qui doivent allonger une traversée, un joueur au hasard qui ne gagne pas
+  une fois sur deux aux grenouilles. Un tirage n'est jamais celui d'une énigme
+  écrite, ni une variante dont la solution trahirait une écrite.
 - **Une énigme tirée ne se retient pas dans `faites`** : il y en a sans fin, et
   le résumé grossirait à chaque partie. Elle se refait de sa graine (`Corde`), et
   l'or d'une énigme écrite ne se reprend jamais (le meilleur compte). Une corde

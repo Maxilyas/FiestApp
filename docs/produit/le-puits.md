@@ -12,7 +12,7 @@ Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses do
 - **La plus sage fait descendre d'un palier, celle à ta mesure de deux, la plus dure de trois** — à chaque palier, de la margelle au fond. Le puits n'a pas de fond : ses niveaux montent d'un cran tous les six paliers.
 - **Des énigmes qu'on joue**, sur un plateau : on touche, la règle répond, et le Sphinx commente en bas de l'écran, dans la boîte de dialogue de l'accueil. Dans un chemin, un coup s'annule, et le Sphinx peut souffler le pas suivant — contre la troisième étoile.
 - **Du Sphinx, pas de tricherie** : les étoiles se comptent contre la meilleure façon possible, que le programme connaît.
-- **Beaucoup d'énigmes, et jamais à court** : les énigmes écrites viennent d'abord ; quand il n'y en a plus à la mesure du palier, certaines catégories en fabriquent de neuves, à l'infini.
+- **Beaucoup d'énigmes, et jamais à court** : les énigmes écrites viennent d'abord ; quand il n'y en a plus à la mesure du palier, chaque catégorie en invente de neuves, à l'infini — et à l'atelier, au niveau qu'on choisit.
 - **Seul, gratuit** : un seul classement, celui des plus profonds (plus bas). Ce qu'on y fait ne donne aucun avantage face aux autres (l'invariant 8), et un invité anonyme n'en voit rien — l'accueil d'un profil y mène.
 - **Il paie** (le barème du 29 novembre 2026) : de l'expérience et des confettis pour chaque énigme écrite, à sa meilleure note, et pour chaque palier ; des trophées ; une chance d'Éclat par jour. Voir [Ce qu'on y gagne](#ce-quon-y-gagne).
 - **Plusieurs énigmes peuvent attendre en route**, et on peut quitter l'une sans voir sa solution.
@@ -74,28 +74,28 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 
 ## Les énigmes d'aujourd'hui
 
-**Vingt et un genres de jeu**, ceux de la maquette, et soixante-douze énigmes écrites ; onze genres en **fabriquent** de neuves, sans fin. L'atelier les range par ce qu'on y fait :
+**Vingt et un genres de jeu**, ceux de la maquette, et soixante-douze énigmes écrites. **Tous en inventent de neuves, sans fin** (depuis la revue du 29 novembre 2026 ; onze seulement avant) : le puits ne fond pas une fois les énigmes écrites épuisées. Une énigme inventée est jugée avant d'être tendue — juste, variée, jamais triviale, plus longue au fond qu'en haut — et chaque genre a ce qui le rend sympa : un duel où presque tout coup gagne est écarté, une pose n'a qu'une solution, les dangers d'une traversée doivent l'allonger. Elle dit de quel modèle elle est tirée, et n'est jamais une énigme écrite ni une variante qui en trahirait la solution. L'atelier les range par ce qu'on y fait :
 
 **Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
 
-- **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800.
-- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney. *En fabrique sans fin.*
-- **Les lampes** — en toucher une la bascule, et ses voisines avec elle : les rallumer toutes. *En fabrique sans fin.*
+- **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800. Inventées : le berger et ses bêtes, les moines et les ogres, les maris jaloux, deux marchands et un voleur.
+- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney.
+- **Les lampes** — en toucher une la bascule, et ses voisines avec elle : les rallumer toutes.
 - **Les sabliers** — mesurer une durée qu'aucun sablier ne mesure, en les retournant.
-- **Les grenouilles** — faire changer de rive deux rangées qui se croisent, d'un pas ou d'un saut.
-- **Les pièces qui glissent** — ranger une boîte où une seule case est libre. *En fabrique sans fin.*
+- **Les grenouilles** — faire changer de rive deux rangées qui se croisent, d'un pas ou d'un saut ; inventées, des rangées inégales.
+- **Les pièces qui glissent** — ranger une boîte où une seule case est libre.
 
 **Les poses** — poser, tracer ou déplacer jusqu'à ce que tout tienne ; trois étoiles sans avoir recommencé.
 
-- **L'échiquier** — des reines, des fous qui ne se menacent pas, ou qui gardent tout l'échiquier.
+- **L'échiquier** — des reines, des fous qui ne se menacent pas, ou qui gardent tout l'échiquier ; inventé, le Sphinx en pose lui-même quelques-uns, sur fond d'or, et il n'y a qu'une façon de finir.
 - **Les dominos** — couvrir un damier troué.
 - **Les carrés magiques** — des nombres dont chaque ligne fait la même somme.
 - **D'un seul trait** — tracer une figure sans lever la plume ni repasser.
-- **Les allumettes** — en déplacer une pour rendre une égalité juste. *En fabrique sans fin.*
+- **Les allumettes** — en déplacer une pour rendre une égalité juste.
 
 **Les duels** — on joue contre le Sphinx, qui répond à chaque coup ; trois étoiles en le battant du premier coup.
 
-- **Les dalles**, **les cailloux**, **la tablette empoisonnée** — trois jeux à deux où celui qui joue le dernier coup gagne, ou perd.
+- **Les dalles**, **les cailloux**, **la tablette empoisonnée** — trois jeux à deux où celui qui joue le dernier coup gagne, ou perd. Inventés, ils se durcissent par la part des premiers coups qui gagnent : au fond, un seul. Après la langue au chat, le Sphinx dit sa stratégie.
 
 Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impossible » est un coup comme un autre, proposé à chaque énigme de son genre — juste, il la résout ; faux, le Sphinx le dit.
 
@@ -131,7 +131,6 @@ Ces sept-là sont **à secret** : leur réponse ne part jamais au téléphone av
 - **Quatre fonds de carte**, à gagner en descendant — La Margelle (palier 10), La Descente (25), Le Labyrinthe (60), Sans fond (150) : des décors dessinés en CSS, qu'on choisit comme les autres fonds, dans la loge. Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte : le puits reste une surprise. Les paliers : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
 - **Deux thèmes**, à gagner en descendant et jamais vendus — **Le Papyrus** (palier 40), le rouleau du scribe, clair, encre brune et lapis-lazuli ; **La Nuit du Sphinx** (palier 80), le bleu-noir et l'or de la scène du Sphinx, sombre, sous un ciel d'étoiles. On les porte comme les autres, dans la loge ; chacun vient avec son podium. Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte : le puits reste une surprise. Les paliers : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
 - **Deux avatars légendaires**, à gagner en descendant : **Dédale**, l'inventeur du labyrinthe, au palier 100 ; **Œdipe**, celui qui a répondu au Sphinx, à cinquante énigmes écrites résolues de la plus belle façon (trois étoiles, sans avoir vu la solution). La fin de la partie qui l'ouvre le fête, on le porte d'un toucher. Une fois gagnés, ils sont à toi pour toujours, même si les seuils changent. Ils ont leur lieu dans l'album des avatars, « Au puits » ; tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte. Les nombres : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
-- **À venir, sans être fait** : un Divin, le classement des plus profonds, des générateurs pour d'autres catégories d'énigmes.
 - **Sur l'accueil**, le bouton dit où l'on en est : « Palier 3 · trois cordes », ou « Énigme en cours » quand une énigme attend.
 
 Ce que le propriétaire verra ensuite : les nombres — [les barèmes](../reference/baremes.md#le-puits-du-sphinx) —, les routes — [l'API](../reference/api-http.md) — et les tables — [la base](../reference/base-de-donnees.md).
