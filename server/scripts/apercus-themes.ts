@@ -30,7 +30,7 @@ import {
   patienter,
 } from '../test/banc'
 import { SERVEUR } from '../src/racine'
-import { THEMES } from '../../shared/themes'
+import { PALIERS_DES_THEMES_DU_PUITS, THEMES } from '../../shared/themes'
 import { BRANCHES } from '../../shared/branches'
 import { PAGES, cleDeLaPage } from '../../shared/calendrier'
 
@@ -95,6 +95,9 @@ try {
     for (const t of THEMES) if (t.rarete !== 'offert' && !t.gagne) achat.run(id, t.key)
     const maitre = base.prepare('INSERT INTO sentier_acquis (profile_id, branche, paliers, retenu_le) VALUES (?, ?, 13, 1)')
     for (const b of BRANCHES) maitre.run(id, b.key)
+    // Les thèmes du puits du Sphinx : sa profondeur, lue au démarrage (`puits_profils`).
+    base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, Math.max(...Object.values(PALIERS_DES_THEMES_DU_PUITS)))
+    base.prepare(`INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, Math.max(...Object.values(PALIERS_DES_THEMES_DU_PUITS)))
     // Une récompense rangée par jour du quiz : la clé (profil, badge, jour) ne se répète pas.
     const badge = base.prepare(`INSERT OR IGNORE INTO profile_badges (profile_id, badge, soiree_id, space_id, emoji, title, created_at) VALUES (?, ?, ?, '', '🏅', ?, 1)`)
     for (const t of THEMES) {

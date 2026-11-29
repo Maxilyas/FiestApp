@@ -41,6 +41,7 @@ import {
   cleDeLExpedition,
   cleDuCabinet,
   cleDuCadeau,
+  cleDuPuits,
   estUneVoieDExpedition,
   estUneVoieDuCabinet,
   legendairesDebloques,
@@ -358,8 +359,10 @@ test('chaque légendaire a sa légende, et se gagne par un haut fait qui existe'
   const cles = new Set([...HAUTS_FAITS_REGAGNABLES, ...HAUTS_FAITS_DE_CARRIERE].map(h => h.key))
   // Vingt-six, puis les cinq des fêtes du 1er novembre 2026, et le Djinn des défis du Cabinet, le même jour ; puis les
   // deux avatars en plus du premier Grand Prix, le 19 novembre 2026, secrets ; puis le premier légendaire offert, le
-  // 26 novembre 2026, secret aussi, et les deux autres du même jour.
-  assert.equal(LEGENDAIRES.length, 37)
+  // 26 novembre 2026, secret aussi, et les deux autres du même jour ; puis Dédale et Œdipe, ceux du puits du Sphinx, le
+  // 29 novembre 2026, rangés sous `puits:` (`cleDuPuits`) et tus à qui le puits est une surprise.
+  assert.equal(LEGENDAIRES.length, 39)
+  assert.deepEqual(LEGENDAIRES.filter(l => l.puits).map(l => l.key), ['lg:dedale', 'lg:oedipe'])
   assert.deepEqual(LEGENDAIRES.filter(l => l.secret).map(l => l.key), ['lg:pegase', 'lg:pegase-couronne', 'lg:jormungandr', 'lg:baleine', 'lg:drakkar'])
   for (const l of LEGENDAIRES) {
     assert.ok(l.nom && l.legende, `${l.key} a un nom et une légende`)
@@ -383,6 +386,11 @@ test('chaque légendaire a sa légende, et se gagne par un haut fait qui existe'
     if (l.secret) {
       if (l.offert) assert.deepEqual(voiesDe(l), [{ hautFait: cleDuCadeau(l.key), fois: 1 }], `${l.key} : sa seule voie, le cadeau`)
       else assert.deepEqual(voiesDe(l), [{ hautFait: cleDuPrix(l.key), fois: 1 }], `${l.key} : sa seule voie, le Grand Prix`)
+      continue
+    }
+    // Un légendaire du puits n'a qu'une voie, la ligne que le puits range (`cleDuPuits`) : aucun haut fait n'y mène.
+    if (l.puits) {
+      assert.deepEqual(voiesDe(l), [{ hautFait: cleDuPuits(l.key), fois: 1 }], `${l.key} : sa seule voie, le puits`)
       continue
     }
     for (const voie of voiesDe(l).filter(v => !estUneVoieDExpedition(v) && !estUneVoieDuCabinet(v))) {

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ApiError, UnauthorizedError, api, motifDe } from '../api'
 import { useALaDemande } from '../aLaDemande'
+import { LegendaireOuvert } from '../components/Ouverts'
 import { PieceTete, Sortie } from '../components/Pieces'
 import { BoiteDuSphinx, SphinxCouche, fabriquerLesSons, moinsDeMouvement } from '../components/Sphinx'
 import { espacesFines } from '../format'
 import { lesFeuillesDuPuits } from '../puits'
 import { retenirLeSon, sonVoulu } from '../sphinx'
+import { divin } from '../../../shared/divins'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { SOCLES, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
 import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
@@ -915,6 +917,16 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
                 )}
               </ul>
             )}
+            {/* Dédale, Œdipe : un légendaire que la descente vient d'ouvrir, fêté comme à la fin de chaque autre mode (`Ouverts.tsx`), et qu'on porte d'un toucher. */}
+            {vue.fin.gains?.legendaires?.map(cle => (
+              <LegendaireOuvert key={cle} cle={cle} dejaPorte={false} />
+            ))}
+            {/* Un Divin descendu : son nom et le récit que le serveur envoie à son seul porteur — rien ici ne sait ce qui l'a fait descendre (invariant 21). Dans la scène du Sphinx, qui garde sa nuit sous tous les thèmes : ses mots à elle, pas la carte des autres modes. */}
+            {vue.fin.divins?.map(d => (
+              <p key={d.key} className="pz-divin">
+                <b>Un Divin est descendu sur toi : {divin(d.key)?.nom}.</b> {espacesFines(d.legende)} <a href="/profil#avatar">Le porter</a>
+              </p>
+            ))}
           </div>
         )}
         {vue.v === 'etapes' && jeu && (

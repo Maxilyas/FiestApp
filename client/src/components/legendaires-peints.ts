@@ -247,4 +247,16 @@ export const IMAGES: Record<string, ImagesDeLegendaire> = {
     rarePerso: ['/medaillons/drakkar-rare-perso-512.2fbcf578ed.webp', '/medaillons/drakkar-rare-perso-256.deab8cb4e0.webp'],
     artPerso: ['/medaillons/drakkar-art-perso-512.1cdbe4037d.webp', '/medaillons/drakkar-art-perso-256.d89279a182.webp'],
   },
+  'lg:dedale': {
+    art: ['/medaillons/dedale-art-512.b072f2e2cf.webp', '/medaillons/dedale-art-256.1041a25038.webp'],
+    rare: ['/medaillons/dedale-rare-512.e43bed4d42.webp', '/medaillons/dedale-rare-256.ace6b8fd7d.webp'],
+    perso: '/medaillons/dedale-perso-256.12b28d398a.webp',
+    rarePerso: ['/medaillons/dedale-rare-perso-512.9402ddd290.webp', '/medaillons/dedale-rare-perso-256.0d0070d204.webp'],
+  },
+  'lg:oedipe': {
+    art: ['/medaillons/oedipe-art-512.e82eba9e5b.webp', '/medaillons/oedipe-art-256.c78e5db3b9.webp'],
+    rare: ['/medaillons/oedipe-rare-512.a42bebdb1d.webp', '/medaillons/oedipe-rare-256.5f1ba2b53b.webp'],
+    perso: '/medaillons/oedipe-perso-256.1bcc24d4cd.webp',
+    rarePerso: ['/medaillons/oedipe-rare-perso-512.1637377b5c.webp', '/medaillons/oedipe-rare-perso-256.0f9e513531.webp'],
+  },
 }

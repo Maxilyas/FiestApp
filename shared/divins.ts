@@ -41,6 +41,8 @@ export const DIVINS: Divin[] = [
   { key: 'dv:hecate', nom: 'Hécate' },
   { key: 'dv:artemis', nom: 'Artémis' },
   { key: 'dv:pantheon', nom: 'Le Panthéon' },
+  // Le dix-neuvième, le 29 novembre 2026, peint le même jour : son nom est son indice.
+  { key: 'dv:hades', nom: 'Hadès' },
 ]
 
 const PAR_CLE = new Map(DIVINS.map(d => [d.key, d]))

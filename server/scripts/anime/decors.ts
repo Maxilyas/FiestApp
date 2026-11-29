@@ -852,6 +852,20 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
     sujet:
       'Theme — the Summit, earned by a twenty-question streak: the step is carved from a block of mountain granite with snow and ice on its top; on its top corners, one small object each: a small snowy peak with a tiny orange tent on one side, a short string of tiny prayer flags on the other. Palette: night blue (#0b1322), dawn apricot (#f2a65a), snow white.',
   },
+  {
+    cle: 'papyrus',
+    fond: 'magenta',
+    sujet:
+      // Les deux thèmes du puits du Sphinx : un objet bas par coin, rien devant la face (la leçon du piège « Une marche du
+      // podium est une peinture »). Pas de vrais signes : des hiéroglyphes abstraits, ni lisibles ni lettres.
+      'Theme — the Papyrus, the scribe’s scroll, earned by descending to depth forty in the Sphinx’s well: the front face of the step is one flat block of pale cream limestone engraved with abstract hieroglyph-like carvings (invented decorative signs only — nothing readable, no real hieroglyphs, no letters), filling the rectangle edge to edge, with a fine band of lapis-lazuli blue and gold along its top moulding; the medallion is a round limestone plaque ringed in gold and lapis, exactly the circle of the sketch; on its top corners, one small object each: a tiny rolled papyrus scroll on one side, a small scribe’s inkwell with a reed pen on the other. Palette: papyrus cream (#ebdcb0), ink brown (#3a2512), lapis blue (#1c3f94), a touch of red ochre (#9a3a1c), gold.',
+  },
+  {
+    cle: 'nuitdusphinx',
+    fond: 'magenta',
+    sujet:
+      'Theme — the Night of the Sphinx, earned by descending to depth eighty in the Sphinx’s well: the front face of the step is one flat block of deep midnight-blue basalt inlaid with fine gold lines and tiny gold stars, filling the rectangle edge to edge, with a gilded moulding along its top; the medallion is a round gold plaque, exactly the circle of the sketch; on its top corners, one small object each: a small gold sphinx lying down, seen from the side, on one side, a small lit oil lamp with a tiny steady flame on the other. Palette: night blue-black (#0a0f20), warm gold (#d9b56a), pale gold (#f3dea6).',
+  },
 ]
 
 // Une marche par plaque du catalogue — par camp pour les Deux Bannières —,

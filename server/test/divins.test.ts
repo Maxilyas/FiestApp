@@ -1,6 +1,7 @@
-// Les Divins : dix-huit avatars au-dessus des légendaires, dont personne ne
-// connaît la règle — les six d'origine, et douze venus le 21 novembre 2026,
-// leurs bijoux peints le lendemain.
+// Les Divins : dix-neuf avatars au-dessus des légendaires, dont personne ne
+// connaît la règle — les six d'origine, douze venus le 21 novembre 2026,
+// leurs bijoux peints le lendemain, et celui du puits du Sphinx, le 29
+// (`divins-puits.test.ts`).
 //
 // Trois promesses à tenir. La première : ils sont rares, et ne se mesurent
 // qu'à ce que leur joueur a fait lui-même — ni rang, ni salle (le 21 novembre

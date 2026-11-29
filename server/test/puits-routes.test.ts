@@ -194,7 +194,9 @@ test('la langue au chat ensable l’énigme, change les cordes du puits, et ne r
     assert.deepEqual([fin.corps.issue, fin.corps.chute, fin.corps.profondeur, fin.corps.gains], ['ensablee', 0, 0, undefined])
     const apres = (await lire(banc, lea)).corps as PageDuPuits
     assert.notDeepEqual(apres.cordes.map(c => c.enigme), avant.cordes.map(c => c.enigme), 'ses cordes se retirent')
-    if (!ficheOuverte(partie.corde)!.tiree) assert.deepEqual(apres.faites[partie.enigme], { e: 'sable' })
+    // Une énigme écrite — sa corde porte son nom, à livre ouvert comme à secret — s'ensable ; une énigme tirée ne se retient
+    // pas. `ficheOuverte` ne connaît pas les énigmes à secret : lue par elle, une corde à secret levait ici une fois sur six.
+    if ('id' in partie.corde) assert.deepEqual(apres.faites[partie.enigme], { e: 'sable' })
     // Résolue puis abandonnée à l'atelier : son or reste.
     const or = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
     await poster(banc, lea, `/api/puits/parties/${or.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })

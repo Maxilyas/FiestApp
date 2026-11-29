@@ -1,0 +1,221 @@
+/* ── Le Papyrus · Légendaire, gagné au palier 40 du puits du Sphinx ──
+   Le rouleau du scribe : des fibres crème et ocre croisées en filigrane,
+   l'encre brune pour le texte, le lapis-lazuli en accent, un peu d'ocre
+   rouge ; des cartouches à filet double, des coins de rouleau.
+
+   Chargée à la demande (`client/src/themeJoueur.ts`), sur le seul
+   téléphone du profil qui porte ce thème. Les jetons de couleur
+   remplacent ceux de Velours (`styles.css`) ; le décor vit dans deux
+   couches fixes seulement (`body::before` : les fibres et les coins du
+   rouleau ; `body::after` : le double filet du cartouche), qui ne captent
+   jamais un doigt et ne bougent pas. Rien n'est peint : tout est en CSS et
+   en SVG de la feuille. `design.test.ts` en mesure les contrastes.
+
+   Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
+   écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
+   nocturne sous tous les thèmes (`fonds.test.ts`). */
+
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/themes/cinzel.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/themes/eb-garamond.woff2') format('woff2');
+}
+
+:root[data-theme='papyrus'] {
+  --bg: #ebdcb0;
+  --bg-halo: #f6ecc9;
+  --bg-raised: #f9f1d9;
+  --ink: #3a2512;
+  --muted: #5f4727;
+  --accent: #1c3f94;
+  --accent-rgb: 28, 63, 148;
+  --accent-hover: #3555a6;
+  --accent-text: #1c3f94;
+  --accent-text-hover: #142e6e;
+  --focus: #1c3f94;
+  --on-accent: #fbf3dc;
+  --alert: #9a3a1c;
+  --alert-rgb: 154, 58, 28;
+  --alert-hover: #b05030;
+  --on-alert: #ffffff;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-faint: rgba(255, 255, 255, 0.36);
+  --surface-strong: rgba(58, 37, 18, 0.07);
+  --track: rgba(58, 37, 18, 0.14);
+  --edge: rgba(95, 71, 39, 0.4);
+  --edge-strong: rgba(28, 63, 148, 0.7);
+  --accent-soft: rgba(28, 63, 148, 0.12);
+  --scroll-thumb: rgba(28, 63, 148, 0.45);
+  --dim: 0.5;
+  --backdrop: rgba(58, 37, 18, 0.4);
+  --shadow-toast: 0 10px 30px rgba(58, 37, 18, 0.18);
+  --shadow-dialog: 0 24px 60px rgba(58, 37, 18, 0.25);
+  --shape-0: #9a3a1c;
+  --shape-1: #8a6410;
+  --shape-2: #1c3f94;
+  --shape-3: #2c6b45;
+  --bronze-text: #7a4a1a;
+  --argent-text: #4d5866;
+  --or-text: #6f5209;
+  --anneau-legendaire: #a85a22;
+  --anneau-divin: #6a58a8;
+  --anneau-collection: #3f7e5c;
+  --anneau-collection-haut: #3b67a3;
+  color-scheme: light;
+}
+
+:root[data-theme='papyrus'] .silhouette {
+  filter: brightness(0);
+  opacity: .45;
+}
+
+:root[data-theme='papyrus'] .av-argent:where(:not(.carte-fond, .carte-fond *))::before {
+  background: radial-gradient(circle, rgba(104, 118, 140, .42) 0%, rgba(104, 118, 140, 0) 68%);
+  box-shadow: 0 0 0 1px rgba(104, 118, 140, .5);
+}
+
+:root[data-theme='papyrus'] .lu-nebuleuse:where(:not(.carte-fond, .carte-fond *)) {
+  background: radial-gradient(circle, #28318a, #1c2268 42%, rgba(28, 34, 104, .85) 56%, rgba(28, 34, 104, 0) 71%);
+}
+
+:root[data-theme='papyrus'] .lu-scintille:where(:not(.carte-fond, .carte-fond *)) {
+  filter: brightness(.6) sepia(1) saturate(2.5);
+}
+
+:root[data-theme='papyrus'] .fait-puce.fait-ombre {
+  color: #5b3f99;
+}
+
+:root[data-theme='papyrus'] {
+  --serif: Cinzel, 'Palatino Linotype', serif;
+  --sans: 'EB Garamond', Garamond, Georgia, serif;
+  --radius: 4px;
+  --radius-sm: 4px;
+  font-synthesis: none;
+}
+
+:root[data-theme='papyrus'] body {
+  background-color: #ebdcb0;
+  background-image: radial-gradient(120% 90% at 50% 40%, rgba(255, 249, 226, .62), rgba(168, 128, 58, .2));
+  background-size: 100% 100vh;
+  background-repeat: no-repeat;
+}
+
+/* Les fibres du papyrus, croisées en filigrane très léger, et les coins du rouleau en haut et en bas. */
+:root[data-theme='papyrus'] body::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  inset: 0;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='72' viewBox='0 0 360 72'><g fill='none' stroke='%231c3f94' stroke-width='1.6' stroke-linecap='round' opacity='.5'><path d='M10 58C10 30 28 12 58 10'/><path d='M18 54C20 36 34 22 54 18'/><path d='M58 10c9 0 12 7 7 11s-10 -2 -5 -5'/><path d='M10 58c0 9 7 12 11 7s-2 -10 -5 -5'/></g><circle cx='26' cy='26' r='2.6' fill='%239a3a1c' opacity='.7'/><g transform='translate(360 0) scale(-1 1)'><g fill='none' stroke='%231c3f94' stroke-width='1.6' stroke-linecap='round' opacity='.5'><path d='M10 58C10 30 28 12 58 10'/><path d='M18 54C20 36 34 22 54 18'/><path d='M58 10c9 0 12 7 7 11s-10 -2 -5 -5'/><path d='M10 58c0 9 7 12 11 7s-2 -10 -5 -5'/></g><circle cx='26' cy='26' r='2.6' fill='%239a3a1c' opacity='.7'/></g></svg>") center top / 100% 72px no-repeat,
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='72' viewBox='0 0 360 72'><g transform='translate(0 72) scale(1 -1)'><g fill='none' stroke='%231c3f94' stroke-width='1.6' stroke-linecap='round' opacity='.5'><path d='M10 58C10 30 28 12 58 10'/><path d='M18 54C20 36 34 22 54 18'/><path d='M58 10c9 0 12 7 7 11s-10 -2 -5 -5'/><path d='M10 58c0 9 7 12 11 7s-2 -10 -5 -5'/></g><circle cx='26' cy='26' r='2.6' fill='%239a3a1c' opacity='.7'/><g transform='translate(360 0) scale(-1 1)'><g fill='none' stroke='%231c3f94' stroke-width='1.6' stroke-linecap='round' opacity='.5'><path d='M10 58C10 30 28 12 58 10'/><path d='M18 54C20 36 34 22 54 18'/><path d='M58 10c9 0 12 7 7 11s-10 -2 -5 -5'/><path d='M10 58c0 9 7 12 11 7s-2 -10 -5 -5'/></g><circle cx='26' cy='26' r='2.6' fill='%239a3a1c' opacity='.7'/></g></g></svg>") center bottom / 100% 72px no-repeat,
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><g fill='none' stroke='%237a5a2a' stroke-linecap='round'><path d='M0 9q40 -3 80 0t80 0M0 27q50 3 100 0t60 0M0 46q30 -2 70 1t90 -1M0 63q60 3 90 0t70 0M0 82q40 -3 80 0t80 0M0 99q50 3 100 0t60 0M0 118q30 -2 70 1t90 -1M0 136q60 3 90 0t70 0M0 153q40 -3 80 0t80 0' stroke-width='1' opacity='.1'/><path d='M14 0q-3 40 0 80t0 80M41 0q3 50 0 100t0 60M67 0q-2 30 1 70t-1 90M93 0q3 60 0 90t0 70M121 0q-3 40 0 80t0 80M147 0q3 50 0 100t0 60' stroke-width='.8' opacity='.07'/><path d='M20 21h9M90 54h12M50 91h8M126 109h11M8 128h7M104 142h10' stroke-width='1.4' opacity='.1'/></g></svg>") 0 0 / 160px 160px repeat;
+}
+
+/* Le cartouche : un filet double autour de la page, l'un d'encre, l'autre de lapis. */
+:root[data-theme='papyrus'] body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  inset: 6px;
+  border: 1px solid rgba(95, 71, 39, .5);
+  outline: 1px solid rgba(28, 63, 148, .35);
+  outline-offset: -5px;
+  border-radius: 2px;
+}
+
+:root[data-theme='papyrus'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-theme='papyrus'] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='papyrus'] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='papyrus'] .onglets {
+  background: rgba(249, 241, 217, .9);
+  border: 1px solid rgba(95, 71, 39, .45);
+  box-shadow: inset 0 0 0 3px rgba(249, 241, 217, .92), inset 0 0 0 4px rgba(28, 63, 148, .3);
+}
+
+:root[data-theme='papyrus'] .ans-btn {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+:root[data-theme='papyrus'] .ans-btn.chosen {
+  background: #dfe3f0;
+  border: 1.5px solid #1c3f94;
+}
+
+:root[data-theme='papyrus'] .quiz-question {
+  font-weight: 600;
+  font-size: 25px;
+  line-height: 1.18;
+  letter-spacing: .01em;
+}
+
+:root[data-theme='papyrus'] .quiz-categorie::before {
+  content: '◆ ';
+  color: #9a3a1c;
+}
+
+:root[data-theme='papyrus'] .timer-track {
+  height: 3px;
+  background: rgba(58, 37, 18, .2);
+}
+
+:root[data-theme='papyrus'] .timer-fill,
+:root[data-theme='papyrus'] .xp-fill {
+  background: linear-gradient(90deg, #1c3f94, #9a3a1c);
+}
+
+:root[data-theme='papyrus'] .timer-seconds {
+  font-weight: 500;
+  color: #1c3f94;
+}
+
+:root[data-theme='papyrus'] .label:where(:not(.carte-fond, .carte-fond *)) {
+  color: #1c3f94;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+
+:root[data-theme='papyrus'] .result-banner .big,
+:root[data-theme='papyrus'] .fin-xp {
+  font-weight: 600;
+  color: #1c3f94;
+}
+
+:root[data-theme='papyrus'] h1,
+:root[data-theme='papyrus'] h2,
+:root[data-theme='papyrus'] h3 {
+  font-weight: 600;
+}
+
+/* Cinzel n'a que des capitales, larges : à la taille de la maison, « Le défi de la semaine » et « Le Cabinet de
+   curiosités » passaient sur deux lignes en 360 de large, et l'accueil, qui tient à 13 px, poussait « Entre amis »
+   sous le menu (le rendu du 29 novembre 2026). Le titre d'un gros bouton y est un cran plus petit, un peu resserré. */
+:root[data-theme='papyrus'] .gros-bouton .gros-texte b {
+  font-size: 1rem;
+  letter-spacing: -.01em;
+}
+
+:root[data-theme='papyrus'] .niveau:where(:not(.carte-fond, .carte-fond *)) {
+  background: transparent;
+  border-color: rgba(28, 63, 148, .6);
+  color: #1c3f94;
+}

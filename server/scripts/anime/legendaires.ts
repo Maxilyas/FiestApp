@@ -683,9 +683,51 @@ export const LEGENDAIRES_PEINTS: LegendairePeint[] = [
     fond: 'magenta',
     entier: true,
   },
+  // Les deux du puits du Sphinx (le 29 novembre 2026, règle `puits.md`) : des figures, pas des bêtes — l'inventeur du
+  // labyrinthe et celui qui a répondu. Chacun son geste, lisible en petit : le compas et les ailes de cire pour l'un,
+  // le doigt levé du voyageur pour l'autre. Le sphinx d'Œdipe reste une ombre au loin : en pleine lumière, la carte
+  // se serait lue comme celle du Sphinx (`lg:sphinx`). Rien de sanglant : ses yeux sont clairs, la consigne le dit.
+  // Leurs versions rares quittent la nuit lapis de la scène — le couchant d'Icare pour l'un, la lune pour l'autre.
+  {
+    id: 'dedale',
+    sujet:
+      'Daedalus, the inventor of the Labyrinth — a colossal master craftsman of ancient Crete, an original character, seen from the waist ' +
+      'up and facing the viewer: a noble, weathered, thoughtful face, well lit, with a short grey beard and bright clever eyes, bronze skin, ' +
+      'a simple ivory linen tunic and a leather craftsman’s apron trimmed with gold; in his raised right hand a large golden drafting ' +
+      'compass (a pair of dividers), in his left a ball of glowing golden thread whose single thread spirals down below him; strapped to ' +
+      'his shoulders, the great pair of wings he built — long white feathers set in golden wax on a slender wooden frame, half spread ' +
+      'behind him and edged with gold leaf; far beneath him, seen from above, a vast circular stone labyrinth lit by tiny torches winds ' +
+      'down into a deep round well of blue night; gold-leaf sparks drift up from it. Palette: bronze, ivory and warm gold against a deep ' +
+      'lapis-blue night.',
+    rare:
+      'Daedalus becomes the craftsman of the burning sunset — his tunic turns deep crimson, his apron black leather trimmed with copper, ' +
+      'his wings turn to feathers of amber, scarlet and black set in glowing molten wax, the compass and the thread glow like embers; the ' +
+      'labyrinth below turns to red porphyry and the night to a blazing sunset sky of crimson, orange and amber with a huge low sun.',
+    garde: 'the craftsman — his head, his beard, his torso, his two arms, the compass and the ball of thread in his hands — and his whole pair of wings',
+    retirer: 'the labyrinth, its torches, the well, the thread hanging far below him, the sparks, the night sky and the background',
+  },
+  {
+    id: 'oedipe',
+    sujet:
+      'Oedipus, the traveler who answered the Sphinx — a colossal young wanderer of ancient Greece, an original character, seen from the ' +
+      'waist up in three-quarter view: a calm, clever, confident face, well lit, with bright clear open eyes and dark curly hair under a ' +
+      'wide-brimmed traveler’s hat of pale straw, a long deep-crimson cloak pinned at the shoulder with a round golden brooch, a tall ' +
+      'wooden traveler’s staff in one hand, and the other hand raised with one finger lifted, as he gives his answer; from his lips a ' +
+      'ribbon of golden light and gold-leaf sparks curls away across the canvas; far behind him, small and half lost in shadow, the dark ' +
+      'silhouette of a great winged sphinx waits on a rock before the tall gates of a walled city at dusk, only its two golden eyes ' +
+      'shining. A peaceful, triumphant moment: no blood, no wound, no weapon. Palette: crimson, ivory and gold against a lapis-blue dusk.',
+    rare:
+      'the traveler becomes the wanderer of the moonlit night — his cloak turns deep sapphire blue lined with silver, his hat pale silver, ' +
+      'his brooch a glowing moonstone, his staff of white birch; the ribbon of light and its sparks turn silver-white; the sphinx’s eyes ' +
+      'turn pale blue, and the dusk becomes a deep indigo night with a great full silver moon and silver stars above the city.',
+    // Sa première consigne de découpe (« the traveler… », « the sphinx… ») a été refusée trois fois par le filtre
+    // (`PROHIBITED_CONTENT`) : elle décrit maintenant ce qu'on voit, sans nommer personne.
+    garde: 'the figure in the foreground — the head, the straw hat, the red cloak, both arms and hands and the wooden staff',
+    retirer: 'the small winged statue on its rock, the buildings and the gate, all the swirls of golden light, the question marks, the sparks, the clouds, the sky and the background',
+  },
 ]
 
-/** Les dix-huit Divins : chacun sa silhouette de bijou. Rien de leurs règles, qui ne quittent jamais le serveur. */
+/** Les dix-neuf Divins : chacun sa silhouette de bijou. Rien de leurs règles, qui ne quittent jamais le serveur. */
 export const DIVINS_PEINTS: { id: string; sujet: string; fond?: FondUni }[] = [
   {
     id: 'helios',
@@ -843,6 +885,18 @@ export const DIVINS_PEINTS: { id: string; sujet: string; fond?: FondUni }[] = [
       'small radiant golden star above its open oculus. No medallion, no disc, no circular plate, no round frame and no background shape ' +
       'behind the temple: the outline of the badge is the building itself — steps, columns, pointed pediment and dome make its silhouette, ' +
       'with empty background showing between the columns at the sides of the steps.',
+  },
+  // Le dix-neuvième (le 29 novembre 2026) : le maître d'en bas. Souverain et sombre, digne — ni crâne ni rien qui
+  // effraie. Sa silhouette : deux dents droites au-dessus d'une couronne, ce qu'aucun des dix-huit n'a. Aucun vert.
+  {
+    id: 'hades',
+    sujet:
+      'the divine badge of Hades, sovereign of the world below — a tall regal crown of black obsidian and darkened gold with seven slender ' +
+      'pointed spikes, a great oval sapphire burning with a calm pale-blue flame set at its brow, smaller smoky diamonds along its band; ' +
+      'standing upright behind the crown, a two-pronged bident of blackened silver and gold whose two straight prongs rise high above the ' +
+      'spikes, its shaft showing below the crown; and hanging beneath the band, at the center, a single pomegranate of polished gold split ' +
+      'open on glowing ruby seeds. Solemn, majestic and dignified, not frightening: no skull, no bones, no flames of red. The spiked ' +
+      'crown, the two tall prongs of the bident above it and the pomegranate beneath it make its silhouette.',
   },
 ]
 
@@ -1201,7 +1255,7 @@ function livrer(app: string) {
   )
   writeFileSync(
     TABLES.divins,
-    entete('Les dix-huit Divins', '512 et 256 pixels pour\n// le côté du bijou.') + `\n/** Le bijou de chaque Divin, détouré, sur tout le carré. */\nexport const BADGES: Record<string, [string, string]> = {\n${badges.join('\n')}\n}\n`,
+    entete('Les dix-neuf Divins', '512 et 256 pixels pour\n// le côté du bijou.') + `\n/** Le bijou de chaque Divin, détouré, sur tout le carré. */\nexport const BADGES: Record<string, [string, string]> = {\n${badges.join('\n')}\n}\n`,
   )
   // Les fichiers qu'aucune entrée ne cite plus : ceux d'avant un repeint, ceux
   // d'un médaillon sorti du catalogue. Ceux des entrées gardées sont cités.

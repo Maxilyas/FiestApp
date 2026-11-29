@@ -12,7 +12,7 @@ import { compteDeLaCollection, type FamilleDeLaCollection, type LigneDuCompte, t
 import { pageDuDebut, pageDuProchain, type RareteDAvatar } from '../../../shared/album'
 import { pageDuDebutDesTrophees } from '../../../shared/trophees'
 import { pageDesTropheesNommee, type PageDesTrophees } from '../../../shared/pagesDesTrophees'
-import { NOM_DE_RARETE, RARETES_DE_THEME, THEMES, type Theme } from '../../../shared/themes'
+import { NOM_DE_RARETE, RARETES_DE_THEME, themesMontres, type Theme } from '../../../shared/themes'
 import type { PublicProfileDetail } from '../../../shared/profil'
 
 // « Ma collection » : tout ce qui se gagne, d'un coup d'œil — ce qu'on a, ce
@@ -159,7 +159,7 @@ function ThemesDeLaCollection({ profil }: { profil: PublicProfileDetail }) {
     <>
       <p className="muted small">En couleur, ceux qui sont à toi. Touche un thème : ce qu’il habille, et comment l’avoir.</p>
       {RARETES_DE_THEME.map(r => {
-        const themes = THEMES.filter(t => t.rarete === r)
+        const themes = themesMontres(boutique.possedes, profil.puitsMontre).filter(t => t.rarete === r)
         if (themes.length === 0) return null
         const aLui = themes.filter(t => ['porte', 'a-toi'].includes(etat(t))).length
         return (

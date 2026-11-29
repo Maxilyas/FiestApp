@@ -1,6 +1,7 @@
 // Ce que la page du puits reçoit du serveur. Des types seulement : les lire ne
 // fait venir ni le socle ni une énigme.
 import type { LigneDuDefi } from '../campagne'
+import type { DivinDescendu } from '../divins'
 import type { Corde } from './catalogue'
 import type { EnigmeFaite, GainsDuPuits } from './gains'
 import type { Fiche, Geste, Niveau, Socle } from './socle'
@@ -132,6 +133,8 @@ export interface FinDUnePartie {
   revele?: readonly string[]
   /** Ce que cette partie vient de rapporter ; rien quand elle ne rapporte rien. */
   gains?: GainsDuPuits
+  /** Les Divins qu'elle vient de faire descendre, racontés à leur seul porteur — à part de ses trophées (invariant 21). */
+  divins?: DivinDescendu[]
 }
 
 /** Ce que l'accueil dit du puits, lu en mémoire : rien tant qu'il n'a pas ouvert sa page sur ce serveur. */

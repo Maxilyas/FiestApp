@@ -31,7 +31,7 @@ propriétaire, `docs/reference/baremes.md`) : une ligne d'expérience à part,
 `#puits`, des confettis relus au solde, huit pistes de trophées et deux
 exploits, un Éclat par jour — et aucun avantage de jeu (invariant 8). Une
 énigme écrite paie une fois, à sa meilleure note ; la profondeur paie sans fin.
-Rien d'un Divin n'y passe (invariant 21). La maquette validée et les sources de chaque
+Un Divin y descend depuis le même jour, jugé au serveur seul (invariant 21 ; plus bas). La maquette validée et les sources de chaque
 énigme : `retours/2026-11-28/le-puits/` (`README.md`, `sources.md`) ; la décision :
 « Le puits du Sphinx » (`docs/architecture/decisions.md`) ; ce que le joueur voit :
 `docs/produit/le-puits.md`. **Le secret du Sphinx** : le propriétaire joue aussi —
@@ -59,7 +59,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -220,10 +220,36 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   `enRoute`. Huit au plus (`ENIGMES_EN_ROUTE_MAX`), la neuvième ligne passe la plus
   ancienne à `laissee` ; `commencer` n'en ferme plus aucune. Une énigme de l'atelier
   déjà en route, prise comme corde, devient de ce palier et fera descendre.
+- **Un Divin descend au puits, et le puits n'en sait rien** (Hadès, le 29 novembre 2026 ;
+  invariant 21) : `finir` apporte les faits d'une corde qui a fait descendre
+  (`CordeDuDivin` : sa profondeur avant et après, son niveau, ses étoiles, sa première
+  tentative), `divinsDuPuits` (`core/divins.ts`) juge, et `ProfilsDuPuits.ranger` le range
+  une fois, sous `#puits:<partie>` ; la fin l'annonce à part de ses gains
+  (`FinDUnePartie.divins`, `.pz-divin`). Jamais un seuil recopié ici, ni dans `shared/`, ni
+  dans la doc ; son nom, lui, se dit à tous comme celui des autres Divins — il ne nomme pas
+  le puits. Un fait de plus qu'un Divin lirait s'ajoute à `CordeDuDivin`, pas une règle au
+  magasin (`divins-puits.test.ts`).
 - **Les quatre fonds de carte du puits suivent la même règle de surprise** (paliers
   10, 25, 60, 150 ; `shared/fonds.ts`, règle `themes.md`) : le serveur dit si le puits
   se montre à un profil (`PublicProfileDetail.puitsMontre`) et chaque liste de fonds
   passe par `fondsMontres` — jamais par `FONDS` directement.
+- **Deux légendaires se gagnent au puits** (le 29 novembre 2026) : Dédale au palier
+  `PALIER_DE_DEDALE` (100), Œdipe à `TROIS_ETOILES_POUR_OEDIPE` (50) énigmes écrites à
+  trois étoiles (`shared/puits/gains.ts`, `docs/reference/baremes.md`). **Rangés, jamais
+  dérivés à la lecture** (invariant 22) : `accorderLesTropheesDuPuits` range
+  `puits:dedale` et `puits:oedipe` (`cleDuPuits`, `Legendaire.puits`) sous `#puits:<partie>`,
+  une fois — il vérifie `recompensesOf` avant, la même clé sous une autre partie se
+  doublerait —, et un seuil relevé ne reprend rien. La clé est une voie rangée
+  (`PREFIXES_DES_VOIES_RANGEES`) : jamais dans `recompenses`, mais son légendaire dans
+  `legendaires` (`GainsDuPuits.legendaires`, que la page montre par `LegendaireOuvert`).
+  **La surprise** : tant que le puits est scellé pour un joueur qui n'y a rien fait,
+  aucun texte ne les nomme ni ne les compte — `legendairesVisibles(siens, puitsMontre)`
+  et `taitA` (`shared/album.ts`) les écartent comme les fonds de carte (`fondsMontres`),
+  le lieu « Au puits » avec eux ; le serveur dit `puitsMontre`, jamais le client. Un
+  nouveau lecteur qui énumère les légendaires pour un joueur passe par là
+  (`puits-legendaires.test.ts`). L'album n'a pas de jauge pour eux : il ne reçoit pas les
+  statistiques du puits.
+- **Les deux thèmes du puits suivent la même règle de surprise** (paliers 40 et 80 : Le Papyrus, La Nuit du Sphinx ; `shared/themes.ts`, règle `themes.md`) : chaque liste de thèmes qu'un joueur lit passe par `themesMontres`, jamais par `THEMES` directement, et le refus d'un thème scellé dit « n'existe pas ».
 - **Rien du puits ne se nomme dans un texte que lit un joueur pour qui il est
   scellé** : la page « Puits » de l'album se tait tant qu'il l'est et qu'il n'y a
   rien fait (règle `recompenses.md`), et la quatrième corde ne dit ni son moule ni

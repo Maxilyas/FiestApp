@@ -42,7 +42,9 @@ import {
   LEGENDAIRES,
   LEGENDAIRE_DES_DEFIS,
   PREFIXE_D_UN_CADEAU,
+  PREFIXE_DU_PUITS,
   cleDuCabinet,
+  cleDuPuits,
   legendaire,
   legendaireDeLExpedition,
   legendaireDuCabinet,
@@ -55,6 +57,7 @@ import { CABINET_EN_PRODUCTION } from './cabinet/ouverture'
 import { NOM_PALIER, clePalier, hautFait, origineDe, regleDuPalier } from './hautsfaits'
 import { saison } from './saisons'
 import { PREFIXE_D_UN_PRIX } from './grandPrix'
+import { PALIER_DE_DEDALE, TROIS_ETOILES_POUR_OEDIPE } from './puits/gains'
 import { recompensesDe } from './proches'
 import { formatNumber } from './typographie'
 import { COMPAGNONS, JUSTES_DES_FORMES, PRIX_D_UN_COMPAGNON, avecLui, compagnonDe, formeDeCompagnon, formesOuvertes } from './compagnons'
@@ -87,7 +90,7 @@ export type SorteDAvatar = 'legendaire' | 'divin' | 'portrait' | 'compagnon' | '
  * au Cabinet de curiosités. La pastille de sa case, et l'icône de chacune de
  * ses voies.
  */
-export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau'
+export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau' | 'puits'
 
 export interface AvatarDeLAlbum {
   /** `lg:phenix`, `dv:seraphin`, `br:cerf`, `cp:loup-jeune`, ou l'emoji de collection lui-même. */
@@ -121,11 +124,12 @@ function lieuDuHautFait(cle: string): LieuDAvatar {
   if (cle.startsWith(PREFIXE_D_UN_PRIX)) return 'grand-prix'
   // Un légendaire offert par l'administrateur (`Legendaire.offert`) : rangé à qui l'a reçu, et à lui seul.
   if (cle.startsWith(PREFIXE_D_UN_CADEAU)) return 'cadeau'
+  // Un légendaire du puits du Sphinx (`Legendaire.puits`, le 29 novembre 2026) : rangé quand il y descend. Son lieu
+  // ne paraît nulle part pour qui le puits est une surprise (`taitA`).
+  if (cle.startsWith(PREFIXE_DU_PUITS)) return 'puits'
   const h = hautFait(cle)
   const origine = h && origineDe(h)
-  // Aucun avatar ne s'ouvre au puits (le 29 novembre 2026) : il n'a pas de lieu à lui. Un trophée du puits qui en
-  // ouvrirait un devrait en prendre un — ici, une pastille de plus dans les cartes de l'album —, et ne se dit pas « en soirée ».
-  return (origine === 'puits' ? undefined : origine) ?? 'soiree'
+  return origine ?? 'soiree'
 }
 
 /**
@@ -223,6 +227,7 @@ const DANS: Record<LieuDAvatar, string> = {
   cabinet: 'au Cabinet',
   'grand-prix': 'au Grand Prix',
   cadeau: 'en cadeau',
+  puits: 'au puits',
 }
 
 /** « a, b et c », « a ou b » : une liste dite, son dernier lien devant le dernier. */
@@ -265,7 +270,7 @@ export function ouIlSeGagne(a: AvatarDeLAlbum, cabinet: boolean = CABINET_EN_PRO
 }
 
 /** Ce que l'album lit d'un profil : ce qu'il a. */
-export type ProfilDeLAlbum = Pick<PublicProfileDetail, 'niveau' | 'legendaires' | 'divins' | 'sentiers' | 'compagnons'>
+export type ProfilDeLAlbum = Pick<PublicProfileDetail, 'niveau' | 'legendaires' | 'divins' | 'sentiers' | 'compagnons' | 'puitsMontre'>
 
 /** Les avatars de l'album qui sont à lui. */
 export function avatarsALui(p: ProfilDeLAlbum): Set<string> {
@@ -284,9 +289,15 @@ export function avatarsALui(p: ProfilDeLAlbum): Set<string> {
  * leurs comptes le taisent, comme un trophée qu'on ne peut plus gagner ; à
  * qui l'a, il se montre comme les autres. Il reste dans l'album lui-même
  * (`avatarDeLAlbum`) : sa valeur au classement des collections s'y lit.
+ *
+ * Même chose d'un légendaire du puits du Sphinx (`Legendaire.puits`) tant que le
+ * puits ne se montre pas à lui (`puitsMontre`, dit par le serveur) : sa case, son
+ * lieu « au puits », son compte et sa page n'existent pas pour lui.
  */
-function taitA(a: AvatarDeLAlbum, siens: ReadonlySet<string>): boolean {
-  return a.sorte === 'legendaire' && !siens.has(a.cle) && !!legendaire(a.cle)?.secret
+function taitA(a: AvatarDeLAlbum, siens: ReadonlySet<string>, puitsMontre?: boolean): boolean {
+  if (a.sorte !== 'legendaire' || siens.has(a.cle)) return false
+  const l = legendaire(a.cle)
+  return !!l?.secret || (!!l?.puits && !puitsMontre)
 }
 
 export interface PageDeLAlbum {
@@ -305,7 +316,7 @@ export interface PageDeLAlbum {
 export function pagesDeLAlbum(p: ProfilDeLAlbum, cabinet: boolean = CABINET_EN_PRODUCTION): PageDeLAlbum[] {
   const siens = avatarsALui(p)
   return RARETES_D_AVATAR.map(rarete => {
-    const tous = albumSous(cabinet).liste.filter(a => a.rarete === rarete && !taitA(a, siens)).map(a => ({ avatar: a, aLui: siens.has(a.cle) }))
+    const tous = albumSous(cabinet).liste.filter(a => a.rarete === rarete && !taitA(a, siens, p.puitsMontre)).map(a => ({ avatar: a, aLui: siens.has(a.cle) }))
     const aLui = tous.filter(a => a.aLui)
     return { rarete, avatars: [...aLui, ...tous.filter(a => !a.aLui)], acquis: aLui.length, total: tous.length }
   })
@@ -326,7 +337,7 @@ export function sesPagesDeLAlbum(p: ProfilDeLAlbum): { rarete: RareteDAvatar; av
 /** Tout l'album, compté : la ligne de « Ma collection », et sa part du total. */
 export function compteDeLAlbum(p: ProfilDeLAlbum): { acquis: number; total: number } {
   const siens = avatarsALui(p)
-  const visibles = AVATARS_DE_L_ALBUM.filter(a => !taitA(a, siens))
+  const visibles = AVATARS_DE_L_ALBUM.filter(a => !taitA(a, siens, p.puitsMontre))
   return { acquis: visibles.filter(a => siens.has(a.cle)).length, total: visibles.length }
 }
 
@@ -349,7 +360,7 @@ export function pageDuDebut(p: ProfilDeLAlbum & Pick<PublicProfileDetail, 'legen
  */
 export function pageDuProchain(p: ProfilDeLAlbum, sorte: SorteDAvatar): RareteDAvatar | null {
   const siens = avatarsALui(p)
-  const reste = AVATARS_DE_L_ALBUM.filter(a => a.sorte === sorte && !siens.has(a.cle) && !taitA(a, siens))
+  const reste = AVATARS_DE_L_ALBUM.filter(a => a.sorte === sorte && !siens.has(a.cle) && !taitA(a, siens, p.puitsMontre))
   return RARETES_D_AVATAR.find(r => reste.some(a => a.rarete === r)) ?? null
 }
 
@@ -393,6 +404,7 @@ const OU: Record<LieuDAvatar, string> = {
   cabinet: 'Au Cabinet',
   'grand-prix': 'Au Grand Prix',
   cadeau: 'En cadeau',
+  puits: 'Au puits',
 }
 
 const compte = (acquis: number, requis: number, avant = '') => ({ acquis, requis, dit: `${avant}${formatNumber(acquis)} sur ${formatNumber(requis)}` })
@@ -440,6 +452,18 @@ function etapeDuHautFait(c: SimpleCondition, recompenses: ReadonlyMap<string, nu
   if (lieu === 'cadeau') {
     // Il ne se gagne pas : seul celui qui l'a reçu voit sa fiche, et sa voie se dit tenue.
     return { lieu, titre: `${OU.cadeau} : offert par l’administrateur`, regle: 'Il ne se gagne pas, il s’offre', tenue: tenu, progres: null }
+  }
+  if (lieu === 'puits') {
+    // Sans jauge : l'album ne reçoit pas les statistiques du puits (`StatsDuPuits`, tenues en mémoire par le serveur),
+    // et une règle d'une phrase suffit, comme au Cabinet. Seul qui voit le puits lit cette fiche (`taitA`).
+    const dedale = c.hautFait === cleDuPuits('lg:dedale')
+    return {
+      lieu,
+      titre: dedale ? `${OU.puits} : descendre jusqu’au palier ${PALIER_DE_DEDALE}` : `${OU.puits} : trois étoiles sur ${TROIS_ETOILES_POUR_OEDIPE} énigmes écrites`,
+      regle: dedale ? 'Chaque corde dont tu viens à bout te fait descendre d’un palier, ou de trois' : 'Une énigme écrite à trois étoiles, sans avoir vu sa solution',
+      tenue: tenu,
+      progres: null,
+    }
   }
   if (lieu === 'cabinet') {
     // Pas de jauge non plus : une traversée se gagne ou non, et il y garde un acte ou non — une fois suffit. Le Djinn

@@ -108,6 +108,16 @@ export interface Legendaire {
    * (`PRIX_DES_GRANDS_PRIX` l'écarte) : il serait gagnable par toute une salle.
    */
   offert?: true
+  /**
+   * Un légendaire du puits du Sphinx (le 29 novembre 2026) : il se gagne en y
+   * descendant (`cleDuPuits`, rangé par `accorderLesTropheesDuPuits`). Tant que
+   * le puits reste une surprise pour un joueur — scellé, ou absent comme en
+   * production, et rien d'y joué —, rien ne le nomme ni ne le compte : l'album,
+   * la loge et leurs comptes le taisent à qui ne l'a pas, quand le serveur dit
+   * que le puits ne se montre pas (`legendairesVisibles`, `puitsMontre`), comme
+   * ses fonds de carte (`fondsMontres`). À qui l'a, il se montre toujours.
+   */
+  puits?: true
 }
 
 /** La clé que l'Expédition range sur le profil quand il garde ce légendaire au bout de l'acte 3 : `expedition:kraken`. */
@@ -236,7 +246,13 @@ const avecLeCabinet = (legendaires: Legendaire[]): Legendaire[] =>
  * plus proche » n'en font rien : on les a, ou non. Un préfixe de plus s'ajoute
  * ici, et partout il est écarté d'un coup.
  */
-export const PREFIXES_DES_VOIES_RANGEES = ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:'] as const
+export const PREFIXES_DES_VOIES_RANGEES = ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:'] as const
+
+/** Le préfixe d'un légendaire du puits du Sphinx : `puits:dedale` donne `lg:dedale` (`Legendaire.puits`). */
+export const PREFIXE_DU_PUITS = 'puits:'
+
+/** La clé rangée qui donne un légendaire du puits : `lg:dedale` → `puits:dedale`. */
+export const cleDuPuits = (legendaireCle: string) => `${PREFIXE_DU_PUITS}${legendaireCle.replace(/^lg:/, '')}`
 
 /** Le préfixe d'un légendaire offert par l'administrateur : `cadeau:jormungandr` donne `lg:jormungandr` (`Legendaire.offert`). */
 export const PREFIXE_D_UN_CADEAU = 'cadeau:'
@@ -578,7 +594,30 @@ export const LEGENDAIRES: Legendaire[] = avecLeCabinet(avecLExpedition([
     secret: true,
     offert: true,
   },
+  {
+    // Les deux légendaires du puits du Sphinx (le 29 novembre 2026) : leur seule voie, que le puits range
+    // (`cleDuPuits`) — au palier 100 pour Dédale, à cinquante énigmes écrites à trois étoiles pour Œdipe
+    // (`shared/puits/gains.ts`). Ni joker, ni gardien, ni sceau ; rangés, jamais dérivés des statistiques à la lecture
+    // (invariant 22) : relever un seuil ne reprend rien.
+    key: 'lg:dedale',
+    nom: 'Dédale',
+    legende: 'Cent paliers sous la margelle : il connaît le labyrinthe, c’est lui qui l’a tracé.',
+    condition: { hautFait: cleDuPuits('lg:dedale'), fois: 1 },
+    ton: 'eclat',
+    puits: true,
+  },
+  {
+    key: 'lg:oedipe',
+    nom: 'Œdipe',
+    legende: 'Cinquante énigmes du puits résolues de la plus belle façon : au Sphinx, il a toujours su répondre.',
+    condition: { hautFait: cleDuPuits('lg:oedipe'), fois: 1 },
+    ton: 'eclat',
+    puits: true,
+  },
 ]))
+
+/** Les légendaires du puits du Sphinx (`Legendaire.puits`), dans l'ordre du catalogue. */
+export const LEGENDAIRES_DU_PUITS: readonly string[] = LEGENDAIRES.filter(l => l.puits).map(l => l.key)
 
 /**
  * Les avatars en plus qu'un Grand Prix peut mettre en jeu : les légendaires secrets, dans l'ordre du catalogue — sauf
@@ -592,11 +631,15 @@ export const LEGENDAIRES_OFFERTS: readonly string[] = LEGENDAIRES.filter(l => l.
 /**
  * Les légendaires qu'un profil voit dans l'album, la loge et tout ce qui dit
  * « à gagner » : tous, sauf les secrets qu'il n'a pas — un avatar de Grand
- * Prix ne se gagne plus une fois son jour passé, et ne se promet à personne.
+ * Prix ne se gagne plus une fois son jour passé, et ne se promet à personne —
+ * et ceux du puits du Sphinx, tant que le puits ne se montre pas à lui
+ * (`puitsMontre`, que le serveur dit : `ProfileStore.puitsMontreA`) : une
+ * surprise, comme ses fonds de carte. Faux ou absent, il n'y en a pas ; ceux
+ * qu'il a se montrent toujours.
  */
-export function legendairesVisibles(siens: Iterable<string>): Legendaire[] {
+export function legendairesVisibles(siens: Iterable<string>, puitsMontre?: boolean): Legendaire[] {
   const a = new Set(siens)
-  return LEGENDAIRES.filter(l => !l.secret || a.has(l.key))
+  return LEGENDAIRES.filter(l => (!l.secret || a.has(l.key)) && (!l.puits || puitsMontre || a.has(l.key)))
 }
 
 const PAR_CLE = new Map(LEGENDAIRES.map(l => [l.key, l]))

@@ -19,7 +19,7 @@ import type { CleDeBranche } from './branches'
 /** Le motif d'office : le brin de la ligue (la parure du 17 novembre 2026). */
 export const MOTIF_D_OFFICE = 'feuilles'
 
-/** Les trente-quatre légendaires, chacun ce qui lui va. Un légendaire absent garde les feuilles. */
+/** Les trente-six légendaires, chacun ce qui lui va. Un légendaire absent garde les feuilles. */
 const DES_LEGENDAIRES: Readonly<Record<string, string>> = {
   'lg:aigle': 'plumes',
   'lg:bouquet': 'serpentins',
@@ -31,6 +31,9 @@ const DES_LEGENDAIRES: Readonly<Record<string, string>> = {
   'lg:coq': 'plumes',
   'lg:coquillage': 'vagues',
   'lg:djinn': 'nuages',
+  // Les deux du puits du Sphinx : le méandre grec du labyrinthe, et les rayons du Sphinx devant qui Œdipe a su répondre.
+  'lg:dedale': 'grecque',
+  'lg:oedipe': 'rayons',
   'lg:dragon': 'ecailles',
   'lg:elephant': 'perles',
   'lg:fantome': 'nuages',

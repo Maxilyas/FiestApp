@@ -110,6 +110,8 @@ const ICONE_DU_LIEU: Record<LieuDAvatar, IconName> = {
   'grand-prix': 'award',
   // Un légendaire offert (`Legendaire.offert`) : il ne se gagne pas, il s'offre.
   cadeau: 'heart',
+  // Le point d'interrogation du bouton du puits sur l'accueil : le même lieu, la même icône.
+  puits: 'help',
 }
 
 /** La légende des pastilles, sous la grille : un emoji dit son niveau en toutes lettres, il n'y est pas. */
@@ -122,6 +124,8 @@ const LEGENDE_DU_LIEU: Partial<Record<LieuDAvatar, string>> = {
   boutique: 'en boutique',
   expedition: 'en expédition',
   cabinet: 'au Cabinet',
+  // Jamais lu pour qui le puits est une surprise : ses légendaires ne sont pas dans sa page (`taitA`, `shared/album.ts`).
+  puits: 'au puits',
 }
 
 /** Le nom d'un avatar de l'album, tel que sa case et sa fiche le disent. */
@@ -164,6 +168,8 @@ function ouAller(cle: string, voies: EtapeDUneVoie[][]): { nom: string; href: st
     if (e.lieu === 'campagne') return { nom: 'Aller à la campagne', href: '/campagne' }
     if (e.lieu === 'sentiers') return { nom: 'Aller au sentier', href: `/campagne#sentier-${portrait(cle)?.branche ?? ''}` }
     if (e.lieu === 'cabinet') return { nom: 'Aller au Cabinet', href: '/cabinet' }
+    // La fiche d'un légendaire du puits ne se lit que si le puits se montre à lui (`taitA`).
+    if (e.lieu === 'puits') return { nom: 'Aller au puits', href: '/puits' }
     if (e.lieu === 'boutique') {
       // La vitrine s'ouvre sur lui : les deux autres se font glisser.
       const f = formeDeCompagnon(cle)

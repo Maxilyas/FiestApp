@@ -84,7 +84,12 @@ test('chaque fond est sur sa piste, à l’étape même où sa règle l’ouvre 
 test('chaque thème qui se gagne, chaque gerbe et chaque légendaire sont sur la piste ou le trophée qui les ouvre', () => {
   // Les thèmes : à l'étape où `themeGagne` les donne, et pas avant.
   const pages = (n: number) => new Map(Array.from({ length: n }, (_, i) => [`heures:${String(i + 1).padStart(2, '0')}`, 1] as [string, number]))
-  for (const t of THEMES.filter(x => x.gagne)) {
+  // Ceux du puits s'ouvrent à la profondeur (`puits-themes.test.ts`) : nulle étape d'une piste ne les donne.
+  for (const t of THEMES.filter(x => x.gagne && 'puits' in x.gagne.par)) {
+    const surUnePiste = [...HAUTS_FAITS_DE_CARRIERE.map(h => h.key), 'maitres', 'pages'].flatMap(piste => etapesDeLaPiste(piste)).filter(e => e.recompenses.some(r => r.sorte === 'theme' && r.cle === t.key))
+    assert.equal(surUnePiste.length, 0, `${t.key} : aucune étape`)
+  }
+  for (const t of THEMES.filter(x => x.gagne && !('puits' in x.gagne.par))) {
     const ou = [...HAUTS_FAITS_DE_CARRIERE.map(h => h.key), 'maitres', 'pages'].flatMap(piste =>
       etapesDeLaPiste(piste)
         .filter(e => e.recompenses.some(r => r.sorte === 'theme' && r.cle === t.key))
@@ -105,9 +110,9 @@ test('chaque thème qui se gagne, chaque gerbe et chaque légendaire sont sur la
   }
   // Les légendaires : chaque partie de chaque voie dit ce qu'elle ouvre — hors des voies rangées (les saisons,
   // l'expédition, le Cabinet, le timbre d'une fête depuis le 1er novembre 2026, depuis le 19 novembre le flot et
-  // l'avatar en plus d'un Grand Prix, et depuis le 26 novembre le légendaire offert), qui n'ont pas de piste : on les a,
-  // ou non.
-  assert.deepEqual([...PREFIXES_DES_VOIES_RANGEES], ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:'])
+  // l'avatar en plus d'un Grand Prix, depuis le 26 novembre le légendaire offert, et depuis le 29 les deux légendaires du
+  // puits du Sphinx), qui n'ont pas de piste : on les a, ou non.
+  assert.deepEqual([...PREFIXES_DES_VOIES_RANGEES], ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:'])
   for (const l of LEGENDAIRES) {
     for (const voie of voiesDe(l)) {
       for (const c of partiesDe(voie)) {
