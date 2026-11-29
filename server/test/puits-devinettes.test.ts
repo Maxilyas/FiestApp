@@ -100,6 +100,11 @@ test('la réserve : des centaines de devinettes, chaque famille et chaque niveau
     // Le titre ne dit pas la réponse (son mot principal, quatre lettres ou plus).
     const mots = normal(d.solution).split(' ').filter(m => m.length >= 4 && !['les', 'des'].includes(m))
     assert.ok(!mots.some(m => ` ${normal(d.titre)} `.includes(` ${m} `)), `${d.id} : son titre dit la réponse`)
+    // Son nom de code non plus : il part au téléphone avec chaque énigme de l'atelier. Treize devinettes s'appelaient
+    // « auteur-année-réponse » (la revue du QG, le 29 novembre 2026) ; le message tait le nom, qui la dirait.
+    const lettres = (s: string) => normal(s).replace(/^(le|la|les|l|un|une|des|du|the|a|an) /, '').replace(/[^a-z]/g, '')
+    const trahit = [d.solution, ...d.acceptees].map(lettres).some(r => r.length >= 3 && lettres(d.id).includes(r))
+    assert.ok(!trahit, `une devinette de la famille ${d.famille}, niveau ${d.niveau}, a un nom de code qui dit sa réponse`)
     // Rien de la réponse dans ce qui part au téléphone avant la fin.
     assert.deepEqual([...cles(devinette.vue(d))].filter(k => SECRETS.includes(k)), [], d.id)
     // Une réponse qui brûle n'est jamais juste.

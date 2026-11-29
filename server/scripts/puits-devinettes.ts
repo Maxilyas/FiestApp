@@ -81,6 +81,15 @@ function lire(fichier: string): FichierDeCandidats {
 }
 
 /** Ce que le rangement refuserait d'un candidat. Vide : il entre. */
+/**
+ * Un nom de code qui contient une réponse acceptée, lettres seules, sans article de tête : le nom d'une énigme part au
+ * téléphone avec l'atelier, sa réponse jamais. Trois lettres au moins — en deçà, n'importe quel nom en contiendrait.
+ */
+export function nomQuiTrahit(id: string, reponses: readonly string[]): boolean {
+  const lettres = (s: string) => normaliser(s).replace(/[^a-z]/g, '')
+  return reponses.map(lettres).some(r => r.length >= 3 && lettres(id).includes(r))
+}
+
 export function refusDe(c: Candidat, famille: string, sources: readonly SourceDeDevinettes[]): string[] {
   const r: string[] = []
   const texte = (x: unknown) => typeof x === 'string' && x.trim().length > 0
@@ -104,6 +113,9 @@ export function refusDe(c: Candidat, famille: string, sources: readonly SourceDe
   const ditDans = (t: string) => mots.some(m => ` ${normaliser(t)} `.includes(` ${m} `) || ` ${normaliser(t)} `.includes(` ${m}s `))
   if (texte(c.titre) && ditDans(c.titre)) r.push('titre : il dit la réponse')
   if (Array.isArray(c.vers) && c.vers.some(v => texte(v) && ditDans(v)) && famille !== 'charade') r.push('vers : ils disent la réponse')
+  // Le nom de code part au téléphone avec chaque énigme de l'atelier : treize devinettes nommées par leur réponse
+  // (« auteur-année-mot ») la donnaient avant qu'on la trouve (la revue du QG, le 29 novembre 2026).
+  if (texte(c.id) && nomQuiTrahit(c.id, [c.solution ?? '', ...(c.acceptees ?? [])])) r.push('id : il dit la réponse — un nom « source-année-numéro »')
   for (const [champ, valeur] of [['titre', c.titre], ['vers', (c.vers ?? []).join(' ')], ['pourquoi', (c.pourquoi ?? []).join(' ')], ['presentation', c.presentation ?? '']] as const) {
     if (EMOJI.test(valeur)) r.push(`${champ} : pas d’emoji`)
   }

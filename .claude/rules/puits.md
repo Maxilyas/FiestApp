@@ -186,6 +186,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   le propriétaire accepte les redites (« ça fera pour tous les joueurs qui n'ont
   jamais eu le Sphinx »), mais la collecte préfère ce qu'il ne pose pas
   (`recoupe.mjs`).
+- **Le nom de code d'une énigme part au téléphone, sa réponse jamais** :
+  l'atelier envoie l'identifiant de chaque énigme écrite (`EnigmeProposee.enigme`).
+  Treize devinettes s'appelaient « auteur-année-réponse » et la donnaient avant
+  qu'on la trouve (trouvé en écrivant la page du QG, le 29 novembre 2026) : une
+  devinette se nomme « source-année-numéro », `refusDe` refuse un nom qui
+  contient une réponse acceptée (`nomQuiTrahit`) et `puits-devinettes.test.ts`
+  relit la réserve — sans écrire le nom fautif, qui la dirait.
 - **Une réponse tapée se juge comme au Sphinx de l'accueil** (`normaliser`,
   `core/sphinx.ts`) : sans casse, accents, ponctuation, espaces ni article de
   tête ; une réponse **qui brûle** (`presque`) est un refus en mots, sans essai
