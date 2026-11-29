@@ -218,6 +218,13 @@ try {
     if (!page.url().endsWith('/puits')) soucis.push(`le retour du téléphone a quitté le puits : ${page.url()}`)
     console.log('le retour du téléphone — de l’énigme à l’atelier, de l’atelier au puits, toujours sur', new URL(page.url()).pathname)
     await photo(page, '16-margelle-apres')
+
+    // Les plus profonds : le classement, ouvert du haut de la margelle, puis le retour au puits.
+    await page.getByRole('button', { name: 'Classement' }).tap()
+    await page.waitForSelector('.pz-profonds')
+    await photo(page, '17-classement')
+    await page.getByRole('button', { name: 'Revenir au puits' }).tap()
+    await page.waitForSelector('.pz-margelle')
     await ctx.close()
   }
 

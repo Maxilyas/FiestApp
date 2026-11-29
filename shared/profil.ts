@@ -1388,6 +1388,12 @@ export interface PublicProfileDetail extends PublicProfile {
   fond?: string | null
   /** Les fonds de carte qu'il a gagnés, dans l'ordre du catalogue. */
   fonds?: string[]
+  /**
+   * Le puits du Sphinx se montre-t-il à lui ? Le serveur le dit (jamais un drapeau du client : la préproduction sert le
+   * même code que la production) : vrai si le puits existe et n'est plus scellé, ou s'il y a déjà joué. Faux ou absent,
+   * les fonds du puits ne se nomment ni ne se comptent nulle part (`fondsMontres`, `shared/fonds.ts`) — sauf ceux qu'il a.
+   */
+  puitsMontre?: boolean
   /** Les gerbes qu'il peut porter, dans l'ordre du catalogue (`shared/gerbes.ts`). Absentes d'un serveur d'avant. */
   gerbes?: string[]
   /** Ses confettis et ses thèmes : la boutique de sa page. Absente d'un serveur d'avant. */

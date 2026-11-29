@@ -1,5 +1,6 @@
 // Ce que la page du puits reçoit du serveur. Des types seulement : les lire ne
 // fait venir ni le socle ni une énigme.
+import type { LigneDuDefi } from '../campagne'
 import type { Corde } from './catalogue'
 import type { EnigmeFaite, GainsDuPuits } from './gains'
 import type { Fiche, Geste, Niveau, Socle } from './socle'
@@ -139,6 +140,28 @@ export interface PuitsDAccueil {
   /** Le titre de la dernière énigme laissée en route. */
   enCours?: string
 }
+
+/**
+ * Une ligne de « Les plus profonds » : ce qu'une ligne de classement porte
+ * ailleurs (`LigneDuDefi`) — l'avatar tel qu'il le porte, sa finition, son
+ * Éclat, sa bordure, sa plaque — sans le score du défi, avec la profondeur en
+ * paliers (la page en fait des mètres). Jamais un identifiant de connexion.
+ */
+export type LigneDuClassementDuPuits = Omit<LigneDuDefi, 'justes' | 'enCours'> & { profondeur: number }
+
+/** Les plus profonds (`GET /api/puits/classement`) : le rang est partagé (invariant 15). */
+export interface ClassementDuPuits {
+  /** Combien de profils sont descendus, masqués et suspendus écartés. */
+  joueurs: number
+  lignes: LigneDuClassementDuPuits[]
+  /** Sa ligne, si elle est au-delà de celles qu'on montre. */
+  moi?: LigneDuClassementDuPuits
+  /** Qui regarde, s'il est classé : sa ligne se distingue. */
+  sienne?: string
+}
+
+/** Combien de lignes le classement du puits montre au plus : de quoi se comparer, pas un annuaire. */
+export const LIGNES_DU_CLASSEMENT_DU_PUITS = 50
 
 /** Ce que le serveur retient d'une partie au plus : au-delà, on recommence l'énigme. */
 export const GESTES_MAX = 600

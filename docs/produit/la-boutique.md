@@ -1,6 +1,6 @@
 # La boutique
 
-> Les confettis et ce qu'ils achètent, pour qui joue avec un profil : comment on les gagne et les dépense, le solde qui se relit, puis le catalogue — trente-six thèmes, vingt-cinq fonds de carte, vingt-cinq gerbes, cinq compagnons — et l'identité visuelle de FiestApp.
+> Les confettis et ce qu'ils achètent, pour qui joue avec un profil : comment on les gagne et les dépense, le solde qui se relit, puis le catalogue — trente-six thèmes, vingt-neuf fonds de carte, vingt-cinq gerbes, cinq compagnons — et l'identité visuelle de FiestApp.
 
 **Dans cette page** : [gagner des confettis](#gagner-des-confettis) · [les dépenser](#les-dépenser) · [un solde qui se relit](#un-solde-qui-se-relit) · [la boutique et ses rayons](#la-boutique-et-ses-rayons) · [essayer et porter](#essayer-et-porter) · [les plaques de nom](#les-plaques-de-nom) · [les thèmes](#les-thèmes) · [les fonds de carte](#les-fonds-de-carte) · [les gerbes](#les-gerbes) · [les compagnons](#les-compagnons) · [l'identité visuelle](#lidentité-visuelle) · [comment c'est construit](#comment-cest-construit)
 
@@ -179,11 +179,12 @@ Trois thèmes peints suivent l'heure de Paris, quelle que soit celle du téléph
 
 ![La boutique au téléphone, rayon « Fonds » : « Un fond par savoir · 250 chacun », puis les cartes de Léa posées sur le Musée de nuit (Culture générale), le Temple d'Égypte (Histoire), la Carte des navigateurs et le Laboratoire de la foudre, chacune avec son prix](../vitrine/captures/telephone-fonds.jpg)
 
-Un fond se voit **derrière ta carte** quand quelqu'un l'ouvre en touchant ton nom, et sur la carte en tête de ta loge ; rien d'autre ne change, ni l'écran commun ni les classements. Sans fond choisi, ta carte reste en Velours. Vingt-cinq fonds, de trois façons :
+Un fond se voit **derrière ta carte** quand quelqu'un l'ouvre en touchant ton nom, et sur la carte en tête de ta loge ; rien d'autre ne change, ni l'écran commun ni les classements. Sans fond choisi, ta carte reste en Velours. Vingt-neuf fonds, de quatre façons :
 
 - **Sept se gagnent**, et se relisent à chaque affichage — celui que tu ne mérites plus (une soirée retirée qui te fait redescendre sous le niveau 20) cesse de se voir sans que rien ne soit réécrit, et revient avec ce qui l'avait ouvert.
 - **Douze s'achètent**, les fonds des savoirs : un par catégorie de questions, tous peints, tous au même prix — 250 confettis (`PRIX_D_UN_FOND`), celui d'un thème peu commun : un fond se voit moins qu'un thème, qui habille toutes tes pages. Acheté, il est à toi pour de bon. Ils ne sortent pas du coffre de la semaine, dont les chances restent au trésor.
 - **Six sortent du coffre de la semaine**, le trésor, à sa rareté — et de nulle part ailleurs : ils ne se vendent pas ([les missions](les-missions.md)).
+- **Quatre se gagnent en descendant au [puits du Sphinx](le-puits.md)**, dessinés en CSS : aux paliers 10, 25, 60 et 150 (`PALIERS_DES_FONDS_DU_PUITS`), relus à chaque affichage comme les sept premiers. Aucune page ne les nomme tant que le puits est scellé pour un joueur qui n'y a rien fait — ni la loge, ni « Ma collection », ni la boutique.
 
 | Fond | Il s'obtient avec | Décor |
 |---|---|---|
@@ -206,6 +207,10 @@ Un fond se voit **derrière ta carte** quand quelqu'un l'ouvre en touchant ton n
 | Le Marché aux épices | 250 confettis en boutique — Cuisine | peint, des savoirs |
 | La Table de jeux | 250 confettis en boutique — Jeux & pop culture | peint, des savoirs |
 | Les Années folles | 250 confettis en boutique — Autour de la fête | peint, des savoirs |
+| La Margelle | le palier 10 du puits du Sphinx | dessiné, du puits |
+| La Descente | le palier 25 du puits du Sphinx | dessiné, du puits |
+| Le Labyrinthe | le palier 60 du puits du Sphinx | dessiné, du puits |
+| Sans fond | le palier 150 du puits du Sphinx | dessiné, du puits |
 | La Voie lactée | le coffre de la semaine — rare | peint, du trésor |
 | Le Jardin des lanternes | le coffre de la semaine — rare | peint, du trésor |
 | Les Abysses | le coffre de la semaine — épique | peint, du trésor |

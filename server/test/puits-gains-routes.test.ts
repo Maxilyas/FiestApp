@@ -267,7 +267,9 @@ test('la neuvième énigme commencée fait oublier la plus ancienne, avec ou san
 test('une énigme de l’atelier en route, prise comme corde du palier, se reprend d’où elle en était et fera descendre', async () => {
   await avecBanc(async banc => {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
-    const { page: p, rang } = await uneCorde(banc, lea, c => !ficheOuverte(c.corde)!.tiree)
+    // Une énigme qui se résout en deux gestes au moins : en un seul — « c'est impossible » en est un —, le premier la
+    // finirait, et elle ne serait jamais en route. Les cordes se tirent au hasard : l'épreuve rougissait une fois sur trois.
+    const { page: p, rang } = await uneCorde(banc, lea, c => !ficheOuverte(c.corde)!.tiree && solutionDe(c.corde).length > 1)
     const corde = p.cordes[rang]!
     // Commencée à l'atelier, un coup joué : une énigme de l'atelier.
     const atelier = (await poster(banc, lea, '/api/puits/parties', { enigme: corde.enigme })).corps as PartieDuPuits

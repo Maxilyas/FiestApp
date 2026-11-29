@@ -115,9 +115,11 @@ const CLE_DU_RELEVE = 'collectionneurs'
  * une victoire sertit aussi les ligues d'en dessous (`releverLesDuels`) : le
  * relevé d'avant aurait classé six heures chacun à sa valeur de la veille,
  * contre sa propre fiche, refaite à sa visite avec ses bordures neuves. La 5
- * compte les flots des Grands Prix comme des timbres (le 19 novembre 2026).
+ * compte les flots des Grands Prix comme des timbres (le 19 novembre 2026). La 6
+ * compte les quatre fonds du puits du Sphinx (le 29 novembre 2026) : qui avait
+ * déjà descendu jusqu'à leur palier en gagne le carat d'un fond, sans attendre.
  */
-const VERSION_DU_RELEVE = 5
+const VERSION_DU_RELEVE = 6
 
 /**
  * Le barème avec lequel un relevé a été compté : relu sous un autre — une

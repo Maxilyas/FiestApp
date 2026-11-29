@@ -13,7 +13,7 @@ Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses do
 - **Des énigmes qu'on joue**, sur un plateau : on touche, la règle répond, et le Sphinx commente en bas de l'écran, dans la boîte de dialogue de l'accueil.
 - **Du Sphinx, pas de tricherie** : les étoiles se comptent contre la meilleure façon possible, que le programme connaît.
 - **Beaucoup d'énigmes, et jamais à court** : les énigmes écrites viennent d'abord ; quand il n'y en a plus à la mesure du palier, certaines catégories en fabriquent de neuves, à l'infini.
-- **Seul, gratuit, sans classement** : ce qu'on y fait ne donne aucun avantage face aux autres (l'invariant 8), et un invité anonyme n'en voit rien — l'accueil d'un profil y mène.
+- **Seul, gratuit** : un seul classement, celui des plus profonds (plus bas). Ce qu'on y fait ne donne aucun avantage face aux autres (l'invariant 8), et un invité anonyme n'en voit rien — l'accueil d'un profil y mène.
 - **Il paie** (le barème du 29 novembre 2026) : de l'expérience et des confettis pour chaque énigme écrite, à sa meilleure note, et pour chaque palier ; des trophées ; une chance d'Éclat par jour. Voir [Ce qu'on y gagne](#ce-quon-y-gagne).
 - **Plusieurs énigmes peuvent attendre en route**, et on peut quitter l'une sans voir sa solution.
 
@@ -34,6 +34,7 @@ Deux portes s'ouvrent avant :
 
 La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La margelle » avant la première descente), ce que le palier vise, et les cordes. Chacune des trois premières dit sa catégorie, son titre, sa difficulté en cinq losanges, de combien de paliers elle fait descendre, et d'où vient l'énigme.
 
+- **« Classement », en haut à droite, sur la ligne d'« Accueil »** : « Les plus profonds », les profils rangés par profondeur (palier et mètres), cinquante au plus, sa propre ligne à part s'il est plus bas. Les ex æquo partagent leur rang ; un profil masqué du quiz du jour n'y paraît qu'à lui-même, un suspendu nulle part ; un nom touché ouvre la carte du joueur.
 - **La quatrième corde, « Le Sphinx en invente une »** : une énigme tirée au niveau du palier, d'une catégorie que les trois autres n'ont pas prise. Elle ne dit ni sa catégorie ni son titre — c'est sa surprise —, et fait descendre comme les autres. C'est par elle que le puits n'a pas de fond dès le premier jour.
 - **Plusieurs énigmes en route** : chaque énigme garde ses coups quand on en commence une autre, jusqu'à huit ; la neuvième fait oublier la plus ancienne. Une énigme n'est « en route » qu'une fois un coup joué : seulement regardée, elle n'encombre pas la margelle. Avec une seule, « Reprendre : son titre » ; avec plusieurs, « Reprendre · N énigmes en route », qui ouvre l'atelier, où une section « En route » les range en tête.
 - **« D'autres cordes »** tire de nouvelles cordes — et une nouvelle quatrième —, sans rien coûter.
@@ -124,7 +125,8 @@ Ces sept-là sont **à secret** : leur réponse ne part jamais au téléphone av
 - **Des trophées**, dans la page « Puits » de l'album : huit pistes — Le Spéléologue (la profondeur), L'Orfèvre (les énigmes écrites à trois étoiles), Le Passeur (le Chemin), Le Géomètre (la Pose), Le Stratège (les duels), Le Limier (la Sonde), Le Logicien (la Preuve), Le Déchiffreur (la Lettre) — et deux exploits : « Du premier regard » (une énigme du plus haut niveau à trois étoiles, dès la première tentative) et « Le Maître des clés » (une énigme résolue dans chaque genre). La page de l'album se tait tant que le puits est scellé et qu'on n'y a rien fait. La carte d'un joueur a son cadran « Le puits ».
 - **Une chance d'Éclat par jour**, tirée à la première corde du puits résolue — pas à chaque corde (le propriétaire : « une chance d'éclat pour une corde résolue c'est carrément trop — le quiz du jour est fait une seule fois par jour »).
 - **Aucun avantage de jeu**, ni aucun Divin : rien du puits ne passe dans une soirée, et rien des légendes du Sphinx de l'accueil n'y entre.
-- **À venir, sans être fait** : des fonds de carte et des thèmes à gagner en descendant, des légendaires, un Divin, le classement des plus profonds, des générateurs pour d'autres catégories d'énigmes.
+- **Quatre fonds de carte**, à gagner en descendant — La Margelle (palier 10), La Descente (25), Le Labyrinthe (60), Sans fond (150) : des décors dessinés en CSS, qu'on choisit comme les autres fonds, dans la loge. Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte : le puits reste une surprise. Les paliers : [les barèmes](../reference/baremes.md#le-puits-du-sphinx).
+- **À venir, sans être fait** : des thèmes à gagner en descendant, des légendaires, un Divin, le classement des plus profonds, des générateurs pour d'autres catégories d'énigmes.
 - **Sur l'accueil**, le bouton dit où l'on en est : « Palier 3 · trois cordes », ou « Énigme en cours » quand une énigme attend.
 
 Ce que le propriétaire verra ensuite : les nombres — [les barèmes](../reference/baremes.md#le-puits-du-sphinx) —, les routes — [l'API](../reference/api-http.md) — et les tables — [la base](../reference/base-de-donnees.md).

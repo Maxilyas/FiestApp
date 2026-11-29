@@ -8,9 +8,10 @@ import { lesFeuillesDuPuits } from '../puits'
 import { retenirLeSon, sonVoulu } from '../sphinx'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { SOCLES, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
-import type { FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
+import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
 import { Atelier, Margelle } from './puits/Margelle'
+import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
 import { apresUnCoup, bilanDe, compteurDe, resteDit } from './puits/partie'
@@ -46,6 +47,7 @@ type Vue =
   | { v: 'seuil' }
   | { v: 'margelle' }
   | { v: 'atelier' }
+  | { v: 'profonds' }
   | { v: 'recit' }
   | { v: 'salle' }
   | { v: 'fin'; fin: FinDUnePartie; bilan: string | null }
@@ -127,7 +129,7 @@ export function EcranSansPuits({ sorte, motif }: { sorte: 'anonyme' | 'absent' |
   )
 }
 
-const estFermee = (lu: PageDuPuits | PuitsFerme): lu is PuitsFerme => 'fermee' in lu
+const estFermee = <T extends object>(lu: T | PuitsFerme): lu is PuitsFerme => 'fermee' in lu
 
 export function PuitsApp() {
   const feuilles = useALaDemande(lesFeuillesDuPuits)
@@ -169,6 +171,8 @@ export function PuitsApp() {
 /** La scène : le Sphinx, sa boîte, et au-dessus l'écran du moment. */
 export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const [page, setPage] = useState(depart)
+  // Les plus profonds, lus à l'ouverture de leur écran.
+  const [classement, setClassement] = useState<ClassementDuPuits | null>(null)
   // Les moules tels que le serveur les nomme : une énigme à secret n'a ici que ce nom-là.
   const moulesVus = useRef(depart.moules)
   moulesVus.current = page.moules
@@ -649,10 +653,30 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       await ecrire(j, 'D’autres cordes, alors.')
     })
 
+  /** Les plus profonds : le Sphinx parle pendant que le classement arrive ; une panne se dit par lui, en rouge. */
+  const ouvrirLesProfonds = () =>
+    jouer(async j => {
+      setOccupe(true)
+      parler('Voyons qui est descendu le plus bas…')
+      let lu: ClassementDuPuits | PuitsFerme
+      try {
+        lu = await api.puits.classement()
+      } finally {
+        setOccupe(false)
+      }
+      if (j !== jeton.current) return
+      // Fermé entre-temps : la page rechargée dira pourquoi.
+      if (estFermee(lu)) return window.location.reload()
+      setClassement(lu)
+      setVue({ v: 'profonds' })
+      await ecrire(j, lu.lignes.length ? 'Voilà ceux qui sont descendus le plus bas.' : 'Personne n’est encore descendu. À toi d’ouvrir la voie.')
+    })
+
   // Le retour du téléphone remonte d'un écran, comme partout dans l'application : d'une énigme à là d'où l'on venait, de
   // l'atelier au puits — et seulement du puits, il quitte la page. Sans cela, le geste du pouce en pleine énigme ramenait
   // à l'accueil. Une entrée d'historique marquée tient lieu d'écran ; le retour la consomme, et la page fait le reste.
-  const profondeur = vue.v === 'margelle' || vue.v === 'seuil' ? 'puits' : vue.v === 'atelier' ? 'atelier' : 'enigme'
+  // Les plus profonds se remontent comme l'atelier : un écran au-dessus du puits.
+  const profondeur = vue.v === 'margelle' || vue.v === 'seuil' ? 'puits' : vue.v === 'atelier' || vue.v === 'profonds' ? 'atelier' : 'enigme'
   const ouEnEstOn = useRef(profondeur)
   ouEnEstOn.current = profondeur
   const quitterAuRetour = useRef(quitter)
@@ -801,8 +825,10 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
               })
             }
             onAutresCordes={autresCordes}
+            onClassement={ouvrirLesProfonds}
           />
         )}
+        {vue.v === 'profonds' && classement && <Profonds classement={classement} occupe={occupe} onRetour={() => jouer(j => revenir(j, 'margelle'))} />}
         {vue.v === 'atelier' && (
           <Atelier
             page={page}

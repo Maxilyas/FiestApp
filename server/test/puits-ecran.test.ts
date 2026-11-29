@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { chuteDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { METRES_PAR_PALIER as METRES, chuteDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeEnRoute, EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
@@ -51,6 +51,30 @@ const enRoute = (id: string, partie: string, gestes = 0, origine: 'puits' | 'ate
   const f = FICHES_OUVERTES.find(x => x.id === id)!
   return { partie, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes }
 }
+
+test('« Les plus profonds » : rang, avatar, prénom, palier et mètres ; sa ligne mise en avant, au bout s’il est plus bas ; une phrase quand personne n’est descendu', async () => {
+  const { Profonds } = await import(client('views/puits/Profonds.tsx').href)
+  const ligne = (id: string, nom: string, profondeur: number, rang: number) => ({ profileId: id, nom, avatar: '🦊', niveau: 3, finition: 'mat', profondeur, rang })
+  const base = { onRetour: rien, occupe: false }
+  const c = { joueurs: 3, lignes: [ligne('a', 'Ana', 12, 1), ligne('b', 'Ben', 12, 1), ligne('c', 'Cléo', 4, 3)], sienne: 'c' }
+  const html = await rendre(Profonds, { classement: c, ...base })
+  assert.match(html, /<h1 tabindex="-1">Les plus profonds<\/h1>/)
+  assert.match(html, /aria-label="Revenir au puits"/)
+  // Deux à la même profondeur : le même rang, puis le troisième au rang 3.
+  assert.deepEqual([...html.matchAll(/<span class="pz-rang"[^>]*>(\d+)<\/span>/g)].map(x => x[1]), ['1', '1', '3'])
+  assert.deepEqual([...html.matchAll(/<b>palier (\d+)<\/b><span>(\d+) m<\/span>/g)].map(x => [x[1], x[2]]), [['12', String(12 * METRES)], ['12', String(12 * METRES)], ['4', String(4 * METRES)]])
+  assert.equal([...html.matchAll(/class="pz-profond pz-profond-moi"/g)].length, 1, 'sa ligne seule est mise en avant')
+  assert.match(html, /pz-profond pz-profond-moi"[^>]*aria-label="La carte de Cléo — rang 3, palier 4, /)
+  for (const nom of ['Ana', 'Ben', 'Cléo']) assert.ok(html.includes(nom), nom)
+  // Plus bas que la liste : sa ligne vient au bout, après des points de suite.
+  const loin = await rendre(Profonds, { classement: { joueurs: 60, lignes: [ligne('a', 'Ana', 12, 1)], moi: ligne('z', 'Zoé', 1, 60), sienne: 'z' }, ...base })
+  assert.ok(loin.indexOf('pz-points-de-suite') < loin.indexOf('Zoé'), 'sa ligne vient après les points de suite')
+  assert.equal([...loin.matchAll(/pz-profond-moi/g)].length, 1)
+  // Personne n'est descendu : une phrase, pas une liste vide.
+  const vide = await rendre(Profonds, { classement: { joueurs: 0, lignes: [] }, ...base })
+  assert.match(vide, /Personne n’est encore descendu\./)
+  assert.doesNotMatch(vide, /pz-profond"/)
+})
 
 test('chaque moule du catalogue a son plateau et son dessin : une énigme que le serveur propose se joue à l’écran', async () => {
   const { PLATEAUX, GLYPHES } = await import(client('views/puits/plateaux/index.ts').href)
@@ -104,7 +128,7 @@ test('un coup du téléphone mène où le serveur conclura : refusé il ne s’a
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {
   const { Margelle, Atelier } = await import(client('views/puits/Margelle.tsx').href)
-  const gestes = { occupe: false, onCorde: rien, onInventee: rien, onReprendre: rien, onEnRoute: rien, onAtelier: rien, onAutresCordes: rien }
+  const gestes = { occupe: false, onCorde: rien, onInventee: rien, onReprendre: rien, onEnRoute: rien, onAtelier: rien, onAutresCordes: rien, onClassement: rien }
   const margelle = await rendre(Margelle, { page: PAGE, ...gestes })
   assert.match(margelle, /<h1[^>]*>Palier 3<\/h1>/)
   assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
@@ -137,9 +161,12 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.doesNotMatch(sansInventee, /pz-invente|Le Sphinx en invente une/)
   // Elle est déjà en route : elle le dit, et sa partie se reprend d'où qu'on la rouvre.
   assert.match(await rendre(Margelle, { page: { ...PAGE, enRoute: [{ ...enRoute('fontaine-5-3', 'z', 2, 'puits'), enigme: 'tiree-du-sphinx' }] }, ...gestes }), /class="pz-invente pz-en-route"[^>]*>.*?Celle du Sphinx, en route/)
-  // Une demande en route : rien ne part deux fois. Les trois cordes, celle du Sphinx, l'atelier et « D'autres cordes ».
-  assert.equal([...(await rendre(Margelle, { page: PAGE, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 6)
-  assert.equal([...(await rendre(Margelle, { page: { ...PAGE, inventee: null }, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 5)
+  // Une demande en route : rien ne part deux fois. Les trois cordes, celle du Sphinx, l'atelier, « D'autres cordes » et « Classement ».
+  assert.equal([...(await rendre(Margelle, { page: PAGE, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 7)
+  assert.equal([...(await rendre(Margelle, { page: { ...PAGE, inventee: null }, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 6)
+  // « Classement » : sur la ligne d'« Accueil », à droite, pas une ligne de plus — la margelle tient en 360 × 640 au pixel près.
+  assert.match(margelle, /<div class="pz-barre"><a class="pz-sortie" href="\/">.*?Accueil<\/a><button type="button" class="pz-classement">.*?Classement<\/button><\/div>/)
+  assert.equal([...margelle.matchAll(/Classement/g)].length, 1)
 
   const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
   // Rien en route : pas de section « En route ».
@@ -257,7 +284,7 @@ test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de
 
 test('la page ne fait venir ses feuilles qu’à la demande, et sa feuille ne vise que les siens, sans un texte sous onze pixels', async () => {
   // Aucun composant n'importe une feuille : rendu dans Node, l'import lèverait — c'est le chargeur qui les fait venir.
-  for (const f of ['views/PuitsApp.tsx', 'views/puits/Margelle.tsx', 'views/puits/Salle.tsx', 'views/puits/Pieces.tsx', 'views/puits/partie.ts', 'views/puits/plateaux/index.ts', 'views/puits/plateaux/Traversee.tsx', 'views/puits/plateaux/Cruches.tsx']) {
+  for (const f of ['views/PuitsApp.tsx', 'views/puits/Margelle.tsx', 'views/puits/Profonds.tsx', 'views/puits/Salle.tsx', 'views/puits/Pieces.tsx', 'views/puits/partie.ts', 'views/puits/plateaux/index.ts', 'views/puits/plateaux/Traversee.tsx', 'views/puits/plateaux/Cruches.tsx']) {
     assert.doesNotMatch(lire(f), /import[^\n]*\.css['"]/, `${f} importe une feuille`)
   }
   assert.match(lire('puits.ts'), /aLaDemande\(\(\) => Promise\.all\(\[import\('\.\/components\/sphinx\.css'\), import\('\.\/views\/puits\/puits\.css'\)\]\)/)

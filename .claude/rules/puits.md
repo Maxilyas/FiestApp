@@ -53,12 +53,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, `EnigmeEnRoute`, `CordeDuSphinx`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret), `GESTES_MAX` et `ENIGMES_EN_ROUTE_MAX`
 - `shared/puits/gains.ts` — ce que le puits rapporte : les constantes du barème et des fonctions pures (`etoilesPayees`, `apresUnePartie`, `apresLaSolution`, `comptesRelus`, `xpDuPuits`, `confettisDuPuits`, `statsDuPuits`), `ComptesDuPuits` (ce qui se compte, jamais des montants), `EnigmeFaite` et son `gel`, `GainsDuPuits`. Le serveur seul les applique ; la page n'y lit que des types
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie
-- `server/src/puits.ts` — les six routes (`GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`, `POST /api/puits/solutions`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
-- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Salle.tsx` (l'énigme qu'on joue), `partie.ts` (ce qu'un coup fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
+- `server/src/core/puitsClassement.ts` — « Les plus profonds » (`ClassementDesProfonds`), qui reçoit la profondeur de tous, les profils et le masque par ses arguments (`PuitsStore` n'importe pas `ProfileStore`) : rang partagé par `classer`, masqués du quiz du jour écartés sauf pour eux-mêmes, suspendus écartés, homonymes marqués dans l'ordre des identifiants (faute de date d'arrivée), chaque ligne portant ce que le joueur porte — celle de `LigneDuDefi`, sans le score (`LigneDuClassementDuPuits`, `shared/puits/vues.ts`, `LIGNES_DU_CLASSEMENT_DU_PUITS`). Branché dans `api.ts` là où `duPuits` se construit
+- `server/src/puits.ts` — les sept routes (`GET /api/puits/classement`, fermée comme la page, `GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`, `POST /api/puits/solutions`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
+- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue), `partie.ts` (ce qu'un coup fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -219,10 +220,21 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   `enRoute`. Huit au plus (`ENIGMES_EN_ROUTE_MAX`), la neuvième ligne passe la plus
   ancienne à `laissee` ; `commencer` n'en ferme plus aucune. Une énigme de l'atelier
   déjà en route, prise comme corde, devient de ce palier et fera descendre.
+- **Les quatre fonds de carte du puits suivent la même règle de surprise** (paliers
+  10, 25, 60, 150 ; `shared/fonds.ts`, règle `themes.md`) : le serveur dit si le puits
+  se montre à un profil (`PublicProfileDetail.puitsMontre`) et chaque liste de fonds
+  passe par `fondsMontres` — jamais par `FONDS` directement.
 - **Rien du puits ne se nomme dans un texte que lit un joueur pour qui il est
   scellé** : la page « Puits » de l'album se tait tant qu'il l'est et qu'il n'y a
   rien fait (règle `recompenses.md`), et la quatrième corde ne dit ni son moule ni
   son titre (`CordeDuSphinx`) — c'est sa surprise.
+- **Le classement lit des fiches gardées cinq minutes, jamais la base à chaque
+  ouverture** (`FICHES_DU_PUITS_GARDEES_MS`) : `byIds` va à la base pour tout
+  profil que ce serveur n'a pas chargé, et la profondeur de tous, elle, est déjà
+  en mémoire. Ce qui se refait à chaque lecture — rang, homonymes, masqués — est
+  du calcul : gardé pour un autre, un classement ferait fuir un masqué. « Classement »
+  est sur la ligne d'« Accueil » (`.pz-barre`), pas dessous : une ligne de plus, et la
+  margelle défile (`rendu-puits.ts`).
 - **La margelle tient en 360 × 640 à quelques pixels** : avec la quatrième corde, la
   corde dessinée est raccourcie de six pixels (`puits.css`) ; une ligne de plus la
   ferait défiler, et `rendu-puits.ts` le mesure (`22-reprendre`, `23-reprise-360`).

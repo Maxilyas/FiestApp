@@ -13,7 +13,7 @@
 // leur étape sur une piste (`etapeDuFond`), les finitions leur niveau, les
 // bordures leur ligue.
 
-import { FONDS, MAITRES_DU_CABINET, PRIX_D_UN_FOND } from './fonds'
+import { fondsMontres, MAITRES_DU_CABINET, PRIX_D_UN_FOND } from './fonds'
 import type { Rarete } from './badges'
 import { GERBES, type Gerbe } from './gerbes'
 import { FINITIONS, NIVEAU_FINITION, NOM_FINITION, type PublicProfileDetail } from './profil'
@@ -31,7 +31,7 @@ import { MOTIFS, PRIX_D_UN_MOTIF, avanceeVersLeMotif, regleDuMotif, type VoieDuM
 export type PartieDuStyle = 'fonds' | 'gerbes' | 'finitions' | 'bordures' | 'motifs'
 
 /** Où il se gagne — ou s'achète : l'icône de son étape, et l'écran où aller. */
-export type LieuDuStyle = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'duels' | 'niveau' | 'profil' | 'coffre' | 'boutique' | 'fete' | 'cabinet'
+export type LieuDuStyle = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'duels' | 'niveau' | 'profil' | 'coffre' | 'boutique' | 'fete' | 'cabinet' | 'puits'
 
 /** Ce qu'il faut pour l'avoir : une étape, comme celles des avatars de l'album. */
 export interface EtapeDuStyle {
@@ -61,7 +61,7 @@ export interface ObjetDuStyle {
 /** Ce que le style lit d'un profil. */
 export type ProfilDuStyle = Pick<
   PublicProfileDetail,
-  'niveau' | 'hautsFaits' | 'sentiers' | 'fonds' | 'fond' | 'gerbes' | 'gerbe' | 'ouvertes' | 'finition' | 'bordures' | 'bordureChoisie' | 'motifChoisi' | 'motifs' | 'victoiresAuDe' | 'boutique'
+  'niveau' | 'hautsFaits' | 'sentiers' | 'fonds' | 'puitsMontre' | 'fond' | 'gerbes' | 'gerbe' | 'ouvertes' | 'finition' | 'bordures' | 'bordureChoisie' | 'motifChoisi' | 'motifs' | 'victoiresAuDe' | 'boutique'
 >
 
 const OU: Record<LieuDuStyle, string> = {
@@ -76,6 +76,7 @@ const OU: Record<LieuDuStyle, string> = {
   boutique: 'En boutique',
   fete: 'À sa fête',
   cabinet: 'Au Cabinet',
+  puits: 'Au puits du Sphinx',
 }
 
 /**
@@ -126,12 +127,18 @@ function etapeDeLaPiste(p: ProfilDuStyle, h: HautFaitDeCarriere, seuil: number, 
 
 function fonds(p: ProfilDuStyle): ObjetDuStyle[] {
   const siens = new Set(p.fonds ?? [])
-  return FONDS.map(f => {
+  // Les fonds du puits ne se nomment qu'à qui le puits se montre, ou qui les a (`fondsMontres`).
+  return fondsMontres(p.fonds, p.puitsMontre).map(f => {
     const e = etapeDuFond(f.key)
     const h = e && hautFait(e.piste)
     let etape: EtapeDuStyle
     let court: string
-    if (f.tresor) {
+    if (f.puits !== undefined) {
+      // La profondeur n'a pas de piste à elle pour les fonds : le palier se dit tel quel, sans jauge (la profondeur
+      // n'est pas dans ce que la page du style reçoit — celle des trophées la montre).
+      etape = { lieu: 'puits', titre: `Au puits du Sphinx : le palier ${f.puits}`, regle: `Descendre jusqu’au palier ${f.puits} du puits du Sphinx`, progres: null }
+      court = `palier ${f.puits}`
+    } else if (f.tresor) {
       etape = DU_COFFRE
       court = 'coffre'
     } else if (f.savoir) {

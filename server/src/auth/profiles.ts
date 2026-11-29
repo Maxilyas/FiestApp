@@ -2441,7 +2441,17 @@ export class ProfileStore {
       maitres,
       tresors: this.tresorsOf(p.id),
       achetes: this.fondsAchetesOf(p.id),
+      puits: this.puitsDuProfil?.(p.id)?.stats.profondeur,
     })
+  }
+
+  /**
+   * Le puits du Sphinx se montre-t-il à lui ? Ouvert (existant et plus scellé), ou déjà joué : sinon c'est une
+   * surprise, et ses fonds de carte ne se nomment ni ne se comptent (`fondsMontres`). La même règle que ses trophées
+   * (`hautsFaitsVusDe`), moins les paliers rangés : un fond du puits qu'il a se montre de toute façon.
+   */
+  puitsMontreA(id: string): boolean {
+    return !!this.puitsOuvert?.() || !!this.puitsDuProfil?.(id)
   }
 
   /** Le fond qu'on voit derrière sa carte : celui qu'il a choisi, s'il le mérite encore. */
@@ -4926,6 +4936,7 @@ export class ProfileStore {
       hautsFaits: await this.hautsFaitsVus(p.id, carriere, vitrine),
       fond: this.fondPorte(p, jour, maitres),
       ...this.ouvertsDe(p, jour, maitres),
+      puitsMontre: this.puitsMontreA(p.id),
       ...this.defisVus(p.id),
       calendrier: {
         pages: pagesOuvertes(this.recompensesOf(p.id)),
@@ -5504,6 +5515,8 @@ export class ProfileStore {
         if (!choisi) throw new Error('Ce fond de carte n’existe pas')
         const [jour, paliers] = await Promise.all([this.statsDuJourDe(id), this.paliersDe(id)])
         if (!this.fondsOuvertsDe(rec, jour, maitresDe(paliers).length).includes(choisi.key)) {
+          // Un fond du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
+          if (choisi.puits !== undefined && !this.puitsMontreA(id)) throw new Error('Ce fond de carte n’existe pas')
           throw new Error(`Ce fond se gagne d’abord : ${choisi.regle}`)
         }
         champs.fond = choisi.key

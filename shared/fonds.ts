@@ -18,6 +18,10 @@
 // (`shared/coffre.ts`), chacun à sa rareté — tirés une fois, ils restent à
 // lui (`profile_coffres`), sans règle à relire.
 //
+// Et quatre du puits du Sphinx, le 29 novembre 2026, dessinés en CSS : ils s'ouvrent à la
+// profondeur (`PALIERS_DES_FONDS_DU_PUITS`), relue à chaque affichage comme un titre, et
+// restent une surprise — `fondsMontres` les tait à qui le puits est scellé et n'a rien fait.
+//
 // Et douze des savoirs, le 15 octobre 2026, peints aussi : un par catégorie
 // de questions, les seuls qui s'achètent (`PRIX_D_UN_FOND`) — la boutique
 // n'avait rien pour la carte, et les missions du jour font entrer bien plus
@@ -54,6 +58,10 @@ export type CleDeFond =
   | 'epices'
   | 'table-de-jeux'
   | 'annees-folles'
+  | 'margelle'
+  | 'descente'
+  | 'labyrinthe'
+  | 'sans-fond'
 
 export interface Fond {
   key: CleDeFond
@@ -64,7 +72,23 @@ export interface Fond {
   tresor?: Rarete
   /** Un fond des savoirs : la catégorie qu'il habille. Il s'achète en boutique (`PRIX_D_UN_FOND`), et rien d'autre ne le donne. */
   savoir?: Categorie
+  /**
+   * Un fond du puits du Sphinx : le palier (la profondeur, `StatsDuPuits.profondeur`) qui l'ouvre. Il ne se gagne
+   * qu'en descendant, et rien ne le nomme à qui n'y a rien fait (`fondsMontres`).
+   */
+  puits?: number
 }
+
+/**
+ * Les paliers du puits qui ouvrent un fond de carte — un choix de produit (« plusieurs fonds de carte à différents
+ * paliers », le propriétaire, le 29 novembre 2026), dans `docs/reference/baremes.md`.
+ *
+ * Changer l'un d'eux : un fond ne se retient pas, il se relit à chaque affichage (`fondsOuverts`, `fondPorte`) — un
+ * palier relevé reprendrait donc le fond à qui le porte ou l'a déjà, et sa profondeur ne le lui rendrait plus.
+ * Relever un palier demande d'abord de retenir ce que chacun avait (une entrée de plus à un registre à la manière de
+ * `DURCISSEMENTS`) ; l'abaisser n'ôte rien à personne.
+ */
+export const PALIERS_DES_FONDS_DU_PUITS = { margelle: 10, descente: 25, labyrinthe: 60, 'sans-fond': 150 } as const
 
 /**
  * Le prix d'un fond des savoirs, le même pour les douze : on choisit celui
@@ -97,6 +121,11 @@ export const FONDS: readonly Fond[] = [
   { key: 'epices', nom: 'Le Marché aux épices', regle: EN_BOUTIQUE, savoir: 'Cuisine' },
   { key: 'table-de-jeux', nom: 'La Table de jeux', regle: EN_BOUTIQUE, savoir: 'Jeux & pop culture' },
   { key: 'annees-folles', nom: 'Les Années folles', regle: EN_BOUTIQUE, savoir: 'Autour de la fête' },
+  // Les quatre du puits du Sphinx, du moins profond au plus profond.
+  { key: 'margelle', nom: 'La Margelle', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.margelle} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.margelle },
+  { key: 'descente', nom: 'La Descente', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.descente} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.descente },
+  { key: 'labyrinthe', nom: 'Le Labyrinthe', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.labyrinthe} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.labyrinthe },
+  { key: 'sans-fond', nom: 'Sans fond', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS['sans-fond']} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS['sans-fond'] },
   { key: 'voie-lactee', nom: 'La Voie lactée', regle: 'un coffre de la semaine', tresor: 'rare' },
   { key: 'lanternes', nom: 'Le Jardin des lanternes', regle: 'un coffre de la semaine', tresor: 'rare' },
   { key: 'abysses', nom: 'Les Abysses', regle: 'un coffre de la semaine', tresor: 'epique' },
@@ -110,6 +139,20 @@ export const FONDS_DU_TRESOR: readonly Fond[] = FONDS.filter(f => f.tresor)
 
 /** Les fonds des savoirs : ceux que la boutique vend, un par catégorie. */
 export const FONDS_EN_BOUTIQUE: readonly Fond[] = FONDS.filter(f => f.savoir)
+
+/** Les fonds du puits : ceux que seule la profondeur ouvre. */
+export const FONDS_DU_PUITS: readonly Fond[] = FONDS.filter(f => f.puits !== undefined)
+
+/**
+ * Les fonds qu'un joueur peut voir nommés ou comptés : tout le catalogue, moins ceux du puits tant que le puits reste
+ * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production). Un fond du puits
+ * qu'il possède se montre toujours. Une seule porte pour la loge, la collection, l'album du style : la surprise ne
+ * tient que si personne n'énumère `FONDS` de son côté.
+ */
+export function fondsMontres(possedes: readonly string[] | undefined, puitsMontre: boolean | undefined): readonly Fond[] {
+  if (puitsMontre) return FONDS
+  return FONDS.filter(f => f.puits === undefined || (possedes?.includes(f.key) ?? false))
+}
 
 /** Les paliers de maître qu'il faut pour le Cabinet de curiosités. */
 export const MAITRES_DU_CABINET = 3
@@ -126,7 +169,12 @@ export interface CeQuOuvreUnFond {
   tresors?: ReadonlySet<string>
   /** Les fonds des savoirs qu'il a achetés (`ProfileStore.fondsAchetesOf`). Aucun s'il n'est pas dit. */
   achetes?: ReadonlySet<string>
+  /** Sa profondeur au puits du Sphinx (`StatsDuPuits.profondeur`) : les fonds du puits. Aucune s'il n'est pas dit. */
+  puits?: number
 }
+
+/** Un fond du puits est à lui dès qu'il a descendu jusqu'à son palier. */
+const auPuits = (cle: CleDeFond) => (c: CeQuOuvreUnFond) => (c.puits ?? 0) >= PALIERS_DES_FONDS_DU_PUITS[cle as keyof typeof PALIERS_DES_FONDS_DU_PUITS]
 
 /** Un fond du trésor est à lui quand un de ses coffres le lui a donné. */
 const duTresor = (cle: CleDeFond) => (c: CeQuOuvreUnFond) => c.tresors?.has(`fond:${cle}`) ?? false
@@ -154,6 +202,10 @@ const REGLES: Record<CleDeFond, (c: CeQuOuvreUnFond) => boolean> = {
   epices: achete('epices'),
   'table-de-jeux': achete('table-de-jeux'),
   'annees-folles': achete('annees-folles'),
+  margelle: auPuits('margelle'),
+  descente: auPuits('descente'),
+  labyrinthe: auPuits('labyrinthe'),
+  'sans-fond': auPuits('sans-fond'),
   'voie-lactee': duTresor('voie-lactee'),
   lanternes: duTresor('lanternes'),
   abysses: duTresor('abysses'),

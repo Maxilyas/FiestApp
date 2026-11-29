@@ -46,7 +46,7 @@ import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
 import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
-import type { CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../shared/puits/vues'
+import type { ClassementDuPuits, CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../shared/puits/vues'
 import type { Geste } from '../../shared/puits/socle'
 import type { CompagnonAcquis } from '../../shared/compagnons'
 import type { ReglageDesOrnements } from '../../shared/ornements'
@@ -756,6 +756,8 @@ export const api = {
     autresCordes: () => req<{ cordes: EnigmeProposee[]; inventee: CordeDuSphinx | null }>('/api/puits/cordes', { method: 'POST', body: '{}' }),
     /** La solution d'une énigme déjà résolue vient de lui être montrée : ses gains s'arrêtent à sa note. */
     solutionVue: (enigme: string) => req<{ vue: boolean }>('/api/puits/solutions', { method: 'POST', body: JSON.stringify({ enigme }) }),
+    /** Les plus profonds, ou ce qui ferme la page pour lui (comme la page elle-même). */
+    classement: () => req<ClassementDuPuits | PuitsFerme>('/api/puits/classement'),
   },
   /** Les duels classés (`shared/duels.ts`) : sa cote, sa ligue, sa semaine, le classement — leur page, `/duels`. */
   duels: {

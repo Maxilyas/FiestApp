@@ -20,6 +20,7 @@ export function Margelle({
   onEnRoute,
   onAtelier,
   onAutresCordes,
+  onClassement,
 }: {
   page: PageDuPuits
   /** Une demande est en route : rien ne part deux fois. */
@@ -33,16 +34,25 @@ export function Margelle({
   onEnRoute: () => void
   onAtelier: () => void
   onAutresCordes: () => void
+  /** « Classement » : les plus profonds. */
+  onClassement: () => void
 }) {
   const resolues = Object.values(page.faites).filter(x => x.e === 'or').length
   const enRoute = new Set(page.enRoute.map(e => e.enigme))
   const seule = page.enRoute.length === 1 ? page.enRoute[0]! : null
   return (
     <div className="pz-puits pz-vue">
-      <a className="pz-sortie" href="/">
-        <Icon name="arrow-left" />
-        Accueil
-      </a>
+      {/* Sur la ligne de « Accueil », pas dessous : la margelle tient en 360 × 640 au pixel près. */}
+      <div className="pz-barre">
+        <a className="pz-sortie" href="/">
+          <Icon name="arrow-left" />
+          Accueil
+        </a>
+        <button type="button" className="pz-classement" disabled={occupe} onClick={onClassement}>
+          <Icon name="trophy" />
+          Classement
+        </button>
+      </div>
       <p className="pz-sourcil">Le puits du Sphinx</p>
       <h1 tabIndex={-1}>{page.profondeur ? `Palier ${page.profondeur}` : 'La margelle'}</h1>
       {/* Sur la margelle, une énigme laissée en route : « Reprendre » prend la place de la consigne, que le Sphinx dit déjà. */}

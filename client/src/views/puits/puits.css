@@ -108,8 +108,13 @@
 /* ── Le puits : la profondeur, et trois cordes qui descendent ─────────────── */
 
 .pz-puits { display: grid; gap: 10px; justify-items: center; text-align: center; }
-.pz-sortie { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -6px 0 -8px -4px; padding: 0 4px; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: none; }
+/* « Accueil » à gauche, « Classement » à droite, sur une seule ligne : aucune ligne de plus sur la margelle. */
+.pz-barre { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 -8px; }
+.pz-sortie { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 0 -4px; padding: 0 4px; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: none; }
 .pz-sortie .icon { width: 16px; height: 16px; }
+.pz-classement { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 -4px 0 0; padding: 0 4px; background: none; border: 0; color: var(--sx-or-clair); font: 600 0.8125rem var(--sx-texte); }
+.pz-classement .icon { width: 16px; height: 16px; color: var(--sx-or); }
+.pz-classement[disabled] { opacity: 0.6; cursor: default; }
 .pz-puits h1 { margin: 2px 0 0; font: 600 1.6875rem/1.05 var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums; }
 .pz-reprendre {
   width: 100%;
@@ -217,6 +222,34 @@
 .pz-ligne-or { border-color: var(--sx-or); }
 .pz-ligne-sable { border-style: dashed; }
 .pz-infini { font-size: 1rem; color: var(--sx-muted); }
+
+/* ── Les plus profonds : le classement du puits ───────────────────────────── */
+
+.pz-profonds { padding-bottom: 8px; }
+.pz-profonds-liste { display: grid; gap: 5px; }
+.pz-profond {
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: 26px 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre));
+  border: 1px solid rgba(var(--sx-or-rgb), 0.28);
+  border-radius: 8px;
+  color: var(--sx-muted);
+}
+/* Sa propre ligne : le filet plein, d'or, comme une corde laissée en route. */
+.pz-profond-moi { border-color: var(--sx-or); background: linear-gradient(180deg, rgba(var(--sx-or-rgb), 0.16), var(--pz-pierre-sombre)); }
+.pz-rang { font: 600 0.9375rem var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; text-align: center; }
+.pz-profond-avatar { font-size: 1.2rem; line-height: 1; }
+.pz-profond-nom { overflow: hidden; font: 600 0.9375rem/1.15 var(--sx-titre); color: var(--sx-ink); text-overflow: ellipsis; white-space: nowrap; }
+.pz-profond-fond { display: grid; justify-items: end; font-size: 0.6875rem; line-height: 1.25; }
+.pz-profond-fond b { color: var(--sx-or-clair); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.pz-points-de-suite { margin: 0; text-align: center; color: var(--sx-muted); }
+.pz-vide { margin: 8px 0; text-align: center; color: var(--sx-muted); }
 
 /* ── L'énigme qu'on joue ──────────────────────────────────────────────────── */
 

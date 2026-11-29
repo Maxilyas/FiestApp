@@ -72,6 +72,7 @@ const ICONE_DU_LIEU: Record<LieuDuStyle, IconName> = {
   boutique: 'bag',
   fete: 'calendar',
   cabinet: 'landmark',
+  puits: 'help',
 }
 
 /**
@@ -90,6 +91,7 @@ const OU_ALLER: Partial<Record<LieuDuStyle, { nom: string; href: string }>> = {
   boutique: { nom: 'La boutique', href: '/boutique#fonds' },
   // Les défis de tes cartes se lisent au choix de tes trois cartes, au départ d'une traversée.
   cabinet: { nom: 'Le Cabinet de curiosités', href: '/cabinet' },
+  // Le puits n'a pas de lien ici : il se découvre en jouant — celui qui voit ce fond sait déjà où il est.
 }
 
 /** Où aller pour l'avoir : un fond de la boutique ouvre sa propre fiche dans le rayon (`/boutique#fond-jazz`). */

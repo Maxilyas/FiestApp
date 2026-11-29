@@ -5056,6 +5056,106 @@ h3 > .icon {
     linear-gradient(180deg, var(--lambrequin) 0 10px, var(--fond-or) 10px 11px, transparent 11px);
 }
 
+/* Les quatre fonds du puits du Sphinx (le 29 novembre 2026), qui ne se gagnent
+   qu'en descendant — aux paliers 10, 25, 60 et 150, `PALIERS_DES_FONDS_DU_PUITS`.
+   Du CSS seul, sans image : des dégradés, sobres, qui s'assombrissent à mesure
+   qu'on descend — la Margelle brune et ocre au jour, la Descente de pierre
+   froide, le Labyrinthe de nuit au filet d'or, Sans fond tout noir. Leur
+   milieu et leur bas restent sombres (au plus ~#4a3219 sous la Margelle, où
+   le sable ne pèse que 0,2) : l'encre claire de la carte, son prénom comme
+   ses chiffres, doit y tenir sur les deux faces. L'or se lit dans `--fond-or`
+   (le trait du labyrinthe, dans son image, l'écrit en dur comme les fêlures
+   du kintsugi). Rien n'y bouge. */
+.carte-fond.fond-margelle {
+  /* La hauteur d'une assise de pierre : plus basse dans la vignette. */
+  --bloc: 46px;
+  background:
+    radial-gradient(110% 55% at 82% -8%, rgba(255, 190, 110, 0.3), transparent 65%),
+    linear-gradient(180deg, #2b1d12 0%, #35241a 50%, #46301b 100%);
+  border-color: rgba(var(--fond-or-rgb), 0.75);
+}
+.carte-fond.fond-margelle::before {
+  /* La corde tressée, à droite ; les assises de la margelle et leurs joints, qui s'effacent sous la tête de la carte. */
+  background:
+    repeating-linear-gradient(62deg, rgba(var(--fond-or-rgb), 0.5) 0 2px, rgba(34, 20, 10, 0.7) 2px 5px) 91% 0 / 8px 78% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--bloc) - 2px), rgba(18, 9, 3, 0.42) calc(var(--bloc) - 2px) var(--bloc)),
+    repeating-linear-gradient(90deg, transparent 0 68px, rgba(18, 9, 3, 0.3) 68px 70px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0 18%, #000 55%);
+  mask-image: linear-gradient(180deg, transparent 0 18%, #000 55%);
+}
+.carte-fond.fond-margelle::after {
+  /* Le sable au pied du puits, à peine : ce qui reste clair sous les chiffres ne pèse que 0,2. */
+  background:
+    radial-gradient(140% 22% at 25% 108%, rgba(226, 178, 112, 0.3), transparent 70%),
+    radial-gradient(110% 18% at 95% 104%, rgba(204, 152, 92, 0.2), transparent 70%);
+}
+
+.carte-fond.fond-descente {
+  background:
+    radial-gradient(circle at 50% 84%, #020304 0 3%, transparent 38%),
+    linear-gradient(180deg, #2e353c 0%, #1a1f25 55%, #0a0d11 100%);
+  border-color: rgba(168, 180, 192, 0.5);
+}
+.carte-fond.fond-descente::before {
+  /* Les anneaux de pierre vus de l'intérieur : ils se resserrent vers le bas, où le conduit se perd. */
+  background: repeating-radial-gradient(circle at 50% 84%, transparent 0 7%, rgba(0, 0, 0, 0.36) 7% 7.8%, rgba(132, 146, 160, 0.1) 7.8% 11%);
+}
+.carte-fond.fond-descente::after {
+  /* La corde au milieu, tendue du jour jusqu'au fond ; tout en haut, le cercle de jour — une lueur, pas un aplat. */
+  background:
+    linear-gradient(90deg, transparent 49.2%, rgba(var(--fond-or-rgb), 0.26) 49.2% 50.8%, transparent 50.8%) 0 0 / 100% 82% no-repeat,
+    radial-gradient(circle at 50% -9%, rgba(255, 240, 200, 0.3) 0 9%, rgba(255, 240, 200, 0.09) 9% 14%, transparent 28%);
+}
+
+.carte-fond.fond-labyrinthe {
+  background:
+    radial-gradient(70% 45% at 50% 58%, rgba(40, 70, 160, 0.26), transparent 75%),
+    linear-gradient(180deg, #070a1a 0%, #0a1030 55%, #04060f 100%);
+  border-color: var(--fond-or);
+}
+.carte-fond.fond-labyrinthe::before {
+  /* Le tracé, en filet d'or : cinq enceintes dont les ouvertures alternent, haut et bas. Cadré large, il déborde. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23d9b56a' stroke-width='1.1' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M114 10H190V190H10V10H86'/%3E%3Cpath d='M86 170H30V30H170V170H114'/%3E%3Cpath d='M114 50H150V150H50V50H86'/%3E%3Cpath d='M86 130H70V70H130V130H114'/%3E%3Cpath d='M100 100V90H110V110H90V90'/%3E%3Cpath d='M10 100H30M170 100H190M100 30V50M100 150V170'/%3E%3C/g%3E%3C/svg%3E") 50% 170px / 120% auto no-repeat;
+  opacity: 0.4;
+}
+.carte-fond.fond-labyrinthe::after {
+  /* Le voile de nuit, plus épais sous la tête de la carte et au pied, où se lisent le prénom et les chiffres. */
+  background: linear-gradient(180deg, rgba(4, 6, 15, 0.55) 0%, rgba(4, 6, 15, 0.1) 30%, rgba(4, 6, 15, 0.1) 62%, rgba(4, 6, 15, 0.55) 100%);
+}
+
+.carte-fond.fond-sans-fond {
+  background:
+    radial-gradient(circle at 50% 84%, #000 0 4%, transparent 44%),
+    linear-gradient(180deg, #080a14 0%, #03040a 55%, #000 100%);
+  border-color: rgba(var(--fond-or-rgb), 0.45);
+}
+.carte-fond.fond-sans-fond::before {
+  /* Des cercles concentriques qui s'enfoncent : un filet bleu-gris sur le noir, de plus en plus fin vers le centre. */
+  background: repeating-radial-gradient(circle at 50% 84%, transparent 0 5%, rgba(96, 112, 168, 0.2) 5% 5.5%, transparent 5.5% 10%);
+  -webkit-mask-image: radial-gradient(circle at 50% 84%, transparent 0 3%, #000 30%);
+  mask-image: radial-gradient(circle at 50% 84%, transparent 0 3%, #000 30%);
+}
+.carte-fond.fond-sans-fond::after {
+  /* Une seule étoile d'or, tout en bas : un point, sa lueur et deux branches de rien. */
+  background:
+    linear-gradient(90deg, transparent, rgba(var(--fond-or-rgb), 0.55) 50%, transparent) 50% 86% / 54px 1px no-repeat,
+    linear-gradient(180deg, transparent, rgba(var(--fond-or-rgb), 0.55) 50%, transparent) 50% 86% / 1px 54px no-repeat,
+    radial-gradient(circle at 50% 86%, #fff4c9 0 1.5px, rgba(var(--fond-or-rgb), 0.85) 2px, rgba(var(--fond-or-rgb), 0.3) 6px, transparent 22px);
+}
+
+/* En vignette (56 px) : les assises plus basses, le tracé tenu entier. */
+.fond-apercu.carte-fond.fond-margelle { --bloc: 14px; }
+.fond-apercu.carte-fond.fond-margelle::before {
+  background-size: 8px 78%, auto, 36px 100%;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.fond-apercu.carte-fond.fond-labyrinthe::before { background-position: 50% 50%; background-size: 62px auto; opacity: 0.6; }
+.fond-apercu.carte-fond.fond-sans-fond::after {
+  background:
+    radial-gradient(circle at 50% 78%, #fff4c9 0 1px, rgba(var(--fond-or-rgb), 0.8) 1.5px, transparent 7px);
+}
+
 /* Une saison, au quiz du jour : son légendaire en silhouette, à côté de ce
    qui manque pour l'ouvrir. */
 .jour-saison { display: flex; align-items: center; gap: 14px; }

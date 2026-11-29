@@ -7,6 +7,7 @@ import { wrap } from './core/http'
 import { readPlayerToken } from './auth/http'
 import { quiEstCe } from './maintenance'
 import { MAITRES_POUR_LE_PUITS } from '../../shared/puits/ouverture'
+import type { ClassementDuPuits } from '../../shared/puits/vues'
 
 export interface DepsDesRoutesDuPuits {
   puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture'>
@@ -19,6 +20,8 @@ export interface DepsDesRoutesDuPuits {
   maitresDe: (profileId: string) => Promise<number>
   /** Ouvre la page du puits à tous, comme le ferait le QG. */
   ouvrirATous: () => Promise<void>
+  /** Les plus profonds, vus par ce profil (`ClassementDesProfonds.classement`). */
+  classement: (profileId: string) => Promise<ClassementDuPuits>
 }
 
 /** Sa page fermée pour qui demande — en maintenance, ou scellée et lui pas testeur —, ou null. Lu en mémoire. */
@@ -86,6 +89,19 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       }
       if (fermee) return void res.json({ fermee })
       res.json(await deps.puits.page(profil.id, async id => (await deps.profiles.byId(id))?.name ?? null))
+    }),
+  )
+
+  // Les plus profonds : de mémoire seule, fermés comme la page — un puits scellé ou en maintenance pour lui ne dit rien de
+  // ceux qui y sont descendus.
+  app.get(
+    '/api/puits/classement',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const fermee = puitsFermePour(deps, req)
+      if (fermee) return void res.json({ fermee })
+      res.json(await deps.classement(profil.id))
     }),
   )
 

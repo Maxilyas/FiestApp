@@ -22,7 +22,7 @@ import {
 } from '../../../shared/album'
 import { brancheDe, deLaBranche, portrait as portraitDe, type CleDeBranche } from '../../../shared/branches'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
-import { FONDS, FONDS_EN_BOUTIQUE } from '../../../shared/fonds'
+import { FONDS, FONDS_EN_BOUTIQUE, fondsMontres } from '../../../shared/fonds'
 import { AUCUNE_GERBE, GERBES } from '../../../shared/gerbes'
 import { avatarMontre, avatarsNeufs, avecLEssai, bordureNeuve, calquesDe, calquesNeufs, cibleDeLEclat, type CalqueDeLAvatar, type Essai } from '../../../shared/loge'
 import { ongletVise } from './Onglets'
@@ -1072,7 +1072,8 @@ export function MonFond({ profil, essai, essayer, neufs }: PropsDUnePiece) {
   const montre = essai.fond !== undefined ? essai.fond : porte
   // Ceux des savoirs s'achètent : la boutique les montre, la collection dit où gagner les autres.
   const aLaBoutique = FONDS_EN_BOUTIQUE.filter(f => !profil.fonds!.includes(f.key)).length
-  const reste = FONDS.filter(f => !profil.fonds!.includes(f.key) && !f.savoir).length
+  // Les fonds du puits ne comptent pas parmi ceux « à gagner » tant que le puits est une surprise pour lui.
+  const reste = fondsMontres(profil.fonds, profil.puitsMontre).filter(f => !profil.fonds!.includes(f.key) && !f.savoir).length
   const vignette = (cle: string | null, nom: string) => {
     const etat = { montre: montre === cle, porte: porte === cle, neuve: cle !== null && !!neufs?.has(cle) }
     return (
