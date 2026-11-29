@@ -17,7 +17,7 @@ import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
 import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, resteDit } from './puits/partie'
-import { PLATEAUX } from './puits/plateaux'
+import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
 
 // La page du puits du Sphinx (`/puits`, la maquette validée le 28 novembre
 // 2026, `retours/2026-11-28/le-puits/`) : un puits sans fond, trois cordes par
@@ -942,7 +942,17 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         )}
         {vue.v === 'fin' && jeu && (
           <div className={vue.fin.issue === 'gagnee' ? 'pz-gain pz-vue' : 'pz-gain pz-de-sable pz-vue'}>
-            <Glyphe moule={jeu.info.cle} taille={54} />
+            {/* Une énigme dont la récompense est ce qu'elle cache (le dessin d'une grille) le garde à l'écran de fin. */}
+            {vue.fin.issue === 'gagnee' && montre && MONTRES_A_LA_FIN.has(jeu.info.cle) && PLATEAUX[jeu.info.cle] ? (
+              <div className="pz-fin-plateau" aria-hidden="true">
+                {(() => {
+                  const Fige = PLATEAUX[jeu.info.cle]!
+                  return <Fige f={jeu.fiche} e={montre.etat} agir={() => {}} dire={() => {}} fige />
+                })()}
+              </div>
+            ) : (
+              <Glyphe moule={jeu.info.cle} taille={54} />
+            )}
             {vue.fin.etoiles && <EtoilesDuPuits n={vue.fin.etoiles} grandes />}
             <h2 tabIndex={-1}>{espacesFines(jeu.fiche.titre)}</h2>
             {vue.bilan && (

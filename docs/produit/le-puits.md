@@ -74,7 +74,7 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 
 ## Les énigmes d'aujourd'hui
 
-**Vingt et un genres de jeu**, ceux de la maquette, et soixante-douze énigmes écrites. **Tous en inventent de neuves, sans fin** (depuis la revue du 29 novembre 2026 ; onze seulement avant) : le puits ne fond pas une fois les énigmes écrites épuisées. Une énigme inventée est jugée avant d'être tendue — juste, variée, jamais triviale, plus longue au fond qu'en haut — et chaque genre a ce qui le rend sympa : un duel où presque tout coup gagne est écarté, une pose n'a qu'une solution, les dangers d'une traversée doivent l'allonger. Elle dit de quel modèle elle est tirée, et n'est jamais une énigme écrite ni une variante qui en trahirait la solution. L'atelier les range par ce qu'on y fait :
+**Vingt-trois genres de jeu** — les vingt et un de la maquette, et deux nés de la revue du 29 novembre 2026, les blocs du tombeau et les dessins cachés — et soixante-douze énigmes écrites. **Tous en inventent de neuves, sans fin** (onze seulement avant la revue) : le puits ne fond pas une fois les énigmes écrites épuisées. Une énigme inventée est jugée avant d'être tendue — juste, variée, jamais triviale, plus longue au fond qu'en haut — et chaque genre a ce qui le rend sympa : un duel où presque tout coup gagne est écarté, une pose n'a qu'une solution, les dangers d'une traversée doivent l'allonger. Elle dit de quel modèle elle est tirée, et n'est jamais une énigme écrite ni une variante qui en trahirait la solution. L'atelier les range par ce qu'on y fait :
 
 **Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
 
@@ -93,6 +93,7 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 - **Les carrés magiques** — des nombres dont chaque ligne fait la même somme.
 - **D'un seul trait** — tracer une figure sans lever la plume ni repasser.
 - **Les allumettes** — en déplacer une pour rendre une égalité juste.
+- **Les dessins cachés** — une grille de papyrus, et pour chaque ligne et colonne la longueur de ses blocs de cases noires : on noircit à l'encre, on marque d'une croix ce qu'on sait blanc, et le dessin paraît — un scarabée, une croix ansée, une barque… Le titre nomme sans dire, et à la fin le dessin reste à l'écran : c'est la récompense. **Aucune n'est écrite** : le Sphinx les invente toutes, et n'en garde que celles que la logique seule résout, ligne par ligne — jamais à deviner. « Un indice » y efface d'abord une case noircie à tort. Le genre des grilles à colorier par les nombres est générique ; ses dessins sont à nous.
 
 **Les duels** — on joue contre le Sphinx, qui répond à chaque coup ; trois étoiles en le battant du premier coup.
 

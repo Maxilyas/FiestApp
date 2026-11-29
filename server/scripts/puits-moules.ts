@@ -92,7 +92,8 @@ async function essayer(m: MouleQuelconque, fiches: readonly Fiche[], plateau?: P
       for (let graine = 1; graine <= 20; graine++) {
         try {
           const f = m.tirer(graine * 7919 + niveau, niveau)
-          ids.add(f.id)
+          // Le contenu, pas le nom : l'id d'une énigme inventée porte parfois sa graine. Et son départ, où une sonde tire son secret.
+          ids.add(JSON.stringify({ ...f, id: undefined, titre: undefined, recit: undefined, source: undefined, regle: undefined, explication: undefined, depart: m.depart(f, 0) }))
           const v = verifier(m, f)
           if (v.coups != null) coups.push(v.coups)
           if (f.titre.length > 40) souci(`${f.id} : « ${f.titre} » ne tient pas sur une corde`)

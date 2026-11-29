@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, peutSouffler, rejouer, verifier, type Fiche, type Geste, type Niveau } from '../../shared/puits/socle'
+import { chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
 import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
@@ -82,6 +82,9 @@ test('une énigme tirée se retire à l’identique, se résout à chaque graine
  */
 const VARIETE_MIN = 5
 const TITRE_MAX = 40
+/** Ce qu'une énigme demande de jouer : sa fiche sans ses mots ni son nom, et son départ — où une sonde tire son secret. */
+const contenuDe = (m: MouleQuelconque, f: Fiche): string =>
+  JSON.stringify({ ...f, id: undefined, titre: undefined, recit: undefined, source: undefined, regle: undefined, explication: undefined, depart: m.depart(f, 0) })
 test('le juge des énigmes tirées : variées, jamais triviales, nommées pour tenir sur une corde, plus longues au fond', () => {
   const tireurs = [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)].filter(m => m.tirer)
   assert.ok(tireurs.length >= 11, 'des catégories qui inventent')
@@ -92,7 +95,8 @@ test('le juge des énigmes tirées : variées, jamais triviales, nommées pour t
       let somme = 0
       for (let graine = 1; graine <= 20; graine++) {
         const f = m.tirer!(graine * 7919 + niveau, niveau) as Fiche
-        ids.add(f.id)
+        // Le contenu, pas le nom : l'id d'une énigme inventée porte parfois sa graine, et vingt graines feraient vingt noms.
+        ids.add(contenuDe(m, f))
         assert.ok(f.titre.length <= TITRE_MAX, `${m.cle} : « ${f.titre} » ne tient pas sur une corde`)
         assert.ok(f.recit.length >= 2 && f.recit.every(p => p.length > 8), `${m.cle} : ${f.id} n’est pas racontée`)
         assert.ok(f.regle.length > 8, `${m.cle} : ${f.id} n’a pas sa règle`)

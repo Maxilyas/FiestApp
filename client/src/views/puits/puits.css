@@ -801,6 +801,55 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-bl-fleche-d { grid-area: 2 / 3 / 4 / 4; }
 .pz-bl-fleche-b { grid-area: 3 / 2 / 5 / 3; }
 
+/* ── Les dessins cachés ───────────────────────────────────────────────────── */
+/* Un papyrus qu'on noircit à l'encre, ses nombres dans la nuit autour de lui : « noircir » s'y lit au pied de la lettre,
+   et le dessin paru reste un dessin sur papyrus. */
+.pz-de { --pz-de-papyrus: #e4d3a8; --pz-de-encre: #1d1512; --pz-de-trait: rgba(58, 44, 26, 0.28); display: grid; justify-items: center; gap: 8px; }
+/* Une case suit la largeur (huit et la colonne des nombres tiennent en 328 px, à 36 px la case) et la hauteur de l'écran
+   (jusqu'à six cases de côté, la grille tient en 360 × 640 sans défiler) ; jamais moins de 36 px, jamais plus de 52. */
+.pz-de-grille {
+  --pz-de-c: clamp(2.25rem, calc((100svh - 25rem) / var(--pz-de-n)), 3.25rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto repeat(var(--pz-de-n), minmax(0, var(--pz-de-c)));
+  grid-template-rows: auto repeat(var(--pz-de-n), auto);
+  justify-content: center;
+  width: 100%;
+  touch-action: manipulation;
+}
+.pz-de-haut, .pz-de-gauche { display: flex; align-items: center; color: var(--sx-ink); font: 600 0.8125rem/1.05 var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; transition: color 0.5s ease, opacity 0.5s ease; }
+.pz-de-haut b, .pz-de-gauche b { font-weight: inherit; }
+.pz-de-haut { flex-direction: column; justify-content: flex-end; gap: 0.15em; padding-bottom: 0.3rem; }
+.pz-de-gauche { justify-content: flex-end; gap: 0.3em; padding-right: 0.35rem; white-space: nowrap; }
+/* Quatre nombres sur une ligne de huit : ils se serrent, la case garde ses 36 px. */
+.pz-de-serre .pz-de-gauche { gap: 0.2em; padding-right: 0.25rem; font-size: 0.6875rem; }
+/* Une ligne qui dit juste s'éteint doucement : l'œil va droit à ce qui reste. */
+.pz-de-juste { color: var(--sx-muted); opacity: 0.4; }
+.pz-de-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--pz-de-papyrus); box-shadow: inset -1px -1px 0 var(--pz-de-trait); touch-action: manipulation; transition: background-color 0.15s ease, box-shadow 0.6s ease; }
+.pz-de-noire { background: var(--pz-de-encre); }
+.pz-de-croix::before, .pz-de-x { background: linear-gradient(45deg, transparent 42%, rgba(120, 92, 60, 0.85) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, rgba(120, 92, 60, 0.85) 42% 58%, transparent 58%); }
+.pz-de-croix::before { content: ""; position: absolute; inset: 28%; }
+.pz-de-case[disabled] { cursor: default; }
+.pz-de-case:focus-visible { outline-offset: -3px; }
+/* Le cadre est une pièce à part, posée sur l'aire des cases : la grille n'a ni bordure ni marge à soustraire aux nombres. */
+.pz-de-cadre { position: absolute; grid-column: 2 / -1; grid-row: 2 / -1; inset: -2px; border: 2px solid rgba(var(--sx-or-rgb), 0.55); border-radius: 3px; pointer-events: none; transition: border-color 0.6s ease, box-shadow 0.6s ease; }
+/* Figée — la partie finie, la solution qu'on regarde —, la grille perd ses traits : le dessin paraît net. */
+.pz-de-fige .pz-de-case { box-shadow: none; }
+.pz-de-paru .pz-de-cadre { border-color: var(--sx-or-clair); box-shadow: 0 0 18px rgba(var(--sx-sable), 0.45); }
+.pz-de-montre { margin: 0; font: italic 600 1.25rem/1.2 var(--sx-titre); color: var(--sx-or-clair); text-align: center; animation: pz-parait 0.6s ease backwards; }
+/* L'interrupteur : deux boutons, celui qu'on tient enfoncé (`aria-pressed`). Son ombre de geste collé est plus courte que
+   celle des autres plateaux : à sa place, elle assombrissait la dernière rangée du papyrus, huit pixels au-dessus. */
+.pz-de-outils { width: 100%; grid-template-columns: 1fr 1fr; }
+.pz-de > .pz-de-outils { box-shadow: 0 -10px 8px -6px var(--sx-nuit); }
+.pz-de-outil { min-height: 44px; padding: 2px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--sx-muted); font: 600 0.8125rem/1.15 var(--sx-texte); }
+.pz-de-outil[aria-pressed="true"] { border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.18); color: var(--sx-or-clair); }
+/* Les deux outils dessinés comme une case du papyrus : l'une noircie, l'autre marquée. */
+.pz-de-carre, .pz-de-x { flex: none; width: 16px; height: 16px; }
+.pz-de-carre { background: linear-gradient(var(--pz-de-encre), var(--pz-de-encre)) center / 10px 10px no-repeat, var(--pz-de-papyrus); }
+.pz-de-x { background-color: var(--pz-de-papyrus); }
+/* À la fin d'une énigme dont la récompense est ce qu'elle cache, le plateau figé prend la place du dessin de la catégorie. */
+.pz-fin-plateau { width: 100%; max-width: 20rem; pointer-events: none; }
+
 /* Moins de mouvement : rien ne glisse ni ne paraît en fondu. */
 @media (prefers-reduced-motion: reduce) {
   .pz-scene *,

@@ -15,6 +15,7 @@ import { carre, CARRES } from './moules/carre'
 import { cruches, CRUCHES } from './moules/cruches'
 import { dalles, DALLES } from './moules/dalles'
 import { damier, DAMIER } from './moules/damier'
+import { dessins, DESSINS } from './moules/dessins'
 import { echiquier, ECHIQUIER } from './moules/echiquier'
 import { glisser, GLISSER } from './moules/glisser'
 import { grenouilles, GRENOUILLES } from './moules/grenouilles'
@@ -25,9 +26,10 @@ import { trait, TRAITS } from './moules/trait'
 import { traversee, TRAVERSEES } from './moules/traversee'
 
 // L'ordre est celui de l'atelier, socle par socle : les chemins, les poses, les duels.
-// Les blocs du tombeau n'ont pas d'énigme écrite : le Sphinx les invente toutes (la revue du 29 novembre 2026).
-export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, echiquier, damier, carre, trait, allumettes, dalles, cailloux, tablette }
-export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DALLES, ...CAILLOUX, ...TABLETTE]
+// Les blocs du tombeau et les dessins cachés n'ont pas d'énigme écrite : le Sphinx les invente toutes (la revue du
+// 29 novembre 2026).
+export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, echiquier, damier, carre, trait, allumettes, dessins, dalles, cailloux, tablette }
+export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DESSINS, ...DALLES, ...CAILLOUX, ...TABLETTE]
 
 /**
  * Ce qui refait une énigme : le nom d'une fiche écrite, ou la graine d'une
