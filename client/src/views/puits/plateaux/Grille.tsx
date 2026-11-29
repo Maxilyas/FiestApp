@@ -70,7 +70,8 @@ export function PlateauDeGrille({ f, e, agir, dire, fige }: PropsDuPlateau<Grill
           </div>
         </div>
       ))}
-      <button type="button" className="pz-bouton" disabled={clos} onClick={verifier}>
+      {/* Collé au bas de l'écran tant que la grille dépasse : il passait sous le Sphinx en 360 × 640. */}
+      <button type="button" className="pz-bouton pz-geste" disabled={clos} onClick={verifier}>
         Vérifier
       </button>
     </div>

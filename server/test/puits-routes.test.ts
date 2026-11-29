@@ -154,13 +154,14 @@ test('une corde du puits fait descendre de sa chute, et le palier d’après a d
     const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).corps.fin
     // Une corde écrite paie ses étoiles et sa chute ; une corde tirée, sa chute seule (`gains.test` : le barème en détail).
     const tiree = !!ficheOuverte(partie.corde)!.tiree
-    const paye = { xp: (tiree ? 0 : XP_PAR_ETOILE_DU_PUITS * corde.niveau * 3) + XP_PAR_PALIER_DU_PUITS * chuteDe(corde.niveau), confettis: tiree ? 0 : CONFETTIS_DES_ETOILES_DU_PUITS[3] }
-    assert.deepEqual(fin, { issue: 'gagnee', etoiles: 3, chute: chuteDe(corde.niveau), profondeur: chuteDe(corde.niveau), gains: paye })
+    const chute = chuteDe(corde.niveau, 0)
+    const paye = { xp: (tiree ? 0 : XP_PAR_ETOILE_DU_PUITS * corde.niveau * 3) + XP_PAR_PALIER_DU_PUITS * chute, confettis: tiree ? 0 : CONFETTIS_DES_ETOILES_DU_PUITS[3] }
+    assert.deepEqual(fin, { issue: 'gagnee', etoiles: 3, chute, profondeur: chute, gains: paye })
     const apres = (await lire(banc, lea)).corps as PageDuPuits
-    assert.equal(apres.profondeur, chuteDe(corde.niveau))
+    assert.equal(apres.profondeur, chute)
     assert.notDeepEqual(apres.cordes.map(c => c.enigme), page.cordes.map(c => c.enigme))
     // L'accueil le dit de mémoire, sans relire la base.
-    assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).corps.profile.puits?.profondeur, chuteDe(corde.niveau))
+    assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).corps.profile.puits?.profondeur, chute)
   } finally { await banc.close() }
 })
 
@@ -179,6 +180,34 @@ test('un coup que la règle refuse arrête la liste là, et la partie continue',
     assert.deepEqual(r.corps, { gestes: 1, refus: 'La barque est sur l’autre rive.' })
     // Le téléphone a pris de l'avance : le serveur lui dit où il en est, sans rien garder.
     assert.deepEqual((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 5, gestes: [{ coup: { traverse: ['homme'] } }] })).corps, { gestes: 1 })
+  } finally { await banc.close() }
+})
+
+test('« Annuler » et un pas soufflé passent par le serveur : le détour annulé ne coûte rien, le pas soufflé la troisième étoile', async () => {
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const solution = solutionDe({ id: 'loup-chevre-chou' })
+    // Un détour, annulé, puis la solution : trois étoiles, comme sans détour.
+    const une = (await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })).corps as PartieDuPuits
+    const detour = await poster(banc, lea, `/api/puits/parties/${une.id}/gestes`, { depuis: 0, gestes: [solution[0], solution[1], { annule: true }, ...solution.slice(1)] })
+    assert.equal(detour.status, 200)
+    assert.equal(detour.corps.fin?.issue, 'gagnee')
+    assert.equal(detour.corps.fin?.etoiles, 3)
+    // Rien à annuler : un refus, et la liste s'arrête là.
+    const autre = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    assert.deepEqual((await poster(banc, lea, `/api/puits/parties/${autre.id}/gestes`, { depuis: 0, gestes: [{ annule: true }] })).corps, { gestes: 0, refus: 'Il n’y a rien à annuler.' })
+    // Un pas soufflé, le reste joué : la plus belle façon n'est plus à elle — deux étoiles, que le barème paie comme telles.
+    const coups = verifier(MOULES_OUVERTS.cruches!, ficheOuverte({ id: 'fontaine-5-3' })!).solution!
+    const soufflee: Geste[] = coups.map((coup, i) => (i === 0 ? { coup, indice: true } : { coup }))
+    const fin = await poster(banc, lea, `/api/puits/parties/${autre.id}/gestes`, { depuis: 0, gestes: soufflee })
+    assert.equal(fin.corps.fin?.issue, 'gagnee')
+    assert.equal(fin.corps.fin?.etoiles, 2)
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites['fontaine-5-3'], { e: 'or', etoiles: 2 })
+    // Un champ de plus dans un geste ne passe pas au journal : le serveur recopie ce qu'il connaît.
+    const ligne = enBase(banc, db => db.prepare('SELECT gestes FROM puits_parties WHERE id = ?').get(autre.id) as { gestes: string })
+    assert.deepEqual(JSON.parse(ligne.gestes)[0], { coup: coups[0], indice: true })
   } finally { await banc.close() }
 })
 

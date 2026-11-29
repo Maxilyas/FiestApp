@@ -74,12 +74,16 @@ export function PlateauDeSorite({ f, e, agir, dire, fige }: PropsDuPlateau<Sorit
           )
         })}
       </div>
-      <p className={pret ? 'pz-so-phrase' : 'pz-so-phrase pz-so-vide'} aria-live="polite">
-        {note.sujet !== null && note.dit !== null ? phraseDeSorite(f, note.sujet, note.dit) : note.sujet !== null ? `${termeDeSorite(f, note.sujet)?.sujet} …` : 'Choisis qui, puis ce qu’on en dit.'}
-      </p>
-      <button type="button" className="pz-bouton" disabled={clos} onClick={conclure}>
-        Conclure
-      </button>
+      {/* La phrase composée et « Conclure », collées au bas de l'écran tant que le plateau dépasse : elles passaient sous
+          le Sphinx en 360 × 640, et on concluait sans voir ce qu'on avait composé. */}
+      <div className="pz-geste">
+        <p className={pret ? 'pz-so-phrase' : 'pz-so-phrase pz-so-vide'} aria-live="polite">
+          {note.sujet !== null && note.dit !== null ? phraseDeSorite(f, note.sujet, note.dit) : note.sujet !== null ? `${termeDeSorite(f, note.sujet)?.sujet} …` : 'Choisis qui, puis ce qu’on en dit.'}
+        </p>
+        <button type="button" className="pz-bouton" disabled={clos} onClick={conclure}>
+          Conclure
+        </button>
+      </div>
     </div>
   )
 }

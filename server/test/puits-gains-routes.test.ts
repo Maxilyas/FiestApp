@@ -138,14 +138,15 @@ test('une corde du puits résolue fait descendre, et paie en plus l’expérienc
     const corde = avant.cordes[rang]!
     const { fin } = await jouer(banc, lea, { corde: rang }, p => solutionDe(p.corde))
     assert.equal(fin.issue, 'gagnee')
-    assert.equal(fin.chute, chuteDe(corde.niveau))
+    assert.equal(fin.chute, chuteDe(corde.niveau, 0))
+    assert.equal(fin.chute, corde.chute, 'la chute que la margelle annonçait')
     assert.equal(fin.gains.xp, XP_PAR_ETOILE_DU_PUITS * corde.niveau * fin.etoiles + XP_PAR_PALIER_DU_PUITS * fin.chute)
     assert.equal(ligneDuPuits(banc, id), fin.gains.xp)
     assert.equal((await page(banc, lea)).profondeur, fin.chute)
   })
 })
 
-test('« Le Sphinx en invente une » : une énigme tirée au niveau du palier, la même à chaque demande, qui fait descendre', async () => {
+test('« Le Sphinx en invente une » : une énigme tirée à la mesure du palier, la même à chaque demande, qui fait descendre de deux', async () => {
   await avecBanc(async banc => {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const id = idDe(banc, 'lea')
@@ -153,7 +154,8 @@ test('« Le Sphinx en invente une » : une énigme tirée au niveau du palier, l
     assert.ok(p.inventee, 'la page annonce la quatrième corde')
     // Elle ne dit ni son moule ni son titre : c'est sa surprise.
     assert.deepEqual(Object.keys(p.inventee).sort(), ['chute', 'enigme', 'niveau'])
-    assert.equal(p.inventee.chute, chuteDe(p.inventee.niveau))
+    assert.equal(p.inventee.chute, chuteDe(p.inventee.niveau, 0))
+    assert.equal(p.inventee.chute, 2, 'à sa mesure : la corde du milieu')
 
     const une = (await poster(banc, lea, '/api/puits/parties', { invente: true })).corps as PartieDuPuits
     assert.equal(une.origine, 'puits')
@@ -185,7 +187,7 @@ test('« Le Sphinx en invente une » : une énigme tirée au niveau du palier, l
     const fin = r.corps.fin
     assert.equal(fin.issue, 'gagnee')
     const niveau = (partie.corde as { niveau: number }).niveau
-    assert.equal(fin.chute, chuteDe(niveau as 1))
+    assert.equal(fin.chute, chuteDe(niveau as 1, 0))
     assert.equal(fin.profondeur, fin.chute)
     // Une énigme tirée ne paie pas d'étoiles : seule sa chute rapporte.
     assert.equal(fin.gains.xp, XP_PAR_PALIER_DU_PUITS * fin.chute)
@@ -286,7 +288,7 @@ test('une énigme de l’atelier en route, prise comme corde du palier, se repre
     // Résolue, elle fait descendre.
     const fin = (await poster(banc, lea, `/api/puits/parties/${prise.id}/gestes`, { depuis: 1, gestes: gestes.slice(1) })).corps.fin
     assert.equal(fin.issue, 'gagnee')
-    assert.equal(fin.chute, chuteDe(corde.niveau))
+    assert.equal(fin.chute, chuteDe(corde.niveau, 0))
     assert.equal((await page(banc, lea)).profondeur, fin.chute)
   })
 })

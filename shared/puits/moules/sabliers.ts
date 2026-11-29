@@ -7,7 +7,10 @@
 // Le temps n'est pas réel : on retourne, ou on laisse couler jusqu'à ce qu'un
 // sablier se vide — on ne sait rien d'un sablier à mi-course. Une fiche donne
 // `sabliers` (la durée de chacun, en minutes) et `cible` (la durée à mesurer).
-import { pluriel, type Fiche, type Moule, type Niveau } from '../socle'
+//
+// Le moule en tire aussi sans fin : deux sabliers, une durée — et il ne garde
+// que celles qui demandent une idée, au nombre de gestes que la profondeur veut.
+import { alea, melanger, parmi, pluriel, type Fiche, type Moule, type Niveau } from '../socle'
 
 export interface FicheDeSabliers extends Fiche {
   moule: 'sabliers'
@@ -88,7 +91,84 @@ export const sabliers: Moule<FicheDeSabliers, EtatDeSabliers, CoupDeSabliers> = 
     if (e.parti && e.t > f.cible) return { perdu: `Trop tard : ${minutes(e.t)} ont passé, il en fallait ${f.cible}.` }
     return null
   },
+  tirer(graine, niveau) {
+    const hasard = alea(graine)
+    const [min, max] = GESTES_DES_SABLIERS[niveau]
+    for (const [a, b] of melanger(hasard, PAIRES)) {
+      const gestes = carte(a, b)
+      const cibles = [...gestes.keys()]
+        .filter(t => t > 0 && t < a + b && !boutABout(a, b, t) && gestes.get(t)! >= min && gestes.get(t)! <= max && !ECRITES.has(`sabliers-${a}-${b}-${t}`))
+        .sort((x, y) => x - y)
+      if (cibles.length) return tiree(a, b, parmi(hasard, cibles), niveau, hasard)
+    }
+    // Chaque niveau du barème a des dizaines d'énigmes (`puits-enigmes.test.ts` les tire) : ce repli ne sert qu'à ne jamais lever.
+    return tiree(3, 5, 4, niveau, hasard)
+  },
 }
+
+/* ------------------------------------------------------------------ */
+/* Le tirage                                                           */
+/* ------------------------------------------------------------------ */
+
+/** Combien de gestes demande une énigme tirée, niveau par niveau : un choix de produit, mesuré par le parcours. */
+export const GESTES_DES_SABLIERS: Record<Niveau, readonly [number, number]> = { 1: [5, 7], 2: [8, 10], 3: [11, 13], 4: [14, 17], 5: [18, 27] }
+
+// Deux sabliers, de deux à quinze minutes. Pas trois : le plateau en pose deux côte à côte sur un téléphone de 360 pixels,
+// le troisième passerait à la ligne et la salle défilerait.
+const PAIRES: readonly (readonly [number, number])[] = Array.from({ length: 14 }, (_, i) => i + 2).flatMap(a => Array.from({ length: 15 - a }, (_, j) => [a, a + 1 + j] as const))
+
+/**
+ * L'énigme est fade quand la durée se mesure en mettant bout à bout des sabliers pleins — trois fois le petit, puis le
+ * grand — : elle se trouve sans réfléchir, le tirage l'écarte. Et la cible reste sous la somme des deux sabliers :
+ * au-delà, le chemin ne s'allonge que de retournements répétés, il n'en devient pas plus fin.
+ */
+function boutABout(a: number, b: number, t: number): boolean {
+  for (let x = 0; x * a <= t; x++) if ((t - x * a) % b === 0) return true
+  return false
+}
+
+// Les gestes du plus court chemin vers chaque durée, pour une paire : un seul parcours sert toutes les cibles, parce que
+// le temps ne fait que croître — un chemin vers sept minutes ne passe jamais par huit. Fait une fois par paire, avec la
+// règle même du moule (`coups`, `jouer`, `signature`), pour qu'il compte comme `plusCourt` comptera.
+const CARTES = new Map<string, Map<number, number>>()
+function carte(a: number, b: number): Map<number, number> {
+  let gestes = CARTES.get(`${a}-${b}`)
+  if (gestes) return gestes
+  gestes = new Map()
+  const borne = a + b
+  const f = fiche(a, b, borne, 1, '', '', [])
+  const depart = sabliers.depart(f, 0)
+  const vus = new Set([sabliers.signature!(depart)])
+  for (let bord = [depart], d = 0; bord.length; d++) {
+    const suivant: EtatDeSabliers[] = []
+    for (const e of bord) {
+      // Un « C’est maintenant ! » de plus, et la durée est dite.
+      if (e.parti && !gestes.has(e.t)) gestes.set(e.t, d + 1)
+      for (const coup of sabliers.coups!(f, e)) {
+        if ('maintenant' in coup) continue
+        const r = sabliers.jouer(f, e, coup).etat
+        if (!r || (r.parti && r.t > borne)) continue
+        const s = sabliers.signature!(r)
+        if (!vus.has(s)) { vus.add(s); suivant.push(r) }
+      }
+    }
+    bord = suivant
+  }
+  CARTES.set(`${a}-${b}`, gestes)
+  return gestes
+}
+
+// Ce que le Sphinx demande de mesurer, et pour quoi : une durée nue, ou un rite du temple.
+const DEMANDES: readonly ((a: number, b: number, c: number) => string)[] = [
+  (a, b, c) => `Deux sabliers : l’un dure ${minutes(a)}, l’autre ${minutes(b)}. Il m’en faut ${minutes(c)}, pas une de plus.`,
+  (a, b, c) => `Le pain des prêtres lève en ${minutes(c)}, ni plus ni moins. Sur l’autel, deux sabliers : ${minutes(a)} et ${minutes(b)}.`,
+  (a, b, c) => `L’encens doit brûler ${minutes(c)} devant ma statue. Je te prête deux sabliers, de ${minutes(a)} et de ${minutes(b)}.`,
+  (a, b, c) => `Le gong du temple sonne dans ${minutes(c)} exactement, et c’est toi qui le frappes. Tu n’as que deux sabliers : ${minutes(a)} et ${minutes(b)}.`,
+]
+const tiree = (a: number, b: number, c: number, niveau: Niveau, hasard: () => number): FicheDeSabliers => ({
+  ...fiche(a, b, c, niveau, `${minutes(c)}, avec ${a} et ${b}`, 'Tirée par le programme, sur le modèle des problèmes de sabliers (tradition, XIXe siècle)', [parmi(hasard, DEMANDES)(a, b, c)]),
+  tiree: true,
+})
 
 /* ------------------------------------------------------------------ */
 
@@ -107,3 +187,5 @@ export const SABLIERS: readonly FicheDeSabliers[] = [
   fiche(7, 11, 15, 4, 'L’œuf de quinze minutes', 'Tradition : l’œuf à cuire quinze minutes avec les sabliers de sept et de onze',
     ['Un œuf d’ibis doit cuire quinze minutes. Je n’ai que deux sabliers : sept minutes et onze.']),
 ]
+// Un tirage ne refait pas une énigme écrite : sa solution, montrée après la langue au chat, dirait celle de l'atelier.
+const ECRITES = new Set(SABLIERS.map(f => f.id))

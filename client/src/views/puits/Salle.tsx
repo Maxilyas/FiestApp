@@ -1,5 +1,5 @@
 import type { Fiche } from '../../../../shared/puits/socle'
-import { Icon } from '../../components/Icon'
+import { Icon, type IconName } from '../../components/Icon'
 import { espacesFines } from '../../format'
 import { PLATEAUX } from './plateaux'
 
@@ -25,6 +25,9 @@ export function Salle({
   onDire,
   onQuitter,
   onRecommencer,
+  onAnnuler,
+  peutAnnuler,
+  onIndice,
   onRelire,
   onLangueAuChat,
 }: {
@@ -45,6 +48,12 @@ export function Salle({
   /** Quitter l'énigme : elle est gardée, on la reprend quand on veut. */
   onQuitter: () => void
   onRecommencer: () => void
+  /** Reprendre le dernier coup : absent là où rien ne se reprend (`peutAnnuler`, `shared/puits/socle.ts`). */
+  onAnnuler?: () => void
+  /** Il y a un coup à reprendre. */
+  peutAnnuler?: boolean
+  /** Le Sphinx souffle le pas suivant : absent là où il ne sait pas le trouver (`peutSouffler`). */
+  onIndice?: () => void
   onRelire: () => void
   onLangueAuChat: () => void
 }) {
@@ -78,19 +87,32 @@ export function Salle({
       </header>
       {fiche.regle && <p className="pz-regle">{espacesFines(fiche.regle)}</p>}
       <div className="pz-plateau">{Plateau && <Plateau key={rang} f={fiche} e={etat} agir={onAgir} dire={onDire} fige={fige} />}</div>
+      {/* Une barre d'outils, chaque geste son dessin et son mot : cinq liens soulignés ne tenaient pas sur une ligne de
+          360 px, et « Annuler » ou « Un indice » s'y seraient perdus. Annuler et l'indice ne paraissent que là où ils
+          existent — un chemin. */}
       {!solution && (
-        <footer className="pz-issues">
-          <button type="button" className="pz-lien" disabled={fige} onClick={onRecommencer}>
-            Recommencer
-          </button>
-          <button type="button" className="pz-lien" disabled={fige} onClick={onRelire}>
-            Relire
-          </button>
-          <button type="button" className="pz-lien" disabled={fige} onClick={onLangueAuChat}>
-            Langue au chat
-          </button>
+        <footer className="pz-outils" aria-label="Pendant l’énigme">
+          {onAnnuler && <Outil icone="annuler" mot="Annuler" desactive={fige || !peutAnnuler} onClick={onAnnuler} />}
+          {/* « Recommencer » ne tient pas dans un des cinq outils d'une ligne de 360 px (74 px pour 66) : le mot dit « Du
+              début », et l'oreille entend le geste entier, qui le contient. */}
+          <Outil icone="rotate" mot="Du début" nom="Recommencer du début" desactive={fige} onClick={onRecommencer} />
+          {onIndice && <Outil icone="sparkles" mot="Un indice" desactive={fige} onClick={onIndice} />}
+          <Outil icone="book" mot="Relire" desactive={fige} onClick={onRelire} />
+          <Outil icone="flag" mot="Langue au chat" desactive={fige} onClick={onLangueAuChat} />
         </footer>
       )}
     </section>
+  )
+}
+
+/** Un outil de l'énigme : son dessin dans un rond, son mot dessous ; `nom`, ce que l'oreille entend quand le mot est court. */
+function Outil({ icone, mot, nom, desactive, onClick }: { icone: IconName; mot: string; nom?: string; desactive: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="pz-outil" aria-label={nom} disabled={desactive} onClick={onClick}>
+      <span className="pz-outil-rond" aria-hidden="true">
+        <Icon name={icone} />
+      </span>
+      <span>{mot}</span>
+    </button>
   )
 }

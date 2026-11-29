@@ -6,7 +6,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { chuteDe, etoilesDe, niveauDuPalier, rejouer, verifier, type Fiche, type Niveau } from '../../shared/puits/socle'
+import { chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
+import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
 const mouleDe = (f: Fiche) => MOULES_OUVERTS[f.moule]!
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
@@ -71,6 +73,45 @@ test('une énigme tirée se retire à l’identique, se résout à chaque graine
   }
 })
 
+/**
+ * Le juge des énigmes tirées, pour toute catégorie qui en invente — à livre ouvert comme à secret : le puits sans fond
+ * n'est sympa que si ce qu'il invente l'est. Une énigme juste ne suffit pas : il la faut variée (vingt graines donnent
+ * au moins `VARIETE_MIN` énigmes différentes à chaque niveau — sinon la quatrième corde repasse les mêmes), jamais
+ * triviale (un chemin d'un seul pas n'est pas une énigme), nommée pour tenir sur une corde (`TITRE_MAX`), racontée, et
+ * plus longue au fond qu'en haut.
+ */
+const VARIETE_MIN = 5
+const TITRE_MAX = 40
+/** Ce qu'une énigme demande de jouer : sa fiche sans ses mots ni son nom, et son départ — où une sonde tire son secret. */
+const contenuDe = (m: MouleQuelconque, f: Fiche): string =>
+  JSON.stringify({ ...f, id: undefined, titre: undefined, recit: undefined, source: undefined, regle: undefined, explication: undefined, depart: m.depart(f, 0) })
+test('le juge des énigmes tirées : variées, jamais triviales, nommées pour tenir sur une corde, plus longues au fond', () => {
+  const tireurs = [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)].filter(m => m.tirer)
+  assert.ok(tireurs.length >= 11, 'des catégories qui inventent')
+  for (const m of tireurs) {
+    const moyennes: number[] = []
+    for (const niveau of NIVEAUX) {
+      const ids = new Set<string>()
+      let somme = 0
+      for (let graine = 1; graine <= 20; graine++) {
+        const f = m.tirer!(graine * 7919 + niveau, niveau) as Fiche
+        // Le contenu, pas le nom : l'id d'une énigme inventée porte parfois sa graine, et vingt graines feraient vingt noms.
+        ids.add(contenuDe(m, f))
+        assert.ok(f.titre.length <= TITRE_MAX, `${m.cle} : « ${f.titre} » ne tient pas sur une corde`)
+        assert.ok(f.recit.length >= 2 && f.recit.every(p => p.length > 8), `${m.cle} : ${f.id} n’est pas racontée`)
+        assert.ok(f.regle.length > 8, `${m.cle} : ${f.id} n’a pas sa règle`)
+        const v = verifier(m, f)
+        assert.ok(v.ok, `${m.cle} : ${f.id} ne se résout pas`)
+        if (m.socle === 'chemin' && !f.impossible) assert.ok((v.coups ?? 0) >= 2, `${m.cle} : ${f.id} se résout d’un seul pas`)
+        somme += v.coups ?? 0
+      }
+      assert.ok(ids.size >= VARIETE_MIN, `${m.cle} : ${ids.size} énigmes différentes au niveau ${niveau} sur vingt graines`)
+      moyennes.push(somme / 20)
+    }
+    if (m.socle === 'chemin') assert.ok(moyennes[0]! <= moyennes[2]! && moyennes[2]! <= moyennes[4]!, `${m.cle} : ${moyennes.map(x => x.toFixed(1)).join(' · ')} coups du niveau 1 au 5`)
+  }
+})
+
 test('rejouer : une défaite fait repartir l’énigme, un coup refusé arrête la partie', () => {
   const f = ficheOuverte({ id: 'loup-chevre-chou' })!
   const m = mouleDe(f)
@@ -91,6 +132,76 @@ test('rejouer : une défaite fait repartir l’énigme, un coup refusé arrête 
   assert.equal(reprise.fin, null)
 })
 
+test('« Annuler » reprend le dernier coup d’un chemin, et le coup annulé ne compte plus — un duel, lui, ne se reprend pas', () => {
+  const f = ficheOuverte({ id: 'loup-chevre-chou' })!
+  const m = mouleDe(f)
+  const v = verifier(m, f)
+  const premier = { coup: v.solution![0] }
+  // Un pas, puis annulé : l'énigme est au départ, et rien n'a compté.
+  const annule = rejouer(m, f, 1, [premier, { annule: true }])
+  assert.equal(annule.refus, undefined)
+  assert.deepEqual(annule.etat, m.depart(f, 0))
+  assert.equal(annule.coups, 0)
+  // La solution, avec un détour annulé au milieu : trois étoiles, comme sans détour.
+  const detour = rejouer(m, f, 1, [premier, { coup: v.solution![1] }, { annule: true }, ...v.solution!.slice(1).map(coup => ({ coup }))])
+  assert.deepEqual(detour.fin, { gagne: true })
+  assert.equal(detour.coups, v.coups)
+  assert.equal(etoilesDe(m, f, v, detour), 3)
+  // Rien à annuler : un refus, qui arrête la liste là.
+  assert.equal(rejouer(m, f, 1, [{ annule: true }]).refus, 'Il n’y a rien à annuler.')
+  assert.equal(rejouer(m, f, 1, [premier, { recommence: true }, { annule: true }]).refus, 'Il n’y a rien à annuler.', '« Recommencer » vide ce qui s’annule')
+  // Un duel : on reprendrait son coup après avoir vu la riposte.
+  const duel = FICHES_OUVERTES.find(x => MOULES_OUVERTS[x.moule]!.riposte)!
+  const md = mouleDe(duel)
+  const coup = md.coups!(duel, md.depart(duel, 0))[0]
+  assert.equal(rejouer(md, duel, 1, [{ coup }, { annule: true }]).refus, 'Ici, un coup joué ne se reprend pas.')
+})
+
+test('un pas soufflé par le Sphinx est un coup permis, il mène au but, et coûte la troisième étoile', () => {
+  for (const f of FICHES_OUVERTES) {
+    const m = mouleDe(f)
+    if (!peutSouffler(m)) continue
+    const v = verifier(m, f)
+    if (!v.solution) continue
+    // De bout en bout, rien que des pas soufflés : chacun est permis, et la partie finit gagnée.
+    let gestes: Geste[] = []
+    for (let pas = 0; pas < 200; pas++) {
+      const r = rejouer(m, f, 1, gestes)
+      if (r.fin && 'gagne' in r.fin) break
+      const coup = indiceDe(m, f, v, r.etat)
+      assert.ok(coup != null, `${f.id} : pas d’indice au pas ${pas}`)
+      gestes = [...gestes, { coup, indice: true }]
+    }
+    const r = rejouer(m, f, 1, gestes)
+    assert.equal(r.refus, undefined, `${f.id} : un pas soufflé est refusé`)
+    assert.deepEqual(r.fin, { gagne: true }, `${f.id} : les pas soufflés ne mènent pas au but`)
+    assert.equal(r.indices, gestes.length)
+    assert.equal(etoilesDe(m, f, v, r), 2, `${f.id} : soufflée, elle vaut deux étoiles`)
+  }
+  // D'un état hors de la solution connue, il trouve encore le pas : celui du plus court chemin d'ici.
+  const f = ficheOuverte({ id: 'fontaine-5-3' })!
+  const m = mouleDe(f)
+  const v = verifier(m, f)
+  const detour = m.coups!(f, m.depart(f, 0)).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]))
+  const ailleurs = m.jouer(f, m.depart(f, 0), detour).etat
+  const coup = indiceDe(m, f, v, ailleurs)
+  assert.ok(coup != null && m.jouer(f, ailleurs, coup).etat, 'un pas permis, d’ailleurs aussi')
+  // Une pose, un duel : il ne souffle pas.
+  for (const cle of ['echiquier', 'dalles']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
+})
+
+test('recommencer un duel commencé, c’est laisser la partie au Sphinx', () => {
+  const duel = FICHES_OUVERTES.find(x => MOULES_OUVERTS[x.moule]!.riposte)!
+  const m = mouleDe(duel)
+  const coup = m.coups!(duel, m.depart(duel, 0))[0]
+  // Recommencé avant tout coup : rien n'est perdu.
+  assert.equal(rejouer(m, duel, 1, [{ recommence: true }]).defaites, 0)
+  // Après un coup : une partie perdue, et la troisième étoile avec elle.
+  const r = rejouer(m, duel, 1, [{ coup }, { recommence: true }])
+  assert.equal(r.defaites, 1)
+  assert.equal(r.coups, 0)
+})
+
 test('une charge mal formée est un refus, jamais une exception', () => {
   for (const f of FICHES_OUVERTES) {
     const m = mouleDe(f)
@@ -101,7 +212,33 @@ test('une charge mal formée est un refus, jamais une exception', () => {
   }
 })
 
-test('une énigme facile fait descendre d’un palier, une dure de trois, et le puits durcit tous les six paliers', () => {
-  assert.deepEqual(NIVEAUX.map(chuteDe), [1, 1, 2, 3, 3])
+test('à chaque palier, trois niveaux distincts : la plus sage fait descendre d’un palier, la plus dure de trois — et le puits durcit tous les six paliers', () => {
   assert.deepEqual([0, 5, 6, 12, 18, 24, 60].map(niveauDuPalier), [1, 1, 2, 3, 4, 5, 5])
+  // Le risque se choisit dès la margelle, et jusqu'au fond : à la chute lue au niveau seul, les trois cordes des douze
+  // premiers paliers disaient toutes « ↓ 1 », celles d'après vingt-quatre toutes « ↓ 3 ».
+  for (const palier of [0, 3, 6, 11, 12, 17, 18, 24, 60, 400]) {
+    const niveaux = niveauxDuPalier(palier)
+    assert.equal(new Set(niveaux).size, 3, `palier ${palier} : trois niveaux distincts`)
+    assert.deepEqual([...niveaux].sort(), [...niveaux], `palier ${palier} : de la plus sage à la plus dure`)
+    assert.deepEqual(niveaux.map(n => chuteDe(n, palier)), [1, 2, 3], `palier ${palier} : un, deux, trois paliers`)
+  }
+  assert.deepEqual([0, 12, 18, 60].map(niveauxDuPalier), [[1, 2, 3], [2, 3, 4], [3, 4, 5], [3, 4, 5]])
+  // Une énigme de l'atelier reprise comme corde, hors des trois niveaux : le rang le plus proche.
+  assert.equal(chuteDe(1, 60), 1)
+  assert.equal(chuteDe(5, 0), 3)
+})
+
+test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois moules, et « Le Sphinx en invente une » à celui du milieu', () => {
+  const faites: Record<string, unknown> = {}
+  for (const palier of [0, 7, 13, 20, 90]) {
+    for (let tirages = 0; tirages < 6; tirages++) {
+      const cordes = cordesDuPalier('lea', palier, tirages, faites)
+      const fiches = cordes.map(ficheDe)
+      assert.ok(fiches.every(Boolean), `palier ${palier} : une corde qu’aucun moule ne refait`)
+      assert.deepEqual(fiches.map(f => f!.niveau), [...niveauxDuPalier(palier)], `palier ${palier}, tirage ${tirages}`)
+      assert.equal(new Set(fiches.map(f => f!.moule)).size, 3, `palier ${palier} : trois moules`)
+      const sphinx = cordeDuSphinx('lea', palier, tirages, cordes)!
+      assert.equal('niveau' in sphinx && sphinx.niveau, niveauxDuPalier(palier)[1])
+    }
+  }
 })

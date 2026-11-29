@@ -77,7 +77,9 @@ const aUnNom = (o: unknown): o is Record<string, unknown> => typeof o === 'objec
 
 export const cryptarithme: MouleASecret<FicheDeCryptarithme, EtatDeCryptarithme, CoupDeCryptarithme, CryptarithmeVue, CryptarithmeVu> = {
   cle: 'cryptarithme',
-  nom: 'Les lettres qui valent des chiffres',
+  // Le nom court, comme celui des sorites : en capitales sur une corde, « Les lettres qui valent des chiffres » prenait
+  // trois lignes, et « Les additions codées » encore (« ADDITIONS » ne tient pas à côté de « LES » sur 93 px).
+  nom: 'Les sommes codées',
   socle: 'lettre',
   unite: ['vérification', 'vérifications'],
   secrets: ['valeursCachees'],

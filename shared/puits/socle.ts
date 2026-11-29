@@ -94,6 +94,8 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
   tirer?(graine: number, niveau: Niveau): F
   /** Ce que l'en-tête dit à la place du compte des coups (« 12 min sur 18 »). */
   jauge?(f: F, e: E): string | null
+  /** Le pas que le Sphinx souffle de cet état, quand le parcours du socle n'y suffit pas (`indiceDe`) : null s'il n'en sait rien. */
+  indice?(f: F, e: E): C | null
 }
 
 /** Un moule dont on ne sait pas le détail : ce que le serveur et l'écran manient, chaque moule ayant sa fiche, son état et son coup. */
@@ -161,9 +163,13 @@ const signatureDe = <E>(m: Moule<Fiche, E, unknown>, e: E): string => (m.signatu
 
 /** Le plus court chemin d'une fiche : null si elle n'a pas de solution (ou si le parcours dépasse `max` états). */
 export function plusCourt<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, max = 400_000): { coups: number; solution: C[] } | null {
+  return plusCourtDepuis(m, f, m.depart(f, 0), max)
+}
+
+/** Le plus court chemin d'un état quelconque jusqu'au but : c'est par lui que le Sphinx souffle le pas suivant. */
+export function plusCourtDepuis<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, depart: E, max = 400_000): { coups: number; solution: C[] } | null {
   if (!m.coups) return null
   const sig = (e: E) => signatureDe(m as unknown as Moule<Fiche, E, unknown>, e)
-  const depart = m.depart(f, 0)
   const vus = new Map<string, { d: string; coup: C } | null>([[sig(depart), null]])
   let front: E[] = [depart]
   let profondeur = 0
@@ -207,20 +213,33 @@ export function verifier<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F): Verdic
 /** Où en est une partie, d'après la seule liste de ses coups. */
 export interface Rejeu<E> {
   etat: E
-  /** Les coups qui ont compté depuis le dernier départ. */
+  /** Les coups qui ont compté depuis le dernier départ (un coup annulé ne compte plus). */
   coups: number
   /** Les fois où l'énigme est repartie du début : une défaite, ou « Recommencer ». */
   tours: number
   /** Les défaites : dans un duel, les parties perdues ; ailleurs, les essais dépensés. */
   defaites: number
+  /** Les pas que le Sphinx a soufflés, de toute la partie : un seul, et la troisième étoile est perdue. */
+  indices: number
   fin: Fin
 }
 
 /** Le hasard du Sphinx à tel coup de telle partie : le même au téléphone et au serveur. */
 export const hasardDuCoup = (graine: number, rang: number): (() => number) => alea(graine * 31 + rang * 7919 + 1)
 
-/** Un geste d'une partie : un coup du moule, ou l'énigme reprise du début. */
-export type Geste<C = unknown> = { coup: C } | { recommence: true }
+/**
+ * Un geste d'une partie : un coup du moule — joué par le joueur, ou soufflé par
+ * le Sphinx (`indice`) —, l'énigme reprise du début, ou le dernier coup annulé.
+ * Le serveur rejoue les quatre : c'est la liste qui dit ce que la partie a coûté.
+ */
+export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true }
+
+/**
+ * « Annuler » : le dernier coup d'un chemin se reprend (le doigt qui glisse au neuvième pas d'une traversée faisait tout
+ * recommencer). Un chemin seulement : dans un duel, on reprendrait son coup après avoir vu la riposte ; une pose se
+ * défait déjà pièce par pièce ; une énigme à secret a appris ce qu'elle a demandé.
+ */
+export const peutAnnuler = (m: Pick<Moule, 'socle' | 'riposte'>): boolean => m.socle === 'chemin' && !m.riposte
 
 /**
  * Rejoue une partie depuis son départ. C'est le seul chemin : le téléphone y
@@ -232,18 +251,41 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
   let tours = 0
   let defaites = 0
   let coups = 0
+  let indices = 0
   let etat = m.depart(f, 0)
   let fin: Fin = null
   let lus = 0
-  const repartir = () => { tours++; coups = 0; etat = m.depart(f, tours); fin = null }
+  // Les états d'avant chaque coup depuis le dernier départ : « Annuler » y revient. Une défaite ou « Recommencer » la vide.
+  let avant: E[] = []
+  const repartir = () => { tours++; coups = 0; etat = m.depart(f, tours); fin = null; avant = [] }
+  const ici = (refus?: string) => ({ etat, coups, tours, defaites, indices, fin, lus, ...(refus !== undefined && { refus }) })
   for (const [rang, geste] of gestes.entries()) {
     // Une partie gagnée ne se rejoue pas ; une défaite, elle, a déjà fait repartir l'énigme.
-    if (fin && 'gagne' in fin) return { etat, coups, tours, defaites, fin, refus: 'La partie est finie.', lus }
-    if ('recommence' in geste) { repartir(); lus++; continue }
+    if (fin && 'gagne' in fin) return ici('La partie est finie.')
+    if ('recommence' in geste) {
+      // Un duel commencé qu'on recommence est une partie laissée au Sphinx : sans quoi on essayait ses ripostes et l'on
+      // repartait juste avant de perdre, trois étoiles au bout (la revue du 29 novembre 2026).
+      if (m.riposte && coups > 0) defaites++
+      repartir()
+      lus++
+      continue
+    }
+    if ('annule' in geste) {
+      if (!peutAnnuler(m)) return ici('Ici, un coup joué ne se reprend pas.')
+      const precedent = avant.pop()
+      if (precedent === undefined) return ici('Il n’y a rien à annuler.')
+      etat = precedent
+      coups--
+      fin = null
+      lus++
+      continue
+    }
     const r = m.jouer(f, etat, geste.coup)
-    if (!r.etat) return { etat, coups, tours, defaites, fin, refus: r.refus, lus }
+    if (!r.etat) return ici(r.refus)
+    avant.push(etat)
     etat = r.etat
     coups++
+    if (geste.indice === true) indices++
     lus++
     fin = m.fini(f, etat)
     if (!fin && m.riposte) {
@@ -253,24 +295,71 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
     if (fin && 'perdu' in fin) {
       defaites++
       // Les essais épuisés, l'énigme ne repart plus : elle s'ensable sur cette défaite.
-      if (f.essais != null && defaites >= f.essais) return { etat, coups, tours, defaites, fin, lus }
+      if (f.essais != null && defaites >= f.essais) return ici()
       const perdue = fin
       repartir()
       fin = lus === gestes.length ? perdue : null
     }
   }
-  return { etat, coups, tours, defaites, fin, lus }
+  return ici()
 }
+
+/**
+ * Le pas que le Sphinx souffle, de l'état où l'on est : celui du moule s'il sait le dire (`Moule.indice`) ; sinon,
+ * pour un chemin, le pas suivant de sa solution si l'on est encore dessus, ou le premier pas du plus court chemin
+ * d'ici. Null quand il n'en sait rien — une pose, un duel, ou un chemin trop vaste pour être parcouru sur un
+ * téléphone : la page n'offre alors pas d'indice.
+ */
+export function indiceDe<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, verdict: Verdict<C>, etat: E): C | null {
+  if (m.indice) return m.indice(f, etat)
+  if (!peutSouffler(m)) return null
+  if (m.fini(f, etat)) return null
+  const sig = (e: E) => signatureDe(m as unknown as Moule<Fiche, E, unknown>, e)
+  const cherche = sig(etat)
+  // Sur le chemin de la solution connue : le pas suivant, sans rien parcourir — et des indices suivis y restent.
+  if (verdict.solution) {
+    let e = m.depart(f, 0)
+    for (const coup of verdict.solution) {
+      if (sig(e) === cherche) return coup
+      const r = m.jouer(f, e, coup)
+      if (!r.etat) break
+      e = r.etat
+    }
+  }
+  return plusCourtDepuis(m, f, etat, ETATS_POUR_UN_INDICE)?.solution[0] ?? null
+}
+/** Le Sphinx ne souffle que là où il sait trouver le pas suivant : un chemin qui dit ses coups, ou un moule qui sait le dire. */
+export const peutSouffler = (m: Pick<Moule, 'socle' | 'riposte' | 'coups' | 'indice'>): boolean => !!m.indice || (m.socle === 'chemin' && !m.riposte && !!m.coups)
+/** Ce que le téléphone parcourt au plus pour souffler un pas, d'un état qui n'est pas sur la solution connue. */
+const ETATS_POUR_UN_INDICE = 200_000
 
 /* ------------------------------------------------------------------ */
 /* Compter                                                             */
 /* ------------------------------------------------------------------ */
 
-/** De combien de paliers une énigme fait descendre : on choisit sa corde et son risque. */
-export const chuteDe = (niveau: Niveau): number => (niveau <= 2 ? 1 : niveau === 3 ? 2 : 3)
 /** Le niveau qu'un palier vise : il monte d'un cran tous les six paliers. */
 export const niveauDuPalier = (palier: number): Niveau => Math.min(5, 1 + Math.floor(palier / PALIERS_PAR_NIVEAU)) as Niveau
 export const PALIERS_PAR_NIVEAU = 6
+
+/**
+ * Les trois niveaux qu'un palier tend, de la corde la plus sage à la plus dure :
+ * trois crans voisins autour de celui qu'il vise, toujours distincts. La chute
+ * se lisait au niveau seul (1 et 2 d'un palier, 3 de deux, 4 et 5 de trois) : sur
+ * les douze premiers paliers les trois cordes disaient toutes « ↓ 1 palier », au
+ * delà de vingt-quatre toutes « ↓ 3 » — le choix du risque que la margelle
+ * promettait ne se voyait qu'entre les deux (la revue du 29 novembre 2026).
+ */
+export function niveauxDuPalier(palier: number): readonly [Niveau, Niveau, Niveau] {
+  const milieu = Math.min(4, Math.max(2, niveauDuPalier(palier)))
+  return [milieu - 1, milieu, milieu + 1] as [Niveau, Niveau, Niveau]
+}
+/**
+ * De combien de paliers une énigme fait descendre : son rang parmi les trois
+ * niveaux que tend le palier où on l'a prise — la plus sage d'un, celle à sa
+ * mesure de deux, la plus dure de trois. Un niveau hors de ces trois (une énigme
+ * de l'atelier reprise comme corde) prend le rang le plus proche.
+ */
+export const chuteDe = (niveau: Niveau, palier: number): number => Math.min(3, Math.max(1, niveau - niveauxDuPalier(palier)[0] + 1))
 /** Ce qu'un palier pèse sous le sable, pour le dire en mètres. */
 export const METRES_PAR_PALIER = 5
 
@@ -279,7 +368,14 @@ export const METRES_PAR_PALIER = 5
  * programme connaît. Chaque socle la compte à sa manière : un chemin à ses
  * coups, un duel à ses parties perdues, une preuve à ses essais.
  */
-export function etoilesDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'>): 1 | 2 | 3 {
+export function etoilesDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'indices'>>): 1 | 2 | 3 {
+  const sans = etoilesSansAide(m, f, verdict, r)
+  // Un pas soufflé, et la plus belle façon n'est plus à lui : deux étoiles au plus — jamais moins que ce qu'il a fait.
+  return r.indices ? (Math.min(ETOILES_D_UN_PAS_SOUFFLE, sans) as 1 | 2 | 3) : sans
+}
+/** Les étoiles au plus d'une partie où le Sphinx a soufflé un pas : un choix de produit (`docs/reference/baremes.md`). */
+export const ETOILES_D_UN_PAS_SOUFFLE = 2
+function etoilesSansAide(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'>): 1 | 2 | 3 {
   if (f.essais != null) return r.defaites === 0 ? 3 : r.defaites === 1 ? 2 : 1
   if (m.socle === 'duel') return r.defaites === 0 ? 3 : r.defaites <= 2 ? 2 : 1
   if (m.socle === 'sonde') return verdict.coups != null && r.coups <= verdict.coups ? 3 : 2

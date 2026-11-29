@@ -1,4 +1,5 @@
 import { PlateauDAllumettes } from './Allumettes'
+import { PlateauDeBlocs } from './Blocs'
 import { PlateauDeCailloux } from './Cailloux'
 import { PlateauDeCarre } from './Carre'
 import { PlateauDeChiffre } from './Chiffre'
@@ -7,6 +8,7 @@ import { PlateauDeCruches } from './Cruches'
 import { PlateauDeCryptarithme } from './Cryptarithme'
 import { PlateauDeDalles } from './Dalles'
 import { PlateauDeDamier } from './Damier'
+import { PlateauDeDessins } from './Dessins'
 import { PlateauDEchiquier } from './Echiquier'
 import { PlateauDeGlisser } from './Glisser'
 import { PlateauDeGrenouilles } from './Grenouilles'
@@ -36,11 +38,13 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   sabliers: PlateauDeSabliers,
   grenouilles: PlateauDeGrenouilles,
   glisser: PlateauDeGlisser,
+  blocs: PlateauDeBlocs,
   echiquier: PlateauDEchiquier,
   damier: PlateauDeDamier,
   carre: PlateauDeCarre,
   trait: PlateauDeTrait,
   allumettes: PlateauDAllumettes,
+  dessins: PlateauDeDessins,
   dalles: PlateauDeDalles,
   cailloux: PlateauDeCailloux,
   tablette: PlateauDeTablette,
@@ -52,3 +56,10 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   chiffre: PlateauDeChiffre,
   cryptarithme: PlateauDeCryptarithme,
 }
+
+/**
+ * Les catégories dont la récompense est ce que l'énigme cache — le dessin d'une grille noircie : à la fin d'une énigme
+ * résolue, leur plateau figé prend la place du dessin de la catégorie. Sinon, le dessin révélé ne restait à l'écran
+ * que le temps de l'envoi au serveur.
+ */
+export const MONTRES_A_LA_FIN: ReadonlySet<string> = new Set(['dessins'])

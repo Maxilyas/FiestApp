@@ -152,8 +152,15 @@
 .pz-corde:active { translate: 0 2px; }
 .pz-corde[disabled], .pz-porte[disabled], .pz-ligne[disabled], .pz-reprendre[disabled] { opacity: 0.6; cursor: default; }
 .pz-cat { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-or); }
-.pz-corde .pz-nom { font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
+/* Deux lignes de catégorie et trois de titre au plus, coupées d'un « … » au-delà : les énigmes tirées viennent de partout,
+   et une corde plus haute que les autres faisait passer les portes sous le Sphinx (22 à 26 px en 360 × 640). */
+.pz-corde .pz-cat, .pz-corde .pz-nom { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.pz-corde .pz-cat { -webkit-line-clamp: 2; line-clamp: 2; }
+.pz-corde .pz-nom { -webkit-line-clamp: 3; line-clamp: 3; font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
 .pz-chute { margin-top: auto; font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); }
+/* Le risque se lit d'un coup d'œil : plus la corde descend, plus son or s'allume (la plus sage, d'un palier, reste sourde). */
+.pz-chute-1 { color: var(--sx-muted); }
+.pz-chute-3 { color: var(--sx-or-clair); text-shadow: 0 0 6px rgba(var(--sx-sable), 0.55); }
 /* La quatrième corde, que le Sphinx invente : une ligne sous les trois, de toute leur largeur — une colonne de plus les
    aurait serrées sous leurs titres. */
 .pz-invente {
@@ -222,6 +229,19 @@
 .pz-ligne-or { border-color: var(--sx-or); }
 .pz-ligne-sable { border-style: dashed; }
 .pz-infini { font-size: 1rem; color: var(--sx-muted); }
+/* Toutes, ou seulement celles à résoudre : deux pastilles, la choisie pleine d'or. */
+.pz-filtre { display: flex; gap: 6px; }
+.pz-filtre button { min-height: 44px; padding: 0 14px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 999px; color: var(--sx-muted); font: 600 0.8125rem var(--sx-texte); }
+.pz-filtre button[aria-pressed='true'] { background: rgba(var(--sx-or-rgb), 0.18); border-color: var(--sx-or); color: var(--sx-or-clair); }
+/* Une catégorie repliée sur sa ligne ; dépliée, ses énigmes en retrait dessous, et l'invention au bout. */
+.pz-categorie .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
+.pz-categorie .pz-ouvert { rotate: 180deg; }
+.pz-sous-liste { margin: 5px 0 4px 14px; padding-left: 8px; border-left: 1px solid rgba(var(--sx-or-rgb), 0.28); }
+.pz-inventer { display: grid; gap: 6px; padding: 6px 0 2px; font-size: 0.75rem; color: var(--sx-muted); }
+.pz-niveaux { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 5px; }
+.pz-niveau { min-height: 44px; padding: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed rgba(var(--sx-or-rgb), 0.5); border-radius: 8px; }
+.pz-niveau[disabled] { opacity: 0.6; cursor: default; }
+.pz-niveau:active { translate: 0 2px; }
 
 /* ── Les plus profonds : le classement du puits ───────────────────────────── */
 
@@ -267,7 +287,21 @@
 .pz-regle { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sx-muted); }
 /* La police pixel est la voix du Sphinx, pas celle des plateaux : son 5 s'y lit « S » (la maquette). */
 .pz-plateau { font-family: var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; }
-.pz-issues { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+/* Les outils de l'énigme : un rond et son mot, comme « Quitter ». Chaque mot prend sa largeur, sur une ligne : cinq
+   tiennent en 360 px (311 px de mots), et la rangée ne prend pas plus de hauteur que les liens d'avant — à deux lignes,
+   « Langue au chat » faisait défiler une grande tablette de 15 px. Le texte agrandi la fait passer sur deux rangées. */
+.pz-outils { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 2px; }
+.pz-outil { flex: 0 1 auto; min-width: 44px; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 1px 3px; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1.1 var(--sx-texte); text-align: center; white-space: nowrap; }
+.pz-outil-rond { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: var(--sx-or-clair); }
+.pz-outil-rond .icon { width: 15px; height: 15px; }
+.pz-outil:active .pz-outil-rond { translate: 0 1px; }
+.pz-outil[disabled] { opacity: 0.45; cursor: default; }
+.pz-continuer { justify-self: center; min-width: 160px; margin-top: 4px; }
+/* Le geste principal d'un plateau plus haut que l'écran reste sous le pouce (la pièce `SousLePouce` des autres pages,
+   règle `css.md`) : collé au bas du cadre qui défile, la nuit de la scène fondue au-dessus de lui. À sa place tant que le
+   plateau tient. Enfant direct du plateau : collé dans un cadre plus petit, il ne pourrait pas en sortir. */
+.pz-geste { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 12px -4px var(--sx-nuit); }
+div.pz-geste { display: grid; gap: 6px; padding-top: 4px; background: var(--sx-nuit); box-shadow: 0 -14px 12px -6px var(--sx-nuit); }
 
 /* Le récit : ce que le Sphinx raconte avant qu'on joue. */
 .pz-recit { display: grid; gap: 10px; justify-items: center; text-align: center; }
@@ -367,6 +401,8 @@
 .pz-ec-plateau { display: grid; width: 100%; border: 2px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 6px; overflow: hidden; }
 .pz-ec-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; display: grid; place-items: center; background: #5d4c3a; color: var(--sx-or-clair); touch-action: manipulation; }
 .pz-ec-sombre { background: #3a2e26; }
+/* Une pièce que le Sphinx a posée lui-même : le fond d'or des nombres donnés du carré magique (`.pz-ca-donnee`). */
+.pz-ec-case.pz-ec-imposee { background: linear-gradient(180deg, #4a3a22, #3a2c1a); box-shadow: inset 0 0 0 2px var(--sx-or); }
 .pz-ec-case[disabled] { cursor: default; }
 .pz-ec-case:focus-visible { outline-offset: -3px; }
 .pz-ec-menacee::after { content: ""; position: absolute; inset: 0; background: rgba(111, 151, 196, 0.42); }
@@ -711,6 +747,108 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-gi-ailleurs { opacity: 0.45; }
 .pz-gi-pris { opacity: 1; background: var(--sx-or); border-color: var(--sx-or); color: #1a1412; font-weight: 700; }
 .pz-gi-p[disabled] { cursor: default; }
+
+/* ── Les blocs du tombeau ─────────────────────────────────────────────────── */
+/* La salle se règle par sa hauteur autant que par sa largeur : six rangées et la croix tiennent ensemble sous l'en-tête
+   en 360 × 640. Jamais une case sous 36 px (2,25 rem) : plus court, l'écran fait défiler le plateau, la croix collée en
+   bas (`.pz-geste`). Le mur du tombeau l'entoure, et c'est le cadre : hors de la salle, on ne passe pas. */
+.pz-bl { display: grid; justify-items: center; gap: 0.5rem; }
+.pz-bl-salle {
+  box-sizing: border-box;
+  display: grid;
+  width: min(100%, calc(var(--pz-bl-l) * max(2.25rem, (100svh - 26.25rem) / var(--pz-bl-h)) + 0.75rem + 2px));
+  padding: 0.375rem;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  /* Des assises de pierre sombre, une tous les douze pixels. */
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 0.75rem), linear-gradient(180deg, #3a2d23, var(--pz-pierre-sombre));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.5);
+  touch-action: manipulation;
+}
+.pz-bl-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; touch-action: manipulation; }
+/* Le sol : des dalles de grès, chacune son joint. */
+.pz-bl-sol { display: grid; place-items: center; background: linear-gradient(160deg, #5a4836, #45362a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.42), inset 1px 1px 0 rgba(255, 236, 200, 0.07); }
+.pz-bl-sol[disabled] { cursor: default; }
+.pz-bl-sol:focus-visible { outline-offset: -3px; }
+/* Un mur dans la salle : un pilier, plus sombre que le sol, son arête claire en haut. */
+.pz-bl-mur { border-radius: 3px; background: linear-gradient(180deg, #30251d, #1b140f); box-shadow: inset 0 2px 0 rgba(255, 236, 200, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.45); }
+/* La dalle marquée : un losange d'or gravé dans la pierre. */
+.pz-bl-dalle::before { content: ''; position: absolute; inset: 28%; rotate: 45deg; border: 2px solid rgba(var(--sx-or-rgb), 0.85); border-radius: 2px; box-shadow: 0 0 8px rgba(var(--sx-sable), 0.35), inset 0 0 6px rgba(var(--sx-sable), 0.25); }
+/* Un bloc de pierre taillée : plus clair que le sol, son biseau, son ombre portée. */
+.pz-bl-bloc::after { content: ''; position: absolute; inset: 7%; border-radius: 4px; background: linear-gradient(155deg, #a68c66, #6c5538); box-shadow: inset 0 2px 0 rgba(255, 240, 210, 0.3), inset 0 -4px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 4px rgba(0, 0, 0, 0.5); }
+/* Posé sur sa dalle, il s'allume d'or et porte sa marque : ce qui est fait se voit d'un coup d'œil. */
+.pz-bl-pose::after { background: linear-gradient(155deg, var(--sx-or-clair), var(--sx-or) 58%, #9c7838); box-shadow: inset 0 2px 0 rgba(255, 250, 230, 0.55), inset 0 -4px 0 rgba(0, 0, 0, 0.25), 0 0 14px rgba(var(--sx-sable), 0.65); }
+.pz-bl-pose::before { z-index: 1; border-color: rgba(26, 20, 18, 0.5); box-shadow: none; }
+/* L'explorateur : sa lampe éclaire la dalle où il se tient. */
+.pz-bl-moi { background: radial-gradient(circle, rgba(var(--sx-sable), 0.42), rgba(var(--sx-sable), 0.1) 58%, transparent 74%), linear-gradient(160deg, #5a4836, #45362a); }
+.pz-bl-explorateur { position: relative; z-index: 1; width: 74%; height: 74%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+.pz-bl-moi.pz-bl-dalle::before { opacity: 0.55; }
+/* Là où mène un pas permis : un liseré d'or, avant même qu'on touche. Un pas refusé — un mur, deux blocs — n'en a pas. */
+.pz-bl-permis { box-shadow: inset 0 0 0 2px rgba(var(--sx-sable), 0.6), inset 0 0 10px rgba(var(--sx-sable), 0.22); }
+
+/* Sous la salle : le compte des dalles couvertes, et la croix — ses flèches de côté à mi-hauteur, pour ne prendre que
+   deux boutons de haut et laisser la sixième rangée à la salle. */
+.pz-bl .pz-bl-pied { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.pz-bl-compte { margin: 0; display: grid; gap: 0.125rem; font: 0.75rem/1.25 var(--sx-texte); color: var(--sx-muted); }
+.pz-bl-compte b { font: 700 1.25rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; }
+.pz-bl-croix { display: grid; grid-template-columns: repeat(3, 2.75rem); grid-template-rows: repeat(4, 1.25rem); gap: 0.25rem 0.375rem; }
+.pz-bl-fleche { padding: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-bl-fleche .icon { width: 1.25rem; height: 1.25rem; }
+.pz-bl-fleche:active { translate: 0 1px; }
+.pz-bl-fleche[disabled] { opacity: 0.4; cursor: default; }
+.pz-bl-fleche-h { grid-area: 1 / 2 / 3 / 3; }
+.pz-bl-fleche-g { grid-area: 2 / 1 / 4 / 2; }
+.pz-bl-fleche-d { grid-area: 2 / 3 / 4 / 4; }
+.pz-bl-fleche-b { grid-area: 3 / 2 / 5 / 3; }
+
+/* ── Les dessins cachés ───────────────────────────────────────────────────── */
+/* Un papyrus qu'on noircit à l'encre, ses nombres dans la nuit autour de lui : « noircir » s'y lit au pied de la lettre,
+   et le dessin paru reste un dessin sur papyrus. */
+.pz-de { --pz-de-papyrus: #e4d3a8; --pz-de-encre: #1d1512; --pz-de-trait: rgba(58, 44, 26, 0.28); display: grid; justify-items: center; gap: 8px; }
+/* Une case suit la largeur (huit et la colonne des nombres tiennent en 328 px, à 36 px la case) et la hauteur de l'écran
+   (jusqu'à six cases de côté, la grille tient en 360 × 640 sans défiler) ; jamais moins de 36 px, jamais plus de 52. */
+.pz-de-grille {
+  --pz-de-c: clamp(2.25rem, calc((100svh - 25rem) / var(--pz-de-n)), 3.25rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto repeat(var(--pz-de-n), minmax(0, var(--pz-de-c)));
+  grid-template-rows: auto repeat(var(--pz-de-n), auto);
+  justify-content: center;
+  width: 100%;
+  touch-action: manipulation;
+}
+.pz-de-haut, .pz-de-gauche { display: flex; align-items: center; color: var(--sx-ink); font: 600 0.8125rem/1.05 var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; transition: color 0.5s ease, opacity 0.5s ease; }
+.pz-de-haut b, .pz-de-gauche b { font-weight: inherit; }
+.pz-de-haut { flex-direction: column; justify-content: flex-end; gap: 0.15em; padding-bottom: 0.3rem; }
+.pz-de-gauche { justify-content: flex-end; gap: 0.3em; padding-right: 0.35rem; white-space: nowrap; }
+/* Quatre nombres sur une ligne de huit : ils se serrent, la case garde ses 36 px. */
+.pz-de-serre .pz-de-gauche { gap: 0.2em; padding-right: 0.25rem; font-size: 0.6875rem; }
+/* Une ligne qui dit juste s'éteint doucement : l'œil va droit à ce qui reste. */
+.pz-de-juste { color: var(--sx-muted); opacity: 0.4; }
+.pz-de-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: var(--pz-de-papyrus); box-shadow: inset -1px -1px 0 var(--pz-de-trait); touch-action: manipulation; transition: background-color 0.15s ease, box-shadow 0.6s ease; }
+.pz-de-noire { background: var(--pz-de-encre); }
+.pz-de-croix::before, .pz-de-x { background: linear-gradient(45deg, transparent 42%, rgba(120, 92, 60, 0.85) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, rgba(120, 92, 60, 0.85) 42% 58%, transparent 58%); }
+.pz-de-croix::before { content: ""; position: absolute; inset: 28%; }
+.pz-de-case[disabled] { cursor: default; }
+.pz-de-case:focus-visible { outline-offset: -3px; }
+/* Le cadre est une pièce à part, posée sur l'aire des cases : la grille n'a ni bordure ni marge à soustraire aux nombres. */
+.pz-de-cadre { position: absolute; grid-column: 2 / -1; grid-row: 2 / -1; inset: -2px; border: 2px solid rgba(var(--sx-or-rgb), 0.55); border-radius: 3px; pointer-events: none; transition: border-color 0.6s ease, box-shadow 0.6s ease; }
+/* Figée — la partie finie, la solution qu'on regarde —, la grille perd ses traits : le dessin paraît net. */
+.pz-de-fige .pz-de-case { box-shadow: none; }
+.pz-de-paru .pz-de-cadre { border-color: var(--sx-or-clair); box-shadow: 0 0 18px rgba(var(--sx-sable), 0.45); }
+.pz-de-montre { margin: 0; font: italic 600 1.25rem/1.2 var(--sx-titre); color: var(--sx-or-clair); text-align: center; animation: pz-parait 0.6s ease backwards; }
+/* L'interrupteur : deux boutons, celui qu'on tient enfoncé (`aria-pressed`). Son ombre de geste collé est plus courte que
+   celle des autres plateaux : à sa place, elle assombrissait la dernière rangée du papyrus, huit pixels au-dessus. */
+.pz-de-outils { width: 100%; grid-template-columns: 1fr 1fr; }
+.pz-de > .pz-de-outils { box-shadow: 0 -10px 8px -6px var(--sx-nuit); }
+.pz-de-outil { min-height: 44px; padding: 2px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--sx-muted); font: 600 0.8125rem/1.15 var(--sx-texte); }
+.pz-de-outil[aria-pressed="true"] { border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.18); color: var(--sx-or-clair); }
+/* Les deux outils dessinés comme une case du papyrus : l'une noircie, l'autre marquée. */
+.pz-de-carre, .pz-de-x { flex: none; width: 16px; height: 16px; }
+.pz-de-carre { background: linear-gradient(var(--pz-de-encre), var(--pz-de-encre)) center / 10px 10px no-repeat, var(--pz-de-papyrus); }
+.pz-de-x { background-color: var(--pz-de-papyrus); }
+/* À la fin d'une énigme dont la récompense est ce qu'elle cache, le plateau figé prend la place du dessin de la catégorie. */
+.pz-fin-plateau { width: 100%; max-width: 20rem; pointer-events: none; }
 
 /* Moins de mouvement : rien ne glisse ni ne paraît en fondu. */
 @media (prefers-reduced-motion: reduce) {

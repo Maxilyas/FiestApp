@@ -103,7 +103,9 @@ const SOURCE = '« Mugwump », cache-cache sur grille de Bob Albrecht (People’
 
 export const sarcophage: MouleASecret<FicheDeSarcophage, EtatDeSarcophage, CoupDeSarcophage, SarcophageVue, SarcophageVu> = {
   cle: 'sarcophage',
-  nom: 'Le sarcophage caché',
+  // Le nom court : en capitales sur une corde, « Le sarcophage caché » prenait trois lignes et se coupait en
+  // « Le sarcophage… » (la revue du 29 novembre 2026). Le titre de l'énigme écrite le dit en entier.
+  nom: 'Les sarcophages',
   socle: 'sonde',
   unite: ['touche', 'touches'],
   secrets: ['cachette', 'mensonge'],

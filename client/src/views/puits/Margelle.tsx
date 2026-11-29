@@ -1,4 +1,5 @@
-import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, pluriel } from '../../../../shared/puits/socle'
+import { useState } from 'react'
+import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, pluriel, type Niveau } from '../../../../shared/puits/socle'
 import type { EnigmeProposee, PageDuPuits } from '../../../../shared/puits/vues'
 import { Icon } from '../../components/Icon'
 import { espacesFines } from '../../format'
@@ -9,6 +10,7 @@ import { EtoilesDuPuits, Glyphe, Points } from './Pieces'
 // joue dans l'ordre qu'on veut, sans faire descendre.
 
 const nomDuMoule = (page: PageDuPuits, cle: string) => page.moules.find(m => m.cle === cle)?.nom ?? ''
+const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
 
 /** Le puits : où il en est, trois cordes — trois énigmes de moules différents, de la plus sage à la plus dure — et celle que le Sphinx invente. */
 export function Margelle({
@@ -63,7 +65,8 @@ export function Margelle({
               <b>{page.profondeur * METRES_PAR_PALIER} m</b> sous le sable · {pluriel(resolues, 'énigme résolue', 'énigmes résolues')}
             </>
           ) : (
-            'Trois cordes, trois énigmes. Choisis la tienne.'
+            // Le risque se dit avant qu'on choisisse : la chute de chaque corde est écrite dessous.
+            'La plus sage descend d’un palier, la plus dure de trois.'
           )}
         </p>
       )}
@@ -84,7 +87,7 @@ export function Margelle({
             <span className="pz-cat">{enRoute.has(c.enigme) ? 'En route' : nomDuMoule(page, c.moule)}</span>
             <span className="pz-nom">{espacesFines(c.titre)}</span>
             <Points niveau={c.niveau} />
-            <span className="pz-chute">↓ {pluriel(c.chute, 'palier')}</span>
+            <span className={`pz-chute pz-chute-${c.chute}`}>↓ {pluriel(c.chute, 'palier')}</span>
           </button>
         ))}
       </div>
@@ -96,7 +99,7 @@ export function Margelle({
           </span>
           <span className="pz-nom">{enRoute.has(page.inventee.enigme) ? 'Celle du Sphinx, en route' : 'Le Sphinx en invente une'}</span>
           <Points niveau={page.inventee.niveau} />
-          <span className="pz-chute">↓ {pluriel(page.inventee.chute, 'palier')}</span>
+          <span className={`pz-chute pz-chute-${page.inventee.chute}`}>↓ {pluriel(page.inventee.chute, 'palier')}</span>
         </button>
       )}
       <div className="pz-portes">
@@ -113,7 +116,18 @@ export function Margelle({
   )
 }
 
-/** L'atelier : toutes les énigmes écrites, rangées par socle puis par moule ; un moule qui en tire sans fin le propose. */
+/**
+ * Ce que l'atelier garde le temps de la page : ses catégories ouvertes et son filtre. L'atelier se démonte à chaque
+ * énigme ouverte ; sans cette mémoire, on revenait d'une cruche à un atelier tout replié.
+ */
+const ATELIER_VU: { ouvertes: Set<string>; aResoudre: boolean } = { ouvertes: new Set(), aResoudre: false }
+
+/**
+ * L'atelier : toutes les énigmes écrites, rangées par socle puis par catégorie, chacune repliée sur sa ligne — son nom,
+ * ce qu'on en a résolu. Toutes dépliées, elles faisaient sept écrans à faire défiler en 360 × 640 (la revue du
+ * 29 novembre 2026), et le catalogue grandit. Une catégorie qui en invente sans fin le propose dépliée, au niveau qu'on
+ * choisit : il tournait avant au gré des répliques du Sphinx.
+ */
 export function Atelier({
   page,
   occupe,
@@ -121,16 +135,37 @@ export function Atelier({
   onTirer,
   onReprendre,
   onRetour,
+  ouvrir = [],
 }: {
   page: PageDuPuits
   occupe: boolean
   onEnigme: (enigme: string) => void
-  onTirer: (moule: string) => void
+  onTirer: (moule: string, niveau: Niveau) => void
   /** Rouvrir une énigme laissée en route, là où elle en était. */
   onReprendre: (partie: string) => void
   onRetour: () => void
+  /** Les catégories à déplier en arrivant : celle de l'énigme qu'on vient de jouer, pour y voir ses étoiles. */
+  ouvrir?: readonly string[]
 }) {
-  const tireurs = page.moules.filter(m => m.tire).length
+  const [ouvertes, setOuvertes] = useState(() => {
+    for (const cle of ouvrir) ATELIER_VU.ouvertes.add(cle)
+    return new Set(ATELIER_VU.ouvertes)
+  })
+  const [aResoudre, setAResoudre] = useState(ATELIER_VU.aResoudre)
+  const basculer = (cle: string) => {
+    const suite = new Set(ouvertes)
+    if (!suite.delete(cle)) suite.add(cle)
+    ATELIER_VU.ouvertes = suite
+    setOuvertes(suite)
+  }
+  const filtrer = (oui: boolean) => {
+    ATELIER_VU.aResoudre = oui
+    setAResoudre(oui)
+  }
+  const resolue = (enigme: string) => page.faites[enigme]?.e === 'or'
+  const inventeuses = page.moules.filter(m => m.tire).length
+  const toutes = page.atelier.length
+  const resolues = page.atelier.filter(e => resolue(e.enigme)).length
   const enRoute = new Set(page.enRoute.map(e => e.enigme))
   const ligne = (e: EnigmeProposee) => {
     const faite = page.faites[e.enigme]
@@ -156,10 +191,18 @@ export function Atelier({
         <div>
           <h1 tabIndex={-1}>L’atelier</h1>
           <p className="pz-fond">
-            {pluriel(page.atelier.length, 'énigme écrite', 'énigmes écrites')}
-            {tireurs > 0 && ` ; ${pluriel(tireurs, 'moule en tire', 'moules en tirent')} d’autres sans fin`}. Ici, rien ne fait descendre.
+            <b>{resolues}</b> sur {pluriel(toutes, 'énigme écrite', 'énigmes écrites')}
+            {inventeuses > 0 && `, et ${pluriel(inventeuses, 'catégorie', 'catégories')} où j’en invente sans fin`}. Ici, rien ne fait descendre.
           </p>
         </div>
+      </div>
+      <div className="pz-filtre" role="group" aria-label="Quelles énigmes montrer ?">
+        <button type="button" aria-pressed={!aResoudre} onClick={() => filtrer(false)}>
+          Toutes
+        </button>
+        <button type="button" aria-pressed={aResoudre} onClick={() => filtrer(true)}>
+          À résoudre
+        </button>
       </div>
       {/* En tête, ce qu'il a laissé en route — les énigmes tirées aussi, que l'atelier ne range nulle part ailleurs. */}
       {page.enRoute.length > 0 && (
@@ -197,23 +240,46 @@ export function Atelier({
               <span>{SOCLES[cle].dit}</span>
             </div>
             <ul className="pz-liste">
-              {moules.flatMap(m => [
-                ...page.atelier.filter(e => e.moule === m.cle).map(ligne),
-                m.tire ? (
-                  <li key={`tirer-${m.cle}`}>
-                    <button type="button" className="pz-ligne" disabled={occupe} onClick={() => onTirer(m.cle)}>
+              {moules.map(m => {
+                const ecrites = page.atelier.filter(e => e.moule === m.cle)
+                const faites = ecrites.filter(e => resolue(e.enigme)).length
+                const montrees = aResoudre ? ecrites.filter(e => !resolue(e.enigme)) : ecrites
+                const ouverte = ouvertes.has(m.cle)
+                const finie = ecrites.length > 0 && faites === ecrites.length
+                return (
+                  <li key={m.cle}>
+                    <button type="button" className={finie ? 'pz-ligne pz-categorie pz-ligne-or' : 'pz-ligne pz-categorie'} aria-expanded={ouverte} onClick={() => basculer(m.cle)}>
                       <Glyphe moule={m.cle} taille={22} />
                       <span>
-                        <span className="pz-nom">En tirer une autre</span>
-                        <span className="pz-detail">{m.nom} · le Sphinx en fabrique sans fin</span>
+                        <span className="pz-nom">{espacesFines(m.nom)}</span>
+                        <span className="pz-detail">
+                          {/* Une catégorie sans énigme écrite — le Sphinx les invente toutes — ne dit pas « 0 sur 0 ». */}
+                          {ecrites.length ? `${faites} sur ${pluriel(ecrites.length, 'résolue', 'résolues')}${m.tire ? ' · et sans fin' : ''}` : 'Je les invente toutes, sans fin'}
+                        </span>
                       </span>
-                      <span className="pz-infini" aria-hidden="true">
-                        ∞
-                      </span>
+                      <Icon name="chevron-down" className={ouverte ? 'pz-chevron pz-ouvert' : 'pz-chevron'} />
                     </button>
+                    {ouverte && (
+                      <ul className="pz-liste pz-sous-liste">
+                        {montrees.map(ligne)}
+                        {aResoudre && !montrees.length && <li className="pz-vide">Toutes résolues.</li>}
+                        {m.tire && (
+                          <li className="pz-inventer">
+                            <span>Je t’en invente une, de niveau :</span>
+                            <div className="pz-niveaux" role="group" aria-label={`M’en inventer une : ${m.nom}`}>
+                              {NIVEAUX.map(n => (
+                                <button key={n} type="button" className="pz-niveau" aria-label={`Niveau ${n} sur 5`} disabled={occupe} onClick={() => onTirer(m.cle, n)}>
+                                  <Points niveau={n} />
+                                </button>
+                              ))}
+                            </div>
+                          </li>
+                        )}
+                      </ul>
+                    )}
                   </li>
-                ) : null,
-              ])}
+                )
+              })}
             </ul>
           </section>
         )
