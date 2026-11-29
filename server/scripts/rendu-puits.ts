@@ -1,8 +1,9 @@
 // Le puits du Sphinx, au téléphone, au doigt, sur un serveur jetable : la page
 // scellée, le seuil, la margelle et ses trois cordes, l'atelier, le récit d'une
 // énigme, sa salle, un coup refusé, un malheur, la solution jouée jusqu'à la
-// fin que le serveur rend, puis les cruches — en 360 × 640, et la margelle et
-// une salle en 390 × 844.
+// fin que le serveur rend, puis les cruches, les strates, et le pire cas de la
+// margelle, cherché de corde en corde (`26-pire-*`) — en 360 × 640, et la
+// margelle et une salle en 390 × 844.
 //
 //   npm run build -w client
 //   cd server && npx tsx scripts/rendu-puits.ts ../export/puits
@@ -22,7 +23,7 @@ import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
-import { nomDuJour } from '../src/core/puits'
+import { DRAPEAU_DE_L_OUVERTURE, nomDuJour } from '../src/core/puits'
 import type { PageDuPuits } from '../../shared/puits/vues'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
@@ -34,6 +35,14 @@ const seulement = process.env.SEULEMENT?.split(',')
 const banc = await demarrer()
 const navigateur = await chromium.launch({ headless: true })
 const soucis: string[] = []
+// La base du banc, écrite à la main là où une vraie descente demanderait des centaines de cordes : une profondeur, le nom
+// de celui qui a descellé le puits.
+const base = new (createRequire(import.meta.url)('better-sqlite3'))(banc.quizDbUrl.replace(/^file:/, ''))
+const idDe = (login: string) => (base.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id
+const descendre = (login: string, profondeur: number) =>
+  base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(idDe(login), profondeur)
+/** Combien de fois redemander « D'autres cordes » pour tomber sur le pire cas de la margelle. */
+const CORDES_POUR_LE_PIRE = 80
 
 /**
  * Ce qu'une photo ne dit pas : la page élargie, une cible trop petite, un texte
@@ -81,8 +90,22 @@ const MESURES = `(() => {
     const d = haut.scrollHeight - haut.clientHeight
     const tient = !haut.querySelector('.pz-atelier, .pz-etapes')
     r.push(d > 0 && tient ? 'le haut défile de ' + d + ' px' : '(le haut défile de ' + d + ' px)')
+    // La margelle tient à quelques pixels : ce qu'il lui reste au-dessus du Sphinx, pour voir venir la ligne de trop.
+    const puits = haut.querySelector('.pz-puits')
+    if (puits && d <= 0) r.push('(il reste ' + Math.floor(haut.getBoundingClientRect().bottom - parseFloat(getComputedStyle(haut).paddingBottom) - puits.getBoundingClientRect().bottom) + ' px à la margelle)')
   }
   return r
+})()`
+
+/**
+ * Le pire cas de la margelle est-il à l'écran ? Une corde à deux lignes de catégorie et trois de titre (`line-clamp` : la
+ * hauteur de leur texte entier), sous « Reprendre ». En texte, comme `MESURES`.
+ */
+const AU_PIRE = `(() => {
+  const lignes = el => Math.round(el.scrollHeight / parseFloat(getComputedStyle(el).lineHeight))
+  const corde = [...document.querySelectorAll('.pz-corde')].find(c => lignes(c.querySelector('.pz-cat')) >= 2 && lignes(c.querySelector('.pz-nom')) >= 3)
+  const reprendre = document.querySelector('.pz-reprendre')
+  return corde && reprendre && document.querySelector('.pz-invente') ? corde.querySelector('.pz-cat').textContent + ', sur deux lignes, et son titre sur trois ; « Reprendre » de ' + Math.round(reprendre.getBoundingClientRect().height) + ' px' : ''
 })()`
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof navigateur.newContext>>['newPage']>>
@@ -137,7 +160,10 @@ try {
     await ctx.close()
   }
 
-  // Le QG l'ouvre à la main : c'est ainsi que le propriétaire l'essaie avant le premier joueur aux douze maîtres.
+  // Le QG l'ouvre à la main : c'est ainsi que le propriétaire l'essaie avant le premier joueur aux douze maîtres. En ligne,
+  // c'est ce joueur qui le descelle, et la margelle porte son nom pour tous : il s'écrit dans la base, avant que le serveur
+  // ne le lise (une fois par processus).
+  base.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(DRAPEAU_DE_L_OUVERTURE, JSON.stringify({ profil: idDe('lea'), le: Date.now() }))
   const admin = await connexionAnimateur(banc.url)
   const ouverte = await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: 'ouverte' }, admin, 'PUT')
   if (!ouverte.ok) throw new Error(`le QG n’a pas ouvert le puits (${ouverte.status})`)
@@ -306,21 +332,16 @@ try {
   //    vraie descente à 520 paliers demanderait des centaines de cordes —, puis une corde qui fait entrer dans le
   //    Calcaire : une devinette, à secret, dont chaque réponse part au serveur, qui rend la fin et sa chute.
   {
-    const Database = createRequire(import.meta.url)('better-sqlite3')
     const zoe = await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐙')
-    const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
-    const id = (base.prepare('SELECT id FROM profiles WHERE login = ?').get('zoe') as { id: string }).id
-    const descendre = (profondeur: number) =>
-      base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}') ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur`).run(id, profondeur)
     const { ctx, page } = await telephone(zoe, [360, 640])
     for (const profondeur of [30, 120, 520]) {
-      descendre(profondeur)
+      descendre('zoe', profondeur)
       await page.goto(`${banc.url}/puits`)
       await page.waitForSelector('.pz-margelle')
       await photo(page, `24-strate-${profondeur}`)
     }
     // Au palier 24, une devinette parmi les cordes — on en redemande jusqu'à en avoir une —, résolue du premier coup.
-    descendre(24)
+    descendre('zoe', 24)
     const lire = async () => (await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: zoe } })).json()) as PageDuPuits
     let corde = (await lire()).cordes.find(c => c.moule === 'devinette')
     for (let i = 0; !corde && i < 60; i++) {
@@ -348,7 +369,40 @@ try {
     }
     await page.waitForTimeout(2500)
     await photo(page, '25-strate-annoncee')
-    base.close()
+    await ctx.close()
+  }
+
+  // ── Le pire cas de la margelle (le 29 novembre 2026) : une corde à deux lignes de catégorie et trois de titre, sous
+  //    « Reprendre » sur deux lignes et au-dessus de la quatrième corde — à un palier, avec la ligne de son fond, puis sur
+  //    la margelle même, avec « Descellé par ». Les cordes se tirent sur l'identifiant du profil, neuf à chaque banc : il
+  //    n'y paraissait qu'une fois sur quelques-unes. On en redemande (« D'autres cordes ») jusqu'à ce que la page en
+  //    montre une au pire, mesurée dans la page.
+  {
+    const noe = await inscrireProfil(banc.url, 'noe', 'Noé', '🦉')
+    // Une énigme en route, au long titre : son premier pas joué par la route — la margelle n'en montre que le titre.
+    const ogres = FICHES_OUVERTES.find(f => f.id === 'missionnaires')!
+    const partie = (await (await ecrire(banc.url, '/api/puits/parties', { enigme: ogres.id }, noe)).json()) as { id: string }
+    const pas = verifier(MOULES_OUVERTS.traversee!, ogres).solution!.slice(0, 1).map(coup => ({ coup }))
+    const joue = await ecrire(banc.url, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: pas }, noe)
+    if (!joue.ok) throw new Error(`le premier pas des ogres est refusé (${joue.status})`)
+    const { ctx, page } = await telephone(noe, [360, 640])
+    for (const [profondeur, nom] of [
+      [30, '26-pire-palier'],
+      [0, '26-pire-margelle'],
+    ] as const) {
+      descendre('noe', profondeur)
+      let pire = ''
+      let tirages = 0
+      for (; !pire && tirages < CORDES_POUR_LE_PIRE; tirages++) {
+        if (tirages) await ecrire(banc.url, '/api/puits/cordes', {}, noe)
+        await page.goto(`${banc.url}/puits`)
+        await passer(page, '.pz-margelle')
+        pire = (await page.evaluate(AU_PIRE)) as string
+      }
+      if (!pire) throw new Error(`${nom} : aucune corde au pire cas en ${CORDES_POUR_LE_PIRE} tirages`)
+      console.log(`${nom} — au ${tirages}ᵉ tirage : ${pire}`)
+      await photo(page, nom)
+    }
     await ctx.close()
   }
 
@@ -423,6 +477,7 @@ try {
     await ctx.close()
   }
 } finally {
+  base.close()
   await navigateur.close()
   await banc.close()
 }
