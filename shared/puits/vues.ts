@@ -1,7 +1,7 @@
 // Ce que la page du puits reçoit du serveur. Des types seulement : les lire ne
 // fait venir ni le socle ni une énigme.
 import type { Corde } from './catalogue'
-import type { Geste, Niveau, Socle } from './socle'
+import type { Fiche, Geste, Niveau, Socle } from './socle'
 
 /** Une énigme telle que le puits ou l'atelier la propose : de quoi lire sa corde, pas de quoi la jouer. */
 export interface EnigmeProposee {
@@ -30,6 +30,20 @@ export type EnigmeFaite = { e: 'or'; etoiles: 1 | 2 | 3 } | { e: 'sable' }
 /** D'où vient une partie : une corde du puits fait descendre, l'atelier non. */
 export type OrigineDUnePartie = 'puits' | 'atelier'
 
+/**
+ * Une énigme à secret telle que le téléphone la tient : ce que le serveur lui en
+ * montre, et rien d'autre. Il n'en a ni la règle ni la réponse — chaque coup
+ * part au serveur, qui rend cette vue refaite.
+ */
+export interface VueDuSecret {
+  /** Sa fiche sans son secret : de quoi la raconter et dessiner son plateau. */
+  fiche: Fiche
+  /** L'état montré : ce qu'il a joué, ce que le Sphinx a répondu. */
+  etat: unknown
+  /** Ce que l'en-tête compte, dit par le serveur (`compteurDe`). */
+  compteur: { nombre: string; mots: string }
+}
+
 /** Une partie en cours : son énigme, le hasard du Sphinx, et ses gestes — tout ce qu'il faut pour la rejouer. */
 export interface PartieDuPuits {
   id: string
@@ -38,6 +52,8 @@ export interface PartieDuPuits {
   origine: OrigineDUnePartie
   graine: number
   gestes: Geste[]
+  /** Une énigme à secret : sa vue, à la place de la règle que le téléphone n'a pas. */
+  secret?: VueDuSecret
 }
 
 export interface PageDuPuits {
@@ -69,6 +85,10 @@ export interface IssueDesGestes {
   /** Un geste refusé : la règle dit pourquoi, et rien de ce qui le suivait n'est gardé. */
   refus?: string
   fin?: FinDUnePartie
+  /** Une énigme à secret : sa vue après ces gestes. */
+  secret?: VueDuSecret
+  /** Une énigme à secret : la phrase d'une défaite que ces gestes viennent de coûter — l'énigme repart, ou s'ensable. */
+  perdu?: string
 }
 export interface FinDUnePartie {
   issue: 'gagnee' | 'ensablee'
@@ -76,6 +96,10 @@ export interface FinDUnePartie {
   /** Les paliers descendus par cette partie. */
   chute: number
   profondeur: number
+  /** Une énigme à secret : la phrase de sa victoire, que le téléphone ne sait pas compter. */
+  bilan?: string
+  /** Une énigme à secret : ce qui se révèle une fois finie, pas à pas — sa réponse et son pourquoi. */
+  revele?: readonly string[]
 }
 
 /** Ce que l'accueil dit du puits, lu en mémoire : rien tant qu'il n'a pas ouvert sa page sur ce serveur. */

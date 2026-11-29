@@ -8,8 +8,8 @@
 //   cd server && npx tsx scripts/rendu-puits.ts ../export/puits
 //
 // À chaque photo, ce qui élargit la page, un écran qui défile alors qu'il doit
-// tenir (tous, sauf l'atelier), les cibles de doigt sous 44 px et le texte sous
-// 11 px. Il sort en
+// tenir (tous, sauf l'atelier et les énigmes faites de phrases à lire : les
+// preuves et les lettres), les cibles de doigt sous 44 px et le texte sous 11 px. Il sort en
 // erreur si l'un d'eux casse (`SEULEMENT=margelle,salle` : ces photos seulement
 // comptent ; sans dossier, `export/puits`).
 import { createRequire } from 'node:module'
@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { verifier } from '../../shared/puits/socle'
+import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
 const sortie = path.resolve(process.argv[2] ?? path.join(ici, '../../export/puits'))
@@ -79,11 +80,12 @@ const MESURES = `(() => {
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof navigateur.newContext>>['newPage']>>
 
-async function photo(page: Page, nom: string) {
+/** `seLit` : une énigme faite de phrases à lire — une preuve, une lettre — défile par nature, comme l'atelier. */
+async function photo(page: Page, nom: string, seLit = false) {
   await page.waitForTimeout(450)
   await page.screenshot({ path: path.join(sortie, `${nom}.png`) })
   const lus = (await page.evaluate(MESURES)) as string[]
-  const graves = lus.filter(l => !l.startsWith('('))
+  const graves = lus.filter(l => !l.startsWith('(') && !(seLit && l.startsWith('le haut défile')))
   console.log(`${nom} — ${lus.join(' ; ') || 'rien à dire'}`)
   if (graves.length && (!seulement || seulement.some(s => nom.includes(s)))) soucis.push(...graves.map(g => `${nom} : ${g}`))
 }
@@ -244,16 +246,18 @@ try {
     await passer(page, '.pz-margelle')
     await page.getByRole('button', { name: /L’atelier/ }).tap()
     await page.waitForSelector('.pz-atelier')
-    for (const m of Object.values(MOULES_OUVERTS)) {
+    // Les moules à secret avec les autres : leur plateau se rend des vues du serveur, et leur solution se dit en mots.
+    for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)]) {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
-      for (const f of FICHES_OUVERTES.filter(x => x.moule === m.cle).slice(0, voulus ? 9 : 1)) {
+      for (const f of [...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(x => x.moule === m.cle).slice(0, voulus ? 9 : 1)) {
         // Son nom exact, tel que la ligne le lit : ses espaces fines comprises, d'où le motif.
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()
         await page.waitForSelector('.pz-recit')
         await page.getByRole('button', { name: 'Passer le récit' }).tap()
         await page.waitForSelector('.pz-salle')
-        await photo(page, `30-${m.cle}-${f.id}-depart`)
+        const seLit = m.socle === 'preuve' || m.socle === 'lettre'
+        await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
         await page.getByRole('button', { name: 'Langue au chat' }).tap()
         await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
         await page.waitForSelector('.pz-de-sable')
@@ -261,7 +265,7 @@ try {
         await passer(page, '.pz-salle')
         const coups = verifier(m, f).solution?.length ?? 0
         await page.waitForTimeout(Math.min(12_000, 1200 + coups * 850))
-        await photo(page, `31-${m.cle}-${f.id}-solution`)
+        await photo(page, `31-${m.cle}-${f.id}-solution`, seLit)
         await passer(page, '.pz-atelier')
       }
     }

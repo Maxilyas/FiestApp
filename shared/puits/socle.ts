@@ -99,6 +99,28 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
 /** Un moule dont on ne sait pas le détail : ce que le serveur et l'écran manient, chaque moule ayant sa fiche, son état et son coup. */
 export type MouleQuelconque = Moule<any, any, any>
 
+/**
+ * Un moule à secret : sa fiche, ou l'état qu'il en tire, porte ce qu'il faut
+ * trouver — un code caché, le nom du menteur, une lettre en clair. Il vit au
+ * serveur seul (`server/src/core/secretsDuPuits/`) : le téléphone n'en reçoit
+ * que deux vues, que le moule écrit champ par champ (invariant 1), et chaque
+ * coup s'y juge au serveur, sans rien rejouer sur le téléphone.
+ */
+export interface MouleASecret<F extends Fiche = Fiche, E = unknown, C = unknown, FV extends Fiche = Fiche, EV = unknown> extends Moule<F, E, C> {
+  /** La fiche telle que le téléphone la reçoit : de quoi la raconter et dessiner son plateau, sans rien de sa réponse. */
+  vue(f: F): FV
+  /** L'état tel que le téléphone le reçoit : ce qu'il a joué, et ce que le Sphinx lui a répondu. */
+  voir(f: F, e: E): EV
+  /** Ce qui se révèle une fois la partie finie, pas à pas : la réponse et son pourquoi. Sans elle, l'explication de la fiche. */
+  reveler?(f: F, e: E): readonly string[]
+  /**
+   * Les champs de sa fiche et de son état qui portent la réponse (`reponse`, `secret`…) : aucune vue ne les a, à aucune
+   * profondeur, ni `explication` — le banc d'essai et `puits-secrets.test.ts` les y cherchent.
+   */
+  secrets: readonly string[]
+}
+export type SecretQuelconque = MouleASecret<any, any, any, any, any>
+
 /* ------------------------------------------------------------------ */
 /* Le hasard, toujours le même pour une même graine                    */
 /* ------------------------------------------------------------------ */

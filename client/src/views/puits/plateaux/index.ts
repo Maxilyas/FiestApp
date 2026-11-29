@@ -1,14 +1,21 @@
 import { PlateauDAllumettes } from './Allumettes'
 import { PlateauDeCailloux } from './Cailloux'
 import { PlateauDeCarre } from './Carre'
+import { PlateauDeChiffre } from './Chiffre'
+import { PlateauDeCode } from './Code'
 import { PlateauDeCruches } from './Cruches'
+import { PlateauDeCryptarithme } from './Cryptarithme'
 import { PlateauDeDalles } from './Dalles'
 import { PlateauDeDamier } from './Damier'
 import { PlateauDEchiquier } from './Echiquier'
 import { PlateauDeGlisser } from './Glisser'
 import { PlateauDeGrenouilles } from './Grenouilles'
+import { PlateauDeGrille } from './Grille'
 import { PlateauDeLampes } from './Lampes'
+import { PlateauDeMenteurs } from './Menteurs'
 import { PlateauDeSabliers } from './Sabliers'
+import { PlateauDeSarcophage } from './Sarcophage'
+import { PlateauDeSorite } from './Sorite'
 import { PlateauDeTablette } from './Tablette'
 import { PlateauDeTrait } from './Trait'
 import { PlateauDeTraversee } from './Traversee'
@@ -37,4 +44,11 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   dalles: PlateauDeDalles,
   cailloux: PlateauDeCailloux,
   tablette: PlateauDeTablette,
+  code: PlateauDeCode,
+  sarcophage: PlateauDeSarcophage,
+  menteurs: PlateauDeMenteurs,
+  sorite: PlateauDeSorite,
+  grille: PlateauDeGrille,
+  chiffre: PlateauDeChiffre,
+  cryptarithme: PlateauDeCryptarithme,
 }

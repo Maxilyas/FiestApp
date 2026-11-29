@@ -66,7 +66,7 @@ Toutes les **énigmes écrites**, rangées par catégorie : on les rejoue dans l
 
 ## Les énigmes d'aujourd'hui
 
-La maquette compte vingt et un genres de jeu. **Quatorze sont jouables**, avec quarante-huit énigmes écrites ; quatre d'entre eux en **fabriquent** de neuves, sans fin. L'atelier les range par ce qu'on y fait :
+**Vingt et un genres de jeu**, ceux de la maquette, et soixante-douze énigmes écrites ; onze genres en **fabriquent** de neuves, sans fin. L'atelier les range par ce qu'on y fait :
 
 **Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
 
@@ -93,7 +93,23 @@ Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impo
 
 **Le droit d'auteur** : les énigmes du domaine public sont reprises ; un texte protégé n'est jamais copié — on en raconte la mécanique, avec nos mots. Chaque énigme dit sa source. Les sources et ce qu'on en a pris : `retours/2026-11-28/le-puits/sources.md`.
 
-Restent sept genres de la maquette, où la réponse ne doit pas partir au téléphone (deviner un code, démêler qui ment, déchiffrer une lettre) : ils vivront au serveur seul.
+**Les sondes** — le Sphinx cache quelque chose : on le questionne, il répond ; trois étoiles en trouvant sans une question de trop.
+
+- **Le code** — deviner une suite de signes, d'après ce qu'il dit de chaque proposition.
+- **Le sarcophage caché** — trouver sous quelle dalle il repose : chaque dalle touchée dit à combien de pas il est.
+
+**Les preuves** — des indices, une seule conclusion ; trois étoiles en répondant juste du premier coup, et un nombre d'essais compté.
+
+- **Les menteurs** — des témoins qui se contredisent : qui dit vrai ?
+- **Les sorites de Lewis Carroll** — une chaîne de phrases dont il faut tirer la conclusion.
+- **Qui fait quoi** — une grille logique et ses indices : à chacun ce qui lui revient.
+
+**Les lettres** — des mots, des chiffres, des codes.
+
+- **Les messages chiffrés** — remettre en clair un message : un décalage, un miroir, des nombres pour des lettres.
+- **Les lettres qui valent des chiffres** — une addition où chaque lettre cache un chiffre.
+
+Ces sept-là sont **à secret** : leur réponse ne part jamais au téléphone avant la fin. On y joue de la même façon, mais chaque coup est jugé par le serveur, qui ne montre que ce qu'il a répondu ; la solution et son pourquoi se disent une fois l'énigme résolue ou ensablée.
 
 ## Ce qu'on y gagne
 

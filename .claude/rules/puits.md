@@ -2,6 +2,7 @@
 paths:
   - "shared/puits/**"
   - "server/src/core/puits.ts"
+  - "server/src/core/secretsDuPuits/**"
   - "server/src/puits.ts"
   - "client/src/views/PuitsApp.tsx"
   - "client/src/views/puits/**"
@@ -39,16 +40,19 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (faux : en production il n'existe pas — ni rangée, ni route ; vrai, il y naît scellé), `puitsIci` (hors ligne et hors production, toujours), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
 - `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `verifier`), le rejeu (`rejouer`, `Geste`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
-- `shared/puits/moules/` — un fichier par moule, sa règle et ses fiches ; quatorze le 28 novembre 2026 : six chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`), cinq poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`), trois duels (`dalles`, `cailloux`, `tablette`). Leur en-tête dit d'où vient l'énigme ; les sept moules à secret de la maquette (`code`, `sarcophage`, `menteurs`, `sorite`, `grille`, `chiffre`, `cryptarithme`) restent à porter, au serveur seul
+- `shared/puits/moules/` — un fichier par moule, sa règle et ses fiches ; quatorze le 28 novembre 2026 : six chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`), cinq poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`), trois duels (`dalles`, `cailloux`, `tablette`). Leur en-tête dit d'où vient l'énigme 
+- `server/src/core/secretsDuPuits/` — **les sept moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), deux lettres (`chiffre`, `cryptarithme`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
+- `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
+- `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret
 - `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
-- `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`) et `GESTES_MAX`
+- `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret) et `GESTES_MAX`
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`), son jugement (le rejeu, jamais la parole du téléphone), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans) et `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites), tenu à jour dans le lot même qui finit une partie
 - `server/src/puits.ts` — les cinq routes (`GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`), `puitsFermePour`, et `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page)
 - `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Salle.tsx` (l'énigme qu'on joue), `partie.ts` (ce qu'un coup fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses quatre portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes) ; le puits y naît « bientôt »
-- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -60,9 +64,26 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   son moule l'importerait en rond) ; ses règles CSS dans `puits.css`, sous son
   préfixe (`pz-<xx>-`).
   `puits-ecran.test.ts` refuse un moule du catalogue sans plateau — sans lui, le
-  serveur proposerait une corde que l'écran ne saurait pas jouer. Un moule à
-  secret (une sonde, une preuve) n'entrera pas au catalogue partagé : sa fiche
-  porte la réponse, elle vit au serveur seul.
+  serveur proposerait une corde que l'écran ne saurait pas jouer.
+- **Un moule à secret ne quitte pas le serveur** (invariant 1) : une énigme dont
+  la réponse se lit dans sa fiche — un code caché, le nom du menteur, une lettre
+  en clair — vit dans `server/src/core/secretsDuPuits/`, jamais au catalogue
+  partagé ; ni `shared/` ni `client/` n'importent ce dossier, même un type
+  (`puits-secrets.test.ts`). Le téléphone n'en reçoit que **deux vues**, que le
+  moule écrit champ par champ (`vue`, `voir` — jamais `{ ...f }` moins un
+  champ : un champ ajouté plus tard partirait avec), et **chaque coup part au
+  serveur**, qui le juge par la même route que les autres et rend la vue d'après
+  (`IssueDesGestes.secret`, `perdu`) ; le téléphone ne rejoue rien
+  (`PuitsApp.auServeur`). Ce qui se révèle — la réponse, son pourquoi — ne part
+  qu'avec la fin (`FinDUnePartie.revele`, et son `bilan`, que le téléphone ne
+  sait pas compter). Chaque moule nomme ses champs secrets (`secrets`) : le banc
+  d'essai et l'épreuve les cherchent dans ses vues à toute profondeur, avec
+  `explication`. Le secret d'une sonde se tire au départ, de la fiche et du tour
+  (`depart(f, tour)`) : il change après une défaite. Son plateau dessine les
+  vues, jamais la fiche ; ce qui doit survivre à un coup — les notes d'une
+  grille, un brouillon de lettres — vit dans une mémoire de son module, par
+  énigme : la salle remonte le plateau à chaque coup accepté, et une réponse
+  fausse effacerait le brouillon.
 - **La règle ne voit que de vrais coups.** Ce qu'on tient en main — qui embarque,
   quelle cruche on a touchée — vit dans le plateau, en état de composant, et la
   salle le remonte à chaque coup joué (`key={rang}`) : ce choix repart de rien.

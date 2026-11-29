@@ -1,24 +1,23 @@
-import type { Fiche, MouleQuelconque, Rejeu, Verdict } from '../../../../shared/puits/socle'
+import type { Fiche } from '../../../../shared/puits/socle'
 import { Icon } from '../../components/Icon'
 import { espacesFines } from '../../format'
-import { compteurDe } from './partie'
 import { PLATEAUX } from './plateaux'
 
 /**
  * La salle où une énigme se joue : son nom, ce qu'elle compte, sa règle en une
  * ligne, le plateau de son moule, et ses trois issues. Elle ne sait rien
- * d'aucune énigme : elle passe l'état au plateau, et ses coups à la page.
+ * d'aucune énigme, pas même si le téléphone en a la règle : elle passe au
+ * plateau la fiche et l'état qu'on lui donne — ceux qu'il rejoue lui-même, ou
+ * la vue que le serveur donne d'une énigme à secret —, et ses coups à la page.
  *
- * `montre` remplace l'état le temps d'un malheur — le loup a mangé la chèvre,
- * et on le voit avant que l'énigme reparte. Sous `solution`, plus d'issue : on
- * regarde.
+ * Sous `solution`, plus d'issue : on regarde.
  */
 export function Salle({
   fiche,
-  moule,
-  verdict,
-  rejeu,
-  montre,
+  cle,
+  nom,
+  etat,
+  compteur,
   fige,
   solution,
   rang,
@@ -30,10 +29,13 @@ export function Salle({
   onLangueAuChat,
 }: {
   fiche: Fiche
-  moule: MouleQuelconque
-  verdict: Verdict
-  rejeu: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>
-  montre: { etat: unknown } | null
+  /** Son moule : sa clé, qui choisit le plateau, et son nom. */
+  cle: string
+  nom: string
+  /** Ce que le plateau dessine : l'état du moment — ou celui d'un malheur, le temps de le voir. */
+  etat: unknown
+  /** Ce que l'en-tête compte (`compteurDe`). */
+  compteur: { nombre: string; mots: string }
   fige: boolean
   solution: boolean
   /** Le nombre de gestes joués : le plateau repart de rien à chaque coup (ce qu'on tenait en main). */
@@ -45,8 +47,7 @@ export function Salle({
   onRelire: () => void
   onLangueAuChat: () => void
 }) {
-  const Plateau = PLATEAUX[moule.cle]
-  const compteur = compteurDe(moule, fiche, verdict, montre ? { ...rejeu, etat: montre.etat } : rejeu)
+  const Plateau = PLATEAUX[cle]
   return (
     <section className="pz-salle">
       <header className="pz-salle-tete">
@@ -58,7 +59,7 @@ export function Salle({
           </button>
         )}
         <div>
-          <p className="pz-sourcil">{solution ? 'La solution' : moule.nom}</p>
+          <p className="pz-sourcil">{solution ? 'La solution' : nom}</p>
           <h2 className="pz-titre" tabIndex={-1}>
             {espacesFines(fiche.titre)}
           </h2>
@@ -69,7 +70,7 @@ export function Salle({
         </p>
       </header>
       {fiche.regle && <p className="pz-regle">{espacesFines(fiche.regle)}</p>}
-      <div className="pz-plateau">{Plateau && <Plateau key={rang} f={fiche} e={montre ? montre.etat : rejeu.etat} agir={onAgir} dire={onDire} fige={fige} />}</div>
+      <div className="pz-plateau">{Plateau && <Plateau key={rang} f={fiche} e={etat} agir={onAgir} dire={onDire} fige={fige} />}</div>
       {!solution && (
         <footer className="pz-issues">
           <button type="button" className="pz-lien" disabled={fige} onClick={onRecommencer}>

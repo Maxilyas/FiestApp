@@ -1,0 +1,37 @@
+// Ce qu'on dit d'une partie du puits : ce que son en-tête compte, la phrase
+// d'une énigme résolue, ce qu'il reste d'essais. Pur, et partagé : le téléphone
+// le dit des énigmes qu'il joue lui-même, le serveur de celles à secret, dont
+// le téléphone n'a ni la règle ni l'état.
+import { pluriel, type Fiche, type MouleQuelconque, type Rejeu, type Verdict } from './socle'
+
+/** Ce que l'en-tête compte : la jauge du moule (« 12 min sur 18 »), ses essais, ou ses coups contre le mieux possible. */
+export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>): { nombre: string; mots: string } {
+  const jauge = m.jauge?.(f, r.etat)
+  if (jauge) {
+    const [nombre = '', ...reste] = jauge.split(' ')
+    return { nombre, mots: reste.join(' ') }
+  }
+  if (f.essais != null) {
+    const restants = Math.max(0, f.essais - r.defaites)
+    return { nombre: String(restants), mots: restants > 1 ? 'essais' : 'essai' }
+  }
+  if (m.socle === 'duel') return { nombre: String(r.defaites + 1), mots: r.defaites ? 'parties' : 'partie' }
+  // Une énigme sans solution ne dit pas son compte : « sur 1 » trahirait qu'il n'y a rien à poser.
+  const mieux = f.impossible ? '' : f.coupsMax ? `sur ${f.coupsMax}` : verdict.coups != null ? (m.socle === 'pose' ? `sur ${verdict.coups}` : `${verdict.coups} au mieux`) : ''
+  return { nombre: String(r.coups), mots: [m.unite[r.coups > 1 ? 1 : 0], mieux].filter(Boolean).join(' · ') }
+}
+
+/** La phrase d'une énigme résolue : ses coups, et s'il existait plus court. */
+export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'defaites'>): string {
+  const u = (n: number) => pluriel(n, m.unite[0], m.unite[1])
+  if (f.impossible) return 'Bien vu : elle n’a pas de solution.'
+  if (m.socle === 'duel') return r.defaites ? `Battu à la ${r.defaites + 1}ᵉ partie.` : 'Battu du premier coup.'
+  if (f.essais != null) return r.defaites === 0 ? 'Du premier coup.' : `Au ${r.defaites + 1}ᵉ essai.`
+  if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(r.coups)}.`
+  return r.coups <= verdict.coups ? `${u(r.coups)} : on ne fait pas mieux.` : `${u(r.coups)}. On peut le faire en ${verdict.coups}.`
+}
+
+/** Ce que le Sphinx ajoute à une défaite quand la fiche compte ses essais. */
+export function resteDit(restants: number): string {
+  return restants >= 2 ? `Il te reste *${['', '', 'deux', 'trois', 'quatre', 'cinq'][restants] ?? restants}* essais.` : 'Plus qu’*un* essai.'
+}

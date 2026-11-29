@@ -16,8 +16,10 @@
 import { randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
-import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Verdict } from '../../../shared/puits/socle'
-import { GESTES_MAX, type EnigmeFaite, type EnigmeProposee, type FinDUnePartie, type IssueDesGestes, type MouleDuPuits, type OrigineDUnePartie, type PageDuPuits, type PartieDuPuits, type PuitsDAccueil } from '../../../shared/puits/vues'
+import { bilanDe, compteurDe } from '../../../shared/puits/dire'
+import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { FICHES_A_SECRET, MOULES_A_SECRET } from './secretsDuPuits'
+import { GESTES_MAX, type EnigmeFaite, type EnigmeProposee, type FinDUnePartie, type IssueDesGestes, type MouleDuPuits, type OrigineDUnePartie, type PageDuPuits, type PartieDuPuits, type PuitsDAccueil, type VueDuSecret } from '../../../shared/puits/vues'
 
 /**
  * Les tables du puits, posées dans le premier lot du réveil de la campagne
@@ -60,10 +62,20 @@ const refus = (statut: number, error: string): RefusDuPuits => ({ refus: statut,
 /* Le catalogue du serveur                                             */
 /* ------------------------------------------------------------------ */
 
-// Les énigmes à livre ouvert aujourd'hui ; celles à secret s'y joindront ici, et ici seulement.
-const MOULES: Readonly<Record<string, MouleQuelconque>> = MOULES_OUVERTS
-const FICHES: readonly Fiche[] = FICHES_OUVERTES
-const ficheDe = (c: Corde): Fiche | null => ficheOuverte(c)
+// Les énigmes à livre ouvert, que le téléphone joue lui-même, et celles à secret, qui ne quittent pas le serveur : c'est
+// ici, et ici seulement, qu'elles se rejoignent.
+const MOULES: Readonly<Record<string, MouleQuelconque>> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
+const FICHES: readonly Fiche[] = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
+const SECRETES = new Map(FICHES_A_SECRET.map(f => [f.id, f]))
+function ficheDe(c: Corde): Fiche | null {
+  const ouverte = ficheOuverte(c)
+  if (ouverte) return ouverte
+  if ('id' in c) return SECRETES.get(c.id) ?? null
+  const m = MOULES_A_SECRET[c.moule]
+  return m?.tirer ? m.tirer(c.graine, c.niveau) : null
+}
+/** Le moule à secret de cette clé, ou rien : c'est lui qui dit ce que le téléphone peut voir. */
+const secretDe = (cle: string): SecretQuelconque | undefined => (Object.hasOwn(MOULES_A_SECRET, cle) ? MOULES_A_SECRET[cle] : undefined)
 
 const proposee = (corde: Corde, f: Fiche): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau) })
 const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer }))
@@ -183,6 +195,21 @@ export class PuitsStore {
     return v
   }
 
+  /**
+   * Ce que le téléphone voit d'une énigme à secret, à ce point de la partie : sa fiche et son état passés par les deux
+   * vues du moule, et ce que son en-tête compte. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
+   */
+  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>): VueDuSecret | undefined {
+    const m = secretDe(f.moule)
+    return m && { fiche: m.vue(f), etat: m.voir(f, r.etat), compteur: compteurDe(m, f, this.verdictDe(m, f), r) }
+  }
+  /** Une partie telle qu'elle part au téléphone : ses gestes, et la vue de son secret quand elle en a un. */
+  private partieVue(partie: PartieDuPuits, f: Fiche): PartieDuPuits {
+    const m = MOULES[f.moule]
+    const secret = m && secretDe(f.moule) ? this.vueDuSecret(f, rejouer(m, f, partie.graine, partie.gestes)) : undefined
+    return { id: partie.id, corde: partie.corde, enigme: partie.enigme, origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
+  }
+
   private async lire(profileId: string): Promise<{ profil: LigneDuProfil; partie: LigneDePartie | null }> {
     const [profil, partie] = await this.deps.client.batch([{ sql: LIRE_LE_PROFIL, args: [profileId] }, { sql: LIRE_LA_PARTIE_EN_COURS, args: [profileId] }], 'read')
     return { profil: profilLu(profil!.rows[0]), partie: partieLue(partie!.rows[0]) }
@@ -228,7 +255,10 @@ export class PuitsStore {
       atelier: ATELIER,
       moules: MOULES_VUS,
       faites: profil.faites,
-      partie: partie && ficheDe(partie.corde) ? { id: partie.id, corde: partie.corde, enigme: partie.enigme, origine: partie.origine, graine: partie.graine, gestes: partie.gestes } : null,
+      partie: (() => {
+        const f = partie && ficheDe(partie.corde)
+        return partie && f ? this.partieVue(partie, f) : null
+      })(),
       ouvertPar: ouverture ? { nom: descelleur, le: ouverture.le } : null,
     }
   }
@@ -258,7 +288,7 @@ export class PuitsStore {
       if (!corde || !f) return refus(404, 'Cette énigme n’existe pas : reviens au puits')
       if (partie && partie.enigme === f.id && partie.origine === origine) {
         this.retenir(profileId, profil, partie)
-        return { id: partie.id, corde: partie.corde, enigme: partie.enigme, origine: partie.origine, graine: partie.graine, gestes: partie.gestes }
+        return this.partieVue(partie, f)
       }
       const t = this.deps.maintenant()
       const neuve: PartieDuPuits = { id: randomUUID(), corde, enigme: f.id, origine, graine: 1 + Math.floor(Math.random() * 2_000_000_000), gestes: [] }
@@ -267,7 +297,7 @@ export class PuitsStore {
         { sql: 'INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, commencee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', args: [neuve.id, profileId, JSON.stringify(corde), f.id, origine, profil.profondeur, neuve.graine, t] },
       ], 'write')
       this.retenir(profileId, profil, neuve)
-      return neuve
+      return this.partieVue(neuve, f)
     })
   }
 
@@ -298,12 +328,16 @@ export class PuitsStore {
       const gardes = tous.slice(0, r.lus)
       const gagnee = !!r.fin && 'gagne' in r.fin
       const ensablee = !gagnee && f.essais != null && r.defaites >= f.essais
-      const issue: IssueDesGestes = { gestes: gardes.length, ...(r.refus && { refus: r.refus }) }
+      // Une énigme à secret : sa vue d'après, et la phrase d'une défaite que ces gestes viennent de coûter — le téléphone
+      // ne peut ni l'une ni l'autre, il n'a pas la règle.
+      const secret = this.vueDuSecret(f, r)
+      const perdu = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
+      const issue: IssueDesGestes = { gestes: gardes.length, ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
       if (!gagnee && !ensablee) {
         if (gardes.length > partie.gestes.length) await this.deps.client.execute({ sql: 'UPDATE puits_parties SET gestes = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gardes), partie.id, profileId] })
         return issue
       }
-      issue.fin = await this.finir(profileId, profil, partie, f, gardes, gagnee ? { etoiles: etoilesDe(m, f, this.verdictDe(m, f), r) } : null)
+      issue.fin = await this.finir(profileId, profil, partie, f, gardes, gagnee ? { etoiles: etoilesDe(m, f, this.verdictDe(m, f), r) } : null, r)
       return issue
     })
   }
@@ -315,12 +349,13 @@ export class PuitsStore {
       if (!partie || partie.id !== partieId) return refus(409, 'Cette partie est finie : reviens au puits')
       const f = ficheDe(partie.corde)
       if (!f) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
-      return this.finir(profileId, profil, partie, f, partie.gestes, null)
+      const m = MOULES[f.moule]
+      return this.finir(profileId, profil, partie, f, partie.gestes, null, m ? rejouer(m, f, partie.graine, partie.gestes) : null)
     })
   }
 
   // La fin d'une partie et le résumé du profil, d'un seul lot : l'un ne s'écrit pas sans l'autre.
-  private async finir(profileId: string, profil: LigneDuProfil, partie: LigneDePartie, f: Fiche, gestes: readonly Geste[], gagnee: { etoiles: 1 | 2 | 3 } | null): Promise<FinDUnePartie> {
+  private async finir(profileId: string, profil: LigneDuProfil, partie: LigneDePartie, f: Fiche, gestes: readonly Geste[], gagnee: { etoiles: 1 | 2 | 3 } | null, r: Rejeu<unknown> | null): Promise<FinDUnePartie> {
     // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
     const chute = gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur ? chuteDe(f.niveau) : 0
     const faites = { ...profil.faites }
@@ -344,7 +379,12 @@ export class PuitsStore {
     ]
     await this.deps.client.batch(lot, 'write')
     this.retenir(profileId, apres, null)
-    return { issue: gagnee ? 'gagnee' : 'ensablee', ...(gagnee && { etoiles: gagnee.etoiles }), chute, profondeur: apres.profondeur }
+    // Finie, une énigme à secret se révèle : sa réponse et son pourquoi, que le téléphone n'a jamais eus — et la phrase de sa
+    // victoire, qu'il ne sait pas compter.
+    const m = secretDe(f.moule)
+    const revele = m && r ? (m.reveler?.(f, r.etat) ?? f.explication ?? []) : undefined
+    const bilan = m && r && gagnee ? bilanDe(m, f, this.verdictDe(m, f), r) : undefined
+    return { issue: gagnee ? 'gagnee' : 'ensablee', ...(gagnee && { etoiles: gagnee.etoiles }), chute, profondeur: apres.profondeur, ...(bilan && { bilan }), ...(revele && { revele }) }
   }
 
   /** « D'autres cordes » : les trois se retirent, sans rien coûter. */

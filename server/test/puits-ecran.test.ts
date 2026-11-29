@@ -134,8 +134,14 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   const { Salle } = await import(client('views/puits/Salle.tsx').href)
   const m = MOULES_OUVERTS.traversee!
   const f = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  const { compteurDe } = await import(client('views/puits/partie.ts').href)
+  // La salle ne sait pas d'où viennent la fiche et l'état : la page les lui donne, avec ce que l'en-tête compte.
+  const departDe = (moule: typeof m, fiche: typeof f) => {
+    const r = rejouer(moule, fiche, 1, [])
+    return { fiche, cle: moule.cle, nom: moule.nom, etat: r.etat, compteur: compteurDe(moule, fiche, verifier(moule, fiche), r) }
+  }
   const props = {
-    fiche: f, moule: m, verdict: verifier(m, f), rejeu: rejouer(m, f, 1, []), montre: null, fige: false, solution: false, rang: 0,
+    ...departDe(m, f), fige: false, solution: false, rang: 0,
     onAgir: rien, onDire: rien, onPlusTard: rien, onRecommencer: rien, onRelire: rien, onLangueAuChat: rien,
   }
   const salle = await rendre(Salle, props)
@@ -150,7 +156,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   assert.match(salle, /aria-label="Plus tard : revenir au puits"/)
 
   // Un malheur se regarde : le plateau montré n'est pas celui de la liste, et rien ne se touche.
-  const malheur = await rendre(Salle, { ...props, montre: { etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 } }, fige: true })
+  const malheur = await rendre(Salle, { ...props, etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 }, fige: true })
   assert.match(malheur, /pz-tr-arrivee"><small>L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
   // La solution : son nom, plus d'issue ni de retour — on regarde.
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
@@ -160,7 +166,7 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   // Les cruches : leur but en une phrase, une cruche par vase, la fontaine tant qu'on n'en tient aucune éteinte.
   const c = MOULES_OUVERTS.cruches!
   const fontaine = FICHES_OUVERTES.find(x => x.id === 'fontaine-5-3')!
-  const cruches = await rendre(Salle, { ...props, fiche: fontaine, moule: c, verdict: verifier(c, fontaine), rejeu: rejouer(c, fontaine, 1, []) })
+  const cruches = await rendre(Salle, { ...props, ...departDe(c, fontaine) })
   assert.match(cruches, /Le but : 4 mesures dans l’une d’elles\./)
   assert.deepEqual([...cruches.matchAll(/aria-label="(La (?:grande|petite) : \d sur \d)"/g)].map(x => x[1]), ['La grande : 0 sur 5', 'La petite : 0 sur 3'])
   assert.match(cruches, /<button type="button" class="pz-bouton" disabled="">Remplir à la fontaine<\/button>/)

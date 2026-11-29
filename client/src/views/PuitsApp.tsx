@@ -7,13 +7,13 @@ import { espacesFines } from '../format'
 import { lesFeuillesDuPuits } from '../puits'
 import { retenirLeSon, sonVoulu } from '../sphinx'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
-import { SOCLES, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Verdict } from '../../../shared/puits/socle'
-import type { FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../../shared/puits/vues'
+import { SOCLES, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
+import type { FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
 import { Atelier, Margelle } from './puits/Margelle'
 import { EtoilesDuPuits, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
-import { apresUnCoup, bilanDe, resteDit } from './puits/partie'
+import { apresUnCoup, bilanDe, compteurDe, resteDit } from './puits/partie'
 import { PLATEAUX } from './puits/plateaux'
 
 // La page du puits du Sphinx (`/puits`, la maquette validée le 28 novembre
@@ -30,6 +30,11 @@ import { PLATEAUX } from './puits/plateaux'
 // quittant, après un silence — et c'est le serveur, en les rejouant, qui dit la
 // partie finie, ses étoiles et sa chute (invariant 1). L'écran n'affiche une fin
 // que le serveur a rendue.
+//
+// Une énigme à secret — un code caché, le nom du menteur — ne se joue pas ici :
+// le téléphone n'en a ni la règle ni la réponse, seulement la vue que le serveur
+// lui en donne (`VueDuSecret`). Chaque coup y part au serveur, qui le juge et
+// rend la vue d'après.
 
 type Etat =
   | { e: 'chargement' }
@@ -44,14 +49,19 @@ type Vue =
   | { v: 'recit' }
   | { v: 'salle' }
   | { v: 'fin'; fin: FinDUnePartie; bilan: string | null }
-  | { v: 'etapes'; vues: number }
+  | { v: 'etapes'; etapes: readonly string[]; vues: number }
 
 /** L'énigme sur la table : sa partie, sa règle, ses gestes — ceux que le serveur tient déjà, et ce que l'écran montre par-dessus. */
 interface Jeu {
   partie: PartieDuPuits
   fiche: Fiche
-  moule: MouleQuelconque
-  verdict: Verdict
+  /** Son moule tel que l'écran le nomme. */
+  info: { cle: string; nom: string; socle: Socle }
+  /** Sa règle et ce que le programme en sait — rien pour une énigme à secret, que le serveur juge. */
+  moule: MouleQuelconque | null
+  verdict: Verdict | null
+  /** Une énigme à secret : ce que le serveur en montre, refait à chaque coup. */
+  secret: VueDuSecret | null
   gestes: Geste[]
   /** Combien de ses gestes le serveur tient. */
   envoyes: number
@@ -156,6 +166,9 @@ export function PuitsApp() {
 /** La scène : le Sphinx, sa boîte, et au-dessus l'écran du moment. */
 export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const [page, setPage] = useState(depart)
+  // Les moules tels que le serveur les nomme : une énigme à secret n'a ici que ce nom-là.
+  const moulesVus = useRef(depart.moules)
+  moulesVus.current = page.moules
   const [vue, setVue] = useState<Vue>({ v: seuilPasse() || depart.profondeur > 0 || depart.partie ? 'margelle' : 'seuil' })
   const [jeu, setJeuVu] = useState<Jeu | null>(null)
   const [occupe, setOccupe] = useState(false)
@@ -281,7 +294,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     (enPartant = false): Promise<IssueDesGestes | null> => {
       const tour = enVol.current.then(async () => {
         const j = jeuRef.current
-        if (!j || j.solution) return null
+        // Une énigme à secret n'a rien en attente : chacun de ses coups est déjà parti.
+        if (!j || j.solution || j.secret) return null
         if (j.envoyes >= j.gestes.length && !enPartant) return { gestes: j.envoyes }
         let depuis = j.envoyes
         let issue: IssueDesGestes = { gestes: depuis }
@@ -361,7 +375,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       }
       setVue({ v: 'salle' })
       // La règle est écrite au-dessus du plateau : le Sphinx ne la redit pas.
-      await ecrire(j, sur.moule.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
+      await ecrire(j, sur.info.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
     },
     [dire, ecrire],
   )
@@ -369,11 +383,21 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   /** Une partie posée sur la table : neuve, elle se raconte d'abord ; reprise, elle se rouvre où elle en était. */
   const ouvrir = useCallback(
     async (j: number, partie: PartieDuPuits) => {
-      const fiche = ficheOuverte(partie.corde)
-      const moule = fiche ? MOULES_OUVERTS[fiche.moule] : undefined
+      const commun = { partie, gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false }
       // Une énigme que cette page ne sait pas jouer : le serveur a été mis à jour depuis qu'elle est ouverte.
-      if (!fiche || !moule || !PLATEAUX[moule.cle]) return ecrire(j, 'Cette énigme vient d’arriver au puits : recharge la page pour la jouer.', true)
-      poserLeJeu({ partie, fiche, moule, verdict: verifier(moule, fiche), gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false })
+      const inconnue = () => ecrire(j, 'Cette énigme vient d’arriver au puits : recharge la page pour la jouer.', true)
+      if (partie.secret) {
+        // À secret : sa fiche est celle que le serveur montre, et son moule n'a ici que son nom.
+        const fiche = partie.secret.fiche
+        const vu = moulesVus.current.find(m => m.cle === fiche.moule)
+        if (!vu || !PLATEAUX[vu.cle]) return inconnue()
+        poserLeJeu({ ...commun, fiche, info: { cle: vu.cle, nom: vu.nom, socle: vu.socle }, moule: null, verdict: null, secret: partie.secret })
+      } else {
+        const fiche = ficheOuverte(partie.corde)
+        const moule = fiche ? MOULES_OUVERTS[fiche.moule] : undefined
+        if (!fiche || !moule || !PLATEAUX[moule.cle]) return inconnue()
+        poserLeJeu({ ...commun, fiche, info: { cle: moule.cle, nom: moule.nom, socle: moule.socle }, moule, verdict: verifier(moule, fiche), secret: null })
+      }
       await raconterPuisJouer(j, partie.gestes.length === 0)
     },
     [ecrire, poserLeJeu, raconterPuisJouer],
@@ -392,13 +416,16 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       await ouvrir(j, partie)
     })
 
-  /** La solution : rejouée coup par coup sur le plateau quand le programme en tient une, dite en mots sinon. */
+  /**
+   * La solution : rejouée coup par coup sur le plateau quand le programme en tient une, dite en mots sinon — et pour une
+   * énigme à secret, ce que le serveur en révèle une fois la partie finie (`revele`).
+   */
   const montrerLaSolution = useCallback(
-    async (j: number) => {
+    async (j: number, revele?: readonly string[]) => {
       const sur = jeuRef.current
       if (!sur) return
       const { verdict, fiche, moule } = sur
-      if (verdict.solution && !fiche.explication) {
+      if (moule && verdict?.solution && !fiche.explication) {
         poserLeJeu({ ...sur, gestes: [], envoyes: 0, montre: null, fige: true, solution: true })
         setVue({ v: 'salle' })
         await ecrire(j, 'Regarde.')
@@ -411,9 +438,10 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         await dire(j, verdict.coups != null ? `Voilà : ${pluriel(verdict.coups, moule.unite[0], moule.unite[1])}.` : 'Voilà.')
         return
       }
-      const etapes = fiche.explication ?? ['Celle-là, je garde son secret.']
+      const dites = revele?.length ? revele : fiche.explication
+      const etapes = dites?.length ? dites : ['Celle-là, je garde son secret.']
       for (let i = 0; i < etapes.length; i++) {
-        setVue({ v: 'etapes', vues: i + 1 })
+        setVue({ v: 'etapes', etapes, vues: i + 1 })
         await dire(j, etapes[i]!)
       }
     },
@@ -427,25 +455,34 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       if (!sur) return
       const origine = sur.partie.origine
       const gagnee = issue.issue === 'gagnee'
-      const rejeu = rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes)
+      // Son bilan : compté ici pour une énigme rejouée ici, dit par le serveur pour une énigme à secret.
+      const bilan = !gagnee ? null : sur.moule && sur.verdict ? bilanDe(sur.moule, sur.fiche, sur.verdict, rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes)) : (issue.bilan ?? null)
       poserLeJeu({ ...sur, fige: true })
       if (gagnee) {
         sons.juste()
         await patienter(j, calme ? 0 : 500)
       }
-      setVue({ v: 'fin', fin: issue, bilan: gagnee ? bilanDe(sur.moule, sur.fiche, sur.verdict, rejeu) : null })
+      setVue({ v: 'fin', fin: issue, bilan })
       if (gagnee) {
         await dire(j, issue.etoiles === 3 ? '*Résolue*, et de la plus belle façon.' : '*Résolue*.')
-        if ((issue.etoiles ?? 3) < 3 && sur.verdict.solution && sur.moule.socle === 'chemin') {
+        if ((issue.etoiles ?? 3) < 3 && sur.verdict?.solution && sur.info.socle === 'chemin') {
           const veut = await demander(j, 'Tu veux voir la plus courte ?', [
             ['oui', 'Montre-moi'],
             ['non', 'Pas la peine'],
           ])
           if (veut === 'oui') await montrerLaSolution(j)
         }
+        // Une énigme à secret résolue : son pourquoi, que le serveur vient seulement de rendre, se dit à qui le veut.
+        if (sur.secret && issue.revele?.length) {
+          const veut = await demander(j, 'Tu veux savoir pourquoi ?', [
+            ['oui', 'Dis-moi'],
+            ['non', 'Pas la peine'],
+          ])
+          if (veut === 'oui') await montrerLaSolution(j, issue.revele)
+        }
       } else {
         await dire(j, `${malheur ?? 'Soit.'} Regarde comment on la résout.`)
-        await montrerLaSolution(j)
+        await montrerLaSolution(j, issue.revele)
       }
       await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle')
     },
@@ -474,10 +511,42 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       }
     })
 
+  /**
+   * Un geste d'une énigme à secret : il part au serveur, qui le juge et rend la vue d'après — le téléphone n'a pas la
+   * règle. Le plateau attend, figé ; la vue rendue s'applique même si le Sphinx a changé de sujet entre-temps.
+   */
+  const auServeur = (geste: Geste, dit?: string) =>
+    jouer(async j => {
+      const sur = jeuRef.current
+      if (!sur?.secret || sur.fige) return
+      const partie = sur.partie.id
+      poserLeJeu({ ...sur, fige: true })
+      let issue: IssueDesGestes
+      try {
+        issue = await api.puits.jouer(partie, sur.envoyes, [geste])
+      } catch (e) {
+        poserLeJeu(avant => (avant && avant.partie.id === partie ? { ...avant, fige: false } : avant))
+        throw e
+      }
+      // Accepté, le geste compte : le plateau se remonte, ce qu'on tenait en main repart de rien.
+      const gestes = issue.gestes > sur.gestes.length ? [...sur.gestes, geste] : sur.gestes
+      poserLeJeu(avant => (avant && avant.partie.id === partie ? { ...avant, secret: issue.secret ?? avant.secret, gestes, envoyes: issue.gestes, fige: !!issue.fin } : avant))
+      if (j !== jeton.current) return
+      if (issue.fin) return montrerLaFin(j, issue.fin, issue.perdu)
+      if (issue.refus || issue.perdu) {
+        sons.faux()
+        setRefuse(n => n + 1)
+        return ecrire(j, issue.refus ?? issue.perdu!)
+      }
+      sons.lettre()
+      if (dit) await ecrire(j, dit)
+    })
+
   /** Un coup du plateau : refusé, le Sphinx dit pourquoi ; joué, il s'ajoute — et la règle dit si l'énigme vient de finir. */
   const agir = (coup: unknown) => {
     const sur = jeuRef.current
     if (!sur || sur.fige || sur.solution) return
+    if (!sur.moule) return auServeur({ coup })
     const r = apresUnCoup(sur.moule, sur.fiche, sur.partie.graine, sur.gestes, coup)
     if ('refus' in r) {
       sons.faux()
@@ -520,6 +589,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const recommencer = () => {
     const sur = jeuRef.current
     if (!sur || sur.fige || sur.solution) return
+    if (!sur.moule) return auServeur({ recommence: true }, 'On reprend du début.')
     poserLeJeu({ ...sur, gestes: [...sur.gestes, { recommence: true }] })
     envoyerApresUnSilence()
     parler('On reprend du début.')
@@ -638,7 +708,12 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
 
   // Trois allures, comme dans la maquette : le Sphinx raconte (grand), on se promène (moyen), on joue (petit, la boîte basse).
   const allure = vue.v === 'seuil' || vue.v === 'recit' ? 'raconte' : vue.v === 'salle' ? 'joue' : 'promene'
-  const rejeu = useMemo(() => (jeu ? rejouer(jeu.moule, jeu.fiche, jeu.partie.graine, jeu.gestes) : null), [jeu])
+  const rejeu = useMemo(() => (jeu?.moule ? rejouer(jeu.moule, jeu.fiche, jeu.partie.graine, jeu.gestes) : null), [jeu])
+  // Ce que la salle montre : l'état rejoué ici — ou celui d'un malheur, le temps de le voir —, ou la vue d'un secret.
+  const montre = !jeu ? null : jeu.secret ? { etat: jeu.secret.etat, compteur: jeu.secret.compteur } : jeu.moule && jeu.verdict && rejeu ? (() => {
+    const etat = jeu.montre ? jeu.montre.etat : rejeu.etat
+    return { etat, compteur: compteurDe(jeu.moule, jeu.fiche, jeu.verdict, { ...rejeu, etat }) }
+  })() : null
 
   return (
     <div ref={scene} className={`sx-scene pz-scene pz-${allure}`} onClick={auToucher}>
@@ -678,9 +753,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         )}
         {vue.v === 'recit' && jeu && (
           <div className="pz-recit pz-vue">
-            <Glyphe moule={jeu.moule.cle} taille={54} />
+            <Glyphe moule={jeu.info.cle} taille={54} />
             <p className="pz-sourcil">
-              {jeu.moule.nom} · {SOCLES[jeu.moule.socle].nom}
+              {jeu.info.nom} · {SOCLES[jeu.info.socle].nom}
             </p>
             <h2 className="pz-titre" tabIndex={-1}>
               {espacesFines(jeu.fiche.titre)}
@@ -692,13 +767,13 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             </button>
           </div>
         )}
-        {vue.v === 'salle' && jeu && rejeu && (
+        {vue.v === 'salle' && jeu && montre && (
           <Salle
             fiche={jeu.fiche}
-            moule={jeu.moule}
-            verdict={jeu.verdict}
-            rejeu={rejeu}
-            montre={jeu.montre}
+            cle={jeu.info.cle}
+            nom={jeu.info.nom}
+            etat={montre.etat}
+            compteur={montre.compteur}
             fige={jeu.fige}
             solution={jeu.solution}
             rang={jeu.gestes.length}
@@ -712,7 +787,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         )}
         {vue.v === 'fin' && jeu && (
           <div className={vue.fin.issue === 'gagnee' ? 'pz-gain pz-vue' : 'pz-gain pz-de-sable pz-vue'}>
-            <Glyphe moule={jeu.moule.cle} taille={54} />
+            <Glyphe moule={jeu.info.cle} taille={54} />
             {vue.fin.etoiles && <EtoilesDuPuits n={vue.fin.etoiles} grandes />}
             <h2 tabIndex={-1}>{espacesFines(jeu.fiche.titre)}</h2>
             {vue.bilan && (
@@ -735,7 +810,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
               {espacesFines(jeu.fiche.titre)}
             </h2>
             <ol className="pz-etapes">
-              {(jeu.fiche.explication ?? []).slice(0, vue.vues).map((etape, i) => (
+              {vue.etapes.slice(0, vue.vues).map((etape, i) => (
                 <li key={i}>{espacesFines(etape)}</li>
               ))}
             </ol>
