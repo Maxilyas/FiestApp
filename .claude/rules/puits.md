@@ -199,6 +199,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   l'atelier en familles repliées sous sa ligne ; et **les cordes tirent la
   catégorie avant l'énigme** (`cordesDuPalier`) : parmi toutes les énigmes
   écrites, les devinettes — des centaines — auraient tenu presque chaque corde.
+  **Une catégorie qui ne s'invente pas** (sans `tirer` : les devinettes) ne
+  rejoint que les candidates du moment — les catégories à énigmes écrites tant
+  qu'il en reste à ce niveau, les moules qui tirent ensuite : rangée d'office avec
+  les écrites, elle restait seule en lice une fois les autres faites et tenait une
+  corde de chaque palier, la plus sage, sans jamais laisser la plus dure à une
+  énigme tirée (`divins-puits.test.ts` a rougi sur `main` le 29 novembre 2026 ;
+  `puits-devinettes.test.ts` le garde).
 - **Un tirage retouché change ce que ses graines refont.** Une partie ne retient
   d'une énigme tirée que sa corde (`{ moule, graine, niveau }`) : changer le
   `tirer` d'un moule — son barème, l'ordre de ses candidats, un appel au hasard de

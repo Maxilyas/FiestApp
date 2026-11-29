@@ -160,7 +160,9 @@ function lireUneCorde(brut: unknown): Corde | null {
  * près, deux cordes voisines tombaient au même niveau et la margelle promettait
  * deux risques différents pour une même difficulté — sa catégorie tirée
  * d'abord, chacune la même chance quel que soit son nombre d'énigmes. Sinon une énigme tirée, et
- * c'est par elles que le puits n'a pas de fond. Les mêmes à chaque visite :
+ * c'est par elles que le puits n'a pas de fond. Une catégorie qui ne s'invente
+ * pas (les devinettes) n'est qu'une catégorie de plus à chaque étape : avec les
+ * écrites tant qu'il en reste à ce niveau, avec les tirées ensuite. Les mêmes à chaque visite :
  * le hasard se tire du profil, de sa profondeur et du nombre de fois où il a
  * demandé d'autres cordes.
  */
@@ -170,20 +172,25 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
   const cordes: Corde[] = []
   const tireurs = Object.values(MOULES).filter(m => m.tirer)
   for (const cible of niveauxDuPalier(profondeur)) {
-    // La catégorie d'abord, parmi celles qui ont une énigme écrite à ce niveau, puis l'énigme : tirées parmi toutes les
-    // énigmes écrites, les devinettes — des centaines, contre deux à huit pour les autres catégories — auraient tenu
-    // presque chaque corde.
+    // La catégorie d'abord, puis l'énigme : tirées parmi toutes les énigmes écrites, les devinettes — des centaines,
+    // contre deux à huit pour les autres catégories — auraient tenu presque chaque corde. Et une catégorie qui ne
+    // s'invente pas ne rejoint que les candidates du moment : rangée d'office avec les écrites, elle restait seule
+    // en lice une fois les autres faites, et tenait une corde à chaque palier — la plus sage, tirée la première —
+    // pendant des centaines de paliers, sans jamais laisser sa place à une énigme tirée.
     const aCeNiveau = FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible)
-    const categories = [...new Set(aCeNiveau.map(f => f.moule))].sort()
+    const ecrites = [...new Set(aCeNiveau.map(f => f.moule))]
+    const aEpuiser = ecrites.filter(cle => MOULES[cle]?.tirer)
+    const sansFin = ecrites.filter(cle => !MOULES[cle]?.tirer)
+    const categories = [...(aEpuiser.length ? aEpuiser : tireurs.filter(m => !pris.has(m.cle)).map(m => m.cle)), ...sansFin].sort()
     if (categories.length) {
       const categorie = parmi(hasard, categories)
-      const ecrite = parmi(hasard, aCeNiveau.filter(f => f.moule === categorie))
       pris.add(categorie)
-      cordes.push({ id: ecrite.id })
+      const siennes = aCeNiveau.filter(f => f.moule === categorie)
+      if (siennes.length) cordes.push({ id: parmi(hasard, siennes).id })
+      else cordes.push({ moule: categorie, graine: entier(hasard, 1, 1_000_000_000), niveau: cible })
       continue
     }
-    const libres = tireurs.filter(m => !pris.has(m.cle))
-    const m = libres.length ? parmi(hasard, libres) : tireurs.length ? parmi(hasard, tireurs) : null
+    const m = tireurs.length ? parmi(hasard, tireurs) : null
     // Ni énigme écrite à sa mesure, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
     if (!m) {
       const reprise = [...FICHES].sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible)).find(f => !cordes.some(c => 'id' in c && c.id === f.id)) ?? FICHES[0]!
