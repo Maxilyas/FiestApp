@@ -21,6 +21,8 @@ import { REVEIL_DU_CABINET } from './core/cabinet/tables'
 import { CabinetStore } from './core/cabinet/magasin'
 import { calendrierDuCabinet } from './core/saisons'
 import { FILET_EN_DEUX_TEMPS, cabinetOuvert } from '../../shared/cabinet/ouverture'
+import { puitsIci } from '../../shared/puits/ouverture'
+import { PuitsStore, TABLES_DU_PUITS } from './core/puits'
 import { Missions, rattraperLesEtoiles } from './core/missions'
 import { Sphinx, type Enigme } from './core/sphinx'
 import { Soins } from './core/soins'
@@ -134,6 +136,11 @@ export interface QuizServerOptions {
    * routes, ni L'Explorateur, qui compte ses traversées gagnées.
    */
   cabinet?: boolean
+  /**
+   * Le puits du Sphinx existe-t-il ici ? Absent : sa porte de déploiement le dit (`puitsIci`, `shared/puits/ouverture.ts`) —
+   * partout hors de la production tant que `PUITS_EN_PRODUCTION` est faux. Un test le ferme pour voir la production.
+   */
+  puits?: boolean
   /**
    * Le Filet du Cabinet se tire-t-il en deux temps — l'époque, puis la valeur ? Absent : son drapeau le dit
    * (`FILET_EN_DEUX_TEMPS`, `shared/cabinet/ouverture.ts`), partout pareil. Le banc le pose à faux : les fichiers qui
@@ -601,6 +608,10 @@ export async function createQuizServer(opts: QuizServerOptions) {
   })
   // Ses traversées gagnées, que L'Explorateur compte, lues dans le lot des paliers de la campagne — là seulement où il
   // s'ouvre : fermé, il n'en compte aucune, sans une lecture de plus, et rien ne tombe (`montreParLeServeur`).
+  // Le puits du Sphinx : ses tables naissent dans le même premier lot que celles du Cabinet (pas d'`init` à lui), et il
+  // lit la base permanente par la porte de la campagne, à la même horloge que les autres magasins.
+  const puitsEstIci = opts.puits ?? puitsIci({ online: !!opts.online, env: opts.appEnv ?? 'production' })
+  const puits = new PuitsStore({ client: campagne.porte().client, maintenant: maintenantDuJour })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un
   // retrait du QG —, le Cabinet prépare ses tas en fond, avant que le premier départ ne les attende : le 5 novembre 2026,
@@ -786,7 +797,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     partages.init(),
     salons.init(),
     // Les tables du Cabinet de curiosités, sa colonne et son secret, dans le premier lot de la campagne : pas un aller-retour de plus au réveil.
-    campagne.init(REVEIL_DU_CABINET),
+    campagne.init(puitsEstIci ? { ...REVEIL_DU_CABINET, tablesEnPlus: [...REVEIL_DU_CABINET.tablesEnPlus, ...TABLES_DU_PUITS] } : REVEIL_DU_CABINET),
     gestes.init(),
     sante.init(),
     memoireDuQg.init(),
@@ -1080,6 +1091,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
     await rappels.oublierProfil(profileId)
     // Le Cabinet avant la campagne : ses gestes se trouvent par les séries du profil, que la campagne efface.
     await cabinet.oublierProfil(profileId)
+    // Ses parties du puits et son résumé.
+    if (puitsEstIci) await puits.oublierProfil(profileId)
     await campagne.oublierProfil(profileId)
     // Les pages bientôt disponibles qu'il testait (`core/maintenance.ts`).
     await maintenance.oublierProfil(profileId)
@@ -1532,6 +1545,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     maintenant: maintenantDuJour,
     jetonDeLaReserve: opts.jetonDeLaReserve ?? null,
     cabinet: { magasin: cabinet, ouvert: cabinetEstOuvert },
+    puits: { magasin: puits, ici: puitsEstIci },
     qg: {
       db,
       registry,

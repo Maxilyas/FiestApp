@@ -1,0 +1,654 @@
+/* Le puits du Sphinx, côté écran (`views/PuitsApp.tsx`, la maquette validée
+   `retours/2026-11-28/le-puits/`). Cette feuille ne part qu'avec sa page
+   (`lesFeuillesDuPuits`, `client/src/puits.ts`), derrière celle du Sphinx dont
+   elle reprend la scène, la boîte et les couleurs (`components/sphinx.css`,
+   `--sx-*`) : sa nuit et son or, sous tous les thèmes. Ses classes commencent
+   par `pz-`, celles de ses plateaux par `pz-<moule>-` (`pz-tr-`, `pz-cr-`).
+
+   Aucun texte sous onze pixels (`--t-label`), tout en `rem` : le texte agrandi
+   du téléphone agrandit le puits. */
+
+/* ── La scène : sa page à elle, pas un voile sur une autre ────────────────── */
+
+.pz-scene {
+  --pz-pierre: #241b17;
+  --pz-pierre-sombre: #17110e;
+  /* Ce que le Sphinx dépasse de sa boîte : l'écran du dessus s'arrête là. */
+  --pz-perche: 62px;
+  background:
+    radial-gradient(ellipse 120% 60% at 50% 108%, rgba(120, 82, 28, 0.34), transparent 70%),
+    radial-gradient(ellipse 90% 50% at 50% -10%, rgba(60, 40, 12, 0.3), transparent 70%),
+    var(--sx-nuit);
+}
+.pz-raconte { --pz-perche: 110px; }
+/* On joue : la boîte se fait basse, le Sphinx petit, et le plateau prend la place. */
+.pz-joue { --pz-perche: 34px; }
+
+/* L'écran du moment, au-dessus du Sphinx : il défile dans son cadre, la boîte reste en bas. */
+.pz-haut {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--sx-haut);
+  bottom: calc(var(--sx-bas) + var(--sx-boite-h) + var(--pz-perche));
+  padding: 10px 16px 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 460px);
+  justify-content: center;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  z-index: 5;
+}
+.pz-haut::-webkit-scrollbar { display: none; }
+.pz-centre { align-content: center; }
+.pz-vue { animation: pz-parait 0.4s ease backwards; }
+@keyframes pz-parait { from { opacity: 0; translate: 0 6px; } }
+/* Un titre reçoit le focus par programme, à chaque écran : sans l'anneau du navigateur. */
+.pz-scene [tabindex='-1']:focus { outline: none; }
+
+/* Le Sphinx, couché sur sa boîte : grand quand il raconte, petit quand on joue. */
+.pz-scene .sx-sphinx { transform-origin: 22% 100%; scale: 0.58; transition: scale 0.5s ease, bottom 0.3s ease; }
+.pz-raconte .sx-sphinx { scale: 1; }
+.pz-joue .sx-sphinx { scale: 0.36; }
+.pz-non-a .sx-sphinx { animation: pz-non-a 0.5s steps(5) 1; }
+.pz-non-b .sx-sphinx { animation: pz-non-b 0.5s steps(5) 1; }
+@keyframes pz-non-a { 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 4px 0; } }
+@keyframes pz-non-b { 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 4px 0; } }
+
+/* Au puits et à l'atelier, la boîte tient en deux lignes — ses répliques y sont courtes, et elle grandit d'elle-même pour
+   une plus longue : avec « Reprendre » au-dessus de trois cordes, les portes passaient sous le Sphinx en 360 × 640. */
+.pz-promene .sx-boite { min-height: 0; }
+.pz-promene .sx-texte { min-height: 3em; }
+/* La boîte, basse pendant qu'on joue : deux lignes, et le plateau gagne ce qu'elle rend. */
+.pz-joue .sx-boite { min-height: 70px; padding: 14px 14px 10px; }
+.pz-joue .sx-texte { min-height: 2.8em; font-size: 0.9375rem; line-height: 1.4; }
+/* Le petit menu se pose au-dessus de l'étiquette de la boîte, pas dessus : la boîte basse d'une énigme le ramenait sur
+   « Le Sphinx » et son haut-parleur (le rendu du 28 novembre 2026). */
+.pz-scene .sx-choix { bottom: calc(var(--sx-bas) + var(--sx-boite-h) + 36px); }
+/* Sans ligature ni crénage : dans la police pixel, « fini » se lisait « Ani » (la maquette). */
+.pz-scene .sx-texte,
+.pz-scene .sx-choix button { font-variant-ligatures: none; font-kerning: none; }
+
+/* ── Ce que tous ses écrans partagent ─────────────────────────────────────── */
+
+.pz-sourcil { margin: 0; font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.2em; text-transform: uppercase; color: var(--sx-or); }
+.pz-titre { margin: 0; font: 600 1.375rem/1.1 var(--sx-titre); color: var(--sx-or-clair); text-wrap: balance; }
+.pz-fond { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sx-muted); }
+.pz-fond b { color: var(--sx-or-clair); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.pz-lien { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; }
+.pz-lien[disabled] { opacity: 0.5; cursor: default; }
+.pz-bouton { min-height: 46px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--sx-or); color: #1a1412; font: 700 0.9375rem var(--sx-texte); }
+.pz-bouton[disabled] { background: #3a2e26; color: #8d8073; cursor: default; }
+.pz-glyphe { flex: none; color: var(--sx-or-clair); }
+.pz-points { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pz-points i { width: 6px; height: 6px; rotate: 45deg; background: #4a3d33; }
+.pz-points .pz-plein { background: var(--sx-or); }
+.pz-etoiles { display: inline-flex; gap: 2px; }
+.pz-etoiles svg { width: 16px; height: 16px; fill: #4a3d33; }
+.pz-etoiles .pz-plein { fill: var(--sx-or-clair); filter: drop-shadow(0 0 5px rgba(var(--sx-sable), 0.7)); }
+.pz-etoiles-grandes svg { width: 30px; height: 30px; }
+.pz-retour {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(var(--sx-or-rgb), 0.38);
+  border-radius: 50%;
+  color: var(--sx-or-clair);
+}
+.pz-retour .icon { width: 18px; height: 18px; }
+.pz-retour[disabled] { opacity: 0.5; cursor: default; }
+.pz-retour-vide { visibility: hidden; }
+
+/* ── Le puits : la profondeur, et trois cordes qui descendent ─────────────── */
+
+.pz-puits { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.pz-sortie { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -6px 0 -8px -4px; padding: 0 4px; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: none; }
+.pz-sortie .icon { width: 16px; height: 16px; }
+.pz-puits h1 { margin: 2px 0 0; font: 600 1.6875rem/1.05 var(--sx-titre); color: var(--sx-or-clair); font-variant-numeric: lining-nums; }
+.pz-reprendre {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 14px;
+  background: rgba(var(--sx-or-rgb), 0.14);
+  border: 1px solid var(--sx-or);
+  border-radius: 10px;
+  color: var(--sx-or-clair);
+  font: 600 0.9375rem/1.2 var(--sx-texte);
+  text-wrap: balance;
+}
+.pz-margelle { position: relative; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0 2px 4px; }
+/* La pierre de la margelle, d'où pendent les cordes. */
+.pz-margelle::before { content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 10px; border-radius: 4px; background: linear-gradient(180deg, #5d4a34, #3a2c1a); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+.pz-corde {
+  position: relative;
+  /* Assez pour un titre de trois lignes, pas plus : avec « Reprendre » au-dessus, ses portes passaient sous le Sphinx en 360 × 640. */
+  min-height: 148px;
+  padding: 46px 5px 8px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre));
+  border: 1px solid rgba(var(--sx-or-rgb), 0.38);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+  color: var(--sx-muted);
+  text-align: center;
+}
+.pz-corde::before { content: ''; position: absolute; top: 6px; left: 50%; width: 4px; height: 36px; margin-left: -2px; background: repeating-linear-gradient(180deg, #a98a55 0 4px, #6e5631 4px 8px); }
+.pz-corde:active { translate: 0 2px; }
+.pz-corde[disabled], .pz-porte[disabled], .pz-ligne[disabled], .pz-reprendre[disabled] { opacity: 0.6; cursor: default; }
+.pz-cat { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-or); }
+.pz-corde .pz-nom { font: 600 0.96875rem/1.12 var(--sx-titre); color: var(--sx-ink); text-wrap: balance; font-variant-numeric: lining-nums; }
+.pz-chute { margin-top: auto; font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-portes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pz-porte {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(var(--sx-or-rgb), 0.38);
+  border-radius: 999px;
+  color: var(--sx-ink);
+  font: 600 0.8125rem var(--sx-texte);
+}
+.pz-porte .icon { width: 16px; height: 16px; color: var(--sx-or); }
+.pz-descelle { margin: 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: balance; }
+
+/* ── L'atelier : toutes les énigmes, rangées par socle ────────────────────── */
+
+.pz-atelier { display: grid; gap: 10px; padding-bottom: 8px; }
+.pz-atelier-tete { display: flex; align-items: center; gap: 10px; }
+.pz-atelier h1 { margin: 0; font: 600 1.5rem/1.05 var(--sx-titre); color: var(--sx-or-clair); }
+.pz-socle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 6px; }
+.pz-socle span { font-size: 0.75rem; color: var(--sx-muted); }
+.pz-liste { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.pz-ligne {
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre));
+  border: 1px solid rgba(var(--sx-or-rgb), 0.28);
+  border-radius: 8px;
+  color: var(--sx-muted);
+}
+.pz-ligne .pz-glyphe { color: var(--sx-or); }
+.pz-ligne .pz-nom { display: block; font: 600 0.9375rem/1.15 var(--sx-titre); color: var(--sx-ink); font-variant-numeric: lining-nums; }
+.pz-detail { display: block; overflow: hidden; font-size: 0.6875rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+/* Résolue, son filet d'or ; ensablée, en pointillé — et les étoiles ou les losanges le disent aussi. */
+.pz-ligne-or { border-color: var(--sx-or); }
+.pz-ligne-sable { border-style: dashed; }
+.pz-infini { font-size: 1rem; color: var(--sx-muted); }
+
+/* ── L'énigme qu'on joue ──────────────────────────────────────────────────── */
+
+.pz-salle { display: grid; gap: 8px; }
+.pz-salle-tete { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+/* Quitter : une croix dans son rond, et le mot dessous — la croix d'une épreuve du Cabinet, le mot en plus. Pas plus haute
+   que les 44 px de l'en-tête d'avant : quatre pixels de plus, et l'échiquier de huit cases défilait d'un pixel en 360 × 640. */
+.pz-quitter { display: grid; justify-items: center; align-content: center; gap: 2px; width: 48px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--sx-muted); font: 600 0.6875rem/1 var(--sx-texte); }
+.pz-quitter-rond { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 50%; background: rgba(0, 0, 0, 0.3); color: var(--sx-or-clair); }
+.pz-quitter-rond .icon { width: 15px; height: 15px; }
+.pz-quitter-vide { visibility: hidden; }
+.pz-salle-tete .pz-titre { font-size: 1.1875rem; }
+.pz-compteur { margin: 0; text-align: right; font-size: 0.6875rem; line-height: 1.2; color: var(--sx-muted); }
+.pz-compteur b { display: block; font: 700 1.25rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums tabular-nums; }
+.pz-regle { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sx-muted); }
+/* La police pixel est la voix du Sphinx, pas celle des plateaux : son 5 s'y lit « S » (la maquette). */
+.pz-plateau { font-family: var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; }
+.pz-issues { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+
+/* Le récit : ce que le Sphinx raconte avant qu'on joue. */
+.pz-recit { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.pz-recit .pz-titre { font-size: 1.625rem; }
+.pz-recit .pz-glyphe { filter: drop-shadow(0 0 12px rgba(var(--sx-sable), 0.6)); }
+.pz-source { max-width: 34ch; margin: 0; font-size: 0.75rem; line-height: 1.4; color: var(--sx-muted); text-wrap: balance; }
+
+/* La solution qui se raconte en mots, étape par étape (les autres se rejouent sur le plateau). */
+.pz-etapes { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; counter-reset: pz-pas; }
+.pz-etapes li {
+  counter-increment: pz-pas;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  font: 500 0.875rem/1.35 var(--sx-texte);
+  animation: pz-parait 0.4s ease backwards;
+}
+.pz-etapes li::before { content: counter(pz-pas); font: 600 0.8125rem/1 var(--sx-texte); color: var(--sx-or); text-align: center; }
+
+/* Ce qu'une énigme rend. */
+.pz-gain { display: grid; justify-items: center; gap: 9px; text-align: center; }
+.pz-gain > .pz-glyphe { filter: drop-shadow(0 0 16px rgba(var(--sx-sable), 0.8)); }
+.pz-gain h2 { margin: 0; font: 600 1.875rem/1.05 var(--sx-titre); color: #fff4d6; text-wrap: balance; font-variant-numeric: lining-nums; }
+.pz-gain p { max-width: 32ch; margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--sx-muted); text-wrap: balance; }
+.pz-gain p b { color: var(--sx-or-clair); font-weight: 600; }
+.pz-de-sable > .pz-glyphe { color: var(--sx-muted); filter: none; }
+.pz-de-sable h2 { color: var(--sx-muted); font-style: italic; }
+
+/* ── Les traversées ───────────────────────────────────────────────────────── */
+
+.pz-tr { display: grid; overflow: hidden; border: 1px solid rgba(var(--sx-or-rgb), 0.35); border-radius: 12px; }
+.pz-tr-rive { min-height: 62px; padding: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(180deg, #4a3a22, #3a2c1a); }
+.pz-tr-arrivee { background: linear-gradient(180deg, #3d4a24, #34401d); }
+.pz-tr-rive small { width: 100%; text-align: center; font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(243, 236, 226, 0.7); }
+/* L'eau : la barque est du côté du départ, en bas, ou de l'autre rive, en haut. */
+.pz-tr-eau { min-height: 116px; padding: 8px; display: flex; justify-content: center; align-items: flex-end; background: repeating-linear-gradient(180deg, #1f3a52 0 9px, #244463 9px 18px); }
+.pz-tr-la-bas { align-items: flex-start; }
+.pz-tr-barque { min-width: 160px; padding: 4px 8px 6px; display: grid; justify-items: center; gap: 2px; background: linear-gradient(180deg, #8a6436, #5d4222); border-radius: 6px 6px 26px 26px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+.pz-tr-bord { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.pz-tr-part { min-height: 44px; padding: 0 12px; background: none; border: 0; color: #fff4d6; font: 600 0.8125rem var(--sx-texte); }
+.pz-tr-part[disabled] { opacity: 0.75; cursor: default; }
+.pz-tr-qui {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 46px;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid var(--pz-teinte, rgba(243, 236, 226, 0.25));
+  border-radius: 10px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.pz-tr-qui[disabled] { cursor: default; }
+/* Sa marque — la lettre d'un couple, les minutes d'un marcheur — au coin du jeton, à la couleur de son filet. */
+.pz-tr-qui b { position: absolute; right: -4px; bottom: -4px; min-width: 18px; padding: 1px 3px; border-radius: 6px; background: var(--pz-teinte, var(--sx-or)); color: #1a1412; font: 700 0.6875rem/1.2 var(--sx-texte); }
+
+/* ── Les cruches ──────────────────────────────────────────────────────────── */
+
+.pz-cr { display: grid; gap: 10px; }
+.pz-cr-but { margin: 0; text-align: center; font: 600 0.875rem/1.35 var(--sx-texte); color: var(--sx-or-clair); text-wrap: balance; }
+.pz-cr-vases { display: flex; align-items: flex-end; justify-content: center; gap: 10px; min-height: 176px; padding: 10px 6px 0; }
+.pz-cr-vase { position: relative; width: 66px; padding: 0; display: grid; justify-items: center; gap: 4px; background: none; border: 0; }
+.pz-cr-vase[disabled] { cursor: default; }
+.pz-cr-verre { position: relative; width: 100%; overflow: hidden; border: 3px solid rgba(243, 236, 226, 0.5); border-top: 0; border-radius: 0 0 12px 12px; background: rgba(0, 0, 0, 0.25); }
+.pz-cr-eau { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #8fb1d8, #46699a); transition: height 0.35s ease; }
+/* Celle qu'on tient : son filet d'or, et un halo — `aria-pressed` le dit à l'oreille. */
+.pz-cr-tenue .pz-cr-verre { border-color: var(--sx-or-clair); box-shadow: 0 0 14px rgba(var(--sx-sable), 0.5); }
+.pz-cr-vase b { font: 700 1.0625rem/1 var(--sx-texte); color: var(--sx-ink); }
+.pz-cr-vase small { font-size: 0.6875rem; color: var(--sx-muted); }
+.pz-cr-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ── Les lampes ───────────────────────────────────────────────────────────── */
+
+.pz-la { display: grid; gap: 8px; max-width: 300px; margin: 0 auto; }
+.pz-la-lampe { aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.22); border-radius: 12px; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55); color: rgba(243, 236, 226, 0.13); transition: background 0.2s ease, box-shadow 0.2s ease; }
+.pz-la-lampe .pz-glyphe { color: inherit; }
+/* Allumée, son or et son halo ; `aria-pressed` le dit à l'oreille. */
+.pz-la-allumee { border-color: var(--sx-or-clair); background: radial-gradient(circle at 50% 42%, #fff4d6, var(--sx-or-clair) 38%, var(--sx-or) 82%); box-shadow: 0 0 16px rgba(var(--sx-sable), 0.55), inset 0 -4px 0 rgba(0, 0, 0, 0.16); color: rgba(26, 20, 18, 0.5); }
+.pz-la-lampe[disabled] { cursor: default; }
+
+/* ── L'échiquier ──────────────────────────────────────────────────────────── */
+.pz-ec { display: grid; justify-items: center; gap: 6px; }
+.pz-ec-plateau { display: grid; width: 100%; border: 2px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 6px; overflow: hidden; }
+.pz-ec-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; display: grid; place-items: center; background: #5d4c3a; color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-ec-sombre { background: #3a2e26; }
+.pz-ec-case[disabled] { cursor: default; }
+.pz-ec-case:focus-visible { outline-offset: -3px; }
+.pz-ec-menacee::after { content: ""; position: absolute; inset: 0; background: rgba(111, 151, 196, 0.42); }
+.pz-ec-conflit::after { background: rgba(224, 108, 108, 0.45); }
+.pz-ec-case .pz-glyphe { position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
+.pz-ec-conflit .pz-glyphe { color: #ffd9d9; }
+.pz-ec-compte { margin: 0; min-height: 1.125rem; font-size: 0.8125rem; line-height: 1.125rem; color: var(--sx-muted); text-align: center; }
+.pz-ec-faux { color: var(--sx-faux); }
+
+/* ── Les dominos ──────────────────────────────────────────────────────────── */
+.pz-da { display: grid; justify-items: center; gap: 6px; }
+/* Un damier ne prend pas plus de hauteur que l'écran n'en laisse sous l'en-tête et au-dessus de la boîte : carré, il se
+   règle par sa largeur — en 360 × 640, il défilait de vingt pixels avec sa ligne du bas. */
+.pz-da-plateau { display: grid; width: min(100%, calc(100svh - 350px)); border: 2px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 6px; overflow: hidden; }
+.pz-da-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: #5d4c3a; color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-da-sombre { background: #3a2e26; }
+.pz-da-trou { background: var(--pz-pierre-sombre); cursor: default; }
+.pz-da-trou::before { content: ""; position: absolute; inset: 22%; border-radius: 50%; background: #000; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.pz-da-pose::after { content: ""; position: absolute; inset: 0; background: rgba(var(--sx-sable), 0.72); box-shadow: var(--pz-da-o); }
+.pz-da-pose::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: rgba(26, 20, 18, 0.6); }
+.pz-da-main { outline: 3px solid var(--sx-or-clair); outline-offset: -3px; }
+.pz-da-voisine:not(.pz-da-pose):not(.pz-da-trou) { box-shadow: inset 0 0 0 3px rgba(var(--sx-sable), 0.55); }
+.pz-da-case[disabled] { cursor: default; }
+.pz-da-case:focus-visible { outline-offset: -3px; }
+.pz-da-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; }
+.pz-da-pied p { margin: 0; font-size: 0.8125rem; line-height: 1.3; color: var(--sx-muted); }
+
+/* ── Les dalles ───────────────────────────────────────────────────────────── */
+.pz-dl { display: grid; gap: 8px; }
+.pz-dl-bande { position: relative; display: grid; gap: 3px; margin: 14px 0 6px; padding: 6px 0; touch-action: manipulation; cursor: pointer; }
+.pz-dl-dalle { grid-row: 1; aspect-ratio: 1 / 1.7; border-radius: 3px; background: var(--pz-pierre); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.pz-dl-stele { grid-row: 1; margin: -4px 0; z-index: 1; border-radius: 5px; transition: background 0.2s ease; }
+.pz-dl-moi { background: linear-gradient(180deg, var(--sx-or-clair), var(--sx-or)); box-shadow: 0 0 12px rgba(var(--sx-sable), 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.2); }
+.pz-dl-lui { background: linear-gradient(180deg, #8fb1d8, #46699a); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25); }
+.pz-dl-vise { background: none; box-shadow: none; border: 2px dashed var(--sx-or-clair); }
+.pz-dl-legende { display: flex; justify-content: space-between; margin: 0; font-size: 0.75rem; color: var(--sx-muted); }
+.pz-dl-pastille { display: inline-block; width: 16px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; box-shadow: none; }
+.pz-dl-dit { min-height: 2.4em; margin: 0; text-align: center; font: 600 0.875rem/1.35 var(--sx-texte); color: var(--sx-or-clair); text-wrap: balance; }
+.pz-dl-gestes { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; }
+.pz-dl-gestes .pz-bouton { min-height: 46px; padding: 0 6px; }
+
+/* ── Les cailloux ─────────────────────────────────────────────────────────── */
+.pz-cx { display: grid; gap: 8px; }
+.pz-cx-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 46px; padding: 5px 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(var(--sx-or-rgb), 0.28); border-radius: 10px; }
+.pz-cx-trait { border-color: var(--sx-or); }
+.pz-cx-qui { font: 600 0.8125rem/1.15 var(--sx-texte); color: var(--sx-ink); }
+.pz-cx-qui small { display: block; min-width: 68px; font-weight: 500; font-size: 0.6875rem; color: var(--sx-muted); }
+.pz-cx-pris { display: flex; flex-wrap: wrap; gap: 3px; }
+.pz-cx-pris i { width: 10px; height: 9px; border-radius: 50% 44% 52% 46%; background: #a89b8a; }
+.pz-cx-lui .pz-cx-pris i { background: #8fb1d8; }
+.pz-cx-moi .pz-cx-pris i { background: var(--sx-or); }
+.pz-cx-tient { text-align: right; font-size: 0.6875rem; line-height: 1.2; color: var(--sx-muted); }
+.pz-cx-tient b { display: block; font: 700 1.25rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums tabular-nums; }
+.pz-cx-impair { color: var(--sx-or-clair); }
+.pz-cx-tas { min-height: 92px; padding: 8px 4px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 7px 8px; }
+.pz-cx-tas i { width: 30px; height: 25px; border-radius: 52% 46% 50% 44% / 58% 52% 46% 44%; background: linear-gradient(160deg, #c9bca8, #7d7064); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28), 0 3px 4px rgba(0, 0, 0, 0.35); }
+.pz-cx-tas i:nth-child(3n) { border-radius: 46% 54% 44% 52% / 50% 46% 56% 48%; rotate: -8deg; }
+.pz-cx-tas i:nth-child(4n + 1) { width: 27px; rotate: 6deg; }
+.pz-cx-reste { margin: 0; text-align: center; font-size: 0.78125rem; color: var(--sx-muted); }
+.pz-cx-reste b { color: var(--sx-or-clair); font-weight: 600; }
+.pz-cx-prises { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pz-cx-prises .pz-bouton { padding: 0 4px; font-size: 0.875rem; }
+
+/* ── La tablette empoisonnée ──────────────────────────────────────────────── */
+/* Ses quatre blocs serrés : à dix pixels d'écart, la grande tablette défilait de huit pixels en 360 × 640. */
+.pz-tb { display: grid; gap: 6px; justify-items: center; }
+.pz-tb-tablette { box-sizing: border-box; display: grid; gap: 2px; padding: 4px; max-width: 100%; border-radius: 10px; background: rgba(0, 0, 0, 0.3); touch-action: manipulation; }
+.pz-tb-carre { box-sizing: border-box; width: var(--cote); height: var(--cote); min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; background: linear-gradient(160deg, #7a4a2a, #4f2c17); box-shadow: inset 0 2px 0 rgba(255, 220, 180, 0.22), inset 0 -4px 0 rgba(0, 0, 0, 0.32); color: #f3dea6; transition: background 0.2s ease; }
+.pz-tb-vise { background: linear-gradient(160deg, var(--sx-or-clair), var(--sx-or)); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), 0 0 10px rgba(var(--sx-sable), 0.45); }
+.pz-tb-poison { background: linear-gradient(160deg, #7d2f2f, #4a1717); color: #ffd9d9; }
+.pz-tb-carre[disabled] { cursor: default; }
+.pz-tb-vide { box-sizing: border-box; width: var(--cote); height: var(--cote); border: 1px dashed rgba(243, 236, 226, 0.12); border-radius: 6px; }
+.pz-tb-de-lui { border-color: #8fb1d8; background: rgba(111, 151, 196, 0.14); }
+.pz-tb-legende { width: 100%; display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 0.6875rem; color: var(--sx-muted); }
+.pz-tb-legende span { display: inline-flex; align-items: center; gap: 5px; }
+.pz-tb-p { display: inline-block; width: 12px; height: 12px; border-radius: 3px; box-sizing: border-box; }
+.pz-tb-p-poison { background: #7d2f2f; }
+.pz-tb-p-vise { background: var(--sx-or); }
+.pz-tb-p-lui { border: 1px dashed #8fb1d8; }
+.pz-tb-dit { min-height: 2.4em; margin: 0; text-align: center; font: 600 0.875rem/1.35 var(--sx-texte); color: var(--sx-or-clair); text-wrap: balance; }
+.pz-tb-croque { width: 100%; }
+
+/* ── Les sabliers ─────────────────────────────────────────────────────────── */
+.pz-sb { display: grid; gap: 8px; }
+.pz-sb-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-sb-tete b { color: var(--sx-or-clair); font-weight: 600; }
+.pz-sb-tete .pz-sb-temps b { font: 700 1.0625rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: tabular-nums; }
+.pz-sb-rang { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 14px; min-height: 172px; }
+.pz-sb-sablier { width: 132px; padding: 6px 4px 5px; display: grid; justify-items: center; gap: 4px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 12px; color: var(--sx-ink); }
+.pz-sb-sablier[disabled] { cursor: default; opacity: 0.75; }
+.pz-sb-sablier small { font-size: 0.6875rem; color: var(--sx-muted); }
+.pz-sb-sablier .pz-sb-geste { font: 600 0.75rem/1 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-sb-lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pz-sb-verre { display: grid; grid-template-columns: 62px 44px; align-items: center; column-gap: 6px; }
+.pz-sb-bulbe { position: relative; width: 62px; background: rgba(243, 236, 226, 0.16); overflow: hidden; }
+.pz-sb-bulbe.pz-sb-haut { clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); border-top: 3px solid rgba(243, 236, 226, 0.6); }
+.pz-sb-bulbe.pz-sb-bas { clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); border-bottom: 3px solid rgba(243, 236, 226, 0.6); }
+.pz-sb-sable { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--sx-or-clair), var(--sx-or)); transition: height 0.35s ease; }
+.pz-sb-filet { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--sx-or-clair); }
+.pz-sb-verre b { font: 700 1.0625rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: tabular-nums; }
+.pz-sb-verre b small { display: block; margin-top: 2px; font: 500 0.6875rem/1 var(--sx-texte); color: var(--sx-muted); }
+.pz-sb-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pz-sb-gestes button { min-height: 44px; padding: 2px 6px; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; background: rgba(0, 0, 0, 0.3); font: 600 0.8125rem/1.15 var(--sx-texte); color: var(--sx-ink); }
+.pz-sb-gestes button small { display: block; font-weight: 500; font-size: 0.6875rem; color: var(--sx-muted); }
+.pz-sb-gestes button[disabled] { opacity: 0.4; cursor: default; }
+.pz-sb-pose { display: grid; }
+
+/* ── Les grenouilles ──────────────────────────────────────────────────────── */
+/* L'eau et le tapis sont à mi-teinte exprès : une grenouille blanche et une noire s'y lisent aussi bien l'une que l'autre. */
+.pz-gr { display: grid; gap: 10px; }
+.pz-gr-but, .pz-gr-sauts { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-gr-sauts { color: var(--sx-muted); }
+.pz-gr-points { display: inline-flex; gap: 4px; }
+.pz-gr-points i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(var(--sx-or-rgb), 0.5); }
+.pz-gr-points i.pz-gr-plein { background: var(--sx-or); }
+.pz-gr-mini { display: inline-flex; gap: 3px; padding: 4px 5px; border-radius: 6px; background: #3b7887; }
+.pz-gr-mini.pz-gr-table { background: #4d8a5a; }
+.pz-gr-mini i { width: 11px; height: 11px; border-radius: 3px; }
+.pz-gr-mini i.pz-gr-blanche { background: #fff4d6; }
+.pz-gr-mini i.pz-gr-noire { background: #0d0908; }
+.pz-gr-mini i.pz-gr-libre { border: 1px dashed rgba(255, 255, 255, 0.6); }
+.pz-gr-mare { display: grid; padding: 22px 0 14px; border-radius: 12px; border: 1px solid rgba(var(--sx-or-rgb), 0.35); background: linear-gradient(180deg, #3b7887, #448696); }
+.pz-gr-mare.pz-gr-table { background: linear-gradient(180deg, #4d8a5a, #437a50); }
+.pz-gr-pierre { position: relative; min-width: 0; min-height: 76px; padding: 0; display: grid; align-content: end; justify-items: center; background: none; border: 0; }
+/* Neuf pierres ne laissent que 36 pixels de large : la zone qui répond au doigt déborde de quatre de chaque côté, pour faire 44. */
+button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
+.pz-gr-pierre[disabled] { cursor: default; }
+.pz-gr-bete { width: 100%; display: grid; place-items: center; margin-bottom: -2px; z-index: 1; }
+.pz-gr-bete .pz-glyphe { color: inherit; }
+.pz-gr-socle { width: calc(100% - 6px); height: 18px; border-radius: 50%; background: linear-gradient(180deg, #d8cfbd, #9c917d); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); font: normal 700 0.9375rem/16px var(--sx-texte); text-align: center; color: #4a4136; }
+.pz-gr-mare.pz-gr-table .pz-gr-socle { height: 30px; border-radius: 0; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.3)); box-shadow: none; }
+.pz-gr-pierre.pz-gr-blanche .pz-gr-bete { color: #fff4d6; }
+.pz-gr-pierre.pz-gr-noire .pz-gr-bete { color: #0d0908; }
+
+/* ── Les pièces qui glissent ──────────────────────────────────────────────── */
+.pz-gl { display: grid; gap: 6px; justify-items: center; }
+.pz-gl-but { margin: 0; text-align: center; font: 0.8125rem/1.35 var(--sx-texte); color: var(--sx-or-clair); text-wrap: balance; }
+.pz-gl-boite { width: 100%; display: grid; gap: 5px; }
+.pz-gl-case { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 8px; }
+.pz-gl-vide { border: 1px dashed rgba(var(--sx-or-rgb), 0.28); background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.6); }
+.pz-gl-piece { padding: 0; display: grid; place-items: center; align-content: center; gap: 4px; border: 1px solid rgba(var(--sx-or-rgb), 0.4); background: linear-gradient(180deg, #4a3a2c, var(--pz-pierre)); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.3); font-family: var(--sx-texte); font-weight: 700; line-height: 1; color: var(--sx-ink); font-variant-numeric: tabular-nums; }
+.pz-gl-piece[disabled] { cursor: default; }
+.pz-gl-piece.pz-gl-juste { border-color: var(--sx-or); color: var(--sx-or-clair); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.3), 0 0 10px rgba(var(--sx-sable), 0.3); }
+.pz-gl-signe { font-size: 2.5rem; line-height: 1; }
+.pz-gl-piece small { font: 600 0.6875rem/1.1 var(--sx-texte); color: var(--sx-muted); }
+.pz-gl-piece.pz-gl-juste small { color: var(--sx-or-clair); }
+.pz-gl-vise { position: absolute; top: 4px; right: 4px; padding: 2px 4px; border: 1px dashed var(--sx-or); border-radius: 6px; background: rgba(0, 0, 0, 0.4); font-size: 0.875rem; line-height: 1; }
+.pz-gl-lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Les carrés magiques ──────────────────────────────────────────────────── */
+.pz-ca { display: grid; justify-items: center; gap: 8px; }
+.pz-ca-grille { display: grid; gap: 4px; align-items: center; justify-items: center; }
+.pz-ca-case { width: var(--pz-ca-c); height: var(--pz-ca-c); padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.45); border-radius: 8px; background: rgba(0, 0, 0, 0.3); color: var(--sx-ink); font: 600 1.375rem/1 var(--sx-texte); font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.pz-ca-vide.pz-ca-attend { border-style: dashed; border-color: var(--sx-or-clair); }
+.pz-ca-donnee { background: linear-gradient(180deg, #4a3a22, #3a2c1a); border-color: var(--sx-or); color: var(--sx-or-clair); cursor: default; }
+.pz-ca-case[disabled] { cursor: default; }
+.pz-ca-somme { min-width: 34px; text-align: center; font: 600 0.875rem/1.2 var(--sx-texte); color: var(--sx-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pz-ca-juste { color: var(--sx-or-clair); text-shadow: 0 0 8px rgba(var(--sx-sable), 0.6); }
+.pz-ca-fausse { color: var(--sx-faux); }
+.pz-ca-biais { height: 18px; grid-column: -2; }
+.pz-ca-reserve { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; justify-content: center; }
+.pz-ca-jeton { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 8px; background: var(--pz-pierre); color: var(--sx-ink); font: 600 1rem/1 var(--sx-texte); touch-action: manipulation; }
+.pz-ca-choisi { background: var(--sx-or); border-color: var(--sx-or-clair); color: #1a1412; box-shadow: 0 0 12px rgba(var(--sx-sable), 0.5); }
+.pz-ca-jeton[disabled] { opacity: 0.25; cursor: default; }
+.pz-ca-demi { border-style: dashed; color: var(--sx-or-clair); }
+.pz-ca-demi[aria-pressed="true"] { border-style: solid; background: rgba(var(--sx-or-rgb), 0.25); }
+
+/* ── D’un seul trait ──────────────────────────────────────────────────────── */
+.pz-tt { display: grid; gap: 4px; }
+.pz-tt-figure { position: relative; height: 252px; border: 1px solid rgba(var(--sx-or-rgb), 0.25); border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
+.pz-tt-zone { position: absolute; inset: 30px 28px; }
+.pz-tt-traits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pz-tt-traits line { stroke: rgba(243, 236, 226, 0.3); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.pz-tt-traits line.pz-tt-fait { stroke: var(--sx-or); stroke-width: 6; }
+.pz-tt-point { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; display: grid; place-items: center; background: none; border: 0; border-radius: 50%; touch-action: manipulation; }
+.pz-tt-point::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--pz-pierre); border: 2px solid var(--sx-ink); }
+.pz-tt-clos::before { border-color: #7d7064; }
+.pz-tt-voisin::before { border-color: var(--sx-or-clair); box-shadow: 0 0 0 5px rgba(var(--sx-sable), 0.2); }
+.pz-tt-ici::before { width: 22px; height: 22px; background: var(--sx-or-clair); border-color: #fff4d6; box-shadow: 0 0 16px rgba(var(--sx-sable), 0.9); }
+.pz-tt-point[disabled] { cursor: default; }
+.pz-tt-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.pz-tt-pied p { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-tt-pied b { color: var(--sx-ink); font-weight: 600; }
+.pz-tt-leve { color: var(--sx-or-clair); }
+
+/* ── Les allumettes ───────────────────────────────────────────────────────── */
+.pz-al { display: grid; gap: 8px; justify-items: center; }
+.pz-al-table { position: relative; box-sizing: border-box; width: 100%; padding: 16px 0; display: flex; justify-content: center; gap: var(--pz-al-g); border: 1px solid rgba(var(--sx-or-rgb), 0.25); border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
+.pz-al-sym { position: relative; flex: none; }
+.pz-al-allu, .pz-al-vide { position: absolute; padding: 0; border: 0; touch-action: manipulation; }
+.pz-al-allu { border-radius: 6px; background: linear-gradient(var(--pz-al-sens), #c8402f 0 24%, #d8b980 24%); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
+.pz-al-vide { border: 2px dashed rgba(243, 222, 166, 0.7); border-radius: 6px; background: rgba(243, 222, 166, 0.06); box-sizing: border-box; }
+.pz-al-origine { border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.2); }
+/* Une allumette est fine : sa zone de toucher déborde de sa forme. */
+.pz-al-allu::before, .pz-al-vide::before { content: ""; position: absolute; inset: -7px; }
+.pz-al-allu[disabled], .pz-al-vide[disabled] { cursor: default; }
+.pz-al-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; }
+.pz-al-pied p { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-al-lu { font: 600 1rem/1.2 var(--sx-texte); color: var(--sx-ink); white-space: nowrap; }
+.pz-al-juste { color: var(--sx-or-clair); }
+.pz-al-faux { color: var(--sx-faux); }
+.pz-al-main { flex: none; width: 44px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #c8402f 0 24%, #d8b980 24%); box-shadow: 0 0 10px rgba(var(--sx-sable), 0.6); }
+
+/* ── Le code ──────────────────────────────────────────────────────────────── */
+.pz-co { display: grid; gap: 8px; }
+.pz-co-legende { display: flex; justify-content: center; gap: 16px; margin: 0; font-size: 0.75rem; line-height: 1rem; color: var(--sx-muted); }
+.pz-co-pion { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; }
+.pz-co-place { background: var(--sx-or); }
+.pz-co-ailleurs { border: 2px solid var(--sx-or-clair); }
+.pz-co-rangs { display: grid; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pz-co-rang { display: grid; grid-template-columns: 16px repeat(var(--pz-co-cases), 44px) 70px; align-items: center; justify-items: center; column-gap: 4px; min-height: 28px; }
+.pz-co-rang > small { justify-self: end; font: 600 0.6875rem/1 var(--sx-texte); color: var(--sx-muted); }
+.pz-co-a-venir > i { width: 7px; height: 7px; border-radius: 50%; background: rgba(243, 236, 226, 0.13); }
+.pz-co-en-cours > small { color: var(--sx-or-clair); }
+.pz-co-signe { display: grid; place-items: center; line-height: 0; }
+.pz-co-reponse { justify-self: end; display: inline-flex; gap: 8px; font: 600 0.9375rem/1 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: tabular-nums; }
+.pz-co-reponse .pz-co-pion { margin-right: 3px; }
+.pz-co-case { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.3); border: 1px dashed rgba(var(--sx-or-rgb), 0.6); border-radius: 8px; }
+.pz-co-pleine { border-style: solid; }
+.pz-co-case[disabled] { cursor: default; }
+.pz-co-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pz-co-palette { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.pz-co-palette button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-co-palette button[disabled] { opacity: 0.3; cursor: default; }
+.pz-co-pose { display: flex; justify-content: center; }
+
+/* ── Le sarcophage caché ──────────────────────────────────────────────────── */
+.pz-sa { display: grid; gap: 6px; justify-items: center; }
+.pz-sa-grille { display: grid; gap: 4px; touch-action: manipulation; }
+.pz-sa-dalle { width: var(--pz-sa-cote); height: var(--pz-sa-cote); padding: 0; display: grid; place-items: center; border: 0; border-radius: 5px; background: #3a2e26; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07); font: 600 1.1875rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: tabular-nums; }
+.pz-sa-vue { background: var(--sx-boite); box-shadow: inset 0 0 0 1px rgba(var(--sx-or-rgb), 0.55); }
+.pz-sa-trouve { background: linear-gradient(180deg, var(--sx-or-clair), var(--sx-or)); box-shadow: 0 0 14px rgba(var(--sx-sable), 0.6); color: #1a1412; }
+.pz-sa-dalle[disabled] { cursor: default; }
+.pz-sa-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pz-sa-etat { width: 100%; display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 0.75rem; line-height: 1.4; color: var(--sx-muted); }
+.pz-sa-etat b { color: var(--sx-or-clair); font-weight: 600; }
+
+/* ── Les messages chiffrés ────────────────────────────────────────────────── */
+.pz-ch { display: grid; gap: 8px; }
+.pz-ch-msg { display: grid; place-items: center; min-height: 58px; padding: 9px 8px; background: linear-gradient(180deg, var(--pz-pierre), var(--sx-boite)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; }
+.pz-ch-txt { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px 13px; }
+.pz-ch-miroir { transform: scaleX(-1); }
+.pz-ch-mot { font: 600 1.25rem/1.3 var(--sx-texte); letter-spacing: 1px; color: var(--sx-ink); }
+.pz-ch-nb { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 2px; }
+.pz-ch-sym { min-width: 21px; padding: 0 1px; text-align: center; font: 600 0.875rem/24px var(--sx-texte); color: var(--sx-ink); border-radius: 4px; font-variant-numeric: tabular-nums; }
+.pz-ch-ap { font: 600 0.875rem/24px var(--sx-texte); color: var(--sx-muted); }
+.pz-ch-sel { background: var(--sx-or); color: #1a1412; }
+.pz-ch-molette { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; align-items: center; }
+.pz-ch-cran, .pz-ch-pas { height: 44px; padding: 0; display: grid; place-items: center; font: 700 1.375rem/1 var(--sx-texte); color: var(--sx-or-clair); background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-ch-cran:active, .pz-ch-pas:active { translate: 0 1px; }
+.pz-ch-cran[disabled], .pz-ch-pas[disabled] { opacity: 0.35; cursor: default; }
+.pz-ch-valeur { margin: 0; display: grid; justify-items: center; gap: 1px; text-align: center; }
+.pz-ch-valeur b { font: 600 1.375rem/1 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-ch-valeur span { font-size: 0.75rem; line-height: 1.25; color: var(--sx-muted); }
+.pz-ch-retourne { min-height: 44px; padding: 0 14px; font: 700 0.9375rem var(--sx-texte); color: var(--sx-or-clair); background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-ch-retourne[aria-pressed="true"] { border-color: var(--sx-or-clair); background: rgba(var(--sx-sable), 0.22); }
+.pz-ch-retourne[disabled] { opacity: 0.35; cursor: default; }
+.pz-ch-outil { display: grid; gap: 8px; }
+.pz-ch-regle { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
+.pz-ch-r { display: grid; justify-items: center; padding: 2px 0 3px; background: rgba(0, 0, 0, 0.28); border-radius: 4px; }
+.pz-ch-r b { font: 600 0.75rem/15px var(--sx-texte); color: var(--sx-or-clair); }
+.pz-ch-r i { font: 600 0.6875rem/14px var(--sx-texte); font-style: normal; color: var(--sx-ink); }
+.pz-ch-r.pz-ch-sel b, .pz-ch-r.pz-ch-sel i { color: #1a1412; }
+.pz-ch-curseur { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; align-items: center; }
+.pz-ch-curseur p { margin: 0; text-align: center; font-size: 0.75rem; line-height: 1.3; color: var(--sx-muted); }
+.pz-ch-curseur p b { color: var(--sx-or-clair); font-weight: 600; }
+.pz-ch-polybe { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: start; }
+.pz-ch-polybe .pz-ch-curseur { grid-column: 1 / -1; }
+.pz-ch-grille { display: grid; grid-template-columns: 22px repeat(5, 31px); grid-auto-rows: 25px; gap: 2px; }
+.pz-ch-grille span { display: grid; place-items: center; font: 600 0.9375rem/1 var(--sx-texte); color: var(--sx-ink); background: rgba(0, 0, 0, 0.28); border-radius: 4px; }
+.pz-ch-grille .pz-ch-tete { background: none; font-size: 0.8125rem; color: var(--sx-muted); }
+.pz-ch-grille .pz-ch-sel-t { color: var(--sx-or-clair); }
+.pz-ch-grille .pz-ch-sel { background: var(--sx-or); color: #1a1412; }
+.pz-ch-grille small { font-size: 0.6875rem; }
+.pz-ch-aide { margin: 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); }
+.pz-ch-reponse { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pz-ch-champ { min-width: 0; height: 46px; padding: 0 12px; font: 600 1rem var(--sx-texte); letter-spacing: 1px; text-transform: uppercase; color: var(--sx-ink); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-ch-champ::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--sx-muted); }
+.pz-ch-champ[disabled] { opacity: 0.6; }
+
+/* ── Les lettres qui valent des chiffres ──────────────────────────────────── */
+.pz-cy { display: grid; gap: 8px; }
+.pz-cy-add { display: grid; justify-content: center; gap: 3px; }
+.pz-cy-op { display: grid; place-items: center; font: 700 1.375rem/1 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-cy-trait { grid-column: 1 / -1; height: 2px; margin: 2px 0; background: rgba(var(--sx-or-rgb), 0.55); border-radius: 1px; }
+.pz-cy-l { width: 40px; height: 42px; padding: 0; display: grid; align-content: center; justify-items: center; gap: 1px; background: linear-gradient(180deg, var(--pz-pierre), var(--sx-boite)); border: 1px solid rgba(var(--sx-or-rgb), 0.3); border-radius: 8px; }
+.pz-cy-l b { font: 600 1.125rem/20px var(--sx-texte); color: var(--sx-ink); }
+.pz-cy-l i { min-height: 16px; font: 600 0.875rem/16px var(--sx-texte); font-style: normal; color: var(--sx-or-clair); }
+.pz-cy-fait { border-color: rgba(var(--sx-or-rgb), 0.7); }
+.pz-cy-l.pz-cy-sel { border-color: var(--sx-or); background: rgba(var(--sx-sable), 0.22); box-shadow: 0 0 12px rgba(var(--sx-sable), 0.45); }
+.pz-cy-l[disabled] { cursor: default; }
+.pz-cy-geste { margin: 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; color: var(--sx-muted); }
+.pz-cy-chiffres { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pz-cy-d { position: relative; height: 44px; padding: 0; display: grid; place-items: center; font: 600 1.1875rem/1 var(--sx-texte); color: var(--sx-ink); background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-cy-d:active { translate: 0 1px; }
+.pz-cy-d small { position: absolute; top: 3px; right: 6px; font: 600 0.6875rem/1 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-cy-pris { opacity: 0.4; }
+.pz-cy-sien { border-color: var(--sx-or); color: var(--sx-or-clair); }
+.pz-cy-d[disabled] { opacity: 0.3; cursor: default; }
+.pz-cy-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pz-cy-efface { min-height: 46px; padding: 0 16px; font: 700 0.9375rem var(--sx-texte); color: var(--sx-or-clair); background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
+.pz-cy-efface[disabled] { opacity: 0.35; cursor: default; }
+
+/* ── Les menteurs ─────────────────────────────────────────────────────────── */
+.pz-me { display: grid; gap: 7px; }
+.pz-me-loi { margin: 0; text-align: center; font: 600 0.8125rem/1.3 var(--sx-texte); color: var(--sx-or-clair); }
+.pz-me-loi span { display: block; font-weight: 500; font-size: 0.75rem; color: var(--sx-muted); }
+.pz-me-qui { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; text-align: left; background: linear-gradient(180deg, var(--pz-pierre), var(--sx-boite)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+.pz-me-qui b { font: 600 1.125rem/1.1 var(--sx-titre); color: var(--sx-or-clair); overflow-wrap: anywhere; }
+.pz-me-qui span { display: grid; gap: 2px; font: 500 0.875rem/1.3 var(--sx-texte); color: var(--sx-ink); }
+.pz-me-qui[disabled] { cursor: default; }
+.pz-me-accuse { border-color: var(--sx-or); box-shadow: 0 0 14px rgba(var(--sx-sable), 0.4); }
+.pz-me-geste { margin: 0; text-align: center; font-size: 0.75rem; color: var(--sx-muted); }
+
+/* ── Les sorites ──────────────────────────────────────────────────────────── */
+.pz-so { display: grid; gap: 6px; }
+.pz-so-ps { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.pz-so-p { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 3px 8px; text-align: left; font: 500 0.8125rem/1.25 var(--sx-texte); color: var(--sx-ink); background: none; border: 1px solid rgba(var(--sx-or-rgb), 0.18); border-radius: 10px; transition: opacity 0.2s ease, border-color 0.2s ease; }
+.pz-so-p b { font: 700 0.8125rem/1.3 var(--sx-texte); color: var(--sx-or); }
+.pz-so-barree { opacity: 0.5; border-style: dashed; }
+.pz-so-barree span { text-decoration: line-through; text-decoration-color: rgba(var(--sx-or-rgb), 0.6); }
+.pz-so-p[disabled] { cursor: default; }
+.pz-so-rang { display: flex; flex-wrap: wrap; gap: 4px; }
+.pz-so-j { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 2px 7px; text-align: center; font: 500 0.8125rem/1.15 var(--sx-texte); color: var(--sx-ink); background: linear-gradient(180deg, var(--pz-pierre), var(--sx-boite)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; transition: background 0.15s ease; }
+.pz-so-dit { border-color: rgba(111, 151, 196, 0.55); }
+.pz-so-pris { background: var(--sx-or); border-color: var(--sx-or); color: #1a1412; font-weight: 700; }
+.pz-so-j[disabled] { cursor: default; }
+.pz-so-phrase { display: grid; place-items: center; min-height: 44px; margin: 0; padding: 3px 8px; text-align: center; font: 600 0.9375rem/1.25 var(--sx-titre); color: var(--sx-or-clair); border: 1px dashed rgba(var(--sx-or-rgb), 0.4); border-radius: 10px; }
+.pz-so-vide { font: 500 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+
+/* ── Qui fait quoi ────────────────────────────────────────────────────────── */
+.pz-gi { display: grid; gap: 6px; }
+.pz-gi-ind { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.pz-gi-ind li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; font: 500 0.75rem/1.25 var(--sx-texte); color: var(--sx-ink); }
+.pz-gi-ind b { font: 700 0.75rem/1.25 var(--sx-texte); color: var(--sx-or); }
+.pz-gi-qui { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 6px; }
+.pz-gi-qui > b { font: 600 0.9375rem/1.1 var(--sx-titre); color: var(--sx-or-clair); overflow-wrap: anywhere; }
+.pz-gi-puces { display: grid; gap: 3px; }
+.pz-gi-rang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.pz-gi-p { min-height: 44px; padding: 2px 1px; overflow: hidden; text-overflow: ellipsis; font: 500 0.75rem/1.1 var(--sx-texte); color: var(--sx-ink); background: linear-gradient(180deg, var(--pz-pierre), var(--sx-boite)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 9px; transition: opacity 0.15s ease, background 0.15s ease; }
+.pz-gi-s1 .pz-gi-p { border-color: rgba(111, 151, 196, 0.55); }
+.pz-gi-ailleurs { opacity: 0.45; }
+.pz-gi-pris { opacity: 1; background: var(--sx-or); border-color: var(--sx-or); color: #1a1412; font-weight: 700; }
+.pz-gi-p[disabled] { cursor: default; }
+
+/* Moins de mouvement : rien ne glisse ni ne paraît en fondu. */
+@media (prefers-reduced-motion: reduce) {
+  .pz-scene *,
+  .pz-scene *::before { animation: none !important; transition: none !important; }
+}

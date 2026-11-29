@@ -929,6 +929,8 @@ export interface AccueilDeCampagne {
   defi: Promise<DefiDAccueil>
   duels: Promise<DuelsDAccueil>
   mercis: Promise<AnnonceDeLAdministrateur[]>
+  /** Les maîtres qu'il tient, tirés des sentiers déjà lus : le puits du Sphinx se descelle sur douze. Nul si la lecture tombe. */
+  maitres: Promise<number | null>
 }
 
 /**
@@ -3681,6 +3683,7 @@ export class CampagneStore {
       sentiers: Promise.all([lecture, sentiers, vies]).then(([[{ lus }], s, achetees]) => this.sentiersDAccueil(profileId, s, lus[2], lus[3], achetees, debut)),
       defi: lecture.then(([{ lus }]) => this.defiDAccueil(profileId, lus[4])),
       mercis: lecture.then(([{ lus }]) => this.mercisLus(lus[5])),
+      maitres: sentiers.then(s => s.filter(x => x.paliers >= PALIER_DU_MAITRE).length, () => null),
       duels: lecture.then(([{ lus }, duels]) => this.duelsDAccueil(profileId, lus.slice(6, 9), duels)),
     }
   }

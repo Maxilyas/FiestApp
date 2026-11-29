@@ -26,6 +26,8 @@ const ICONE: Record<PageEnMaintenance, IconName> = {
   boutique: 'bag',
   // Une question : le Sphinx pose des énigmes.
   sphinx: 'help',
+  // Les énigmes du Sphinx aussi : la même question, faute d'une icône de puits.
+  puits: 'help',
 }
 
 /** Les gestes d'une page : vers chacun des deux autres états, le plus attendu d'abord. */

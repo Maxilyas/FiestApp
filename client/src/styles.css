@@ -19464,6 +19464,15 @@ body.avec-menu .accueil {
   .jouer-duo > .gros-bouton .gros-detail { position: absolute; width: 1px; clip-path: inset(50%); }
 }
 
+/* Le Cabinet et le puits du Sphinx, côte à côte dans la carte « Seul » (le 28 novembre 2026) : une paire, la dernière
+   rangée de sa carte, haute comme une ligne — pas comme les deux boutons d'« Entre amis », plus hauts : une ligne de plus,
+   ou une rangée plus haute, passait sous le menu en 360 × 640. Ses boutons sont ceux d'une carte coupée en deux
+   (`.jouer-duo`), sans leur cadre : la carte autour d'eux le porte déjà. */
+.jouer-carte > .jouer-paire { flex: 1 0 auto; border-top: 1px solid var(--edge); }
+.jouer-paire > .gros-bouton { min-height: var(--accueil-rang); border: 0; background: none; }
+.jouer-paire > .gros-bouton:first-child { border-radius: 0 0 0 var(--radius); }
+.jouer-paire > .gros-bouton:last-child { border-radius: 0 0 var(--radius) 0; }
+
 /* Soi : la ligne et « Amis », à la taille du pas. Par l'enfant direct : la feuille des amis s'ouvre dans cette tête. */
 /* Sa hauteur est gardée d'avance : la bordure de ligue d'un avatar se pose après la page, avec 0,45 em de marge de chaque
    côté, et la ligne grandissait sous le doigt — 8 px sur un grand écran, où rien d'autre ne la tient

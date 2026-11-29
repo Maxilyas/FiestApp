@@ -29,6 +29,9 @@ import type { CabinetStore } from '../core/cabinet/magasin'
 import type { Collectionneurs } from '../core/collectionneurs'
 import { accueilDuCabinet } from '../core/cabinet/vue'
 import type { CabinetDAccueil } from '../../../shared/cabinet/vues'
+import type { PuitsStore } from '../core/puits'
+import type { PuitsDAccueil } from '../../../shared/puits/vues'
+import { descellerLePuits, type DepsDesRoutesDuPuits } from '../puits'
 import { jourDe } from '../../../shared/jour'
 import { lireEnvie } from '../../../shared/envie'
 import { millesimeDe, periodeDu } from '../../../shared/saisons'
@@ -72,6 +75,8 @@ interface ProfileApiDeps {
    * Absent là où le Cabinet est fermé : le bouton ne s'y montre pas.
    */
   cabinet?: Pick<CabinetStore, 'accueil'>
+  /** Le puits du Sphinx, là où il existe : son résumé de mémoire sur l'accueil, et son descellement quand un joueur tient ses douze maîtres. */
+  puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'> & { puits: Pick<PuitsStore, 'accueil' | 'noterLOuverture'> }
   /** Le Grand Prix du jour, pour l'accueil : rien de la mémoire les jours où rien ne court (`core/grandPrix.ts`). */
   grandPrix?: Pick<GrandPrixStore, 'accueilDe'>
   /**
@@ -226,7 +231,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     const achats = profiles.achatsDeLAccueil(rec)
     const duJour = deps.jour.accueilDe(rec.id, depuis)
     const deLaCampagne = deps.campagne.accueilDe(rec.id, depuis, achats.then(a => a.viesAchetees))
-    const [jour, lue, campagne, defi, duels, mercis] = await Promise.all([
+    const [jour, lue, campagne, defi, duels, mercis, maitres] = await Promise.all([
       duJour.carriere,
       // Une base qui se tait ôte le solde, pas la page. Les dons de
       // l'administrateur viennent avec lui, dans la même lecture : l'accueil
@@ -258,6 +263,8 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
           return []
         },
       ),
+      // Et ses maîtres, tirés de ses sentiers déjà lus : le puits du Sphinx se descelle sur douze.
+      deLaCampagne.maitres,
     ])
     const boutique = lue?.boutique
     // Ce que l'administrateur a fait pour lui : ses dons, son prénom changé, ses
@@ -284,6 +291,17 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     } catch (e) {
       console.error('[profil] traversée de l’accueil illisible :', e)
     }
+    // Le puits du Sphinx, de la mémoire aussi. Et ses sentiers étant lus de toute façon, celui qui tient ses douze maîtres le
+    // descelle pour tous (`descellerLePuits` : un puits déjà ouvert ne lit ni n'écrit rien). L'accueil ne tombe jamais pour ça.
+    let puits: Partial<PuitsDAccueil> | null = null
+    if (deps.puits?.ici) {
+      puits = deps.puits.puits.accueil(rec.id) ?? {}
+      try {
+        if (maitres !== null) await descellerLePuits(deps.puits, rec.id, maitres)
+      } catch (e) {
+        console.error('[profil] descellement du puits impossible :', e)
+      }
+    }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.
     // Ce qui y tomberait n'ôte que lui.
     const grandPrix = await (deps.grandPrix?.accueilDe(rec.id) ?? Promise.resolve(null)).catch(e => {
@@ -305,6 +323,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
       ...(defi && { defi }),
       ...(duels && { duels }),
       ...(cabinet && { cabinet }),
+      ...(puits && { puits }),
       ...(fete && { fete }),
       ...(annonces.length > 0 && { annonces }),
       ...(affiches.length > 0 && { affiches }),

@@ -46,6 +46,8 @@ import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
 import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
+import type { EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../shared/puits/vues'
+import type { Geste } from '../../shared/puits/socle'
 import type { CompagnonAcquis } from '../../shared/compagnons'
 import type { ReglageDesOrnements } from '../../shared/ornements'
 import type { CadeauOuvert, CueilletteEcrite, SoinsDuProfil } from '../../shared/soins'
@@ -735,6 +737,23 @@ export const api = {
     partir: () => avecLHeure(() => req<PageDeLaTraversee>('/api/cabinet/traversee', { method: 'POST', body: '{}' })),
     /** Un geste de la traversée, à son rang : ses cartes, aller, améliorer, acheter, choisir son légendaire, abandonner. */
     enRoute: gesteDeTraversee,
+  },
+  /**
+   * Le puits du Sphinx (`/puits`, `server/src/puits.ts`). Une énigme se joue
+   * sur le téléphone, sans attendre le serveur ; ses gestes partent par
+   * paquets, et c'est le serveur, en les rejouant, qui dit la partie finie.
+   */
+  puits: {
+    /** La page, ou ce qui la ferme pour lui : scellée (ses maîtres, et combien il en faut) ou en maintenance. */
+    page: () => req<PageDuPuits | PuitsFerme>('/api/puits'),
+    /** Une corde de son palier (`{ corde }`), une énigme de l'atelier (`{ enigme }`), une énigme tirée (`{ moule, niveau }`). */
+    commencer: (demande: { corde: number } | { enigme: string } | { moule: string; niveau?: number }) =>
+      req<PartieDuPuits>('/api/puits/parties', { method: 'POST', body: JSON.stringify(demande) }),
+    /** Des gestes de plus, depuis le rang que le téléphone croit envoyé : le serveur dit combien il en tient, et la fin s'il y en a une. */
+    jouer: (partie: string, depuis: number, gestes: readonly Geste[], enPartant = false) =>
+      req<IssueDesGestes>(`/api/puits/parties/${encodeURIComponent(partie)}/gestes`, { method: 'POST', body: JSON.stringify({ depuis, gestes }), keepalive: enPartant }),
+    abandonner: (partie: string) => req<FinDUnePartie>(`/api/puits/parties/${encodeURIComponent(partie)}/abandon`, { method: 'POST', body: '{}' }),
+    autresCordes: () => req<{ cordes: EnigmeProposee[] }>('/api/puits/cordes', { method: 'POST', body: '{}' }),
   },
   /** Les duels classés (`shared/duels.ts`) : sa cote, sa ligue, sa semaine, le classement — leur page, `/duels`. */
   duels: {

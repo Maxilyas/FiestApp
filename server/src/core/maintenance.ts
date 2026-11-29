@@ -74,6 +74,8 @@ export function lireLeBandeau(brut: unknown): string | null {
  */
 /** Le drapeau, dans `meta`, qui dit que le Sphinx a été posé « bientôt » une fois (`init`). */
 export const DRAPEAU_DU_SPHINX = 'sphinx_bientot_pose'
+/** Et celui du puits du Sphinx, scellé de même une fois (`init`). */
+export const DRAPEAU_DU_PUITS = 'puits_scelle_pose'
 
 export class Maintenance {
   private client: Client
@@ -98,7 +100,7 @@ export class Maintenance {
   }
 
   async init() {
-    const [, , , , , lus, testeurs] = await this.client.batch(
+    const [, , , , , , , lus, testeurs] = await this.client.batch(
       [
         // Une ligne par chose posée : `bandeau` et son texte, ou une page fermée — son texte dit pourquoi :
         // `bientot`, bientôt disponible ; rien, en maintenance. Rien de posé, la table est vide.
@@ -130,6 +132,14 @@ export class Maintenance {
           args: [this.deps.maintenant(), DRAPEAU_DU_SPHINX],
         },
         { sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DU_SPHINX, String(this.deps.maintenant())] },
+        // Le puits du Sphinx naît scellé de la même façon, avec son drapeau à lui : il s'ouvre à tous quand un joueur
+        // tient ses douze maîtres, et rouvert ensuite il ne se referme plus.
+        {
+          sql: `INSERT INTO qg_maintenance (cle, texte, depuis) SELECT 'puits', 'bientot', ?
+                WHERE NOT EXISTS (SELECT 1 FROM meta WHERE key = ?) ON CONFLICT(cle) DO NOTHING`,
+          args: [this.deps.maintenant(), DRAPEAU_DU_PUITS],
+        },
+        { sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DU_PUITS, String(this.deps.maintenant())] },
         // Dans le même aller-retour : un réveil de l'hébergeur n'en paie pas un de plus.
         'SELECT cle, texte, depuis FROM qg_maintenance',
         'SELECT page, profile_id, depuis FROM qg_testeurs ORDER BY depuis',

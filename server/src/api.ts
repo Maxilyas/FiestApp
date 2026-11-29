@@ -43,6 +43,10 @@ import { mountJour, mountJourAdmin, mountReserve } from './quizDuJour'
 import { mountMissions } from './missions'
 import type { Missions } from './core/missions'
 import { mountSphinx, sphinxFermePour } from './sphinx'
+import { mountPuits } from './puits'
+import type { PuitsStore } from './core/puits'
+import { maitresDe } from '../../shared/sentiers'
+import { PAGES_FERMABLES } from '../../shared/maintenance'
 import type { Sphinx } from './core/sphinx'
 import { mountSoins } from './soins'
 import type { Soins } from './core/soins'
@@ -106,6 +110,8 @@ interface ApiDeps {
   collectionneurs: Collectionneurs
   /** Le Cabinet de curiosités : son magasin, et s'il répond sur ce serveur (`cabinetOuvert`, calculé une fois au démarrage). */
   cabinet: { magasin: CabinetStore; ouvert: boolean }
+  /** Le puits du Sphinx : son magasin, et s'il existe sur ce serveur (`puitsIci`, calculé une fois au démarrage). */
+  puits: { magasin: PuitsStore; ici: boolean }
   /** Les missions du jour et le coffre de la semaine, qui lisent les trois magasins. */
   missions: Missions
   /** Le Sphinx de l'accueil : ses visites, ses énigmes, la phrase du Divin du moment. */
@@ -170,6 +176,28 @@ export function mountApi(app: Express, deps: ApiDeps) {
   // Le Sphinx de l'accueil, sa page ouverte ou non pour qui demande : ses missions, sa route, et l'accueil qui annonce une
   // phrase retrouvée le lisent.
   const duSphinx = { sphinx: deps.sphinx, profiles: deps.profiles, auth: deps.auth, maintenance: deps.maintenance }
+  // Le puits du Sphinx : ouvert à tous par le premier joueur aux douze maîtres, par le chemin que prend le QG — le même
+  // changement d'état —, et noté au journal comme un geste, sans administrateur : « serveur ».
+  const duPuits = {
+    puits: deps.puits.magasin,
+    profiles: deps.profiles,
+    auth: deps.auth,
+    maintenance: deps.maintenance,
+    ici: deps.puits.ici,
+    maitresDe: async (id: string) => maitresDe(await deps.campagne.paliersDe(id)).length,
+    ouvrirATous: async () => {
+      // Deux joueurs aux douze maîtres au même instant : le second trouve la page ouverte, rien à refaire.
+      if (deps.maintenance.etatDe('puits') === 'ouverte') return
+      await deps.maintenance.changerLEtat('puits', 'ouverte')
+      deps.gestes.noter({
+        sorte: 'maintenance',
+        resume: `Page ouverte à tous : ${PAGES_FERMABLES.puits.nom} (un joueur tient ses douze maîtres)`,
+        cible: 'puits',
+        qui: 'serveur',
+        route: 'PUT /api/admin/maintenance/pages/:page',
+      })
+    },
+  }
   // Les routes du profil joueur passent AVANT la porte : un invité n'a pas
   // de compte d'animateur, et n'a pas à en avoir un pour s'inscrire.
   mountProfileApi(app, {
@@ -189,11 +217,12 @@ export function mountApi(app: Express, deps: ApiDeps) {
     grandPrix: deps.grandPrix,
     // Le bouton du Cabinet sur l'accueil dit son musée, là où le Cabinet répond : ailleurs, l'accueil n'a pas de bouton pour lui.
     ...(deps.cabinet.ouvert && { cabinet: deps.cabinet.magasin }),
+    ...(deps.puits.ici && { puits: duPuits }),
   })
   // Le quiz du jour se joue avec son profil, lui aussi, sans compte d'animateur.
   mountJour(app, { jour: deps.jour, profiles: deps.profiles, maintenant: deps.maintenant, rappels: deps.rappels })
   // La campagne aussi : seul, avec son profil.
-  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles })
+  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, ...(deps.puits.ici && { puits: duPuits }) })
   // Le Grand Prix d'un jour, avec son profil ; et son réglage au QG, derrière la porte de l'administration, posée plus haut.
   mountGrandPrix(app, { grandPrix: deps.grandPrix, profiles: deps.profiles })
   // Le classement des collectionneurs, avec son profil aussi : la mémoire du relevé, et sa fiche de l'instant.
@@ -210,6 +239,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
   mountMissions(app, { missions: deps.missions, profiles: deps.profiles, sphinxFerme: req => sphinxFermePour(duSphinx, req) !== null })
   // Le Sphinx de l'accueil : sa visite et ses gestes, pour les profils aussi.
   mountSphinx(app, duSphinx)
+  // Le puits du Sphinx, seul avec son profil, devant la porte des animateurs ; sans puits ici, ses routes répondent 404.
+  mountPuits(app, duPuits)
   // Les soins de son compagnon aussi : un profil et son compagnon, pas un animateur.
   mountSoins(app, { soins: deps.soins, profiles: deps.profiles })
   // Sa réserve se remplit par une routine, avec son jeton — pas un animateur non plus.

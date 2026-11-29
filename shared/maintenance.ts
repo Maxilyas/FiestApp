@@ -29,7 +29,7 @@ import type { Route } from './adresses'
  * ne fermait plus rien. Une ligne `expedition` restée dans `qg_maintenance` ou
  * `qg_testeurs` se tait à la lecture (`estUnePageEnMaintenance`).
  */
-export const PAGES_EN_MAINTENANCE = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'boutique', 'sphinx'] as const
+export const PAGES_EN_MAINTENANCE = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'boutique', 'sphinx', 'puits'] as const
 export type PageEnMaintenance = (typeof PAGES_EN_MAINTENANCE)[number]
 
 export const estUnePageEnMaintenance = (x: unknown): x is PageEnMaintenance => (PAGES_EN_MAINTENANCE as readonly unknown[]).includes(x)
@@ -49,9 +49,11 @@ export const estUnEtatDePage = (x: unknown): x is EtatDUnePage => (ETATS_D_UNE_P
  * Chaque page, telle que le QG la nomme (`nom`), ce que sa fermeture ferme
  * (`ferme`), et le titre de l'écran qui la remplace — en maintenance
  * (`titre`), bientôt disponible (`bientot`). Le défi de la semaine n'a pas
- * d'adresse à lui : c'est un onglet de la campagne, qu'il ferme seul.
+ * d'adresse à lui : c'est un onglet de la campagne, qu'il ferme seul. Une page
+ * qui ne s'ouvrira pas par ses testeurs dit ce qu'elle attend (`attente`), à la
+ * place de la phrase commune (`EN_AVANT_PREMIERE`).
  */
-export const PAGES_FERMABLES: Record<PageEnMaintenance, { nom: string; ferme: string; titre: string; bientot: string }> = {
+export const PAGES_FERMABLES: Record<PageEnMaintenance, { nom: string; ferme: string; titre: string; bientot: string; attente?: string }> = {
   jour: {
     nom: 'Le quiz du jour',
     ferme: 'Sa page et « Commencer » ; le rappel du soir se tait',
@@ -90,6 +92,15 @@ export const PAGES_FERMABLES: Record<PageEnMaintenance, { nom: string; ferme: st
     ferme: 'Ses visites et ses réponses ; la phrase du Divin du moment se tait',
     titre: 'Le Sphinx est en maintenance',
     bientot: 'Le Sphinx arrive bientôt',
+  },
+  // Le puits du Sphinx (le 28 novembre 2026) : une page à son adresse, scellée « bientôt » une fois par base
+  // (`Maintenance.init`) puis ouverte à tous par le premier joueur qui tient ses douze maîtres, ou par le QG.
+  puits: {
+    nom: 'Le puits du Sphinx',
+    ferme: 'Sa page et le départ d’une énigme ; l’énigme en cours se finit',
+    titre: 'Le puits est en maintenance',
+    bientot: 'Le puits est encore scellé',
+    attente: 'Il s’ouvrira à tous le jour où un joueur tiendra ses douze maîtres des sentiers.',
   },
 }
 
@@ -150,6 +161,7 @@ export function pageDeLAdresse(route: Route): PageEnMaintenance | null {
     case 'duels':
     case 'cabinet':
     case 'boutique':
+    case 'puits':
       return route.page
     default:
       return null

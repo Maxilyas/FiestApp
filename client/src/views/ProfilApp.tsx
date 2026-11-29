@@ -695,6 +695,7 @@ export function ProfilApp() {
           defi={'defi' in profil ? profil.defi : undefined}
           duels={'duels' in profil ? profil.duels : undefined}
           traversee={'cabinet' in profil ? profil.cabinet : undefined}
+          puits={'puits' in profil ? profil.puits : undefined}
           fete={'fete' in profil ? profil.fete : undefined}
           etats={etats}
           cabinet={cabinetIci()}

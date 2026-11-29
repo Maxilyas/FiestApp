@@ -430,6 +430,26 @@ Les visites du Sphinx de l'accueil (`server/src/core/sphinx.ts`) : une par jour 
 - **Lue par** : `ProfileStore.lecturesDesMissions` (dans son lot, sa page ouverte), `lecturesDuSphinx`, `visitesDuSphinx` ; `motsDuSphinx` (les mots trouvés par tous, le premier instant de chacun et ceux qui y ont trouvé un mot — leur prénom et leur visage, par `profiles` —, et les énigmes résolues de ces huit derniers jours, le rythme que suit la chance du mot neuf, d'un lot, une fois par processus, puis tenus en mémoire par `Sphinx`) ; `achatsDe` (les phrases retrouvées déjà annoncées à ce profil, dans le lot de l'accueil) ; `lecturesDuSphinxAuQg` (la page du QG, d'un lot : des comptes par énigme, par jour et par issue, le premier instant de chaque mot trouvé, les profils visités aujourd'hui, les lignes de l'administrateur).
 - **Effacée par** : la suppression du profil (et ses mots quittent le compte de tous).
 
+### `puits_profils`
+
+Le résumé du puits du Sphinx d'un profil (`server/src/core/puits.ts`) : où il en est, tenu à jour dans le lot même qui finit une partie — aucune lecture ne grandit avec l'histoire.
+
+- **Colonnes clés** : `profile_id` (la clé), `profondeur` (les paliers descendus), `tirages` (combien de fois ses cordes ont été retirées : la graine du prochain tirage), `faites` (JSON : les énigmes écrites déjà faites, leur médaille et leurs étoiles ; une énigme tirée ne s'y retient pas).
+- **Espace** : non.
+- **Écrite par** : `PuitsStore` — la fin d'une partie (`POST /api/puits/parties/:id/gestes`, `.../abandon`) et « D'autres cordes » (`POST /api/puits/cordes`, `tirages` seul), `ON CONFLICT DO UPDATE`.
+- **Lue par** : `PuitsStore.page` et ses gestes, d'un lot avec la partie en cours ; l'accueil n'en lit rien, il garde la profondeur en mémoire.
+- **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
+
+### `puits_parties`
+
+Le journal du puits : une ligne par partie, ses gestes dedans. Le serveur la rejoue pour la juger (`rejouer`) ; la parole du téléphone ne compte pas.
+
+- **Colonnes clés** : `id`, `profile_id`, `corde` (JSON : une énigme écrite ou une énigme tirée et sa graine), `enigme`, `origine` (`puits` — une corde du palier, la seule qui fait descendre —, ou `atelier` : une énigme écrite ou tirée, rejouée sans descendre), `palier` (la profondeur au départ), `graine`, `gestes` (JSON, au plus `GESTES_MAX`), `issue` (nulle tant qu'elle est en cours ; `gagnee`, `ensablee`, `laissee` quand une autre commence), `etoiles`, `chute`, `commencee_le`, `finie_le`. Un index partiel (`idx_puits_parties_en_cours`) ne tient que les parties en cours, une par profil au plus.
+- **Espace** : non.
+- **Écrite par** : `PuitsStore` — `commencer` (`POST /api/puits/parties`, qui laisse la précédente), `jouer` (les gestes gardés, `POST .../gestes`), `abandonner`.
+- **Lue par** : `PuitsStore` — la partie en cours d'un profil, par l'index partiel.
+- **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
+
 ### `profile_envies`
 
 Les envies du jour de son compagnon comblées (`shared/soins.ts`) : une ligne par envie, par jour et par compagnon. Seul s'écrit ce qui est fait, comme une mission.

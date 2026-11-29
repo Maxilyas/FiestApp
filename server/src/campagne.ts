@@ -7,12 +7,15 @@ import { readPlayerToken, requireAdmin } from './auth/http'
 import { porteDeLaReserve } from './quizDuJour'
 import { CATEGORIES } from '../../shared/categories'
 import { jourDe } from '../../shared/jour'
-import { texteDuMelange, type EtatDesSentiers } from '../../shared/sentiers'
+import { maitresDe, texteDuMelange, type EtatDesSentiers } from '../../shared/sentiers'
+import { descellerLePuits, type DepsDesRoutesDuPuits } from './puits'
 import { classementAuJournal } from '../../shared/qgSignalements'
 
 interface CampagneDeps {
   campagne: CampagneStore
   profiles: ProfileStore
+  /** Le puits du Sphinx, là où il existe : un palier de maître validé peut le desceller (`descellerLePuits`). */
+  puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'>
 }
 
 /**
@@ -366,12 +369,27 @@ export function mountCampagne(app: Express, deps: CampagneDeps) {
     }),
   )
 
+  // Un palier de maître qui vient d'être validé (`maitre` dit le titre, la première fois seulement) peut être le douzième : le
+  // puits se descelle alors pour tous. Les sentiers ne se relisent que dans ce cas, rare ; ce qui tomberait n'ôte rien à la
+  // réponse, déjà écrite.
+  const peutDesceller = async (profileId: string, maitre: string | undefined) => {
+    if (!maitre || !deps.puits?.ici) return
+    try {
+      await descellerLePuits(deps.puits, profileId, maitresDe(await deps.campagne.paliersDe(profileId)).length)
+    } catch (e) {
+      console.error('[campagne] descellement du puits impossible :', e)
+    }
+  }
+
   app.post(
     '/api/campagne/epreuve/:id/reponse',
     petit,
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
-      if (profil) res.json(await deps.campagne.repondreEpreuve(profil.id, String(req.params.id), Number(req.body?.index), req.body?.choix))
+      if (!profil) return
+      const reponse = await deps.campagne.repondreEpreuve(profil.id, String(req.params.id), Number(req.body?.index), req.body?.choix)
+      await peutDesceller(profil.id, reponse.maitre)
+      res.json(reponse)
     }),
   )
 
@@ -382,6 +400,7 @@ export function mountCampagne(app: Express, deps: CampagneDeps) {
       if (!profil) return
       // Validée, sa fin vient avec : le portrait se révèle comme à sa dernière question.
       const fin = await deps.campagne.abandonnerEpreuve(profil.id, String(req.params.id))
+      await peutDesceller(profil.id, fin?.maitre)
       res.json({ ...(await etatDesSentiers(profil)), ...(fin && { fin }) })
     }),
   )

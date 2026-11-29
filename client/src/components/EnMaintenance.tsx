@@ -27,7 +27,7 @@ export function EnMaintenance({
         <Icon name={bientot ? 'clock' : 'alert'} />
       </span>
       <h1 id="en-maintenance-titre">{bientot ? PAGES_FERMABLES[page].bientot : PAGES_FERMABLES[page].titre}</h1>
-      <p className="muted">{espacesFines(bientot ? EN_AVANT_PREMIERE : ON_REPARE)}</p>
+      <p className="muted">{espacesFines(bientot ? (PAGES_FERMABLES[page].attente ?? EN_AVANT_PREMIERE) : ON_REPARE)}</p>
       {children}
     </section>
   )

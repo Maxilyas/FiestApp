@@ -136,7 +136,7 @@ const laSolution = (e: EnigmeDuSphinx) => `« *${e.solution ?? ''}* »${e.cle ? 
 
 // ── Le son : de petits bips d'autrefois, faits sur place ───────────────────
 
-interface Sons {
+export interface Sons {
   /** Ouvre le son — au toucher du haut-parleur, le geste que le navigateur attend. */
   ouvrir(): void
   bip(): void
@@ -154,7 +154,7 @@ interface Sons {
  * que si `allume()` le dit — le haut-parleur de la boîte — : jamais par le son
  * de l'écran commun (`client/src/sound.ts`), qui sonne d'office là-bas.
  */
-function fabriquerLesSons(allume: () => boolean): Sons {
+export function fabriquerLesSons(allume: () => boolean): Sons {
   let audio: AudioContext | null = null
   const ouvrir = () => {
     if (audio) {
@@ -217,7 +217,7 @@ function vibrer(motif: number | number[]) {
 }
 
 /** Le système demande-t-il moins de mouvement ? Lu une fois par visite. */
-function moinsDeMouvement(): boolean {
+export function moinsDeMouvement(): boolean {
   try {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   } catch {
@@ -819,6 +819,35 @@ function peindre(toile: HTMLCanvasElement, image: HTMLImageElement | null, pas: 
   ctx.globalAlpha = Math.min(1, 0.35 + pas)
   ctx.drawImage(petit, 0, 0, w, h, 0, 0, toile.width, toile.height)
   ctx.globalAlpha = 1
+}
+
+/**
+ * Le Sphinx couché sur sa boîte, déjà là : son puits (`views/PuitsApp.tsx`) le
+ * montre sans sa naissance en mosaïque — on vient chez lui, il n'a pas à surgir.
+ * La même toile et le même masque que la visite (`.sx-sphinx`).
+ */
+export function SphinxCouche() {
+  const toile = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (!DECOUPE) return
+    const image = new Image()
+    const peindreIci = () => {
+      if (toile.current) peindre(toile.current, image, 1)
+    }
+    image.onload = peindreIci
+    image.src = DECOUPE
+    // La toile se peint à sa taille d'écran : un téléphone qu'on tourne la repeint.
+    window.addEventListener('resize', peindreIci)
+    return () => {
+      image.onload = null
+      window.removeEventListener('resize', peindreIci)
+    }
+  }, [])
+  return (
+    <div className="sx-sphinx" aria-hidden="true">
+      <canvas ref={toile} />
+    </div>
+  )
 }
 
 // ── La visite ──────────────────────────────────────────────────────────────

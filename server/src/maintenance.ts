@@ -42,6 +42,9 @@ export const PORTES_DES_PAGES: Record<PageEnMaintenance, readonly string[]> = {
   // phrase retrouvée (le 24 novembre 2026) : fermé, l'album n'en dit rien, et ce geste ne la dévoile pas non plus. Ni la
   // finir avec lui (le 26 novembre 2026) : c'est choisir ce qu'il soufflera.
   sphinx: ['POST /api/joueur/sphinx', 'POST /api/joueur/sphinx/phrase', 'POST /api/joueur/sphinx/finir', 'POST /api/joueur/sphinx/inscrire'],
+  // Chaque porte du puits : commencer une énigme, rendre des gestes, donner sa langue au chat, retirer des cordes. Fermé,
+  // sa page le dit lui-même (`GET /api/puits`) ; ni l'un ni l'autre ne coupe une énigme déjà à l'écran sans ces portes.
+  puits: ['POST /api/puits/parties', 'POST /api/puits/parties/:id/gestes', 'POST /api/puits/parties/:id/abandon', 'POST /api/puits/cordes'],
 }
 
 /**

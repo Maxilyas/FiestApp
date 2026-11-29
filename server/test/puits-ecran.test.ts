@@ -1,0 +1,255 @@
+// Le puits du Sphinx, côté téléphone : ce qui ne se voit qu'en lisant le code
+// ou en rendant ses écrans dans Node — chaque moule a son plateau, un coup du
+// téléphone mène où le serveur conclura, la margelle, l'atelier et la salle
+// montrent ce que la page leur donne, l'accueil range le puits à côté du
+// Cabinet sans une ligne de plus, et ses feuilles ne partent qu'à la demande.
+// Ce qui tient à l'écran se mesure au navigateur (`scripts/rendu-puits.ts`).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import React from 'react'
+import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
+import { chuteDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import type { EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
+
+const memoire = new Map<string, string>()
+Object.assign(globalThis, {
+  React,
+  window: { location: { pathname: '/puits', search: '', hash: '', origin: 'http://banc', host: 'banc' }, addEventListener: () => {} },
+  document: { addEventListener: () => {}, visibilityState: 'visible', hidden: false, querySelector: () => null },
+  localStorage: { getItem: (k: string) => memoire.get(k) ?? null, setItem: (k: string, v: string) => memoire.set(k, v), removeItem: (k: string) => memoire.delete(k) },
+})
+const client = (f: string) => new URL(`../../client/src/${f}`, import.meta.url)
+const lire = (f: string) => readFileSync(client(f), 'utf8')
+/** Les espaces insécables rendues ordinaires : ce que l'épreuve compare, ce sont les mots. */
+const lisible = (s: string) => s.replace(/[  ⁠]/g, m => (m === '⁠' ? '' : ' '))
+const rendre = async (composant: unknown, props: object) => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  return lisible(renderToStaticMarkup(React.createElement(composant as React.FC, props)))
+}
+
+const proposee = (id: string): EnigmeProposee => {
+  const f = FICHES_OUVERTES.find(x => x.id === id)!
+  return { corde: { id }, enigme: id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: chuteDe(f.niveau) }
+}
+/** Les deux premiers moules, et leurs sept énigmes : la page d'essai ne grossit pas avec le catalogue. */
+const DE_LA_PAGE = FICHES_OUVERTES.filter(f => f.moule === 'traversee' || f.moule === 'cruches')
+/** Une page du puits telle que le serveur la rend : le palier 3, trois cordes, une énigme résolue, une ensablée. */
+const PAGE: PageDuPuits = {
+  profondeur: 3,
+  cordes: [proposee('missionnaires'), proposee('fontaine-5-3'), proposee('pont-lanterne')],
+  atelier: DE_LA_PAGE.map(f => proposee(f.id)),
+  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
+  faites: { 'loup-chevre-chou': { e: 'or', etoiles: 3 }, 'couples-jaloux': { e: 'sable' } },
+  partie: null,
+  ouvertPar: { nom: 'Ben', le: 1 },
+}
+const rien = () => {}
+
+test('chaque moule du catalogue a son plateau et son dessin : une énigme que le serveur propose se joue à l’écran', async () => {
+  const { PLATEAUX, GLYPHES } = await import(client('views/puits/plateaux/index.ts').href)
+  for (const cle of Object.keys(MOULES_OUVERTS)) {
+    assert.equal(typeof PLATEAUX[cle], 'function', `le moule « ${cle} » n’a pas de plateau`)
+    assert.equal(GLYPHES[cle]?.length, 9, `le moule « ${cle} » n’a pas son dessin de neuf lignes`)
+    assert.ok(GLYPHES[cle].every((l: string) => /^[.#]{9}$/.test(l)), `le dessin de « ${cle} » sort de sa grille`)
+  }
+})
+
+test('un coup du téléphone mène où le serveur conclura : refusé il ne s’ajoute pas, un malheur se montre puis l’énigme repart, la solution gagne', async () => {
+  const { apresUnCoup, compteurDe, bilanDe } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.traversee!
+  const f = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  const v = verifier(m, f)
+
+  // Le loup ne mène pas la barque : la règle le refuse, dans ses mots, et rien ne s'ajoute.
+  assert.deepEqual(apresUnCoup(m, f, 7, [], { traverse: ['loup'] }), { refus: 'Seul l’homme sait mener la barque.' })
+
+  // L'homme emmène le chou : le loup reste avec la chèvre. Le plateau du malheur se garde pour le montrer ;
+  // dans la liste, l'énigme est déjà repartie — comme au serveur.
+  const malheur = apresUnCoup(m, f, 7, [], { traverse: ['homme', 'chou'] })
+  assert.ok('gestes' in malheur)
+  assert.equal(malheur.perdue.phrase, 'Le loup a mangé la chèvre.')
+  assert.deepEqual(malheur.perdue.etat.rive, { homme: 1, loup: 0, chevre: 0, chou: 1 })
+  assert.equal(malheur.gagnee, false)
+  assert.equal(malheur.ensablee, false, 'sans essais comptés, une défaite ne l’ensable pas')
+  assert.deepEqual(malheur.rejeu.etat.rive, { homme: 0, loup: 0, chevre: 0, chou: 0 })
+  assert.equal(malheur.rejeu.coups, 0)
+
+  // La solution du programme, coup par coup : gagnée au dernier, et pas avant.
+  let gestes: Geste[] = malheur.gestes
+  for (const [i, coup] of v.solution!.entries()) {
+    const r = apresUnCoup(m, f, 7, gestes, coup)
+    assert.ok('gestes' in r, `le coup ${i + 1} de la solution est refusé`)
+    assert.equal(r.gagnee, i === v.solution!.length - 1)
+    gestes = r.gestes
+  }
+  // Ce que l'écran conclut est ce que le serveur conclura des mêmes gestes.
+  const rejeu = rejouer(m, f, 7, gestes)
+  assert.deepEqual(rejeu.fin, { gagne: true })
+  assert.deepEqual(compteurDe(m, f, v, rejeu), { nombre: '7', mots: 'traversées · 7 au mieux' })
+  assert.equal(bilanDe(m, f, v, rejeu), '7 traversées : on ne fait pas mieux.')
+  assert.equal(bilanDe(m, f, v, { coups: 9, defaites: 0 }), '9 traversées. On peut le faire en 7.')
+
+  // Un pont se compte en minutes : sa jauge prend la place du compte des coups, et son bilan ne promet pas mieux.
+  const pont = FICHES_OUVERTES.find(x => x.id === 'pont-lanterne')!
+  assert.deepEqual(compteurDe(m, pont, verifier(m, pont), rejouer(m, pont, 1, [])), { nombre: '0', mots: 'min sur 18' })
+  assert.equal(bilanDe(m, pont, verifier(m, pont), { coups: 5, defaites: 0 }), '5 traversées.')
+})
+
+test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {
+  const { Margelle, Atelier } = await import(client('views/puits/Margelle.tsx').href)
+  const gestes = { occupe: false, onCorde: rien, onReprendre: rien, onAtelier: rien, onAutresCordes: rien }
+  const margelle = await rendre(Margelle, { page: PAGE, ...gestes })
+  assert.match(margelle, /<h1[^>]*>Palier 3<\/h1>/)
+  assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
+  assert.equal([...margelle.matchAll(/class="pz-corde"/g)].length, 3)
+  for (const titre of ['Les trois ogres et les trois moines', 'La fontaine et les deux cruches', 'Le pont et la lanterne']) assert.ok(margelle.includes(titre), titre)
+  // Sa chute se lit sur chaque corde : on choisit son risque.
+  assert.deepEqual([...margelle.matchAll(/class="pz-chute">↓ ([^<]*)</g)].map(x => x[1]), ['2 paliers', '1 palier', '2 paliers'])
+  assert.match(margelle, /L’atelier · 7 énigmes/)
+  assert.match(margelle, /D’autres cordes/)
+  assert.match(margelle, /Descellé par Ben/)
+  assert.match(margelle, /<a class="pz-sortie" href="\/">/)
+  assert.doesNotMatch(margelle, /Reprendre/)
+  // La margelle d'un nouveau venu, et une énigme laissée en route.
+  const neuve = await rendre(Margelle, { page: { ...PAGE, profondeur: 0, faites: {}, ouvertPar: null, partie: { id: 'p', corde: { id: 'dudeney-375' }, enigme: 'dudeney-375', origine: 'atelier', graine: 1, gestes: [] } }, ...gestes })
+  assert.match(neuve, /<h1[^>]*>La margelle<\/h1>/)
+  assert.match(neuve, /Reprendre : Les cinq maris jaloux/)
+  assert.doesNotMatch(neuve, /Descellé/)
+  // Une demande en route : rien ne part deux fois.
+  assert.equal([...(await rendre(Margelle, { page: PAGE, ...gestes, occupe: true })).matchAll(/<button[^>]*disabled=""/g)].length, 5)
+
+  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onRetour: rien })
+  assert.match(atelier, /7 énigmes écrites ; 1 moule en tire d’autres sans fin\. Ici, rien ne fait descendre\./)
+  assert.match(atelier, /<h2 class="pz-sourcil">Le Chemin<\/h2>/)
+  for (const f of DE_LA_PAGE) assert.ok(atelier.includes(lisible(f.titre)), f.titre)
+  // Résolue, ses étoiles et son filet d'or ; ensablée, son pointillé ; les autres, leur difficulté.
+  assert.match(atelier, /class="pz-ligne pz-ligne-or"[^>]*>.*?aria-label="3 étoiles sur 3"/)
+  assert.match(atelier, /class="pz-ligne pz-ligne-sable"/)
+  assert.equal([...atelier.matchAll(/aria-label="difficulté \d sur 5"/g)].length, 6)
+  assert.match(atelier, /En tirer une autre<\/span><span class="pz-detail">Les cruches · le Sphinx en fabrique sans fin/)
+})
+
+test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus d’issue quand on regarde la solution', async () => {
+  const { Salle } = await import(client('views/puits/Salle.tsx').href)
+  const m = MOULES_OUVERTS.traversee!
+  const f = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  const { compteurDe } = await import(client('views/puits/partie.ts').href)
+  // La salle ne sait pas d'où viennent la fiche et l'état : la page les lui donne, avec ce que l'en-tête compte.
+  const departDe = (moule: typeof m, fiche: typeof f) => {
+    const r = rejouer(moule, fiche, 1, [])
+    return { fiche, cle: moule.cle, nom: moule.nom, etat: r.etat, compteur: compteurDe(moule, fiche, verifier(moule, fiche), r) }
+  }
+  const props = {
+    ...departDe(m, f), fige: false, solution: false, rang: 0,
+    onAgir: rien, onDire: rien, onQuitter: rien, onRecommencer: rien, onRelire: rien, onLangueAuChat: rien,
+  }
+  const salle = await rendre(Salle, props)
+  assert.match(salle, /<p class="pz-sourcil">Les traversées<\/p>/)
+  assert.match(salle, /<p class="pz-compteur"><b>0<\/b>traversée · 7 au mieux<\/p>/)
+  assert.match(salle, /Touche qui embarque, puis la barque\./)
+  // Tout le monde au départ, la barque vide et éteinte : elle ne part pas seule.
+  assert.equal([...salle.matchAll(/class="pz-tr-qui"/g)].length, 4)
+  assert.match(salle, /<button type="button" class="pz-tr-part" disabled="">La barque · 2 places<\/button>/)
+  for (const nom of ['L’homme', 'Le loup', 'La chèvre', 'Le chou']) assert.ok(salle.includes(`aria-label="${nom}"`), nom)
+  for (const issue of ['Recommencer', 'Relire', 'Langue au chat']) assert.match(salle, new RegExp(`class="pz-lien">${issue}<`))
+  // Quitter, en toutes lettres sous sa croix : l'énigme attend, on la reprend quand on veut.
+  assert.match(salle, /<button type="button" class="pz-quitter" aria-label="Quitter l’énigme">.*?<span aria-hidden="true">Quitter<\/span><\/button>/)
+
+  // Un malheur se regarde : le plateau montré n'est pas celui de la liste, et rien ne se touche.
+  const malheur = await rendre(Salle, { ...props, etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 }, fige: true })
+  assert.match(malheur, /pz-tr-arrivee"><small>L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
+  // La solution : son nom, plus d'issue ni de retour — on regarde.
+  const solution = await rendre(Salle, { ...props, solution: true, fige: true })
+  assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)
+  assert.doesNotMatch(solution, /pz-issues|Quitter l’énigme/)
+
+  // Les cruches : leur but en une phrase, une cruche par vase, la fontaine tant qu'on n'en tient aucune éteinte.
+  const c = MOULES_OUVERTS.cruches!
+  const fontaine = FICHES_OUVERTES.find(x => x.id === 'fontaine-5-3')!
+  const cruches = await rendre(Salle, { ...props, ...departDe(c, fontaine) })
+  assert.match(cruches, /Le but : 4 mesures dans l’une d’elles\./)
+  assert.deepEqual([...cruches.matchAll(/aria-label="(La (?:grande|petite) : \d sur \d)"/g)].map(x => x[1]), ['La grande : 0 sur 5', 'La petite : 0 sur 3'])
+  assert.match(cruches, /<button type="button" class="pz-bouton" disabled="">Remplir à la fontaine<\/button>/)
+})
+
+test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de plus, leur nom entier à l’oreille — et scellé, il ne s’y montre pas', async () => {
+  const { AccueilJouer, boutonDuPuits } = await import(client('components/AccueilDesRoles.tsx').href)
+  const accueil = (props: object) => rendre(AccueilJouer, { enCours: [], onRejoindre: rien, lendemain: null, jour: { serie: 0, jours: [] }, cabinet: true, ...props })
+
+  // Sans puits sur ce serveur — la production d'aujourd'hui —, rien ne change : le Cabinet garde sa rangée entière.
+  const sans = await accueil({})
+  assert.doesNotMatch(sans, /jouer-paire|puits/)
+  assert.match(sans, /<b>Le Cabinet de curiosités<\/b>/)
+  assert.match(sans, /aria-labelledby="jouer-seul" style="--jouer-part:5">/)
+
+  // Avec lui : une paire, la dernière rangée de la carte « Seul », et toujours cinq parts.
+  const avec = await accueil({ puits: {} })
+  assert.match(avec, /aria-labelledby="jouer-seul" style="--jouer-part:5">/)
+  const paire = avec.match(/<div class="jouer-paire jouer-duo">(.*?)<\/div><\/div><\/section>/)?.[1]
+  assert.ok(paire, 'la paire ferme la carte « Seul »')
+  assert.deepEqual([...paire.matchAll(/href="([^"]*)"/g)].map(x => x[1]), ['/cabinet', '/puits'])
+  // Leur nom s'écrit court et se dit entier : la tablée et un lecteur d'écran les trouvent sous leur nom de toujours.
+  assert.match(paire, /<b>Le Cabinet<span class="sr-only"> de curiosités<\/span><\/b>/)
+  assert.match(paire, /<b>Le puits<span class="sr-only"> du Sphinx<\/span><\/b>/)
+  assert.match(paire, /Un légendaire au bout/)
+  assert.match(paire, /Un puits sans fond/)
+  assert.doesNotMatch(paire, /gros-ferme/)
+  // Une demi-rangée ne porte pas de pastille : ce qui l'attend se lit dans sa ligne.
+  assert.doesNotMatch(paire, /pastille/)
+
+  // Scellé pour lui, il ne se montre pas du tout : ni bouton éteint, ni un mot — l'accueil est celui d'avant, le Cabinet sur
+  // sa rangée entière. Il paraîtra le jour où il s'ouvre.
+  const scelle = await accueil({ puits: {}, etats: { puits: 'bientot' } })
+  assert.equal(scelle, sans, 'scellé, l’accueil est celui d’un serveur sans puits')
+  assert.doesNotMatch(scelle, /puits|Scellé/)
+  // Qui l'essaie avant tout le monde le voit, et le lit ; une fois ouvert, une maintenance l'éteint sans le retirer.
+  assert.match(await accueil({ puits: {}, etats: { puits: 'avant-premiere' } }), /href="\/puits".*En avant-première/)
+  assert.match(await accueil({ puits: {}, etats: { puits: 'maintenance' } }), /class="gros-bouton gros-ferme" href="\/puits".*En maintenance/)
+  // Ouvert, son palier et son énigme laissée.
+  assert.match(await accueil({ puits: { profondeur: 7, enCours: 'Le pont et la lanterne' } }), /Énigme en cours/)
+  assert.match(await accueil({ puits: { profondeur: 7 } }), /Palier 7/)
+  // Le Cabinet fermé ici, le puits ouvert : il prend une rangée à lui, sous son nom entier.
+  assert.match(await accueil({ cabinet: false, puits: {} }), /<b>Le puits du Sphinx<\/b>/)
+
+  // L'essentiel d'une ligne tient à côté d'un titre, en 360 de large : une trentaine de caractères, pas plus.
+  for (const ligne of [boutonDuPuits(undefined), boutonDuPuits({}, 'maintenance'), boutonDuPuits({}, 'avant-premiere'), boutonDuPuits({ profondeur: 128 }), boutonDuPuits({ profondeur: 128, enCours: 'x' })]) {
+    assert.ok([...ligne.detail].length <= 24, `« ${ligne.detail} » ne tient pas dans une demi-rangée`)
+  }
+
+  // Sa feuille : une rangée de la carte, haute comme une ligne — pas comme les deux boutons d'« Entre amis ».
+  const css = lire('styles.css')
+  assert.match(css, /\.jouer-carte > \.jouer-paire \{ flex: 1 0 auto; border-top: 1px solid var\(--edge\); \}/)
+  assert.match(css, /\.jouer-paire > \.gros-bouton \{ min-height: var\(--accueil-rang\);/)
+})
+
+test('la page ne fait venir ses feuilles qu’à la demande, et sa feuille ne vise que les siens, sans un texte sous onze pixels', async () => {
+  // Aucun composant n'importe une feuille : rendu dans Node, l'import lèverait — c'est le chargeur qui les fait venir.
+  for (const f of ['views/PuitsApp.tsx', 'views/puits/Margelle.tsx', 'views/puits/Salle.tsx', 'views/puits/Pieces.tsx', 'views/puits/partie.ts', 'views/puits/plateaux/index.ts', 'views/puits/plateaux/Traversee.tsx', 'views/puits/plateaux/Cruches.tsx']) {
+    assert.doesNotMatch(lire(f), /import[^\n]*\.css['"]/, `${f} importe une feuille`)
+  }
+  assert.match(lire('puits.ts'), /aLaDemande\(\(\) => Promise\.all\(\[import\('\.\/components\/sphinx\.css'\), import\('\.\/views\/puits\/puits\.css'\)\]\)/)
+  // La page elle-même ne part qu'à son adresse : l'accueil n'en télécharge rien.
+  assert.match(lire('main.tsx'), /const PuitsApp = \(\) => import\('\.\/views\/PuitsApp'\)/)
+  assert.doesNotMatch(lire('components/AccueilDesRoles.tsx'), /from '[^']*(views\/puits|PuitsApp|shared\/puits\/(catalogue|socle|moules))/)
+
+  const css = lire('views/puits/puits.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  // Chaque règle vise la scène du puits : une classe à elle (`pz-`), ou une pièce du Sphinx sous sa scène.
+  for (const [, selecteurs] of css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
+    for (const s of selecteurs!.split(',').map(x => x.trim()).filter(Boolean)) {
+      if (/^(from|to|\d+%)/.test(s)) continue
+      // Un nom de balise devant sa classe reste une règle du puits (`button.pz-gr-pierre` : une pierre qu'on touche).
+      assert.match(s, /^[a-z]*\.pz-/, `« ${s} » ne commence pas par une classe du puits`)
+    }
+  }
+  // Aucun texte sous 0,6875 rem (onze pixels), et aucune taille en pixels : le texte agrandi agrandit le puits.
+  for (const [, taille, unite] of css.matchAll(/font(?:-size)?:[^;{}]*?(\d*\.?\d+)(rem|px|em)\b/g)) {
+    assert.notEqual(unite, 'px', `une police en pixels (${taille}px)`)
+    if (unite === 'rem') assert.ok(Number(taille) >= 0.6875, `un texte de ${taille} rem`)
+  }
+  // Sans profil, l'écran dit comment entrer — le chemin anonyme n'est fermé nulle part ailleurs.
+  const { EcranSansPuits } = await import(client('views/PuitsApp.tsx').href)
+  const anonyme = await rendre(EcranSansPuits, { sorte: 'anonyme', motif: 'Connecte-toi à ton profil pour descendre au puits' })
+  assert.match(anonyme, /href="\/\?next=%2Fpuits"[^>]*>Me connecter/)
+  assert.match(anonyme, /href="\/\?creer=1&amp;next=%2Fpuits"[^>]*>Créer mon profil/)
+})
