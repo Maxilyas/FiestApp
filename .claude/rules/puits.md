@@ -3,7 +3,8 @@ paths:
   - "shared/puits/**"
   - "server/src/core/puits.ts"
   - "server/src/core/secretsDuPuits/**"
-  - "server/src/puits.ts"
+  - "server/src/{puits,puitsDuQg}.ts"
+  - "shared/qgPuits.ts"
   - "client/src/views/PuitsApp.tsx"
   - "client/src/views/puits/**"
   - "client/src/puits.ts"
@@ -60,6 +61,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles), `plateaux/` (un plateau et un dessin par moule), `puits.css`
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
+- Le QG (`/admin#puits`, « Puits » sous « Modes », après le Sphinx, le 29 novembre 2026 ; règle `qg.md`) : `shared/qgPuits.ts` — ce que la page reçoit, des comptes et des noms (`PageDuPuitsAuQg`, `ISSUES_DU_PUITS`, `issueLue`, `partiesParJour`, `profondeurDeTous`, `lesPlusProfonds`, `reussiteAuPuits`) — ; `server/src/puitsDuQg.ts` — `GET /api/admin/puits` — ; dans `PuitsStore`, `auQg` (la lecture d'un lot, `idx_puits_parties_qg`) ; `client/src/components/QgPuits.tsx` ; `server/test/qg-puits.test.ts` ; `server/scripts/rendu-puits-qg.ts` la photographie
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses cinq portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution) ; le puits y naît « bientôt »
 - `server/test/puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
@@ -362,6 +364,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - **La margelle tient en 360 × 640 à quelques pixels** : avec la quatrième corde, la
   corde dessinée est raccourcie de six pixels (`puits.css`) ; une ligne de plus la
   ferait défiler, et `rendu-puits.ts` le mesure (`22-reprendre`, `23-reprise-360`).
+- **La page du QG ne montre jamais une solution, et une énigme écrite n'y part que champ par champ** (`PuitsStore.auQg`) :
+  son titre, son genre, sa famille, son niveau, son rang dans le catalogue (`n`) — **pas son nom de code**, qui dit la
+  réponse de treize devinettes —, ni sa source, ni rien de sa fiche. `qg-puits.test.ts` tient la liste des clés que la
+  réponse a le droit de porter, et cherche dans ses valeurs — hors titres, et hors ce qu'il compare mot pour mot : le
+  nom d'un genre ou d'une famille — chaque réponse de devinette, chaque champ secret des moules à secret, chaque
+  explication, et en entier chaque secret qui ne s'écrit qu'en nombres. Un champ de plus de la page entre dans cette
+  liste, ou l'épreuve rougit.
+- **Le journal distingue la langue au chat des essais épuisés** (`issue` : `chat`, depuis le 29 novembre 2026) : le
+  joueur lit la même fin, `ensablee` (`FinDUnePartie.issue`), mais le QG y lit une énigme qu'on abandonne d'une qu'on
+  rate. Une partie d'avant ce jour s'y compte ensablée. Une issue de plus passe par `issueLue` (`shared/qgPuits.ts`) :
+  une valeur inconnue ne se compte nulle part, et `SI_ELLE_VIENT_DE_FINIR` relit l'issue écrite, pas celle dite au joueur.
+- **La page du QG lit d'un lot, sans jamais toucher la table** : ses trois comptes passent par l'index qui tient tout ce
+  qu'ils lisent (`idx_puits_parties_qg`, `COVERING INDEX` — `qg-charge.test.ts` lit leurs plans) ; sans lui, compter de
+  tout temps chaque énigme écrite aurait lu les gestes de toutes les parties. Ses jours se comptent à l'heure dans la base
+  et se rangent au jour de Paris dans `partiesParJour` (Paris est à un nombre entier d'heures du temps universel) ; ses
+  énigmes de tout temps se rangent par la corde (`$.id`, `$.moule`), jamais par `enigme`, qui porte la graine d'une tirée.
+  Une colonne de plus qu'elle lirait rejoint l'index. Là où le puits n'existe pas, elle ne lit rien : ses tables n'y sont pas.
 - **Les photos et les textes ne disent aucune solution** : `rendu-puits.ts` joue
   la solution des énigmes pour la photographier — elle ne se montre jamais dans un
   compte rendu, un commit, ni la doc. Il ne lit rien de `server/content/sphinx/`.

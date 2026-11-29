@@ -11,6 +11,7 @@ import { mountProfilsAdmin } from './profilsAdmin'
 import { VUE_GARDEE_MS, VueGardee, mountQg, type QgDeps } from './qg'
 import { mountCabinetDuQg } from './cabinetDuQg'
 import { mountSphinxDuQg } from './sphinxDuQg'
+import { mountPuitsDuQg } from './puitsDuQg'
 import { ContenuDuQg, mountContenuDuQg, oublierApresUnGeste } from './qgContenu'
 import { fermerLesPortes, mountMaintenance } from './maintenance'
 import { mountAnnonces } from './annonces'
@@ -327,6 +328,9 @@ export function mountApi(app: Express, deps: ApiDeps) {
   // Le Sphinx de l'accueil au QG : le Divin du moment, l'audience, les visites, la réussite de chaque énigme — et sa
   // réponse, sous un geste qui la range parmi celles que l'administrateur a vues : l'administrateur seul.
   mountSphinxDuQg(app, { sphinx: deps.sphinx, profiles: deps.profiles })
+  // Le puits du Sphinx au QG : son état, ses parties, la profondeur de tous, chaque énigme écrite — jamais une solution ;
+  // là où il n'existe pas, il le dit sans rien lire : l'administrateur seul.
+  mountPuitsDuQg(app, { puits: deps.puits.magasin, profiles: deps.profiles, maintenance: deps.maintenance, ici: deps.puits.ici, maintenant: deps.maintenant })
   // Les questions jouées de la campagne et du quiz du jour, la réserve, la base et le contenu du Cabinet : l'administrateur seul.
   mountContenuDuQg(app, contenu)
   // Le bandeau rouge, les pages fermées et leurs testeurs : l'administrateur seul.

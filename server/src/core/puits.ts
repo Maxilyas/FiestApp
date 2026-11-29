@@ -40,6 +40,7 @@ import {
   type ResumeDuPuits,
   type StatsDuPuits,
 } from '../../../shared/puits/gains'
+import { AUCUNE_PARTIE, compter, issueLue, type EcriteAuQg, type FamilleAuQg, type GenreAuQg } from '../../../shared/qgPuits'
 import { ENIGMES_EN_ROUTE_MAX, GESTES_MAX, type CordeDuSphinx, type EnigmeEnRoute, type EnigmeFaite, type EnigmeProposee, type FinDUnePartie, type IssueDesGestes, type MouleDuPuits, type OrigineDUnePartie, type PageDuPuits, type PartieDuPuits, type PuitsDAccueil, type VueDuSecret } from '../../../shared/puits/vues'
 
 /**
@@ -74,6 +75,10 @@ export const TABLES_DU_PUITS: readonly string[] = [
      finie_le     INTEGER
    )`,
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_en_cours ON puits_parties(profile_id) WHERE issue IS NULL',
+  // La page du QG (`auQg`) : ses trente jours se lisent par la date de départ, et ses comptes de tout temps sans
+  // toucher la table — chaque ligne y porte ses gestes, des centaines parfois. L'index tient tout ce qu'elle lit
+  // (`COVERING INDEX`, `qg-charge.test.ts`) ; il ne bouge qu'au départ et à la fin d'une partie, jamais à un coup.
+  'CREATE INDEX IF NOT EXISTS idx_puits_parties_qg ON puits_parties(commencee_le, issue, origine, etoiles, profile_id, corde)',
   // Ce qui se compte de son puits (`ComptesDuPuits`), une ligne courte par joueur : relue tout entière au réveil, dans le
   // lot de la campagne, pour que son solde, sa carte, ses trophées et le classement se lisent de mémoire. À part de
   // `puits_profils`, dont les énigmes faites pèsent cent fois plus — et née en table plutôt qu'en colonne : une colonne
@@ -293,6 +298,41 @@ const COLONNES_D_UNE_PARTIE = 'id, corde, enigme, origine, palier, graine, geste
 // Par l'index partiel. La borne n'est qu'un filet : `commencer` n'en laisse jamais plus de `ENIGMES_EN_ROUTE_MAX`.
 const LIRE_LES_PARTIES_EN_ROUTE = `SELECT ${COLONNES_D_UNE_PARTIE} FROM puits_parties WHERE profile_id = ? AND issue IS NULL ORDER BY commencee_le DESC, id LIMIT ${ENIGMES_EN_ROUTE_MAX * 2}`
 const LIRE_UNE_PARTIE_EN_ROUTE = `SELECT ${COLONNES_D_UNE_PARTIE} FROM puits_parties WHERE id = ? AND profile_id = ? AND issue IS NULL`
+const LIRE_L_OUVERTURE = 'SELECT value FROM meta WHERE key = ?'
+
+// La page du QG (`auQg`) : des comptes que la base fait, par l'index qui tient tout ce qu'elles lisent
+// (`idx_puits_parties_qg`) — jamais une ligne de la table, ni ses gestes. Ses jours se comptent à l'heure : la base ne
+// sait pas où tombe minuit à Paris, `partiesParJour` si. Ses comptes de tout temps se rangent par énigme écrite (`$.id`
+// de sa corde) ou par genre tiré (`$.moule`) : l'`enigme` d'une partie tirée porte sa graine, et compter par elle
+// rendrait une ligne par partie.
+const JOUEURS_DU_QG = 'SELECT COUNT(DISTINCT profile_id) AS n FROM puits_parties WHERE commencee_le >= ?'
+const PARTIES_PAR_HEURE = 'SELECT commencee_le / 3600000 AS heure, issue, COUNT(*) AS n FROM puits_parties WHERE commencee_le >= ? GROUP BY heure, issue'
+const PARTIES_PAR_CORDE = `SELECT json_extract(corde, '$.id') AS ecrite, json_extract(corde, '$.moule') AS tiree, origine, issue, commencee_le >= ? AS recente,
+  COUNT(*) AS n, COALESCE(SUM(etoiles), 0) AS etoiles FROM puits_parties GROUP BY ecrite, tiree, origine, issue, recente`
+
+/** Qui a descellé le puits, lu de sa ligne de `meta` : illisible, personne. */
+function ouvertureLue(ligne: Row | undefined): { profil: string; le: number } | null {
+  try {
+    const o = ligne ? JSON.parse(String(ligne.value)) : null
+    return o && typeof o.profil === 'string' && typeof o.le === 'number' ? { profil: o.profil, le: o.le } : null
+  } catch {
+    return null
+  }
+}
+
+/** Ce que la page du puits au QG lit (`PuitsStore.auQg`) : des comptes, et des identifiants de profils que la route nomme. */
+export interface LecturesDuPuitsAuQg {
+  /** Les profils distincts qui ont commencé une partie depuis `depuis`. */
+  joueurs: number
+  /** Les parties commencées depuis `depuis`, heure par heure (l'heure : l'instant sur 3 600 000), par leur issue brute. */
+  parHeure: { heure: number; issue: unknown; n: number }[]
+  /** Chaque genre, ses parties commencées depuis `depuis`. */
+  genres: GenreAuQg[]
+  /** Chaque énigme écrite, ses parties de tout temps. */
+  ecrites: EcriteAuQg[]
+  ouverture: { profil: string; le: number } | null
+  profondeurs: { profileId: string; profondeur: number }[]
+}
 
 export interface DepsDuPuits {
   client: Client
@@ -407,12 +447,75 @@ export class PuitsStore {
   /** Qui a descellé le puits en tenant ses douze maîtres : lu une fois par processus. */
   async ouvertPar(): Promise<{ profil: string; le: number } | null> {
     if (this.ouverture !== undefined) return this.ouverture
-    const lu = await this.deps.client.execute({ sql: 'SELECT value FROM meta WHERE key = ?', args: [DRAPEAU_DE_L_OUVERTURE] })
-    try {
-      const o = lu.rows[0] ? JSON.parse(String(lu.rows[0].value)) : null
-      this.ouverture = o && typeof o.profil === 'string' && typeof o.le === 'number' ? { profil: o.profil, le: o.le } : null
-    } catch { this.ouverture = null }
+    const lu = await this.deps.client.execute({ sql: LIRE_L_OUVERTURE, args: [DRAPEAU_DE_L_OUVERTURE] })
+    this.ouverture = ouvertureLue(lu.rows[0])
     return this.ouverture
+  }
+
+  /**
+   * Ce que la page du puits au QG lit (`GET /api/admin/puits`), d'un lot : ses
+   * joueurs et ses parties heure par heure sur trente jours, et ses parties de
+   * tout temps comptées par énigme écrite ou par genre tiré, par origine et par
+   * issue — des comptes que la base fait, jamais une partie, jamais ses gestes
+   * (l'index de la page tient tout ce qu'il lit) —, qui l'a descellé s'il ne
+   * l'a pas encore lu, et la profondeur de tous, de mémoire. Une énigme écrite
+   * part champ par champ — son titre, son genre, sa famille, son niveau —,
+   * jamais sa fiche : la fiche d'une énigme à secret porte sa réponse, et son
+   * nom de code la dit parfois.
+   */
+  async auQg(depuis: number): Promise<LecturesDuPuitsAuQg> {
+    const lireLOuverture = this.ouverture === undefined
+    const [joueurs, parHeure, parCorde, ouverture] = await this.deps.client.batch(
+      [
+        { sql: JOUEURS_DU_QG, args: [depuis] },
+        { sql: PARTIES_PAR_HEURE, args: [depuis] },
+        { sql: PARTIES_PAR_CORDE, args: [depuis] },
+        lireLOuverture ? { sql: LIRE_L_OUVERTURE, args: [DRAPEAU_DE_L_OUVERTURE] } : 'SELECT 1 WHERE 0',
+      ],
+      'read',
+    )
+    if (lireLOuverture) this.ouverture = ouvertureLue(ouverture!.rows[0])
+    const genres = new Map(
+      Object.values(MOULES).map((m): [string, GenreAuQg] => [
+        m.cle,
+        {
+          moule: m.cle,
+          nom: m.nom,
+          tire: !!m.tirer,
+          ...AUCUNE_PARTIE,
+          tirees: 0,
+          atelier: 0,
+          ...(m.familles && { familles: Object.entries(m.familles).map(([cle, x]): FamilleAuQg => ({ cle, nom: x.nom, ...AUCUNE_PARTIE })) }),
+        },
+      ]),
+    )
+    const ecrites = new Map(FICHES.map((f, n): [string, EcriteAuQg] => [f.id, { n, titre: f.titre, moule: f.moule, ...(f.famille && { famille: f.famille }), niveau: f.niveau, ...AUCUNE_PARTIE }]))
+    for (const l of parCorde!.rows) {
+      const issue = issueLue(l.issue)
+      if (!issue) continue
+      const n = Number(l.n)
+      const etoiles = Number(l.etoiles) || 0
+      // Une énigme écrite qui a quitté le catalogue n'a plus ni ligne ni genre : ses parties restent au jour par jour.
+      const ecrite = typeof l.ecrite === 'string' ? ecrites.get(l.ecrite) : undefined
+      if (ecrite) compter(ecrite, issue, n, etoiles)
+      if (!Number(l.recente)) continue
+      const moule = ecrite ? ecrite.moule : typeof l.tiree === 'string' ? l.tiree : null
+      const genre = moule === null ? undefined : genres.get(moule)
+      if (!genre) continue
+      compter(genre, issue, n, etoiles)
+      if (!ecrite) genre.tirees += n
+      if (l.origine === 'atelier') genre.atelier += n
+      const famille = ecrite?.famille ? genre.familles?.find(x => x.cle === ecrite.famille) : undefined
+      if (famille) compter(famille, issue, n, etoiles)
+    }
+    return {
+      joueurs: Number(joueurs!.rows[0]?.n ?? 0),
+      parHeure: parHeure!.rows.map(l => ({ heure: Number(l.heure), issue: l.issue, n: Number(l.n) })),
+      genres: [...genres.values()],
+      ecrites: [...ecrites.values()],
+      ouverture: this.ouverture ?? null,
+      profondeurs: this.profondeursDeTous(),
+    }
   }
   /** Le premier à tenir ses douze maîtres : son nom reste, un second ne l'efface pas. Rend vrai s'il est ce premier. */
   async noterLOuverture(profileId: string): Promise<boolean> {
@@ -576,7 +679,7 @@ export class PuitsStore {
       const f = ficheDe(partie.corde)
       if (!f) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
       const m = MOULES[f.moule]
-      return this.finir(profileId, lu, partie, f, partie.gestes, null, m ? rejouer(m, f, partie.graine, partie.gestes) : null)
+      return this.finir(profileId, lu, partie, f, partie.gestes, null, m ? rejouer(m, f, partie.graine, partie.gestes) : null, { langueAuChat: true })
     })
   }
 
@@ -605,7 +708,16 @@ export class PuitsStore {
    * chaque pas qui tombe le dit au journal et laisse passer le suivant : sa
    * ligne d'expérience et ses trophées se refont entiers à la fin suivante.
    */
-  private async finir(profileId: string, lu: ProfilEtComptes, partie: LigneDePartie, f: Fiche, gestes: readonly Geste[], gagnee: { etoiles: 1 | 2 | 3 } | null, r: Rejeu<unknown> | null): Promise<FinDUnePartie> {
+  private async finir(
+    profileId: string,
+    lu: ProfilEtComptes,
+    partie: LigneDePartie,
+    f: Fiche,
+    gestes: readonly Geste[],
+    gagnee: { etoiles: 1 | 2 | 3 } | null,
+    r: Rejeu<unknown> | null,
+    comment?: { langueAuChat: true },
+  ): Promise<FinDUnePartie> {
     const { profil } = lu
     // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
     const chute = gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur ? chuteDe(f.niveau, partie.palier) : 0
@@ -641,9 +753,12 @@ export class PuitsStore {
     const tireLEclat = !!gagnee && partie.origine === 'puits' && comptes.eclat !== jour
     if (tireLEclat) comptes.eclat = jour
     const issue = gagnee ? 'gagnee' : 'ensablee'
-    const siFinie = [partie.id, profileId, t, issue]
+    // Le joueur lit la même fin — l'énigme s'ensable —, mais le journal distingue la langue au chat des essais épuisés :
+    // le QG y lit une énigme trop dure, ou une qu'on ne comprend pas (`issueLue`, `shared/qgPuits.ts`).
+    const issueEcrite = gagnee ? 'gagnee' : comment?.langueAuChat ? 'chat' : 'ensablee'
+    const siFinie = [partie.id, profileId, t, issueEcrite]
     const lot: InStatement[] = [
-      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issue, gagnee?.etoiles ?? null, chute, t, partie.id, profileId] },
+      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, t, partie.id, profileId] },
       {
         sql: `INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) SELECT ?, ?, ?, ? ${SI_ELLE_VIENT_DE_FINIR}
               ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, tirages = excluded.tirages, faites = excluded.faites`,
