@@ -12,7 +12,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
-import { MOULES_OUVERTS } from '../../shared/puits/catalogue'
+import { nomAuTelephone, nomDuJour } from '../src/core/puits'
+import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { rejouer, verifier, type Fiche } from '../../shared/puits/socle'
 import type { PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 
@@ -100,7 +101,7 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     // L'atelier les propose comme les autres : leur titre, leur moule, leur niveau — et rien d'autre.
     const page = (await lire(banc, lea)).corps as PageDuPuits
-    for (const f of UNE_PAR_MOULE) assert.ok(page.atelier.some(e => e.enigme === f.id && e.moule === f.moule), `${f.id} manque à l’atelier`)
+    for (const f of UNE_PAR_MOULE) assert.ok(page.atelier.some(e => e.enigme === nomAuTelephone(f) && e.moule === f.moule), `${f.id} manque à l’atelier`)
     for (const f of UNE_PAR_MOULE) {
       const m = mouleDe(f)
       // Ce qui se révélera à la fin, dit sur le départ : aucune de ces phrases ne doit paraître avant.
@@ -114,7 +115,8 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
       assert.equal(debut.status, 200, f.id)
       const partie = debut.corps as PartieDuPuits
       assert.ok(partie.secret, `${f.id} part sans sa vue`)
-      assert.deepEqual(partie.secret.fiche, JSON.parse(JSON.stringify(m.vue(f))))
+      // Sa fiche vue, sous la clé que le téléphone lui connaît : son nom ne part pas (plus bas).
+      assert.deepEqual(partie.secret.fiche, JSON.parse(JSON.stringify({ ...m.vue(f), id: nomAuTelephone(f) })))
       assert.equal(typeof partie.secret.compteur.nombre, 'string')
       sansRevelation('la partie', debut, partie.secret)
       // La page relue la porte de même : rechargée, elle se reprend sans rien apprendre de plus.
@@ -160,5 +162,70 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
     // Une énigme à livre ouvert n'a pas de vue : le téléphone la joue lui-même.
     const ouverte = (await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })).corps as PartieDuPuits
     assert.equal(ouverte.secret, undefined)
+  } finally { await banc.close() }
+})
+
+test('le nom d’une énigme à secret ne quitte pas le serveur : le téléphone n’en connaît qu’une clé opaque, qu’il renvoie', async () => {
+  // Treize devinettes nommées « auteur-année-réponse » donnaient la leur dans la réponse de la page (le 29 novembre
+  // 2026) : la clé garde le secret même d'un nom mal choisi plus tard. Les messages disent un genre et un rang, jamais un nom.
+  const noms = new Set([...FICHES_OUVERTES, ...FICHES_A_SECRET].map(f => f.id))
+  const cles = FICHES_A_SECRET.map(nomAuTelephone)
+  assert.equal(new Set(cles).size, cles.length, 'deux énigmes à secret partagent une clé')
+  for (const [rang, f] of FICHES_A_SECRET.entries()) {
+    const cle = cles[rang]!
+    assert.ok(!noms.has(cle) && !cle.includes(f.id), `${f.moule}, rang ${rang} : sa clé est un nom`)
+    assert.equal(nomAuTelephone(f), cle, 'la même clé à chaque lecture')
+    assert.equal(nomDuJour(cle), f.id, `${f.moule}, rang ${rang} : sa clé ne la retrouve pas`)
+    assert.equal(nomDuJour(f.id), f.id, 'son nom la retrouve aussi : une page ouverte avant la clé')
+  }
+  // Une énigme à livre ouvert garde son nom — le téléphone a sa fiche ; une énigme à secret tirée a sa clé, elle aussi.
+  for (const f of FICHES_OUVERTES) assert.equal(nomAuTelephone(f), f.id)
+  for (const m of Object.values(MOULES_A_SECRET)) {
+    if (!m.tirer) continue
+    const f = m.tirer(42, 3)
+    assert.notEqual(nomAuTelephone(f), f.id, m.cle)
+  }
+
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const sansUnNom = (ou: string, texte: string) => {
+      const dits = FICHES_A_SECRET.flatMap((f, rang) => (texte.includes(JSON.stringify(f.id)) ? [`${f.moule}, rang ${rang}`] : []))
+      assert.deepEqual(dits, [], `${ou} dit le nom d’une énigme à secret`)
+    }
+    const page = await lire(banc, lea)
+    sansUnNom('la page', page.texte)
+    // L'atelier propose chacune sous sa clé, sa corde aussi.
+    const parLeurNom = new Map((page.corps as PageDuPuits).atelier.map(e => [e.enigme, e]))
+    for (const [rang, f] of FICHES_A_SECRET.entries()) {
+      const e = parLeurNom.get(nomAuTelephone(f))
+      assert.ok(e && 'id' in e.corde && e.corde.id === e.enigme && e.moule === f.moule, `${f.moule}, rang ${rang} : absente de l’atelier sous sa clé`)
+    }
+    // La page la renvoie telle quelle pour la commencer ; la partie, sa corde et sa fiche vue ne connaissent qu'elle.
+    const d = FICHES_A_SECRET.find(f => f.moule === 'devinette')!
+    const cle = nomAuTelephone(d)
+    const debut = await poster(banc, lea, '/api/puits/parties', { enigme: cle })
+    assert.equal(debut.status, 200)
+    const partie = debut.corps as PartieDuPuits
+    assert.deepEqual([partie.enigme, partie.corde, partie.secret?.fiche.id], [cle, { id: cle }, cle])
+    sansUnNom('la partie', debut.texte)
+    // Son nom de code la retrouve encore — une page ouverte avant la clé —, et c'est la même partie.
+    const parSonNom = await poster(banc, lea, '/api/puits/parties', { enigme: d.id })
+    assert.equal((parSonNom.corps as PartieDuPuits).id, partie.id)
+    sansUnNom('la partie rouverte par son nom', parSonNom.texte)
+    // Un coup gardé : elle est en route sous sa clé ; puis la langue au chat : faite, sous sa clé.
+    const coup = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: [{ coup: { souffle: true }, indice: true }] })
+    assert.equal(coup.corps.gestes, 1)
+    sansUnNom('un coup', coup.texte)
+    const enRoute = await lire(banc, lea)
+    assert.ok((enRoute.corps as PageDuPuits).enRoute.some(e => e.partie === partie.id && e.enigme === cle))
+    sansUnNom('la page, une énigme en route', enRoute.texte)
+    const fin = await poster(banc, lea, `/api/puits/parties/${partie.id}/abandon`)
+    assert.equal(fin.corps.issue, 'ensablee')
+    sansUnNom('la fin', fin.texte)
+    const apres = await lire(banc, lea)
+    assert.deepEqual((apres.corps as PageDuPuits).faites[cle], { e: 'sable' })
+    sansUnNom('la page, une énigme faite', apres.texte)
   } finally { await banc.close() }
 })

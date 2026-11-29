@@ -3,15 +3,16 @@
 // la fin. La devinette des épreuves est celle du Sphinx de Thèbes, que tout le monde connaît : elle ne gâche rien.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import Database from 'better-sqlite3'
 import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import { devinette, DEVINETTES, ficheDeDevinette, formeDe, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
-import { cordesDuPalier, ficheDe } from '../src/core/puits'
+import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { FAMILLES_DES_DEVINETTES } from '../../shared/puits/secrets/devinette'
 import type { PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 import { ProfileStore } from '../src/auth/profiles'
-import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from './banc'
+import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 
 const THEBES = ficheDeDevinette({
   id: 'essai-thebes',
@@ -100,16 +101,33 @@ test('la réserve : des centaines de devinettes, chaque famille et chaque niveau
     // Le titre ne dit pas la réponse (son mot principal, quatre lettres ou plus).
     const mots = normal(d.solution).split(' ').filter(m => m.length >= 4 && !['les', 'des'].includes(m))
     assert.ok(!mots.some(m => ` ${normal(d.titre)} `.includes(` ${m} `)), `${d.id} : son titre dit la réponse`)
-    // Son nom de code non plus : il part au téléphone avec chaque énigme de l'atelier. Treize devinettes s'appelaient
-    // « auteur-année-réponse » (la revue du QG, le 29 novembre 2026) ; le message tait le nom, qui la dirait.
-    const lettres = (s: string) => normal(s).replace(/^(le|la|les|l|un|une|des|du|the|a|an) /, '').replace(/[^a-z]/g, '')
-    const trahit = [d.solution, ...d.acceptees].map(lettres).some(r => r.length >= 3 && lettres(d.id).includes(r))
-    assert.ok(!trahit, `une devinette de la famille ${d.famille}, niveau ${d.niveau}, a un nom de code qui dit sa réponse`)
     // Rien de la réponse dans ce qui part au téléphone avant la fin.
     assert.deepEqual([...cles(devinette.vue(d))].filter(k => SECRETS.includes(k)), [], d.id)
     // Une réponse qui brûle n'est jamais juste.
     for (const p of d.presque) assert.notDeepEqual(rejouer(devinette, d, 1, [{ coup: { repond: p } }]).fin, { gagne: true }, `${d.id} : « presque » juste`)
   }
+})
+
+test('aucune devinette n’a un nom de code qui dise sa réponse ; les noms quittés ne se retiennent que par leur empreinte', () => {
+  // Treize s'appelaient « auteur-année-réponse » (la revue du QG, le 29 novembre 2026) : comparé comme le Sphinx compare
+  // (`normaliser`), lettres seules, le nom contenait la solution ou une réponse acceptée. Le message tait les noms, qui
+  // la diraient : une famille et un niveau.
+  const trahies = DEVINETTES.filter(d => nomQuiTrahit(d.id, [d.solution, ...d.acceptees]))
+  assert.deepEqual(trahies.map(d => `${d.famille}, niveau ${d.niveau}`), [], `${trahies.length} devinettes ont un nom de code qui dit leur réponse`)
+  // La règle : la réponse entière, sans casse ni accents ni article, collée ou entre deux tirets ; trois lettres au moins.
+  assert.ok(nomQuiTrahit('apollodore-thebes-homme', THEBES.acceptees))
+  assert.ok(nomQuiTrahit('apollodore-etrehumain', THEBES.acceptees), 'une réponse de deux mots, collée')
+  assert.ok(!nomQuiTrahit('apollodore-n01', [THEBES.solution, ...THEBES.acceptees]))
+  assert.ok(!nomQuiTrahit('essai-xy-n01', ['XY']), 'deux lettres : n’importe quel nom en contiendrait')
+  // La correspondance des noms quittés (`renommees`) : des empreintes, jamais un nom, chacune vers une devinette de la
+  // réserve ; et aucun nom d'aujourd'hui n'y passe pour un ancien.
+  assert.ok(DEVINETTES_RENOMMEES.size >= 13, `${DEVINETTES_RENOMMEES.size} noms quittés retenus`)
+  const noms = new Set(DEVINETTES.map(d => d.id))
+  for (const [empreinte, nom] of DEVINETTES_RENOMMEES) {
+    assert.match(empreinte, /^[0-9a-f]{16}$/)
+    assert.ok(noms.has(nom), `${nom} n’est plus dans la réserve`)
+  }
+  assert.ok(!DEVINETTES.some(d => DEVINETTES_RENOMMEES.has(empreinteDuNom(d.id))), 'un nom d’aujourd’hui passe pour un nom quitté')
 })
 
 test('les cordes tirent la catégorie avant l’énigme : des centaines de devinettes ne tiennent pas chaque corde', () => {
@@ -210,4 +228,68 @@ test('rien de la réponse ne part au téléphone avant la fin ; la fin dit la r�
   }
   assert.deepEqual(devinette.reveler!(THEBES, devinette.depart(THEBES, 0)), ['La réponse : « L’homme ».', ...THEBES.pourquoi])
   assert.deepEqual(devinette.secrets, ['solution', 'acceptees', 'presque', 'cle', 'pourquoi'])
+})
+
+const enBase = <T>(banc: Banc, faire: (db: Database.Database) => T): T => {
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try {
+    return faire(db)
+  } finally {
+    db.close()
+  }
+}
+
+test('une partie et un résumé écrits sous un nom qu’une devinette a quitté la retrouvent : son or, ses coups, ses comptes, le QG', async () => {
+  // Les vrais anciens noms disaient la réponse : l'épreuve pose les siens, retenus comme `puits-devinettes.ts renommer`
+  // les retient, par leur empreinte. Avant la correspondance, la partie ne se lisait plus et l'or ne comptait plus.
+  const [faite, enRoute] = [DEVINETTES[0]!, DEVINETTES[1]!]
+  const ancienDeLaFaite = 'essai-ancien-nom-un'
+  const ancienDeLEnRoute = 'essai-ancien-nom-deux'
+  NOMS_QUITTES.set(empreinteDuNom(ancienDeLaFaite), faite.id)
+  NOMS_QUITTES.set(empreinteDuNom(ancienDeLEnRoute), enRoute.id)
+  ProfileStore.tirageEclat = () => false
+  const banc = await demarrer()
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const poster = (chemin: string, corps: unknown = {}) => ecrire(banc.url, chemin, corps, lea).then(async r => ({ status: r.status, corps: (await r.json()) as any }))
+    // Ce que la préproduction tient d'avant le renommage : une devinette résolue sous l'ancien nom — et rejouée sous le
+    // neuf, ensablée, entre les deux versions —, une autre en route, un pas soufflé, sous l'ancien.
+    enBase(banc, db => {
+      const id = (db.prepare('SELECT id FROM profiles WHERE login = ?').get('lea') as { id: string }).id
+      db.prepare('INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?)').run(id, JSON.stringify({ [ancienDeLaFaite]: { e: 'or', etoiles: 3 }, [faite.id]: { e: 'sable' } }))
+      db.prepare(`INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, gestes, commencee_le) VALUES ('partie-d-avant', ?, ?, ?, 'atelier', 0, 7, ?, ?)`).run(
+        id, JSON.stringify({ id: ancienDeLEnRoute }), ancienDeLEnRoute, JSON.stringify([{ coup: { souffle: true }, indice: true }]), Date.now(),
+      )
+    })
+    const lireLesComptes = () => enBase(banc, db => JSON.parse((db.prepare(`SELECT comptes FROM puits_comptes WHERE profile_id = (SELECT id FROM profiles WHERE login = 'lea')`).get() as { comptes: string }).comptes))
+    const page = (await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: lea } })).json()) as PageDuPuits
+    // Son or se lit sous le nom que la page connaît à la devinette, la meilleure des deux lignes ; l'ancien nom ne part pas.
+    assert.deepEqual(page.faites[nomAuTelephone(faite)], { e: 'or', etoiles: 3 })
+    assert.ok(!(ancienDeLaFaite in page.faites) && !(faite.id in page.faites))
+    // Son rattrapage l'a comptée : sous l'ancien nom, elle passait pour retirée du catalogue.
+    assert.equal(lireLesComptes().resolues, 1)
+    // L'autre est en route, sous son nom d'aujourd'hui, et se reprend où elle en était.
+    const enCours = page.enRoute.find(e => e.partie === 'partie-d-avant')
+    assert.ok(enCours, 'la partie écrite sous l’ancien nom n’est plus en route')
+    assert.deepEqual([enCours.enigme, enCours.titre, enCours.gestes], [nomAuTelephone(enRoute), enRoute.titre, 1])
+    const reprise = await poster('/api/puits/parties', { partie: 'partie-d-avant' })
+    assert.equal(reprise.status, 200)
+    assert.equal((reprise.corps as PartieDuPuits).secret?.souffle?.deja, 1)
+    const fin = await poster('/api/puits/parties/partie-d-avant/gestes', { depuis: 1, gestes: [{ coup: { repond: enRoute.solution } }] })
+    assert.equal(fin.corps.fin?.issue, 'gagnee')
+    // Le résumé se réécrit sous les noms neufs, l'or de la première gardé ; les comptes tiennent les deux.
+    const faites = enBase(banc, db => JSON.parse((db.prepare(`SELECT faites FROM puits_profils WHERE profile_id = (SELECT id FROM profiles WHERE login = 'lea')`).get() as { faites: string }).faites))
+    assert.deepEqual(Object.keys(faites).sort(), [faite.id, enRoute.id].sort())
+    assert.deepEqual(faites[faite.id], { e: 'or', etoiles: 3 })
+    assert.equal(lireLesComptes().resolues, 2)
+    // Le QG compte la partie d'avant avec sa devinette, sous son rang dans le catalogue.
+    const qg = (await (await fetch(`${banc.url}/api/admin/puits`, { headers: { Cookie: admin } })).json()) as { ecrites: { gagnee: number }[] }
+    assert.equal(qg.ecrites[[...FICHES_OUVERTES, ...FICHES_A_SECRET].findIndex(f => f.id === enRoute.id)]!.gagnee, 1)
+  } finally {
+    NOMS_QUITTES.delete(empreinteDuNom(ancienDeLaFaite))
+    NOMS_QUITTES.delete(empreinteDuNom(ancienDeLEnRoute))
+    await banc.close()
+  }
 })

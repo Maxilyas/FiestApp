@@ -13,12 +13,12 @@
 // même qui finit une partie : aucune lecture ne grandit avec l'histoire (le
 // quota de Turso, le 22 octobre 2026). Une page coûte un aller-retour, deux
 // lignes au plus.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { bilanDe, compteurDe } from '../../../shared/puits/dire'
 import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
-import { FICHES_A_SECRET, MOULES_A_SECRET } from './secretsDuPuits'
+import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { jourDe, type PalierTombe } from '../../../shared/jour'
 import type { DivinDescendu } from '../../../shared/divins'
 import { divinsDuPuits, estUnDivin, raconter } from './divins'
@@ -33,6 +33,7 @@ import {
   apresUnePartie,
   comptesRelus,
   confettisDuPuits,
+  etoilesPayees,
   statsDuPuits,
   xpDuPuits,
   type ComptesDuPuits,
@@ -135,8 +136,77 @@ const ecriteDe = (enigme: string) => ECRITES.get(enigme)
 const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[moule]!.socle : undefined)
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
 
+/* ------------------------------------------------------------------ */
+/* Les noms d'une énigme                                               */
+/* ------------------------------------------------------------------ */
+
+const cleOpaque = (id: string) => createHash('sha256').update(`puits|${id}`).digest('hex').slice(0, 12)
+const CLES = new Map(FICHES_A_SECRET.map(f => [f.id, cleOpaque(f.id)]))
+const PAR_LEUR_CLE = new Map([...CLES].map(([id, cle]) => [cle, id]))
+
+/**
+ * Le nom sous lequel le téléphone connaît une énigme. Une énigme à livre ouvert garde le sien : sa fiche, nom compris,
+ * est déjà dans le paquet du téléphone (`ficheOuverte`). Une énigme à secret part sous une clé opaque tirée de son nom,
+ * et son nom ne quitte plus le serveur : treize devinettes nommées « auteur-année-réponse » donnaient la leur dans la
+ * réponse de la page (le 29 novembre 2026), et la clé garde le secret même d'un nom mal choisi plus tard. La même sur
+ * chaque serveur et à chaque démarrage : la page la renvoie telle quelle, et un brouillon s'y range.
+ */
+export function nomAuTelephone(f: Pick<Fiche, 'id' | 'moule'>): string {
+  if (!secretDe(f.moule)) return f.id
+  return CLES.get(f.id) ?? cleOpaque(f.id)
+}
+
+/**
+ * Les noms qu'une énigme écrite a quittés : l'empreinte de l'ancien (`empreinteDuNom`), et son nom d'aujourd'hui.
+ * Jamais l'ancien nom lui-même : il disait la réponse. Seules des devinettes en ont changé (`renommees`,
+ * `devinettes.json`, que `puits-devinettes.ts` tient) ; une épreuve y pose les siens.
+ */
+export const NOMS_QUITTES = new Map<string, string>(NOMS_QUITTES_DES_SECRETS)
+
+/**
+ * Le nom d'aujourd'hui de l'énigme écrite qu'un nom désigne, d'où qu'il vienne : la clé que le téléphone a reçue
+ * (`nomAuTelephone`), son nom de code — celui d'une page ouverte avant que la clé existe —, ou un nom qu'elle a quitté
+ * (`NOMS_QUITTES`) : une partie ou un résumé écrits sous l'ancien la retrouvent. Relu ainsi plutôt que réécrit au
+ * démarrage : pas un aller-retour de plus avant que le port s'ouvre, et ce que l'autre serveur d'une mise en ligne
+ * écrit encore sous l'ancien nom se relit aussi. Un nom inconnu revient tel quel : une énigme tirée, ou retirée.
+ */
+export function nomDuJour(nom: string): string {
+  if (ECRITES.has(nom)) return nom
+  return PAR_LEUR_CLE.get(nom) ?? NOMS_QUITTES.get(empreinteDuNom(nom)) ?? nom
+}
+
+/** Deux lignes pour une même énigme faite — sous son ancien nom, et sous le neuf, rejouée entre-temps : la meilleure paie, l'or ne se reprend jamais. */
+function laMeilleure(a: EnigmeFaite, b: EnigmeFaite): EnigmeFaite {
+  if (a.e !== 'or') return b
+  if (b.e !== 'or') return a
+  const [pa, pb] = [etoilesPayees(a), etoilesPayees(b)]
+  return pb.xp + pb.confettis > pa.xp + pa.confettis ? b : a
+}
+
+/**
+ * Ses énigmes faites, sous leur nom d'aujourd'hui : lue sous l'ancien, une devinette renommée ne comptait plus
+ * (`comptesRelus` l'écartait comme retirée), et son or partait à la fin de partie suivante. Le résumé se réécrit sous
+ * les noms neufs à cette fin-là.
+ */
+function faitesDuJour(faites: Record<string, EnigmeFaite>): Record<string, EnigmeFaite> {
+  if (Object.keys(faites).every(nom => ECRITES.has(nom))) return faites
+  const lues: Record<string, EnigmeFaite> = {}
+  for (const [nom, faite] of Object.entries(faites)) {
+    const id = nomDuJour(nom)
+    lues[id] = Object.hasOwn(lues, id) ? laMeilleure(lues[id]!, faite) : faite
+  }
+  return lues
+}
+
+/** Ses énigmes faites telles que le téléphone les lit, sous le nom qu'il leur connaît ; une énigme retirée du catalogue ne part pas — elle ne compte plus. */
+const faitesVues = (faites: Readonly<Record<string, EnigmeFaite>>): Record<string, EnigmeFaite> =>
+  Object.fromEntries(Object.entries(faites).flatMap(([id, faite]) => { const f = ECRITES.get(id); return f ? [[nomAuTelephone(f), faite]] : [] }))
+
+/** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle. */
+const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f) } : corde)
+
 /** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
-const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
+const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
 const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
   cle: m.cle,
   nom: m.nom,
@@ -146,11 +216,11 @@ const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
 }))
 const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null))
 
-/** Une corde lue d'un téléphone ou de la base : sa forme, rien de plus. */
+/** Une corde lue de la base : sa forme, rien de plus — et une énigme écrite sous son nom d'aujourd'hui. */
 function lireUneCorde(brut: unknown): Corde | null {
   if (typeof brut !== 'object' || brut === null) return null
   const c = brut as Record<string, unknown>
-  if (typeof c.id === 'string' && c.id.length <= 80) return { id: c.id }
+  if (typeof c.id === 'string' && c.id.length <= 80) return { id: nomDuJour(c.id) }
   if (typeof c.moule === 'string' && Number.isInteger(c.graine) && Number.isInteger(c.niveau) && (c.niveau as number) >= 1 && (c.niveau as number) <= 5) {
     return { moule: c.moule, graine: c.graine as number, niveau: c.niveau as Niveau }
   }
@@ -252,7 +322,10 @@ const PROFIL_NEUF: LigneDuProfil = { profondeur: 0, tirages: 0, faites: {} }
 function profilLu(ligne: Row | undefined): LigneDuProfil {
   if (!ligne) return { ...PROFIL_NEUF, faites: {} }
   let faites: Record<string, EnigmeFaite> = {}
-  try { faites = JSON.parse(String(ligne.faites)) } catch { /* un résumé illisible se refait de ses parties suivantes */ }
+  try {
+    const lu: unknown = JSON.parse(String(ligne.faites))
+    if (typeof lu === 'object' && lu !== null && !Array.isArray(lu)) faites = faitesDuJour(lu as Record<string, EnigmeFaite>)
+  } catch { /* un résumé illisible se refait de ses parties suivantes */ }
   return { profondeur: Number(ligne.profondeur), tirages: Number(ligne.tirages), faites }
 }
 function partieLue(ligne: Row | undefined): LigneDePartie | null {
@@ -261,7 +334,7 @@ function partieLue(ligne: Row | undefined): LigneDePartie | null {
     const corde = lireUneCorde(JSON.parse(String(ligne.corde)))
     const gestes = lireDesGestes(JSON.parse(String(ligne.gestes)))
     if (!corde || !gestes) return null
-    return { id: String(ligne.id), corde, enigme: String(ligne.enigme), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier) }
+    return { id: String(ligne.id), corde, enigme: nomDuJour(String(ligne.enigme)), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier) }
   } catch { return null }
 }
 
@@ -410,13 +483,14 @@ export class PuitsStore {
   private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>): VueDuSecret | undefined {
     const m = secretDe(f.moule)
     // Ce que le Sphinx a soufflé se lit du compte des pas de toute la partie : une réponse fausse fait repartir l'état, pas lui.
-    return m && { fiche: m.vue(f), etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
+    // Sa fiche vue porte la clé que le téléphone lui connaît, jamais son nom (`nomAuTelephone`).
+    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
-  /** Une partie telle qu'elle part au téléphone : ses gestes, et la vue de son secret quand elle en a un. */
+  /** Une partie telle qu'elle part au téléphone : ses gestes, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
   private partieVue(partie: PartieDuPuits, f: Fiche): PartieDuPuits {
     const m = MOULES[f.moule]
     const secret = m && secretDe(f.moule) ? this.vueDuSecret(f, rejouer(m, f, partie.graine, partie.gestes)) : undefined
-    return { id: partie.id, corde: partie.corde, enigme: partie.enigme, origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
+    return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
   }
 
   /** Son résumé et ses énigmes en route, d'un aller-retour. */
@@ -495,8 +569,9 @@ export class PuitsStore {
       if (!issue) continue
       const n = Number(l.n)
       const etoiles = Number(l.etoiles) || 0
-      // Une énigme écrite qui a quitté le catalogue n'a plus ni ligne ni genre : ses parties restent au jour par jour.
-      const ecrite = typeof l.ecrite === 'string' ? ecrites.get(l.ecrite) : undefined
+      // Une énigme écrite qui a quitté le catalogue n'a plus ni ligne ni genre : ses parties restent au jour par jour. Une
+      // qui a changé de nom, si : ses parties d'avant se comptent avec les neuves.
+      const ecrite = typeof l.ecrite === 'string' ? ecrites.get(nomDuJour(l.ecrite)) : undefined
       if (ecrite) compter(ecrite, issue, n, etoiles)
       if (!Number(l.recente)) continue
       const moule = ecrite ? ecrite.moule : typeof l.tiree === 'string' ? l.tiree : null
@@ -533,7 +608,7 @@ export class PuitsStore {
     return {
       cordes: trois.flatMap(c => { const fiche = ficheDe(c); return fiche ? [proposee(c, fiche, profil.profondeur)] : [] }),
       // Ni son moule ni son titre : on ne sait pas ce qu'il invente avant de tirer sa corde.
-      inventee: f ? { enigme: f.id, niveau: f.niveau, chute: chuteDe(f.niveau, profil.profondeur) } : null,
+      inventee: f ? { enigme: nomAuTelephone(f), niveau: f.niveau, chute: chuteDe(f.niveau, profil.profondeur) } : null,
     }
   }
 
@@ -550,12 +625,12 @@ export class PuitsStore {
       ...this.cordesVues(profileId, profil),
       atelier: ATELIER,
       moules: MOULES_VUS,
-      faites: profil.faites,
+      faites: faitesVues(profil.faites),
       enRoute: parties.filter(aDesCoups).flatMap((p): EnigmeEnRoute[] => {
         const f = ficheDe(p.corde)
         // « Une corde du puits » ne se dit que de celle qui ferait encore descendre : prise à un palier qu'il a quitté depuis, elle se finit comme à l'atelier.
         const origine: OrigineDUnePartie = p.origine === 'puits' && p.palier === profil.profondeur ? 'puits' : 'atelier'
-        return f ? [{ partie: p.id, enigme: f.id, moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: p.gestes.length }] : []
+        return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: p.gestes.length }] : []
       }),
       ouvertPar: ouverture ? { nom: descelleur, le: ouverture.le } : null,
     }
@@ -593,7 +668,9 @@ export class PuitsStore {
         corde = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, cordesDuPalier(profileId, profil.profondeur, profil.tirages, profil.faites))
         origine = 'puits'
       } else if (typeof demande.enigme === 'string') {
-        corde = FICHES.some(f => f.id === demande.enigme) ? { id: demande.enigme } : null
+        // Le nom que la page lui connaît — la clé d'une énigme à secret —, et la partie l'écrit sous son vrai nom.
+        const nom = nomDuJour(demande.enigme)
+        corde = ECRITES.has(nom) ? { id: nom } : null
       } else if (typeof demande.moule === 'string' && MOULES[demande.moule]?.tirer) {
         const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
         corde = { moule: demande.moule, graine: 1 + Math.floor(Math.random() * 1_000_000_000), niveau }
@@ -691,8 +768,10 @@ export class PuitsStore {
    */
   voirLaSolution(profileId: string, brut: unknown): Promise<{ vue: boolean }> {
     return this.unALaFois(profileId, async () => {
-      const enigme = (typeof brut === 'object' && brut !== null ? (brut as { enigme?: unknown }).enigme : undefined)
-      if (typeof enigme !== 'string' || !ECRITES.has(enigme)) return { vue: false }
+      const dite = typeof brut === 'object' && brut !== null ? (brut as { enigme?: unknown }).enigme : undefined
+      // Le nom que la page lui connaît : sa clé, pour une énigme à secret (`nomAuTelephone`).
+      const enigme = typeof dite === 'string' ? nomDuJour(dite) : undefined
+      if (enigme === undefined || !ECRITES.has(enigme)) return { vue: false }
       const { profil } = await this.lire(profileId)
       const avant = profil.faites[enigme]
       // Pas résolue, ou sa note déjà figée : rien à retenir. Ses comptes ne bougent pas — figée à sa note, elle paie ce qu'elle payait.

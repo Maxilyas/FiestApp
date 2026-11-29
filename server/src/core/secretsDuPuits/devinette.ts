@@ -16,6 +16,7 @@
 // d'essai. Trois essais, et le Sphinx souffle jusqu'à trois pas — la longueur
 // du mot, sa première lettre, sa dernière —, chacun une troisième étoile qui
 // s'envole.
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { SERVEUR } from '../../racine'
@@ -122,6 +123,26 @@ export const devinette: MouleASecret<FicheDeDevinette, EtatDeDevinette, CoupDeDe
   },
 }
 
+/**
+ * Un nom de code qui contient une réponse acceptée, comparé comme le Sphinx compare (`normaliser`), lettres seules : le
+ * nom d'une devinette s'écrit dans la base, dans les journaux, dans un compte rendu — et jusqu'au 29 novembre 2026 il
+ * partait au téléphone, où treize devinettes nommées « auteur-année-réponse » donnaient la leur avant qu'on la trouve.
+ * Trois lettres au moins : en deçà, n'importe quel nom en contiendrait une. Le rangement le refuse
+ * (`puits-devinettes.ts`), l'épreuve de la réserve aussi.
+ */
+export function nomQuiTrahit(nom: string, reponses: readonly string[]): boolean {
+  const lettres = (s: string) => normaliser(s).replace(/[^a-z]/g, '')
+  const siennes = lettres(nom)
+  return reponses.map(lettres).some(r => r.length > 2 && siennes.includes(r))
+}
+
+/**
+ * L'empreinte d'un nom qu'une devinette a quitté : c'est elle que la réserve retient (`renommees`), jamais le nom, qui
+ * disait la réponse. Une partie ou un résumé écrits sous l'ancien nom retrouvent ainsi leur devinette sans que le dépôt
+ * l'écrive nulle part.
+ */
+export const empreinteDuNom = (nom: string): string => createHash('sha256').update(nom).digest('hex').slice(0, 16)
+
 /** Une devinette de la réserve, telle que `puits-devinettes.ts ranger` l'écrit. */
 interface DevinetteDeLaReserve {
   id: string
@@ -161,23 +182,34 @@ export function ficheDeDevinette(d: DevinetteDeLaReserve): FicheDeDevinette {
 
 /**
  * La réserve, lue une fois au chargement : un fichier absent ou mal formé ne pose aucune devinette, et le reste du
- * puits vit sans elles. Une devinette qui ne se lit pas s'écarte seule, sans emporter les autres.
+ * puits vit sans elles. Une devinette qui ne se lit pas s'écarte seule, sans emporter les autres ; une correspondance
+ * qui ne se lit pas aussi.
  */
-function lireLaReserve(): FicheDeDevinette[] {
+function lireLaReserve(): { devinettes: FicheDeDevinette[]; renommees: Map<string, string> } {
   try {
-    const brut = JSON.parse(readFileSync(path.join(SERVEUR, 'content/puits/devinettes.json'), 'utf8')) as { devinettes?: unknown }
-    if (!Array.isArray(brut.devinettes)) return []
-    return brut.devinettes.flatMap(d => {
-      const x = d as DevinetteDeLaReserve
-      const bon =
-        typeof x?.id === 'string' && x.famille in FAMILLES_DES_DEVINETTES && Number.isInteger(x.niveau) && x.niveau >= 1 && x.niveau <= 5 &&
-        typeof x.titre === 'string' && Array.isArray(x.vers) && x.vers.every(v => typeof v === 'string') && typeof x.solution === 'string' &&
-        Array.isArray(x.acceptees) && Array.isArray(x.pourquoi) && typeof x.source === 'string'
-      return bon ? [ficheDeDevinette(x)] : []
-    })
+    const brut = JSON.parse(readFileSync(path.join(SERVEUR, 'content/puits/devinettes.json'), 'utf8')) as { devinettes?: unknown; renommees?: unknown }
+    const devinettes = !Array.isArray(brut.devinettes)
+      ? []
+      : brut.devinettes.flatMap(d => {
+          const x = d as DevinetteDeLaReserve
+          const bon =
+            typeof x?.id === 'string' && x.famille in FAMILLES_DES_DEVINETTES && Number.isInteger(x.niveau) && x.niveau >= 1 && x.niveau <= 5 &&
+            typeof x.titre === 'string' && Array.isArray(x.vers) && x.vers.every(v => typeof v === 'string') && typeof x.solution === 'string' &&
+            Array.isArray(x.acceptees) && Array.isArray(x.pourquoi) && typeof x.source === 'string'
+          return bon ? [ficheDeDevinette(x)] : []
+        })
+    const renommees = typeof brut.renommees === 'object' && brut.renommees !== null ? brut.renommees : {}
+    return { devinettes, renommees: new Map(Object.entries(renommees).filter((e): e is [string, string] => typeof e[1] === 'string')) }
   } catch {
-    return []
+    return { devinettes: [], renommees: new Map() }
   }
 }
 
-export const DEVINETTES: readonly FicheDeDevinette[] = lireLaReserve()
+const RESERVE = lireLaReserve()
+export const DEVINETTES: readonly FicheDeDevinette[] = RESERVE.devinettes
+/**
+ * Les devinettes renommées : l'empreinte du nom qu'elles ont quitté (`empreinteDuNom`), et leur nom d'aujourd'hui.
+ * `puits-devinettes.ts` les retient en renommant ; le puits les relit pour ce qui s'était écrit sous l'ancien
+ * (`nomDuJour`, `core/puits.ts`).
+ */
+export const DEVINETTES_RENOMMEES: ReadonlyMap<string, string> = RESERVE.renommees
