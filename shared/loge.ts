@@ -22,7 +22,7 @@ import { cibleEclat, legendaire } from './legendaires'
 import { NOM_FINITION, clesQuiBrillent, eclatChez, finitionSur, meilleureFinition, sceauVisible, type FinitionChoisie, type PublicProfileDetail } from './profil'
 import { NOM_DE_LA_MATIERE, estUneMatiere, matiereOuverte, type Matiere } from './matieres'
 import { recompensesDe } from './proches'
-import { cleDeMaitre, maitresDe, nomDuTitre } from './sentiers'
+import { cleDeMaitre, dOuVientLeTitre, maitresDe, nomDuTitre } from './sentiers'
 import { NOM_DE_RARETE, THEMES, campDuTheme, theme } from './themes'
 import { AUCUNE_PLAQUE } from './plaques'
 import { AUCUNE_BORDURE, CRANS_D_UNE_BORDURE, NOM_DE_LA_BORDURE, bordurePortee, type ChoixDeBordure } from './duels'
@@ -281,6 +281,8 @@ export interface LigneDEssai {
   piece: PieceDeLaLoge
   nom: string
   detail: string
+  /** Un titre : ce qui l'a ouvert (`dOuVientLeTitre`), que la barre dit sous lui ; absent quand rien ne le dit. */
+  dOu?: string
 }
 
 /**
@@ -288,7 +290,7 @@ export interface LigneDEssai {
  * rangée : « La Chouette · Légendaire », « « L'Oracle » · Titre ». On sait ce
  * qu'on porte avant de toucher « Porter ».
  */
-export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, 'niveau'> & Partial<Pick<PublicProfileDetail, 'legendaire'>>): LigneDEssai[] {
+export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, 'niveau'> & Partial<Pick<PublicProfileDetail, 'legendaire' | 'hautsFaits'>>): LigneDEssai[] {
   const lignes: LigneDEssai[] = []
   if (essai.avatar !== undefined) {
     const n = COLLECTION.find(c => c.emoji === essai.avatar)?.niveau
@@ -338,7 +340,9 @@ export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, '
   if (essai.motif !== undefined) lignes.push({ piece: 'avatar', nom: essai.motif ? (motif(essai.motif)?.nom ?? essai.motif) : 'Accordée à l’avatar', detail: 'Motif' })
   if (essai.titre !== undefined) {
     const t = nomDuTitre(essai.titre)
-    lignes.push({ piece: 'titre', nom: t ? `« ${t} »` : 'Sans titre', detail: 'Titre' })
+    // Le palier d'une piste se lit de ses trophées : sans eux, sa ligne tait d'où il vient plutôt que de deviner un métal.
+    const dOu = essai.titre ? dOuVientLeTitre(essai.titre, profil.hautsFaits ? recompensesDe(profil.hautsFaits) : undefined) : null
+    lignes.push({ piece: 'titre', nom: t ? `« ${t} »` : 'Sans titre', detail: 'Titre', ...(dOu ? { dOu } : {}) })
   }
   if (essai.vitrine !== undefined) {
     const v = essai.vitrine

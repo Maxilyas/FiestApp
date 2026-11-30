@@ -11,7 +11,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { AUCUNE_GERBE, gerbe } from '../../shared/gerbes'
-import { HAUTS_FAITS_DE_CARRIERE, HAUTS_FAITS_REGAGNABLES, type HautFaitVu } from '../../shared/hautsfaits'
+import { HAUTS_FAITS_DE_CARRIERE, HAUTS_FAITS_REGAGNABLES, NOM_PALIER, regleDuPalier, type HautFaitVu } from '../../shared/hautsfaits'
+import { dOuVientLeTitre } from '../../shared/sentiers'
+import { PHRASES_DES_DEFIS } from '../../shared/cabinet/sceaux'
 import { LEGENDAIRES, estScellable, legendaire } from '../../shared/legendaires'
 import { brancheDe, portrait } from '../../shared/branches'
 import { fond } from '../../shared/fonds'
@@ -164,7 +166,7 @@ test('la barre dit ce qu’on essaie, pièce par pièce, dans l’ordre de la ra
   assert.deepEqual(lignesDeLEssai({ theme: 'ocean', gerbe: 'etoiles', legendaire: 'lg:dragon', titre: 'maitre:foret', fond: 'nuit', vitrine: ['hf:oracle', 'hf:phenix'], finition: 'auto' }, { niveau: 14 }), [
     { piece: 'avatar', nom: legendaire('lg:dragon')!.nom, detail: 'Légendaire' },
     { piece: 'avatar', nom: `La plus belle · ${NOM_FINITION[meilleureFinition(14)]}`, detail: 'Finition' },
-    { piece: 'titre', nom: '« Maître de la forêt »', detail: 'Titre' },
+    { piece: 'titre', nom: '« Maître de la forêt »', detail: 'Titre', dOu: 'Le sentier de la forêt gravi jusqu’au palier de maître' },
     { piece: 'vitrine', nom: '2 trophées choisis', detail: 'Vitrine' },
     { piece: 'fond', nom: fond('nuit')!.nom, detail: 'Fond de carte' },
     { piece: 'theme', nom: 'Océan', detail: 'Thème · Peu commune' },
@@ -176,6 +178,69 @@ test('la barre dit ce qu’on essaie, pièce par pièce, dans l’ordre de la ra
     lignesDeLEssai({ titre: null, vitrine: null, fond: null, theme: null, gerbe: AUCUNE_GERBE }, { niveau: 1 }).map(l => l.nom),
     ['Sans titre', 'Les plus durs, d’office', 'Velours', 'Velours', 'Aucune gerbe'],
   )
+})
+
+test('la barre dit d’où vient le titre essayé : sa règle, le métal de sa piste, son mois, son défi, son sentier', async () => {
+  // Le souhait du propriétaire du 30 novembre 2026 : « quand on clique sur Titre, j'aimerais bien voir comment on l'a
+  // obtenu, là où ça s'affiche porter ». La barre ne disait que « Titre » sous son nom.
+  const oracle = HAUTS_FAITS_REGAGNABLES.find(h => h.key === 'hf:oracle')!
+  const bavard = HAUTS_FAITS_DE_CARRIERE.find(h => h.key === 'hf:bavard')!
+  assert.equal(dOuVientLeTitre('hf:oracle'), oracle.rule)
+  // Une piste : le seuil de son plus haut métal tenu, et ce métal — comme la fiche d'une médaille de la vitrine.
+  const aLArgent = new Map([
+    ['hf:bavard:1', 1],
+    ['hf:bavard:2', 1],
+  ])
+  assert.equal(dOuVientLeTitre('hf:bavard', aLArgent), `${regleDuPalier(bavard, 2)} · ${NOM_PALIER[1]}`)
+  // Sans ses trophées, ou une piste qu'il ne tient plus : rien plutôt qu'un métal deviné.
+  assert.equal(dOuVientLeTitre('hf:bavard'), null)
+  assert.equal(dOuVientLeTitre('hf:bavard', new Map()), null)
+  assert.equal(dOuVientLeTitre('mois:2026-10'), 'Premier du classement du mois, au quiz du jour')
+  assert.equal(dOuVientLeTitre('cabinet:defi:cagnotte:3'), `${PHRASES_DES_DEFIS.cagnotte[2]}, au Cabinet`)
+  // L'Argent d'un défi n'est pas un titre : seul l'Or en fait porter un.
+  assert.equal(dOuVientLeTitre('cabinet:defi:cagnotte:2'), null)
+  assert.equal(dOuVientLeTitre('maitre:foret'), 'Le sentier de la forêt gravi jusqu’au palier de maître')
+  assert.equal(dOuVientLeTitre('une-cle-inconnue'), null)
+
+  // La ligne de l'essai le porte ; la piste se lit des trophées que la page reçoit.
+  const tient = hautsFaits({ 'hf:oracle': 1 }).map(h => (h.key === 'hf:bavard' ? { ...h, fois: 2 } : h))
+  assert.deepEqual(lignesDeLEssai({ titre: 'hf:bavard' }, { niveau: 3, hautsFaits: tient }), [
+    { piece: 'titre', nom: `« ${bavard.title} »`, detail: 'Titre', dOu: `${regleDuPalier(bavard, 2)} · Argent` },
+  ])
+  assert.deepEqual(lignesDeLEssai({ titre: null }, { niveau: 3, hautsFaits: tient }), [{ piece: 'titre', nom: 'Sans titre', detail: 'Titre' }])
+
+  // La barre le dit seule à l'essai, ou dans la pièce « Titre », l'emoji de sa case devant ; ailleurs, elle compte.
+  const { dOuDuTitre } = await import(url('components/Loge.tsx'))
+  const seul = lignesDeLEssai({ titre: 'hf:oracle' }, { niveau: 3 })
+  assert.deepEqual(dOuDuTitre(seul, { titre: 'hf:oracle' }, 'avatar'), { emoji: oracle.emoji, texte: oracle.rule })
+  const deux = lignesDeLEssai({ avatar: '🐸', titre: 'hf:oracle' }, { niveau: 3 })
+  assert.deepEqual(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'titre'), { emoji: oracle.emoji, texte: oracle.rule })
+  assert.equal(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'avatar'), undefined)
+  assert.equal(dOuDuTitre(lignesDeLEssai({ titre: null }, { niveau: 3 }), { titre: null }, 'titre'), undefined)
+
+  const barre = (dOu?: object) =>
+    arbre('components/Loge', 'BarreDEssai', { lignes: seul, dOu, busy: false, onAnnuler: () => {}, onPorter: () => {} })
+  const avec = await barre({ emoji: oracle.emoji, texte: oracle.rule })
+  assert.equal(avec.props.className, 'loge-barre avec-dou')
+  const phrase = elements(avec).find(e => e.props?.className === 'loge-barre-dou')
+  assert.ok(phrase, 'la phrase, sur sa rangée')
+  assert.ok(texte(phrase).includes(oracle.rule))
+  // Le nom et « Titre » restent où ils étaient, et les deux boutons aussi.
+  assert.equal(texte(elements(avec).find(e => e.type === 'b')), `« ${oracle.title} »`)
+  assert.deepEqual(elements(avec).filter(e => e.type === 'button').map(texte), ['Annuler', 'Porter'])
+  const sans = await barre()
+  assert.equal(sans.props.className, 'loge-barre')
+  assert.ok(!elements(sans).some(e => e.props?.className === 'loge-barre-dou'))
+
+  // Sa rangée, toute la largeur, deux lignes au plus ; la page rend à la barre ces deux lignes — son retrait et ce que
+  // sa coquille retranche, ensemble : l'un sans l'autre, le bas d'une page restait dessous, ou la page défilait de vide.
+  const CSS = source('styles.css')
+  assert.match(CSS, /\.loge-barre\.avec-dou \{ flex-wrap: wrap;/)
+  assert.match(CSS, /\.loge-barre-dou \{ flex-basis: 100%;[^}]*-webkit-line-clamp: 2; \}/)
+  const regle = /\nbody\.avec-menu:has\(\.loge-barre\.avec-dou\) \{([^}]*)\}/.exec(CSS)?.[1] ?? ''
+  const valeur = (p: string) => new RegExp(`${p}:\\s*([^;]+);`).exec(regle)?.[1]
+  assert.ok(valeur('padding-bottom'), 'le retrait de la page')
+  assert.equal(valeur('--haut-du-menu'), valeur('padding-bottom'))
 })
 
 test('ce qui est nouveau : rien à la première visite, puis ce qui arrive depuis, pièce par pièce', () => {

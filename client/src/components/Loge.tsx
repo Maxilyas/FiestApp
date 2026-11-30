@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { CarteDeLaLoge, PiecesDeLaLoge } from './LogeTete'
-import { MaGerbe, MonFond, MonTitre, PieceDeLAvatar } from './Apparence'
+import { MaGerbe, MonFond, MonTitre, PieceDeLAvatar, emojiDUnTitre } from './Apparence'
 import { MaVitrine } from './Trophees'
 import { MesThemes } from './Boutique'
 import { choixDialog, confirmDialog, promptDialog } from './Dialog'
@@ -13,6 +13,7 @@ import { rendreLeFocus } from '../focus'
 import { essayerTheme, finirLEssai } from '../themeJoueur'
 import { api } from '../api'
 import { finitionSur, type PublicProfileDetail } from '../../../shared/profil'
+import { espacesFines } from '../../../shared/typographie'
 import { bordurePortee } from '../../../shared/duels'
 import type { Matiere } from '../../../shared/matieres'
 import { NOM_D_UNE_TENUE_MAX, TENUES_MAX, laTenuePortee, type LookDUneTenue, type TenueGardee } from '../../../shared/tenues'
@@ -392,11 +393,12 @@ export function Loge({
       </div>
       {/* Toujours là, vide d'abord : une région qui apparaît avec son texte n'est pas toujours lue. */}
       <p className="sr-only" role="status">
-        {lignes.length > 0 ? `À l’essai : ${lignes.map(l => `${l.nom}, ${l.detail}`).join(' ; ')}.` : ''}
+        {lignes.length > 0 ? `À l’essai : ${lignes.map(l => `${l.nom}, ${l.detail}${l.dOu ? ` : ${l.dOu}` : ''}`).join(' ; ')}.` : ''}
       </p>
       {aUnEssai && (
         <BarreDEssai
           lignes={lignes}
+          dOu={dOuDuTitre(lignes, essai, piece)}
           titre={nomMontre ?? undefined}
           busy={busy}
           erreur={erreur}
@@ -447,14 +449,39 @@ export function gardeDeLEssai(
   }
 }
 
+/** Ce qui a ouvert un titre essayé, que la barre dit sous elle : la phrase de sa ligne, l'emoji de sa case. */
+export interface DOuDuTitre {
+  emoji: string
+  texte: string
+}
+
+/**
+ * Le titre essayé, et ce qui l'a ouvert, quand la barre doit le dire : seul à l'essai, ou dans la pièce « Titre » —
+ * c'est là qu'on vient de le toucher, même avec un avatar essayé avant lui. Ailleurs, la barre compte ses changements.
+ */
+export function dOuDuTitre(lignes: readonly LigneDEssai[], essai: Essai, piece: PieceDeLaLoge): DOuDuTitre | undefined {
+  const ligne = lignes.find(l => l.piece === 'titre')
+  if (!ligne?.dOu || !essai.titre || (lignes.length > 1 && piece !== 'titre')) return undefined
+  return { emoji: emojiDUnTitre(essai.titre), texte: ligne.dOu }
+}
+
 /**
  * La barre de l'essai, en bas, à la place du menu : ce qu'on essaie — une
  * pièce par son nom, plusieurs comptées —, « Annuler », qui rend la tenue
  * d'avant sans rien envoyer, et « Porter », qui enregistre tout d'un coup.
+ *
+ * Sous un titre essayé, ce qui l'a ouvert, sur toute la largeur de la barre,
+ * sous son nom et ses deux boutons (`dOu` ; le souhait du propriétaire du
+ * 30 novembre 2026 : « quand on clique sur Titre, j'aimerais bien voir comment
+ * on l'a obtenu, là où ça s'affiche porter »). À la place de « Titre », à côté
+ * des boutons, il n'avait que 157 px en 360 de large : « Dix bonnes réponses
+ * d'affilée » s'y coupait au bout. La barre monte alors plus haut que le menu,
+ * et la page le lui rend (`.loge-barre-dou`, `styles.css`).
  */
 export function BarreDEssai({
   lignes,
   titre,
+  dOu,
   busy,
   erreur,
   onAnnuler,
@@ -463,6 +490,8 @@ export function BarreDEssai({
   lignes: LigneDEssai[]
   /** Le nom de la tenue gardée qu'on essaie : il dit l'essai, ses pièces dessous. */
   titre?: string
+  /** Ce qui a ouvert le titre essayé (`dOuDuTitre`). */
+  dOu?: DOuDuTitre
   busy: boolean
   /** Le refus du serveur, dit là où l'on a touché « Porter » : en bas de la page, il passait sous la barre. */
   erreur?: string
@@ -471,7 +500,7 @@ export function BarreDEssai({
 }) {
   const une = lignes.length === 1 && !titre ? lignes[0] : null
   return (
-    <div className="loge-barre">
+    <div className={'loge-barre' + (dOu ? ' avec-dou' : '')}>
       <span className="loge-barre-texte">
         <b>{titre ?? (une ? une.nom : `${lignes.length} changements`)}</b>
         {erreur ? (
@@ -488,6 +517,13 @@ export function BarreDEssai({
       <button type="button" className="btn btn-primary" aria-disabled={busy || undefined} onClick={onPorter}>
         Porter
       </button>
+      {dOu && (
+        <p className="loge-barre-dou">
+          {/* L'emoji de sa case dans la grille : on retrouve d'un coup d'œil de quel titre la phrase parle. */}
+          {dOu.emoji && <span aria-hidden="true">{`${dOu.emoji} `}</span>}
+          {espacesFines(dOu.texte)}
+        </p>
+      )}
     </div>
   )
 }

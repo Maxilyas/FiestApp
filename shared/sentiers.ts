@@ -20,10 +20,10 @@
 // règlent aussi au QG, palier par palier (`MelangesRegles`), sur les vraies
 // épreuves — le seuil, jamais.
 
-import { nomDuTitreDuDefi } from './cabinet/sceaux'
+import { PHRASES_DES_DEFIS, nomDuTitreDuDefi, rangDeLaCle } from './cabinet/sceaux'
 import { BRANCHES, branche, deLaBranche, type Branche, type CleDeBranche, type Paliers } from './branches'
-import { hautFait } from './hautsfaits'
-import { titreDuChampion } from './jour'
+import { NOM_PALIER, ceQuIlAFallu, cleRangee, hautFait, palierDe } from './hautsfaits'
+import { moisDuChampion, titreDuChampion } from './jour'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { DivinDescendu } from './divins'
 
@@ -416,6 +416,30 @@ export function nomDuTitre(cle: string | null | undefined): string | null {
   if (defi) return defi
   const b = brancheDuMaitre(cle)
   return b ? titreDeMaitre(b) : null
+}
+
+/**
+ * Ce qui a ouvert un titre, en une phrase : la règle de son haut fait — pour une piste, le seuil du plus haut métal
+ * qu'il y tient (`recompenses`, les siennes : `recompensesDe`) et ce métal, comme la fiche d'une médaille de la
+ * vitrine —, le mois gagné au quiz du jour, le défi d'une carte du Cabinet tenu à l'Or, le sentier mené jusqu'à son
+ * maître. La barre de la loge le dit sous un titre essayé (le souhait du propriétaire du 30 novembre 2026 : « quand on
+ * clique sur Titre, j'aimerais bien voir comment on l'a obtenu, là où ça s'affiche porter ») : un nom seul
+ * (« L'Oracle ») ne rappelait pas l'exploit. Null pour une clé qui ne dit rien, ou une piste qu'il ne tient plus.
+ */
+export function dOuVientLeTitre(cle: string, recompenses?: ReadonlyMap<string, number>): string | null {
+  const h = hautFait(cle)
+  if (h) {
+    if (h.famille === 'soiree') return ceQuIlAFallu(cle) || null
+    const rangee = recompenses ? cleRangee(cle, recompenses) : null
+    const p = rangee ? palierDe(rangee) : null
+    return rangee && p ? `${ceQuIlAFallu(rangee)} · ${NOM_PALIER[p.palier - 1]}` : null
+  }
+  if (moisDuChampion(cle)) return 'Premier du classement du mois, au quiz du jour'
+  // L'Or d'un défi : sa phrase même, celle que l'album des trophées dit sous la carte.
+  const defi = rangDeLaCle(cle)
+  if (defi?.rang === 3) return `${PHRASES_DES_DEFIS[defi.carte][2]}, au Cabinet`
+  const b = brancheDuMaitre(cle)
+  return b ? `Le sentier ${deLaBranche(b)} gravi jusqu’au palier de maître` : null
 }
 
 // ── Ce que la page reçoit ───────────────────────────────────────────────────
