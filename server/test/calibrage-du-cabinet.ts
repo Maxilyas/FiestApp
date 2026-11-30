@@ -2,7 +2,7 @@
 // que ses épreuves le lancent et le lisent : `cabinet-calibrage.test.ts` (ce
 // qu'il joue du code) et le modèle corrigé après la tablée du 25 octobre 2026 —
 // ce que le joueur sait (`cabinet-calibrage-modele.test.ts`), ses cartes-bonus
-// (`cabinet-calibrage-cartes.test.ts`), ses parties
+// (`cabinet-calibrage-cartes.test.ts`, et Miser, `une-mise-vers-le-seuil.test.ts`), ses parties
 // (`cabinet-calibrage-parties.test.ts`) et le musée
 // (`cabinet-calibrer-le-musee.test.ts`). Chaque épreuve lance un calibrage à
 // part, du calcul pur : un seul fichier d'épreuves en durait plus d'une minute,
