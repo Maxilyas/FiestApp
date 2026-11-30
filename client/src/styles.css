@@ -4907,6 +4907,15 @@ h3 > .icon {
 .carte-fond.fond-epices { --fond-peint: url(/decors/fond-epices-720.0af27890fb.webp); }
 .carte-fond.fond-table-de-jeux { --fond-peint: url(/decors/fond-table-de-jeux-720.1c5b3b3a0d.webp); }
 .carte-fond.fond-annees-folles { --fond-peint: url(/decors/fond-annees-folles-720.2efc802b5c.webp); }
+.carte-fond.fond-margelle { --fond-peint: url(/decors/fond-margelle-720.6c548b4d1e.webp); }
+.carte-fond.fond-calcaire { --fond-peint: url(/decors/fond-calcaire-720.eb2fcd9040.webp); }
+.carte-fond.fond-descente { --fond-peint: url(/decors/fond-descente-720.8ed231dbae.webp); }
+.carte-fond.fond-nappe { --fond-peint: url(/decors/fond-nappe-720.092abc1525.webp); }
+.carte-fond.fond-labyrinthe { --fond-peint: url(/decors/fond-labyrinthe-720.fccd9c9199.webp); }
+.carte-fond.fond-obsidienne { --fond-peint: url(/decors/fond-obsidienne-720.f712ed7316.webp); }
+.carte-fond.fond-magma { --fond-peint: url(/decors/fond-magma-720.c3be8e91bb.webp); }
+.carte-fond.fond-sans-fond { --fond-peint: url(/decors/fond-sans-fond-720.6b77e09f97.webp); }
+.carte-fond.fond-sanctuaire { --fond-peint: url(/decors/fond-sanctuaire-720.0c52a74f57.webp); }
 .podium-du-classement { --marche-peinte: url(/decors/marche-velours-360.1d38c8fdc3.webp); }
 .pdc-marche.plaque-ivoire { --marche-peinte: url(/decors/marche-ivoire-360.680fed2ca9.webp); }
 .pdc-marche.plaque-cahier { --marche-peinte: url(/decors/marche-cahier-360.5955c4cead.webp); }
@@ -4966,7 +4975,16 @@ h3 > .icon {
 .carte-fond.fond-terre-battue,
 .carte-fond.fond-epices,
 .carte-fond.fond-table-de-jeux,
-.carte-fond.fond-annees-folles {
+.carte-fond.fond-annees-folles,
+.carte-fond.fond-margelle,
+.carte-fond.fond-calcaire,
+.carte-fond.fond-descente,
+.carte-fond.fond-nappe,
+.carte-fond.fond-labyrinthe,
+.carte-fond.fond-obsidienne,
+.carte-fond.fond-magma,
+.carte-fond.fond-sans-fond,
+.carte-fond.fond-sanctuaire {
   background: var(--fond-peint) center top / cover no-repeat, #160c18;
   border-color: var(--fond-or);
 }
@@ -5062,104 +5080,60 @@ h3 > .icon {
     linear-gradient(180deg, var(--lambrequin) 0 10px, var(--fond-or) 10px 11px, transparent 11px);
 }
 
-/* Les quatre fonds du puits du Sphinx (le 29 novembre 2026), qui ne se gagnent
-   qu'en descendant — aux paliers 10, 25, 60 et 150, `PALIERS_DES_FONDS_DU_PUITS`.
-   Du CSS seul, sans image : des dégradés, sobres, qui s'assombrissent à mesure
-   qu'on descend — la Margelle brune et ocre au jour, la Descente de pierre
-   froide, le Labyrinthe de nuit au filet d'or, Sans fond tout noir. Leur
-   milieu et leur bas restent sombres (au plus ~#4a3219 sous la Margelle, où
-   le sable ne pèse que 0,2) : l'encre claire de la carte, son prénom comme
-   ses chiffres, doit y tenir sur les deux faces. L'or se lit dans `--fond-or`
-   (le trait du labyrinthe, dans son image, l'écrit en dur comme les fêlures
-   du kintsugi). Rien n'y bouge. */
-.carte-fond.fond-margelle {
-  /* La hauteur d'une assise de pierre : plus basse dans la vignette. */
-  --bloc: 46px;
-  background:
-    radial-gradient(110% 55% at 82% -8%, rgba(255, 190, 110, 0.3), transparent 65%),
-    linear-gradient(180deg, #2b1d12 0%, #35241a 50%, #46301b 100%);
-  border-color: rgba(var(--fond-or-rgb), 0.75);
-}
+/* Les fonds du puits du Sphinx, qui ne se gagnent qu'au puits : dessinés en
+   CSS le 29 novembre 2026, peints le 30 (« des fonds de cartes
+   supplémentaires et plus jolis […] en récompense pour le puits », le
+   propriétaire) — un par strate, de la Margelle à Sans fond, et le Sanctuaire
+   du Sphinx, à qui referme son livre. Leur image vient du bloc que la chaîne
+   écrit plus haut ; chacun son voile, à la mesure de sa lumière, jugé sur une
+   vraie carte (`FONDS_A_L_ESSAI`, `rendu-carte.ts`) : léger sur la Nappe, son
+   lac noir mangeait la carte ; épais sur le Calcaire blanc, le Sanctuaire
+   doré, le Labyrinthe de granite et les anneaux de Sans fond, où l'encre
+   claire doit tenir comme ailleurs. */
+.carte-fond.fond-margelle { background-color: #120c16; }
+.carte-fond.fond-calcaire { background-color: #1a1712; }
+.carte-fond.fond-descente { background-color: #1a0d08; }
+.carte-fond.fond-nappe { background-color: #06121a; }
+.carte-fond.fond-labyrinthe { background-color: #121416; }
+.carte-fond.fond-obsidienne { background-color: #0e0816; }
+.carte-fond.fond-magma { background-color: #140806; }
+.carte-fond.fond-sans-fond { background-color: #0a0a10; }
+.carte-fond.fond-sanctuaire { background-color: #0e0c14; }
 .carte-fond.fond-margelle::before {
-  /* La corde tressée, à droite ; les assises de la margelle et leurs joints, qui s'effacent sous la tête de la carte. */
-  background:
-    repeating-linear-gradient(62deg, rgba(var(--fond-or-rgb), 0.5) 0 2px, rgba(34, 20, 10, 0.7) 2px 5px) 91% 0 / 8px 78% no-repeat,
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--bloc) - 2px), rgba(18, 9, 3, 0.42) calc(var(--bloc) - 2px) var(--bloc)),
-    repeating-linear-gradient(90deg, transparent 0 68px, rgba(18, 9, 3, 0.3) 68px 70px);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0 18%, #000 55%);
-  mask-image: linear-gradient(180deg, transparent 0 18%, #000 55%);
+  background: linear-gradient(180deg, rgba(12, 8, 14, 0.42) 0%, rgba(12, 8, 14, 0.5) 38%, rgba(12, 8, 14, 0.64) 66%, rgba(12, 8, 14, 0.74) 100%);
 }
-.carte-fond.fond-margelle::after {
-  /* Le sable au pied du puits, à peine : ce qui reste clair sous les chiffres ne pèse que 0,2. */
-  background:
-    radial-gradient(140% 22% at 25% 108%, rgba(226, 178, 112, 0.3), transparent 70%),
-    radial-gradient(110% 18% at 95% 104%, rgba(204, 152, 92, 0.2), transparent 70%);
+.carte-fond.fond-nappe::before,
+.carte-fond.fond-obsidienne::before {
+  background: linear-gradient(180deg, rgba(6, 8, 20, 0.24) 0%, rgba(6, 8, 20, 0.34) 40%, rgba(6, 8, 20, 0.54) 70%, rgba(6, 8, 20, 0.66) 100%);
 }
-
-.carte-fond.fond-descente {
-  background:
-    radial-gradient(circle at 50% 84%, #020304 0 3%, transparent 38%),
-    linear-gradient(180deg, #2e353c 0%, #1a1f25 55%, #0a0d11 100%);
-  border-color: rgba(168, 180, 192, 0.5);
+.carte-fond.fond-descente::before,
+.carte-fond.fond-magma::before {
+  background: linear-gradient(180deg, rgba(10, 7, 6, 0.4) 0%, rgba(10, 7, 6, 0.5) 40%, rgba(10, 7, 6, 0.68) 68%, rgba(10, 7, 6, 0.8) 100%);
 }
-.carte-fond.fond-descente::before {
-  /* Les anneaux de pierre vus de l'intérieur : ils se resserrent vers le bas, où le conduit se perd. */
-  background: repeating-radial-gradient(circle at 50% 84%, transparent 0 7%, rgba(0, 0, 0, 0.36) 7% 7.8%, rgba(132, 146, 160, 0.1) 7.8% 11%);
+.carte-fond.fond-labyrinthe::before,
+.carte-fond.fond-sans-fond::before,
+.carte-fond.fond-sanctuaire::before {
+  background: linear-gradient(180deg, rgba(12, 8, 16, 0.56) 0%, rgba(12, 8, 16, 0.62) 36%, rgba(12, 8, 16, 0.7) 64%, rgba(12, 8, 16, 0.8) 100%);
 }
-.carte-fond.fond-descente::after {
-  /* La corde au milieu, tendue du jour jusqu'au fond ; tout en haut, le cercle de jour — une lueur, pas un aplat. */
-  background:
-    linear-gradient(90deg, transparent 49.2%, rgba(var(--fond-or-rgb), 0.26) 49.2% 50.8%, transparent 50.8%) 0 0 / 100% 82% no-repeat,
-    radial-gradient(circle at 50% -9%, rgba(255, 240, 200, 0.3) 0 9%, rgba(255, 240, 200, 0.09) 9% 14%, transparent 28%);
+.carte-fond.fond-calcaire::before {
+  background: linear-gradient(180deg, rgba(22, 16, 12, 0.64) 0%, rgba(22, 16, 12, 0.7) 36%, rgba(22, 16, 12, 0.78) 64%, rgba(22, 16, 12, 0.86) 100%);
 }
 
-.carte-fond.fond-labyrinthe {
-  background:
-    radial-gradient(70% 45% at 50% 58%, rgba(40, 70, 160, 0.26), transparent 75%),
-    linear-gradient(180deg, #070a1a 0%, #0a1030 55%, #04060f 100%);
+/* Les Profondeurs (le 30 novembre 2026), au palier 650 — la première strate
+   sans nom : le seul fond qui change encore quand on descend. Dessiné de la
+   profondeur même (`fondDesProfondeurs`, `shared/puits/strates.ts`) : ses
+   dernières strates traversées en bandes, un filet d'or entre deux, la lueur
+   de la sienne au pied. La carte le pose en style (`--profondeurs`) ; les
+   vignettes, qui ne savent pas la profondeur, gardent celui du palier qui
+   l'ouvre, recopié ici — `puits-fonds.test.ts` les compare. Rien n'y bouge. */
+.carte-fond.fond-profondeurs {
+  background: var(--profondeurs, radial-gradient(70% 30% at 50% 104%, rgba(93, 159, 86, 0.5), transparent 75%), radial-gradient(150% 115% at 50% 106%, rgb(35, 53, 36) 0%, rgb(35, 53, 36) 10.86%, rgba(var(--fond-or-rgb), 0.32) 11.11%, rgb(51, 52, 35) 11.36%, rgb(51, 52, 35) 21.97%, rgba(var(--fond-or-rgb), 0.32) 22.22%, rgb(66, 29, 22) 22.47%, rgb(66, 29, 22) 33.08%, rgba(var(--fond-or-rgb), 0.32) 33.33%, rgb(37, 29, 50) 33.58%, rgb(37, 29, 50) 44.19%, rgba(var(--fond-or-rgb), 0.32) 44.44%, rgb(42, 38, 44) 44.69%, rgb(42, 38, 44) 55.31%, rgba(var(--fond-or-rgb), 0.32) 55.56%, rgb(24, 36, 48) 55.81%, rgb(24, 36, 48) 66.42%, rgba(var(--fond-or-rgb), 0.32) 66.67%, rgb(41, 25, 22) 66.92%, rgb(41, 25, 22) 77.53%, rgba(var(--fond-or-rgb), 0.32) 77.78%, rgb(45, 42, 43) 78.03%, rgb(45, 42, 43) 88.64%, rgba(var(--fond-or-rgb), 0.32) 88.89%, rgb(38, 32, 29) 89.14%, rgb(38, 32, 29) 100%));
+  background-color: #0a080e;
   border-color: var(--fond-or);
 }
-.carte-fond.fond-labyrinthe::before {
-  /* Le tracé, en filet d'or : cinq enceintes dont les ouvertures alternent, haut et bas. Cadré large, il déborde. */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23d9b56a' stroke-width='1.1' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M114 10H190V190H10V10H86'/%3E%3Cpath d='M86 170H30V30H170V170H114'/%3E%3Cpath d='M114 50H150V150H50V50H86'/%3E%3Cpath d='M86 130H70V70H130V130H114'/%3E%3Cpath d='M100 100V90H110V110H90V90'/%3E%3Cpath d='M10 100H30M170 100H190M100 30V50M100 150V170'/%3E%3C/g%3E%3C/svg%3E") 50% 170px / 120% auto no-repeat;
-  opacity: 0.4;
-}
-.carte-fond.fond-labyrinthe::after {
+.carte-fond.fond-profondeurs::before {
   /* Le voile de nuit, plus épais sous la tête de la carte et au pied, où se lisent le prénom et les chiffres. */
-  background: linear-gradient(180deg, rgba(4, 6, 15, 0.55) 0%, rgba(4, 6, 15, 0.1) 30%, rgba(4, 6, 15, 0.1) 62%, rgba(4, 6, 15, 0.55) 100%);
-}
-
-.carte-fond.fond-sans-fond {
-  background:
-    radial-gradient(circle at 50% 84%, #000 0 4%, transparent 44%),
-    linear-gradient(180deg, #080a14 0%, #03040a 55%, #000 100%);
-  border-color: rgba(var(--fond-or-rgb), 0.45);
-}
-.carte-fond.fond-sans-fond::before {
-  /* Des cercles concentriques qui s'enfoncent : un filet bleu-gris sur le noir, de plus en plus fin vers le centre. */
-  background: repeating-radial-gradient(circle at 50% 84%, transparent 0 5%, rgba(96, 112, 168, 0.2) 5% 5.5%, transparent 5.5% 10%);
-  -webkit-mask-image: radial-gradient(circle at 50% 84%, transparent 0 3%, #000 30%);
-  mask-image: radial-gradient(circle at 50% 84%, transparent 0 3%, #000 30%);
-}
-.carte-fond.fond-sans-fond::after {
-  /* Une seule étoile d'or, tout en bas : un point, sa lueur et deux branches de rien. */
-  background:
-    linear-gradient(90deg, transparent, rgba(var(--fond-or-rgb), 0.55) 50%, transparent) 50% 86% / 54px 1px no-repeat,
-    linear-gradient(180deg, transparent, rgba(var(--fond-or-rgb), 0.55) 50%, transparent) 50% 86% / 1px 54px no-repeat,
-    radial-gradient(circle at 50% 86%, #fff4c9 0 1.5px, rgba(var(--fond-or-rgb), 0.85) 2px, rgba(var(--fond-or-rgb), 0.3) 6px, transparent 22px);
-}
-
-/* En vignette (56 px) : les assises plus basses, le tracé tenu entier. */
-.fond-apercu.carte-fond.fond-margelle { --bloc: 14px; }
-.fond-apercu.carte-fond.fond-margelle::before {
-  background-size: 8px 78%, auto, 36px 100%;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.fond-apercu.carte-fond.fond-labyrinthe::before { background-position: 50% 50%; background-size: 62px auto; opacity: 0.6; }
-.fond-apercu.carte-fond.fond-sans-fond::after {
-  background:
-    radial-gradient(circle at 50% 78%, #fff4c9 0 1px, rgba(var(--fond-or-rgb), 0.8) 1.5px, transparent 7px);
+  background: linear-gradient(180deg, rgba(10, 8, 14, 0.4) 0%, rgba(10, 8, 14, 0.16) 30%, rgba(10, 8, 14, 0.16) 62%, rgba(10, 8, 14, 0.42) 100%);
 }
 
 /* Une saison, au quiz du jour : son légendaire en silhouette, à côté de ce

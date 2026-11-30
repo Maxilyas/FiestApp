@@ -428,8 +428,10 @@ export const FONDS_DU_TRESOR: { cle: string; sujet: string }[] = [
  * Les fonds du puits du Sphinx, peints (le 30 novembre 2026 : « des fonds de cartes supplémentaires et plus jolis […]
  * en récompense pour le puits », le propriétaire). Dessinés en CSS le 29, ils étaient les moins beaux de la collection
  * — une grille brune, des cercles, un bleu presque vide — alors qu'ils se gagnent en descendant. Une scène par strate,
- * de plus en plus profonde et sombre, la nuit et l'or du Sphinx : trois essais d'abord, à juger sur une vraie carte
- * avant de peindre la série. Le nom est la clé de `shared/fonds.ts` ; la classe de la carte, `.fond-<clé>`.
+ * de plus en plus profonde et sombre, la nuit et l'or du Sphinx : trois essais d'abord, jugés sur une vraie carte
+ * (la Margelle, la Nappe, le Sanctuaire : « c'est top ; go »), puis la série. Rangés dans l'ordre de la descente,
+ * leur palette suit la teinte de leur strate (`shared/puits/strates.ts`). Le nom est la clé de `shared/fonds.ts` ;
+ * la classe de la carte, `.fond-<clé>`.
  */
 export const FONDS_DU_PUITS_PEINTS: { cle: string; sujet: string }[] = [
   {
@@ -438,9 +440,39 @@ export const FONDS_DU_PUITS_PEINTS: { cle: string; sujet: string }[] = [
       'The Rim of the Well: the round rim of an ancient, very deep well built of worn sandstone blocks, seen close and from slightly above along the bottom of the image, its stones carved with purely ornamental bands (no readable hieroglyphs, no script), an old wooden pulley and a coiled rope resting on it, two bronze torches burning on either side; beyond it, far away on the desert horizon, the silhouette of a great Sphinx and two pyramids under a dusk sky of deep violet fading to amber, the first stars appearing; the middle is calm darkening sky. Palette: sandstone ochre, dusk violet, amber torchlight and gold.',
   },
   {
+    cle: 'calcaire',
+    sujet:
+      'The Limestone Grotto: a cave of pale cream-white limestone just below the desert, slender stalactites hanging in clusters from the vault at the top, stalagmites and smooth flowstone terraces like frozen waterfalls rising along both edges, tiny pools of still water at the bottom catching the light, a single shaft of warm daylight falling from a crack far above, a few bronze torches; the middle is calm soft shadow. Palette: ivory and cream limestone, warm grey shadow, honey torchlight and gold.',
+  },
+  {
+    cle: 'descente',
+    sujet:
+      'The Descent: a narrow spiral staircase carved into the red clay wall of the well, winding down and around into deep darkness, its steps worn smooth, old handprints and footprints pressed into the clay along the walls, bronze torches fixed at each turn lighting the curve of the stairs in warm pools, roots hanging from above near the top; the steps run along the edges and the bottom, the middle is the calm dark shaft of the well. Palette: terracotta and red clay, deep umber shadow, amber torchlight and gold.',
+  },
+  {
     cle: 'nappe',
     sujet:
       'The Underground Lake: a vast cavern far beneath the desert, a perfectly still black lake filling the bottom of the image and mirroring everything, the flames of bronze torches fixed to the rock walls on both sides reflected as long golden streaks on the water, ancient carved sandstone pillars half-sunk in the lake along the edges, slender stalactites hanging from the vault at the top, a single drop falling and spreading one faint glowing ripple; the middle is calm dark water and shadow. Palette: blue-black water, deep teal, amber torchlight and gold.',
+  },
+  {
+    cle: 'labyrinthe',
+    sujet:
+      'The Labyrinth: a vast granite labyrinth deep underground seen from high above at an angle, its high grey stone walls drawing winding corridors that recede into darkness, tiny bronze torches burning at a few crossings, one corridor lit by a trail of golden light, a faint red thread lying along a passage near the bottom, massive granite pillars rising on both edges toward a dark vault; the middle is calm shadowed corridors. Palette: granite grey with a hint of mauve, deep blue-grey shadow, amber torchlight and gold.',
+  },
+  {
+    cle: 'obsidienne',
+    sujet:
+      'The Obsidian Cavern: a cavern of black volcanic glass, its walls made of sharp glossy obsidian shards and polished facets that mirror the light like dark mirrors, violet and purple reflections gliding over the glass, a few bronze torches whose flames are multiplied endlessly in the facets, a narrow path of black stone at the bottom; the shards frame the edges and the top, the middle is calm deep violet darkness. Palette: black glass, deep violet and amethyst reflections, amber torchlight and gold.',
+  },
+  {
+    cle: 'magma',
+    sujet:
+      'The Magma River: a river of glowing molten lava flowing slowly along the bottom of the image under a vault of black basalt columns, the orange glow lighting the hexagonal columns from below, embers and sparks rising, an ancient stone bridge with carved ornamental bands (no script) crossing the lava, heat haze; the basalt frames the edges and the top, the middle is calm dark smoky air lit faintly orange. Palette: black basalt, molten orange and vermilion, ember red and gold.',
+  },
+  {
+    cle: 'sans-fond',
+    sujet:
+      'The Bottomless Abyss: looking straight down an endless circular shaft far below all the strata, the round walls of rock ringed with faint bands of every color passed on the way down — sand, clay, water-blue, granite, violet glass, ember — growing ever darker as they recede, a spiral of tiny torch flames winding down the walls into the depths, and at the very centre far, far below a single faint golden glow like a distant star; the walls frame the whole image, the middle is the deep dark well. Palette: near-black depths, faint strata colors, a single point of gold.',
   },
   {
     cle: 'sanctuaire',
@@ -1718,7 +1750,7 @@ function livrer() {
     })()
     const avant = new Map([...dedans.matchAll(/\.carte-fond\.fond-([\w-]+) \{ --fond-peint: url\(\/decors\/([^)]+)\); \}/g)].map(m => [m[1], m[2]]))
     const lignes: string[] = []
-    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle)]) {
+    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle), ...FONDS_DU_PUITS_PEINTS.map(f => f.cle)]) {
       if (complet(`fond-${cle}-720`)) lignes.push(`.carte-fond.fond-${cle} { --fond-peint: url(${adresse(`fond-${cle}-720`)}); }`)
       else if (avant.has(cle)) {
         garder.add(avant.get(cle)!)

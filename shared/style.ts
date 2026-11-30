@@ -133,11 +133,18 @@ function fonds(p: ProfilDuStyle): ObjetDuStyle[] {
     const h = e && hautFait(e.piste)
     let etape: EtapeDuStyle
     let court: string
-    if (f.puits !== undefined) {
+    if (f.puits && 'palier' in f.puits) {
       // La profondeur n'a pas de piste à elle pour les fonds : le palier se dit tel quel, sans jauge (la profondeur
       // n'est pas dans ce que la page du style reçoit — celle des trophées la montre).
-      etape = { lieu: 'puits', titre: `Au puits du Sphinx : le palier ${f.puits}`, regle: `Descendre jusqu’au palier ${f.puits} du puits du Sphinx`, progres: null }
-      court = `palier ${f.puits}`
+      const palier = f.puits.palier
+      etape = { lieu: 'puits', titre: `Au puits du Sphinx : le palier ${palier}`, regle: `Descendre jusqu’au palier ${palier} du puits du Sphinx`, progres: null }
+      court = `palier ${palier}`
+    } else if (f.puits) {
+      // Un exploit du puits : sa règle, telle que l'album des trophées la dit, sans jauge — il se tient ou non.
+      const exploit = hautFait(f.puits.exploit)
+      const regle = exploit?.famille === 'soiree' ? exploit.rule : f.regle
+      etape = { lieu: 'puits', titre: `Au puits du Sphinx : ${exploit?.title ?? 'un exploit'}`, regle, progres: null }
+      court = 'exploit'
     } else if (f.tresor) {
       etape = DU_COFFRE
       court = 'coffre'

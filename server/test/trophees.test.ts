@@ -63,9 +63,9 @@ test('chaque fond est sur sa piste, à l’étape même où sa règle l’ouvre 
   const enBoutique = FONDS.filter(f => f.savoir)
   assert.equal(duTresor.length, 6)
   assert.equal(enBoutique.length, 12)
-  // Et ceux du puits du Sphinx, que seule la profondeur ouvre : ils n'ont pas d'étape de piste (`puits-fonds.test.ts`).
+  // Et ceux du puits du Sphinx, que seuls sa profondeur ou son exploit ouvrent : ils n'ont pas d'étape de piste (`puits-fonds.test.ts`).
   const duPuits = FONDS.filter(f => f.puits !== undefined)
-  assert.equal(duPuits.length, 4)
+  assert.equal(duPuits.length, 10)
   assert.equal(ranges, FONDS.length - 1 - duTresor.length - enBoutique.length - duPuits.length)
   // Un fond des savoirs n'est à lui que s'il l'a acheté — pas même au niveau 100, ni d'un coffre.
   for (const f of enBoutique) {

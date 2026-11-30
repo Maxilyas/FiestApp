@@ -18,9 +18,12 @@
 // (`shared/coffre.ts`), chacun à sa rareté — tirés une fois, ils restent à
 // lui (`profile_coffres`), sans règle à relire.
 //
-// Et quatre du puits du Sphinx, le 29 novembre 2026, dessinés en CSS : ils s'ouvrent à la
-// profondeur (`PALIERS_DES_FONDS_DU_PUITS`), relue à chaque affichage comme un titre, et
-// restent une surprise — `fondsMontres` les tait à qui le puits est scellé et n'a rien fait.
+// Et ceux du puits du Sphinx : quatre le 29 novembre 2026, dessinés en CSS, puis, le 30, un par
+// strate, peints (`server/scripts/anime/decors.ts`), Les Profondeurs dessinées de la profondeur
+// même (`fondDesProfondeurs`) et le Sanctuaire du Sphinx, à qui referme son livre. Ils s'ouvrent à
+// la profondeur (`PALIERS_DES_FONDS_DU_PUITS`) ou à l'exploit (`EXPLOIT_DU_SANCTUAIRE`), relus à
+// chaque affichage comme un titre, et restent une surprise — `fondsMontres` les tait à qui le
+// puits est scellé et n'a rien fait.
 //
 // Et douze des savoirs, le 15 octobre 2026, peints aussi : un par catégorie
 // de questions, les seuls qui s'achètent (`PRIX_D_UN_FOND`) — la boutique
@@ -59,9 +62,15 @@ export type CleDeFond =
   | 'table-de-jeux'
   | 'annees-folles'
   | 'margelle'
+  | 'calcaire'
   | 'descente'
+  | 'nappe'
   | 'labyrinthe'
+  | 'obsidienne'
+  | 'magma'
   | 'sans-fond'
+  | 'profondeurs'
+  | 'sanctuaire'
 
 export interface Fond {
   key: CleDeFond
@@ -73,10 +82,11 @@ export interface Fond {
   /** Un fond des savoirs : la catégorie qu'il habille. Il s'achète en boutique (`PRIX_D_UN_FOND`), et rien d'autre ne le donne. */
   savoir?: Categorie
   /**
-   * Un fond du puits du Sphinx : le palier (la profondeur, `StatsDuPuits.profondeur`) qui l'ouvre. Il ne se gagne
-   * qu'en descendant, et rien ne le nomme à qui n'y a rien fait (`fondsMontres`).
+   * Un fond du puits du Sphinx, et ce qui l'ouvre : le palier (la profondeur, `StatsDuPuits.profondeur`) où il tombe,
+   * ou l'exploit du puits qui le donne (le Sanctuaire). Il ne se gagne qu'au puits, et rien ne le nomme à qui n'y a
+   * rien fait (`fondsMontres`).
    */
-  puits?: number
+  puits?: { palier: number } | { exploit: string }
 }
 
 /**
@@ -91,9 +101,30 @@ export interface Fond {
  * Relevés le 30 novembre 2026, avant que le puits n'existe en production (`PUITS_EN_PRODUCTION`) : ils étaient à 10, 25,
  * 60 et 150, et la corde la plus dure fait descendre de trois paliers — le dernier tombait en cinquante cordes, puis
  * plus rien. Ils se posent depuis à l'entrée d'une strate (`strateDeRang`, `puits-recompenses.test.ts`) : l'Argile, le
- * Granite, la huitième ; La Margelle reste au palier 10, le premier cadeau du premier soir.
+ * Granite, la huitième ; La Margelle reste au palier 10, le premier cadeau du premier soir. Le même jour, peints, un
+ * par strate (« des fonds de cartes supplémentaires et plus jolis […] en récompense pour le puits », le propriétaire) :
+ * le Calcaire, la Nappe, l'Obsidienne et le Magma à l'entrée de la leur, et Les Profondeurs à la neuvième, la première
+ * qui n'a plus de nom — le seul qui change encore en descendant (`fondDesProfondeurs`).
  */
-export const PALIERS_DES_FONDS_DU_PUITS = { margelle: 10, descente: 50, labyrinthe: 150, 'sans-fond': 500 } as const
+export const PALIERS_DES_FONDS_DU_PUITS = {
+  margelle: 10,
+  calcaire: 25,
+  descente: 50,
+  nappe: 100,
+  labyrinthe: 150,
+  obsidienne: 250,
+  magma: 350,
+  'sans-fond': 500,
+  profondeurs: 650,
+} as const
+
+/**
+ * L'exploit qui ouvre le Sanctuaire du Sphinx : Le Livre refermé — toutes les énigmes écrites résolues sans avoir vu
+ * leur solution (`EXPLOIT_DU_LIVRE`, `shared/puits/gains.ts` ; recopié ici pour ne rien importer du puits, et comparé
+ * par `puits-fonds.test.ts`). Le but de fin des énigmes : la salle où le Sphinx les garde. Rangé, un exploit ne se
+ * reprend pas : le fond reste à lui.
+ */
+export const EXPLOIT_DU_SANCTUAIRE = 'hf:livre-referme'
 
 /**
  * Le prix d'un fond des savoirs, le même pour les douze : on choisit celui
@@ -104,6 +135,12 @@ export const PRIX_D_UN_FOND = 250
 
 /** Ce que demande un fond des savoirs, dans une phrase : « Ce fond se gagne d'abord : 250 confettis en boutique ». */
 const EN_BOUTIQUE = `${PRIX_D_UN_FOND} confettis en boutique`
+
+/** Un fond du puits qui tombe à un palier : sa règle le dit, son palier vient de `PALIERS_DES_FONDS_DU_PUITS`. */
+function auPalier(key: keyof typeof PALIERS_DES_FONDS_DU_PUITS, nom: string): Fond {
+  const palier = PALIERS_DES_FONDS_DU_PUITS[key]
+  return { key, nom, regle: `le palier ${palier} du puits du Sphinx`, puits: { palier } }
+}
 
 export const FONDS: readonly Fond[] = [
   { key: 'nuit', nom: 'Nuit étoilée', regle: '30 jours de quiz du jour' },
@@ -126,11 +163,17 @@ export const FONDS: readonly Fond[] = [
   { key: 'epices', nom: 'Le Marché aux épices', regle: EN_BOUTIQUE, savoir: 'Cuisine' },
   { key: 'table-de-jeux', nom: 'La Table de jeux', regle: EN_BOUTIQUE, savoir: 'Jeux & pop culture' },
   { key: 'annees-folles', nom: 'Les Années folles', regle: EN_BOUTIQUE, savoir: 'Autour de la fête' },
-  // Les quatre du puits du Sphinx, du moins profond au plus profond.
-  { key: 'margelle', nom: 'La Margelle', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.margelle} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.margelle },
-  { key: 'descente', nom: 'La Descente', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.descente} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.descente },
-  { key: 'labyrinthe', nom: 'Le Labyrinthe', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS.labyrinthe} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS.labyrinthe },
-  { key: 'sans-fond', nom: 'Sans fond', regle: `le palier ${PALIERS_DES_FONDS_DU_PUITS['sans-fond']} du puits du Sphinx`, puits: PALIERS_DES_FONDS_DU_PUITS['sans-fond'] },
+  // Ceux du puits du Sphinx, du moins profond au plus profond, puis celui de son exploit.
+  auPalier('margelle', 'La Margelle'),
+  auPalier('calcaire', 'La Grotte calcaire'),
+  auPalier('descente', 'La Descente'),
+  auPalier('nappe', 'La Nappe'),
+  auPalier('labyrinthe', 'Le Labyrinthe'),
+  auPalier('obsidienne', 'L’Obsidienne'),
+  auPalier('magma', 'Le Magma'),
+  auPalier('sans-fond', 'Sans fond'),
+  auPalier('profondeurs', 'Les Profondeurs'),
+  { key: 'sanctuaire', nom: 'Le Sanctuaire du Sphinx', regle: 'Le Livre refermé, au puits du Sphinx', puits: { exploit: EXPLOIT_DU_SANCTUAIRE } },
   { key: 'voie-lactee', nom: 'La Voie lactée', regle: 'un coffre de la semaine', tresor: 'rare' },
   { key: 'lanternes', nom: 'Le Jardin des lanternes', regle: 'un coffre de la semaine', tresor: 'rare' },
   { key: 'abysses', nom: 'Les Abysses', regle: 'un coffre de la semaine', tresor: 'epique' },
@@ -145,7 +188,7 @@ export const FONDS_DU_TRESOR: readonly Fond[] = FONDS.filter(f => f.tresor)
 /** Les fonds des savoirs : ceux que la boutique vend, un par catégorie. */
 export const FONDS_EN_BOUTIQUE: readonly Fond[] = FONDS.filter(f => f.savoir)
 
-/** Les fonds du puits : ceux que seule la profondeur ouvre. */
+/** Les fonds du puits : ceux que seul le puits ouvre, sa profondeur ou son exploit. */
 export const FONDS_DU_PUITS: readonly Fond[] = FONDS.filter(f => f.puits !== undefined)
 
 /**
@@ -166,7 +209,10 @@ export const MAITRES_DU_CABINET = 3
 export interface CeQuOuvreUnFond {
   niveau: number
   jour: { joues: number; victoires: number }
-  /** Ses récompenses rangées : le Grand théâtre suit L'Habitué · Or, le Triomphe un titre de champion du mois, le Cadran solaire L'Élite · Argent. */
+  /**
+   * Ses récompenses rangées : le Grand théâtre suit L'Habitué · Or, le Triomphe un titre de champion du mois, le Cadran
+   * solaire L'Élite · Argent, le Sanctuaire du Sphinx Le Livre refermé.
+   */
   recompenses: ReadonlyMap<string, number>
   /** Les sentiers dont il est maître (`maitresDe`) : le Cabinet de curiosités. Aucun s'il n'est pas dit. */
   maitres?: number
@@ -179,7 +225,7 @@ export interface CeQuOuvreUnFond {
 }
 
 /** Un fond du puits est à lui dès qu'il a descendu jusqu'à son palier. */
-const auPuits = (cle: CleDeFond) => (c: CeQuOuvreUnFond) => (c.puits ?? 0) >= PALIERS_DES_FONDS_DU_PUITS[cle as keyof typeof PALIERS_DES_FONDS_DU_PUITS]
+const auPuits = (cle: keyof typeof PALIERS_DES_FONDS_DU_PUITS) => (c: CeQuOuvreUnFond) => (c.puits ?? 0) >= PALIERS_DES_FONDS_DU_PUITS[cle]
 
 /** Un fond du trésor est à lui quand un de ses coffres le lui a donné. */
 const duTresor = (cle: CleDeFond) => (c: CeQuOuvreUnFond) => c.tresors?.has(`fond:${cle}`) ?? false
@@ -208,9 +254,16 @@ const REGLES: Record<CleDeFond, (c: CeQuOuvreUnFond) => boolean> = {
   'table-de-jeux': achete('table-de-jeux'),
   'annees-folles': achete('annees-folles'),
   margelle: auPuits('margelle'),
+  calcaire: auPuits('calcaire'),
   descente: auPuits('descente'),
+  nappe: auPuits('nappe'),
   labyrinthe: auPuits('labyrinthe'),
+  obsidienne: auPuits('obsidienne'),
+  magma: auPuits('magma'),
   'sans-fond': auPuits('sans-fond'),
+  profondeurs: auPuits('profondeurs'),
+  // Un exploit rangé ne se reprend pas : le Sanctuaire reste à lui, même si une énigme de plus rouvre le livre.
+  sanctuaire: c => (c.recompenses.get(EXPLOIT_DU_SANCTUAIRE) ?? 0) > 0,
   'voie-lactee': duTresor('voie-lactee'),
   lanternes: duTresor('lanternes'),
   abysses: duTresor('abysses'),

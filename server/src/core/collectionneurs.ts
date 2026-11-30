@@ -118,8 +118,10 @@ const CLE_DU_RELEVE = 'collectionneurs'
  * compte les flots des Grands Prix comme des timbres (le 19 novembre 2026). La 6
  * compte les quatre fonds du puits du Sphinx (le 29 novembre 2026) : qui avait
  * déjà descendu jusqu'à leur palier en gagne le carat d'un fond, sans attendre.
+ * La 7, les dix du lendemain — un par strate, Les Profondeurs, le Sanctuaire
+ * du Sphinx — de même.
  */
-const VERSION_DU_RELEVE = 6
+const VERSION_DU_RELEVE = 7
 
 /**
  * Le barème avec lequel un relevé a été compté : relu sous un autre — une

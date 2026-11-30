@@ -508,11 +508,17 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   dans la doc ; son nom, lui, se dit à tous comme celui des autres Divins — il ne nomme pas
   le puits. Un fait de plus qu'un Divin lirait s'ajoute à `CordeDuDivin`, pas une règle au
   magasin (`divins-puits.test.ts`).
-- **Les quatre fonds de carte du puits suivent la même règle de surprise** (paliers
-  10, 50, 150, 500 ; `shared/fonds.ts`, règle `themes.md`) — la gerbe du Sable aussi
-  (`gerbesMontrees`, `Gerbe.puits`, son refus « n'existe pas ») : le serveur dit si le puits
-  se montre à un profil (`PublicProfileDetail.puitsMontre`) et chaque liste de fonds
-  passe par `fondsMontres` — jamais par `FONDS` directement.
+- **Les dix fonds de carte du puits suivent la même règle de surprise** (le 30 novembre
+  2026 : un par strate, peints, de La Margelle au palier 10 à Sans fond au 500, chacun à
+  l'entrée de la sienne ; Les Profondeurs au 650, dessinées de la profondeur même,
+  `fondDesProfondeurs` ; le Sanctuaire du Sphinx à l'exploit Le Livre refermé,
+  `EXPLOIT_DU_SANCTUAIRE` — `Fond.puits`, `{ palier }` ou `{ exploit }` ; `shared/fonds.ts`,
+  règle `themes.md`) — la gerbe du Sable aussi (`gerbesMontrees`, `Gerbe.puits`, son refus
+  « n'existe pas ») : le serveur dit si le puits se montre à un profil
+  (`PublicProfileDetail.puitsMontre`) et chaque liste de fonds passe par `fondsMontres` —
+  jamais par `FONDS` directement. Un exploit de plus qui ouvrirait un fond le lit dans
+  `recompensesOf`, rangé une fois : jamais repris, même si une énigme de plus rouvre le
+  livre.
 - **Trois légendaires se gagnent au puits** (Dédale et Œdipe le 29 novembre 2026, Le
   Minotaure le 30, peint par la chaîne pour 0,42 $) : Dédale au palier
   `PALIER_DE_DEDALE` (250), Le Minotaure à `PALIER_DU_MINOTAURE` (500), Œdipe à
@@ -536,8 +542,9 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   que le puits n'existe en production, `PUITS_EN_PRODUCTION`) : la corde la plus dure
   fait descendre de trois paliers et les énigmes s'inventent sans fin — tout ce qui
   tombait à la profondeur était gagné en cinquante cordes, au palier 150, et les pistes
-  de genre à l'or en une semaine. Le Spéléologue (25, 100, 350), les fonds (La Margelle
-  reste à 10), les thèmes, Dédale et Le Minotaure sont au premier palier d'une strate
+  de genre à l'or en une semaine. Le Spéléologue (25, 100, 350), les fonds — un par
+  strate, de la deuxième à la neuvième ; La Margelle reste à 10 —, les thèmes, Dédale et
+  Le Minotaure sont au premier palier d'une strate
   (`strateDe(p).debut === p`, que `puits-fonds.test.ts`, `puits-themes.test.ts` et
   `puits-recompenses.test.ts` vérifient), et les tranches du QG les suivent
   (`TRANCHES_DE_PROFONDEUR`, `qg-puits.test.ts`). Une strate de plus déplacée, ou un seuil

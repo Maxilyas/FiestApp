@@ -28,7 +28,9 @@
 // qu'on juge avant de les livrer — chaque `fond-<clé>-720.webp` du dossier
 // (`../export/decors/app`, que `decors.ts` assemble), posé sur la carte de
 // l'habituée, recto et dos, sous une voile comme les fonds livrés (états
-// `11-essai-<clé>`) : la feuille n'en sait rien, la page le reçoit à part.
+// `11-essai-<clé>`) : la feuille n'en sait rien, la page le reçoit à part. Les
+// fonds du puits livrés, eux, se regardent tels que la feuille les peint
+// (`12-puits`).
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -271,6 +273,13 @@ const ESSAIS = DOSSIER_DES_ESSAIS && existsSync(DOSSIER_DES_ESSAIS) ? readdirSyn
 const PRETEURS = FONDS_DU_PUITS.map(f => f.key).filter(k => !ESSAIS.includes(k))
 const PORTE_SOUS = new Map(ESSAIS.map(cle => [cle, FONDS.some(f => f.key === cle) ? cle : (PRETEURS.shift() ?? cle)]))
 for (const cle of ESSAIS) ETATS.push({ nom: `11-essai-${cle}`, essai: cle, carte: (lue: any) => avecCeSoir({ ...habituee(lue), profil: { ...habituee(lue).profil, fond: PORTE_SOUS.get(cle) } }), gestes: ['dos'] })
+// Les fonds du puits livrés, tels que la feuille les peint, voile compris (états `12-puits-<clé>`) ; Les Profondeurs à
+// leur palier puis bien plus bas, pour voir qu'elles changent avec la profondeur.
+for (const f of FONDS_DU_PUITS) {
+  const porte = (profondeur: number) => (lue: any) => avecCeSoir({ ...habituee(lue), profil: { ...habituee(lue).profil, fond: f.key, puits: { profondeur } } })
+  ETATS.push({ nom: `12-puits-${f.key}`, carte: porte(650), gestes: ['dos'] })
+  if (f.key === 'profondeurs') ETATS.push({ nom: '12-puits-profondeurs-1500', carte: porte(1500) })
+}
 /** La feuille d'un fond à l'essai : son image, la voile des fonds peints, et rien de ce qu'un fond dessiné posait sous la même clé. */
 const feuilleDeLEssai = (cle: string) => {
   const sous = PORTE_SOUS.get(cle) ?? cle
