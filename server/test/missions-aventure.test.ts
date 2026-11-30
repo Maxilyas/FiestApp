@@ -127,8 +127,9 @@ test('la troisième mission : deux jours sur cinq un savoir, sinon la découvert
   const part = savoirs.length / troisiemes.length
   assert.ok(Math.abs(part - PART_DU_SAVOIR) < 0.03, `un savoir ${Math.round(part * 100)} % des jours`)
   for (const m of troisiemes) assert.ok(['justes', 'categorie', ...DECOUVERTES].includes(m[2].sorte), m[2].sorte)
-  // Chaque découverte sort, la révision et le duel à lancer compris : il a un carnet et quelqu'un à défier.
-  assert.deepEqual([...new Set(troisiemes.map(m => m[2].sorte).filter(s => DECOUVERTES.includes(s)))].sort(), [...DECOUVERTES].sort())
+  // Chaque découverte sort, la révision et le duel à lancer compris : il a un carnet et quelqu'un à défier. Sauf la corde du
+  // puits, qui n'attend que sa porte ouverte (`puits-mission.test.ts`).
+  assert.deepEqual([...new Set(troisiemes.map(m => m[2].sorte).filter(s => DECOUVERTES.includes(s)))].sort(), DECOUVERTES.filter(s => s !== 'puits').sort())
   // Une aventure qui compte déjà ses bonnes réponses ne se double pas de « bonnes réponses où tu veux » : une catégorie.
   const quiComptent = savoirs.filter(m => m[1].sorte === 'sentier-justes' || m[1].sorte === 'cabinet-justes')
   assert.ok(quiComptent.length > 100, `${quiComptent.length} jours`)

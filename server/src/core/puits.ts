@@ -80,6 +80,10 @@ export const TABLES_DU_PUITS: readonly string[] = [
   // toucher la table — chaque ligne y porte ses gestes, des centaines parfois. L'index tient tout ce qu'elle lit
   // (`COVERING INDEX`, `qg-charge.test.ts`) ; il ne bouge qu'au départ et à la fin d'une partie, jamais à un coup.
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_qg ON puits_parties(commencee_le, issue, origine, etoiles, profile_id, corde)',
+  // Les missions du jour (`campagne.activiteDepuis`) : ses cordes résolues qui l'ont fait descendre, par sa date de fin.
+  // Partiel et couvrant (`issue` et `chute` y sont aussi : sans eux, SQLite relit la table pour les tester) — il ne tient que les parties gagnées au puits —, pour que la ligne des missions ne lise jamais
+  // les gestes (des centaines de lignes pesantes) ; `chute > 0` : l'atelier ne fait pas descendre, et ne fait pas la mission.
+  `CREATE INDEX IF NOT EXISTS idx_puits_parties_resolues ON puits_parties(profile_id, finie_le, issue, chute) WHERE issue = 'gagnee' AND chute > 0`,
   // Ce qui se compte de son puits (`ComptesDuPuits`), une ligne courte par joueur : relue tout entière au réveil, dans le
   // lot de la campagne, pour que son solde, sa carte, ses trophées et le classement se lisent de mémoire. À part de
   // `puits_profils`, dont les énigmes faites pèsent cent fois plus — et née en table plutôt qu'en colonne : une colonne
