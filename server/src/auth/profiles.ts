@@ -3462,7 +3462,9 @@ export class ProfileStore {
    * Ses compagnons, et ce qui les fait grandir : ses bonnes réponses données
    * en portant chacun — celles qui lui rapportent un confetti : ses soirées
    * qui comptent, son quiz du jour, sa campagne (le choix du 13 octobre
-   * 2026). Relues dans les journaux à chaque lecture, comme ses confettis.
+   * 2026), le Cabinet par elle, et ses énigmes trouvées au puits (le
+   * 30 novembre 2026). Relues dans les journaux à chaque lecture, comme ses
+   * confettis — celles du puits de sa mémoire.
    *
    * Une forme atteinte ne se perd jamais : le rang monte ici dès que ses
    * bonnes réponses passent un seuil (`JUSTES_DES_FORMES`), et ne redescend
@@ -3515,9 +3517,13 @@ export class ProfileStore {
   }
 
   /**
-   * Ses bonnes réponses avec chacun de ses compagnons, ses trois sources
-   * ensemble — ses soirées, le quiz du jour, la campagne : le compte qui les
-   * fait grandir (`croissance`). Une source illisible se tait et vaut zéro.
+   * Ses bonnes réponses avec chacun de ses compagnons, ses sources
+   * ensemble — ses soirées, le quiz du jour, la campagne (le Cabinet
+   * compris : ses pièces jugées sont des réponses de son journal), et depuis
+   * le 30 novembre 2026 ses énigmes trouvées au puits, de la mémoire du puits
+   * (`puitsDuProfil`, « le compagnon devrait grandir dans tous les modes de
+   * jeu », le propriétaire) : le compte qui les fait grandir (`croissance`).
+   * Une source illisible se tait et vaut zéro.
    */
   private async justesAvecEux(
     p: ProfileRec,
@@ -3535,7 +3541,8 @@ export class ProfileStore {
       this.compagnonsDuJour?.(p.id).catch(muette('quiz du jour')) ?? rien,
       lireLaCampagne?.().catch(muette('campagne')) ?? rien,
     ])
-    return c => (deSesSoirees[c] ?? 0) + (duJour[c] ?? 0) + (deLaCampagne[c] ?? 0)
+    const duPuits = this.puitsDuProfil?.(p.id)?.compagnons ?? rien
+    return c => (deSesSoirees[c] ?? 0) + (duJour[c] ?? 0) + (deLaCampagne[c] ?? 0) + (duPuits[c] ?? 0)
   }
 
   /**
@@ -4585,6 +4592,15 @@ export class ProfileStore {
    */
   compagnonDeLaNiche(p: ProfileRec): CleDeCompagnon | null {
     return compagnonDeLaNiche(p.niche, this.compagnonsOf(p.id))
+  }
+
+  /**
+   * Le même, par son identifiant, de mémoire : le puits le retient à chaque énigme trouvée (`ProfilsDuPuits`). Un profil
+   * qui n'est pas en mémoire ne joue pas — sa page l'a chargé avant sa première énigme.
+   */
+  compagnonDeLaNicheDe(profileId: string): CleDeCompagnon | null {
+    const p = this.profiles.get(profileId)
+    return p ? this.compagnonDeLaNiche(p) : null
   }
 
   /**

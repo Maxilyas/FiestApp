@@ -139,7 +139,9 @@ test('la niche : son décor peint, lui en buste tourné vers la page — sa fich
   const { CommentCaMarche } = await import(client('components/MonCompagnon.tsx'))
   const { renderToStaticMarkup } = await import('react-dom/server')
   const regles = renderToStaticMarkup(React.createElement(CommentCaMarche, { c: compagnon('loup'), complicite: 0, trouvees: 0 }))
-  assert.match(regles, /Chaque bonne réponse le nourrit — en soirée, au quiz du jour, en campagne\./)
+  assert.match(regles, /Chaque bonne réponse le nourrit, où que tu joues — en soirée, au quiz du jour, en campagne, au Cabinet\./)
+  // Le puits aussi le nourrit, mais aucun texte que tout joueur lit ne le nomme : il reste une surprise.
+  assert.doesNotMatch(regles, /puits/i)
   assert.match(regles, /Ni ses formes ni ses trouvailles ne donnent d’avantage de jeu\./)
 })
 

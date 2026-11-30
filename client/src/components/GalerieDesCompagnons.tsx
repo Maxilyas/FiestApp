@@ -363,7 +363,7 @@ function FicheDuCompagnon({
           </span>
           <span>
             <b>{`${Il} grandit avec tes bonnes réponses`}</b>
-            <span className="muted small">100, 300 puis 500 — en soirée, au quiz du jour, en campagne</span>
+            <span className="muted small">100, 300 puis 500, où que tu joues</span>
           </span>
         </li>
         {c.lumiere && (

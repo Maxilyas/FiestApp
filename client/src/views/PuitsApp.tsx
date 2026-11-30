@@ -12,7 +12,7 @@ import { divin } from '../../../shared/divins'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { strateFranchie } from '../../../shared/puits/strates'
 import { SOCLES, indiceDe, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
-import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, Pouce, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
+import { phrasesDuProchain, type ClassementDuPuits, type FinDUnePartie, type IssueDesGestes, type PageDuPuits, type PartieDuPuits, type Pouce, type PuitsFerme, type VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
 import { MaReponseEtaitJuste, PoucesDeLaFin } from './puits/Avis'
 import { Atelier, Margelle } from './puits/Margelle'
@@ -1014,6 +1014,16 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             }
             onAutresCordes={autresCordes}
             onClassement={ouvrirLesProfonds}
+            // Ce que le prochain palier ouvre, dit par le Sphinx, un cadeau par réplique : la margelle n'a la place que d'une ligne.
+            onProchain={() =>
+              jouer(async j => {
+                const phrases = page.prochain ? phrasesDuProchain(page.prochain) : []
+                for (const [i, phrase] of phrases.entries()) {
+                  if (i < phrases.length - 1) await dire(j, phrase)
+                  else await ecrire(j, phrase)
+                }
+              })
+            }
           />
         )}
         {vue.v === 'profonds' && classement && <Profonds classement={classement} occupe={occupe} onRetour={() => jouer(j => revenir(j, 'margelle'))} />}

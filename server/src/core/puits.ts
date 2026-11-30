@@ -44,6 +44,7 @@ import {
   confettisDuPuits,
   etoilesPayees,
   filetApres,
+  enigmesQuiNourrissent,
   livreReferme,
   statsDuPuits,
   xpDuPuits,
@@ -84,6 +85,7 @@ import {
   type ReponseContestee,
   type VueDuSecret,
 } from '../../../shared/puits/vues'
+import { prochainPalier } from '../../../shared/puits/prochain'
 
 /**
  * Les tables du puits, posées dans le premier lot du réveil de la campagne
@@ -190,6 +192,10 @@ export interface ProfilsDuPuits {
   tirerUnEclat(profileId: string, sous: string, chance: number): Promise<{ avatar: string } | null>
   /** Range ce qu'une partie fait descendre, sous elle (`ProfileStore.ranger`) : un Divin ne s'y range qu'une fois. Rend ce qui est neuf. */
   ranger(profileId: string, sous: string, cles: readonly string[], quand?: number): Promise<string[]>
+  /** Le compagnon de sa niche, de mémoire (`ProfileStore.compagnonDeLaNicheDe`) : chaque énigme trouvée le nourrit. */
+  compagnonDeLaNicheDe?(profileId: string): string | null
+  /** Fait grandir le compagnon de sa niche, si ses énigmes l'ont mené plus loin (`ProfileStore.faireGrandir`). */
+  faireGrandir?(profileId: string): Promise<boolean>
 }
 
 /** Un refus qui se dit avec son statut : la route le rend tel quel. */
@@ -451,6 +457,8 @@ function comptesLus(brut: unknown): ComptesDuPuits {
     ...(nombre(lu.filet) > 0 && { filet: nombre(lu.filet) }),
     ...(nombre(lu.chats) > 0 && { chats: nombre(lu.chats) }),
     ...(Object.keys(exploits).length > 0 && { exploits }),
+    // Ses énigmes par compagnon ne se refont pas de ses énigmes : perdues ici, son compagnon aurait rapetissé au réveil.
+    ...(Object.keys(parMoule(lu.compagnons)).length > 0 && { compagnons: parMoule(lu.compagnons) }),
   }
 }
 
@@ -632,7 +640,8 @@ export class PuitsStore {
     if (!tenu) return null
     const stats = statsDuPuits(tenu.profondeur, tenu.comptes, socleDuMoule)
     if (stats.profondeur <= 0 && stats.genres === 0) return null
-    return { stats, confettis: confettisDuPuits(tenu.profondeur, tenu.comptes) }
+    const compagnons = tenu.comptes.compagnons
+    return { stats, confettis: confettisDuPuits(tenu.profondeur, tenu.comptes), ...(compagnons && { compagnons: { ...compagnons } }) }
   }
 
   /** La profondeur de chacun, de mémoire : de quoi classer les plus profonds. */
@@ -1036,6 +1045,8 @@ export class PuitsStore {
         return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: p.gestes.length }] : []
       }),
       ouvertPar: ouverture ? { nom: descelleur, le: ouverture.le } : null,
+      // Ce que le palier suivant qui ouvre quelque chose lui garde : la margelle l'annonce, le Sphinx le détaille.
+      prochain: prochainPalier(profil.profondeur),
     }
   }
 
@@ -1239,6 +1250,11 @@ export class PuitsStore {
     // pas — ; Le Chat du Sphinx, chaque langue au chat, où qu'elle soit donnée.
     if (partie.origine === 'puits' && partie.palier === profil.profondeur) comptes.filet = filetApres(comptes.filet, chute)
     if (comment?.langueAuChat) comptes.chats = (comptes.chats ?? 0) + 1
+    // Son compagnon grandit au puits comme ailleurs : ce qu'il trouve lui-même le nourrit, retenu sous celui de sa niche
+    // dans le lot même de la fin — rejouée, elle ne nourrit pas deux fois.
+    const nourrit = enigmesQuiNourrissent(avant, comptes, gagnee && f.tiree ? { origine: partie.origine } : null)
+    const niche = nourrit > 0 ? (this.deps.profils?.compagnonDeLaNicheDe?.(profileId) ?? null) : null
+    if (niche) comptes.compagnons = { ...comptes.compagnons, [niche]: (comptes.compagnons?.[niche] ?? 0) + nourrit }
     const stats = statsDuPuits(apres.profondeur, comptes, socleDuMoule)
     const exploits = { ...comptes.exploits }
     if (gagnee?.etoiles === 3 && f.niveau === NIVEAU_DU_PREMIER_REGARD && premiereTentative) exploits[EXPLOIT_DU_PREMIER_REGARD] ??= sous
@@ -1293,6 +1309,14 @@ export class PuitsStore {
       // Ce qu'une corde qui a fait descendre fait descendre à son tour : le puits apporte ses faits, `core/divins.ts` juge
       // (invariant 21) — jamais un seuil recopié ici. Rangé sous la partie, une seule fois ; sa fin l'annonce à part de ses trophées.
       if (gagnee && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
+      // Nourri, il grandit à la fin, jamais pendant l'énigme ; une panne le laisse grandir à la lecture suivante de sa niche.
+      if (niche) {
+        try {
+          await this.deps.profils?.faireGrandir?.(profileId)
+        } catch (e) {
+          console.error('[puits] le compagnon n’a pas pu grandir :', e)
+        }
+      }
     }
     // Finie, une énigme à secret se révèle : sa réponse et son pourquoi, que le téléphone n'a jamais eus — et la phrase de sa
     // victoire, qu'il ne sait pas compter.

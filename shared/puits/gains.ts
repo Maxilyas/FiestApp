@@ -157,6 +157,13 @@ export interface ComptesDuPuits {
   chats?: number
   /** Ses exploits, chacun sous la partie qui l'a donné : redits à chaque fin, rangés une fois. */
   exploits?: Record<string, string>
+  /**
+   * Ses énigmes trouvées avec chaque compagnon dans sa niche (`loup` → 12) : elles le font grandir, comme ses bonnes
+   * réponses ailleurs (`ProfileStore.compagnonsDe`, le 30 novembre 2026 : « le compagnon devrait grandir dans tous les
+   * modes de jeu », le propriétaire). Ne se refait pas de ses énigmes — la niche du jour d'une énigme ne se retient
+   * qu'ici : relu à chaque réveil (`comptesLus`), jamais remis à zéro.
+   */
+  compagnons?: Record<string, number>
 }
 
 export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, tirees: {}, payees: 0 }
@@ -253,6 +260,25 @@ export interface ResumeDuPuits {
   stats: StatsDuPuits
   /** Ses confettis du puits, au barème du jour. */
   confettis: number
+  /** Ses énigmes trouvées avec chaque compagnon (`ComptesDuPuits.compagnons`) : elles le font grandir. */
+  compagnons?: Record<string, number>
+}
+
+/**
+ * Ce qu'une partie finie donne à manger au compagnon de sa niche : une énigme écrite la première fois qu'il la trouve
+ * lui-même (ses `trouvees` montent — relue, ou après la langue au chat, rien), une tirée chaque fois qu'il la résout au
+ * puits, et à l'atelier tant qu'elle paie (`payees` monte) : le compagnon grandit des bonnes réponses qui rapportent,
+ * et l'atelier en tire sans fin.
+ */
+export function enigmesQuiNourrissent(
+  avant: Pick<ComptesDuPuits, 'trouvees' | 'payees'>,
+  apres: Pick<ComptesDuPuits, 'trouvees' | 'payees'>,
+  tireeResolue: { origine: 'puits' | 'atelier' } | null,
+): number {
+  const somme = (c: Pick<ComptesDuPuits, 'trouvees'>) => Object.values(c.trouvees ?? {}).reduce((a, n) => a + n, 0)
+  const trouvee = Math.max(0, somme(apres) - somme(avant))
+  const tiree = tireeResolue && (tireeResolue.origine === 'puits' || apres.payees > avant.payees) ? 1 : 0
+  return trouvee + tiree
 }
 
 /** Les clés des exploits du puits, que `shared/hautsfaits.ts` décrit. */

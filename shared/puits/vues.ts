@@ -113,6 +113,48 @@ export interface PageDuPuits {
   enRoute: EnigmeEnRoute[]
   /** Qui a descellé le puits en tenant ses douze maîtres, et quand ; rien s'il a été ouvert à la main. */
   ouvertPar: { nom: string | null; le: number } | null
+  /** Le prochain palier qui ouvre quelque chose, et quoi (`prochainPalier`, `shared/puits/prochain.ts`) : la margelle l'annonce. */
+  prochain?: ProchainPalier
+}
+
+/** Ce qu'un palier ouvre : un fond de carte, un thème, un avatar légendaire, une gerbe, ou un trophée (et son métal). */
+export interface CadeauDuPalier {
+  sorte: 'fond' | 'theme' | 'legendaire' | 'gerbe' | 'trophee'
+  nom: string
+  metal?: 1 | 2 | 3
+}
+
+/** Le prochain palier qui ouvre quelque chose, plus bas que sa profondeur, et ce qu'il ouvre. */
+export interface ProchainPalier {
+  palier: number
+  cadeaux: CadeauDuPalier[]
+}
+
+const SORTES_COURTES: Record<CadeauDuPalier['sorte'], string> = {
+  fond: 'un fond de carte',
+  theme: 'un thème',
+  legendaire: 'un légendaire',
+  gerbe: 'une gerbe',
+  trophee: 'un trophée',
+}
+const METAUX = ['de bronze', 'd’argent', 'd’or'] as const
+
+/**
+ * Ce que la margelle en dit, dans la ligne de sa profondeur (`Margelle`) : sa sorte s'il n'y a qu'un cadeau, leur nombre
+ * sinon — « un fond de carte au palier 650 », « 3 récompenses au palier 250 ». Une ligne de 360 de large : le détail,
+ * c'est le Sphinx qui le dit (`phrasesDuProchain`).
+ */
+export function ditLeProchain(p: ProchainPalier): string {
+  const quoi = p.cadeaux.length === 1 ? SORTES_COURTES[p.cadeaux[0]!.sorte] : `${p.cadeaux.length} récompenses`
+  return `${quoi} au palier ${p.palier}`
+}
+
+/** Ce que le Sphinx en dit, une réplique par cadeau — deux lignes de sa boîte au plus chacune. */
+export function phrasesDuProchain(p: ProchainPalier): string[] {
+  return p.cadeaux.map((c, i) => {
+    const sorte = c.sorte === 'trophee' && c.metal ? `un trophée ${METAUX[c.metal - 1]}` : c.sorte === 'legendaire' ? 'un avatar légendaire' : SORTES_COURTES[c.sorte]
+    return `${i === 0 ? `Au palier *${p.palier}* : ` : 'Et '}*${c.nom}*, ${sorte}.`
+  })
 }
 
 /** Ce que la route de la page répond quand elle est fermée pour lui : scellée — ses maîtres, et combien il en faut — ou en maintenance. */

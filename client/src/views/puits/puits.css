@@ -80,6 +80,11 @@
 .pz-titre { margin: 0; font: 600 1.375rem/1.1 var(--sx-titre); color: var(--sx-or-clair); text-wrap: balance; }
 .pz-fond { margin: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sx-muted); }
 .pz-fond b { color: var(--sx-or-clair); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+/* La prochaine récompense, dans la ligne de la profondeur : un lien qui fait parler le Sphinx. Il n'a pas la hauteur d'un
+   doigt — une ligne de plus faisait défiler la margelle — : son halo la lui donne, débordant la ligne de part et d'autre. */
+.pz-prochain { position: relative; padding: 0; background: none; border: 0; font: inherit; color: var(--sx-or-clair); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.pz-prochain::before { content: ''; position: absolute; inset: -13px; }
+.pz-prochain[disabled] { opacity: 0.5; cursor: default; }
 .pz-lien { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; }
 .pz-lien[disabled] { opacity: 0.5; cursor: default; }
 .pz-bouton { min-height: 46px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--sx-or); color: #1a1412; font: 700 0.9375rem var(--sx-texte); }

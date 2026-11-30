@@ -135,6 +135,11 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(margelle, /<h1[^>]*><span class="carotte" aria-hidden="true">(<span class="carotte-couche"[^>]*><\/span>)+<\/span>Palier 3<\/h1>/)
   assert.match(margelle, /<p class="pz-sourcil">Le Sable<\/p>/)
   assert.match(margelle, /<b>15 m<\/b> sous le sable · 1 énigme résolue/)
+  // La prochaine récompense prend la place de ses énigmes résolues, dans la même ligne (le 30 novembre 2026) : un lien
+  // qui fait parler le Sphinx — une ligne de plus faisait défiler le pire cas de la margelle.
+  const avecLeProchain = await rendre(Margelle, { page: { ...PAGE, prochain: { palier: 25, cadeaux: [{ sorte: 'fond', nom: 'La Grotte calcaire' }, { sorte: 'trophee', nom: 'Le Spéléologue', metal: 1 }] } }, ...gestes })
+  assert.match(avecLeProchain, /<b>15 m<\/b> sous le sable · <button type="button" class="pz-prochain">2 récompenses au palier 25<\/button><\/p>/)
+  assert.doesNotMatch(avecLeProchain, /énigme résolue/)
   assert.equal([...margelle.matchAll(/class="pz-corde"/g)].length, 3)
   for (const titre of ['Les trois ogres et les trois moines', 'La fontaine et les deux cruches', 'Le pont et la lanterne']) assert.ok(margelle.includes(titre), titre)
   // Sa chute se lit sur chaque corde, et sa classe la dit à la feuille, qui allume les plus risquées : on choisit son risque.
