@@ -79,6 +79,7 @@ Chaque tableau a son « Copier » : le tableau tel que la page le montre — tri
 | Une règle des alertes ouverte (« Gel long », « Taux d'erreur »…) | une des règles venues avec la page des alertes, à sa gravité | La page où l'on agit — « Ce qui gèle » pour un gel long |
 | « 3 questions signalées » | des questions signalées, au quiz du jour ou en campagne — le détail dit combien de chaque mode, et par combien de joueurs | Les signalements |
 | « 2 questions du public à relire » | des questions que les joueurs proposent au quiz du jour | Le quiz du jour |
+| « 2 devinettes contestées au puits » | des joueurs ont touché « Ma réponse était juste ? » sous une réponse refusée — le détail dit combien de réponses attendent ; jamais une réponse ni un titre | Le puits : « Réponses contestées » |
 | « Une copie à relire » | des copies proposées au catalogue | Le catalogue |
 | « Une soirée laissée en plan » | six heures sans un signe de vie | Les soirées |
 | « La routine du matin se tait » | deux jours sans un dépôt dans la réserve du quiz du jour ou dans la base de la campagne — un matin manqué arrive, l'hébergeur dormait ; deux de suite, elle ne passe plus. Une routine jamais venue ne se dit pas | Les réserves et la base : ses dépôts jour par jour, et de quoi remplir à la main |

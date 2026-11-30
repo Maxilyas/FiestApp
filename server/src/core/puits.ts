@@ -789,6 +789,25 @@ export class PuitsStore {
   }
 
   /**
+   * Ce que « À traiter » dit des réponses contestées (`ATraiterDuQg.puits`) : combien de devinettes en attendent, et
+   * combien de réponses — la requête de la page (`CONTESTEES_DU_QG`, par l'index partiel), comptée comme elle : sous le
+   * nom d'aujourd'hui, et seules les devinettes du catalogue, sans quoi la ligne en promettrait une que la page ne montre
+   * pas. Des nombres, jamais un titre : la vue d'ensemble part aussi au point du matin.
+   */
+  async aRelireAuQg(): Promise<{ devinettes: number; contestations: number }> {
+    const res = await this.deps.client.execute(CONTESTEES_DU_QG)
+    const devinettes = new Set<string>()
+    let contestations = 0
+    for (const l of res.rows) {
+      const id = nomDuJour(String(l.enigme))
+      if (!ECRITES.has(id)) continue
+      devinettes.add(id)
+      contestations += Number(l.n) || 0
+    }
+    return { devinettes: devinettes.size, contestations }
+  }
+
+  /**
    * « Voir les réponses proposées », au QG : les réponses contestées d'une devinette, et de quoi les juger — ses vers, sa
    * réponse, celles que le Sphinx accepte, celles qui brûlent —, après l'avoir comptée pour vue sur le profil que tient
    * le compte d'administration, comme « Voir la réponse » du Sphinx : une réponse proposée juste lui dirait la solution,

@@ -328,6 +328,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
     partages: deps.partages,
     rappels: deps.rappels,
     maintenant: deps.maintenant,
+    // Ses réponses contestées dans « À traiter », là seulement où ses tables existent.
+    ...(deps.puits.ici && { puits: deps.puits.magasin }),
   })
   // Le Cabinet de curiosités au QG : ses traversées, ses jeux, ses cartes, ses gardiens, son contenu — l'administrateur seul.
   mountCabinetDuQg(app, { cabinet: deps.cabinet.magasin, profiles: deps.profiles, maintenant: deps.maintenant })

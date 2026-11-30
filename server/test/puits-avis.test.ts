@@ -19,6 +19,7 @@ import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { verifier, type Geste } from '../../shared/puits/socle'
 import { CONTESTATIONS_PAR_JOUR, type PageDuPuits, type PartieDuPuits } from '../../shared/puits/vues'
 import type { PuitsAuQg, ReponsesContesteesAuQg } from '../../shared/qgPuits'
+import { lesChosesATraiter, type VueDEnsemble } from '../../shared/qg'
 
 // Le hasard ne décide de rien ici : l'Éclat tomberait une fois sur quarante.
 ProfileStore.tirageEclat = () => false
@@ -158,7 +159,7 @@ test('« Ma réponse était juste ? » : lue dans les gestes, une fois par répo
 
 // ── Au QG ─────────────────────────────────────────────────────────────────
 
-test('au QG : la page compte les réponses contestées sans en dire une ; les lire compte la devinette pour vue ; acceptée, une réponse est juste pour les parties à venir seulement ; chaque geste se note sans la réponse', async () => {
+test('au QG : la page et « À traiter » comptent les réponses contestées sans en dire une ; les lire compte la devinette pour vue ; acceptée, une réponse est juste pour les parties à venir seulement ; chaque geste se note sans la réponse', async () => {
   const banc = await demarrer()
   try {
     const admin = await connexionAnimateur(banc.url)
@@ -202,6 +203,17 @@ test('au QG : la page compte les réponses contestées sans en dire une ; les li
       sansReponse('une ligne contestée', JSON.stringify(sansTitre), f)
     }
     assert.ok(!page.texte.includes(JSON.stringify(D!.id)), 'le nom de code d’une devinette')
+    // « À traiter » le dit au poste de commande, en nombres seulement, et sa ligne mène à la page du puits.
+    const aTraiter = async () => {
+      const vue = await lire(banc, admin, '/api/admin/qg')
+      assert.equal(vue.status, 200)
+      assert.ok(!/zzz/i.test(vue.texte), 'une réponse proposée dans la vue d’ensemble')
+      return vue.corps as VueDEnsemble
+    }
+    const avant = await aTraiter()
+    assert.deepEqual(avant.aTraiter.puits, { devinettes: 2, contestations: 4 })
+    const ligne = lesChosesATraiter(avant.aTraiter, null).find(c => c.cle === 'puits')
+    assert.deepEqual(ligne && [ligne.gravite, ligne.titre, ligne.detail, ligne.ecran], ['a-faire', '2 devinettes contestées au puits', '4 réponses à relire', 'puits'])
 
     // Le geste : sans profil tenu, rien où la ranger — 409, et rien ne part.
     const voir = (f: FicheDeDevinette) => poster(banc, admin, `/api/admin/puits/contestations/${nomAuTelephone(f)}/reponses`)
@@ -253,8 +265,11 @@ test('au QG : la page compte les réponses contestées sans en dire une ; les li
     const issues = enBase(banc, db => db.prepare('SELECT cle, issue FROM puits_contestations WHERE enigme = ? ORDER BY profile_id, cle').all(D!.id) as { cle: string; issue: string }[])
     assert.deepEqual(issues.map(i => i.issue).sort(), ['acceptee', 'acceptee', 'refusee'])
     assert.deepEqual(enBase(banc, db => db.prepare('SELECT enigme, cle FROM puits_acceptees').all()), [{ enigme: D!.id, cle: cleDUneReponse('zzz un') }])
-    // La page n'a plus que l'autre devinette.
+    // La page n'a plus que l'autre devinette, « À traiter » aussi.
     assert.deepEqual(((await lire(banc, admin, '/api/admin/puits')).corps as PuitsAuQg).contestees.map(c => c.enigme), [nomAuTelephone(D2!)])
+    const apres = await aTraiter()
+    assert.deepEqual(apres.aTraiter.puits, { devinettes: 1, contestations: 1 })
+    assert.equal(lesChosesATraiter(apres.aTraiter, null).find(c => c.cle === 'puits')?.titre, 'Une devinette contestée au puits')
 
     // Chaque geste au journal, par le titre de la devinette : jamais une réponse, proposée ou juste.
     const gestes = enBase(banc, db => db.prepare(`SELECT route, sorte, resume, cible FROM qg_gestes WHERE route LIKE '%/puits/contestations/%' ORDER BY quand, rowid`).all() as { route: string; sorte: string; resume: string; cible: string | null }[])
@@ -410,6 +425,10 @@ test('fermée, la page ferme ses deux portes (423) ; là où le puits n’existe
       assert.equal(r.status, 404, geste)
       assert.match(r.corps.error, /n’existe pas sur ce serveur/)
     }
+    // « À traiter » n'y lit rien du puits : ses tables n'existent pas.
+    const vue = await lire(enLigne, admin, '/api/admin/qg')
+    assert.equal(vue.status, 200)
+    assert.equal((vue.corps as VueDEnsemble).aTraiter.puits, undefined)
   } finally {
     await enLigne.close()
   }
