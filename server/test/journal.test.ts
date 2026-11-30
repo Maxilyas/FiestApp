@@ -22,6 +22,8 @@ import { toPlayable } from '../../shared/library'
 import { jourDe, jourEnToutesLettres } from '../../shared/jour'
 import type { PageDesErreurs } from '../../shared/triDesErreurs'
 import { JournalDesGestes, journaliser, noterLeGeste } from '../src/core/journalDesGestes'
+import { nomAuTelephone } from '../src/core/puits'
+import { cleDUneReponse, DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 
 // L'application Express du serveur, attrapée à sa première requête.
 let application: { _router: { stack: Couche[] } } | null = null
@@ -227,6 +229,19 @@ test('chaque route de l’administration qui change quelque chose se note avec s
     // réponse — une des trois de la maquette, que le propriétaire a vues.
     ok(await faire(banc, admin, '/api/space/profil', { login: 'essayeur', password: 'motdepasse1' }), 'rattacher son profil')
     ok(await faire(banc, admin, '/api/admin/sphinx/enigmes/32/reponse'), 'voir la réponse d’une énigme du Sphinx')
+    // Le puits du Sphinx : deux réponses refusées d'une devinette, contestées — écrites à la main, comme l'incident plus
+    // bas —, lues au QG (la devinette comptée pour vue sur le profil de Sam), puis l'une acceptée, l'autre refusée.
+    const devinette = DEVINETTES[0]!
+    const contestees = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    for (const [i, reponse] of ['zzz un', 'zzz deux'].entries()) {
+      contestees
+        .prepare('INSERT INTO puits_contestations (partie_id, cle, profile_id, enigme, reponse, jour, proposee_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(`partie-contestee-${i}`, cleDUneReponse(reponse), idLea, devinette.id, reponse, jourDe(Date.now()), Date.now())
+    }
+    contestees.close()
+    ok(await faire(banc, admin, `/api/admin/puits/contestations/${nomAuTelephone(devinette)}/reponses`), 'lire les réponses contestées d’une devinette')
+    ok(await faire(banc, admin, `/api/admin/puits/contestations/${nomAuTelephone(devinette)}/accepter`, { reponse: 'zzz un' }), 'accepter une réponse contestée')
+    ok(await faire(banc, admin, `/api/admin/puits/contestations/${nomAuTelephone(devinette)}/refuser`, { reponse: 'zzz deux' }), 'refuser une réponse contestée')
     // Les erreurs : une vraie, que la base refuse — un 500 ne se note pas —, réglée avec son mot ;
     // puis un téléphone prévenu des pannes, essayé — son service ne répond pas —, et retiré.
     const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
@@ -332,6 +347,10 @@ test('chaque route de l’administration qui change quelque chose se note avec s
       `Grand Prix retiré : « Le Grand Prix de Léa », le ${jourEnToutesLettres(jourDuGrandPrix)}`,
       // Son numéro et le profil où elle se range : jamais sa réponse.
       'Réponse d’une énigme du Sphinx lue au QG : n° 32 — comptée pour vue sur le profil de Sam (@essayeur)',
+      // Le titre de la devinette : jamais une réponse, proposée ou juste.
+      `Réponses contestées d’une devinette du puits lues au QG : « ${devinette.titre} » — comptée pour vue sur le profil de Sam (@essayeur)`,
+      `Réponse contestée acceptée — juste pour les parties à venir, pour la devinette « ${devinette.titre} » — 1 contestation close`,
+      `Réponse contestée refusée, pour la devinette « ${devinette.titre} » — 1 contestation close`,
       'Alertes de panne allumées sur un téléphone (un navigateur) — 1 téléphone prévenu',
       'Essai d’alerte : aucun téléphone n’a sonné (1 en échec)',
       'Alertes de panne coupées sur un téléphone — plus aucun téléphone prévenu',
@@ -400,7 +419,9 @@ test('chaque route de l’administration qui change quelque chose se note avec s
     assert.deepEqual(
       profils.map(g => g.resume.replace(/ — [^—]+, palier 1$/, ' — …')),
       [
-        // Une énigme du Sphinx comptée pour vue : un geste sur le profil de l'administrateur, que sa fiche relira.
+        // Une devinette du puits, puis une énigme du Sphinx, comptées pour vues : des gestes sur le profil de
+        // l'administrateur, que sa fiche relira.
+        `Réponses contestées d’une devinette du puits lues au QG : « ${devinette.titre} » — comptée pour vue sur le profil de Sam (@essayeur)`,
         'Réponse d’une énigme du Sphinx lue au QG : n° 32 — comptée pour vue sur le profil de Sam (@essayeur)',
         'Profil renommé : « Léa » devient « Léa B. » (@lea)',
         'Profil réactivé : Léa (@lea)',

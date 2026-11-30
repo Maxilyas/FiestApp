@@ -10,8 +10,10 @@
 // le propriétaire joue aussi. D'une énigme écrite, la page reçoit son titre, son
 // genre, sa famille et son niveau, recopiés champ par champ au serveur ; pas
 // même son nom de code, qui dit parfois la réponse d'une devinette. Les
-// dérivations sont pures : le serveur les applique, la page n'en lit que le
-// résultat.
+// réponses contestées d'une devinette ne viennent que par leur geste, qui la
+// compte d'abord pour vue sur son profil (`ReponsesContesteesAuQg`) : la page
+// n'en reçoit que le compte. Les dérivations sont pures : le serveur les
+// applique, la page n'en lit que le résultat.
 import { jourAvant, jourDe } from './jour'
 import { classer } from './classement'
 import { mediane } from './qgModes'
@@ -169,6 +171,21 @@ export function lesPlusProfonds(profils: readonly Omit<ProfondAuQg, 'rang'>[], n
     .map(c => ({ ...c.item, rang: c.rang }))
 }
 
+/**
+ * Les pouces qu'une énigme, ou un genre, a reçus de tout temps (le souhait du propriétaire du 29 novembre 2026) : levés,
+ * baissés. Une voix par profil et par énigme écrite, par genre pour une énigme inventée — de quoi repérer une énigme ou
+ * un générateur qui déplaît, que la réussite seule ne dit pas.
+ */
+export interface PoucesAuQg {
+  haut: number
+  bas: number
+}
+
+export const AUCUN_POUCE: Readonly<PoucesAuQg> = { haut: 0, bas: 0 }
+
+/** La part des pouces levés ; null sans un pouce : rien à juger, au bout d'un tri dans les deux sens. */
+export const partDesPoucesLeves = (p: Readonly<PoucesAuQg>): number | null => (p.haut + p.bas > 0 ? p.haut / (p.haut + p.bas) : null)
+
 /** Une famille d'un genre (les devinettes : `FAMILLES_DES_DEVINETTES`), ses parties sur trente jours. */
 export interface FamilleAuQg extends ComptesAuPuits {
   cle: string
@@ -187,6 +204,10 @@ export interface GenreAuQg extends ComptesAuPuits {
   atelier: number
   /** Ses familles, dans leur ordre, quand le genre en a. */
   familles?: FamilleAuQg[]
+  /** Ses pouces de tout temps, énigmes écrites et inventées ensemble. */
+  pouces: PoucesAuQg
+  /** Ceux de ses énigmes inventées seules : son générateur, jugé à part de ce qui est écrit. */
+  poucesDesInventees: PoucesAuQg
 }
 
 /**
@@ -202,6 +223,53 @@ export interface EcriteAuQg extends ComptesAuPuits {
   moule: string
   famille?: string
   niveau: number
+  /** Ses pouces, de tout temps. */
+  pouces: PoucesAuQg
+}
+
+/**
+ * Une devinette dont des réponses refusées ont été contestées (« Ma réponse était juste ? »), et attendent d'être
+ * relues : son titre, combien, et quand la plus récente. **Jamais une réponse** — ni celle du Sphinx, ni celles que les
+ * joueurs proposent : une réponse proposée juste dirait la solution au propriétaire, qui joue aussi. Elles n'arrivent
+ * que par le geste « Voir les réponses proposées », qui compte d'abord la devinette pour vue sur son profil.
+ */
+export interface ContesteeAuQg {
+  /** La clé que le téléphone connaît à la devinette (`nomAuTelephone`), jamais son nom de code : le geste la renvoie. */
+  enigme: string
+  /** Son rang dans le catalogue, comme `EcriteAuQg.n`. */
+  n: number
+  titre: string
+  famille?: string
+  niveau: number
+  /** Combien de réponses contestées attendent d'être relues. */
+  contestations: number
+  /** Quand la plus récente l'a été. */
+  derniere: number
+}
+
+/**
+ * Ce que rend « Voir les réponses proposées » (`POST /api/admin/puits/contestations/:enigme/reponses`), une fois la
+ * devinette comptée pour vue sur le profil de l'administrateur : de quoi juger — ses vers, sa réponse, celles que le
+ * Sphinx accepte et celles qui brûlent — et les réponses proposées. Le type seul part dans le paquet du navigateur.
+ */
+export interface ReponsesContesteesAuQg {
+  enigme: string
+  titre: string
+  vers: string[]
+  solution: string
+  /** Les réponses que le Sphinx tient pour justes : celles du dépôt, puis celles que le QG a acceptées. */
+  acceptees: string[]
+  presque: string[]
+  /** Chaque réponse proposée, telle qu'un joueur l'a tapée en dernier, combien de fois, et quand en dernier. */
+  proposees: { reponse: string; fois: number; derniere: number }[]
+  /** Son profil la connaissait déjà — faite, ou vue ici : la lire ne lui a rien coûté. */
+  deja: boolean
+}
+
+/** Une réponse proposée, tranchée : acceptée — juste pour les parties à venir — ou refusée, et combien de contestations elle clôt. */
+export interface ReponseTrancheeAuQg {
+  issue: 'acceptee' | 'refusee'
+  contestations: number
 }
 
 /** Le puits n'existe pas sur ce serveur (`puitsIci`) : la page le dit, et rien ne se lit. */
@@ -229,6 +297,8 @@ export interface PuitsAuQg {
   genres: GenreAuQg[]
   /** Chaque énigme écrite, de tout temps, dans l'ordre du catalogue. */
   ecrites: EcriteAuQg[]
+  /** Les devinettes dont des réponses contestées attendent d'être relues, la plus récente d'abord. */
+  contestees: ContesteeAuQg[]
 }
 
 export type PageDuPuitsAuQg = PuitsAbsentDuQg | PuitsAuQg

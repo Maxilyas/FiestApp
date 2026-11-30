@@ -55,6 +55,25 @@ function juger(f: FicheDeDevinette, reponse: string): 'juste' | 'brulant' | 'fau
 }
 
 /**
+ * Une réponse lue comme le Sphinx la juge — sans casse, accents, ponctuation, espaces ni article de tête : la clé d'une
+ * réponse contestée, et d'une réponse que le QG accepte. « Le Soleil » et « soleil » sont une seule contestation.
+ */
+export const cleDUneReponse = (reponse: string): string => comparable(reponse)
+
+/** Le Sphinx tient-il cette réponse pour juste ? Une contestation ne porte que sur une réponse qu'il a refusée. */
+export const estJuste = (f: FicheDeDevinette, reponse: string): boolean => juger(f, reponse) === 'juste'
+
+/**
+ * La fiche telle que le serveur la juge : ses réponses acceptées, et celles que le QG a acceptées depuis, après une
+ * contestation (`puits_acceptees`). Une copie — la réserve reste telle que le dépôt l'écrit, et un autre serveur, un
+ * autre banc, ne l'apprend pas par la mémoire de celui-ci. Rien de neuf ne part au téléphone : `vue` recopie la fiche
+ * champ par champ, sans `acceptees`.
+ */
+export function avecLesAcceptees(f: FicheDeDevinette, enPlus: readonly string[]): FicheDeDevinette {
+  return enPlus.length ? { ...f, acceptees: [...f.acceptees, ...enPlus] } : f
+}
+
+/**
  * La forme de la réponse, après `souffles` pas : son mot sans l'article de tête, chaque lettre tue — sauf, au deuxième
  * pas, la première, et au troisième, la dernière. Une espace, un trait d'union, une apostrophe se montrent toujours :
  * ils disent combien de mots, pas lesquels.

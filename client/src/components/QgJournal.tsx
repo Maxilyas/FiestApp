@@ -25,7 +25,7 @@ import {
  * « Autre » ne se filtre pas : il n'existe que si une route a oublié sa phrase.
  */
 type Filtre = 'tous' | 'reperes' | 'serveur' | Exclude<SorteDeGeste, 'autre'>
-const FILTRES: readonly Filtre[] = ['tous', 'reperes', 'serveur', 'soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'maintenance', 'annonce', 'erreur']
+const FILTRES: readonly Filtre[] = ['tous', 'reperes', 'serveur', 'soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'puits', 'maintenance', 'annonce', 'erreur']
 const nomDuFiltre = (f: Filtre) => (f === 'tous' ? 'Tous' : f === 'reperes' ? 'Repères' : f === 'serveur' ? 'Serveur' : NOM_DE_LA_SORTE[f])
 
 const ICONE: Record<SorteDeGeste, IconName> = {
@@ -36,6 +36,8 @@ const ICONE: Record<SorteDeGeste, IconName> = {
   jour: 'sun',
   campagne: 'target',
   duel: 'swords',
+  // La trappe, comme la page du puits dans le rail.
+  puits: 'trappe',
   maintenance: 'alert',
   annonce: 'megaphone',
   erreur: 'x-circle',

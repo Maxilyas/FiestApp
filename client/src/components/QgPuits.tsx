@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, motifDe } from '../api'
 import { Icon } from './Icon'
+import { Feuille } from './Pieces'
 import { Chiffre } from './QgModes'
 import { GrapheDuTemps, type SerieDuGraphe } from './QgGraphes'
 import { CopierLeTableau } from './CopierLeTableau'
 import { PrenomDuJoueur } from './PrenomDuJoueur'
+import { confirmDialog } from './Dialog'
+import { showToast } from '../state'
 import { espacesFines } from '../format'
 import { formatNumber } from '../../../shared/typographie'
 import { jourDe, jourEnToutesLettres } from '../../../shared/jour'
@@ -14,14 +17,19 @@ import {
   ISSUES_DU_PUITS,
   NOM_DE_L_ISSUE_DU_PUITS,
   etoilesMoyennes,
+  partDesPoucesLeves,
   partiesDe,
   reussiteAuPuits,
   type ComptesAuPuits,
+  type ContesteeAuQg,
   type EcriteAuQg,
   type GenreAuQg,
   type IssueAuPuits,
   type PageDuPuitsAuQg,
+  type PoucesAuQg,
   type PuitsAuQg,
+  type ReponsesContesteesAuQg,
+  type ReponseTrancheeAuQg,
 } from '../../../shared/qgPuits'
 import type { EtatDeLaMaintenance } from '../../../shared/maintenance'
 
@@ -53,7 +61,8 @@ export function QgPuits({ maintenance, versLaMaintenance }: { maintenance: EtatD
 }
 
 /** Une espace insécable : « 0 » ne finit pas une ligne dont le mot ouvrirait la suivante. */
-const INSECABLE = ' '
+// La vraie (U+00A0) : jusqu'au 29 novembre 2026, c'était une espace ordinaire, et « 👎 11 » se coupait au téléphone.
+const INSECABLE = ' '
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${formatNumber(n)}${INSECABLE}${n > 1 ? motPluriel : mot}`
 /** Des étoiles moyennes, à une décimale : « 2,6 ». */
 const etoilesEcrites = (x: number) => formatNumber(Math.round(x * 10) / 10)
@@ -91,6 +100,7 @@ export function PuitsAuQgVu({ page, maintenance, versLaMaintenance }: { page: Pu
         )}
       </p>
       <SonEtat page={page} maintenance={maintenance} versLaMaintenance={versLaMaintenance} />
+      <LesReponsesContestees page={page} />
       <LesParties page={page} />
       <LaProfondeur page={page} />
       <GenreParGenre page={page} />
@@ -146,6 +156,162 @@ function SonEtat({ page, maintenance, versLaMaintenance }: { page: PuitsAuQg; ma
         <Icon name="chevron-right" className="qg-chevron" />
       </a>
     </section>
+  )
+}
+
+// ── Les réponses contestées ────────────────────────────────────────────────
+
+/** Le nom d'une famille des devinettes, tel que la page des genres le dit. */
+const nomDeSaFamille = (page: PuitsAuQg, famille: string | undefined) => (famille ? page.genres.find(g => g.moule === 'devinette')?.familles?.find(f => f.cle === famille)?.nom : undefined)
+
+/**
+ * « Ma réponse était juste ? » (le souhait du propriétaire du 29 novembre 2026) : les devinettes dont une réponse que le
+ * Sphinx a refusée attend d'être relue — leur titre, combien, et quand la plus récente. Jamais une réponse : le
+ * propriétaire joue aussi, et une réponse proposée juste lui dirait la solution. Elles ne se lisent qu'en ouvrant la
+ * devinette, par un geste confirmé qui la compte pour vue sur son profil.
+ */
+function LesReponsesContestees({ page }: { page: PuitsAuQg }) {
+  const [restantes, setRestantes] = useState(page.contestees)
+  const [ouverte, setOuverte] = useState<ContesteeAuQg | null>(null)
+  const total = restantes.reduce((n, c) => n + c.contestations, 0)
+  // Tranchée, une réponse clôt ses contestations : la devinette s'en va quand il ne lui en reste plus.
+  const apresUnGeste = (enigme: string, closes: number) =>
+    setRestantes(avant => avant.flatMap(c => (c.enigme !== enigme ? [c] : c.contestations - closes > 0 ? [{ ...c, contestations: c.contestations - closes }] : [])))
+  return (
+    <section className="qg-carte" aria-labelledby="puits-contestees">
+      <div className="qg-carte-tete qg-carte-tete-pile">
+        <h2 id="puits-contestees">Réponses contestées</h2>
+        <span className="muted small">{restantes.length > 0 ? `${pluriel(total, 'réponse')} à relire, ${pluriel(restantes.length, 'devinette')}` : 'rien à relire'}</span>
+      </div>
+      {restantes.length === 0 ? (
+        <p className="muted small">{espacesFines('Aucune réponse contestée n’attend. Quand le Sphinx refuse une réponse qu’un joueur croit juste, il le dit d’un toucher — « Ma réponse était juste ? » —, et sa devinette paraît ici.')}</p>
+      ) : (
+        <ul className="qg-liste">
+          {restantes.map(c => {
+            const famille = nomDeSaFamille(page, c.famille)
+            return (
+              <li key={c.enigme}>
+                <button type="button" className="qg-ligne" onClick={() => setOuverte(c)}>
+                  <span className="qg-ligne-texte">
+                    <b>{espacesFines(c.titre)}</b>
+                    <span className="muted small">{`${famille ? `${famille} · ` : ''}niveau ${c.niveau} · la dernière ${jourEnToutesLettres(jourDe(c.derniere), true)}`}</span>
+                  </span>
+                  <b className="num qg-puits-combien">{formatNumber(c.contestations)}</b>
+                  <Icon name="chevron-right" className="qg-chevron" />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="muted small">
+        {espacesFines('Leurs réponses ne se lisent qu’en ouvrant la devinette, par un geste : il la compte pour vue sur ton profil — le puits ne te la tendra plus, et tu ne pourras plus la chercher toi-même. Acceptée, une réponse est juste pour les parties à venir.')}
+      </p>
+      {ouverte && <FeuilleDesReponsesContestees c={ouverte} famille={nomDeSaFamille(page, ouverte.famille)} onFermer={() => setOuverte(null)} apresUnGeste={closes => apresUnGeste(ouverte.enigme, closes)} />}
+    </section>
+  )
+}
+
+/**
+ * Une devinette contestée, ouverte : « Voir les réponses proposées » — confirmé, parce que ce geste la compte pour vue
+ * sur son profil —, puis ses vers, sa réponse et ce que le Sphinx accepte déjà, et chaque réponse proposée, à accepter
+ * ou à refuser. Rien de tout cela n'arrive au navigateur sans le geste.
+ */
+function FeuilleDesReponsesContestees({ c, famille, onFermer, apresUnGeste }: { c: ContesteeAuQg; famille?: string; onFermer: () => void; apresUnGeste: (closes: number) => void }) {
+  const [lu, setLu] = useState<ReponsesContesteesAuQg | null>(null)
+  const [occupe, setOccupe] = useState(false)
+  const voir = async () => {
+    if (occupe) return
+    const oui = await confirmDialog({
+      title: 'Voir les réponses proposées ?',
+      message: 'Tu vas lire la réponse de cette devinette. Ce geste la compte pour vue sur ton profil : le puits ne te la tendra plus, et tu ne pourras plus la chercher toi-même.',
+      confirmLabel: 'Voir les réponses',
+      cancelLabel: 'Ne pas les voir',
+      prudent: true,
+    })
+    if (!oui) return
+    setOccupe(true)
+    try {
+      setLu(await api.admin.reponsesContestees(c.enigme))
+    } catch (err) {
+      showToast({ kind: 'error', message: motifDe(err) })
+    } finally {
+      setOccupe(false)
+    }
+  }
+  const trancher = async (reponse: string, issue: ReponseTrancheeAuQg['issue']) => {
+    if (occupe) return
+    // Accepter change le jeu — elle sera juste pour tous, aux parties à venir — : confirmé. Refuser ne fait que clore.
+    if (
+      issue === 'acceptee' &&
+      !(await confirmDialog({
+        title: 'L’accepter ?',
+        message: espacesFines(`« ${reponse} » sera juste pour cette devinette, dans toutes les parties à venir.`),
+        confirmLabel: 'L’accepter',
+        cancelLabel: 'Pas encore',
+      }))
+    ) {
+      return
+    }
+    setOccupe(true)
+    try {
+      const tranchee = await api.admin.trancherUneReponse(c.enigme, reponse, issue)
+      setLu(l => (l ? { ...l, proposees: l.proposees.filter(p => p.reponse !== reponse), acceptees: issue === 'acceptee' ? [...l.acceptees, reponse] : l.acceptees } : l))
+      apresUnGeste(tranchee.contestations)
+    } catch (err) {
+      showToast({ kind: 'error', message: motifDe(err) })
+    } finally {
+      setOccupe(false)
+    }
+  }
+  return (
+    <Feuille titre={c.titre} onFermer={onFermer}>
+      <p className="muted small">{`Les devinettes${famille ? ` · ${famille}` : ''} · niveau ${c.niveau} · ${pluriel(c.contestations, 'réponse contestée', 'réponses contestées')}`}</p>
+      {!lu ? (
+        <button type="button" className="btn btn-ghost qg-sphinx-voir" disabled={occupe} onClick={() => void voir()}>
+          <Icon name="eye" />
+          Voir les réponses proposées
+        </button>
+      ) : (
+        <>
+          <blockquote className="qg-sphinx-vers">
+            {lu.vers.map((v, i) => (
+              <span key={i}>{espacesFines(v)}</span>
+            ))}
+          </blockquote>
+          <div className="qg-sphinx-reponse" role="status">
+            <span className="qg-etiquette">La réponse</span>
+            <b>{espacesFines(`« ${lu.solution} »`)}</b>
+            {lu.acceptees.length > 0 && <span className="muted small">{espacesFines(`Le Sphinx accepte aussi : ${lu.acceptees.join(', ')}`)}</span>}
+            {lu.presque.length > 0 && <span className="muted small">{espacesFines(`Brûlent, sans coûter d’essai : ${lu.presque.join(', ')}`)}</span>}
+            <span className="muted small">{lu.deja ? 'Ton profil la connaissait déjà.' : 'Elle est rangée parmi tes énigmes vues : le puits ne te la tendra plus.'}</span>
+          </div>
+          <h3 className="qg-puits-proposees-titre">Les réponses proposées</h3>
+          {lu.proposees.length === 0 ? (
+            <p className="muted small">Toutes sont tranchées.</p>
+          ) : (
+            <ul className="qg-liste qg-puits-proposees">
+              {lu.proposees.map(p => (
+                <li key={p.reponse}>
+                  <span className="qg-ligne-texte">
+                    <b>{espacesFines(`« ${p.reponse} »`)}</b>
+                    <span className="muted small">{`${p.fois > 1 ? `${formatNumber(p.fois)}${INSECABLE}fois · la dernière ` : ''}${jourEnToutesLettres(jourDe(p.derniere), true)}`}</span>
+                  </span>
+                  <span className="qg-puits-trancher">
+                    <button type="button" className="btn btn-ghost" disabled={occupe} onClick={() => void trancher(p.reponse, 'acceptee')}>
+                      L’accepter
+                    </button>
+                    <button type="button" className="btn btn-ghost" disabled={occupe} onClick={() => void trancher(p.reponse, 'refusee')}>
+                      La refuser
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Feuille>
   )
 }
 
@@ -335,6 +501,25 @@ const EtoilesEcrites = ({ c }: { c: ComptesAuPuits }) => {
 const ditDesComptes = (c: ComptesAuPuits) =>
   `${pluriel(partiesDe(c), 'partie')} · ${formatNumber(c.gagnee)} résolue${c.gagnee > 1 ? 's' : ''}, ${formatNumber(c.ensablee)} ensablée${c.ensablee > 1 ? 's' : ''}, ${formatNumber(c.chat)} au chat`
 
+/** Ses pouces en deux nombres, « 👍 3 · 👎 1 » ; rien sans un pouce. */
+const poucesEcrits = (p: PoucesAuQg) => (p.haut + p.bas > 0 ? `👍${INSECABLE}${formatNumber(p.haut)} · 👎${INSECABLE}${formatNumber(p.bas)}` : '')
+/** Ce que la colonne des pouces dit à l'oreille. */
+const poucesDits = (p: PoucesAuQg) => `${pluriel(p.haut, 'pouce levé', 'pouces levés')}, ${pluriel(p.bas, 'baissé', 'baissés')}`
+
+/** La colonne des pouces : levés et baissés, un tiret sans un pouce. Ce qui déplaît se cherche en triant dessus. */
+function PoucesDeLaLigne({ p }: { p: PoucesAuQg }) {
+  if (p.haut + p.bas === 0) return <span className="muted">–</span>
+  return (
+    <span className="qg-puits-pouces" title={poucesDits(p)}>
+      <span aria-hidden="true">{poucesEcrits(p)}</span>
+      <span className="sr-only">{poucesDits(p)}</span>
+    </span>
+  )
+}
+
+/** La part des pouces levés, à trier ; NaN sans un pouce — au bout dans les deux sens. */
+const valeurDesPouces = (p: PoucesAuQg) => partDesPoucesLeves(p) ?? Number.NaN
+
 /** L'en-tête d'une colonne triable. */
 function EnTete<C extends string>({ cle, nom, titre, nombre, detail, tri, trier }: { cle: C; nom: string; titre: string; nombre?: boolean; detail?: boolean; tri: { cle: C; sens: Sens }; trier: (c: C) => void }) {
   return (
@@ -347,12 +532,15 @@ function EnTete<C extends string>({ cle, nom, titre, nombre, detail, tri, trier 
   )
 }
 
-/** Le sens d'un premier toucher : les noms de A à Z, les comptes du plus grand au plus petit — la réussite du plus bas, où l'on cherche. */
-const premierSens = (cle: string): Sens => (cle === 'nom' || cle === 'titre' || cle === 'niveau' || cle === 'reussite' ? 'monte' : 'descend')
+/**
+ * Le sens d'un premier toucher : les noms de A à Z, les comptes du plus grand au plus petit — la réussite et les pouces
+ * du plus bas, où l'on cherche ce qui ne va pas.
+ */
+const premierSens = (cle: string): Sens => (cle === 'nom' || cle === 'titre' || cle === 'niveau' || cle === 'reussite' || cle === 'pouces' ? 'monte' : 'descend')
 
 // ── Genre par genre ────────────────────────────────────────────────────────
 
-type CleDuGenre = 'nom' | CleDesComptes | 'tirees' | 'atelier'
+type CleDuGenre = 'nom' | CleDesComptes | 'tirees' | 'atelier' | 'pouces'
 
 const COLONNES_DU_GENRE: { cle: CleDuGenre; nom: string; titre: string; nombre?: boolean; detail?: boolean }[] = [
   { cle: 'nom', nom: 'Genre', titre: 'La catégorie de chaque partie' },
@@ -364,11 +552,13 @@ const COLONNES_DU_GENRE: { cle: CleDuGenre; nom: string; titre: string; nombre?:
   { cle: 'etoiles', nom: 'Étoiles', titre: 'Les étoiles moyennes de ses résolues', nombre: true, detail: true },
   { cle: 'tirees', nom: 'Tirées', titre: 'Les parties d’une énigme inventée par le programme, sur toutes', nombre: true, detail: true },
   { cle: 'atelier', nom: 'Atelier', titre: 'Les parties jouées à l’atelier, sur toutes — les autres, une corde du puits', nombre: true, detail: true },
+  { cle: 'pouces', nom: 'Pouces', titre: 'Les pouces levés et baissés de ses énigmes, écrites et inventées, de tout temps — triés, la part levée la plus basse d’abord', nombre: true, detail: true },
   { cle: 'reussite', nom: 'Réussite', titre: 'Ses résolues sur ses parties closes', nombre: true },
 ]
 
 function valeurDuGenre(g: GenreAuQg, cle: CleDuGenre): number | string {
   if (cle === 'nom') return g.nom
+  if (cle === 'pouces') return valeurDesPouces(g.pouces)
   if (cle === 'tirees') return partiesDe(g) > 0 ? g.tirees / partiesDe(g) : Number.NaN
   if (cle === 'atelier') return partiesDe(g) > 0 ? g.atelier / partiesDe(g) : Number.NaN
   return valeurDesComptes(g, cle)
@@ -413,7 +603,7 @@ function GenreParGenre({ page }: { page: PuitsAuQg }) {
       </div>
       <p className="muted small">
         {espacesFines(
-          'Tirées : les parties d’une énigme que le programme invente, sur toutes celles du genre — les autres, d’une énigme écrite. Atelier : les parties jouées à l’atelier, sans descendre — les autres, une corde du puits. Les devinettes, toutes écrites, se détaillent par famille.',
+          'Tirées : les parties d’une énigme que le programme invente, sur toutes celles du genre — les autres, d’une énigme écrite. Atelier : les parties jouées à l’atelier, sans descendre — les autres, une corde du puits. Les devinettes, toutes écrites, se détaillent par famille. Pouces : de tout temps, une voix par joueur et par énigme écrite, par genre pour les inventées — dites à part sous le nom, pour juger le programme qui les invente.',
         )}
       </p>
     </section>
@@ -427,7 +617,9 @@ function LignesDUnGenre({ g }: { g: GenreAuQg }) {
         <th scope="row">
           <span className="qg-jouee">
             <span className="qg-jouee-texte">{g.nom}</span>
-            <span className="qg-jouee-sous">{`${ditDesComptes(g)}${g.tirees > 0 ? ` · ${formatNumber(g.tirees)} tirée${g.tirees > 1 ? 's' : ''}` : ''}`}</span>
+            <span className="qg-jouee-sous">
+              {`${ditDesComptes(g)}${g.tirees > 0 ? ` · ${formatNumber(g.tirees)} tirée${g.tirees > 1 ? 's' : ''}` : ''}${poucesEcrits(g.pouces) && ` · ${poucesEcrits(g.pouces)}`}${g.tire && poucesEcrits(g.poucesDesInventees) ? ` (inventées : ${poucesEcrits(g.poucesDesInventees)})` : ''}`}
+            </span>
           </span>
         </th>
         <td className="qg-nombre qg-colonne-detail">{formatNumber(partiesDe(g))}</td>
@@ -439,6 +631,9 @@ function LignesDUnGenre({ g }: { g: GenreAuQg }) {
         </td>
         <td className="qg-nombre qg-colonne-detail">{g.tire ? partDuGenre(g.tirees, g) : <span className="muted" title="Toutes ses énigmes sont écrites">écrites</span>}</td>
         <td className="qg-nombre qg-colonne-detail">{partDuGenre(g.atelier, g)}</td>
+        <td className="qg-nombre qg-colonne-detail">
+          <PoucesDeLaLigne p={g.pouces} />
+        </td>
         <td className="qg-nombre">
           <ReussiteEcrite c={g} />
         </td>
@@ -460,6 +655,7 @@ function LignesDUnGenre({ g }: { g: GenreAuQg }) {
           </td>
           <td className="qg-colonne-detail" />
           <td className="qg-colonne-detail" />
+          <td className="qg-colonne-detail" />
           <td className="qg-nombre">
             <ReussiteEcrite c={f} />
           </td>
@@ -471,7 +667,7 @@ function LignesDUnGenre({ g }: { g: GenreAuQg }) {
 
 // ── Énigme écrite par énigme écrite ────────────────────────────────────────
 
-type CleDeLEcrite = 'titre' | 'niveau' | CleDesComptes
+type CleDeLEcrite = 'titre' | 'niveau' | CleDesComptes | 'pouces'
 
 const COLONNES_DE_L_ECRITE: { cle: CleDeLEcrite; nom: string; titre: string; nombre?: boolean; detail?: boolean }[] = [
   { cle: 'titre', nom: 'Énigme', titre: 'Son titre, tel que la corde le dit' },
@@ -481,6 +677,7 @@ const COLONNES_DE_L_ECRITE: { cle: CleDeLEcrite; nom: string; titre: string; nom
   { cle: 'ensablee', nom: 'Ensablées', titre: 'Leurs essais épuisés', nombre: true, detail: true },
   { cle: 'chat', nom: 'Chat', titre: 'Langue au chat', nombre: true, detail: true },
   { cle: 'etoiles', nom: 'Étoiles', titre: 'Les étoiles moyennes de ses résolues', nombre: true, detail: true },
+  { cle: 'pouces', nom: 'Pouces', titre: 'Ses pouces levés et baissés, de tout temps — triés, la part levée la plus basse d’abord', nombre: true, detail: true },
   { cle: 'reussite', nom: 'Réussite', titre: 'Ses résolues sur ses parties closes', nombre: true },
 ]
 
@@ -492,6 +689,7 @@ const ORDRES_DE_L_ECRITE: { cle: CleDeLEcrite; sens: Sens; nom: string }[] = [
   { cle: 'chat', sens: 'descend', nom: 'Le plus au chat' },
   { cle: 'ensablee', sens: 'descend', nom: 'Les plus ensablées' },
   { cle: 'etoiles', sens: 'monte', nom: 'Étoiles les plus basses' },
+  { cle: 'pouces', sens: 'monte', nom: 'Les moins aimées' },
   { cle: 'titre', sens: 'monte', nom: 'Par titre' },
 ]
 
@@ -504,6 +702,7 @@ const cherchable = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-
 function valeurDeLEcrite(e: EcriteAuQg, cle: CleDeLEcrite): number | string {
   if (cle === 'titre') return e.titre
   if (cle === 'niveau') return e.niveau
+  if (cle === 'pouces') return valeurDesPouces(e.pouces)
   return valeurDesComptes(e, cle)
 }
 
@@ -605,7 +804,7 @@ function EcriteParEcrite({ page }: { page: PuitsAuQg }) {
                     <span className="qg-jouee">
                       <span className="qg-jouee-texte">{espacesFines(e.titre)}</span>
                       <span className="qg-jouee-sous">
-                        {`${nomDuGenre.get(e.moule) ?? e.moule}${e.famille ? ` · ${nomDeLaFamille.get(`${e.moule}/${e.famille}`) ?? e.famille}` : ''} · niveau ${e.niveau} · ${ditDesComptes(e)}`}
+                        {`${nomDuGenre.get(e.moule) ?? e.moule}${e.famille ? ` · ${nomDeLaFamille.get(`${e.moule}/${e.famille}`) ?? e.famille}` : ''} · niveau ${e.niveau} · ${ditDesComptes(e)}${poucesEcrits(e.pouces) && ` · ${poucesEcrits(e.pouces)}`}`}
                       </span>
                     </span>
                   </th>
@@ -616,6 +815,9 @@ function EcriteParEcrite({ page }: { page: PuitsAuQg }) {
                   <td className="qg-nombre qg-colonne-detail">{formatNumber(e.chat)}</td>
                   <td className="qg-nombre qg-colonne-detail">
                     <EtoilesEcrites c={e} />
+                  </td>
+                  <td className="qg-nombre qg-colonne-detail">
+                    <PoucesDeLaLigne p={e.pouces} />
                   </td>
                   <td className="qg-nombre">
                     <ReussiteEcrite c={e} />
@@ -637,7 +839,7 @@ function EcriteParEcrite({ page }: { page: PuitsAuQg }) {
       )}
       <p className="muted small">
         {espacesFines(
-          'La réussite : ses résolues sur ses parties closes — résolues, ensablées, ou la langue au chat ; une partie en route ou laissée n’y compte pas. Une énigme que personne ne résout, ou que beaucoup abandonnent, se repère en triant sur la réussite ou la langue au chat. Son titre seul : jamais sa solution.',
+          'La réussite : ses résolues sur ses parties closes — résolues, ensablées, ou la langue au chat ; une partie en route ou laissée n’y compte pas. Une énigme que personne ne résout, ou que beaucoup abandonnent, se repère en triant sur la réussite ou la langue au chat ; une qui déplaît, sur ses pouces. Son titre seul : jamais sa solution.',
         )}
       </p>
     </section>

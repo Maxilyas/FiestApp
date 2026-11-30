@@ -2,9 +2,10 @@
 // scellée, le seuil, la margelle et ses trois cordes, l'atelier, le récit d'une
 // énigme, sa salle, un coup refusé, un malheur, la solution jouée jusqu'à la
 // fin que le serveur rend, puis les cruches, les strates, la plus haute des fins
-// d'une devinette (`25-strate-franchie-*`), et le pire cas de la margelle,
-// cherché de corde en corde (`26-pire-*`) — en 360 × 640, et la margelle et une
-// salle en 390 × 844.
+// d'une devinette (`25-strate-franchie-*`), ce que le joueur dit d'une énigme —
+// « Ma réponse était juste ? » et le pouce de la fin (`27-*`) —, et le pire cas
+// de la margelle, cherché de corde en corde (`26-pire-*`) — en 360 × 640, et la
+// margelle et une salle en 390 × 844.
 //
 //   npm run build -w client
 //   cd server && npx tsx scripts/rendu-puits.ts ../export/puits
@@ -437,6 +438,53 @@ try {
     }
     await page.waitForTimeout(2500)
     await photo(page, '25-strate-annoncee')
+    await ctx.close()
+  }
+
+  // ── Ce que le joueur dit d'une énigme (le 29 novembre 2026) : « Ma réponse était juste ? » sous les outils d'une
+  //    devinette, juste après une réponse refusée, puis son merci ; la fin ensablée, le lien et le pouce à côté de
+  //    « Continuer », pressé ; la solution pas à pas, et « Laquelle ? » — deux réponses refusées restent à contester. Les
+  //    réponses tapées sont inventées (« zzz… ») : jamais justes. La solution se montre sur la dernière photo, comme
+  //    toute solution jouée ici : jamais dans un compte rendu.
+  {
+    const max = await inscrireProfil(banc.url, 'max', 'Max', '🐺')
+    const { ctx, page } = await telephone(max, [360, 640])
+    await page.goto(`${banc.url}/puits`)
+    await passer(page, '.pz-margelle')
+    await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await page.waitForSelector('.pz-atelier')
+    const d = DEVINETTES[0]!
+    await deplier(page, MOULES_A_SECRET.devinette!.nom)
+    await deplier(page, MOULES_A_SECRET.devinette!.familles![d.famille]!.nom)
+    await page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${d.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first().tap()
+    await page.waitForSelector('.pz-recit')
+    await page.getByRole('button', { name: 'Passer le récit' }).tap()
+    await page.waitForSelector('.pz-dv-champ')
+    const repondre = async (reponse: string) => {
+      await page.locator('.pz-dv-champ').fill(reponse)
+      await page.getByRole('button', { name: 'Répondre' }).tap()
+    }
+    await repondre('zzz un')
+    await page.waitForSelector('.pz-salle .pz-contester .pz-lien')
+    await photo(page, '27-contester-salle', true)
+    await page.getByRole('button', { name: /Ma réponse était juste/ }).tap()
+    await page.waitForSelector('.pz-contester-merci')
+    await photo(page, '27-contester-merci', true)
+    await repondre('zzz deux')
+    await page.waitForSelector('.pz-salle .pz-contester .pz-lien')
+    await repondre('zzz trois')
+    await page.waitForSelector('.pz-de-sable')
+    await photo(page, '27-ensablee-avis')
+    await page.getByRole('button', { name: 'Elle m’a plu' }).tap()
+    await page.waitForSelector('.pz-pouce[aria-pressed="true"]')
+    await photo(page, '27-pouce-leve')
+    await passer(page, '.pz-etapes')
+    await page.waitForTimeout(600)
+    await page.getByRole('button', { name: /Ma réponse était juste/ }).tap()
+    await page.waitForSelector('.pz-contester-choix')
+    await photo(page, '27-laquelle', true)
+    await page.locator('.pz-contester-choix .pz-lien').first().tap()
+    await page.waitForSelector('.pz-contester-merci')
     await ctx.close()
   }
 

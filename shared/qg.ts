@@ -936,7 +936,7 @@ export function bilanDesSoirees(soirees: readonly ChiffresDUneSoiree[], minuits:
  * journal filtre par là. « Autre » : une route qui n'a pas dit sa phrase
  * (`server/src/core/journalDesGestes.ts`).
  */
-export const SORTES_DE_GESTES = ['soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'maintenance', 'annonce', 'erreur', 'autre'] as const
+export const SORTES_DE_GESTES = ['soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'puits', 'maintenance', 'annonce', 'erreur', 'autre'] as const
 export type SorteDeGeste = (typeof SORTES_DE_GESTES)[number]
 
 export const NOM_DE_LA_SORTE: Record<SorteDeGeste, string> = {
@@ -947,6 +947,8 @@ export const NOM_DE_LA_SORTE: Record<SorteDeGeste, string> = {
   jour: 'Quiz du jour',
   campagne: 'Campagne',
   duel: 'Duels',
+  // Une réponse contestée d'une devinette, acceptée ou refusée (le 29 novembre 2026) : le contenu du puits.
+  puits: 'Puits',
   maintenance: 'Maintenance',
   annonce: 'Annonces',
   erreur: 'Erreurs',
