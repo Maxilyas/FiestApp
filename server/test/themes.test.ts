@@ -74,8 +74,8 @@ test('trente et un thèmes en boutique, rangés à l’échelle de rareté — e
       ['ciel', { cle: 'hf:infatigable:2' }],
       ['heures', { pages: 12 }],
       ['sommet', { cle: 'hf:alpiniste:3' }],
-      ['papyrus', { puits: 40 }],
-      ['nuitdusphinx', { puits: 80 }],
+      ['papyrus', { puits: 100 }],
+      ['nuitdusphinx', { puits: 250 }],
     ],
   )
   for (const t of THEMES.filter(x => x.gagne)) assert.equal(enBoutique(t, '2026-09-29'), false, `${t.key} : jamais en boutique`)

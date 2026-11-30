@@ -65,7 +65,7 @@ import {
   xpHorsDesSoirees,
   type HautFaitVu,
 } from '../../../shared/hautsfaits'
-import { PALIER_DE_DEDALE, RIEN_DU_PUITS, TROIS_ETOILES_POUR_OEDIPE, type ResumeDuPuits, type StatsDuPuits } from '../../../shared/puits/gains'
+import { EXPLOIT_DES_STRATES, PALIER_DE_DEDALE, PALIER_DU_MINOTAURE, RIEN_DU_PUITS, TROIS_ETOILES_POUR_OEDIPE, stratesQuiSeComptent, type ResumeDuPuits, type StatsDuPuits } from '../../../shared/puits/gains'
 import type { PalierTombe } from '../../../shared/jour'
 import { fond, fondsOuverts, FONDS_EN_BOUTIQUE, PRIX_D_UN_FOND, type CleDeFond } from '../../../shared/fonds'
 import { AUCUNE_GERBE, GERBE_PAR_DEFAUT, gerbe, gerbeOuverte, gerbesOuvertes, type CleDeGerbe } from '../../../shared/gerbes'
@@ -5570,7 +5570,8 @@ export class ProfileStore {
       else if (patch.gerbe === AUCUNE_GERBE) champs.gerbe = AUCUNE_GERBE
       else {
         const choisie = gerbe(patch.gerbe)
-        if (!choisie) throw new Error('Cette gerbe n’existe pas')
+        // Celle du puits n'existe pas pour qui il reste une surprise : son refus tairait sinon le puits en le nommant.
+        if (!choisie || (choisie.puits && !this.puitsMontreA(id))) throw new Error('Cette gerbe n’existe pas')
         if (!gerbeOuverte(choisie, this.recompensesOf(id), this.tresorsOf(id))) throw new Error(`Cette gerbe se gagne avec ${choisie.regle}`)
         champs.gerbe = choisie.key
       }
@@ -7909,7 +7910,7 @@ export class ProfileStore {
 
   /**
    * Range les trophées que le puits vient de faire tomber : les paliers de ses
-   * huit pistes que `stats` atteint (`paliersDuPuitsAtteints`), rangés sous
+   * neuf pistes que `stats` atteint (`paliersDuPuitsAtteints`), rangés sous
    * `sous` — la partie qui les a fait tomber —, et chaque exploit de
    * `exploits`, rangé sous le « sous » qui lui est propre : redit à chaque fin
    * de partie, il ne se range ni ne se paie deux fois (un exploit déjà tenu est
@@ -7933,13 +7934,20 @@ export class ProfileStore {
       if ((this.recompensesOf(profileId).get(cle) ?? 0) > 0) continue
       tombees.push(...(await this.ranger(profileId, sousDeLExploit, [cle], quand)))
     }
-    // Les deux légendaires du puits se rangent, ils ne se dérivent pas des statistiques à la lecture (invariant 22) :
+    // Une strate de plus se regagne : une ligne par strate franchie passé le Magma, chacune sous sa strate — la base ne
+    // range jamais deux fois la même, et une fin qui n'en ajoute pas ne coûte pas un aller-retour.
+    const strates = stratesQuiSeComptent(stats.profondeur)
+    if ((this.recompensesOf(profileId).get(EXPLOIT_DES_STRATES) ?? 0) < strates.length) {
+      for (const rang of strates) tombees.push(...(await this.ranger(profileId, `#puits:strate:${rang}`, [EXPLOIT_DES_STRATES], quand)))
+    }
+    // Les légendaires du puits se rangent, ils ne se dérivent pas des statistiques à la lecture (invariant 22) :
     // un seuil relevé ne les reprend pas. Une voie rangée — `puits:dedale` — n'est pas un trophée : elle ouvre son
     // légendaire (`legendairesOuverts`), jamais une ligne de « Nouveaux trophées ». Déjà tenue, elle n'est pas rangée
     // sous une seconde partie : la clé est la même sous chaque `sous`, rien ne la dédoublerait sinon la base.
     const voies: string[] = []
     const voiesDuPuits: [boolean, string][] = [
       [stats.profondeur >= PALIER_DE_DEDALE, cleDuPuits('lg:dedale')],
+      [stats.profondeur >= PALIER_DU_MINOTAURE, cleDuPuits('lg:minotaure')],
       [stats.trois >= TROIS_ETOILES_POUR_OEDIPE, cleDuPuits('lg:oedipe')],
     ]
     for (const [tenue, cle] of voiesDuPuits) {

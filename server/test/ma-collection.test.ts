@@ -428,8 +428,10 @@ test('les gerbes de la collection se touchent pour éclater, même celles à gag
   const ligne = html.slice(html.indexOf('id="collection-gerbes"'), html.indexOf('id="collection-finitions"'))
   // Un album, comme les avatars et les trophées (le 13 octobre 2026) : une
   // case par gerbe, éteintes celles à gagner, chacune ce qu'il faut sous elle.
-  assert.equal(ligne.match(/<button type="button" class="trophee-case style-case/g)?.length, GERBES.length)
-  assert.equal(ligne.match(/class="trophee-case style-case trophee-manque"/g)?.length, GERBES.length - LEA.gerbes.length)
+  // Celle du puits ne se montre pas : il reste une surprise pour Léa (`gerbesMontrees`).
+  assert.equal(ligne.match(/<button type="button" class="trophee-case style-case/g)?.length, GERBES.length - 1)
+  assert.equal(ligne.match(/class="trophee-case style-case trophee-manque"/g)?.length, GERBES.length - 1 - LEA.gerbes.length)
+  assert.doesNotMatch(ligne, /Le sable/)
   assert.match(ligne, /aria-label="Les ballons, à gagner : Le Laurier">/)
   assert.doesNotMatch(ligne, /aria-pressed|Le porter/)
   // Touchée, elle éclate — même à gagner : on sait ce qu'on vise.

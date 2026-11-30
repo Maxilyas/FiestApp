@@ -259,4 +259,10 @@ export const IMAGES: Record<string, ImagesDeLegendaire> = {
     perso: '/medaillons/oedipe-perso-256.1bcc24d4cd.webp',
     rarePerso: ['/medaillons/oedipe-rare-perso-512.1637377b5c.webp', '/medaillons/oedipe-rare-perso-256.0f9e513531.webp'],
   },
+  'lg:minotaure': {
+    art: ['/medaillons/minotaure-art-512.774e727378.webp', '/medaillons/minotaure-art-256.2bc3dd63dd.webp'],
+    rare: ['/medaillons/minotaure-rare-512.081e2743d8.webp', '/medaillons/minotaure-rare-256.26ac799d24.webp'],
+    perso: '/medaillons/minotaure-perso-256.04ac57c40e.webp',
+    rarePerso: ['/medaillons/minotaure-rare-perso-512.626f457f78.webp', '/medaillons/minotaure-rare-perso-256.a68270a9fd.webp'],
+  },
 }

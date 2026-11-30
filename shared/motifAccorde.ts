@@ -31,8 +31,10 @@ const DES_LEGENDAIRES: Readonly<Record<string, string>> = {
   'lg:coq': 'plumes',
   'lg:coquillage': 'vagues',
   'lg:djinn': 'nuages',
-  // Les deux du puits du Sphinx : le méandre grec du labyrinthe, et les rayons du Sphinx devant qui Œdipe a su répondre.
+  // Ceux du puits du Sphinx : le méandre grec du labyrinthe, les rayons du Sphinx devant qui Œdipe a su répondre, et
+  // les flammes du Magma où attend Le Minotaure.
   'lg:dedale': 'grecque',
+  'lg:minotaure': 'flammes',
   'lg:oedipe': 'rayons',
   'lg:dragon': 'ecailles',
   'lg:elephant': 'perles',

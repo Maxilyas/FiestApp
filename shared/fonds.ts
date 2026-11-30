@@ -87,8 +87,13 @@ export interface Fond {
  * palier relevé reprendrait donc le fond à qui le porte ou l'a déjà, et sa profondeur ne le lui rendrait plus.
  * Relever un palier demande d'abord de retenir ce que chacun avait (une entrée de plus à un registre à la manière de
  * `DURCISSEMENTS`) ; l'abaisser n'ôte rien à personne.
+ *
+ * Relevés le 30 novembre 2026, avant que le puits n'existe en production (`PUITS_EN_PRODUCTION`) : ils étaient à 10, 25,
+ * 60 et 150, et la corde la plus dure fait descendre de trois paliers — le dernier tombait en cinquante cordes, puis
+ * plus rien. Ils se posent depuis à l'entrée d'une strate (`strateDeRang`, `puits-recompenses.test.ts`) : l'Argile, le
+ * Granite, la huitième ; La Margelle reste au palier 10, le premier cadeau du premier soir.
  */
-export const PALIERS_DES_FONDS_DU_PUITS = { margelle: 10, descente: 25, labyrinthe: 60, 'sans-fond': 150 } as const
+export const PALIERS_DES_FONDS_DU_PUITS = { margelle: 10, descente: 50, labyrinthe: 150, 'sans-fond': 500 } as const
 
 /**
  * Le prix d'un fond des savoirs, le même pour les douze : on choisit celui

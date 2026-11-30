@@ -80,8 +80,9 @@ test('l’album : tous les avatars qui se gagnent, une fois chacun, rangés en s
   // L'album entier : les deux secrets d'un Grand Prix compris (Pégase et Pégase couronné) — la valeur d'une collection s'y
   // lit —, que les pages ne montrent qu'à qui les a (`pagesDeLAlbum`, plus bas) ; et le premier légendaire offert,
   // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même ; et Dédale et
-  // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), qu'une surprise tait à qui le puits ne se montre pas.
-  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 61, divin: 19 })
+  // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), et Le Minotaure (le 30), qu'une surprise tait à qui le puits
+  // ne se montre pas.
+  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 62, divin: 19 })
 })
 
 test('la rareté dit ce qu’un avatar demande : plus haut sur le sentier, plus rare ; sa forme ultime, légendaire', () => {
@@ -161,6 +162,7 @@ test('chaque avatar dit où il se gagne — voie après voie ; un Divin, nulle p
     // Ils se gagnent au puits du Sphinx : rangés quand on y descend (`cleDuPuits`).
     dedale: 'puits',
     oedipe: 'puits',
+    minotaure: 'puits',
   })
   for (const p of PORTRAITS) assert.deepEqual(avatarDeLAlbum(p.key, FERME)!.lieux, ['sentiers'], p.key)
   for (const c of COLLECTION) assert.deepEqual(avatarDeLAlbum(c.emoji, FERME)!.lieux, ['niveau'], c.emoji)
@@ -223,9 +225,9 @@ test('une page par rareté : ce qu’on a d’abord, puis ce qui reste, chacun d
   assert.equal(legendaires[0], 'lg:phenix')
   // Les secrets d'un Grand Prix se taisent : il n'en a aucun. Ceux du puits du Sphinx aussi : il ne se montre pas à elle.
   assert.deepEqual(legendaires.slice(1, 32), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret && !l.puits).map(l => l.key))
-  // Le puits ouvert ou déjà joué, Dédale et Œdipe prennent leur place, à la suite des autres.
+  // Le puits ouvert ou déjà joué, Dédale, Œdipe et Le Minotaure prennent leur place, à la suite des autres.
   const avecLePuits = pagesDeLAlbum({ ...LEA, puitsMontre: true })[4].avatars.map(a => a.avatar.cle)
-  assert.deepEqual(avecLePuits.slice(1, 34), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret).map(l => l.key))
+  assert.deepEqual(avecLePuits.slice(1, 35), LEGENDAIRES.filter(l => l.key !== 'lg:phenix' && !l.secret).map(l => l.key))
   assert.deepEqual(legendaires.slice(32, 44), BRANCHES.map(b => b.portraits[5].key))
   assert.deepEqual(legendaires.slice(44), [
     'cp:loup-ultime',

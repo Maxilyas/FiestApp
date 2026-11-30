@@ -136,8 +136,8 @@ Rien d'autre ne le tire — ni les séries de la campagne, ni ses révisions, ni
 
 Un **trophée**, c'est tout ce qui se gagne par un exploit : les hauts faits, les pistes, les prix du palmarès ([après la soirée](apres-la-soiree.md)), les maîtres des sentiers ([les sentiers du savoir](les-sentiers-du-savoir.md)), les ligues des duels ([les duels](les-duels.md)). Ici, les hauts faits et les pistes.
 
-- **Les hauts faits** se regagnent : vingt en soirée, dix au quiz du jour, cinq en campagne, deux sur les sentiers, cinq au Cabinet ; chacun compte autant de fois que de soirées, de jours ou de parties où il tombe — « × 3 », ce sont trois soirées. Les deux du puits, eux, ne se gagnent qu'une fois. Ce sont des **exploits**, ou des **coups du sort** qu'on assume en riant — le bas du classement a aussi quelque chose à chasser ; un coup du sort rapporte peu, 15 points d'expérience au plus, et ta carte ne le montre que si tu le choisis.
-- **Les pistes** se cumulent sur toute ta carrière : cinquante — les trois des parcours de thème sont décrites avec eux, dans [les sentiers du savoir](les-sentiers-du-savoir.md) —, qui montent chacune en trois étapes — bronze, argent, or —, gagnées une fois. Le code les appelle des hauts faits de carrière et leurs étapes des paliers (`HAUTS_FAITS_DE_CARRIERE`, `clePalier`).
+- **Les hauts faits** se regagnent : vingt en soirée, dix au quiz du jour, cinq en campagne, deux sur les sentiers, cinq au Cabinet ; chacun compte autant de fois que de soirées, de jours ou de parties où il tombe — « × 3 », ce sont trois soirées. Ceux du puits, sept, ne se gagnent qu'une fois — sauf Une strate de plus, qui revient à chaque strate. Ce sont des **exploits**, ou des **coups du sort** qu'on assume en riant — le bas du classement a aussi quelque chose à chasser ; un coup du sort rapporte peu, 15 points d'expérience au plus, et ta carte ne le montre que si tu le choisis.
+- **Les pistes** se cumulent sur toute ta carrière : cinquante et une — les trois des parcours de thème sont décrites avec eux, dans [les sentiers du savoir](les-sentiers-du-savoir.md) —, qui montent chacune en trois étapes — bronze, argent, or —, gagnées une fois. Le code les appelle des hauts faits de carrière et leurs étapes des paliers (`HAUTS_FAITS_DE_CARRIERE`, `clePalier`).
 
 ### Les hauts faits de soirée
 
@@ -218,12 +218,17 @@ Ils se jugent au coup qui abat le dernier gardien d'une traversée, une travers�
 
 ### Les exploits du puits
 
-Ils se jugent à la fin d'une partie du [puits du Sphinx](le-puits.md#ce-quon-y-gagne), d'après le rejeu du serveur, et **ne se gagnent qu'une fois**, 200 points d'expérience chacun (`HAUTS_FAITS_DU_PUITS`, `paieUneFois`) — depuis le 29 novembre 2026. Tant que le puits est scellé pour un joueur qui n'y a rien fait, l'album ne les nomme pas : le puits reste une surprise.
+Ils se jugent à la fin d'une partie du [puits du Sphinx](le-puits.md#ce-quon-y-gagne), d'après le rejeu du serveur — même sans victoire : Le Chat du Sphinx tombe à une langue au chat —, et **ne se gagnent qu'une fois** (`HAUTS_FAITS_DU_PUITS`, `paieUneFois`), sauf Une strate de plus, rangé une fois par strate. Deux depuis le 29 novembre 2026, cinq de plus le 30, dont deux coups du sort, à part dans l'album comme au quiz du jour. Tant que le puits est scellé pour un joueur qui n'y a rien fait, l'album ne les nomme pas : le puits reste une surprise.
 
 | Haut fait | XP | Ce qu'il faut |
 |---|---|---|
 | 👁️ Du premier regard | 200 | une énigme du plus haut niveau à trois étoiles, à ta première tentative — sans indice ni solution vue |
 | 🗝️ Le Maître des clés | 200 | résoudre une énigme dans chacun des genres du puits, devinettes comprises |
+| 🦂 Sans filet | 200 | dix cordes d'affilée prises à la plus dure, chacune trouvée dans ses essais ; toute autre corde de son palier qui finit casse la série, une énigme de l'atelier n'y touche pas |
+| 📕 Le Livre refermé | 300 | toutes les énigmes écrites du puits, devinettes à part, trouvées sans avoir vu leur solution |
+| 🌋 Une strate de plus | 100, à chaque fois | entrer dans une strate passé le Magma — la huitième au palier 500, puis tous les 150 paliers |
+| 🐐 L'Entêté | 15, coup du sort | résoudre une énigme après dix essais manqués |
+| 🐈 Le Chat du Sphinx | 15, coup du sort | donner sa langue au chat dix fois |
 
 ### Les pistes
 
@@ -262,16 +267,17 @@ Chaque étape tombe une fois dans ta carrière et rapporte 50, 100 puis 200 poin
 | 🥾 Le Randonneur | paliers des sentiers validés en épreuve | 12 · 48 · 120 | en campagne |
 | 🌟 La Constellation | étoiles des sentiers, la meilleure note de chaque palier | 25 · 100 · 250 | en campagne |
 | 🗺️ Le Cartographe | sentiers validés en épreuve jusqu'au palier 8 ou plus haut | 3 · 6 · 12 | en campagne |
-| 🕳️ Le Spéléologue | paliers descendus au puits | 10 · 30 · 60 | au puits |
+| 🕳️ Le Spéléologue | paliers descendus au puits — l'entrée du Calcaire, de la Nappe et du Magma | 25 · 100 · 350 | au puits |
 | ⭐ L'Orfèvre | énigmes écrites résolues à trois étoiles, sans avoir vu leur solution — hors devinettes | 10 · 30 · 60 | au puits |
-| 🚣 Le Passeur | énigmes du Chemin résolues, écrites ou tirées | 3 · 10 · 25 | au puits |
-| 📐 Le Géomètre | énigmes de la Pose résolues | 3 · 10 · 25 | au puits |
-| ♟️ Le Stratège | duels gagnés contre le Sphinx, écrits ou inventés | 2 · 5 · 8 | au puits |
-| 🔎 Le Limier | énigmes de la Sonde résolues | 3 · 10 · 25 | au puits |
-| 🧩 Le Logicien | énigmes de la Preuve résolues | 3 · 10 · 25 | au puits |
-| 📜 Le Déchiffreur | énigmes de la Lettre résolues — hors devinettes | 3 · 10 · 25 | au puits |
+| 🚣 Le Passeur | énigmes du Chemin résolues, écrites ou tirées | 10 · 40 · 120 | au puits |
+| 📐 Le Géomètre | énigmes de la Pose résolues | 10 · 40 · 120 | au puits |
+| ♟️ Le Stratège | duels gagnés contre le Sphinx, écrits ou inventés | 5 · 20 · 60 | au puits |
+| 🔎 Le Limier | énigmes de la Sonde résolues | 10 · 40 · 120 | au puits |
+| 🧩 Le Logicien | énigmes de la Preuve résolues | 10 · 40 · 120 | au puits |
+| 📜 Le Déchiffreur | énigmes de la Lettre résolues — hors devinettes | 10 · 40 · 120 | au puits |
+| 💭 L'Énigmiste | devinettes trouvées sans en avoir vu la réponse | 25 · 100 · 300 | au puits |
 
-Les pistes de la clôture ne comptent que des soirées closes qui comptent — pas une soirée qui se joue encore ailleurs — et leurs étapes se rangent sous la soirée qui les fait tomber : elles ne partent qu'avec elle. Celles du quiz du jour et de la campagne se rangent sous leur jour ou leur partie, et ne se reprennent jamais. Celles des sentiers se jugent avec la campagne, à la fin d'une partie, et se rangent sur la page « Sentiers » de l'album ; un palier repris d'un ancien portrait n'y compte qu'une fois rejoué et validé. Celles du puits se jugent à la fin d'une partie du puits seulement, jamais à la clôture d'une soirée, et se rangent sur la page « Puits » de l'album, après le Cabinet ; elles n'ouvrent ni avatar ni style. Cette page ne paraît que là où le puits est ouvert, ou à qui y a déjà joué : scellé, il reste une surprise. Leurs seuils sont estimés : personne n'y avait encore joué.
+Les pistes de la clôture ne comptent que des soirées closes qui comptent — pas une soirée qui se joue encore ailleurs — et leurs étapes se rangent sous la soirée qui les fait tomber : elles ne partent qu'avec elle. Celles du quiz du jour et de la campagne se rangent sous leur jour ou leur partie, et ne se reprennent jamais. Celles des sentiers se jugent avec la campagne, à la fin d'une partie, et se rangent sur la page « Sentiers » de l'album ; un palier repris d'un ancien portrait n'y compte qu'une fois rejoué et validé. Celles du puits se jugent à la fin d'une partie du puits seulement, jamais à la clôture d'une soirée, et se rangent sur la page « Puits » de l'album, après le Cabinet ; seul l'or du Spéléologue ouvre quelque chose, la gerbe du Sable. Cette page ne paraît que là où le puits est ouvert, ou à qui y a déjà joué : scellé, il reste une surprise. Leurs seuils sont estimés : personne n'y avait encore joué. Ils ont été relevés le 30 novembre 2026, avant que le puits n'existe en production : la corde la plus dure fait descendre de trois paliers et les énigmes s'inventent sans fin — le Spéléologue d'or tombait en vingt cordes, les pistes de genre en une semaine.
 
 ### Le titre et la vitrine
 
@@ -281,7 +287,7 @@ Les pistes de la clôture ne comptent que des soirées closes qui comptent — p
 
 ![Le Phénix, l'un des trente-deux avatars légendaires peints](../vitrine/peintures/phenix.webp)
 
-Trente-quatre avatars peints, qui prennent la place de ton emoji partout où l'on te voit — et cinq secrets, qui n'ont de case que chez qui les a : les deux Pégase du [Grand Prix](le-grand-prix.md) et trois légendaires que l'administrateur offre. Un légendaire s'ouvre dès que **l'une de ses voies** est tenue ; « × 8 », c'est le haut fait gagné à huit soirées, jours ou parties différents. Ils ne s'achètent pas, rien ne les accélère, et ceux des soirées se méritent sur la durée : une vingtaine de quiz, au premier de la bande, pour la plupart (mesuré par `server/scripts/calibrage.ts`).
+Trente-cinq avatars peints, qui prennent la place de ton emoji partout où l'on te voit — et cinq secrets, qui n'ont de case que chez qui les a : les deux Pégase du [Grand Prix](le-grand-prix.md) et trois légendaires que l'administrateur offre. Un légendaire s'ouvre dès que **l'une de ses voies** est tenue ; « × 8 », c'est le haut fait gagné à huit soirées, jours ou parties différents. Ils ne s'achètent pas, rien ne les accélère, et ceux des soirées se méritent sur la durée : une vingtaine de quiz, au premier de la bande, pour la plupart (mesuré par `server/scripts/calibrage.ts`).
 
 | Légendaire | Une voie | Une autre voie |
 |---|---|---|
@@ -316,10 +322,11 @@ Trente-quatre avatars peints, qui prennent la place de ton emoji partout où l'o
 | Le Serpent à plumes | La Grande Série × 1 | — |
 | La Chimère | tout à la fois : L'Habitué du Podium · Bronze, Le Champion du jour · Bronze et L'Alpiniste · Or | — |
 | Janus | tout à la fois : Le Roi de la soirée × 3 et Le Laurier × 3 | — |
-| Dédale | descendre jusqu'au palier 100 du puits | — |
+| Dédale | descendre jusqu'au palier 250 du puits | — |
 | Œdipe | cinquante énigmes écrites du puits à trois étoiles, sans avoir vu leur solution — hors devinettes | — |
+| Le Minotaure | descendre jusqu'au palier 500 du puits, passé le Magma | — |
 
-**Dédale et Œdipe se gagnent au [puits du Sphinx](le-puits.md#ce-quon-y-gagne)**, depuis le 29 novembre 2026 : leur voie se range (`puits:dedale`, `puits:oedipe`) et ne se reprend jamais, même si leur seuil change (`PALIER_DE_DEDALE`, `TROIS_ETOILES_POUR_OEDIPE`). Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte.
+**Dédale, Œdipe et Le Minotaure se gagnent au [puits du Sphinx](le-puits.md#ce-quon-y-gagne)**, les deux premiers depuis le 29 novembre 2026, le troisième depuis le 30 : leur voie se range (`puits:dedale`, `puits:oedipe`, `puits:minotaure`) et ne se reprend jamais, même si leur seuil change (`PALIER_DE_DEDALE`, `TROIS_ETOILES_POUR_OEDIPE`, `PALIER_DU_MINOTAURE`) — Dédale est passé du palier 100 au palier 250 le 30 novembre 2026, avant que le puits n'existe en production. Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte.
 
 Quatre sont de l'ombre — le Kraken, le Fantôme, le Trou Noir, la Chauve-souris : ils s'ouvrent par des coups du sort.
 

@@ -84,11 +84,14 @@ const loge = { essai: {}, essayer: () => {}, busy: false }
 
 test('le style se dit comme les albums : chaque objet, ce qu’il faut, où, et où il en est — aux règles qui l’ouvrent', () => {
   const p = MAYA as any
-  // Maya n'a rien fait au puits, qui reste scellé pour elle : ses quatre fonds ne se nomment pas (`fondsMontres`).
-  for (const [partie, n] of [['fonds', FONDS.length - FONDS_DU_PUITS.length], ['gerbes', GERBES.length], ['finitions', FINITIONS.length], ['bordures', LIGUES.length]] as const) {
+  // Maya n'a rien fait au puits, qui reste scellé pour elle : ses quatre fonds et sa gerbe ne se nomment pas
+  // (`fondsMontres`, `gerbesMontrees`).
+  for (const [partie, n] of [['fonds', FONDS.length - FONDS_DU_PUITS.length], ['gerbes', GERBES.length - GERBES.filter(g => g.puits).length], ['finitions', FINITIONS.length], ['bordures', LIGUES.length]] as const) {
     assert.equal(objetsDuStyle(partie, p).length, n, partie)
   }
   assert.equal(objetsDuStyle('fonds', { ...p, puitsMontre: true }).length, FONDS.length, 'le puits ouvert, tous les fonds se montrent')
+  assert.equal(objetsDuStyle('gerbes', { ...p, puitsMontre: true }).length, GERBES.length, 'et toutes les gerbes')
+  assert.equal(objetsDuStyle('gerbes', { ...p, gerbes: [...(p.gerbes ?? []), 'sable'] }).length, GERBES.length, 'celle du puits qu’elle a se montre toujours')
   const fonds = new Map(objetsDuStyle('fonds', p).map(o => [o.cle, o]))
   // La Nuit étoilée : L'Assidu · Argent, trente jours — elle en a douze.
   assert.deepEqual(fonds.get('nuit'), {

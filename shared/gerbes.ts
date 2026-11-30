@@ -50,6 +50,7 @@ export type CleDeGerbe =
   | 'vacances'
   | 'ecole'
   | 'cartes'
+  | 'sable'
 
 /**
  * Ce qui ouvre une gerbe : un profil, tout simplement ; un haut fait gagné
@@ -99,6 +100,11 @@ export interface Gerbe {
   mouvement: 'jaillit' | 'tombe' | 'monte'
   /** Son allure à elle ; sans elle, celle de tous (`ALLURE_PAR_DEFAUT`). */
   allure?: AllureDeGerbe
+  /**
+   * Elle se gagne au puits du Sphinx : comme ses fonds et ses thèmes, rien ne la nomme ni ne la compte à qui le puits
+   * reste scellé et n'a rien fait (`gerbesMontrees`) — sauf s'il l'a.
+   */
+  puits?: true
 }
 
 export const GERBES: readonly Gerbe[] = [
@@ -191,6 +197,19 @@ export const GERBES: readonly Gerbe[] = [
     particules: ['🏆', '🥇'],
     mouvement: 'jaillit',
     allure: { nombre: 12, taille: [1.2, 1.8], duree: [1.5, 2.2] },
+  },
+  {
+    // Le 30 novembre 2026 : les pistes du puits n'ouvraient rien. Le sable du désert qui coule, et ce qu'on y trouve
+    // au fond — à l'or du Spéléologue, à l'entrée du Magma.
+    key: 'sable',
+    nom: 'Le sable',
+    regle: 'trois cent cinquante paliers descendus au puits (Le Spéléologue · Or)',
+    par: { palier: 'hf:speleologue', au: 3 },
+    particules: ['⏳', '🏺', '🗝️', '📜'],
+    mouvement: 'tombe',
+    // Le sable coule plus lentement que les feuilles : moins de grains, qui tombent plus longtemps.
+    allure: { nombre: 14, taille: [0.9, 1.6], duree: [2.5, 3.4] },
+    puits: true,
   },
   // Les fêtes, dans l'ordre de l'année : chacune s'ouvre avec la sienne.
   {
@@ -370,6 +389,14 @@ export function gerbeOuverte(g: Gerbe, recompenses: ReadonlyMap<string, number>,
   // Un palier plus haut vaut le sien : la soirée qui avait fait tomber le
   // bronze, retirée, laisse l'argent — et la gerbe avec.
   return ([1, 2, 3] as const).some(p => p >= par.au && (recompenses.get(`${par.palier}:${p}`) ?? 0) > 0)
+}
+
+/**
+ * Les gerbes qu'on lui montre — la collection, son compte, la loge : toutes, sauf celle du puits tant qu'il reste une
+ * surprise pour lui (`PublicProfileDetail.puitsMontre`) et qu'il ne l'a pas. Comme `fondsMontres` et `themesMontres`.
+ */
+export function gerbesMontrees(siennes: readonly string[] | undefined, puitsMontre: boolean | undefined): readonly Gerbe[] {
+  return GERBES.filter(g => !g.puits || puitsMontre || (siennes?.includes(g.key) ?? false))
 }
 
 /** Les gerbes qu'il peut porter, dans l'ordre du catalogue. */

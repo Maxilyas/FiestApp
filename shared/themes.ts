@@ -116,8 +116,10 @@ const AU_PUITS: OuSeGagne = { nom: 'Le puits du Sphinx', lien: '/puits' }
  * `docs/reference/baremes.md`. Comme les fonds du puits (`PALIERS_DES_FONDS_DU_PUITS`), un thème gagné ne se retient
  * pas : il se relit à chaque lecture (`themeGagne`). Relever un palier le reprendrait donc à qui le porte ou l'a déjà,
  * et sa profondeur ne le lui rendrait plus : retiens d'abord ce que chacun avait. L'abaisser n'ôte rien à personne.
+ * Relevés le 30 novembre 2026, de 40 et 80, avant que le puits n'existe en production, comme ses fonds : à l'entrée de
+ * la Nappe et de l'Obsidienne.
  */
-export const PALIERS_DES_THEMES_DU_PUITS = { papyrus: 40, nuitdusphinx: 80 } as const
+export const PALIERS_DES_THEMES_DU_PUITS = { papyrus: 100, nuitdusphinx: 250 } as const
 
 /**
  * Ce qui ouvre un thème qui se gagne : des paliers de maître des sentiers

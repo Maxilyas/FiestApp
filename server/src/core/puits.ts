@@ -28,14 +28,23 @@ import { CHANCE_ECLAT_DU_PUITS } from '../../../shared/profil'
 import {
   AUCUN_COMPTE,
   ENIGMES_TIREES_PAYEES_PAR_JOUR,
+  CORDES_SANS_FILET,
+  DEFAITES_DE_L_ENTETE,
+  EXPLOIT_DE_L_ENTETE,
   EXPLOIT_DES_GENRES,
+  EXPLOIT_DU_CHAT,
+  EXPLOIT_DU_LIVRE,
   EXPLOIT_DU_PREMIER_REGARD,
+  EXPLOIT_SANS_FILET,
+  LANGUES_AU_CHAT_DU_CHAT,
   NIVEAU_DU_PREMIER_REGARD,
   apresLaSolution,
   apresUnePartie,
   comptesRelus,
   confettisDuPuits,
   etoilesPayees,
+  filetApres,
+  livreReferme,
   statsDuPuits,
   xpDuPuits,
   type ComptesDuPuits,
@@ -212,6 +221,8 @@ const ECRITES = new Map(FICHES.map(f => [f.id, f]))
 const ecriteDe = (enigme: string) => ECRITES.get(enigme)
 const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[moule]!.socle : undefined)
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
+/** Ce que le livre tient d'énigmes écrites, moule par moule : Le Livre refermé (`livreReferme`) les veut toutes, devinettes à part. */
+const LIVRE: Readonly<Record<string, number>> = FICHES.reduce<Record<string, number>>((n, f) => ({ ...n, [f.moule]: (n[f.moule] ?? 0) + 1 }), {})
 
 /* ------------------------------------------------------------------ */
 /* Les noms d'une énigme                                               */
@@ -416,19 +427,29 @@ function partieLue(ligne: Row | undefined): LigneDePartie | null {
   } catch { return null }
 }
 
-/** Ses comptes relus d'une ligne : ce qui manque ou ne se lit pas vaut zéro — ils se refont de ses énigmes à la partie suivante. */
+/**
+ * Ses comptes relus d'une ligne : ce qui manque ou ne se lit pas vaut zéro — ils se refont de ses énigmes à la partie
+ * suivante. Chaque champ de `ComptesDuPuits` se relit ici : jusqu'au 30 novembre 2026, `legers` n'y était pas, et au
+ * réveil les confettis des devinettes sortaient du solde jusqu'à la partie suivante (`puits-recompenses.test.ts`) ; un
+ * compteur qui ne se refait pas de ses énigmes — Sans filet, Le Chat du Sphinx — serait reparti de zéro à chaque réveil.
+ */
 function comptesLus(brut: unknown): ComptesDuPuits {
   let lu: Partial<ComptesDuPuits> = {}
   try { const o = JSON.parse(String(brut ?? '{}')); if (typeof o === 'object' && o !== null) lu = o } catch { /* illisible : zéro */ }
   const nombre = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0)
   const parMoule = (o: unknown) => Object.fromEntries(Object.entries(typeof o === 'object' && o !== null ? o : {}).flatMap(([cle, n]) => (nombre(n) > 0 ? [[cle, nombre(n)]] : [])))
   const exploits = Object.fromEntries(Object.entries(typeof lu.exploits === 'object' && lu.exploits !== null ? lu.exploits : {}).filter(([, sous]) => typeof sous === 'string'))
+  const legers = typeof lu.legers === 'object' && lu.legers !== null ? (lu.legers as Partial<NonNullable<ComptesDuPuits['legers']>>) : null
   return {
     ...AUCUN_COMPTE,
     resolues: nombre(lu.resolues), trois: nombre(lu.trois), points: nombre(lu.points), deux: nombre(lu.deux),
     ecrites: parMoule(lu.ecrites), tirees: parMoule(lu.tirees), payees: nombre(lu.payees),
+    ...(legers && { legers: { points: nombre(legers.points), trois: nombre(legers.trois) } }),
+    ...(lu.trouvees !== undefined && { trouvees: parMoule(lu.trouvees) }),
     ...(typeof lu.jour === 'string' && { jour: lu.jour, duJour: nombre(lu.duJour) }),
     ...(typeof lu.eclat === 'string' && { eclat: lu.eclat }),
+    ...(nombre(lu.filet) > 0 && { filet: nombre(lu.filet) }),
+    ...(nombre(lu.chats) > 0 && { chats: nombre(lu.chats) }),
     ...(Object.keys(exploits).length > 0 && { exploits }),
   }
 }
@@ -1214,10 +1235,21 @@ export class PuitsStore {
     const tirages = profil.tirages + (!gagnee && partie.origine === 'puits' ? 1 : 0)
     const apres: LigneDuProfil = { profondeur: profil.profondeur + chute, tirages, faites }
     comptes = comptesRelus(comptes, faites, ecriteDe)
+    // Sans filet ne compte que les cordes de son palier — une énigme de l'atelier, ou d'un palier d'avant, n'y touche
+    // pas — ; Le Chat du Sphinx, chaque langue au chat, où qu'elle soit donnée.
+    if (partie.origine === 'puits' && partie.palier === profil.profondeur) comptes.filet = filetApres(comptes.filet, chute)
+    if (comment?.langueAuChat) comptes.chats = (comptes.chats ?? 0) + 1
     const stats = statsDuPuits(apres.profondeur, comptes, socleDuMoule)
     const exploits = { ...comptes.exploits }
     if (gagnee?.etoiles === 3 && f.niveau === NIVEAU_DU_PREMIER_REGARD && premiereTentative) exploits[EXPLOIT_DU_PREMIER_REGARD] ??= sous
     if (stats.genres >= NOMBRE_DE_GENRES) exploits[EXPLOIT_DES_GENRES] ??= sous
+    if ((comptes.filet ?? 0) >= CORDES_SANS_FILET) exploits[EXPLOIT_SANS_FILET] ??= sous
+    if (livreReferme(comptes, LIVRE)) exploits[EXPLOIT_DU_LIVRE] ??= sous
+    if (gagnee && r && r.defaites >= DEFAITES_DE_L_ENTETE) exploits[EXPLOIT_DE_L_ENTETE] ??= sous
+    if ((comptes.chats ?? 0) >= LANGUES_AU_CHAT_DU_CHAT) exploits[EXPLOIT_DU_CHAT] ??= sous
+    // Un exploit qui tombe sans victoire — Le Chat du Sphinx, à une langue au chat — se paie aussi sur-le-champ : sans
+    // quoi il attendait la prochaine énigme résolue pour se dire.
+    const exploitNeuf = Object.keys(exploits).some(cle => !Object.hasOwn(comptes.exploits ?? {}, cle))
     if (Object.keys(exploits).length > 0) comptes.exploits = exploits
     // L'Éclat : une fois par jour de Paris, à la première corde du puits résolue — le jour se retient dans le lot même, le tirage vient après.
     const tireLEclat = !!gagnee && partie.origine === 'puits' && comptes.eclat !== jour
@@ -1256,7 +1288,7 @@ export class PuitsStore {
     if (ecrite) {
       this.comptes.set(profileId, { profondeur: apres.profondeur, comptes })
       const du = { xp: xpDuPuits(apres.profondeur, comptes) - xpDuPuits(profil.profondeur, avant), confettis: confettisDuPuits(apres.profondeur, comptes) - confettisDuPuits(profil.profondeur, avant) }
-      const paye: Pick<GainsDuPuits, 'recompenses' | 'legendaires' | 'eclat'> = gagnee ? await this.payer(profileId, sous, { profondeur: apres.profondeur, comptes, stats }, t, tireLEclat ? jour : null) : {}
+      const paye: Pick<GainsDuPuits, 'recompenses' | 'legendaires' | 'eclat'> = gagnee || exploitNeuf ? await this.payer(profileId, sous, { profondeur: apres.profondeur, comptes, stats }, t, tireLEclat ? jour : null) : {}
       if (du.xp > 0 || du.confettis > 0 || paye.recompenses?.length || paye.legendaires?.length || paye.eclat) gains = { xp: Math.max(0, du.xp), confettis: Math.max(0, du.confettis), ...paye }
       // Ce qu'une corde qui a fait descendre fait descendre à son tour : le puits apporte ses faits, `core/divins.ts` juge
       // (invariant 21) — jamais un seuil recopié ici. Rangé sous la partie, une seule fois ; sa fin l'annonce à part de ses trophées.

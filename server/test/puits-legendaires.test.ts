@@ -1,5 +1,6 @@
-// Dédale et Œdipe, les deux légendaires du puits du Sphinx (le 29 novembre 2026) : Dédale au palier 100, Œdipe à cinquante
-// énigmes écrites à trois étoiles. Ils se rangent (`puits:dedale`, `puits:oedipe`, sous la partie qui les fait tomber), ils
+// Dédale et Œdipe, deux légendaires du puits du Sphinx (le 29 novembre 2026) : Dédale à son palier (250 depuis le
+// 30 novembre 2026), Œdipe à cinquante énigmes écrites à trois étoiles — Le Minotaure, le troisième, dans
+// `puits-recompenses.test.ts`. Ils se rangent (`puits:dedale`, `puits:oedipe`, sous la partie qui les fait tomber), ils
 // ne se dérivent pas des statistiques à la lecture : relever un seuil ne reprend rien (invariant 22). Ils ne sont pas des
 // trophées — jamais une ligne de « Nouveaux trophées », jamais à l'étagère —, ils ouvrent leur légendaire. Et le puits reste
 // une surprise : tant qu'il est scellé pour un joueur qui n'y a rien fait, rien ne les nomme ni ne les compte (album, loge,
@@ -25,6 +26,7 @@ ProfileStore.tirageEclat = () => false
 
 const DEDALE = 'lg:dedale'
 const OEDIPE = 'lg:oedipe'
+const MINOTAURE = 'lg:minotaure'
 const stats = (plus: Partial<StatsDuPuits>): StatsDuPuits => ({ ...RIEN_DU_PUITS, ...plus })
 
 const dossiers: string[] = []
@@ -42,8 +44,8 @@ async function unProfil() {
   return { profils, id: profile.id }
 }
 
-test('le catalogue : deux légendaires du puits, une seule voie chacun — la ligne que le puits range —, ni joker, ni gardien, ni sceau', () => {
-  assert.deepEqual(LEGENDAIRES_DU_PUITS, [DEDALE, OEDIPE])
+test('le catalogue : trois légendaires du puits, une seule voie chacun — la ligne que le puits range —, ni joker, ni gardien, ni sceau', () => {
+  assert.deepEqual(LEGENDAIRES_DU_PUITS, [DEDALE, OEDIPE, MINOTAURE])
   assert.equal(cleDuPuits(DEDALE), 'puits:dedale')
   assert.equal(cleDuPuits(OEDIPE), 'puits:oedipe')
   assert.ok(PREFIXES_DES_VOIES_RANGEES.includes('puits:'), 'une voie rangée : ni trophée, ni étagère, ni piste')
@@ -58,14 +60,15 @@ test('le catalogue : deux légendaires du puits, une seule voie chacun — la li
     assert.ok(motifAccorde(cle) !== 'feuilles', `${cle} : un motif accordé à lui`)
   }
   assert.equal(motifAccorde(DEDALE), 'grecque')
-  assert.equal(LEGENDAIRES.filter(l => l.puits).length, 2)
+  assert.equal(LEGENDAIRES.filter(l => l.puits).length, 3)
   // Un seul haut fait rangé les donne : la voie, rien d'autre — jamais les statistiques lues à la volée.
   assert.deepEqual(legendairesDebloques(new Map([['puits:dedale', 1]])), [DEDALE])
   assert.deepEqual(legendairesDebloques(new Map([['puits:oedipe', 1]])), [OEDIPE])
+  assert.deepEqual(legendairesDebloques(new Map([['puits:minotaure', 1]])), [MINOTAURE])
   assert.deepEqual(legendairesDebloques(new Map()), [])
 })
 
-test('Dédale tombe au palier 100 et pas à 99, une seule fois, rangé sous la partie ; la voie n’est pas un trophée', async () => {
+test('Dédale tombe à son palier et pas un avant, une seule fois, rangé sous la partie ; la voie n’est pas un trophée', async () => {
   const { profils, id } = await unProfil()
   try {
     const avant = await profils.accorderLesTropheesDuPuits(id, '#puits:1', stats({ profondeur: PALIER_DE_DEDALE - 1 }), {}, 1000)
@@ -153,7 +156,7 @@ test('la surprise : scellé et rien fait, rien ne les nomme ni ne les compte ; o
     assert.ok(!dansLAlbum(d).includes(DEDALE) && !dansLAlbum(d).includes(OEDIPE))
     assert.ok(!lieux(d).includes('puits'), 'le lieu « au puits » ne paraît dans aucune liste')
     const compteScelle = compteDeLAlbum(d)
-    assert.equal(compteScelle.total, AVATARS_DE_L_ALBUM.length - 2 - LEGENDAIRES.filter(l => l.secret).length, 'ni dans le total de l’album')
+    assert.equal(compteScelle.total, AVATARS_DE_L_ALBUM.length - LEGENDAIRES_DU_PUITS.length - LEGENDAIRES.filter(l => l.secret).length, 'ni dans le total de l’album')
     assert.equal(compteDeLaCollection(d as never).familles.find(f => f.famille === 'avatars')!.parties[0].total, compteScelle.total, 'ni dans « Ma collection »')
     assert.ok(!legendairesVisibles(d.legendaires, d.puitsMontre).some(l => l.puits))
     assert.ok(!lesPlusProches(d.hautsFaits, d.legendaires, 100).some(p => p.key === DEDALE || p.key === OEDIPE), 'ni « le plus proche »')
@@ -171,10 +174,10 @@ test('la surprise : scellé et rien fait, rien ne les nomme ni ne les compte ; o
     d = await detail()
     assert.equal(d.puitsMontre, true)
     assert.ok(dansLAlbum(d).includes(DEDALE) && dansLAlbum(d).includes(OEDIPE))
-    assert.equal(lieux(d).filter(l => l === 'puits').length, 2)
-    assert.equal(compteDeLAlbum(d).total, compteScelle.total + 2)
+    assert.equal(lieux(d).filter(l => l === 'puits').length, 3)
+    assert.equal(compteDeLAlbum(d).total, compteScelle.total + 3)
     assert.equal(ouIlSeGagne(AVATARS_DE_L_ALBUM.find(a => a.cle === DEDALE)!), 'au puits')
-    assert.equal(legendairesVisibles(d.legendaires, d.puitsMontre).filter(l => l.puits).length, 2)
+    assert.equal(legendairesVisibles(d.legendaires, d.puitsMontre).filter(l => l.puits).length, 3)
     assert.equal(pageDuDebut({ ...d, legendaire: null, avatar: d.avatar }) !== undefined, true)
     // Sa règle, sans jauge : l'album ne reçoit pas les statistiques du puits.
     const etapes = voiesDeLAvatar(DEDALE, d as never)

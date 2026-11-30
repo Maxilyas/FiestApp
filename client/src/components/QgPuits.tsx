@@ -423,7 +423,7 @@ function LaProfondeur({ page }: { page: PuitsAuQg }) {
             </li>
           ))}
         </ul>
-        <p className="muted small">{espacesFines('Les tranches suivent les paliers qui ouvrent quelque chose : les fonds de carte du puits, et Dédale.')}</p>
+        <p className="muted small">{espacesFines('Les tranches suivent les paliers qui ouvrent quelque chose : les fonds de carte et les thèmes du puits, Le Spéléologue, Dédale et Le Minotaure.')}</p>
       </section>
       <section className="qg-carte" aria-labelledby="puits-profonds">
         <div className="qg-carte-tete qg-carte-tete-pile">
