@@ -46,6 +46,20 @@ paths:
   après (`cabinet-calibrer-le-musee`). Un fichier lourd de plus regarde où
   tombent les autres (`node scripts/tests.mjs --tranche=1/4 --liste`, chaque
   tranche) : deux calibrages du Cabinet lourds dans la même, c'est le risque.
+  Le 30 novembre 2026, `cabinet-calibrage-cartes.test.ts` (61 s sur un run
+  vert) a passé ses deux minutes, lancé en même temps que
+  `cabinet-calibrer-le-musee.test.ts`, de sa tranche : chacun deux fois plus
+  lent, quand le reste du run allait à son pas (le rapport médian des
+  épreuves, 0,96). Sa carte Miser est partie dans
+  `une-mise-vers-le-seuil.test.ts`, **un nom choisi pour son rang** : chaque
+  tranche a déjà son calibrage du Cabinet, un nom en `cabinet-calibr…`
+  décalait les quelque quatre cents fichiers d'après — la mise tombait dans
+  la tranche de `cabinet-calibrage.test.ts` —, et rangée parmi les derniers,
+  elle rejoint le plus léger (`cabinet-calibrage-modele.test.ts`) et ne
+  décale que quatre fichiers légers. Le poids de chaque fichier se lit dans
+  les journaux de la CI : chaque épreuve y dit sa durée (`duration_ms`), son
+  nom retrouve son fichier (`test('…'`), et la tranche d'un fichier est son
+  rang modulo quatre — on simule l'ajout avant de nommer.
   Et ce qui tenait par hasard à côté de fichiers légers cède à côté d'un
   lourd : trois fichiers de plus (`divins-*`, le 21 novembre 2026) ont rangé
   `tablee.test.ts` dans la tranche de `cabinet-calibrage.test.ts`, et une
