@@ -808,6 +808,8 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/puits/socle.ts`, `shared/puits/moules/`, `server/src/core/puits.ts`, `client/src/views/puits/{Margelle,Salle}.tsx`, `client/src/views/PuitsApp.tsx`, `server/test/puits-{enigmes,routes,ecran}.test.ts`, `server/scripts/{rendu-puits,puits-moules}.ts`*
 
+*Revenu sur l'annulation d'une pose le 30 novembre 2026, à la demande du propriétaire après la tablée du puits (`retours/2026-11-30/tablee-du-puits/synthese.md`, axe 9 : « les poses n'ont ni Annuler ni toujours Un indice, et une allumette prise ne se repose pas ») : une pose ne se défaisait pas toute pièce par pièce — un trait tracé restait tracé. « Annuler » y reprend le dernier coup, sans toucher à sa note, qui compte ses départs et non ses coups (`peutAnnuler`) ; « Un indice » souffle à l'échiquier, aux carrés et aux allumettes vers la façon de finir la plus proche de ce qu'on a posé, cherchée une fois par fiche sous une borne (`VISITES_POUR_UN_INDICE`) — pas au damier ni au trait, où il trahirait les énigmes impossibles ; l'allumette en main se repose d'un second toucher, et l'écran le dit. Toujours écartée : l'annulation dans un duel. `server/test/puits-{enigmes,routes,ecran}.test.ts`.*
+
 ### Les devinettes du puits : des centaines, écrites par des humains, mesurées à l'aveugle
 **Contexte** : le 29 novembre 2026, le propriétaire demande « une catégorie d'énigmes / charades », « des centaines uniquement réalisées par des humains », prises « dans plein de sites différents / livres d'énigmes » et « catégorisées dans la catégorie » ; les redites avec le Sphinx de l'accueil ne le gênent pas (« ça fera pour tous les joueurs qui n'ont jamais eu le Sphinx »). Et : « Adapte le modèle au travail et coordonne le tout. »
 

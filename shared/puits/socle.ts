@@ -251,11 +251,17 @@ export const hasardDuCoup = (graine: number, rang: number): (() => number) => al
 export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true }
 
 /**
- * « Annuler » : le dernier coup d'un chemin se reprend (le doigt qui glisse au neuvième pas d'une traversée faisait tout
- * recommencer). Un chemin seulement : dans un duel, on reprendrait son coup après avoir vu la riposte ; une pose se
- * défait déjà pièce par pièce ; une énigme à secret a appris ce qu'elle a demandé.
+ * « Annuler » : le dernier coup d'un chemin ou d'une pose se reprend (le doigt qui glisse au neuvième pas d'une
+ * traversée faisait tout recommencer). Une pose l'a depuis la tablée du 30 novembre 2026 : on y ôtait une reine ou on y
+ * vidait une case, mais un trait tracé restait tracé, et une allumette posée ne revenait qu'en refaisant le
+ * déplacement à l'envers. Il ne change pas sa note : les étoiles d'une pose comptent ses départs (`tours`), jamais ses
+ * coups (`etoilesSansAide`), et annuler n'en fait pas un — l'impasse d'un trait, elle, est une défaite qui fait
+ * repartir l'énigme et vide ce qui s'annule (`repartir`) : sa troisième étoile ne se rachète pas d'un « Annuler ».
+ * « C'est impossible » (le damier, le trait) finit la partie : rien ne s'annule après. Jamais dans un duel, où l'on
+ * reprendrait son coup après avoir vu la riposte, ni dans une énigme à secret (`vue`), qui a appris ce qu'elle a demandé.
  */
-export const peutAnnuler = (m: Pick<Moule, 'socle' | 'riposte'>): boolean => m.socle === 'chemin' && !m.riposte
+export const peutAnnuler = (m: Pick<Moule, 'socle' | 'riposte'> & Partial<Pick<SecretQuelconque, 'vue'>>): boolean =>
+  (m.socle === 'chemin' || m.socle === 'pose') && !m.riposte && !m.vue
 
 /**
  * Rejoue une partie depuis son départ. C'est le seul chemin : le téléphone y
@@ -323,8 +329,10 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
 /**
  * Le pas que le Sphinx souffle, de l'état où l'on est : celui du moule s'il sait le dire (`Moule.indice`) ; sinon,
  * pour un chemin, le pas suivant de sa solution si l'on est encore dessus, ou le premier pas du plus court chemin
- * d'ici. Null quand il n'en sait rien — une pose, un duel, ou un chemin trop vaste pour être parcouru sur un
- * téléphone : la page n'offre alors pas d'indice.
+ * d'ici. Null quand il n'en sait rien — une pose sans `indice`, un duel, ou un chemin trop vaste pour être parcouru sur
+ * un téléphone : la page n'offre alors pas d'indice. Le damier et le trait n'en ont pas, et n'en auront pas sans le
+ * donner à toutes leurs fiches : ils ont des énigmes « C'est impossible », et un indice offert sur l'une et refusé
+ * sur l'autre dirait laquelle l'est (« Une énigme sans solution se gagne en le disant », règle `puits.md`).
  */
 export function indiceDe<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, verdict: Verdict<C>, etat: E): C | null {
   if (m.indice) return m.indice(f, etat)
@@ -348,6 +356,23 @@ export function indiceDe<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, verdict
 export const peutSouffler = (m: Pick<Moule, 'socle' | 'riposte' | 'coups' | 'indice'>): boolean => !!m.indice || (m.socle === 'chemin' && !m.riposte && !!m.coups)
 /** Ce que le téléphone parcourt au plus pour souffler un pas, d'un état qui n'est pas sur la solution connue. */
 const ETATS_POUR_UN_INDICE = 200_000
+
+/**
+ * Ce qu'une recherche a déjà visité, et ce qu'elle peut visiter au plus : passé `max`, elle s'arrête. Une pose qui
+ * souffle cherche toutes ses façons de finir pour viser la plus proche de ce qu'on a posé (`Moule.indice` de
+ * l'échiquier, du carré) ; bornée, elle ne gèle pas le téléphone — au pire, le Sphinx vise parmi celles qu'il a vues.
+ */
+export interface Visites { faites: number; readonly max: number }
+/**
+ * Les nœuds qu'une pose parcourt au plus pour trouver ses façons de finir, une fois par fiche, au premier indice. Un
+ * nœud ne joue aucun coup — il pose une pièce ou un nombre et compte ce qui reste —, bien moins cher qu'un état du
+ * parcours d'un chemin (`ETATS_POUR_UN_INDICE`). Le 30 novembre 2026, la fiche écrite la plus vaste en visitait les
+ * quatre cinquièmes, à peu près ce que `verifier` venait d'y parcourir en ouvrant l'énigme ; une énigme tirée de niveau
+ * 5, quelques milliers au plus (`puits-enigmes.test.ts` les compte).
+ */
+export const VISITES_POUR_UN_INDICE = 2_000_000
+/** Une visite de plus : fausse quand la recherche a passé sa borne, et doit s'arrêter là. */
+export const visiter = (v: Visites | undefined): boolean => !v || ++v.faites <= v.max
 
 /* ------------------------------------------------------------------ */
 /* Compter                                                             */

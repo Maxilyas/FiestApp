@@ -665,7 +665,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     })
   }
 
-  /** « Annuler » : le dernier coup d'un chemin repris — un geste de plus dans la liste, que le serveur rejoue aussi. */
+  /** « Annuler » : le dernier coup d'un chemin ou d'une pose repris — un geste de plus dans la liste, que le serveur rejoue aussi. */
   const annuler = () => {
     const sur = jeuRef.current
     if (!sur?.moule || sur.fige || sur.solution) return

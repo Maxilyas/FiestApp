@@ -183,7 +183,7 @@ test('un coup que la règle refuse arrête la liste là, et la partie continue',
   } finally { await banc.close() }
 })
 
-test('« Annuler » et un pas soufflé passent par le serveur : le détour annulé ne coûte rien, le pas soufflé la troisième étoile', async () => {
+test('« Annuler » et un pas soufflé passent par le serveur : le détour annulé ne coûte rien, d’un chemin comme d’une pose, le pas soufflé la troisième étoile', async () => {
   const banc = await demarrer()
   try {
     await ouvrir(banc)
@@ -195,6 +195,12 @@ test('« Annuler » et un pas soufflé passent par le serveur : le détour annul
     assert.equal(detour.status, 200)
     assert.equal(detour.corps.fin?.issue, 'gagnee')
     assert.equal(detour.corps.fin?.etoiles, 3)
+    // Une pose aussi, depuis la tablée du 30 novembre 2026 : une reine posée puis reprise, la solution, trois étoiles.
+    const pose = solutionDe({ id: 'cinq-reines' })
+    const reines = (await poster(banc, lea, '/api/puits/parties', { enigme: 'cinq-reines' })).corps as PartieDuPuits
+    const reprise = await poster(banc, lea, `/api/puits/parties/${reines.id}/gestes`, { depuis: 0, gestes: [pose[0], { annule: true }, ...pose] })
+    assert.equal(reprise.status, 200)
+    assert.deepEqual([reprise.corps.fin?.issue, reprise.corps.fin?.etoiles], ['gagnee', 3])
     // Rien à annuler : un refus, et la liste s'arrête là.
     const autre = (await poster(banc, lea, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
     assert.deepEqual((await poster(banc, lea, `/api/puits/parties/${autre.id}/gestes`, { depuis: 0, gestes: [{ annule: true }] })).corps, { gestes: 0, refus: 'Il n’y a rien à annuler.' })
