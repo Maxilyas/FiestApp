@@ -75,7 +75,10 @@ Chaque mode a son barème, détaillé sur sa page ; l'expérience va au même to
 | | la série, dès la partie commencée | 10 par jour d'affilée, 100 au plus |
 | [La campagne](la-campagne.md) | une bonne réponse, dans tous ses modes, duels compris | 5 ; 10 pour les vingt premières du jour |
 | [Les sentiers du savoir](les-sentiers-du-savoir.md) | un palier validé en jouant, une fois | 50 ; 100 s'il ouvre un portrait ; 250 le maître |
-| Quiz du jour, campagne | un haut fait du jour ou de campagne, chaque fois | de 5 à 250 ([plus bas](#les-trophées)) |
+| [Le puits du Sphinx](le-puits.md#ce-quon-y-gagne) | une énigme écrite, une fois, à sa meilleure note | 10 × son niveau × ses étoiles, de 10 à 150 ; la moitié pour une devinette |
+| | un palier descendu, sans plafond | 5 |
+| | une énigme tirée de l'atelier, cinq par jour au plus | 10 |
+| Hors des soirées | un haut fait du jour, de campagne, des sentiers, du Cabinet ou du puits | de 5 à 400 ([plus bas](#les-trophées)) |
 | Partout | l'étape d'une piste — bronze, argent, or —, une fois | 50 · 100 · 200 (`XP_PALIER`) |
 
 Un Divin, un écusson, une saison, un prix ne rapportent aucune expérience.
@@ -119,6 +122,7 @@ Un tirage, et rien d'autre : ton avatar change de couleurs, pour toujours, et pe
 | En soirée | 1 sur 40 (`CHANCE_ECLAT`) | une fois par soirée, au premier crédit d'une soirée qui compte ; annoncé à la clôture |
 | Au quiz du jour | 1 sur 40 (`CHANCE_ECLAT_DU_JOUR`) | à chaque partie finie |
 | Au défi de la semaine | 1 sur 20 (`CHANCE_ECLAT_DU_DEFI`) | à la tentative finie |
+| Au puits du Sphinx | 1 sur 40 (`CHANCE_ECLAT_DU_PUITS`) | une fois par jour de Paris, à la première corde résolue — pas à chaque corde |
 
 Rien d'autre ne le tire — ni les séries de la campagne, ni ses révisions, ni les sentiers, ni les parcours, ni les duels : ils se rejouent à volonté, quand une soirée, une partie par jour ou une tentative par semaine tiennent lieu de garde-fou.
 
@@ -132,8 +136,8 @@ Rien d'autre ne le tire — ni les séries de la campagne, ni ses révisions, ni
 
 Un **trophée**, c'est tout ce qui se gagne par un exploit : les hauts faits, les pistes, les prix du palmarès ([après la soirée](apres-la-soiree.md)), les maîtres des sentiers ([les sentiers du savoir](les-sentiers-du-savoir.md)), les ligues des duels ([les duels](les-duels.md)). Ici, les hauts faits et les pistes.
 
-- **Les hauts faits** se regagnent : vingt en soirée, dix au quiz du jour, cinq en campagne ; chacun compte autant de fois que de soirées, de jours ou de parties où il tombe — « × 3 », ce sont trois soirées. Ce sont des **exploits**, ou des **coups du sort** qu'on assume en riant — le bas du classement a aussi quelque chose à chasser ; un coup du sort rapporte peu, 15 points d'expérience au plus, et ta carte ne le montre que si tu le choisis.
-- **Les pistes** se cumulent sur toute ta carrière : dix-huit, qui montent chacune en trois étapes — bronze, argent, or —, gagnées une fois. Le code les appelle des hauts faits de carrière et leurs étapes des paliers (`HAUTS_FAITS_DE_CARRIERE`, `clePalier`).
+- **Les hauts faits** se regagnent : vingt en soirée, dix au quiz du jour, cinq en campagne, deux sur les sentiers, cinq au Cabinet ; chacun compte autant de fois que de soirées, de jours ou de parties où il tombe — « × 3 », ce sont trois soirées. Les deux du puits, eux, ne se gagnent qu'une fois. Ce sont des **exploits**, ou des **coups du sort** qu'on assume en riant — le bas du classement a aussi quelque chose à chasser ; un coup du sort rapporte peu, 15 points d'expérience au plus, et ta carte ne le montre que si tu le choisis.
+- **Les pistes** se cumulent sur toute ta carrière : cinquante — les trois des parcours de thème sont décrites avec eux, dans [les sentiers du savoir](les-sentiers-du-savoir.md) —, qui montent chacune en trois étapes — bronze, argent, or —, gagnées une fois. Le code les appelle des hauts faits de carrière et leurs étapes des paliers (`HAUTS_FAITS_DE_CARRIERE`, `clePalier`).
 
 ### Les hauts faits de soirée
 
@@ -212,6 +216,15 @@ Ils se jugent au coup qui abat le dernier gardien d'une traversée, une travers�
 | 🎭 Touche-à-tout | 200 | gagner une traversée en menant au bout une épreuve de chacun des dix jeux |
 | 💰 Crésus | 200 | gagner une traversée qui t'a rapporté mille pièces d'or |
 
+### Les exploits du puits
+
+Ils se jugent à la fin d'une partie du [puits du Sphinx](le-puits.md#ce-quon-y-gagne), d'après le rejeu du serveur, et **ne se gagnent qu'une fois**, 200 points d'expérience chacun (`HAUTS_FAITS_DU_PUITS`, `paieUneFois`) — depuis le 29 novembre 2026. Tant que le puits est scellé pour un joueur qui n'y a rien fait, l'album ne les nomme pas : le puits reste une surprise.
+
+| Haut fait | XP | Ce qu'il faut |
+|---|---|---|
+| 👁️ Du premier regard | 200 | une énigme du plus haut niveau à trois étoiles, à ta première tentative — sans indice ni solution vue |
+| 🗝️ Le Maître des clés | 200 | résoudre une énigme dans chacun des genres du puits, devinettes comprises |
+
 ### Les pistes
 
 Chaque étape tombe une fois dans ta carrière et rapporte 50, 100 puis 200 points d'expérience (`XP_PALIER`) ; elle dit aussi ce qu'elle ouvre en chemin — un laurier, une gerbe, un fond, un thème, un légendaire (`shared/pistes.ts`). À l'écran, Le Laurier du quiz du jour se compte dans la piste du Champion du jour : une victoire, une ligne — chacun garde son expérience.
@@ -249,8 +262,16 @@ Chaque étape tombe une fois dans ta carrière et rapporte 50, 100 puis 200 poin
 | 🥾 Le Randonneur | paliers des sentiers validés en épreuve | 12 · 48 · 120 | en campagne |
 | 🌟 La Constellation | étoiles des sentiers, la meilleure note de chaque palier | 25 · 100 · 250 | en campagne |
 | 🗺️ Le Cartographe | sentiers validés en épreuve jusqu'au palier 8 ou plus haut | 3 · 6 · 12 | en campagne |
+| 🕳️ Le Spéléologue | paliers descendus au puits | 10 · 30 · 60 | au puits |
+| ⭐ L'Orfèvre | énigmes écrites résolues à trois étoiles, sans avoir vu leur solution — hors devinettes | 10 · 30 · 60 | au puits |
+| 🚣 Le Passeur | énigmes du Chemin résolues, écrites ou tirées | 3 · 10 · 25 | au puits |
+| 📐 Le Géomètre | énigmes de la Pose résolues | 3 · 10 · 25 | au puits |
+| ♟️ Le Stratège | duels gagnés contre le Sphinx, écrits ou inventés | 2 · 5 · 8 | au puits |
+| 🔎 Le Limier | énigmes de la Sonde résolues | 3 · 10 · 25 | au puits |
+| 🧩 Le Logicien | énigmes de la Preuve résolues | 3 · 10 · 25 | au puits |
+| 📜 Le Déchiffreur | énigmes de la Lettre résolues — hors devinettes | 3 · 10 · 25 | au puits |
 
-Les pistes de la clôture ne comptent que des soirées closes qui comptent — pas une soirée qui se joue encore ailleurs — et leurs étapes se rangent sous la soirée qui les fait tomber : elles ne partent qu'avec elle. Celles du quiz du jour et de la campagne se rangent sous leur jour ou leur partie, et ne se reprennent jamais. Celles des sentiers se jugent avec la campagne, à la fin d'une partie, et se rangent sur la page « Sentiers » de l'album ; un palier repris d'un ancien portrait n'y compte qu'une fois rejoué et validé.
+Les pistes de la clôture ne comptent que des soirées closes qui comptent — pas une soirée qui se joue encore ailleurs — et leurs étapes se rangent sous la soirée qui les fait tomber : elles ne partent qu'avec elle. Celles du quiz du jour et de la campagne se rangent sous leur jour ou leur partie, et ne se reprennent jamais. Celles des sentiers se jugent avec la campagne, à la fin d'une partie, et se rangent sur la page « Sentiers » de l'album ; un palier repris d'un ancien portrait n'y compte qu'une fois rejoué et validé. Celles du puits se jugent à la fin d'une partie du puits seulement, jamais à la clôture d'une soirée, et se rangent sur la page « Puits » de l'album, après le Cabinet ; elles n'ouvrent ni avatar ni style. Cette page ne paraît que là où le puits est ouvert, ou à qui y a déjà joué : scellé, il reste une surprise. Leurs seuils sont estimés : personne n'y avait encore joué.
 
 ### Le titre et la vitrine
 
@@ -260,7 +281,7 @@ Les pistes de la clôture ne comptent que des soirées closes qui comptent — p
 
 ![Le Phénix, l'un des trente-deux avatars légendaires peints](../vitrine/peintures/phenix.webp)
 
-Trente-deux avatars peints, qui prennent la place de ton emoji partout où l'on te voit. Un légendaire s'ouvre dès que **l'une de ses voies** est tenue ; « × 8 », c'est le haut fait gagné à huit soirées, jours ou parties différents. Ils ne s'achètent pas, rien ne les accélère, et ceux des soirées se méritent sur la durée : une vingtaine de quiz, au premier de la bande, pour la plupart (mesuré par `server/scripts/calibrage.ts`).
+Trente-quatre avatars peints, qui prennent la place de ton emoji partout où l'on te voit — et cinq secrets, qui n'ont de case que chez qui les a : les deux Pégase du [Grand Prix](le-grand-prix.md) et trois légendaires que l'administrateur offre. Un légendaire s'ouvre dès que **l'une de ses voies** est tenue ; « × 8 », c'est le haut fait gagné à huit soirées, jours ou parties différents. Ils ne s'achètent pas, rien ne les accélère, et ceux des soirées se méritent sur la durée : une vingtaine de quiz, au premier de la bande, pour la plupart (mesuré par `server/scripts/calibrage.ts`).
 
 | Légendaire | Une voie | Une autre voie |
 |---|---|---|
@@ -295,6 +316,10 @@ Trente-deux avatars peints, qui prennent la place de ton emoji partout où l'on 
 | Le Serpent à plumes | La Grande Série × 1 | — |
 | La Chimère | tout à la fois : L'Habitué du Podium · Bronze, Le Champion du jour · Bronze et L'Alpiniste · Or | — |
 | Janus | tout à la fois : Le Roi de la soirée × 3 et Le Laurier × 3 | — |
+| Dédale | descendre jusqu'au palier 100 du puits | — |
+| Œdipe | cinquante énigmes écrites du puits à trois étoiles, sans avoir vu leur solution — hors devinettes | — |
+
+**Dédale et Œdipe se gagnent au [puits du Sphinx](le-puits.md#ce-quon-y-gagne)**, depuis le 29 novembre 2026 : leur voie se range (`puits:dedale`, `puits:oedipe`) et ne se reprend jamais, même si leur seuil change (`PALIER_DE_DEDALE`, `TROIS_ETOILES_POUR_OEDIPE`). Tant que le puits est scellé pour un joueur qui n'y a rien fait, aucune page ne les nomme ni ne les compte.
 
 Quatre sont de l'ombre — le Kraken, le Fantôme, le Trou Noir, la Chauve-souris : ils s'ouvrent par des coups du sort.
 
@@ -352,11 +377,11 @@ Elle bouge avec la population : un trophée que tout le monde finit par décroch
 
 ## Les Divins
 
-Dix-huit avatars à part : **Hélios**, **Le Séraphin**, **Le Lotus Sacré**, **L'Arbre-Monde**, **L'Ange Déchu** et **Chronos**, les six d'origine ; et, depuis le 22 novembre 2026, **Athéna**, **Thot**, **Le Démiurge**, **Ariane**, **Mnémosyne**, **Héraclès**, **Sisyphe**, **Nikê**, **Osiris**, **Hécate**, **Artémis** et **Le Panthéon**.
+Dix-neuf avatars à part : **Hélios**, **Le Séraphin**, **Le Lotus Sacré**, **L'Arbre-Monde**, **L'Ange Déchu** et **Chronos**, les six d'origine ; depuis le 22 novembre 2026, **Athéna**, **Thot**, **Le Démiurge**, **Ariane**, **Mnémosyne**, **Héraclès**, **Sisyphe**, **Nikê**, **Osiris**, **Hécate**, **Artémis** et **Le Panthéon** ; et, depuis le 29 novembre 2026, **Hadès**.
 
 - **Leurs règles sont secrètes.** Elles vivent au serveur seul, dans `server/src/core/divins.ts`, avec leurs récits ; ni les pages de l'application ni cette documentation ne les disent. Le code des pages ne connaît que leurs noms (`shared/divins.ts`), et le récit d'un Divin ne va qu'à celui qui l'a reçu. Leur nom, lui, se dit à tous depuis le 22 novembre 2026 : dans l'album et dans leur salle du classement des collections, un Divin pas encore descendu garde son voile — jamais son bijou — et dit son nom. C'est le seul indice qu'on laisse, et il est voulu. Pas de jauge, pas de progression, pas de ligne sur l'étagère, aucun compte qui bougerait avant qu'un Divin descende. Tant qu'il n'est pas à toi, « Ma collection » le dit « Un Divin, inconnu ».
 - **Ils se gagnent là où l'on joue seul.** Depuis le 21 novembre 2026, plus aucun ne descend sur une soirée : la soirée est faite pour jouer ensemble, et l'essentiel du jeu se passe hors d'elle. Un Divin ne se mesure qu'à ce que son joueur a fait lui-même — jamais à un rang, ni à qui était là ce jour-là. Ce jour-là, personne n'en tenait un : aucun n'a été repris.
-- **Ils s'annoncent.** Un Divin descend sur une partie jouée seul, dans n'importe quel mode — le quiz du jour, la série, le défi de la semaine, un duel, le carnet, un sentier, un parcours, le Cabinet — : sa fin le révèle sur ton téléphone, juste sous « Ce que tu gagnes » et avant tout ce qui tombe d'autre, avec son récit — « Un Divin est descendu sur toi » —, et « Le porter » (`client/src/components/DivinDescendu.tsx`, la même carte partout ; au Cabinet, en nuit et en or comme tout son écran). Qui a lancé un duel l'apprend en ouvrant la page de ce duel, sous son verdict. Personne d'autre ne l'apprend sur le moment : il se voit ensuite sur toi, sur ta carte et chez les collectionneurs.
+- **Ils s'annoncent.** Un Divin descend sur une partie jouée seul, dans n'importe quel mode — le quiz du jour, la série, le défi de la semaine, un duel, le carnet, un sentier, un parcours, le Cabinet, le puits — : sa fin le révèle sur ton téléphone, juste sous « Ce que tu gagnes » et avant tout ce qui tombe d'autre, avec son récit — « Un Divin est descendu sur toi » —, et « Le porter » (`client/src/components/DivinDescendu.tsx`, la même carte partout ; au Cabinet, en nuit et en or comme tout son écran). Qui a lancé un duel l'apprend en ouvrant la page de ce duel, sous son verdict. Personne d'autre ne l'apprend sur le moment : il se voit ensuite sur toi, sur ta carte et chez les collectionneurs.
 - **Ce qu'ils sont.** Un avatar qui se porte comme un légendaire, une fois descendu sur toi ; ta carte montre ceux que tu as. Il a sa propre lumière, et la garde tant que ta finition reste en « Auto ». Depuis le 22 novembre 2026, il s'habille à sa façon : sous ta bordure de ligue, il est en gloire — ses rayons passent derrière elle et en sortent entre les feuilles — ; un métal que tu épingles teinte sa lumière, une lumière épinglée prend sa place ([les finitions](#les-finitions)). Ni Éclat ni matière : son bijou est peint, et ne change pas de couleurs. Aucune expérience, aucun avantage de jeu.
 - **Une seule fois, et pour toujours.** Descendu, il est rangé sous la partie qui l'a fait descendre, et ne redescend pas : une partie d'après qui tiendrait encore sa condition ne l'annonce plus. Il ne se reprend jamais, hors suppression du profil.
 
