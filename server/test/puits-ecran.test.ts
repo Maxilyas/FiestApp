@@ -314,6 +314,22 @@ test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de
   assert.match(css, /\.jouer-paire > \.gros-bouton \{ min-height: var\(--accueil-rang\);/)
 })
 
+test('l’annonce du descellement paraît dès la première image de l’accueil, une fois ; son titre passe à la ligne plutôt que de se couper', async () => {
+  const { AnnoncesDeLAdministrateur } = await import(client('components/AccueilDesRoles.tsx').href)
+  const annonce = { id: 'puits:puits', sorte: 'puits', par: 'Léa', toi: false, le: 1 }
+  // Rendue dans Node, la page ne passe aucun effet : ce qui se lisait dans un effet arrivait une image après le reste, et
+  // les boutons sautaient de 4 px en 360 × 640, de 48 dès 844 px de haut (`rendu-accueil.ts`, le 30 novembre 2026).
+  const html = await rendre(AnnoncesDeLAdministrateur, { profileId: 'p-annonce', prenom: 'Tom', annonces: [annonce] })
+  assert.match(html, /class="annonce-phrase annonce-puits"/)
+  assert.match(html, /Le puits du Sphinx est descellé/)
+  // Lue sans rien écrire : seul l'effet la retient comme vue. Vue sur ce téléphone, elle ne revient pas.
+  assert.equal(memoire.get('quizz.annonces.vues.p-annonce'), undefined)
+  memoire.set('quizz.annonces.vues.p-annonce', JSON.stringify(['puits:puits']))
+  assert.equal(await rendre(AnnoncesDeLAdministrateur, { profileId: 'p-annonce', prenom: 'Tom', annonces: [annonce] }), '')
+  // Au texte agrandi, Jeanne lisait « Le puits du Sphinx e… » : son titre, et lui seul, passe à la ligne.
+  assert.match(lire('styles.css'), /\.annonce-puits \.annonce-phrase-texte b \{ white-space: normal; \}/)
+})
+
 test('la fin d’une énigme tient sous le Sphinx : sa source en deux lignes, rien de coupé en haut, et « Continuer » collé au bas du cadre quand elle le dépasse', async () => {
   const page = lire('views/PuitsApp.tsx')
   const css = lire('views/puits/puits.css').replace(/\/\*[\s\S]*?\*\//g, '')

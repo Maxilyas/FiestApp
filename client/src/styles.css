@@ -17043,6 +17043,10 @@ button.annonce-phrase-ligne { cursor: pointer; }
 @media (max-width: 399px) {
   .annonce-phrase-voir-mot { display: none; }
 }
+/* Le titre du descellement passe à la ligne plutôt que de se couper : au texte agrandi, sur le petit téléphone, il se
+   lisait « Le puits du Sphinx e… » (Jeanne, la tablée du 30 novembre 2026), et c'est lui qui dit la nouvelle. Il tient
+   sur une ligne à 100 % dès 360 de large : seul le texte agrandi le fait passer sur deux, quand la page défile déjà. */
+.annonce-puits .annonce-phrase-texte b { white-space: normal; }
 /* Le merci d'un signalement se lit en une longue phrase : son bouton passe sous le texte, qu'il serrait en colonne. */
 .annonce-admin-pile { flex-wrap: wrap; }
 .annonce-admin-pile .annonce-admin-texte { flex-basis: calc(100% - 46px); }

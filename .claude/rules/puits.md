@@ -192,7 +192,16 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   une lecture, une fois par processus. Son prénom se lit comme partout
   (`nomsAffiches` avec le lecteur : un homonyme se marque « (2) », invariant 17) ;
   un profil supprimé ou suspendu n'est plus nommé, et descellé par le QG,
-  personne ne l'est. `puits-annonce.test.ts` ; `rendu-accueil.ts`, le cas `puits`.
+  personne ne l'est. **Elle paraît dès la première image de l'accueil** : les
+  annonces de l'administrateur se lisent pendant le rendu (`annoncesPasVues`,
+  `AnnoncesDeLAdministrateur`), et seul l'effet qui suit les retient comme vues
+  (`retenirCommeVues`) — lues dans l'effet, elles arrivaient une image après le
+  reste, et les boutons sautaient de 4 px en 360 × 640, de 48 dès 844 px de haut
+  (le 30 novembre 2026). **Son titre passe à la ligne plutôt que de se couper**
+  (`.annonce-puits .annonce-phrase-texte b`) : au texte agrandi, Jeanne lisait
+  « Le puits du Sphinx e… » ; à 100 %, il tient sur une ligne dès 360 de large.
+  `puits-annonce.test.ts` ; `rendu-accueil.ts`, les cas `puits` et
+  `agrandi-puits` (qui défile, comme `agrandi`).
 - **On quitte une énigme d'un toucher, sans « Quitter ? »** (`Salle`, la croix
   et son mot en haut à gauche — « il faut un bouton quitter pendant les
   énigmes », le même jour) : rien n'y est perdu, la partie attend et

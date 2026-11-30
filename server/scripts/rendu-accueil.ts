@@ -118,7 +118,7 @@ const MESURES = `(() => {
     .map(el => ({ quoi: (el.className.split(' ')[0] + ' ' + (el.querySelector('b')?.textContent ?? el.textContent ?? '').trim().slice(0, 28)).trim(), haut: haut(el), bas: bas(el) }))
   const shell = document.querySelector('.player-shell')
   const visible = el => el.getBoundingClientRect().width > 2
-  const coupes = [...document.querySelectorAll('.gros-essentiel, .gros-detail:not(.gros-a-suite), .une-nom, .missions-detail, .missions-tete b')]
+  const coupes = [...document.querySelectorAll('.gros-essentiel, .gros-detail:not(.gros-a-suite), .une-nom, .missions-detail, .missions-tete b, .annonce-phrase-texte b')]
     .filter(el => visible(el) && el.scrollWidth > el.clientWidth + 1)
     .map(el => '« ' + el.textContent.trim().slice(0, 44) + ' »')
   const lignes = [...document.querySelectorAll('.jouer-carte:not(.jouer-duo) > .gros-bouton')].map(el => Math.round(el.getBoundingClientRect().height))
@@ -362,6 +362,10 @@ try {
     ['puits', { cookie: lea, puits: { par: 'Marie-Charlotte (2)', toi: false } }, TOUS_LES_ECRANS],
     ['puits-toi', { cookie: lea, puits: { par: null, toi: true } }, DEUX_ECRANS],
     ['puits-qg', { cookie: lea, puits: { par: null, toi: false } }, DEUX_ECRANS],
+    // Au texte agrandi, sur le petit téléphone : son titre passe sur deux lignes plutôt que de se couper (Jeanne, la
+    // tablée du 30 novembre 2026, lisait « Le puits du Sphinx e… »). La page défile, comme `agrandi` : son nom ne commence
+    // pas par celui d'un cas qui doit tenir.
+    ['agrandi-puits', { cookie: lea, puits: { par: 'Marie-Charlotte (2)', toi: false }, texte: 130 }, PETIT],
     ['tablette', { cookie: lea }, TABLETTE],
     ['agrandi', { cookie: lea, texte: 130 }, PETIT],
   ]
@@ -399,7 +403,12 @@ try {
     // Ce qui précède peut changer de hauteur sans rien pousser (la place gardée devient le haut) : seul compte où tombe la section.
     // Un pixel d'écart est un arrondi (une police qui arrive) : il ne se voit pas.
     const tombes = (m.hauts as string[]).map(h => Number(h.split(' ')[0]))
-    if (Math.max(...tombes) - Math.min(...tombes) > 1) console.log(`   LES BOUTONS ONT SAUTÉ pendant le chargement : la première section à ${m.hauts.join(' → ')} px du haut`)
+    if (Math.max(...tombes) - Math.min(...tombes) > 1) {
+      // Un cas qui doit tenir ne saute pas non plus : l'annonce du puits, lue une image après le reste, faisait sauter les
+      // boutons de 48 px sans que le script échoue (le 30 novembre 2026).
+      if (doitTenir) rate++
+      console.log(`   LES BOUTONS ONT SAUTÉ pendant le chargement : la première section à ${m.hauts.join(' → ')} px du haut${doitTenir ? ' — DEVAIT TENIR' : ''}`)
+    }
   }
   console.log(`Photos et mesures dans ${sortie}`)
   // Par le code de sortie de Node, pas `process.exit()` : ce qui vient de s'écrire part d'abord (règle `tests.md`).
