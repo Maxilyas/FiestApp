@@ -12,7 +12,7 @@ import type { AnnonceDeLAdministrateur } from '../../shared/profil'
 import type { ClassementDuPuits } from '../../shared/puits/vues'
 
 export interface DepsDesRoutesDuPuits {
-  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture' | 'ouvertureEnMemoire'>
+  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture' | 'ouvertureEnMemoire' | 'contester' | 'donnerSonPouce'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -212,6 +212,29 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       const profil = await profilDe(req, res)
       if (!profil) return
       res.json(await deps.puits.voirLaSolution(profil.id, req.body))
+    }),
+  )
+
+  // « Ma réponse était juste ? » (`{ reponse }`) : une réponse que le Sphinx a refusée dans cette partie — lue dans ses
+  // gestes, jamais sur la parole du téléphone —, contestée pour que le QG la relise. Sa porte se ferme avec sa page.
+  app.post(
+    '/api/puits/parties/:id/contestation',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      rendre(res, await deps.puits.contester(profil.id, String(req.params.id), req.body))
+    }),
+  )
+
+  // Le pouce d'une partie finie (`{ pouce: 'haut' | 'bas' | null }`) : une voix par énigme, qu'il change ou retire.
+  app.post(
+    '/api/puits/parties/:id/pouce',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      rendre(res, await deps.puits.donnerSonPouce(profil.id, String(req.params.id), req.body))
     }),
   )
 }

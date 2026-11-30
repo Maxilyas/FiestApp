@@ -436,7 +436,7 @@ Le résumé du puits du Sphinx d'un profil (`server/src/core/puits.ts`) : où il
 
 - **Colonnes clés** : `profile_id` (la clé), `profondeur` (les paliers descendus), `tirages` (combien de fois ses cordes ont été retirées : la graine du prochain tirage), `faites` (JSON : les énigmes écrites déjà faites — `or` avec ses meilleures étoiles, ou `sable` —, et pour une énigme d'or `gel`, la note à laquelle ses gains se sont figés : parce que sa solution lui a été montrée, ou que sa réponse se sait ; une énigme tirée ne s'y retient pas). Chaque énigme sous son nom de code ; un nom qu'une devinette a quitté se relit sous le neuf (`nomDuJour`, par l'empreinte que la réserve retient, `renommees`), et le résumé se réécrit sous les noms neufs à la fin de partie suivante.
 - **Espace** : non.
-- **Écrite par** : `PuitsStore` — la fin d'une partie (`POST /api/puits/parties/:id/gestes`, `.../abandon`), `ON CONFLICT DO UPDATE`, sous la condition que la partie vienne de se finir ici (`SI_ELLE_VIENT_DE_FINIR`) ; « D'autres cordes » (`POST /api/puits/cordes`, `tirages` seul) ; « Tu veux voir la plus courte ? » (`POST /api/puits/solutions`, `faites` seul).
+- **Écrite par** : `PuitsStore` — la fin d'une partie (`POST /api/puits/parties/:id/gestes`, `.../abandon`), `ON CONFLICT DO UPDATE`, sous la condition que la partie vienne de se finir ici (`SI_ELLE_VIENT_DE_FINIR`) ; « D'autres cordes » (`POST /api/puits/cordes`, `tirages` seul) ; « Tu veux voir la plus courte ? » (`POST /api/puits/solutions`, `faites` seul) ; « Voir les réponses proposées » au QG (`POST /api/admin/puits/contestations/:enigme/reponses`, `faites` seul, sur le profil que tient le compte d'administration : la devinette figée à sa note, ou ensablée).
 - **Lue par** : `PuitsStore.page` et ses gestes, d'un lot avec les parties en route ; l'accueil n'en lit rien, il garde la profondeur en mémoire.
 - **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
 
@@ -447,7 +447,7 @@ Le journal du puits : une ligne par partie, ses gestes dedans. Le serveur la rej
 - **Colonnes clés** : `id`, `profile_id`, `corde` (JSON : une énigme écrite ou une énigme tirée et sa graine), `enigme` (son nom de code, jamais la clé que le téléphone en connaît ; une ligne écrite sous un nom qu'une devinette a quitté se relit sous le neuf, `nomDuJour` — les parties en route comme les comptes du QG — et n'est pas réécrite), `origine` (`puits` — une corde du palier, la seule qui fait descendre —, ou `atelier` : une énigme écrite ou tirée, rejouée sans descendre), `palier` (la profondeur au départ), `graine`, `gestes` (JSON, au plus `GESTES_MAX`), `issue` (nulle tant qu'elle est en cours ; `gagnee` ; `ensablee`, ses essais épuisés ; `chat`, la langue au chat — depuis le 29 novembre 2026, avant quoi elle s'écrivait `ensablee` : le joueur lit la même fin, le QG les distingue ; `laissee` quand une autre commence), `etoiles`, `chute`, `commencee_le`, `finie_le`. Un index partiel (`idx_puits_parties_en_cours`) ne tient que les parties en cours ; un autre (`idx_puits_parties_resolues`, partiel — les parties gagnées qui ont fait descendre —, sur `profile_id`, `finie_le`, `issue`, `chute`) tient les cordes que lit la mission du jour du puits, dans le lot de la campagne ; un autre (`idx_puits_parties_qg`, sur `commencee_le`, `issue`, `origine`, `etoiles`, `profile_id`, `corde`) tient tout ce que lit la page du QG, qui ne touche jamais la table ni ses gestes : plusieurs par profil, `ENIGMES_EN_ROUTE_MAX` (huit) au plus — une énigme garde ses coups quand on en commence une autre, et la neuvième ligne fait passer la plus ancienne à `laissee`. Une partie sans geste n'est pas « en route » pour la page : elle a sa ligne, mais n'a rien gardé.
 - **Espace** : non.
 - **Écrite par** : `PuitsStore` — `commencer` (`POST /api/puits/parties`, qui ne ferme plus la précédente ; il remonte la corde d'une énigme déjà en route à ce palier), `jouer` (les gestes gardés, `POST .../gestes`), `abandonner`.
-- **Lue par** : `PuitsStore` — les parties en cours d'un profil, par l'index partiel, ou une seule d'elles quand il en joue une ; `PuitsStore.auQg`, la page du QG (`GET /api/admin/puits`), d'un lot, par l'index de la page : ses joueurs et ses parties heure par heure sur trente jours, et ses parties de tout temps comptées par énigme écrite ou par genre tiré, par origine et par issue — des comptes, jamais une partie.
+- **Lue par** : `PuitsStore` — les parties en cours d'un profil, par l'index partiel, ou une seule d'elles quand il en joue une, avec leur départ (`commencee_le` : une devinette se juge aux réponses acceptées avant lui) ; une de ses parties, en route ou finie, quand il conteste une réponse (ses gestes) ou lève son pouce (sa corde et son issue) ; `PuitsStore.auQg`, la page du QG (`GET /api/admin/puits`), d'un lot, par l'index de la page : ses joueurs et ses parties heure par heure sur trente jours, et ses parties de tout temps comptées par énigme écrite ou par genre tiré, par origine et par issue — des comptes, jamais une partie.
 - **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
 
 ### `puits_comptes`
@@ -458,6 +458,36 @@ Ce qui se compte du puits d'un joueur (`ComptesDuPuits`, `shared/puits/gains.ts`
 - **Espace** : non.
 - **Écrite par** : `PuitsStore.finir` — dans le lot même qui finit la partie, sous la même condition que le résumé (`SI_ELLE_VIENT_DE_FINIR`) ; `PuitsStore.rattraper`, une fois, pour un profil qui avait joué avant le barème (`ON CONFLICT DO NOTHING`).
 - **Lue par** : le réveil de la campagne, une fois (`PuitsStore.lectureDuReveil`, tenue ensuite en mémoire) ; `PuitsStore.lireUne`, dans le lot d'une écriture — jamais de la mémoire, qui ne connaît pas encore ce que l'autre serveur d'une mise en ligne a écrit.
+- **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
+
+### `puits_contestations`
+
+« Ma réponse était juste ? » (le 29 novembre 2026) : une réponse qu'une devinette du puits a refusée, contestée par le joueur pour que le QG la relise (`server/src/core/puits.ts`).
+
+- **Colonnes clés** : `partie_id` et `cle` (la clé : une contestation par réponse et par partie ; `cle`, la réponse lue comme le Sphinx la juge, `cleDUneReponse`), `profile_id`, `enigme` (la devinette, sous son nom de code — jamais la clé que le téléphone connaît ; un nom qu'elle a quitté se relit sous le neuf, `nomDuJour`), `reponse` (telle que la partie l'a gardée dans ses gestes, jamais telle que le téléphone l'a redite, 40 caractères au plus), `jour` (le jour de Paris : le plafond, `CONTESTATIONS_PAR_JOUR`), `proposee_le`, `issue` (nulle tant que le QG ne l'a pas tranchée ; `acceptee`, `refusee`), `traitee_le`. Un index `(profile_id, jour)` compte le plafond ; un index partiel (`idx_puits_contestations_a_relire`, sur `enigme`, `proposee_le` et `issue`, `WHERE issue IS NULL`) tient tout ce que la page du QG en compte.
+- **Espace** : non.
+- **Écrite par** : `PuitsStore.contester` (`POST /api/puits/parties/:id/contestation`, `ON CONFLICT DO NOTHING`, le plafond du jour relu dans l'insertion même) ; `PuitsStore.trancher` (`POST /api/admin/puits/contestations/:enigme/accepter`, `.../refuser` : `issue` et `traitee_le`, toutes celles d'une même réponse d'un lot).
+- **Lue par** : `PuitsStore.contester` (le plafond et la contestation déjà faite, dans le lot qui lit la partie) ; `PuitsStore.auQg` (combien attendent, par devinette, et la plus récente — jamais une réponse) ; `PuitsStore.reponsesContestees` et `trancher` (celles qui attendent, par l'index partiel).
+- **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
+
+### `puits_acceptees`
+
+Les réponses que le QG a acceptées après une contestation : justes pour les parties qui commencent ensuite — une partie se juge aux réponses acceptées avant son départ (`PuitsStore.jugee`), et son rejeu ne change jamais. À part des contestations : un profil supprimé emporte les siennes, pas ce qui est devenu le contenu.
+
+- **Colonnes clés** : `enigme` et `cle` (la clé), `reponse` (sa forme tapée en dernier), `acceptee_le`.
+- **Espace** : non.
+- **Écrite par** : `PuitsStore.trancher` (`POST /api/admin/puits/contestations/:enigme/accepter`, `ON CONFLICT DO NOTHING`).
+- **Lue par** : le réveil de la campagne, une fois (`PuitsStore.lectureDesAcceptees`, `CeQueLeReveilAjoute.lecturesEnPlus`), puis tenue en mémoire — chaque acceptation faite ici s'y ajoute ; l'autre serveur d'une mise en ligne l'apprend à son réveil. Jamais au téléphone.
+- **Effacée par** : rien.
+
+### `puits_avis`
+
+Le pouce d'un profil sur une énigme du puits (le 29 novembre 2026) : levé ou baissé, une voix par énigme écrite, par genre pour une énigme inventée — il y en a sans fin.
+
+- **Colonnes clés** : `profile_id`, `moule` et `enigme` (la clé ; `enigme`, l'énigme écrite sous son nom de code, vide pour une inventée), `pouce` (1 levé, -1 baissé ; retiré, la ligne s'efface), `le`. Un index `(moule, enigme, pouce)` tient tout ce que la page du QG en compte.
+- **Espace** : non.
+- **Écrite par** : `PuitsStore.donnerSonPouce` (`POST /api/puits/parties/:id/pouce`, `ON CONFLICT DO UPDATE`, ou `DELETE`).
+- **Lue par** : `PuitsStore.finir`, dans le lot qui finit une partie (sa voix sur l'énigme, que la fin redit) ; `PuitsStore.auQg` (les pouces par énigme et par genre, par l'index — jamais une voix).
 - **Effacée par** : la suppression du profil (`PuitsStore.oublierProfil`).
 
 ### `profile_envies`

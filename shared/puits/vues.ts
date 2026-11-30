@@ -148,7 +148,27 @@ export interface FinDUnePartie {
   gains?: GainsDuPuits
   /** Les Divins qu'elle vient de faire descendre, racontés à leur seul porteur — à part de ses trophées (invariant 21). */
   divins?: DivinDescendu[]
+  /** Son pouce sur cette énigme, s'il en a déjà levé ou baissé un : l'écran de fin le montre pressé (`POST …/pouce`). */
+  pouce?: Pouce
 }
+
+/**
+ * Ce qu'une énigme lui a fait (le souhait du propriétaire du 29 novembre 2026) : un pouce levé, un pouce baissé. Une
+ * seule voix par profil et par énigme écrite — par genre pour une énigme inventée, il y en a sans fin —, qu'il change
+ * ou retire ; le QG les compte énigme par énigme et genre par genre.
+ */
+export type Pouce = 'haut' | 'bas'
+
+/** Ce que rend « Ma réponse était juste ? » : la réponse que le serveur a retrouvée dans la partie, telle qu'il la garde. */
+export interface ReponseContestee {
+  contestee: string
+}
+
+/**
+ * Combien de réponses un profil peut contester par jour de Paris : une contestation se relit à la main au QG, et un
+ * joueur qui en enverrait cent la noierait. Une seule par réponse et par partie, en plus (`puits_contestations`).
+ */
+export const CONTESTATIONS_PAR_JOUR = 10
 
 /** Ce que l'accueil dit du puits, lu en mémoire : rien tant qu'il n'a pas ouvert sa page sur ce serveur. */
 export interface PuitsDAccueil {

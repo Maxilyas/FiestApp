@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Fiche } from '../../../../shared/puits/socle'
 import { Icon, type IconName } from '../../components/Icon'
 import { espacesFines } from '../../format'
@@ -30,6 +31,7 @@ export function Salle({
   onIndice,
   onRelire,
   onLangueAuChat,
+  sous,
 }: {
   fiche: Fiche
   /** Son moule : sa clé, qui choisit le plateau, et son nom. */
@@ -56,6 +58,8 @@ export function Salle({
   onIndice?: () => void
   onRelire: () => void
   onLangueAuChat: () => void
+  /** Ce qui se dit sous les outils, quand il y a lieu : « Ma réponse était juste ? » après une réponse refusée. */
+  sous?: ReactNode
 }) {
   const Plateau = PLATEAUX[cle]
   return (
@@ -101,6 +105,7 @@ export function Salle({
           <Outil icone="flag" mot="Langue au chat" desactive={fige} onClick={onLangueAuChat} />
         </footer>
       )}
+      {!solution && sous}
     </section>
   )
 }

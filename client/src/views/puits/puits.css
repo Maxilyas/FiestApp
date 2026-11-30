@@ -334,8 +334,26 @@
    jusque dans la marge du bas du cadre (la seconde ombre), où ce qui défile se lisait encore. Sa marge du bas le sépare
    de sa ligne de collage une fois la fin déroulée jusqu'au bout : dernier de la fin, sa place y tombait sur elle, et la
    veille le croyait collé — son voile restait sous la légende d'un Divin qu'on venait de lire. */
-.pz-gain > .pz-geste { justify-self: stretch; display: grid; justify-items: center; margin-bottom: 3px; padding-top: 0; background: none; box-shadow: none; }
+/* Le pouce le suit sur sa ligne (le 29 novembre 2026, « discret, à côté de Continuer ») : une rangée qui passe à la
+   ligne plutôt que de se serrer, et la fin ne grandit pas d'un pixel en 360 de large. */
+.pz-gain > .pz-geste { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin-bottom: 3px; padding-top: 0; background: none; box-shadow: none; }
 .pz-gain > .pz-geste.pz-colle { background: var(--sx-nuit); box-shadow: 0 -14px 12px -6px var(--sx-nuit), 0 6px 0 var(--sx-nuit); }
+/* Le pouce de la fin : deux ronds à peine lus tant qu'aucun n'est pressé — l'avis se donne, il ne se réclame pas ; le
+   sien prend l'or. 44 px chacun, comme tout bouton hors d'un plateau. */
+.pz-pouces { display: flex; gap: 4px; margin-top: 4px; }
+.pz-pouce { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(var(--sx-or-rgb), 0.3); border-radius: 50%; background: rgba(0, 0, 0, 0.3); font-size: 1.125rem; line-height: 1; }
+.pz-pouce > span { filter: grayscale(1); opacity: 0.65; }
+.pz-pouce[aria-pressed='true'] { border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.2); }
+.pz-pouce[aria-pressed='true'] > span { filter: none; opacity: 1; }
+.pz-pouce:active { translate: 0 1px; }
+.pz-pouce[disabled] { cursor: default; }
+/* Ce qui a empêché un avis de partir, sous sa ligne : jamais par la boîte du Sphinx, qui couperait la fin. */
+.pz-scene .pz-avis-erreur { flex-basis: 100%; max-width: none; margin: 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-faux); text-align: center; }
+/* « Ma réponse était juste ? » : un lien sous les outils d'une devinette, ou sous sa fin ensablée ; plusieurs réponses
+   refusées, « Laquelle ? » et chacune d'un toucher ; puis un merci, à sa place — rien ne saute sous le doigt. */
+.pz-contester { display: grid; justify-items: center; }
+.pz-contester-choix { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 2px; font-size: 0.8125rem; color: var(--sx-muted); }
+.pz-contester-merci { display: grid; place-items: center; min-height: 44px; margin: 0; font-size: 0.8125rem; color: var(--sx-muted); text-align: center; }
 /* Le geste principal d'un plateau plus haut que l'écran reste sous le pouce (la pièce `SousLePouce` des autres pages,
    règle `css.md`) : collé au bas du cadre qui défile, la nuit de la scène fondue au-dessus de lui. À sa place tant que le
    plateau tient. Enfant direct du plateau : collé dans un cadre plus petit, il ne pourrait pas en sortir. */

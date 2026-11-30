@@ -4,7 +4,7 @@
 
 Le souhait du propriétaire, le 28 novembre 2026 : qu'un joueur qui tient ses douze maîtres ait encore quelque chose à faire, avec « un jeu unique », « orienté énigme, c'est vraiment le but », « plutôt un puits sans fond », « beaucoup d'énigmes, plus ou moins difficiles, avec plein de jeux différents » et « modulaire ». La maquette validée et les sources de chaque énigme : `retours/2026-11-28/le-puits/` ; la décision : « Le puits du Sphinx » (`docs/architecture/decisions.md`).
 
-**Dans cette page** : [En bref](#en-bref) · [Qui y entre, et quand](#qui-y-entre-et-quand) · [Le puits](#le-puits) · [Une énigme](#une-énigme) · [Les étoiles](#les-étoiles) · [La langue au chat](#la-langue-au-chat) · [L'atelier](#latelier) · [Les énigmes d'aujourd'hui](#les-énigmes-daujourdhui) · [Ce qu'on y gagne](#ce-quon-y-gagne)
+**Dans cette page** : [En bref](#en-bref) · [Qui y entre, et quand](#qui-y-entre-et-quand) · [Le puits](#le-puits) · [Une énigme](#une-énigme) · [Les étoiles](#les-étoiles) · [La langue au chat](#la-langue-au-chat) · [Ce que le joueur en dit](#ce-que-le-joueur-en-dit) · [L'atelier](#latelier) · [Les énigmes d'aujourd'hui](#les-énigmes-daujourdhui) · [Ce qu'on y gagne](#ce-quon-y-gagne)
 
 ## En bref
 
@@ -73,6 +73,16 @@ Résolue, une énigme vaut **une à trois étoiles**, contre la meilleure façon
 « Je donne ma langue au chat » **ensable** l'énigme : le sable la recouvre, les cordes du puits changent, rien ne descend. La solution se joue alors **sous les yeux** : le Sphinx la montre coup après coup, et on ne peut que regarder. Ce qu'on avait déjà résolu de cette énigme reste à l'or.
 
 Une énigme dont les essais sont épuisés (une qui n'en laisse que quelques-uns) s'ensable de la même façon.
+
+## Ce que le joueur en dit
+
+Deux retours, demandés par le propriétaire le 29 novembre 2026.
+
+**« Ma réponse était juste ? »** Les réponses qu'une devinette accepte ont été établies par nous, et une bonne réponse refusée est le moment le plus frustrant du mode. Juste après une réponse que le Sphinx dit fausse — un essai perdu —, un lien discret sous les outils permet de le dire ; et à la fin d'une devinette ensablée aussi, sur l'écran de fin puis sous la solution pas à pas, là où l'on voit si sa réponse valait la sienne (plusieurs refusées : « Laquelle ? », chacune d'un toucher). Un merci court suit (« Merci : on va la relire. »). Le serveur retrouve la réponse dans les coups de la partie — jamais sur la parole du téléphone —, une seule fois par réponse et par partie, et dix contestations au plus par jour (`CONTESTATIONS_PAR_JOUR`).
+
+Au QG, la page du puits les liste par devinette — son titre, combien, et la plus récente —, sans une réponse : le propriétaire joue aussi, et une réponse proposée juste lui dirait la solution. **« Voir les réponses proposées »**, confirmé, compte d'abord la devinette pour vue sur son profil — comme « Voir la réponse » du Sphinx : le puits ne la lui tend plus, et il ne pourra plus la chercher lui-même —, puis montre ses vers, sa réponse, celles que le Sphinx accepte déjà, et chaque réponse proposée. **« L'accepter »** la rend juste **pour les parties qui commencent ensuite** — une partie en route garde les règles de son départ — ; **« La refuser »** la clôt. Une réponse acceptée ne part jamais au téléphone ; chaque geste se note au journal du QG par le titre de la devinette, jamais par la réponse.
+
+**Le pouce.** Sur l'écran de fin de toute énigme, gagnée ou ensablée, écrite ou inventée, deux ronds discrets à côté de « Continuer » — 👍 et 👎 — disent si elle a plu. Une seule voix par énigme, qu'on change d'un toucher ou qu'on retire en touchant de nouveau la sienne ; rejouée, l'énigme montre la voix déjà donnée. Une énigme inventée — il y en a sans fin — se juge par sa catégorie : c'est son générateur qu'on juge. Au QG, les pouces se lisent énigme écrite par énigme écrite — la table se trie sur eux, « Les moins aimées » d'abord — et genre par genre, ceux des énigmes inventées à part.
 
 ## L'atelier
 

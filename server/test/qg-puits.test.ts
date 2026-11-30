@@ -22,6 +22,7 @@ import { FAMILLES_DES_DEVINETTES } from '../../shared/puits/secrets/devinette'
 import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 import {
+  AUCUN_POUCE,
   AUCUNE_PARTIE,
   JOURS_DU_PUITS_AU_QG,
   etoilesMoyennes,
@@ -90,6 +91,8 @@ const CLES_PERMISES = new Set([
   ...['chat', 'ensablee', 'en-route', 'laissee', 'gagnee', 'etoiles'],
   ...['profondeur', 'descendus', 'plusProfonde', 'mediane', 'tranches', 'de', 'a', 'profonds', 'login', 'suspendu', 'rang'],
   ...['genres', 'moule', 'tire', 'tirees', 'atelier', 'familles', 'cle', 'ecrites', 'n', 'titre', 'famille', 'niveau'],
+  // Les pouces de chaque énigme et de chaque genre, et les devinettes contestées — des comptes, une clé opaque, une date.
+  ...['pouces', 'poucesDesInventees', 'haut', 'bas', 'contestees', 'enigme', 'contestations', 'derniere'],
 ])
 
 /**
@@ -261,7 +264,9 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     )
     for (const g of page.genres) {
       const siennes = jouees.filter(j => j.moule === g.moule)
-      const { moule: _m, nom: _n, tire: _t, familles, ...comptes } = g
+      const { moule: _m, nom: _n, tire: _t, familles, pouces, poucesDesInventees, ...comptes } = g
+      // Personne n'a levé ni baissé un pouce ici (`puits-avis.test.ts` les compte).
+      assert.deepEqual([pouces, poucesDesInventees], [AUCUN_POUCE, AUCUN_POUCE], g.moule)
       assert.deepEqual(comptes, { ...parIssue(siennes), tirees: siennes.filter(j => j.tiree).length, atelier: siennes.filter(j => j.atelier).length }, g.moule)
       if (g.moule === 'devinette') {
         // Les devinettes se détaillent par famille, chacune son nom.
@@ -282,9 +287,12 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
       catalogue.map((f, n) => [n, f.titre, f.moule, f.famille ?? null, f.niveau]),
     )
     for (const [n, f] of catalogue.entries()) {
-      const { n: _r, titre: _ti, moule: _mo, famille: _fa, niveau: _ni, ...comptes } = page.ecrites[n]!
+      const { n: _r, titre: _ti, moule: _mo, famille: _fa, niveau: _ni, pouces, ...comptes } = page.ecrites[n]!
       assert.deepEqual(comptes, parIssue(jouees.filter(j => j.ecrite === f.id)), `l’énigme écrite de rang ${n}`)
+      assert.deepEqual(pouces, AUCUN_POUCE, `l’énigme écrite de rang ${n}`)
     }
+    // Aucune réponse contestée : la section est vide (`puits-avis.test.ts` la remplit).
+    assert.deepEqual(page.contestees, [])
     // Ses chiffres : la réussite sur ses closes, les étoiles moyennes de ses résolues.
     const lcc = page.ecrites[catalogue.findIndex(f => f.id === 'loup-chevre-chou')]!
     assert.deepEqual([reussiteAuPuits(lcc), etoilesMoyennes(lcc)], [{ resolues: lcc.gagnee, sur: lcc.gagnee }, 3])

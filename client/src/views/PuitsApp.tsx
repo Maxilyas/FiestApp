@@ -12,8 +12,9 @@ import { divin } from '../../../shared/divins'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { strateFranchie } from '../../../shared/puits/strates'
 import { SOCLES, indiceDe, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
-import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
+import type { ClassementDuPuits, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, Pouce, PuitsFerme, VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
+import { MaReponseEtaitJuste, PoucesDeLaFin } from './puits/Avis'
 import { Atelier, Margelle } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
@@ -76,6 +77,25 @@ interface Jeu {
   fige: boolean
   /** La solution qu'on regarde : ses coups ne partent nulle part. */
   solution: boolean
+  /** Les réponses refusées qu'il a contestées ici (« Ma réponse était juste ? ») : le lien devient un merci. */
+  contestees: readonly string[]
+  /** Ce que le serveur a dit de sa fin, une fois rendue : la solution pas à pas d'une devinette ensablée offre encore de contester. */
+  finie: FinDUnePartie['issue'] | null
+}
+
+/** La catégorie où l'on tape un mot, la seule dont une réponse refusée se conteste. */
+const SE_CONTESTE = 'devinette'
+
+/**
+ * Les réponses qu'il a tapées dans cette partie, dans l'ordre : dans une devinette pas encore gagnée, chacune a été
+ * refusée — une juste l'aurait finie, une qui brûle ne s'écrit pas. Le serveur, lui, les relit dans ses gestes.
+ */
+function refuseesDe(j: Jeu): string[] {
+  if (j.info.cle !== SE_CONTESTE || j.finie === 'gagnee') return []
+  return j.gestes.flatMap(g => {
+    const coup = 'coup' in g && typeof g.coup === 'object' && g.coup !== null ? (g.coup as { repond?: unknown }) : null
+    return typeof coup?.repond === 'string' && coup.repond.trim() ? [coup.repond.trim()] : []
+  })
 }
 
 /** Un scénario coupé par le suivant : il s'arrête là, sans rien dire. */
@@ -190,6 +210,10 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const [refuse, setRefuse] = useState(0)
   // La catégorie que l'atelier déplie à son retour : celle de la dernière énigme jouée.
   const [deplier, setDeplier] = useState<readonly string[]>([])
+  // Le pouce de la fin, le temps qu'il parte ; et ce qui l'a empêché, dit sous lui — jamais par la boîte du Sphinx, qui
+  // couperait le scénario de la fin.
+  const [pouceEnRoute, setPouceEnRoute] = useState(false)
+  const [pouceDit, setPouceDit] = useState('')
   const calme = useMemo(moinsDeMouvement, [])
 
   const scene = useRef<HTMLDivElement>(null)
@@ -398,7 +422,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   /** Une partie posée sur la table : neuve, elle se raconte d'abord ; reprise, elle se rouvre où elle en était. */
   const ouvrir = useCallback(
     async (j: number, partie: PartieDuPuits) => {
-      const commun = { partie, gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false }
+      const commun = { partie, gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false, contestees: [], finie: null }
       // Une énigme que cette page ne sait pas jouer : le serveur a été mis à jour depuis qu'elle est ouverte.
       const inconnue = () => ecrire(j, 'Cette énigme vient d’arriver au puits : recharge la page pour la jouer.', true)
       if (partie.secret) {
@@ -472,7 +496,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       const gagnee = issue.issue === 'gagnee'
       // Son bilan : compté ici pour une énigme rejouée ici, dit par le serveur pour une énigme à secret.
       const bilan = !gagnee ? null : sur.moule && sur.verdict ? bilanDe(sur.moule, sur.fiche, sur.verdict, rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes)) : (issue.bilan ?? null)
-      poserLeJeu({ ...sur, fige: true })
+      poserLeJeu({ ...sur, fige: true, finie: issue.issue })
+      setPouceDit('')
       if (gagnee) {
         sons.juste()
         await patienter(j, calme ? 0 : 500)
@@ -721,6 +746,37 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       await montrerLaFin(j, issue)
     })
 
+  /**
+   * « Ma réponse était juste ? » : le serveur retrouve la réponse dans les gestes de la partie et la garde pour le QG.
+   * Hors du scénario : la fin qui attend un toucher n'est pas coupée. Un refus remonte au lien, qui le dit.
+   */
+  const contester = async (reponse: string) => {
+    const sur = jeuRef.current
+    if (!sur) return
+    await api.puits.contester(sur.partie.id, reponse)
+    poserLeJeu(avant => (avant && avant.partie.id === sur.partie.id ? { ...avant, contestees: [...avant.contestees, reponse] } : avant))
+  }
+
+  /** Le pouce de la fin : levé, baissé, ou retiré d'un second toucher. Montré tout de suite, rendu s'il n'a pas pu partir. */
+  const donnerSonPouce = async (voulu: Pouce) => {
+    const sur = jeuRef.current
+    if (!sur || vue.v !== 'fin' || pouceEnRoute) return
+    const avant = vue.fin.pouce
+    const suivant = avant === voulu ? undefined : voulu
+    const poser = (pouce: Pouce | undefined) => setVue(v => (v.v === 'fin' ? { ...v, fin: { ...v.fin, pouce } } : v))
+    poser(suivant)
+    setPouceEnRoute(true)
+    setPouceDit('')
+    try {
+      await api.puits.pouce(sur.partie.id, suivant ?? null)
+    } catch (e) {
+      poser(avant)
+      setPouceDit(motifDe(e))
+    } finally {
+      setPouceEnRoute(false)
+    }
+  }
+
   const autresCordes = () =>
     jouer(async j => {
       setOccupe(true)
@@ -957,6 +1013,11 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             onIndice={jeu.secret?.souffle || (jeu.moule && jeu.verdict?.ok && peutSouffler(jeu.moule)) ? souffler : undefined}
             onRelire={() => jouer(j => raconterPuisJouer(j, true))}
             onLangueAuChat={langueAuChat}
+            // Juste après une réponse refusée : la dernière, celle que le Sphinx vient de dire fausse.
+            sous={(() => {
+              const derniere = refuseesDe(jeu).at(-1)
+              return derniere ? <MaReponseEtaitJuste key={`${jeu.partie.id}:${derniere}`} refusees={[derniere]} contestees={jeu.contestees} onContester={contester} /> : undefined
+            })()}
           />
         )}
         {vue.v === 'fin' && jeu && (
@@ -981,6 +1042,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             )}
             {/* La source, deux lignes au plus (`.pz-source`) : le récit l'a montrée entière avant qu'on joue. */}
             {vue.fin.issue === 'gagnee' ? <p className="pz-source">{espacesFines(jeu.fiche.source)}</p> : <p>Elle s’ensable. Tu peux toujours la rejouer à l’atelier.</p>}
+            {/* Une devinette ensablée sur une réponse qu'il croit juste : il le dit, le QG la relira. */}
+            {vue.fin.issue === 'ensablee' && <MaReponseEtaitJuste key={jeu.partie.id} refusees={refuseesDe(jeu)} contestees={jeu.contestees} onContester={contester} />}
             {vue.fin.chute > 0 && (
               <p>
                 <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
@@ -1036,11 +1099,19 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             {/* Un toucher n'importe où fait avancer le Sphinx ; le dire d'un bouton, pour qui n'a pas vu le ▼ de sa boîte (la
                 revue du 29 novembre 2026). Caché le temps d'une question : ses réponses sont au-dessus de la boîte. Collé au bas
                 du cadre quand la fin le dépasse (`GesteColle`) — un Divin descendu, un légendaire ouvert : il passait sous le Sphinx. */}
+            {/* Le pouce, discret, à côté de « Continuer » (le souhait du propriétaire du 29 novembre 2026) : sur la même ligne,
+                la fin ne grandit pas d'un pixel. */}
             {!choix && (
               <GesteColle>
                 <button type="button" className="pz-bouton pz-continuer" onClick={avancer}>
                   Continuer
                 </button>
+                <PoucesDeLaFin pouce={vue.fin.pouce} occupe={pouceEnRoute} onPouce={voulu => void donnerSonPouce(voulu)} />
+                {pouceDit && (
+                  <p className="pz-avis-erreur" role="alert">
+                    {espacesFines(pouceDit)}
+                  </p>
+                )}
               </GesteColle>
             )}
           </div>
@@ -1056,6 +1127,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
                 <li key={i}>{espacesFines(etape)}</li>
               ))}
             </ol>
+            {/* La réponse dite, il sait si la sienne valait autant : c'est ici qu'il le voit. */}
+            {jeu.finie === 'ensablee' && <MaReponseEtaitJuste key={jeu.partie.id} refusees={refuseesDe(jeu)} contestees={jeu.contestees} onContester={contester} />}
           </section>
         )}
       </div>
