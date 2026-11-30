@@ -420,7 +420,35 @@ paths:
   lui** — ses rangées de 58 px, son filet, son pied, six pixels ou la barre
   d'accueil d'un iPhone (`.loge-barre`, `min-height`) : à 65 px plus la
   barre d'accueil, elle montait six pixels plus haut que lui
-  (`ENCOCHE=47`). Plus aucune cible d'avant ne reste sous 44 px
+  (`ENCOCHE=47`). **Sauf sous un titre essayé**, où elle dit d'où il vient
+  (le 30 novembre 2026, le propriétaire : « quand on clique sur Titre,
+  j'aimerais bien voir comment on l'a obtenu, là où ça s'affiche porter ») :
+  une rangée de toute sa largeur sous son nom et ses boutons, deux lignes au
+  plus (`dOuVientLeTitre`, `shared/sentiers.ts` — la règle d'un trophée, le
+  seuil et le métal de sa piste, le mois, le défi du Cabinet, le sentier —,
+  `LigneDEssai.dOu`, `dOuDuTitre`, `.loge-barre-dou`) — seul titre à l'essai,
+  ou dans la pièce « Titre ». **Le titre porté le dit aussi** (le même jour) :
+  le toucher ne l'essaie pas (`essayer` l'ôte de l'essai), et la barre se
+  taisait. Touché sans autre titre à l'essai, il ouvre la même barre, au même
+  endroit — son nom, « Titre porté », d'où il vient, « Fermer », rien à porter
+  (`BarreDuTitrePorte`) — ; à côté d'un autre essai, la barre garde ses
+  boutons et dit d'où il vient dessous. La loge retient seulement qu'il a été
+  touché (`porteTouche`) : retouché quand la barre ne parle que de lui, il la
+  referme ; une autre pièce, « Fermer », et tout essai qui change autrement
+  que par un titre — « Annuler », « Porter », une tenue glissée — l'oublient
+  (`titreTouche`, un effet sur l'essai : `porter` et « Annuler », que
+  `loge.test.ts` relit mot pour mot, n'ont pas à le savoir). Sinon, un titre
+  porté juste après son essai se serait redit « porté ». Le lecteur d'écran
+  l'entend dans l'annonce de la barre (`annonceDeLaBarre`), son nom devant la
+  phrase quand la barre ne le dit pas. Elle fait alors 80 px, 97 sur deux lignes, et
+  la page lui rend deux lignes — son retrait et ce que sa coquille
+  retranche ensemble (`body.avec-menu:has(.loge-barre.avec-dou)`) : l'un sans
+  l'autre, le bas d'une page longue restait dessous, ou une page courte
+  défilait de vide. À la place de « Titre », à côté des boutons, la phrase
+  n'avait que 157 px en 360 de large. La plus longue règle (92 caractères,
+  Le Livre refermé) tient sur deux lignes en 360 × 640. `rendu-loge.ts`
+  n'essaie qu'une finition : il ne mesure pas cette barre-là.
+  Plus aucune cible d'avant ne reste sous 44 px
   (`D_AVANT`, vide) : « Version rare », sur la carte (30 px), est devenue le
   calque « Version » le 26 novembre 2026 (`MaVersion`, plus haut), et un titre de
   la pièce « Titre » en faisait 34 jusqu'au 17 novembre 2026, ses cellules 44

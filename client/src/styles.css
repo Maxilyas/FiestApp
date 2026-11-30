@@ -10113,6 +10113,19 @@ button.identite-ligne:hover .identite-oeil { border-color: var(--accent); }
 .loge-barre-texte .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loge-barre-texte b { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; line-height: 1.2; }
 .loge-barre .btn { flex: none; min-height: 44px; padding: 0 16px; }
+/* Sous un titre essayé, ce qui l'a ouvert (`BarreDEssai` `dOu` ; le souhait du propriétaire du 30 novembre 2026 :
+   « quand on clique sur Titre, j'aimerais bien voir comment on l'a obtenu, là où ça s'affiche porter ») : une rangée de
+   toute la largeur de la barre, sous son nom et ses boutons — à côté d'eux, 157 px en 360 de large, la règle d'un
+   trophée se coupait au bout. Deux lignes au plus, à la taille de la ligne du dessus. La barre monte alors plus haut
+   que le menu : la page lui rend ces deux lignes, son retrait et ce que sa coquille retranche ensemble, comme sous le
+   panier de la boutique — sans quoi le bas d'une page longue restait sous la barre, ou une page courte défilait de vide. */
+.loge-barre.avec-dou { flex-wrap: wrap; row-gap: 2px; }
+.loge-barre-dou { flex-basis: 100%; display: -webkit-box; margin: 0; overflow: hidden; color: var(--muted); font-size: 0.82rem; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+body.avec-menu:has(.loge-barre.avec-dou) {
+  --haut-du-menu: calc(72px + 2px + 2.6 * 0.82rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(72px + 2px + 2.6 * 0.82rem + env(safe-area-inset-bottom));
+}
+html:has(> body.avec-menu .loge-barre.avec-dou) { scroll-padding-bottom: calc(72px + 2px + 2.6 * 0.82rem + env(safe-area-inset-bottom)); }
 /* Dans les grilles : ce que la carte montre, ce qu'il porte, ce qui est neuf. */
 .case-avatar.essaye { outline: 1.5px dashed var(--accent); outline-offset: 2px; }
 .case-avatar.porte::after { content: '✓'; position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--t-label); font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--bg); }

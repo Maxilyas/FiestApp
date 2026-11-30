@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { CarteDeLaLoge, PiecesDeLaLoge } from './LogeTete'
-import { MaGerbe, MonFond, MonTitre, PieceDeLAvatar } from './Apparence'
+import { MaGerbe, MonFond, MonTitre, PieceDeLAvatar, emojiDUnTitre } from './Apparence'
 import { MaVitrine } from './Trophees'
 import { MesThemes } from './Boutique'
 import { choixDialog, confirmDialog, promptDialog } from './Dialog'
@@ -13,6 +13,8 @@ import { rendreLeFocus } from '../focus'
 import { essayerTheme, finirLEssai } from '../themeJoueur'
 import { api } from '../api'
 import { finitionSur, type PublicProfileDetail } from '../../../shared/profil'
+import { espacesFines } from '../../../shared/typographie'
+import { nomDuTitre } from '../../../shared/sentiers'
 import { bordurePortee } from '../../../shared/duels'
 import type { Matiere } from '../../../shared/matieres'
 import { NOM_D_UNE_TENUE_MAX, TENUES_MAX, laTenuePortee, type LookDUneTenue, type TenueGardee } from '../../../shared/tenues'
@@ -26,6 +28,7 @@ import {
   carteAvecLEssai,
   cibleDeLEclat,
   ceQuIlAPorter,
+  dOuDUnTitre,
   essaiDeLaTenue,
   essaiDemande,
   essaiVide,
@@ -181,11 +184,28 @@ export function Loge({
   // La tenue gardée que la carte montre, si c'est une tenue qu'on essaie (le paquet de cartes). Toucher un calque la
   // quitte : ce qu'on essaie n'est plus elle.
   const [tenueMontree, setTenueMontree] = useState<number | null>(null)
+  // Le titre qu'il porte, touché dans la pièce « Titre » : le toucher ne l'essaie pas, et la barre ne disait rien de lui.
+  // Elle dit maintenant d'où il vient (`dOuDuTitre`), jusqu'à ce qu'un autre titre soit touché, qu'il la ferme, change
+  // de pièce, ou que l'essai change autrement — « Annuler », « Porter », une tenue glissée (`titreTouche`).
+  const [porteTouche, setPorteTouche] = useState(false)
+  const titreTouche = useRef(false)
+  useEffect(() => setPorteTouche(false), [piece])
+  useEffect(() => {
+    if (!titreTouche.current) setPorteTouche(false)
+    titreTouche.current = false
+  }, [essai])
   // Un toucher pendant l'enregistrement ne change rien : l'essai qui part est celui qu'on porte.
   const essayer = (morceau: Essai) => {
     if (busy) return
     setEssai(e => avecUnePiece(e, morceau, profil))
     if (Object.keys(morceau).some(k => (DU_LOOK as readonly string[]).includes(k))) setTenueMontree(null)
+    const t = morceau.titre
+    if (t !== undefined) {
+      titreTouche.current = true
+      const lePorte = t !== null && t === (profil.titre ?? null)
+      // Retouché quand la barre ne parle que de lui, il la referme : un seul geste l'ouvre et la ferme.
+      setPorteTouche(avant => lePorte && !(avant && essai.titre === undefined))
+    }
   }
   /** Porte tout l'essai d'un coup : vrai s'il est porté — ou s'il n'y avait rien à porter. */
   const porter = async (): Promise<boolean> => {
@@ -264,16 +284,27 @@ export function Loge({
   }, [garde])
 
   const lignes = lignesDeLEssai(essai, profil)
+  const aUnEssai = lignes.length > 0
+  // Ce qui a ouvert le titre que la barre dit ; rien à l'essai et celui qu'il porte touché, elle le dit seule, sans
+  // rien à porter (`BarreDuTitrePorte`).
+  const dOu = dOuDuTitre(lignes, essai, piece, porteTouche, profil)
+  const sonTitreTouche = !aUnEssai && dOu?.porte ? dOu : undefined
   // La barre part avec l'essai qu'elle portait ou annulait : le focus tombait
   // sur la page. Il revient au panneau de la pièce ouverte — pas à son
   // onglet, dont `rendreLeFocus` retirerait l'arrêt du Tab.
   const loge = useRef<HTMLDivElement>(null)
-  const aUnEssai = lignes.length > 0
   const avaitUnEssai = useRef(aUnEssai)
   useEffect(() => {
     if (avaitUnEssai.current && !aUnEssai) rendreLeFocus(loge.current, ['.loge-panneau'])
     avaitUnEssai.current = aUnEssai
   }, [aUnEssai])
+  // De même quand la barre du titre porté se ferme, « Fermer » parti avec elle.
+  const dePorte = !!sonTitreTouche
+  const avaitSonTitre = useRef(dePorte)
+  useEffect(() => {
+    if (avaitSonTitre.current && !dePorte) rendreLeFocus(loge.current, ['.loge-panneau'])
+    avaitSonTitre.current = dePorte
+  }, [dePorte])
   // Recharger, fermer l'onglet, partir par une adresse tapée : le navigateur demande, à sa façon.
   useEffect(() => {
     if (!aUnEssai) return
@@ -392,11 +423,12 @@ export function Loge({
       </div>
       {/* Toujours là, vide d'abord : une région qui apparaît avec son texte n'est pas toujours lue. */}
       <p className="sr-only" role="status">
-        {lignes.length > 0 ? `À l’essai : ${lignes.map(l => `${l.nom}, ${l.detail}`).join(' ; ')}.` : ''}
+        {annonceDeLaBarre(lignes, dOu, !!sonTitreTouche)}
       </p>
       {aUnEssai && (
         <BarreDEssai
           lignes={lignes}
+          dOu={dOu}
           titre={nomMontre ?? undefined}
           busy={busy}
           erreur={erreur}
@@ -407,6 +439,7 @@ export function Loge({
           onPorter={() => void porter()}
         />
       )}
+      {sonTitreTouche && <BarreDuTitrePorte dOu={sonTitreTouche} onFermer={() => setPorteTouche(false)} />}
     </div>
   )
 }
@@ -447,14 +480,105 @@ export function gardeDeLEssai(
   }
 }
 
+/** Un titre dont la barre dit d'où il vient. */
+export interface DOuDuTitre {
+  cle: string
+  /** Son nom, entre guillemets, comme la barre écrit un titre. */
+  nom: string
+  /** L'emoji de sa case dans la grille. */
+  emoji: string
+  /** Ce qui l'a ouvert (`dOuVientLeTitre`). */
+  texte: string
+  /** Celui qu'il porte : le toucher ne l'essaie pas. */
+  porte: boolean
+  /** La barre le nomme déjà — seul à l'essai — : sa phrase n'a pas à le redire à l'oreille. */
+  nomme: boolean
+}
+
+/**
+ * Le titre dont la barre dit d'où il vient. Dans la pièce « Titre », le titre essayé — même avec un avatar essayé avant
+ * lui : c'est là qu'on vient de le toucher —, ou celui qu'il porte, touché sans autre titre à l'essai (`porteTouche` ;
+ * le 30 novembre 2026 : le toucher ne l'essaie pas, et la barre ne disait rien de lui). Ailleurs, le titre essayé seul
+ * à l'essai ; plusieurs changements, la barre les compte.
+ */
+export function dOuDuTitre(
+  lignes: readonly LigneDEssai[],
+  essai: Essai,
+  piece: PieceDeLaLoge,
+  porteTouche: boolean,
+  profil: Partial<Pick<PublicProfileDetail, 'titre' | 'hautsFaits'>>,
+): DOuDuTitre | undefined {
+  const cle = piece === 'titre' ? (porteTouche && essai.titre === undefined ? profil.titre : essai.titre) : lignes.length === 1 ? essai.titre : null
+  const texte = dOuDUnTitre(cle, profil)
+  if (!cle || !texte) return undefined
+  return { cle, nom: `« ${nomDuTitre(cle) ?? cle} »`, emoji: emojiDUnTitre(cle), texte, porte: cle === (profil.titre ?? null), nomme: lignes.length === 1 && essai.titre === cle }
+}
+
+/**
+ * Ce que la région d'état dit de la barre : l'essai, pièce par pièce, et d'où vient le titre qu'elle dit — à part
+ * quand ce n'est pas lui qu'on essaie ; ou le titre porté touché seul.
+ */
+export function annonceDeLaBarre(lignes: readonly LigneDEssai[], dOu: DOuDuTitre | undefined, seul: boolean): string {
+  if (seul && dOu) return `${dOu.nom}, titre porté : ${dOu.texte}.`
+  if (lignes.length === 0) return ''
+  const essai = `À l’essai : ${lignes.map(l => `${l.nom}, ${l.detail}${l.dOu ? ` : ${l.dOu}` : ''}`).join(' ; ')}.`
+  return dOu?.porte ? `${essai} ${dOu.nom}, porté : ${dOu.texte}.` : essai
+}
+
+/**
+ * La rangée qui dit d'où vient le titre, sous le nom et les boutons d'une barre : l'emoji de sa case, pour retrouver
+ * d'un coup d'œil de quel titre elle parle — et son nom à l'oreille quand la barre ne le dit pas. Une fonction, pas un
+ * composant : les deux barres l'écrivent dans leur arbre même.
+ */
+function rangeeDOu(dOu: DOuDuTitre) {
+  return (
+    <p className="loge-barre-dou">
+      {dOu.emoji && <span aria-hidden="true">{`${dOu.emoji} `}</span>}
+      {!dOu.nomme && <span className="sr-only">{`${dOu.nom}${dOu.porte ? ', porté' : ''} : `}</span>}
+      {espacesFines(dOu.texte)}
+    </p>
+  )
+}
+
+/**
+ * La barre du titre qu'il porte, touché sans rien à l'essai : rien à essayer, rien à porter — son nom, « Titre porté »,
+ * d'où il vient, et « Fermer », qu'un nouveau toucher du titre vaut aussi. La même barre, au même endroit que celle de
+ * l'essai : on n'apprend pas deux façons de lire d'où vient un titre.
+ */
+export function BarreDuTitrePorte({ dOu, onFermer }: { dOu: DOuDuTitre; onFermer: () => void }) {
+  return (
+    <div className="loge-barre avec-dou">
+      <span className="loge-barre-texte">
+        <b>{dOu.nom}</b>
+        <span className="muted small">Titre porté</span>
+      </span>
+      <button type="button" className="btn btn-ghost" onClick={onFermer}>
+        Fermer
+      </button>
+      {/* La barre le nomme en tête : sa phrase ne le redit pas à l'oreille. */}
+      {rangeeDOu({ ...dOu, nomme: true })}
+    </div>
+  )
+}
+
 /**
  * La barre de l'essai, en bas, à la place du menu : ce qu'on essaie — une
  * pièce par son nom, plusieurs comptées —, « Annuler », qui rend la tenue
  * d'avant sans rien envoyer, et « Porter », qui enregistre tout d'un coup.
+ *
+ * Sous un titre essayé — ou celui qu'il porte, touché avec un autre essai en
+ * cours —, ce qui l'a ouvert, sur toute la largeur de la barre, sous son nom
+ * et ses deux boutons (`dOu`, `dOuDuTitre` ; le souhait du propriétaire du
+ * 30 novembre 2026 : « quand on clique sur Titre, j'aimerais bien voir comment
+ * on l'a obtenu, là où ça s'affiche porter »). À la place de « Titre », à côté
+ * des boutons, il n'avait que 157 px en 360 de large : « Dix bonnes réponses
+ * d'affilée » s'y coupait au bout. La barre monte alors plus haut que le menu,
+ * et la page le lui rend (`.loge-barre-dou`, `styles.css`).
  */
 export function BarreDEssai({
   lignes,
   titre,
+  dOu,
   busy,
   erreur,
   onAnnuler,
@@ -463,6 +587,8 @@ export function BarreDEssai({
   lignes: LigneDEssai[]
   /** Le nom de la tenue gardée qu'on essaie : il dit l'essai, ses pièces dessous. */
   titre?: string
+  /** Ce qui a ouvert le titre essayé (`dOuDuTitre`). */
+  dOu?: DOuDuTitre
   busy: boolean
   /** Le refus du serveur, dit là où l'on a touché « Porter » : en bas de la page, il passait sous la barre. */
   erreur?: string
@@ -471,7 +597,7 @@ export function BarreDEssai({
 }) {
   const une = lignes.length === 1 && !titre ? lignes[0] : null
   return (
-    <div className="loge-barre">
+    <div className={'loge-barre' + (dOu ? ' avec-dou' : '')}>
       <span className="loge-barre-texte">
         <b>{titre ?? (une ? une.nom : `${lignes.length} changements`)}</b>
         {erreur ? (
@@ -488,6 +614,7 @@ export function BarreDEssai({
       <button type="button" className="btn btn-primary" aria-disabled={busy || undefined} onClick={onPorter}>
         Porter
       </button>
+      {dOu && rangeeDOu(dOu)}
     </div>
   )
 }
