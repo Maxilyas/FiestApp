@@ -247,7 +247,9 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
 
   // Un malheur se regarde : le plateau montré n'est pas celui de la liste, et rien ne se touche.
   const malheur = await rendre(Salle, { ...props, etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 }, fige: true })
-  assert.match(malheur, /pz-tr-arrivee"><small>L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
+  // Chaque rive, un groupe à son nom (la tablée du 30 novembre 2026) : trois « Un moine » ne disaient pas où ils étaient.
+  assert.match(malheur, /pz-tr-arrivee" role="group" aria-label="L’autre rive"><small aria-hidden="true">L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
+  assert.match(malheur, /class="pz-tr-rive" role="group" aria-label="Le départ">/)
   // La solution : son nom, plus d'issue ni de retour — on regarde.
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
   assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)
@@ -310,6 +312,22 @@ test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de
   const css = lire('styles.css')
   assert.match(css, /\.jouer-carte > \.jouer-paire \{ flex: 1 0 auto; border-top: 1px solid var\(--edge\); \}/)
   assert.match(css, /\.jouer-paire > \.gros-bouton \{ min-height: var\(--accueil-rang\);/)
+})
+
+test('l’annonce du descellement paraît dès la première image de l’accueil, une fois ; son titre passe à la ligne plutôt que de se couper', async () => {
+  const { AnnoncesDeLAdministrateur } = await import(client('components/AccueilDesRoles.tsx').href)
+  const annonce = { id: 'puits:puits', sorte: 'puits', par: 'Léa', toi: false, le: 1 }
+  // Rendue dans Node, la page ne passe aucun effet : ce qui se lisait dans un effet arrivait une image après le reste, et
+  // les boutons sautaient de 4 px en 360 × 640, de 48 dès 844 px de haut (`rendu-accueil.ts`, le 30 novembre 2026).
+  const html = await rendre(AnnoncesDeLAdministrateur, { profileId: 'p-annonce', prenom: 'Tom', annonces: [annonce] })
+  assert.match(html, /class="annonce-phrase annonce-puits"/)
+  assert.match(html, /Le puits du Sphinx est descellé/)
+  // Lue sans rien écrire : seul l'effet la retient comme vue. Vue sur ce téléphone, elle ne revient pas.
+  assert.equal(memoire.get('quizz.annonces.vues.p-annonce'), undefined)
+  memoire.set('quizz.annonces.vues.p-annonce', JSON.stringify(['puits:puits']))
+  assert.equal(await rendre(AnnoncesDeLAdministrateur, { profileId: 'p-annonce', prenom: 'Tom', annonces: [annonce] }), '')
+  // Au texte agrandi, Jeanne lisait « Le puits du Sphinx e… » : son titre, et lui seul, passe à la ligne.
+  assert.match(lire('styles.css'), /\.annonce-puits \.annonce-phrase-texte b \{ white-space: normal; \}/)
 })
 
 test('la fin d’une énigme tient sous le Sphinx : sa source en deux lignes, rien de coupé en haut, et « Continuer » collé au bas du cadre quand elle le dépasse', async () => {

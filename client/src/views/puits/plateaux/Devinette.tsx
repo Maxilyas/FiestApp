@@ -37,7 +37,10 @@ export function PlateauDeDevinette({ f, e, agir, dire, fige }: PropsDuPlateau<De
         ))}
       </blockquote>
       {e.forme && (
-        <p className="pz-dv-forme" aria-label={`Le mot : ${lettres} lettres. ${e.forme.map(l => l ?? 'blanc').join(' ')}`}>
+        // Ce que l'œil lit en cases se dit au lecteur d'écran en mots, dans le paragraphe même : un `aria-label` sur un
+        // simple paragraphe n'est pas lu, et ses cases cachées le laissaient vide (Hugo, la tablée du 30 novembre 2026).
+        <p className="pz-dv-forme">
+          <span className="sr-only">{`Le mot, ${lettres} lettres : ${e.forme.map(l => (l === null ? 'une cachée' : /\s/.test(l) ? 'un espace' : l)).join(', ')}.`}</span>
           {e.forme.map((l, i) =>
             l === null ? <span key={i} className="pz-dv-trou" aria-hidden="true" /> : /\s/.test(l) ? <span key={i} className="pz-dv-blanc" aria-hidden="true" /> : <span key={i} className="pz-dv-lettre" aria-hidden="true">{l}</span>,
           )}

@@ -6,6 +6,7 @@ import { estUnSalon, type AuthStore } from './auth/store'
 import type { ProfileStore } from './auth/profiles'
 import type { JourStore } from './core/jour'
 import type { CampagneStore } from './core/campagne'
+import type { PuitsStore } from './core/puits'
 import type { ArchiveStore } from './core/archive'
 import type { PartageStore } from './core/partages'
 import type { RappelStore } from './core/rappels'
@@ -111,6 +112,11 @@ export interface QgDeps {
   vueGardee?: Pick<VueGardee, 'lire'>
   /** Une question de soirée attend-elle ses réponses ? La vue gardée sert alors au-delà de sa minute (`VueGardee`). */
   salleEnJeu?: () => boolean
+  /**
+   * Le puits du Sphinx, là seulement où il existe (`puitsIci`) : « À traiter » y compte les réponses contestées. Ailleurs,
+   * ses tables n'existent pas, et rien ne s'y lit.
+   */
+  puits?: Pick<PuitsStore, 'aRelireAuQg'>
 }
 
 /**
@@ -530,13 +536,14 @@ export function mountQg(app: Express, deps: QgDeps) {
 
   /** Ce qui attend un geste, en chiffres : la vue d'ensemble le porte, et le point du matin en compte les lignes. */
   const aTraiterDuQg = async (): Promise<ATraiterDuQg> => {
-    const [reserve, signalementsDuJour, signalementsDeLaCampagne, aRelire, serveur, propositions] = await Promise.all([
+    const [reserve, signalementsDuJour, signalementsDeLaCampagne, aRelire, serveur, propositions, puits] = await Promise.all([
       deps.jour.avanceDeLaReserve(),
       deps.jour.signalementsATraiter(),
       deps.campagne.signalementsATraiter(),
       deps.partages.catalogue('propose'),
       deps.sante.alertes(memoireDuProcessus()),
       deps.jour.propositionsATraiter(),
+      deps.puits?.aRelireAuQg(),
     ])
     const bilan = deps.rappels.bilan()
     return {
@@ -545,6 +552,7 @@ export function mountQg(app: Express, deps: QgDeps) {
       signalementsDeLaCampagne,
       catalogue: aRelire.length,
       propositions,
+      ...(puits && { puits }),
       rappel: bilan && { jour: bilan.jour, envoyes: bilan.envoyes, echecs: bilan.echecs },
       routine: { jour: reserve.dernierDepotIa, campagne: deps.campagne.santeDeLaBase().dernierApport },
       serveur,

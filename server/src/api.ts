@@ -22,7 +22,7 @@ import { mountEffetsDuQg, type EffetsDuQg } from './effetsDuQg'
 import { mountErreurs, type ErreursDeps } from './erreursDuQg'
 import type { Maintenance } from './core/maintenance'
 import { journaliser, type JournalDesGestes } from './core/journalDesGestes'
-import express, { type Express } from 'express'
+import express, { type Express, type Request } from 'express'
 import type { QuizStore } from './core/quizStore'
 import type { ProgrammeStore } from './core/programmes'
 import type { PartageStore } from './core/partages'
@@ -44,7 +44,7 @@ import { mountJour, mountJourAdmin, mountReserve } from './quizDuJour'
 import { mountMissions } from './missions'
 import type { Missions } from './core/missions'
 import { mountSphinx, sphinxFermePour } from './sphinx'
-import { mountPuits } from './puits'
+import { mountPuits, puitsFermePour } from './puits'
 import type { PuitsStore } from './core/puits'
 import { ClassementDesProfonds } from './core/puitsClassement'
 import { maitresDe } from '../../shared/sentiers'
@@ -246,7 +246,13 @@ export function mountApi(app: Express, deps: ApiDeps) {
   // 31 octobre 2026 (`CABINET_EN_PRODUCTION`) — son drapeau refermé, chacune de ses routes y répondrait 404.
   mountCabinet(app, { cabinet: deps.cabinet.magasin, profiles: deps.profiles, ouvert: deps.cabinet.ouvert })
   // Ses missions du jour et le coffre de la semaine, de même — elles disent aussi si le Sphinx passe, sa page ouverte pour lui.
-  mountMissions(app, { missions: deps.missions, profiles: deps.profiles, sphinxFerme: req => sphinxFermePour(duSphinx, req) !== null })
+  mountMissions(app, {
+    missions: deps.missions,
+    profiles: deps.profiles,
+    sphinxFerme: req => sphinxFermePour(duSphinx, req) !== null,
+    // Le puits : une mission ne s'y tire que devant une porte ouverte pour lui, par la règle de la page.
+    ...(deps.puits.ici && { puitsOuvert: (req: Request) => puitsFermePour(duPuits, req) === null }),
+  })
   // Le Sphinx de l'accueil : sa visite et ses gestes, pour les profils aussi.
   mountSphinx(app, duSphinx)
   // Le puits du Sphinx, seul avec son profil, devant la porte des animateurs ; sans puits ici, ses routes répondent 404.
@@ -322,6 +328,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
     partages: deps.partages,
     rappels: deps.rappels,
     maintenant: deps.maintenant,
+    // Ses réponses contestées dans « À traiter », là seulement où ses tables existent.
+    ...(deps.puits.ici && { puits: deps.puits.magasin }),
   })
   // Le Cabinet de curiosités au QG : ses traversées, ses jeux, ses cartes, ses gardiens, son contenu — l'administrateur seul.
   mountCabinetDuQg(app, { cabinet: deps.cabinet.magasin, profiles: deps.profiles, maintenant: deps.maintenant })

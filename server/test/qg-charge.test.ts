@@ -249,12 +249,21 @@ test('la page du puits lit les parties de tous d’un seul lot, en comptes, par 
     [1, heures.size, cordes.size],
     'un compte par groupe, rien de plus',
   )
+  // Les réponses contestées et les pouces (le 29 novembre 2026), dans le même lot : un compte chacun, par l'index qui tient
+  // ce qu'il lit — jamais une voix, jamais une réponse.
+  const avis = compte.lignes.filter(l => /\bpuits_(contestations|avis)\b/.test(l.sql))
+  assert.equal(avis.length, 2, 'les réponses contestées, les pouces')
   // Chaque lecture par l'index de la page, sans toucher la table.
   const lue = new Database(banc.quizDbUrl.replace(/^file:/, ''), { readonly: true })
+  const planDe = (sql: string) => (lue.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => 0)) as { detail: string }[]).map(e => e.detail).join('\n')
   try {
     for (const { sql } of puits) {
-      const plan = (lue.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => 0)) as { detail: string }[]).map(e => e.detail).join('\n')
+      const plan = planDe(sql)
       assert.match(plan, /USING COVERING INDEX idx_puits_parties_qg/, `${sql.slice(0, 60)}… : ${plan}`)
+    }
+    for (const { sql } of avis) {
+      const plan = planDe(sql)
+      assert.match(plan, /USING COVERING INDEX idx_puits_(contestations_a_relire|avis_qg)/, `${sql.slice(0, 60)}… : ${plan}`)
     }
   } finally {
     lue.close()

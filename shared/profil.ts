@@ -1245,6 +1245,13 @@ export type AnnonceDeLAdministrateur =
    * montrée ; elle mène à la fiche de l'album, où il choisit de la lire.
    */
   | { id: string; sorte: 'phrase'; divin: { key: string; nom: string }; grace: string[]; autres: number; le: number }
+  /**
+   * Le puits du Sphinx descellé (le 29 novembre 2026) : annoncé une fois, une quinzaine de jours après l'ouverture, là où
+   * le puits existe et s'ouvre à ce joueur. `par` : le prénom, tel qu'il se lit (invariant 17), de celui qui l'a descellé
+   * en tenant ses douze maîtres — null quand le QG l'a ouvert à la main, ou que son profil n'est plus ; `toi` : c'est lui.
+   * Le geste mène à `/puits`. Jamais un mot d'une énigme.
+   */
+  | { id: string; sorte: 'puits'; par: string | null; toi: boolean; le: number }
   | {
       id: string
       sorte: 'proposition'

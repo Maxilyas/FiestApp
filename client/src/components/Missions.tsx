@@ -45,6 +45,8 @@ const ICONE: Readonly<Record<SorteDeMission, IconName>> = {
   cabinet: 'landmark',
   'cabinet-justes': 'landmark',
   defier: 'swords',
+  // Celle du gros bouton du puits sur l'accueil.
+  puits: 'help',
 }
 
 /** L'anneau d'une mission : plein et coché quand elle est faite, sa part d'or sinon. */

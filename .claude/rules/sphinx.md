@@ -301,7 +301,10 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   `phrasesAnnoncees`) : pas un aller-retour de plus. Les mots de tous pas
   encore lus sur ce serveur, rien ne s'annonce — la ligne des missions,
   partie avec l'accueil, les lit ; l'accueil suivant la dit. Un mot gagné
-  tient ces crédits à jour (`trouveurs`, `premiers`, dans `geste`).
+  tient ces crédits à jour (`trouveurs`, `premiers`, dans `geste`). Le
+  descellement du puits s'annonce par la même carte, sa sorte `puits`
+  (règle `puits.md`) : il prend la même place, et sa ligne `annoncee` porte
+  la clé `puits`, qui n'est celle d'aucun Divin.
 - **Les habitués du QG sont ceux que le Sphinx a vus aujourd'hui**, en
   mémoire (`noterLHabitue`) — la ligne des missions juge leurs jours de toute
   façon, sa page fermée pour eux comprise : ils se comptent avant l'ouverture —

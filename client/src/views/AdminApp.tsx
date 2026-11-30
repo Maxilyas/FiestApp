@@ -612,6 +612,8 @@ export function AdminApp() {
     if (p.ecran === 'reserves' && reserve) return `${reserve.joursDAvance} jour${pl(reserve.joursDAvance)} d’avance au quiz du jour`
     if (p.ecran === 'catalogue' && aRelire > 0) return `${aRelire} copie${pl(aRelire)} à relire`
     if (p.ecran === 'signalements' && signalees > 0) return `${signalees} question${pl(signalees)} à relire`
+    const contestees = p.ecran === 'puits' ? choses.find(c => c.cle === 'puits') : undefined
+    if (contestees) return contestees.titre
     return p.description
   }
   const versLeRail = (e: Ecran | null) => (ev: MouseEvent) => {

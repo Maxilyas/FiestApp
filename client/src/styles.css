@@ -16961,6 +16961,14 @@ button.qg-route:hover .qg-route-chemin { text-decoration: underline; }
    de la recherche à l'ordinateur. */
 .qg-puits-genre { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .qg-puits-genre .input { flex: 1; width: auto; min-width: 0; }
+/* Les pouces d'une ligne, sur une seule : « 👍 3 · 👎 1 » coupé au milieu se lisait pour deux colonnes. */
+.qg-puits-pouces { white-space: nowrap; }
+/* Les réponses contestées (le 29 novembre 2026) : une devinette par ligne, son compte au bout — et, ouverte, chaque
+   réponse proposée et ses deux gestes, qui passent sous elle quand la feuille est étroite. */
+.qg-puits-combien { font-variant-numeric: lining-nums tabular-nums; }
+.qg-puits-proposees-titre { margin: 16px 0 4px; font-size: 1rem; }
+.qg-puits-proposees > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; }
+.qg-puits-trancher { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Chaque ligne de la page : son nom au-dessus de sa piste, sa part au bout, ce qu'elle dit de plus dessous — et en
    colonnes dans une carte large (`.qg-cabinet-colonnes`) : sur une seule ligne, le nom d'un gardien passait sur trois
    dans le tiers d'une carte. */
@@ -17035,6 +17043,10 @@ button.annonce-phrase-ligne { cursor: pointer; }
 @media (max-width: 399px) {
   .annonce-phrase-voir-mot { display: none; }
 }
+/* Le titre du descellement passe à la ligne plutôt que de se couper : au texte agrandi, sur le petit téléphone, il se
+   lisait « Le puits du Sphinx e… » (Jeanne, la tablée du 30 novembre 2026), et c'est lui qui dit la nouvelle. Il tient
+   sur une ligne à 100 % dès 360 de large : seul le texte agrandi le fait passer sur deux, quand la page défile déjà. */
+.annonce-puits .annonce-phrase-texte b { white-space: normal; }
 /* Le merci d'un signalement se lit en une longue phrase : son bouton passe sous le texte, qu'il serrait en colonne. */
 .annonce-admin-pile { flex-wrap: wrap; }
 .annonce-admin-pile .annonce-admin-texte { flex-basis: calc(100% - 46px); }

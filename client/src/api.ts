@@ -46,8 +46,8 @@ import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
 import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
-import type { PageDuPuitsAuQg } from '../../shared/qgPuits'
-import type { ClassementDuPuits, CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, PuitsFerme } from '../../shared/puits/vues'
+import type { PageDuPuitsAuQg, ReponsesContesteesAuQg, ReponseTrancheeAuQg } from '../../shared/qgPuits'
+import type { ClassementDuPuits, CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, Pouce, PuitsFerme, ReponseContestee } from '../../shared/puits/vues'
 import type { Geste } from '../../shared/puits/socle'
 import type { CompagnonAcquis } from '../../shared/compagnons'
 import type { ReglageDesOrnements } from '../../shared/ornements'
@@ -505,6 +505,8 @@ export const api = {
     finirLaPhraseDuSphinx: (divin: string | null) =>
       req<PhraseAFinirDuSphinx>('/api/joueur/sphinx/finir', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** L'accueil a montré la carte d'une phrase retrouvée : le serveur ne la redira plus, sur aucun de ses appareils. */
+    /** Le descellement du puits a été annoncé à ce profil : il ne se redira plus (`POST /api/puits/annonce`). */
+    puitsAnnonce: () => req<{ accuse: true }>('/api/puits/annonce', { method: 'POST', body: '{}' }),
     phraseAnnoncee: (divin: string) => req<{ accuse: true }>('/api/joueur/sphinx/annonce', { method: 'POST', body: JSON.stringify({ divin }) }),
     /**
      * Un mot qu'on lui a dit, inscrit sur un trait de sa phrase : juste et déjà trouvé par quelqu'un, il se retourne ;
@@ -759,6 +761,12 @@ export const api = {
     solutionVue: (enigme: string) => req<{ vue: boolean }>('/api/puits/solutions', { method: 'POST', body: JSON.stringify({ enigme }) }),
     /** Les plus profonds, ou ce qui ferme la page pour lui (comme la page elle-même). */
     classement: () => req<ClassementDuPuits | PuitsFerme>('/api/puits/classement'),
+    /** « Ma réponse était juste ? » : une réponse que le Sphinx a refusée dans cette partie — le serveur la retrouve dans ses gestes. */
+    contester: (partie: string, reponse: string) =>
+      req<ReponseContestee>(`/api/puits/parties/${encodeURIComponent(partie)}/contestation`, { method: 'POST', body: JSON.stringify({ reponse }) }),
+    /** Le pouce d'une partie finie : levé, baissé, ou retiré (`null`). */
+    pouce: (partie: string, pouce: Pouce | null) =>
+      req<{ pouce: Pouce | null }>(`/api/puits/parties/${encodeURIComponent(partie)}/pouce`, { method: 'POST', body: JSON.stringify({ pouce }) }),
   },
   /** Les duels classés (`shared/duels.ts`) : sa cote, sa ligue, sa semaine, le classement — leur page, `/duels`. */
   duels: {
@@ -1119,6 +1127,15 @@ export const api = {
       req<ReponseDuSphinxAuQg>(`/api/admin/sphinx/enigmes/${encodeURIComponent(numero)}/reponse`, { method: 'POST', body: '{}' }),
     /** Le puits du Sphinx : son état, ses parties, la profondeur de tous, chaque énigme écrite — jamais une solution ; ou qu'il n'existe pas ici. */
     puits: () => req<PageDuPuitsAuQg>('/api/admin/puits'),
+    /** Les réponses contestées d'une devinette : ce geste la compte d'abord pour vue sur le profil de l'administrateur. */
+    reponsesContestees: (enigme: string) =>
+      req<ReponsesContesteesAuQg>(`/api/admin/puits/contestations/${encodeURIComponent(enigme)}/reponses`, { method: 'POST', body: '{}' }),
+    /** Une réponse proposée, tranchée : acceptée — juste pour les parties à venir — ou refusée. */
+    trancherUneReponse: (enigme: string, reponse: string, issue: ReponseTrancheeAuQg['issue']) =>
+      req<ReponseTrancheeAuQg>(`/api/admin/puits/contestations/${encodeURIComponent(enigme)}/${issue === 'acceptee' ? 'accepter' : 'refuser'}`, {
+        method: 'POST',
+        body: JSON.stringify({ reponse }),
+      }),
   },
 }
 

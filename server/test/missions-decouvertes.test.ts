@@ -71,11 +71,11 @@ test('les thèmes d’un duel à lancer : les thèmes et les univers du catalogu
 
 test('la découverte vise ce qui se joue : un thème à qui a quelqu’un à défier — ni les sentiers ni le Cabinet, qui ont l’aventure', () => {
   const toutes = decouvertes({})
-  // Chaque découverte se tire — la révision attend son carnet.
+  // Chaque découverte se tire — la révision attend son carnet, la corde du puits sa porte ouverte (`puits-mission.test.ts`).
   const tirees = new Set(toutes.map(m => m.sorte))
   assert.deepEqual(
     DECOUVERTES.filter(s => !tirees.has(s)),
-    ['revision'],
+    ['revision', 'puits'],
   )
   assert.ok(!DECOUVERTES.includes('sentier') && !DECOUVERTES.includes('cabinet'), DECOUVERTES.join(' '))
   for (const m of toutes) {

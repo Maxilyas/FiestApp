@@ -74,6 +74,7 @@ export type SorteDeMission =
   | 'cabinet'
   | 'cabinet-justes'
   | 'defier'
+  | 'puits'
 
 export type FamilleDeMission = 'habitude' | 'aventure' | 'savoir' | 'decouverte'
 
@@ -105,6 +106,7 @@ const FAMILLE: Readonly<Record<SorteDeMission, FamilleDeMission>> = {
   cabinet: 'aventure',
   'cabinet-justes': 'aventure',
   defier: 'decouverte',
+  puits: 'decouverte',
 }
 
 export const NOM_DE_LA_FAMILLE: Readonly<Record<FamilleDeMission, string>> = { habitude: 'Habitude', aventure: 'Aventure', savoir: 'Savoir', decouverte: 'Découverte' }
@@ -116,7 +118,7 @@ export const familleDe = (m: Mission): FamilleDeMission => FAMILLE[m.sorte]
  * joue pas. Ni les sentiers ni le Cabinet, depuis le 10 novembre 2026 : ils
  * ont l'aventure, chaque jour.
  */
-export const DECOUVERTES: readonly SorteDeMission[] = ['serie', 'duel', 'parcours', 'defi', 'revision', 'defier']
+export const DECOUVERTES: readonly SorteDeMission[] = ['serie', 'duel', 'parcours', 'defi', 'revision', 'defier', 'puits']
 
 /** Les deux modes de l'aventure du jour. */
 export type ModeDAventure = 'sentier' | 'cabinet'
@@ -223,6 +225,8 @@ export interface ActiviteDuJour {
    * compte pas (`soireeQuiCompte`), n'en fait pas un jour joué.
    */
   joue?: boolean
+  /** Ses cordes du puits résolues qui l'ont fait descendre — pas celles de l'atelier, ni une énigme ensablée. */
+  cordesDuPuits: number
 }
 
 export const AUCUNE_ACTIVITE: ActiviteDuJour = {
@@ -241,6 +245,7 @@ export const AUCUNE_ACTIVITE: ActiviteDuJour = {
   cabinet: 0,
   justesAuxSentiers: 0,
   justesAuCabinet: 0,
+  cordesDuPuits: 0,
 }
 
 /** Une partie de campagne, telle que les missions la lisent (`CampagneStore.activiteDepuis`). */
@@ -273,6 +278,11 @@ export interface JournauxDesJours {
    * soirée jouée seul (`soireeQuiCompte`) — absent, elle compte.
    */
   soirees: readonly { le: number; confettis: number; compte?: boolean }[]
+  /**
+   * Les instants où une de ses cordes du puits résolue l'a fait descendre (`puits_parties`). Absent : la lecture ne l'a
+   * pas demandé — le puits fermé pour lui, ou absent du serveur.
+   */
+  puits?: readonly number[]
 }
 
 /**
@@ -353,6 +363,7 @@ export function activiteDesJours(j: JournauxDesJours): Map<string, ActiviteDuJou
       a.meilleureSerie = Math.max(a.meilleureSerie, n)
     }
   }
+  for (const le of j.puits ?? []) du(jourDe(le)).cordesDuPuits++
   for (const s of j.series) {
     if (s.finieLe === null) continue
     const a = du(jourDe(s.finieLe))
@@ -416,6 +427,8 @@ export function avancement(m: Mission, a: ActiviteDuJour): number {
       // Sur son thème ; relu sans sujet, n'importe quel duel lancé contre quelqu'un.
       case 'defier':
         return m.sujet ? (a.duelsLancesParSujet[m.sujet] ?? 0) : a.duelsLances
+      case 'puits':
+        return a.cordesDuPuits
     }
   })()
   return Math.min(m.cible, n)
@@ -441,6 +454,13 @@ export interface ContexteDuTirage {
   adversaires: boolean
   /** Les thèmes qu'un duel à lancer peut viser (`FAMILLES_DES_DEFIS`), leur clé et leur nom : le serveur les lit du catalogue des sujets. */
   themes: readonly { cle: string; nom: string }[]
+  /**
+   * Le puits du Sphinx est ouvert POUR LUI, à l'instant du tirage — la même règle que la page (`puitsFermePour`) : jamais
+   * là où il n'existe pas, scellé pour lui ni en maintenance ; un testeur à qui la page s'ouvre en avant-première le
+   * reçoit. Une mission du puits ne se tire que devant une porte ouverte, et pas avant : sinon il ne pourrait pas la faire.
+   * Absent, fermé.
+   */
+  puits?: boolean
 }
 
 /**
@@ -585,6 +605,8 @@ function seProposeAujourdhui(s: SorteDeMission, c: ContexteDuTirage): boolean {
       return c.aRevoir >= 3
     case 'defier':
       return c.adversaires && c.themes.length > 0
+    case 'puits':
+      return c.puits === true
     default:
       return true
   }
@@ -642,6 +664,8 @@ export function titreDeLaMission(m: Mission): string {
       return `Au Cabinet, réussis ${m.cible} manches à 2 étoiles ou plus`
     case 'defier':
       return m.nomDuSujet ? `Défie quelqu’un sur « ${m.nomDuSujet} »` : 'Défie quelqu’un en duel'
+    case 'puits':
+      return 'Résous une corde du puits'
   }
 }
 
@@ -689,6 +713,9 @@ export function aideDeLaMission(m: Mission): string {
       return m.sujet
         ? 'Un duel classé sur ce thème, contre qui tu veux : il lui part à ta dernière réponse.'
         : 'Un duel classé, contre qui tu veux : il lui part à ta dernière réponse.'
+    // Une énigme de l'atelier, ou ensablée, ne fait pas descendre : la mission le dit.
+    case 'puits':
+      return 'Une des cordes de ton palier, résolue : elle te fait descendre. L’atelier ne compte pas.'
   }
 }
 
@@ -730,6 +757,8 @@ export function lienDeLaMission(m: Mission): LienDUneMission {
     // La préparation d'un duel, son thème déjà choisi : il ne reste qu'à choisir contre qui.
     case 'defier':
       return { href: '/duels#defier', libelle: 'Défier', ...(m.sujet ? { sujet: m.sujet } : {}) }
+    case 'puits':
+      return { href: '/puits', libelle: 'Le puits' }
   }
 }
 

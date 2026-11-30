@@ -541,24 +541,30 @@ export function AccueilJouer({
 /** Les annonces de l'administrateur déjà montrées sur ce téléphone, profil par profil. */
 const cleDesAnnoncesVues = (profileId: string) => `quizz.annonces.vues.${profileId}`
 
-/** Celles qu'il n'a pas encore vues ici — retenues aussitôt comme vues : elles ne se montrent qu'une fois. */
-function annoncesNouvelles(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]): AnnonceDeLAdministrateur[] {
+/**
+ * Celles qu'il n'a pas encore vues ici, lues sans rien écrire : l'accueil les montre dès sa première image
+ * (`AnnoncesDeLAdministrateur`), et seul l'effet qui suit les retient (`retenirCommeVues`).
+ */
+function annoncesPasVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]): AnnonceDeLAdministrateur[] {
   try {
     const vues = new Set<string>(JSON.parse(localStorage.getItem(cleDesAnnoncesVues(profileId)) ?? '[]'))
-    const nouvelles = annonces.filter(a => !vues.has(a.id))
-    // On ne garde que celles que le serveur dit encore : un mois au plus, la liste ne grossit pas.
-    // Une annonce qui pose une question n'est retenue qu'une fois répondue (`retenirUneAnnonce`) :
-    // « Plus tard » la laisse revenir à la prochaine visite.
-    if (nouvelles.length > 0) {
-      localStorage.setItem(
-        cleDesAnnoncesVues(profileId),
-        JSON.stringify(annonces.filter(a => vues.has(a.id) || !(a.sorte === 'annonce' && a.question)).map(a => a.id)),
-      )
-    }
-    return nouvelles
+    return annonces.filter(a => !vues.has(a.id))
   } catch {
     // Sans stockage, elles reviendraient à chaque passage : elles se taisent, comme la bannière des duels.
     return []
+  }
+}
+
+/** Celles qu'il vient de voir, retenues : elles ne se montrent qu'une fois. */
+function retenirCommeVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]) {
+  try {
+    const vues = new Set<string>(JSON.parse(localStorage.getItem(cleDesAnnoncesVues(profileId)) ?? '[]'))
+    // On ne garde que celles que le serveur dit encore : un mois au plus, la liste ne grossit pas.
+    // Une annonce qui pose une question n'est retenue qu'une fois répondue (`retenirUneAnnonce`) :
+    // « Plus tard » la laisse revenir à la prochaine visite.
+    localStorage.setItem(cleDesAnnoncesVues(profileId), JSON.stringify(annonces.filter(a => vues.has(a.id) || !(a.sorte === 'annonce' && a.question)).map(a => a.id)))
+  } catch {
+    // Sans stockage, rien à retenir : `annoncesPasVues` les a déjà tues.
   }
 }
 
@@ -594,17 +600,28 @@ export function AnnoncesDeLAdministrateur({
   /** Une réponse est partie : la page relit son solde, la récompense s'y ajoute. */
   onRepondu?: () => void
 }) {
-  const [montrees, setMontrees] = useState<AnnonceDeLAdministrateur[]>([])
-  const cle = annonces?.map(a => a.id).join('|') ?? ''
+  // Lues pendant le rendu, pas dans un effet : un effet ne passe qu'après la première image, et l'annonce arrivait une image
+  // après le reste — son bandeau, qui prend la place d'« À la une », faisait sauter les boutons de 4 px sur le petit
+  // téléphone, de 48 sur un grand écran, où il ramène aussi le haut à ses mesures moyennes (`rendu-accueil.ts`, le
+  // 30 novembre 2026). Relues seulement quand le serveur en dit d'autres (`cle`).
+  const cle = `${profileId}#${annonces?.map(a => a.id).join('|') ?? ''}`
+  const [lues, setLues] = useState(() => ({ cle, montrees: annonces?.length ? annoncesPasVues(profileId, annonces) : [] }))
+  let montrees = lues.montrees
+  if (lues.cle !== cle) {
+    montrees = annonces?.length ? annoncesPasVues(profileId, annonces) : []
+    setLues({ cle, montrees })
+  }
+  const setMontrees = (faire: (m: AnnonceDeLAdministrateur[]) => AnnonceDeLAdministrateur[]) => setLues(l => ({ ...l, montrees: faire(l.montrees) }))
   useEffect(() => {
-    if (!annonces || annonces.length === 0) return
-    const nouvelles = annoncesNouvelles(profileId, annonces)
-    setMontrees(nouvelles)
+    if (!annonces || lues.montrees.length === 0) return
+    retenirCommeVues(profileId, annonces)
     // Une phrase retrouvée par tous ne s'annonce qu'une fois, sur tous ses appareils : le serveur retient qu'elle a paru.
-    for (const a of nouvelles) if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
-    // Relues seulement quand le serveur en dit d'autres.
+    for (const a of lues.montrees) if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
+    // Le descellement du puits de même : une fois, sur tous ses appareils.
+    if (lues.montrees.some(a => a.sorte === 'puits')) api.joueur.puitsAnnonce().catch(() => {})
+    // Une fois par liste lue, pas à chaque annonce rangée.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileId, cle])
+  }, [lues.cle])
   if (montrees.length === 0) return null
   return (
     <ul className="annonces-admin" aria-label="De l’administrateur">
@@ -620,7 +637,9 @@ export function AnnoncesDeLAdministrateur({
                   retenirPourLAlbum({ divin: a.divin.key })
                   window.location.assign('/profil#collection-avatars-divin')
                 }
-              : () => setMontrees(m => m.filter(x => x.id !== a.id))
+              : a.sorte === 'puits'
+                ? () => window.location.assign('/puits')
+                : () => setMontrees(m => m.filter(x => x.id !== a.id))
           }
           onRepondre={
             a.sorte === 'annonce' && a.question

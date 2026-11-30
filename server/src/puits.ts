@@ -1,16 +1,18 @@
 import express, { type Express, type Request, type Response } from 'express'
 import type { AuthStore } from './auth/store'
-import type { ProfileStore } from './auth/profiles'
+import type { ProfileRec, ProfileStore } from './auth/profiles'
 import type { Maintenance } from './core/maintenance'
 import type { PuitsStore } from './core/puits'
 import { wrap } from './core/http'
 import { readPlayerToken } from './auth/http'
 import { quiEstCe } from './maintenance'
-import { MAITRES_POUR_LE_PUITS } from '../../shared/puits/ouverture'
+import { ANNONCE_DU_PUITS_MS, CLE_DE_L_ANNONCE_DU_PUITS, MAITRES_POUR_LE_PUITS } from '../../shared/puits/ouverture'
+import { nomsAffiches } from '../../shared/homonymes'
+import type { AnnonceDeLAdministrateur } from '../../shared/profil'
 import type { ClassementDuPuits } from '../../shared/puits/vues'
 
 export interface DepsDesRoutesDuPuits {
-  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture'>
+  puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture' | 'ouvertureEnMemoire' | 'contester' | 'donnerSonPouce'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -44,6 +46,39 @@ export async function descellerLePuits(deps: Pick<DepsDesRoutesDuPuits, 'puits' 
   await deps.puits.noterLOuverture(profileId)
   await deps.ouvrirATous()
   return true
+}
+
+/**
+ * L'annonce du descellement, sur l'accueil (le choix du propriétaire du 29 novembre 2026 : « ça fait vraie surprise, et
+ * les gens ne se disent pas : c'est quoi ce bouton ? »), ou null. Une fois par profil (`deja` : ses lignes `annoncee`, lues
+ * dans le lot de l'accueil), une quinzaine de jours après l'ouverture, **et seulement là où le puits s'ouvre à lui** — il
+ * existe sur ce serveur, sa page est ouverte à tous : scellé ou en maintenance, rien. C'est le serveur qui le dit, jamais un
+ * drapeau lu par le client. De mémoire : la date vient de la maintenance, le descelleur du réveil du puits ; seul son
+ * prénom, s'il n'est pas déjà en mémoire, coûte un aller-retour — une fois par processus.
+ *
+ * Le prénom se lit comme partout (invariant 17) : un homonyme du lecteur — même prénom, même visage — se marque « (2) », le
+ * lecteur passant avant lui dans l'ordre. Un profil supprimé ou suspendu n'est plus nommé.
+ */
+export async function annonceDuPuits(
+  deps: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'profiles'>,
+  lecteur: Pick<ProfileRec, 'id' | 'name' | 'avatar' | 'legendaire'>,
+  deja: ReadonlySet<string>,
+  maintenant: number,
+): Promise<Extract<AnnonceDeLAdministrateur, { sorte: 'puits' }> | null> {
+  if (!deps.ici || deja.has(CLE_DE_L_ANNONCE_DU_PUITS) || deps.maintenance.etatDe('puits') !== 'ouverte') return null
+  const ouverture = deps.puits.ouvertureEnMemoire()
+  const le = deps.maintenance.ouverteLe('puits') ?? ouverture?.le ?? null
+  if (le === null || maintenant - le >= ANNONCE_DU_PUITS_MS) return null
+  const toi = ouverture?.profil === lecteur.id
+  let par: string | null = null
+  if (ouverture && !toi) {
+    const qui = deps.profiles.cached(ouverture.profil) ?? (await deps.profiles.byId(ouverture.profil))
+    if (qui && !qui.disabledAt) {
+      const marques = nomsAffiches([lecteur, qui].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire })))
+      par = marques.get(qui.id) ?? qui.name
+    }
+  }
+  return { id: `puits:${CLE_DE_L_ANNONCE_DU_PUITS}`, sorte: 'puits', par, toi, le }
 }
 
 /**
@@ -89,6 +124,20 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       }
       if (fermee) return void res.json({ fermee })
       res.json(await deps.puits.page(profil.id, async id => (await deps.profiles.byId(id))?.name ?? null))
+    }),
+  )
+
+  // L'accueil a annoncé le descellement : il ne se redira plus, sur aucun de ses appareils (comme la phrase retrouvée d'un
+  // Divin, `POST /api/joueur/sphinx/annonce` — sa ligne `annoncee`, sous une clé qui n'est celle d'aucun Divin). Écrit
+  // même fermé ou en maintenance : ne rien lui retirer, c'est noter qu'il l'a lu.
+  app.post(
+    '/api/puits/annonce',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      await deps.profiles.retenirUnePhraseDuSphinx(profil.id, CLE_DE_L_ANNONCE_DU_PUITS, 'annoncee', Date.now())
+      res.json({ accuse: true })
     }),
   )
 
@@ -163,6 +212,29 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
       const profil = await profilDe(req, res)
       if (!profil) return
       res.json(await deps.puits.voirLaSolution(profil.id, req.body))
+    }),
+  )
+
+  // « Ma réponse était juste ? » (`{ reponse }`) : une réponse que le Sphinx a refusée dans cette partie — lue dans ses
+  // gestes, jamais sur la parole du téléphone —, contestée pour que le QG la relise. Sa porte se ferme avec sa page.
+  app.post(
+    '/api/puits/parties/:id/contestation',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      rendre(res, await deps.puits.contester(profil.id, String(req.params.id), req.body))
+    }),
+  )
+
+  // Le pouce d'une partie finie (`{ pouce: 'haut' | 'bas' | null }`) : une voix par énigme, qu'il change ou retire.
+  app.post(
+    '/api/puits/parties/:id/pouce',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      rendre(res, await deps.puits.donnerSonPouce(profil.id, String(req.params.id), req.body))
     }),
   )
 }

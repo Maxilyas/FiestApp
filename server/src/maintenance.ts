@@ -44,7 +44,16 @@ export const PORTES_DES_PAGES: Record<PageEnMaintenance, readonly string[]> = {
   sphinx: ['POST /api/joueur/sphinx', 'POST /api/joueur/sphinx/phrase', 'POST /api/joueur/sphinx/finir', 'POST /api/joueur/sphinx/inscrire'],
   // Chaque porte du puits : commencer une énigme, rendre des gestes, donner sa langue au chat, retirer des cordes. Fermé,
   // sa page le dit lui-même (`GET /api/puits`) ; ni l'un ni l'autre ne coupe une énigme déjà à l'écran sans ces portes.
-  puits: ['POST /api/puits/parties', 'POST /api/puits/parties/:id/gestes', 'POST /api/puits/parties/:id/abandon', 'POST /api/puits/cordes', 'POST /api/puits/solutions'],
+  // Et ce que le joueur en dit (le 29 novembre 2026) : contester une réponse refusée, lever ou baisser son pouce.
+  puits: [
+    'POST /api/puits/parties',
+    'POST /api/puits/parties/:id/gestes',
+    'POST /api/puits/parties/:id/abandon',
+    'POST /api/puits/cordes',
+    'POST /api/puits/solutions',
+    'POST /api/puits/parties/:id/contestation',
+    'POST /api/puits/parties/:id/pouce',
+  ],
 }
 
 /**

@@ -187,6 +187,11 @@ export interface ATraiterDuQg {
   catalogue: number
   /** Les questions que les joueurs proposent au quiz du jour, à relire (`shared/propositions.ts`) ; absent d'un serveur d'avant. */
   propositions?: number
+  /**
+   * Les réponses de devinettes que les joueurs contestent au puits (« Ma réponse était juste ? »), à relire : combien de
+   * devinettes, combien de réponses (`PuitsStore.aRelireAuQg`). Absent là où le puits n'existe pas, et d'un serveur d'avant.
+   */
+  puits?: { devinettes: number; contestations: number }
   /** La dernière tournée du rappel du soir, depuis le démarrage. */
   rappel: { jour: string; envoyes: number; echecs: number } | null
   /** Le dernier dépôt de la routine du matin, dans la réserve du jour et dans la base de la campagne. */
@@ -585,7 +590,7 @@ export function pireGravite(choses: readonly { gravite: GraviteDUneChose }[]): G
 }
 
 /** Les écrans du QG qu'une chose à traiter ouvre : celui où l'on agit. */
-export type EcranDUneChose = 'soirees' | 'jour' | 'signalements' | 'catalogue' | 'serveur' | 'erreurs' | 'alertes' | 'reserves' | 'base' | 'direct'
+export type EcranDUneChose = 'soirees' | 'jour' | 'signalements' | 'catalogue' | 'puits' | 'serveur' | 'erreurs' | 'alertes' | 'reserves' | 'base' | 'direct'
 
 /** Une chose qui attend un geste : ce qu'on lit, sa gravité, et l'écran où l'on agit. */
 export interface ChoseATraiter {
@@ -736,6 +741,18 @@ export function lesChosesATraiter(vue: ATraiterDuQg | null, direct: Pick<DirectD
       titre: vue.propositions > 1 ? `${vue.propositions} questions du public à relire` : 'Une question du public à relire',
       detail: 'proposée au quiz du jour',
       ecran: 'jour',
+    })
+  }
+  // Une réponse contestée au puits : le joueur attend qu'on la juge, et ses parties à venir aussi. Elle ne se lisait que
+  // sur la page du puits, qu'il fallait ouvrir pour s'en apercevoir (le choix du propriétaire du 30 novembre 2026).
+  if (vue?.puits && vue.puits.devinettes > 0) {
+    const { devinettes, contestations } = vue.puits
+    choses.push({
+      cle: 'puits',
+      gravite: 'a-faire',
+      titre: devinettes > 1 ? `${devinettes} devinettes contestées au puits` : 'Une devinette contestée au puits',
+      detail: `${pluriel(contestations, 'réponse')} à relire`,
+      ecran: 'puits',
     })
   }
   if (vue && vue.catalogue > 0) {
@@ -936,7 +953,7 @@ export function bilanDesSoirees(soirees: readonly ChiffresDUneSoiree[], minuits:
  * journal filtre par là. « Autre » : une route qui n'a pas dit sa phrase
  * (`server/src/core/journalDesGestes.ts`).
  */
-export const SORTES_DE_GESTES = ['soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'maintenance', 'annonce', 'erreur', 'autre'] as const
+export const SORTES_DE_GESTES = ['soiree', 'profil', 'salon', 'catalogue', 'jour', 'campagne', 'duel', 'puits', 'maintenance', 'annonce', 'erreur', 'autre'] as const
 export type SorteDeGeste = (typeof SORTES_DE_GESTES)[number]
 
 export const NOM_DE_LA_SORTE: Record<SorteDeGeste, string> = {
@@ -947,6 +964,8 @@ export const NOM_DE_LA_SORTE: Record<SorteDeGeste, string> = {
   jour: 'Quiz du jour',
   campagne: 'Campagne',
   duel: 'Duels',
+  // Une réponse contestée d'une devinette, acceptée ou refusée (le 29 novembre 2026) : le contenu du puits.
+  puits: 'Puits',
   maintenance: 'Maintenance',
   annonce: 'Annonces',
   erreur: 'Erreurs',

@@ -311,6 +311,29 @@ et ses réponses les ont-elles suivis — une juste sur un tirage au-dessus du
 seuil dit un agent qui a répondu ce qu'il savait, pas ce que savait son
 personnage.
 
+## Le puits du Sphinx
+
+Le puits se joue seul aussi (le 29 novembre 2026, sa première tablée). Ses
+joueurs suivent `consignes-puits.md` et leurs fiches sont les
+`personas/puits-*.md` — la grand-mère (`jeanne`) crée son profil depuis
+l'accueil ; le complétionniste (`theo`), le lecteur d'écran (`hugo`), l'ado qui
+cherche la faille (`lucas`) et la daltonienne du métro (`camille`) ont le leur :
+
+```bash
+npm run tablee -- --sans-animateur --profil "Théo/theo/🦉" \
+  --profil "Hugo/hugo/🐺" --profil "Lucas/lucas/🐯" --profil "Camille/camille.d/🦊"
+```
+
+La régie n'est pas en ligne : le puits y existe, mais il naît scellé. Avant de
+lancer les agents, ouvre-le comme le propriétaire, par le QG (`PUT
+/api/admin/maintenance/pages/puits` `{ "etat": "ouverte" }`, avec la session de
+l'administrateur), et descends Théo au palier 22 dans la base permanente de la
+régie (`puits_profils` et `puits_comptes`, sa `profondeur`) : il franchit sa
+première strate en jouant. Un agent connaît les énigmes classiques : un dé dit
+si son personnage trouve, selon le niveau de l'énigme et sa force (les
+consignes, « Jouer comme ton personnage » ; la fiche, « Sa force »). Le retour
+ne cite aucune solution : le propriétaire joue aussi.
+
 ## Adapter la tablée
 
 - **Une autre soirée** : une fiche de plus dans `personas/`, sur le modèle des

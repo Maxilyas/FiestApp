@@ -15,6 +15,7 @@ const ICONE: Record<AnnonceDeLAdministrateur['sorte'], IconName> = {
   annonce: 'megaphone',
   proposition: 'edit',
   phrase: 'help',
+  puits: 'arrow-down',
   legendaire: 'heart',
 }
 
@@ -113,6 +114,43 @@ function AnnonceDeLaPhrase({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeL
     <li className="annonce-phrase">
       {onVoir ? (
         <button type="button" className="annonce-phrase-ligne" aria-label={`${titre}, ${grace}. La voir dans ton album`} onClick={onVoir}>
+          {contenu}
+        </button>
+      ) : (
+        <span className="annonce-phrase-ligne">{contenu}</span>
+      )}
+    </li>
+  )
+}
+
+/**
+ * Le puits du Sphinx descellé (le 29 novembre 2026 : « ça fait vraie surprise, et les gens ne se disent pas : c'est quoi ce
+ * bouton ? »), annoncé une fois en tête de l'accueil, dans le même bandeau que la phrase retrouvée — il prend la place
+ * d'« À la une » (`.annonce-phrase`) : en carte, l'accueil défilait en 360 × 640. Qui l'a descellé, s'il y en a un ; celui qui
+ * l'a descellé lit une phrase à lui ; descellé par l'administrateur, rien de plus. Toute la ligne mène à `/puits`.
+ */
+function AnnonceDuPuits({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdministrateur, { sorte: 'puits' }>; onVoir?: () => void }) {
+  const titre = espacesFines('Le puits du Sphinx est descellé')
+  const suite = espacesFines(a.toi ? 'C’est toi qui l’as descellé, avec tes douze maîtres' : a.par ? `Descellé par ${a.par}, avec ses douze maîtres` : '')
+  const contenu = (
+    <>
+      <span className="annonce-phrase-icone" aria-hidden="true">
+        <Icon name="arrow-down" />
+      </span>
+      <span className="annonce-phrase-texte">
+        <b>{titre}</b>
+        {suite && <span>{suite}</span>}
+      </span>
+      <span className="annonce-phrase-voir" aria-hidden="true">
+        <span className="annonce-phrase-voir-mot">Descendre</span>
+        <Icon name="chevron-right" />
+      </span>
+    </>
+  )
+  return (
+    <li className="annonce-phrase annonce-puits">
+      {onVoir ? (
+        <button type="button" className="annonce-phrase-ligne" aria-label={`${titre}${suite ? `. ${suite}` : ''}. Descendre`} onClick={onVoir}>
           {contenu}
         </button>
       ) : (
@@ -248,6 +286,7 @@ export function CarteDeLAdministrateur({
 }) {
   const [merci, setMerci] = useState<number | null>(null)
   if (a.sorte === 'phrase') return <AnnonceDeLaPhrase annonce={a} onVoir={onRanger} />
+  if (a.sorte === 'puits') return <AnnonceDuPuits annonce={a} onVoir={onRanger} />
   if (a.sorte === 'legendaire') return <AnnonceDuCadeau annonce={a} onRanger={onRanger} />
   // Une question qui attend sa réponse se range en « Plus tard » : elle reviendra à la prochaine visite.
   const libelle =

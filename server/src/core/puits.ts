@@ -19,6 +19,8 @@ import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../..
 import { bilanDe, compteurDe } from '../../../shared/puits/dire'
 import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
+import { avecLesAcceptees, cleDUneReponse, estJuste, type FicheDeDevinette } from './secretsDuPuits/devinette'
+import { tronquer } from '../../../shared/avatars'
 import { jourDe, type PalierTombe } from '../../../shared/jour'
 import type { DivinDescendu } from '../../../shared/divins'
 import { divinsDuPuits, estUnDivin, raconter } from './divins'
@@ -41,8 +43,38 @@ import {
   type ResumeDuPuits,
   type StatsDuPuits,
 } from '../../../shared/puits/gains'
-import { AUCUNE_PARTIE, compter, issueLue, type EcriteAuQg, type FamilleAuQg, type GenreAuQg } from '../../../shared/qgPuits'
-import { ENIGMES_EN_ROUTE_MAX, GESTES_MAX, type CordeDuSphinx, type EnigmeEnRoute, type EnigmeFaite, type EnigmeProposee, type FinDUnePartie, type IssueDesGestes, type MouleDuPuits, type OrigineDUnePartie, type PageDuPuits, type PartieDuPuits, type PuitsDAccueil, type VueDuSecret } from '../../../shared/puits/vues'
+import {
+  AUCUN_POUCE,
+  AUCUNE_PARTIE,
+  compter,
+  issueLue,
+  type ContesteeAuQg,
+  type EcriteAuQg,
+  type FamilleAuQg,
+  type GenreAuQg,
+  type PoucesAuQg,
+  type ReponsesContesteesAuQg,
+  type ReponseTrancheeAuQg,
+} from '../../../shared/qgPuits'
+import {
+  CONTESTATIONS_PAR_JOUR,
+  ENIGMES_EN_ROUTE_MAX,
+  GESTES_MAX,
+  type CordeDuSphinx,
+  type EnigmeEnRoute,
+  type EnigmeFaite,
+  type EnigmeProposee,
+  type FinDUnePartie,
+  type IssueDesGestes,
+  type MouleDuPuits,
+  type OrigineDUnePartie,
+  type PageDuPuits,
+  type PartieDuPuits,
+  type Pouce,
+  type PuitsDAccueil,
+  type ReponseContestee,
+  type VueDuSecret,
+} from '../../../shared/puits/vues'
 
 /**
  * Les tables du puits, posées dans le premier lot du réveil de la campagne
@@ -80,6 +112,10 @@ export const TABLES_DU_PUITS: readonly string[] = [
   // toucher la table — chaque ligne y porte ses gestes, des centaines parfois. L'index tient tout ce qu'elle lit
   // (`COVERING INDEX`, `qg-charge.test.ts`) ; il ne bouge qu'au départ et à la fin d'une partie, jamais à un coup.
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_qg ON puits_parties(commencee_le, issue, origine, etoiles, profile_id, corde)',
+  // Les missions du jour (`campagne.activiteDepuis`) : ses cordes résolues qui l'ont fait descendre, par sa date de fin.
+  // Partiel et couvrant (`issue` et `chute` y sont aussi : sans eux, SQLite relit la table pour les tester) — il ne tient que les parties gagnées au puits —, pour que la ligne des missions ne lise jamais
+  // les gestes (des centaines de lignes pesantes) ; `chute > 0` : l'atelier ne fait pas descendre, et ne fait pas la mission.
+  `CREATE INDEX IF NOT EXISTS idx_puits_parties_resolues ON puits_parties(profile_id, finie_le, issue, chute) WHERE issue = 'gagnee' AND chute > 0`,
   // Ce qui se compte de son puits (`ComptesDuPuits`), une ligne courte par joueur : relue tout entière au réveil, dans le
   // lot de la campagne, pour que son solde, sa carte, ses trophées et le classement se lisent de mémoire. À part de
   // `puits_profils`, dont les énigmes faites pèsent cent fois plus — et née en table plutôt qu'en colonne : une colonne
@@ -89,6 +125,47 @@ export const TABLES_DU_PUITS: readonly string[] = [
      profondeur INTEGER NOT NULL DEFAULT 0,
      comptes    TEXT NOT NULL DEFAULT '{}'
    )`,
+  // « Ma réponse était juste ? » (le 29 novembre 2026) : une réponse qu'une devinette a refusée, contestée — une ligne
+  // par réponse et par partie (`cle`, la réponse lue comme le Sphinx la juge), lue dans les gestes de la partie, jamais
+  // sur la parole du téléphone. `issue` reste vide tant que le QG ne l'a pas tranchée.
+  `CREATE TABLE IF NOT EXISTS puits_contestations (
+     partie_id   TEXT NOT NULL,
+     cle         TEXT NOT NULL,
+     profile_id  TEXT NOT NULL,
+     enigme      TEXT NOT NULL,
+     reponse     TEXT NOT NULL,
+     jour        TEXT NOT NULL,
+     proposee_le INTEGER NOT NULL,
+     issue       TEXT,
+     traitee_le  INTEGER,
+     PRIMARY KEY (partie_id, cle)
+   )`,
+  // Le plafond du jour se compte par lui, sans relire ses contestations d'avant.
+  'CREATE INDEX IF NOT EXISTS idx_puits_contestations_profil ON puits_contestations(profile_id, jour)',
+  // Celles qui attendent le QG, et elles seules : la page les compte par devinette sans toucher la table, le geste les relit.
+  // `issue` y est, bien que toujours nulle : sans elle, SQLite relisait la table pour vérifier la condition de l'index.
+  'CREATE INDEX IF NOT EXISTS idx_puits_contestations_a_relire ON puits_contestations(enigme, proposee_le, issue) WHERE issue IS NULL',
+  // Les réponses que le QG a acceptées : justes pour les parties à venir, relues en mémoire au réveil (`lectureDesAcceptees`),
+  // jamais au téléphone. À part des contestations : un profil supprimé emporte les siennes, pas ce qui est devenu juste.
+  `CREATE TABLE IF NOT EXISTS puits_acceptees (
+     enigme      TEXT NOT NULL,
+     cle         TEXT NOT NULL,
+     reponse     TEXT NOT NULL,
+     acceptee_le INTEGER NOT NULL,
+     PRIMARY KEY (enigme, cle)
+   )`,
+  // Le pouce d'un profil sur une énigme : une voix par énigme écrite (`enigme`, son nom de code), par genre pour une
+  // énigme inventée (`enigme` vide) — il y en a sans fin. `pouce` : 1 levé, -1 baissé ; retiré, la ligne s'efface.
+  `CREATE TABLE IF NOT EXISTS puits_avis (
+     profile_id TEXT NOT NULL,
+     moule      TEXT NOT NULL,
+     enigme     TEXT NOT NULL,
+     pouce      INTEGER NOT NULL,
+     le         INTEGER NOT NULL,
+     PRIMARY KEY (profile_id, moule, enigme)
+   )`,
+  // La page du QG les compte par énigme et par genre sans toucher la table.
+  'CREATE INDEX IF NOT EXISTS idx_puits_avis_qg ON puits_avis(moule, enigme, pouce)',
 ]
 
 /**
@@ -316,7 +393,8 @@ function lireDesGestes(brut: unknown): Geste[] | null {
 }
 
 interface LigneDuProfil { profondeur: number; tirages: number; faites: Record<string, EnigmeFaite> }
-interface LigneDePartie extends PartieDuPuits { palier: number }
+/** `commencee` : une partie se juge aux réponses que le Sphinx acceptait à son départ (`jugee`) — son rejeu ne change jamais. */
+interface LigneDePartie extends PartieDuPuits { palier: number; commencee: number }
 
 const PROFIL_NEUF: LigneDuProfil = { profondeur: 0, tirages: 0, faites: {} }
 function profilLu(ligne: Row | undefined): LigneDuProfil {
@@ -334,7 +412,7 @@ function partieLue(ligne: Row | undefined): LigneDePartie | null {
     const corde = lireUneCorde(JSON.parse(String(ligne.corde)))
     const gestes = lireDesGestes(JSON.parse(String(ligne.gestes)))
     if (!corde || !gestes) return null
-    return { id: String(ligne.id), corde, enigme: nomDuJour(String(ligne.enigme)), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier) }
+    return { id: String(ligne.id), corde, enigme: nomDuJour(String(ligne.enigme)), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier), commencee: Number(ligne.commencee_le) || 0 }
   } catch { return null }
 }
 
@@ -363,15 +441,43 @@ function comptesLus(brut: unknown): ComptesDuPuits {
  */
 const aDesCoups = (p: Pick<PartieDuPuits, 'gestes'>) => p.gestes.length > 0
 
+/** Ce qu'un geste répond, s'il répond : le texte tapé d'une devinette (`{ coup: { repond } }`). */
+function reponseDuGeste(g: Geste): string | null {
+  if (!('coup' in g) || typeof g.coup !== 'object' || g.coup === null) return null
+  const repond = (g.coup as { repond?: unknown }).repond
+  return typeof repond === 'string' ? repond : null
+}
+
+/** Une réponse se conteste dans la catégorie où l'on tape un mot, et elle seule : les autres se jugent sur des coups. */
+const SE_CONTESTE = 'devinette'
+/** Ce qu'une contestation peut porter de texte : la réponse la plus longue qu'une devinette prend (40), et de la marge. */
+const REPONSE_CONTESTEE_MAX = 80
+
+/**
+ * Où se range le pouce d'une partie : sous son énigme écrite, par son nom de code ; sous son genre seul pour une énigme
+ * inventée — il y en a sans fin, et c'est son générateur que le QG juge.
+ */
+const ouSeRangeLePouce = (corde: Corde, f: Fiche): { moule: string; enigme: string } => ({ moule: f.moule, enigme: 'id' in corde ? f.id : '' })
+const pouceLu = (n: unknown): Pouce | undefined => (Number(n) > 0 ? 'haut' : Number(n) < 0 ? 'bas' : undefined)
+/** Les issues d'une partie qu'on a vue finir : une partie en route, ou laissée pour une autre, ne se juge pas encore. */
+const ISSUES_QUI_SE_JUGENT: ReadonlySet<unknown> = new Set(['gagnee', 'ensablee', 'chat'])
+
 const LIRE_LE_PROFIL = 'SELECT profondeur, tirages, faites FROM puits_profils WHERE profile_id = ?'
 const LIRE_LES_COMPTES = 'SELECT comptes FROM puits_comptes WHERE profile_id = ?'
 /** Le résumé et les comptes d'une fin de partie : ils ne s'écrivent que si elle vient de se finir ici — deux serveurs pendant une mise en ligne, un seul la finit. */
 const SI_ELLE_VIENT_DE_FINIR = 'WHERE EXISTS (SELECT 1 FROM puits_parties WHERE id = ? AND profile_id = ? AND finie_le = ? AND issue = ?)'
-const COLONNES_D_UNE_PARTIE = 'id, corde, enigme, origine, palier, graine, gestes'
+const COLONNES_D_UNE_PARTIE = 'id, corde, enigme, origine, palier, graine, gestes, commencee_le'
 // Par l'index partiel. La borne n'est qu'un filet : `commencer` n'en laisse jamais plus de `ENIGMES_EN_ROUTE_MAX`.
 const LIRE_LES_PARTIES_EN_ROUTE = `SELECT ${COLONNES_D_UNE_PARTIE} FROM puits_parties WHERE profile_id = ? AND issue IS NULL ORDER BY commencee_le DESC, id LIMIT ${ENIGMES_EN_ROUTE_MAX * 2}`
 const LIRE_UNE_PARTIE_EN_ROUTE = `SELECT ${COLONNES_D_UNE_PARTIE} FROM puits_parties WHERE id = ? AND profile_id = ? AND issue IS NULL`
+/** Une de ses parties, en route ou finie : une réponse refusée se conteste aussi une fois la devinette ensablée. */
+const LIRE_UNE_DE_SES_PARTIES = `SELECT ${COLONNES_D_UNE_PARTIE} FROM puits_parties WHERE id = ? AND profile_id = ?`
 const LIRE_L_OUVERTURE = 'SELECT value FROM meta WHERE key = ?'
+// Ses contestations du jour de Paris, par leur index : le plafond, sans relire celles d'avant.
+const CONTESTATIONS_DU_JOUR = 'SELECT COUNT(*) AS n FROM puits_contestations WHERE profile_id = ? AND jour = ?'
+// Celles qui attendent le QG, toutes — par l'index partiel, qui ne tient qu'elles : le geste du QG trie par devinette en
+// mémoire, une devinette renommée relue sous son nom d'aujourd'hui (`nomDuJour`).
+const CONTESTATIONS_A_RELIRE = 'SELECT partie_id, cle, enigme, reponse, proposee_le FROM puits_contestations WHERE issue IS NULL'
 
 // La page du QG (`auQg`) : des comptes que la base fait, par l'index qui tient tout ce qu'elles lisent
 // (`idx_puits_parties_qg`) — jamais une ligne de la table, ni ses gestes. Ses jours se comptent à l'heure : la base ne
@@ -382,6 +488,11 @@ const JOUEURS_DU_QG = 'SELECT COUNT(DISTINCT profile_id) AS n FROM puits_parties
 const PARTIES_PAR_HEURE = 'SELECT commencee_le / 3600000 AS heure, issue, COUNT(*) AS n FROM puits_parties WHERE commencee_le >= ? GROUP BY heure, issue'
 const PARTIES_PAR_CORDE = `SELECT json_extract(corde, '$.id') AS ecrite, json_extract(corde, '$.moule') AS tiree, origine, issue, commencee_le >= ? AS recente,
   COUNT(*) AS n, COALESCE(SUM(etoiles), 0) AS etoiles FROM puits_parties GROUP BY ecrite, tiree, origine, issue, recente`
+// Les réponses contestées qui attendent, comptées par devinette : l'index partiel tient tout ce qu'elle lit — jamais une
+// réponse, que la page ne reçoit pas.
+const CONTESTEES_DU_QG = 'SELECT enigme, COUNT(*) AS n, MAX(proposee_le) AS derniere FROM puits_contestations WHERE issue IS NULL GROUP BY enigme'
+// Les pouces de tous, par énigme et par sens : une ligne par énigme jugée — et par genre pour les inventées —, jamais une voix.
+const POUCES_DU_QG = 'SELECT moule, enigme, pouce, COUNT(*) AS n FROM puits_avis GROUP BY moule, enigme, pouce'
 
 /** Qui a descellé le puits, lu de sa ligne de `meta` : illisible, personne. */
 function ouvertureLue(ligne: Row | undefined): { profil: string; le: number } | null {
@@ -405,6 +516,8 @@ export interface LecturesDuPuitsAuQg {
   ecrites: EcriteAuQg[]
   ouverture: { profil: string; le: number } | null
   profondeurs: { profileId: string; profondeur: number }[]
+  /** Les devinettes dont des réponses contestées attendent, la plus récente d'abord. */
+  contestees: ContesteeAuQg[]
 }
 
 export interface DepsDuPuits {
@@ -429,8 +542,37 @@ export class PuitsStore {
   // trophées et le classement les lisent sans aller-retour. Ceux de l'autre serveur d'une mise en ligne n'y sont pas
   // encore — une écriture relit donc toujours les siens dans la base, jamais ici.
   private readonly comptes = new Map<string, { profondeur: number; comptes: ComptesDuPuits }>()
+  // Les réponses que le QG a acceptées après une contestation, devinette par devinette, et quand : relues au réveil, tenues
+  // par chaque acceptation faite ici. L'autre serveur d'une mise en ligne les apprend à son réveil suivant.
+  private readonly acceptees = new Map<string, { reponse: string; le: number }[]>()
 
   constructor(private readonly deps: DepsDuPuits) {}
+
+  /** Ce que le réveil relit des réponses acceptées au QG, dans le même lot que les comptes (`CeQueLeReveilAjoute.lecturesEnPlus`). */
+  lectureDesAcceptees(): { sql: string; recevoir: (lignes: readonly Row[]) => void } {
+    return {
+      sql: 'SELECT enigme, reponse, acceptee_le FROM puits_acceptees',
+      recevoir: lignes => {
+        for (const l of lignes) this.retenirUneAcceptee(nomDuJour(String(l.enigme)), String(l.reponse), Number(l.acceptee_le) || 0)
+      },
+    }
+  }
+
+  private retenirUneAcceptee(enigme: string, reponse: string, le: number) {
+    const siennes = this.acceptees.get(enigme) ?? []
+    if (!siennes.some(a => cleDUneReponse(a.reponse) === cleDUneReponse(reponse))) siennes.push({ reponse, le })
+    this.acceptees.set(enigme, siennes)
+  }
+
+  /**
+   * La fiche telle que le serveur juge une partie : une devinette avec les réponses que le QG avait acceptées **à son
+   * départ** — pour les parties à venir, jamais derrière le dos d'une partie en route. Son rejeu ne change donc jamais,
+   * comme le tirage d'une énigme inventée : une réponse refusée hier ne gagne pas aujourd'hui une partie qu'on reprend.
+   */
+  private jugee(f: Fiche, depuis: number): Fiche {
+    const enPlus = f.moule === SE_CONTESTE ? (this.acceptees.get(f.id) ?? []).filter(a => a.le <= depuis).map(a => a.reponse) : []
+    return enPlus.length ? (avecLesAcceptees(f as FicheDeDevinette, enPlus) as Fiche) : f
+  }
 
   /** Ce que le réveil de la campagne relit pour lui, dans son premier lot (`CeQueLeReveilAjoute.lecturesEnPlus`). */
   lectureDuReveil(): { sql: string; recevoir: (lignes: readonly Row[]) => void } {
@@ -440,6 +582,24 @@ export class PuitsStore {
         for (const l of lignes) this.comptes.set(String(l.profile_id), { profondeur: Number(l.profondeur) || 0, comptes: comptesLus(l.comptes) })
       },
     }
+  }
+
+  /**
+   * Qui a descellé le puits, relu au réveil dans le même lot que les comptes : l'accueil l'annonce (`annonceDuPuits`) sans
+   * aller-retour, et `ouvertPar` n'a plus à le lire pour la page. Aucune ligne — le QG l'a ouvert, ou il est scellé —, personne.
+   */
+  lectureDeLOuvertureAuReveil(): { sql: string; recevoir: (lignes: readonly Row[]) => void } {
+    return {
+      sql: `SELECT value FROM meta WHERE key = '${DRAPEAU_DE_L_OUVERTURE}'`,
+      recevoir: lignes => {
+        this.ouverture = ouvertureLue(lignes[0])
+      },
+    }
+  }
+
+  /** Qui l'a descellé, de mémoire : `undefined` tant que ce processus ne l'a pas lu (l'accueil ne dit alors rien de plus). */
+  ouvertureEnMemoire(): { profil: string; le: number } | null | undefined {
+    return this.ouverture
   }
 
   /** Ce que le reste de l'application lit de son puits, de mémoire ; rien pour qui n'y a rien fait. */
@@ -487,9 +647,10 @@ export class PuitsStore {
     return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
   /** Une partie telle qu'elle part au téléphone : ses gestes, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
-  private partieVue(partie: PartieDuPuits, f: Fiche): PartieDuPuits {
+  private partieVue(partie: LigneDePartie, f: Fiche): PartieDuPuits {
     const m = MOULES[f.moule]
-    const secret = m && secretDe(f.moule) ? this.vueDuSecret(f, rejouer(m, f, partie.graine, partie.gestes)) : undefined
+    const jugee = this.jugee(f, partie.commencee)
+    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes)) : undefined
     return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
   }
 
@@ -539,12 +700,14 @@ export class PuitsStore {
    */
   async auQg(depuis: number): Promise<LecturesDuPuitsAuQg> {
     const lireLOuverture = this.ouverture === undefined
-    const [joueurs, parHeure, parCorde, ouverture] = await this.deps.client.batch(
+    const [joueurs, parHeure, parCorde, ouverture, contestations, pouces] = await this.deps.client.batch(
       [
         { sql: JOUEURS_DU_QG, args: [depuis] },
         { sql: PARTIES_PAR_HEURE, args: [depuis] },
         { sql: PARTIES_PAR_CORDE, args: [depuis] },
         lireLOuverture ? { sql: LIRE_L_OUVERTURE, args: [DRAPEAU_DE_L_OUVERTURE] } : 'SELECT 1 WHERE 0',
+        CONTESTEES_DU_QG,
+        POUCES_DU_QG,
       ],
       'read',
     )
@@ -560,10 +723,14 @@ export class PuitsStore {
           tirees: 0,
           atelier: 0,
           ...(m.familles && { familles: Object.entries(m.familles).map(([cle, x]): FamilleAuQg => ({ cle, nom: x.nom, ...AUCUNE_PARTIE })) }),
+          pouces: { ...AUCUN_POUCE },
+          poucesDesInventees: { ...AUCUN_POUCE },
         },
       ]),
     )
-    const ecrites = new Map(FICHES.map((f, n): [string, EcriteAuQg] => [f.id, { n, titre: f.titre, moule: f.moule, ...(f.famille && { famille: f.famille }), niveau: f.niveau, ...AUCUNE_PARTIE }]))
+    const ecrites = new Map(
+      FICHES.map((f, n): [string, EcriteAuQg] => [f.id, { n, titre: f.titre, moule: f.moule, ...(f.famille && { famille: f.famille }), niveau: f.niveau, ...AUCUNE_PARTIE, pouces: { ...AUCUN_POUCE } }]),
+    )
     for (const l of parCorde!.rows) {
       const issue = issueLue(l.issue)
       if (!issue) continue
@@ -583,6 +750,33 @@ export class PuitsStore {
       const famille = ecrite?.famille ? genre.familles?.find(x => x.cle === ecrite.famille) : undefined
       if (famille) compter(famille, issue, n, etoiles)
     }
+    // Les pouces : chaque énigme écrite les siens, chaque genre tous les siens — ceux de ses inventées aussi à part, son
+    // générateur jugé seul. Une énigme écrite retirée du catalogue garde les siens dans son genre.
+    for (const l of pouces!.rows) {
+      const sens: keyof PoucesAuQg | null = Number(l.pouce) > 0 ? 'haut' : Number(l.pouce) < 0 ? 'bas' : null
+      const n = Number(l.n) || 0
+      if (!sens || !n) continue
+      const inventee = !l.enigme
+      const ecrite = inventee ? undefined : ecrites.get(nomDuJour(String(l.enigme)))
+      if (ecrite) ecrite.pouces[sens] += n
+      const genre = genres.get(String(l.moule))
+      if (!genre) continue
+      genre.pouces[sens] += n
+      if (inventee) genre.poucesDesInventees[sens] += n
+    }
+    // Les réponses contestées, comptées par devinette — sous son nom d'aujourd'hui, et sa clé seule part : ni son nom de
+    // code, ni une réponse.
+    const aRelire = new Map<string, { n: number; derniere: number }>()
+    for (const l of contestations!.rows) {
+      const id = nomDuJour(String(l.enigme))
+      const avant = aRelire.get(id)
+      aRelire.set(id, { n: (avant?.n ?? 0) + (Number(l.n) || 0), derniere: Math.max(avant?.derniere ?? 0, Number(l.derniere) || 0) })
+    }
+    const contestees = [...aRelire].flatMap(([id, c]): ContesteeAuQg[] => {
+      const e = ecrites.get(id)
+      const f = ECRITES.get(id)
+      return e && f ? [{ enigme: nomAuTelephone(f), n: e.n, titre: e.titre, ...(e.famille && { famille: e.famille }), niveau: e.niveau, contestations: c.n, derniere: c.derniere }] : []
+    })
     return {
       joueurs: Number(joueurs!.rows[0]?.n ?? 0),
       parHeure: parHeure!.rows.map(l => ({ heure: Number(l.heure), issue: l.issue, n: Number(l.n) })),
@@ -590,14 +784,198 @@ export class PuitsStore {
       ecrites: [...ecrites.values()],
       ouverture: this.ouverture ?? null,
       profondeurs: this.profondeursDeTous(),
+      contestees: contestees.sort((a, b) => b.derniere - a.derniere || a.n - b.n),
     }
+  }
+
+  /**
+   * Ce que « À traiter » dit des réponses contestées (`ATraiterDuQg.puits`) : combien de devinettes en attendent, et
+   * combien de réponses — la requête de la page (`CONTESTEES_DU_QG`, par l'index partiel), comptée comme elle : sous le
+   * nom d'aujourd'hui, et seules les devinettes du catalogue, sans quoi la ligne en promettrait une que la page ne montre
+   * pas. Des nombres, jamais un titre : la vue d'ensemble part aussi au point du matin.
+   */
+  async aRelireAuQg(): Promise<{ devinettes: number; contestations: number }> {
+    const res = await this.deps.client.execute(CONTESTEES_DU_QG)
+    const devinettes = new Set<string>()
+    let contestations = 0
+    for (const l of res.rows) {
+      const id = nomDuJour(String(l.enigme))
+      if (!ECRITES.has(id)) continue
+      devinettes.add(id)
+      contestations += Number(l.n) || 0
+    }
+    return { devinettes: devinettes.size, contestations }
+  }
+
+  /**
+   * « Voir les réponses proposées », au QG : les réponses contestées d'une devinette, et de quoi les juger — ses vers, sa
+   * réponse, celles que le Sphinx accepte, celles qui brûlent —, après l'avoir comptée pour vue sur le profil que tient
+   * le compte d'administration, comme « Voir la réponse » du Sphinx : une réponse proposée juste lui dirait la solution,
+   * et le propriétaire joue aussi. Comptée pour vue, une devinette faite fige sa note (`apresLaSolution`) ; jamais faite,
+   * elle s'ensable — sa solution vue, comme après la langue au chat —, et le puits ne la lui tend plus en corde. Sans
+   * profil, rien où la ranger : 409 ; celle qu'il joue en ce moment, 409 aussi — il la finirait en la sachant.
+   */
+  reponsesContestees(dite: string, profileId: string | null): Promise<ReponsesContesteesAuQg | RefusDuPuits> {
+    const id = nomDuJour(dite)
+    const f = ECRITES.get(id)
+    if (!f || f.moule !== SE_CONTESTE) return Promise.resolve(refus(404, 'Cette devinette n’est plus au puits : recharge la page.'))
+    if (!profileId) return Promise.resolve(refus(409, 'Ton compte n’a pas de profil où ranger cette devinette : connecte-toi à ton profil, puis reviens.'))
+    return this.unALaFois(profileId, async () => {
+      const [profil, parties, enAttente] = await this.deps.client.batch([{ sql: LIRE_LE_PROFIL, args: [profileId] }, { sql: LIRE_LES_PARTIES_EN_ROUTE, args: [profileId] }, CONTESTATIONS_A_RELIRE], 'read')
+      if (parties!.rows.some(l => partieLue(l)?.enigme === id)) return refus(409, 'Tu la joues en ce moment : finis-la, ou donne ta langue au chat, avant de lire ses réponses ici.')
+      const { faites } = profilLu(profil!.rows[0])
+      const avant = faites[id]
+      const vue: EnigmeFaite = avant?.e === 'or' ? apresLaSolution(avant)! : { e: 'sable' }
+      if (JSON.stringify(vue) !== JSON.stringify(avant)) {
+        // Seule sa ligne de `faites` change : une devinette ensablée ne paie rien, une figée paie ce qu'elle payait.
+        await this.deps.client.execute({
+          sql: `INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET faites = excluded.faites`,
+          args: [profileId, JSON.stringify({ ...faites, [id]: vue })],
+        })
+      }
+      // Chaque réponse proposée une fois, comme le Sphinx la lit : combien de fois, la forme tapée en dernier, et quand.
+      const proposees = new Map<string, { reponse: string; fois: number; derniere: number }>()
+      for (const l of enAttente!.rows) {
+        if (nomDuJour(String(l.enigme)) !== id) continue
+        const le = Number(l.proposee_le) || 0
+        const avantElle = proposees.get(String(l.cle))
+        proposees.set(String(l.cle), {
+          reponse: !avantElle || le >= avantElle.derniere ? String(l.reponse) : avantElle.reponse,
+          fois: (avantElle?.fois ?? 0) + 1,
+          derniere: Math.max(avantElle?.derniere ?? 0, le),
+        })
+      }
+      const d = f as FicheDeDevinette
+      return {
+        enigme: nomAuTelephone(f),
+        titre: f.titre,
+        vers: [...d.vers],
+        solution: d.solution,
+        acceptees: [...d.acceptees, ...(this.acceptees.get(id) ?? []).map(a => a.reponse)],
+        presque: [...d.presque],
+        proposees: [...proposees.values()].sort((a, b) => b.fois - a.fois || b.derniere - a.derniere),
+        deja: avant !== undefined,
+      }
+    })
+  }
+
+  /**
+   * « L'accepter », « La refuser » : une réponse proposée pour une devinette, tranchée — toutes ses contestations closes
+   * d'un lot. Acceptée, elle rejoint les réponses que le Sphinx tient pour justes, **pour les parties à venir** (`jugee`) :
+   * gardée en base, relue au réveil, jamais au téléphone. Seule une réponse qui attend d'être relue se tranche : le QG
+   * n'ajoute pas une réponse de lui-même.
+   */
+  async trancher(dite: string, brut: unknown, issue: ReponseTrancheeAuQg['issue']): Promise<(ReponseTrancheeAuQg & { titre: string }) | RefusDuPuits> {
+    const id = nomDuJour(dite)
+    const f = ECRITES.get(id)
+    if (!f || f.moule !== SE_CONTESTE) return refus(404, 'Cette devinette n’est plus au puits : recharge la page.')
+    const texte = typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? (brut as { reponse?: unknown }).reponse : undefined
+    if (typeof texte !== 'string' || texte.length > REPONSE_CONTESTEE_MAX || !cleDUneReponse(texte)) return refus(400, 'Cette réponse ne se lit pas : recharge la page.')
+    const cle = cleDUneReponse(texte)
+    const siennes = (await this.deps.client.execute(CONTESTATIONS_A_RELIRE)).rows.filter(l => String(l.cle) === cle && nomDuJour(String(l.enigme)) === id)
+    if (siennes.length === 0) return refus(404, 'Cette réponse n’attend plus d’être relue : recharge la page.')
+    // La forme tapée en dernier, comme le geste l'a montrée.
+    const reponse = String([...siennes].sort((a, b) => Number(b.proposee_le) - Number(a.proposee_le))[0]!.reponse)
+    const t = this.deps.maintenant()
+    await this.deps.client.batch(
+      [
+        ...siennes.map((l): InStatement => ({ sql: 'UPDATE puits_contestations SET issue = ?, traitee_le = ? WHERE partie_id = ? AND cle = ? AND issue IS NULL', args: [issue, t, String(l.partie_id), cle] })),
+        ...(issue === 'acceptee' ? [{ sql: 'INSERT INTO puits_acceptees (enigme, cle, reponse, acceptee_le) VALUES (?, ?, ?, ?) ON CONFLICT(enigme, cle) DO NOTHING', args: [id, cle, reponse, t] }] : []),
+      ],
+      'write',
+    )
+    if (issue === 'acceptee') this.retenirUneAcceptee(id, reponse, t)
+    return { issue, contestations: siennes.length, titre: f.titre }
+  }
+
+  /**
+   * « Ma réponse était juste ? » : une réponse que le Sphinx a refusée dans cette partie, contestée — lue dans les gestes
+   * que la partie a gardés, jamais sur la seule parole du téléphone, et refusée au sens où il jugeait la partie. Une
+   * contestation par réponse et par partie, `CONTESTATIONS_PAR_JOUR` par jour de Paris. Rend la réponse telle que la
+   * partie l'a gardée.
+   */
+  contester(profileId: string, partieId: string, brut: unknown): Promise<ReponseContestee | RefusDuPuits> {
+    return this.unALaFois(profileId, async () => {
+      const dite = typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? (brut as { reponse?: unknown }).reponse : undefined
+      if (typeof dite !== 'string' || dite.length > REPONSE_CONTESTEE_MAX || !cleDUneReponse(dite)) return refus(400, 'Cette réponse ne se lit pas : recharge la page.')
+      const cle = cleDUneReponse(dite)
+      const t = this.deps.maintenant()
+      const jour = jourDe(t)
+      const dejaContestee = { sql: 'SELECT 1 FROM puits_contestations WHERE partie_id = ? AND cle = ?', args: [partieId, cle] }
+      const [partie, duJour, deja] = await this.deps.client.batch([{ sql: LIRE_UNE_DE_SES_PARTIES, args: [partieId, profileId] }, { sql: CONTESTATIONS_DU_JOUR, args: [profileId, jour] }, dejaContestee], 'read')
+      // La partie d'un autre ne se distingue pas d'une partie qui n'existe pas.
+      const lue = partieLue(partie!.rows[0])
+      if (!lue) return refus(404, 'Cette partie est introuvable : reviens au puits.')
+      const brute = ficheDe(lue.corde)
+      if (!brute || brute.moule !== SE_CONTESTE) return refus(400, 'Seule la réponse d’une devinette se conteste.')
+      const jugee = this.jugee(brute, lue.commencee) as FicheDeDevinette
+      const refusee = lue.gestes.map(reponseDuGeste).find((r): r is string => r !== null && cleDUneReponse(r) === cle && !estJuste(jugee, r))
+      if (refusee === undefined) return refus(404, 'Le Sphinx n’a pas refusé cette réponse dans cette partie.')
+      const dejaDite = refus(409, 'Tu as déjà signalé cette réponse : merci, on la relit.')
+      const assezPourAujourdhui = refus(429, 'Tu as signalé assez de réponses pour aujourd’hui : merci, reviens demain.')
+      if (deja!.rows.length > 0) return dejaDite
+      if (Number(duJour!.rows[0]?.n ?? 0) >= CONTESTATIONS_PAR_JOUR) return assezPourAujourdhui
+      const reponse = tronquer(refusee.trim(), 40)
+      // Le plafond se relit dans l'écriture même : l'autre serveur d'une mise en ligne a pu en écrire une entre-temps.
+      const ecrit = await this.deps.client.execute({
+        sql: `INSERT INTO puits_contestations (partie_id, cle, profile_id, enigme, reponse, jour, proposee_le)
+              SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM puits_contestations WHERE profile_id = ? AND jour = ?) < ?
+              ON CONFLICT(partie_id, cle) DO NOTHING`,
+        args: [partieId, cle, profileId, brute.id, reponse, jour, t, profileId, jour, CONTESTATIONS_PAR_JOUR],
+      })
+      // Rien d'écrit : entre la lecture et l'écriture, l'autre serveur l'a écrite, ou a pris la dernière place du jour.
+      if (ecrit.rowsAffected === 0) return (await this.deps.client.execute(dejaContestee)).rows.length > 0 ? dejaDite : assezPourAujourdhui
+      return { contestee: reponse }
+    })
+  }
+
+  /**
+   * Le pouce d'une partie finie (`{ pouce: 'haut' | 'bas' | null }`) : une voix par profil et par énigme écrite — par
+   * genre pour une énigme inventée —, qu'il change ou retire (`null`). La partie d'un autre vaut « introuvable » ; une
+   * partie en route ne se juge pas encore.
+   */
+  donnerSonPouce(profileId: string, partieId: string, brut: unknown): Promise<{ pouce: Pouce | null } | RefusDuPuits> {
+    const voulu = typeof brut === 'object' && brut !== null && !Array.isArray(brut) ? (brut as { pouce?: unknown }).pouce : undefined
+    if (voulu !== 'haut' && voulu !== 'bas' && voulu !== null) return Promise.resolve(refus(400, 'Ce pouce ne se lit pas : recharge la page.'))
+    return this.unALaFois(profileId, async () => {
+      const l = (await this.deps.client.execute({ sql: 'SELECT corde, issue FROM puits_parties WHERE id = ? AND profile_id = ?', args: [partieId, profileId] })).rows[0]
+      if (!l) return refus(404, 'Cette partie est introuvable : reviens au puits.')
+      if (!ISSUES_QUI_SE_JUGENT.has(l.issue)) return refus(409, 'Finis l’énigme avant de dire si elle t’a plu.')
+      let corde: Corde | null = null
+      try {
+        corde = lireUneCorde(JSON.parse(String(l.corde)))
+      } catch {
+        // Une corde illisible : l'énigme ne se retrouve plus, comme une énigme retirée.
+      }
+      const f = corde && ficheDe(corde)
+      if (!corde || !f) return refus(409, 'Cette énigme n’existe plus : reviens au puits.')
+      const { moule, enigme } = ouSeRangeLePouce(corde, f)
+      await this.deps.client.execute(
+        voulu === null
+          ? { sql: 'DELETE FROM puits_avis WHERE profile_id = ? AND moule = ? AND enigme = ?', args: [profileId, moule, enigme] }
+          : {
+              sql: `INSERT INTO puits_avis (profile_id, moule, enigme, pouce, le) VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(profile_id, moule, enigme) DO UPDATE SET pouce = excluded.pouce, le = excluded.le`,
+              args: [profileId, moule, enigme, voulu === 'haut' ? 1 : -1, this.deps.maintenant()],
+            },
+      )
+      return { pouce: voulu }
+    })
   }
   /** Le premier à tenir ses douze maîtres : son nom reste, un second ne l'efface pas. Rend vrai s'il est ce premier. */
   async noterLOuverture(profileId: string): Promise<boolean> {
     const le = this.deps.maintenant()
-    const ecrit = await this.deps.client.execute({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DE_L_OUVERTURE, JSON.stringify({ profil: profileId, le })] })
-    this.ouverture = undefined
-    return ecrit.rowsAffected > 0
+    const [ecrit, lu] = await this.deps.client.batch(
+      [
+        { sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DE_L_OUVERTURE, JSON.stringify({ profil: profileId, le })] },
+        { sql: LIRE_L_OUVERTURE, args: [DRAPEAU_DE_L_OUVERTURE] },
+      ],
+      'write',
+    )
+    // Relu dans le même lot : le nom gardé est celui du premier, pas forcément le nôtre — l'accueil qui suit l'annonce de mémoire.
+    this.ouverture = ouvertureLue(lu!.rows[0])
+    return ecrit!.rowsAffected > 0
   }
 
   /** Les cordes d'un palier telles que la page les montre : ses trois énigmes, et celle que le Sphinx inventerait. */
@@ -689,7 +1067,7 @@ export class PuitsStore {
         return this.partieVue(enRoute, f)
       }
       const t = this.deps.maintenant()
-      const neuve: LigneDePartie = { id: randomUUID(), corde, enigme: f.id, origine, graine: 1 + Math.floor(Math.random() * 2_000_000_000), gestes: [], palier: profil.profondeur }
+      const neuve: LigneDePartie = { id: randomUUID(), corde, enigme: f.id, origine, graine: 1 + Math.floor(Math.random() * 2_000_000_000), gestes: [], palier: profil.profondeur, commencee: t }
       // Lues de la plus récente à la plus ancienne : ce qui dépasse la borne est au bout.
       const gardees = parties.slice(0, ENIGMES_EN_ROUTE_MAX - 1)
       const oubliees = parties.slice(ENIGMES_EN_ROUTE_MAX - 1)
@@ -718,7 +1096,9 @@ export class PuitsStore {
       const lu = await this.lireUne(profileId, partieId)
       const { partie } = lu
       if (!partie) return refus(409, 'Cette partie est finie : reviens au puits')
-      const f = ficheDe(partie.corde)
+      // Jugée aux réponses que le Sphinx acceptait à son départ : son rejeu ne change jamais.
+      const brute = ficheDe(partie.corde)
+      const f = brute && this.jugee(brute, partie.commencee)
       const m = f && MOULES[f.moule]
       if (!f || !m) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
       // Le téléphone a pris de l'avance sur ce que le serveur tient : il renverra tout depuis là.
@@ -753,7 +1133,8 @@ export class PuitsStore {
       const lu = await this.lireUne(profileId, partieId)
       const { partie } = lu
       if (!partie) return refus(409, 'Cette partie est finie : reviens au puits')
-      const f = ficheDe(partie.corde)
+      const brute = ficheDe(partie.corde)
+      const f = brute && this.jugee(brute, partie.commencee)
       if (!f) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
       const m = MOULES[f.moule]
       return this.finir(profileId, lu, partie, f, partie.gestes, null, m ? rejouer(m, f, partie.graine, partie.gestes) : null, { langueAuChat: true })
@@ -836,6 +1217,7 @@ export class PuitsStore {
     // le QG y lit une énigme trop dure, ou une qu'on ne comprend pas (`issueLue`, `shared/qgPuits.ts`).
     const issueEcrite = gagnee ? 'gagnee' : comment?.langueAuChat ? 'chat' : 'ensablee'
     const siFinie = [partie.id, profileId, t, issueEcrite]
+    const rangement = ouSeRangeLePouce(partie.corde, f)
     const lot: InStatement[] = [
       { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, t, partie.id, profileId] },
       {
@@ -848,8 +1230,12 @@ export class PuitsStore {
               ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, comptes = excluded.comptes`,
         args: [profileId, apres.profondeur, JSON.stringify(comptes), ...siFinie],
       },
+      // Son pouce sur cette énigme, s'il en a déjà donné un — rejouée à l'atelier, l'écran de fin le montre pressé : dans
+      // ce lot, pas un aller-retour de plus.
+      { sql: 'SELECT pouce FROM puits_avis WHERE profile_id = ? AND moule = ? AND enigme = ?', args: [profileId, rangement.moule, rangement.enigme] },
     ]
     const ecrits = await this.deps.client.batch(lot, 'write')
+    const pouce = pouceLu(ecrits[3]?.rows[0]?.pouce)
     // Finie ailleurs entre sa lecture et ce lot — l'autre serveur d'une mise en ligne — : rien ne s'est écrit, et rien ne se paie deux fois.
     const ecrite = (ecrits[0]?.rowsAffected ?? 0) > 0
     // Ses autres énigmes en route attendent toujours : seule celle-ci quitte la mémoire de l'accueil.
@@ -871,7 +1257,17 @@ export class PuitsStore {
     const m = secretDe(f.moule)
     const revele = m && r ? (m.reveler?.(f, r.etat) ?? f.explication ?? []) : undefined
     const bilan = m && r && gagnee ? bilanDe(m, f, this.verdictDe(m, f), r) : undefined
-    return { issue, ...(gagnee && { etoiles: gagnee.etoiles }), chute, profondeur: ecrite ? apres.profondeur : profil.profondeur, ...(bilan && { bilan }), ...(revele && { revele }), ...(gains && { gains }), ...(divins.length > 0 && { divins }) }
+    return {
+      issue,
+      ...(gagnee && { etoiles: gagnee.etoiles }),
+      chute,
+      profondeur: ecrite ? apres.profondeur : profil.profondeur,
+      ...(bilan && { bilan }),
+      ...(revele && { revele }),
+      ...(gains && { gains }),
+      ...(divins.length > 0 && { divins }),
+      ...(pouce && { pouce }),
+    }
   }
 
   /** Les Divins qu'une corde résolue fait descendre, rangés sous elle et racontés à leur porteur. Sous son filet, comme chaque pas de `payer` : une panne se dit au journal, la partie reste gagnée. */
@@ -944,11 +1340,14 @@ export class PuitsStore {
       { sql: 'DELETE FROM puits_parties WHERE profile_id = ?', args: [profileId] },
       { sql: 'DELETE FROM puits_profils WHERE profile_id = ?', args: [profileId] },
       { sql: 'DELETE FROM puits_comptes WHERE profile_id = ?', args: [profileId] },
+      // Ses pouces et ses contestations : ce qu'il a dit. Une réponse déjà acceptée reste juste — c'est devenu le contenu.
+      { sql: 'DELETE FROM puits_avis WHERE profile_id = ?', args: [profileId] },
+      { sql: 'DELETE FROM puits_contestations WHERE profile_id = ?', args: [profileId] },
     ], 'write')
     this.memoire.delete(profileId)
     this.comptes.delete(profileId)
-    // S'il avait descellé le puits, son nom ne s'y lit plus ; le puits, lui, reste ouvert.
-    this.ouverture = undefined
+    // S'il avait descellé le puits, son nom ne s'y lit plus (la lecture du nom ne trouve plus personne) ; le puits, lui,
+    // reste ouvert, et la date de son ouverture avec.
   }
 }
 

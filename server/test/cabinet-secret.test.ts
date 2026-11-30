@@ -86,7 +86,9 @@ const nomme = (x: unknown, cle: string) => textesDe(x).includes(cle)
 function jamais(d: DepartDUnePartie, x: unknown, ou: string) {
   const t = texte(x)
   assert.ok(!t.includes(d.graine), `${ou} : la graine de la partie`)
-  assert.doesNotMatch(t, /"cible"|"graine"|"tirages"/, `${ou} : un champ du départ figé`)
+  // Une clé, jamais une valeur : la Réplique propose parfois le mot « cible » parmi ses choix (« peine, cible, proie,
+  // victime »), et l'épreuve rougissait au gré du tirage (la vérification du 30 novembre 2026).
+  assert.doesNotMatch(t, /"(?:cible|graine|tirages)":/, `${ou} : un champ du départ figé`)
 }
 
 /** Ce qu'une question de la base garde jusqu'à son verdict : l'index de sa bonne réponse, son anecdote. */

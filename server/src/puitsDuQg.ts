@@ -1,15 +1,17 @@
-import type { Express } from 'express'
-import type { PuitsStore } from './core/puits'
+import type { Express, Response } from 'express'
+import type { PuitsStore, RefusDuPuits } from './core/puits'
 import type { ProfileStore } from './auth/profiles'
 import type { Maintenance } from './core/maintenance'
+import { accountOf } from './auth/http'
 import { wrap } from './core/http'
+import { noterLeGeste } from './core/journalDesGestes'
 import { jourDe } from '../../shared/jour'
 import { minuitsDeParis } from '../../shared/qg'
 import { JOURS_DU_PUITS_AU_QG, lesPlusProfonds, partiesParJour, profondeurDeTous, profondsANommer, type PageDuPuitsAuQg } from '../../shared/qgPuits'
 
 export interface PuitsDuQgDeps {
-  puits: Pick<PuitsStore, 'auQg'>
-  profiles: Pick<ProfileStore, 'pourLAdministrateurDe'>
+  puits: Pick<PuitsStore, 'auQg' | 'reponsesContestees' | 'trancher'>
+  profiles: Pick<ProfileStore, 'pourLAdministrateurDe' | 'byId'>
   maintenance: Pick<Maintenance, 'etatDe'>
   /** Le puits existe-t-il sur ce serveur (`puitsIci`, calculé une fois au démarrage) ? Ses tables n'existent que là. */
   ici: boolean
@@ -29,6 +31,13 @@ export interface PuitsDuQgDeps {
  * la préproduction sert le même code. Des joueurs, rien que le prénom et
  * l'identifiant de qui l'a descellé et des plus profonds, qui ouvrent leur
  * fiche ; d'un lot et d'un aller-retour pour les nommer.
+ *
+ * Les réponses contestées d'une devinette (« Ma réponse était juste ? »), le
+ * même jour : la page n'en reçoit que le compte. Les réponses proposées
+ * n'arrivent que par leur geste, qui compte d'abord la devinette pour vue sur
+ * le profil que tient le compte d'administration — le modèle de « Voir la
+ * réponse » du Sphinx —, puis chacune s'accepte ou se refuse. Le journal des
+ * gestes les note par le titre de la devinette, jamais par une réponse.
  */
 export function mountPuitsDuQg(app: Express, deps: PuitsDuQgDeps) {
   app.get(
@@ -37,6 +46,56 @@ export function mountPuitsDuQg(app: Express, deps: PuitsDuQgDeps) {
       res.json(await pageDuPuitsAuQg(deps))
     }),
   )
+
+  /** Là où le puits n'existe pas, ses gestes non plus : ses tables n'y sont pas. */
+  const absent = (res: Response) => {
+    if (deps.ici) return false
+    res.status(404).json({ error: 'Le puits n’existe pas sur ce serveur.' })
+    return true
+  }
+  const refuse = (res: Response, issue: object): issue is RefusDuPuits => {
+    if (!('refus' in issue)) return false
+    const r = issue as RefusDuPuits
+    res.status(r.refus).json({ error: r.error })
+    return true
+  }
+
+  // « Voir les réponses proposées » : la devinette comptée pour vue sur son profil, puis ses réponses contestées et de
+  // quoi les juger.
+  app.post(
+    '/api/admin/puits/contestations/:enigme/reponses',
+    wrap(async (req, res) => {
+      if (absent(res)) return
+      const profileId = accountOf(res).profileId
+      const issue = await deps.puits.reponsesContestees(String(req.params.enigme), profileId)
+      if (refuse(res, issue)) return
+      const profil = profileId ? await deps.profiles.byId(profileId) : null
+      noterLeGeste(res, {
+        sorte: 'profil',
+        resume: `Réponses contestées d’une devinette du puits lues au QG : « ${issue.titre} »${issue.deja ? ', déjà connue' : ''} — comptée pour vue sur le profil de ${profil ? `${profil.name} (@${profil.login})` : 'l’administrateur'}`,
+        cible: profileId,
+      })
+      res.json(issue)
+    }),
+  )
+
+  // « L'accepter », « La refuser » : une réponse proposée, tranchée pour toutes ses contestations. Chaque route écrite en
+  // toutes lettres : la référence de l'API les lit dans le code (`documentation.test.ts`).
+  const trancher = (issue: 'acceptee' | 'refusee', dit: string) =>
+    wrap(async (req, res) => {
+      if (absent(res)) return
+      const tranchee = await deps.puits.trancher(String(req.params.enigme), req.body, issue)
+      if (refuse(res, tranchee)) return
+      // Le titre, jamais la réponse : le journal se relit, et le propriétaire joue aussi.
+      noterLeGeste(res, {
+        sorte: 'puits',
+        resume: `Réponse contestée ${dit}, pour la devinette « ${tranchee.titre} » — ${tranchee.contestations} contestation${tranchee.contestations > 1 ? 's' : ''} close${tranchee.contestations > 1 ? 's' : ''}`,
+        cible: null,
+      })
+      res.json({ issue: tranchee.issue, contestations: tranchee.contestations })
+    })
+  app.post('/api/admin/puits/contestations/:enigme/accepter', trancher('acceptee', 'acceptée — juste pour les parties à venir'))
+  app.post('/api/admin/puits/contestations/:enigme/refuser', trancher('refusee', 'refusée'))
 }
 
 async function pageDuPuitsAuQg(deps: PuitsDuQgDeps): Promise<PageDuPuitsAuQg> {
@@ -68,5 +127,6 @@ async function pageDuPuitsAuQg(deps: PuitsDuQgDeps): Promise<PageDuPuitsAuQg> {
     profondeur: { ...profondeurDeTous(lu.profondeurs.map(p => p.profondeur)), profonds },
     genres: lu.genres,
     ecrites: lu.ecrites,
+    contestees: lu.contestees,
   }
 }

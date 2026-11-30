@@ -94,6 +94,7 @@ function decouvertesDe(a: ActiviteDuJour): SorteDeMission[] {
     ...(a.defis > 0 ? (['defi'] as const) : []),
     ...(a.revues > 0 ? (['revision'] as const) : []),
     ...(a.duelsLances > 0 ? (['defier'] as const) : []),
+    ...(a.cordesDuPuits > 0 ? (['puits'] as const) : []),
   ]
 }
 
@@ -115,12 +116,19 @@ export const THEMES_DES_DEFIS: readonly { cle: string; nom: string }[] = SUJETS.
  * mission d'aujourd'hui se date à l'instant ; celle d'un jour passé — jouée
  * à 23 h 50, lue le lendemain — au dernier instant de son jour : le QG la
  * range à son jour.
+ *
+ * `puitsFerme` : le puits se ferme pour lui après le tirage du jour — une
+ * maintenance, un retour à « bientôt » —, et sa mission du puits d'aujourd'hui,
+ * qu'il ne peut plus faire, compte pour faite, comme le Sphinx se tait quand sa
+ * page se ferme : elle ne retient ni ses trois missions, ni son tampon, ni son
+ * coffre. Un jour passé ne se dispense pas : la porte d'alors était ouverte.
  */
 export function faitesARetenir(
   lignes: readonly LigneDeMission[],
   activites: ReadonlyMap<string, ActiviteDuJour>,
   aujourdhui: string,
   maintenant: number,
+  puitsFerme = false,
 ): { jour: string; rang: number; quand: number }[] {
   const parJour = new Map<string, LigneDeMission[]>()
   for (const l of lignes) parJour.set(l.jour, [...(parJour.get(l.jour) ?? []), l])
@@ -132,7 +140,8 @@ export function faitesARetenir(
     let toutes = missions.length === MISSIONS_PAR_JOUR
     for (const l of missions) {
       if (l.faiteLe !== null) continue
-      if (l.mission && avancement(l.mission, activite) >= l.mission.cible) faites.push({ jour, rang: l.rang, quand })
+      const dispensee = puitsFerme && jour === aujourdhui && l.mission?.sorte === 'puits'
+      if (l.mission && (dispensee || avancement(l.mission, activite) >= l.mission.cible)) faites.push({ jour, rang: l.rang, quand })
       else toutes = false
     }
     const trois = siennes.find(l => l.rang === RANG_DES_TROIS)
@@ -259,7 +268,7 @@ export class Missions {
    * d'un lot par magasin — son profil, le quiz du jour, la campagne — : huit
    * allers-retours de front jusqu'au 2 novembre 2026.
    */
-  duJour(profileId: string, { sphinx: avecLeSphinx = false }: { sphinx?: boolean } = {}): Promise<MissionsDuJour> {
+  duJour(profileId: string, { sphinx: avecLeSphinx = false, puits: avecLePuits = false }: { sphinx?: boolean; puits?: boolean } = {}): Promise<MissionsDuJour> {
     return this.unALaFois(profileId, async etape => {
       const { profiles, jour, campagne } = this.deps
       etape('ses journaux')
@@ -276,7 +285,8 @@ export class Missions {
       const [{ lignes, soirees, auxTrois, ouverts, offerts, sphinx: visites }, { coffresDuMois: deMois, ...duJour }, deCampagne, sphinxPret] = await Promise.all([
         profiles.lecturesDesMissions(profileId, { depuis, debut, lundi, sphinx: !!sphinx }),
         jour.activiteDepuis(profileId, depuis),
-        campagne.activiteDepuis(profileId, debut),
+        // Ses cordes du puits dans le même lot, quand sa porte lui est ouverte : ailleurs, la table n'existe pas.
+        campagne.activiteDepuis(profileId, debut, { puits: avecLePuits }),
         // Les mots de tous illisibles taisent le Sphinx, pas les missions.
         sphinx?.pret().then(
           () => true,
@@ -307,14 +317,14 @@ export class Missions {
       let siennes = lignes
       if (!lignes.some(l => l.jour === aujourdhui)) {
         etape('son carnet')
-        const contexte = this.contexte(aujourdhui, lundi, activites, lignes, deCampagne.series, await (tirage ?? this.ceQueLeTirageLit(profileId)))
+        const contexte = this.contexte(aujourdhui, lundi, activites, lignes, deCampagne.series, await (tirage ?? this.ceQueLeTirageLit(profileId)), avecLePuits)
         etape('le tirage')
         const tirees = await profiles.tirerLesMissions(profileId, aujourdhui, tirerLesMissions(`${profileId}|${aujourdhui}`, contexte), maintenant)
         siennes = [...lignes, ...tirees]
       }
       this.tireesLe.set(profileId, aujourdhui)
       etape('ce qui est fait')
-      const retenues = await profiles.accomplirDesMissions(profileId, faitesARetenir(siennes, activites, aujourdhui, maintenant))
+      const retenues = await profiles.accomplirDesMissions(profileId, faitesARetenir(siennes, activites, aujourdhui, maintenant, !avecLePuits))
       const faites = new Set([...siennes.filter(l => l.faiteLe !== null), ...retenues].map(l => `${l.jour}|${l.rang}`))
       const estFaite = (j: string, rang: number) => faites.has(`${j}|${rang}`)
       // Ses tampons d'avant cette semaine, lus avec ses journaux : un dimanche
@@ -367,6 +377,7 @@ export class Missions {
     lignes: readonly LigneDeMission[],
     series: readonly { mode: string; finieLe: number | null }[],
     lu: { aRevoir: number; adversaires: boolean },
+    puits: boolean,
   ): ContexteDuTirage {
     const septJours = Array.from({ length: 7 }, (_, i) => activites.get(jourAvant(aujourdhui, i + 1)) ?? AUCUNE_ACTIVITE)
     // Ses lignes remontent au lundi de la semaine passée (`depuis`) : hier et avant-hier y sont toujours.
@@ -380,6 +391,7 @@ export class Missions {
       cabinet: this.deps.cabinetOuvert?.() ?? false,
       adversaires: lu.adversaires,
       themes: THEMES_DES_DEFIS,
+      puits,
     }
   }
 

@@ -4,10 +4,14 @@
 // ensablées, des énigmes tirées, des cordes du puits qui font descendre, des
 // énigmes laissées en route —, la profondeur de tous écrite à côté (inventée,
 // de quoi remplir ses tranches), et le puits descellé par Léa, ses douze
-// maîtres en main ; puis la page en 1366 × 768 et en 360 × 640 : son état, ses
-// parties, jour par jour, la profondeur, genre par genre, énigme écrite par
-// énigme écrite, filtrée sur les devinettes, la page entière ; et au téléphone,
-// celle d'un serveur où le puits n'existe pas.
+// maîtres en main ; des pouces levés ou baissés à la fin des parties, et des
+// réponses refusées contestées (« Ma réponse était juste ? ») ; puis la page en
+// 1366 × 768 et en 360 × 640 : son état, les réponses contestées — une devinette
+// ouverte, le geste confirmé, ses réponses proposées, l'une refusée, l'autre
+// acceptée —, ses parties, jour par jour, la profondeur, genre par genre,
+// énigme écrite par énigme écrite, filtrée sur les devinettes, les moins
+// aimées, la page entière ; et au téléphone, celle d'un serveur où le puits
+// n'existe pas.
 //
 //   npm run build -w client
 //   cd server && npx tsx scripts/rendu-puits-qg.ts ../export/puits-qg
@@ -15,8 +19,11 @@
 // Ce que le propriétaire ne doit pas voir — il joue aussi : la page ne reçoit
 // aucune solution ; le script en joue, celles que le programme connaît, sans en
 // écrire une nulle part — ni au journal, ni à l'écran —, et ne lit rien de
-// `server/content/sphinx/`. Il sort en erreur si une page déborde de côté, si
-// une table défile de côté au téléphone, ou si la page lève une erreur.
+// `server/content/sphinx/`. Ce que « Voir les réponses proposées » rendrait —
+// des vers, une réponse — est inventé à la photo : la route est interceptée,
+// et la réponse d'une vraie devinette ne s'y montre jamais. Il sort en erreur si
+// une page déborde de côté, si une table défile de côté au téléphone, ou si la
+// page lève une erreur.
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -76,7 +83,12 @@ await fetch(`${banc.url}/api/joueur/moi?accueil`, { headers: { Cookie: cookies.g
 
 const poster = (cookie: string, chemin: string, corps: unknown = {}) => ecrire(banc.url, chemin, corps, cookie).then(r => r.json() as Promise<any>)
 const commencer = (cookie: string, corps: unknown) => poster(cookie, '/api/puits/parties', corps) as Promise<PartieDuPuits>
-const jouer = (cookie: string, partie: PartieDuPuits, gestes: Geste[]) => poster(cookie, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })
+/** Des gestes, puis le pouce de la fin une fois sur deux — levé le plus souvent : de quoi remplir la colonne des pouces. */
+const jouer = async (cookie: string, partie: PartieDuPuits, gestes: Geste[]) => {
+  const issue = await poster(cookie, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })
+  if (issue?.fin && hasard() < 0.5) await poster(cookie, `/api/puits/parties/${partie.id}/pouce`, { pouce: hasard() < 0.7 ? 'haut' : 'bas' })
+  return issue
+}
 /** Les coups que le programme sait jouer pour la résoudre : ce qu'il vérifie avant qu'elle entre au catalogue. */
 const solutionDe = (corde: Corde): Geste[] | null => {
   const f = ficheOuverte(corde)
@@ -109,8 +121,14 @@ async function unePartie(cookie: string, k: number) {
     const partie = await commencer(cookie, { enigme: d.id })
     const issue = hasard()
     if (issue < 0.45) await jouer(cookie, partie, [{ coup: { repond: d.acceptees[0]! } }])
-    else if (issue < 0.8) await jouer(cookie, partie, ['zzz un', 'zzz deux', 'zzz trois'].map(repond => ({ coup: { repond } })))
-    else await poster(cookie, `/api/puits/parties/${partie.id}/abandon`)
+    else if (issue < 0.8) {
+      await jouer(cookie, partie, ['zzz un', 'zzz deux', 'zzz trois'].map(repond => ({ coup: { repond } })))
+      // Ensablée sur une réponse qu'il croit juste, parfois : il la conteste — et une autre avec, de temps en temps.
+      if (hasard() < 0.35) {
+        await poster(cookie, `/api/puits/parties/${partie.id}/contestation`, { reponse: 'zzz deux' })
+        if (hasard() < 0.5) await poster(cookie, `/api/puits/parties/${partie.id}/contestation`, { reponse: 'zzz trois' })
+      }
+    } else await poster(cookie, `/api/puits/parties/${partie.id}/abandon`)
   } else if (tirage < 0.7) {
     // Une énigme tirée de l'atelier, à son niveau.
     const partie = await commencer(cookie, { moule: parmi(TIREES), niveau: 1 + Math.floor(hasard() * 4) })
@@ -164,6 +182,17 @@ horloge.t = AUJOURDHUI
 }
 await banc.redemarrer()
 const admin = await connexionAnimateur(banc.url)
+// Le compte d'administration tient un profil, Sam, qui n'a rien joué : c'est sur lui que « Voir les réponses proposées »
+// compte une devinette pour vue.
+await inscrireProfil(banc.url, 'sam', 'Sam', '🦉')
+await ecrire(banc.url, '/api/space/profil', { login: 'sam', password: 'motdepasse1' }, admin)
+/** Ce que la photo montre d'une devinette ouverte : ses vers et sa réponse inventés — les réponses proposées, les vraies. */
+const INVENTEE = {
+  vers: ['Une devinette inventée pour le banc tient ici la place de ses vers,', 'que la page ne montre qu’au geste.'],
+  solution: 'Une réponse inventée',
+  acceptees: ['réponse inventée', 'une invention'],
+  presque: ['presque inventée'],
+}
 
 // ── Les photos ─────────────────────────────────────────────────────────────
 
@@ -228,6 +257,40 @@ for (const ecran of ECRANS) {
   await page.waitForSelector('#puits-etat', { timeout: 30000 })
   await page.waitForTimeout(600)
   await photo(page, ecran, 'la-page')
+  // Les réponses contestées : la section, une devinette ouverte, le geste confirmé, ses réponses proposées — la vraie
+  // réponse et les vrais vers remplacés à la volée —, puis l'une refusée et l'autre acceptée.
+  await page.route('**/api/admin/puits/contestations/*/reponses', async (route: any) => {
+    const rendue = await route.fetch()
+    await route.fulfill({ response: rendue, json: { ...(await rendue.json()), ...INVENTEE } })
+  })
+  await page.evaluate(`document.querySelector('#puits-contestees').scrollIntoView({ block: 'start' })`)
+  await photo(page, ecran, 'reponses-contestees')
+  await page.locator('section[aria-labelledby="puits-contestees"] .qg-ligne').first().click()
+  await page.getByRole('button', { name: 'Voir les réponses proposées' }).waitFor()
+  await photo(page, ecran, 'une-devinette-contestee')
+  await page.getByRole('button', { name: 'Voir les réponses proposées' }).click()
+  await page.locator('.dialog').waitFor()
+  await photo(page, ecran, 'voir-les-reponses-confirme')
+  await page.locator('.dialog button', { hasText: 'Voir les réponses' }).click()
+  await page.locator('.qg-puits-proposees, .qg-sphinx-reponse').first().waitFor()
+  await page.waitForTimeout(300)
+  await photo(page, ecran, 'reponses-proposees')
+  // À l'ordinateur, la première acceptée — confirmé — ; au téléphone, la dernière refusée.
+  const proposees = page.locator('.qg-puits-proposees > li')
+  if (ecran.telephone && (await proposees.count()) > 0) {
+    await proposees.last().getByRole('button', { name: 'La refuser' }).click()
+    await page.waitForTimeout(400)
+    await photo(page, ecran, 'une-refusee')
+  } else if ((await proposees.count()) > 0) {
+    await proposees.first().getByRole('button', { name: 'L’accepter' }).click()
+    await page.locator('.dialog').waitFor()
+    await photo(page, ecran, 'l-accepter-confirme')
+    await page.locator('.dialog button', { hasText: 'L’accepter' }).click()
+    await page.waitForTimeout(400)
+    await photo(page, ecran, 'une-acceptee')
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
   for (const [ancre, quoi] of [
     ['#puits-par-jour', 'jour-par-jour'],
     ['#puits-tranches', 'la-profondeur'],
@@ -245,6 +308,12 @@ for (const ecran of ECRANS) {
   else await page.locator('#puits-ecrites ~ * .qg-tri, .qg-puits-table .qg-tri', { hasText: 'Réussite' }).last().click()
   await page.evaluate(`document.querySelector('#puits-ecrites').scrollIntoView({ block: 'start' })`)
   await photo(page, ecran, 'les-devinettes')
+  // Toutes les énigmes écrites, les moins aimées d'abord : là où une énigme qui déplaît se repère.
+  await page.locator('.qg-puits-genre select').selectOption('')
+  if (await trier.isVisible()) await trier.selectOption('pouces:monte')
+  else await page.locator('.qg-puits-table .qg-tri', { hasText: 'Pouces' }).last().click()
+  await page.evaluate(`document.querySelector('#puits-ecrites').scrollIntoView({ block: 'start' })`)
+  await photo(page, ecran, 'les-moins-aimees')
   await page.evaluate('window.scrollTo(0, 0)')
   await photo(page, ecran, 'toute-la-page', true)
   await ctx.close()
