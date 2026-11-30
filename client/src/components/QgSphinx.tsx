@@ -44,8 +44,12 @@ export function QgSphinx({ maintenance, versLaMaintenance }: { maintenance: Etat
   return <SphinxAuQg page={page} maintenance={maintenance} versLaMaintenance={versLaMaintenance} apresUnGeste={() => setRelire(n => n + 1)} />
 }
 
-/** Une espace insécable : « 0 » ne finit pas une ligne dont le mot ouvrirait la suivante. */
-const INSECABLE = ' '
+/**
+ * Une espace insécable : « 0 » ne finit pas une ligne dont le mot ouvrirait la suivante. Écrite en échappement : une
+ * espace ordinaire s'y était glissée, qui ne se distingue pas à la lecture du code, et le nombre pouvait rester seul
+ * au bout d'une ligne (le 30 novembre 2026).
+ */
+const INSECABLE = ' '
 const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${formatNumber(n)}${INSECABLE}${n > 1 ? motPluriel : mot}`
 
 /** Les issues, de bas en haut de la pile, aux couleurs d'état de la console : une issue n'est pas un mode. */
