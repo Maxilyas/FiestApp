@@ -325,6 +325,7 @@ export function BoiteDuSphinx({
   bip,
   etat = 'la',
   refBoite,
+  onSuite,
 }: {
   replique: string | Replique | null
   calme: boolean
@@ -337,6 +338,14 @@ export function BoiteDuSphinx({
   /** Elle monte du bas en crans, se tient là, puis repart. */
   etat?: 'cachee' | 'la' | 'part'
   refBoite?: Ref<HTMLDivElement>
+  /**
+   * La page qui attend un toucher pour passer à la réplique suivante le dit par un vrai bouton (le puits) : « Suite », à
+   * cheval sur le filet du bas, à la place du ▼. Quatre joueurs sur cinq ne voyaient pas qu'il fallait toucher la boîte,
+   * et au lecteur d'écran rien ne la faisait avancer (la tablée du puits, le 30 novembre 2026). Il ne se montre qu'à
+   * l'attente, et reste là sous le focus : qui l'enchaîne au clavier ne le perd pas pendant qu'une réplique s'écrit —
+   * le toucher la finit, comme un toucher sur la boîte.
+   */
+  onSuite?: () => void
 }) {
   const r: Replique | null = typeof replique === 'string' ? { n: 0, texte: replique } : replique
   const lue = r ? espacesFines(r.texte.replace(/\*/g, '')) : ''
@@ -362,7 +371,13 @@ export function BoiteDuSphinx({
       <p className="sr-only" aria-live="polite">
         {lue}
       </p>
-      <span className="sx-suite" aria-hidden="true" />
+      {onSuite ? (
+        <button type="button" className="sx-suite-bouton" onClick={onSuite}>
+          <span>Suite</span>
+        </button>
+      ) : (
+        <span className="sx-suite" aria-hidden="true" />
+      )}
     </div>
   )
 }

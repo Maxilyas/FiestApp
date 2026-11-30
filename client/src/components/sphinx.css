@@ -315,6 +315,52 @@
 }
 .sx-attend .sx-suite { opacity: 1; animation: sx-suite 0.8s steps(2) infinite; }
 @keyframes sx-suite { 50% { translate: 0 3px; } }
+/* « Suite », la page qui le demande (le puits) : une étiquette à cheval sur le filet du bas, comme « Le Sphinx » sur
+   celui du haut — un vrai bouton, son ▼ qui bat. Le ▼ seul ne disait pas qu'il fallait toucher la boîte (la tablée du
+   30 novembre 2026). Le bouton est une cible de 44 px, transparente, dont l'étiquette dorée tient le pied : ce qu'il
+   couvre de la boîte, un toucher sur la boîte le ferait de toute façon. Il ne se voit qu'à l'attente, ou sous le focus
+   du clavier. */
+.sx-suite-bouton {
+  position: absolute;
+  right: 12px;
+  bottom: -12px;
+  z-index: 9;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.sx-suite-bouton > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 4px;
+  background: var(--sx-or);
+  color: #1a1412;
+  font: 600 0.75rem/1 var(--sx-pixel);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 2px #050303;
+}
+.sx-suite-bouton > span::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #1a1412;
+}
+.sx-attend .sx-suite-bouton,
+.sx-suite-bouton:focus-visible { opacity: 1; pointer-events: auto; }
+.sx-attend .sx-suite-bouton > span::after { animation: sx-suite 0.8s steps(2) infinite; }
+.sx-calme .sx-suite-bouton > span::after { animation: none; }
 
 /* Le petit menu au curseur ▶, au-dessus de la boîte. */
 .sx-choix {

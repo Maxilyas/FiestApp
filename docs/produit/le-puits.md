@@ -40,7 +40,7 @@ La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La 
 - **« D'autres cordes »** tire de nouvelles cordes — et une nouvelle quatrième —, sans rien coûter.
 - **Un palier ne se descend qu'une fois** : une corde résolue plus tard, quand une autre a déjà fait descendre, ne fait pas descendre une seconde fois.
 - **Les mêmes cordes à chaque visite** : elles se tirent du profil, de sa profondeur et du nombre de fois où il en a demandé d'autres — recharger la page ne les change pas.
-- **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois.
+- **Le seuil** : la première fois, le Sphinx se présente. Sur ce téléphone, une seule fois ; quittée en route, la présentation revient à la visite suivante avec « Passer la présentation ».
 
 **Les strates** (le choix du propriétaire du 29 novembre 2026 au soir) : la descente traverse des couches de terre, de plus en plus épaisses — Le Sable jusqu'au palier 24, puis Le Calcaire (25), L'Argile (50), La Nappe (100), Le Granite (150), L'Obsidienne (250), Le Magma (350), et passé 500 des strates sans nom, une tous les 150 paliers (« La 8ᵉ strate »…), de plus en plus sombres, sans fin. Elles sont **purement visuelles** : ni le jeu ni les gains n'en dépendent.
 
@@ -50,7 +50,7 @@ La **margelle** est l'écran du puits : sa profondeur (« Palier 3 » — « La 
 
 ## Une énigme
 
-On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa boîte de l'accueil), puis le plateau se pose : le nom de l'énigme, ce qu'elle compte (« 3 traversées »), la règle en une ligne, le plateau, et en bas la boîte du Sphinx, plus basse pour laisser la place.
+On choisit sa corde, le Sphinx **raconte** (phrase par phrase, comme dans sa boîte de l'accueil — quand il attend, **« Suite »**, au bas de sa boîte, le fait avancer, comme un toucher sur la boîte : le ▼ seul ne disait pas qu'il fallait la toucher, et le lecteur d'écran n'avait rien à toucher), puis le plateau se pose : le nom de l'énigme, ce qu'elle compte (« 3 traversées »), la règle en une ligne, le plateau, et en bas la boîte du Sphinx, plus basse pour laisser la place.
 
 - **Le téléphone joue sans attendre** : un coup se voit tout de suite. Le serveur, lui, rejoue la partie depuis le départ et c'est lui, seul, qui la dit gagnée, avec ses étoiles : l'écran n'affiche une fin qu'il a rendue.
 - **Un coup refusé** se dit dans la boîte du Sphinx, et ne compte pas.
@@ -70,7 +70,7 @@ Résolue, une énigme vaut **une à trois étoiles**, contre la meilleure façon
 
 ## La langue au chat
 
-« Je donne ma langue au chat » **ensable** l'énigme : le sable la recouvre, les cordes du puits changent, rien ne descend. La solution se joue alors **sous les yeux** : le Sphinx la montre coup après coup, et on ne peut que regarder. Ce qu'on avait déjà résolu de cette énigme reste à l'or.
+« Je donne ma langue au chat » **ensable** l'énigme : le sable la recouvre, les cordes du puits changent, rien ne descend. La solution se joue alors **sous les yeux** : le Sphinx la montre coup après coup — et **« Passer »**, à la place de la croix, la pose d'un coup (à un niveau 5, des dizaines de coups défilaient un à un). Ce qu'on avait déjà résolu de cette énigme reste à l'or.
 
 Une énigme dont les essais sont épuisés (une qui n'en laisse que quelques-uns) s'ensable de la même façon.
 
@@ -86,7 +86,7 @@ Au QG, la page du puits les liste par devinette — son titre, combien, et la pl
 
 ## L'atelier
 
-Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on les rejoue dans l'ordre qu'on veut, **sans descendre**. Chaque catégorie tient sur une ligne — son nom, combien on en a résolu — et se déplie d'un toucher ; dépliées toutes, elles faisaient sept écrans à faire défiler (la revue du 29 novembre 2026). « Toutes » ou « À résoudre » choisit ce qu'on y voit, et l'atelier se souvient de ce qu'on a déplié ; revenu d'une énigme, il déplie sa catégorie. Chaque énigme dit ses étoiles, ou son sable. Une catégorie qui en invente propose, dépliée, « Je t'en invente une, de niveau : » et cinq boutons, un par niveau : une énigme neuve, sans fin, à la difficulté qu'on choisit. C'est le terrain d'entraînement, et la preuve que le puits n'a pas de fond.
+Toutes les **énigmes écrites** — **les devinettes en tête**, sous « À deviner », juste après ce qu'on a laissé en route (rangées sous La Lettre, le dernier socle, elles arrivaient après vingt-trois catégories) ; puis le reste, par socle et par catégorie : on les rejoue dans l'ordre qu'on veut, **sans descendre**. Chaque catégorie tient sur une ligne — son nom, combien on en a résolu — et se déplie d'un toucher ; dépliées toutes, elles faisaient sept écrans à faire défiler (la revue du 29 novembre 2026). « Toutes » ou « À résoudre » choisit ce qu'on y voit, et l'atelier se souvient de ce qu'on a déplié ; revenu d'une énigme, il déplie sa catégorie. Chaque énigme dit ses étoiles, ou son sable. Une catégorie qui en invente propose, dépliée, « Je t'en invente une, de niveau : » et cinq boutons, un par niveau : une énigme neuve, sans fin, à la difficulté qu'on choisit. C'est le terrain d'entraînement, et la preuve que le puits n'a pas de fond.
 
 ## Les énigmes d'aujourd'hui
 
@@ -107,7 +107,7 @@ Toutes les **énigmes écrites**, rangées par socle puis par catégorie : on le
 - **L'échiquier** — des reines, des fous qui ne se menacent pas, ou qui gardent tout l'échiquier ; inventé, le Sphinx en pose lui-même quelques-uns, sur fond d'or, et il n'y a qu'une façon de finir.
 - **Les dominos** — couvrir un damier troué.
 - **Les carrés magiques** — des nombres dont chaque ligne fait la même somme.
-- **D'un seul trait** — tracer une figure sans lever la plume ni repasser.
+- **D'un seul trait** — tracer une figure sans lever la plume ni repasser. Au lecteur d'écran, la figure se dit en mots (quel point est relié auxquels), chaque point dit où il mène encore, et chaque trait tracé se dit.
 - **Les allumettes** — en déplacer une pour rendre une égalité juste.
 - **Les dessins cachés** — une grille de papyrus, et pour chaque ligne et colonne la longueur de ses blocs de cases noires : on noircit à l'encre, on marque d'une croix ce qu'on sait blanc, et le dessin paraît — un scarabée, une croix ansée, une barque… Le titre nomme sans dire, et à la fin le dessin reste à l'écran : c'est la récompense. **Aucune n'est écrite** : le Sphinx les invente toutes, et n'en garde que celles que la logique seule résout, ligne par ligne — jamais à deviner. « Un indice » y efface d'abord une case noircie à tort. Le genre des grilles à colorier par les nombres est générique ; ses dessins sont à nous.
 

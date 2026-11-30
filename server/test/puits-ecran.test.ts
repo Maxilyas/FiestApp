@@ -210,6 +210,20 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   // Une catégorie qui invente : le niveau se choisit, un bouton par niveau — il tournait au gré des répliques du Sphinx.
   assert.match(atelier, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
   assert.deepEqual([...atelier.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]).slice(-5), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
+
+  // Les devinettes en tête, sous « En route », hors de leur socle : sous La Lettre, le dernier, elles arrivaient après
+  // vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026).
+  const devinettes = { cle: 'devinette', nom: 'Les devinettes', socle: 'lettre' as const, tire: false, familles: [{ cle: 'populaire', nom: 'Populaires', dit: 'Des veillées.' }] }
+  const uneDevinette: EnigmeProposee = { corde: { id: 'essai-devinette' }, enigme: 'cle-opaque', moule: 'devinette', famille: 'populaire', titre: 'Une devinette d’essai', niveau: 1, source: 'essai', chute: 1 }
+  const avecDevinettes = await rendre(Atelier, {
+    page: { ...PAGE, moules: [...PAGE.moules, devinettes], atelier: [...PAGE.atelier, uneDevinette], enRoute: [enRoute('missionnaires', 'q', 4)] },
+    occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien,
+  })
+  const ou = (texte: string) => avecDevinettes.indexOf(texte)
+  assert.ok(ou('<h2 class="pz-sourcil">En route</h2>') < ou('<h2 class="pz-sourcil">À deviner</h2>'), '« En route » d’abord')
+  assert.ok(ou('<h2 class="pz-sourcil">À deviner</h2>') < ou('Les devinettes') && ou('Les devinettes') < ou('<h2 class="pz-sourcil">Le Chemin</h2>'), 'les devinettes avant le premier socle')
+  assert.equal([...avecDevinettes.matchAll(/Les devinettes/g)].length, 1, 'une seule fois : plus sous leur socle')
+  assert.doesNotMatch(avecDevinettes, /<h2 class="pz-sourcil">La Lettre<\/h2>/, 'leur socle, vide sans elles, ne se montre pas')
 })
 
 test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus d’issue quand on regarde la solution', async () => {
@@ -254,6 +268,12 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
   assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)
   assert.doesNotMatch(solution, /pz-outils|Quitter l’énigme/)
+  // Tant qu'elle se rejoue coup par coup, « Passer » prend la place de la croix (la tablée du 30 novembre 2026 : des
+  // dizaines de coups défilaient sans rien pour les sauter) ; rejouée, la place reste vide.
+  assert.doesNotMatch(solution, /Passer/)
+  const quiDefile = await rendre(Salle, { ...props, solution: true, fige: true, onPasser: rien })
+  assert.match(quiDefile, /<button type="button" class="pz-quitter" aria-label="Passer : voir la fin de la solution">.*?<span aria-hidden="true">Passer<\/span><\/button>/)
+  assert.doesNotMatch(quiDefile, /pz-outils/)
 
   // Les cruches : leur but en une phrase, une cruche par vase, la fontaine tant qu'on n'en tient aucune éteinte.
   const c = MOULES_OUVERTS.cruches!
@@ -328,6 +348,52 @@ test('l’annonce du descellement paraît dès la première image de l’accueil
   assert.equal(await rendre(AnnoncesDeLAdministrateur, { profileId: 'p-annonce', prenom: 'Tom', annonces: [annonce] }), '')
   // Au texte agrandi, Jeanne lisait « Le puits du Sphinx e… » : son titre, et lui seul, passe à la ligne.
   assert.match(lire('styles.css'), /\.annonce-puits \.annonce-phrase-texte b \{ white-space: normal; \}/)
+})
+
+test('la boîte du Sphinx se touche par un vrai bouton « Suite », la présentation se passe à qui l’a commencée, et la solution se passe', async () => {
+  // La tablée du 30 novembre 2026 : quatre joueurs sur cinq ne voyaient pas qu'il fallait toucher la boîte, et le lecteur
+  // d'écran n'avait rien à toucher. La page qui le demande a son bouton ; le Sphinx de l'accueil garde son ▼.
+  const { BoiteDuSphinx } = await import(client('components/Sphinx.tsx').href)
+  const boite = { replique: 'Approche.', calme: true, attend: true, son: false, onSon: rien }
+  const avecSuite = await rendre(BoiteDuSphinx, { ...boite, onSuite: rien })
+  assert.match(avecSuite, /<button type="button" class="sx-suite-bouton"><span>Suite<\/span><\/button>/)
+  assert.doesNotMatch(avecSuite, /class="sx-suite"/)
+  const accueil = await rendre(BoiteDuSphinx, boite)
+  assert.match(accueil, /<span class="sx-suite" aria-hidden="true"><\/span>/)
+  assert.doesNotMatch(accueil, /sx-suite-bouton/)
+  // Sa feuille : une cible de 44 px, l'étiquette à cheval sur le filet du bas, visible à l'attente ou sous le focus du clavier.
+  const feuille = readFileSync(client('components/sphinx.css'), 'utf8')
+  assert.match(feuille, /\.sx-suite-bouton \{[^}]*min-width: 44px;\n  height: 44px;/)
+  assert.match(feuille, /\.sx-attend \.sx-suite-bouton,\n\.sx-suite-bouton:focus-visible \{ opacity: 1; pointer-events: auto; \}/)
+  // La page le branche sur ce qu'un toucher fait : le clic sur la scène ignore les boutons.
+  const page = lire('views/PuitsApp.tsx')
+  assert.match(page, /onSuite=\{avancer\}/)
+  // La présentation se retient commencée dès sa première réplique, et finie au bout ; commencée à une visite d'avant,
+  // « Passer la présentation » la saute.
+  assert.match(page, /retenirLeSeuil\('0'\)\n\s+await dire\(j, 'Tu aimes les énigmes/)
+  assert.match(page, /\{seuilDejaVu && \(\n\s+<button type="button" className="pz-lien" onClick=\{passerLeSeuil\}>\n\s+Passer la présentation/)
+  // « Passer » la solution : l'attente s'interrompt et l'état final se pose, dans le même scénario — le retour au puits suit.
+  assert.match(page, /onPasser=\{passerLaSolution \?\? undefined\}/)
+  assert.match(page, /if \(passe\.fait\) poserLeJeu\(avant => \(avant \? \{ \.\.\.avant, gestes: solution\.map\(coup => \(\{ coup \}\)\) \} : avant\)\)/)
+})
+
+test('« D’un seul trait » se joue au lecteur d’écran : la figure en mots, chaque point dit où il mène, chaque trait se dit', async () => {
+  // Hugo n'entendait que « Point 1 » à « Point 5 » (la tablée du 30 novembre 2026). Un triangle d'essai, qui ne gâche rien.
+  const { PlateauDeTrait, figureEnMots, pointEnMots, dernierTraitEnMots } = await import(client('views/puits/plateaux/Trait.tsx').href)
+  const f = { id: 'essai-triangle', moule: 'trait', niveau: 1, titre: 'Un triangle', source: 'essai', points: [[10, 10], [90, 10], [50, 90]], traits: [[0, 1], [1, 2], [2, 0]] }
+  assert.equal(figureEnMots(f), 'Le point 1 est relié aux points 2 et 3. Le point 2 est relié aux points 1 et 3. Le point 3 est relié aux points 1 et 2.')
+  const apres = { faits: [0], fin: 1, plume: 1, renonce: false }
+  assert.equal(pointEnMots(f, apres, 0), 'Point 1 : libre vers le point 3')
+  assert.equal(pointEnMots(f, apres, 1), 'Point 2 : libre vers le point 3')
+  assert.equal(pointEnMots(f, { faits: [0, 1, 2], fin: 0, plume: 1, renonce: false }, 0), 'Point 1 : tous ses traits sont tracés')
+  assert.equal(dernierTraitEnMots(f, apres), 'Trait du point 1 au point 2. 1 sur 3.')
+  assert.equal(dernierTraitEnMots(f, { ...apres, fin: null }), 'Trait entre le point 1 et le point 2. 1 sur 3. Ton doigt est levé.')
+  assert.equal(dernierTraitEnMots(f, { faits: [], fin: null, plume: 0, renonce: false }), '')
+  // Le plateau : la figure décrit son groupe, chaque point dit son chemin, une région dit le trait tracé.
+  const html = await rendre(PlateauDeTrait, { f, e: apres, agir: rien, dire: rien, fige: false })
+  assert.match(html, /role="group" aria-label="Une figure de 3 points et 3 traits" aria-describedby="([^"]+)"><p id="\1" class="sr-only">Le point 1 est relié/)
+  assert.match(html, /<p class="sr-only" aria-live="polite">/)
+  assert.match(html, /aria-label="Point 2 : libre vers le point 3" aria-pressed="true"/)
 })
 
 test('la fin d’une énigme tient sous le Sphinx : sa source en deux lignes, rien de coupé en haut, et « Continuer » collé au bas du cadre quand elle le dépasse', async () => {

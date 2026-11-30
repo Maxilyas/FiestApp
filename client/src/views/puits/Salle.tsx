@@ -11,7 +11,7 @@ import { PLATEAUX } from './plateaux'
  * plateau la fiche et l'état qu'on lui donne — ceux qu'il rejoue lui-même, ou
  * la vue que le serveur donne d'une énigme à secret —, et ses coups à la page.
  *
- * Sous `solution`, plus d'issue ni de sortie : on regarde.
+ * Sous `solution`, plus d'issue ni de sortie : on regarde — ou l'on passe à la fin (`onPasser`).
  */
 export function Salle({
   fiche,
@@ -32,6 +32,7 @@ export function Salle({
   onRelire,
   onLangueAuChat,
   sous,
+  onPasser,
 }: {
   fiche: Fiche
   /** Son moule : sa clé, qui choisit le plateau, et son nom. */
@@ -60,6 +61,8 @@ export function Salle({
   onLangueAuChat: () => void
   /** Ce qui se dit sous les outils, quand il y a lieu : « Ma réponse était juste ? » après une réponse refusée. */
   sous?: ReactNode
+  /** Sous `solution`, tant qu'elle se rejoue coup par coup : la poser d'un coup. */
+  onPasser?: () => void
 }) {
   const Plateau = PLATEAUX[cle]
   return (
@@ -69,7 +72,19 @@ export function Salle({
             pendant les énigmes ») : une flèche seule ne disait pas qu'on pouvait partir. Rien n'y est perdu — l'énigme
             attend, « Reprendre » la rouvre —, d'où un seul toucher, sans « Quitter ? ». */}
         {solution ? (
-          <span className="pz-quitter pz-quitter-vide" aria-hidden="true" />
+          // Pendant que la solution se rejoue, « Passer » prend la place de la croix : à un niveau 5, des dizaines de coups
+          // défilaient un à un sans rien pour les sauter (la tablée du 30 novembre 2026). Il pose l'état final et rend la main
+          // au Sphinx, qui dit la fin comme d'habitude. Rejouée, la place reste vide : on regarde.
+          onPasser ? (
+            <button type="button" className="pz-quitter" aria-label="Passer : voir la fin de la solution" onClick={onPasser}>
+              <span className="pz-quitter-rond" aria-hidden="true">
+                <Icon name="skip" />
+              </span>
+              <span aria-hidden="true">Passer</span>
+            </button>
+          ) : (
+            <span className="pz-quitter pz-quitter-vide" aria-hidden="true" />
+          )
         ) : (
           <button type="button" className="pz-quitter" aria-label="Quitter l’énigme" onClick={onQuitter}>
             <span className="pz-quitter-rond" aria-hidden="true">

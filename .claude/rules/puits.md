@@ -102,6 +102,28 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   « Le départ », « L'autre rive », « À bord ») — trois « Un moine » de suite ne
   disaient pas où ils étaient (la tablée du 30 novembre 2026) —, et le nom d'un
   passager ne change pas quand il embarque (`aria-pressed`).
+- **Un plateau qui se lit au doigt se dit aussi en mots** : « D'un seul trait »
+  décrit sa figure à son groupe (`figureEnMots`, `aria-describedby` : quel point
+  est relié auxquels), chaque point dit où il mène encore (`pointEnMots`), et le
+  trait tracé se dit dans une région vivante qui naît vide et se remplit après
+  (`dernierTraitEnMots` — le plateau se remonte à chaque coup) : Hugo
+  n'entendait que « Point 1 » à « Point 5 » (la tablée du 30 novembre 2026).
+  Rien de la solution : la figure est celle que l'œil voit.
+- **La boîte du Sphinx se touche par un vrai bouton** : la page qui attend un
+  toucher passe `onSuite` à `BoiteDuSphinx` (`components/Sphinx.tsx`), qui pose
+  « Suite » à cheval sur le filet du bas, à la place du ▼ — visible à l'attente
+  ou sous le focus du clavier, toujours monté : qui l'enchaîne au clavier ne le
+  perd pas pendant qu'une réplique s'écrit. Quatre joueurs sur cinq ne voyaient
+  pas qu'il fallait toucher la boîte, et le lecteur d'écran n'avait rien à
+  toucher (la tablée du 30 novembre 2026). Le clic sur la scène ignore les
+  boutons (`auToucher`) : le bouton appelle `avancer` lui-même. Le Sphinx de
+  l'accueil ne le passe pas : il garde son ▼. **La présentation se retient
+  commencée** (`quizz.puits.seuil` à `0`, puis `1` une fois finie) : commencée
+  à une visite d'avant, « Passer la présentation » la saute (`passerLeSeuil`).
+- **La solution rejouée se passe** (`Salle` `onPasser`, « Passer » à la place
+  de la croix) : l'attente d'un coup s'interrompt et l'état final se pose d'un
+  coup, **dans le même scénario** — un `jouer` neuf aurait coupé la boucle de
+  `montrerLaSolution` et le retour au puits avec (`Coupe`).
 - **La règle ne voit que de vrais coups.** Ce qu'on tient en main — qui embarque,
   quelle cruche on a touchée — vit dans le plateau, en état de composant, et la
   salle le remonte à chaque coup joué (`key={rang}`) : ce choix repart de rien.
@@ -357,7 +379,11 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   déplier celle qu'on quitte (`ouvrir`). Ce qui ne se voit pas ne se rend pas
   (règle `client.md`) : une catégorie repliée ne rend que sa ligne. Le niveau d'une
   énigme inventée se choisit (cinq boutons, `.pz-niveaux`) : il tournait au gré
-  du compteur des répliques du Sphinx.
+  du compteur des répliques du Sphinx. **Les devinettes sont en tête**, sous
+  « En route », dans une section à elles (« À deviner », `EN_TETE_DE_L_ATELIER`),
+  et plus sous leur socle : sous La Lettre, le dernier, elles arrivaient après
+  vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026). Une recherche
+  par titre aurait demandé le clavier, qui cache la moitié de l'écran.
 - **Un plateau plus haut que l'écran garde son geste principal collé en bas**
   (`.pz-geste`, `position: sticky` dans `.pz-haut` — la pièce `SousLePouce` des
   autres pages) : enfant direct du plateau, ou le bloc qui le porte avec ce qu'il

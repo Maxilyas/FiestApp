@@ -107,18 +107,24 @@ const SILENCE_AVANT_L_ENVOI_MS = 20_000
 /** La marque de l'entrée d'historique posée sous un écran du puits : le retour du téléphone la consomme. */
 const ENTREE_DU_PUITS = 'fiestappPuits'
 
-/** La présentation du puits, dite une fois sur ce téléphone. */
+/**
+ * La présentation du puits, dite une fois sur ce téléphone : `1` une fois finie, `0` commencée seulement. Commencée et
+ * quittée en route, elle revient — et se passe alors d'un toucher (« Passer la présentation », la tablée du
+ * 30 novembre 2026 : ses quatre touchers revenaient en entier à qui les avait déjà lus).
+ */
 const CLE_DU_SEUIL = 'quizz.puits.seuil'
-function seuilPasse(): boolean {
+function lireLeSeuil(): string | null {
   try {
-    return localStorage.getItem(CLE_DU_SEUIL) === '1'
+    return localStorage.getItem(CLE_DU_SEUIL)
   } catch {
-    return false
+    return null
   }
 }
-function retenirLeSeuil(): void {
+const seuilPasse = () => lireLeSeuil() === '1'
+function retenirLeSeuil(etape: '0' | '1'): void {
   try {
-    localStorage.setItem(CLE_DU_SEUIL, '1')
+    // Finie, elle ne redevient jamais « commencée ».
+    if (etape === '1' || lireLeSeuil() !== '1') localStorage.setItem(CLE_DU_SEUIL, etape)
   } catch {
     // Refusé : le Sphinx se présentera encore à la prochaine visite, rien d'autre ne se perd.
   }
@@ -205,6 +211,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   const [occupe, setOccupe] = useState(false)
   const [replique, setReplique] = useState<{ n: number; texte: string; erreur?: boolean } | null>(null)
   const [attend, setAttend] = useState(false)
+  // « Passer » la solution qui se rejoue coup par coup (`montrerLaSolution`) : là seulement le temps qu'elle défile.
+  const [passerLaSolution, setPasserLaSolution] = useState<(() => void) | null>(null)
   const [choix, setChoix] = useState<readonly (readonly [string, string])[] | null>(null)
   const [son, setSon] = useState(sonVoulu)
   const [refuse, setRefuse] = useState(0)
@@ -465,14 +473,36 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       if (!sur) return
       const { verdict, fiche, moule } = sur
       if (moule && verdict?.solution && !fiche.explication) {
+        const solution = verdict.solution
         poserLeJeu({ ...sur, gestes: [], envoyes: 0, montre: null, fige: true, solution: true })
         setVue({ v: 'salle' })
-        await ecrire(j, 'Regarde.')
-        for (const coup of verdict.solution) {
-          await patienter(j, calme ? 350 : 800)
-          poserLeJeu(avant => (avant ? { ...avant, gestes: [...avant.gestes, { coup }] } : avant))
-          sons.lettre()
+        // « Passer » (`Salle`) : l'attente d'un coup s'interrompt, et l'état final se pose d'un coup. Le même scénario
+        // continue — un `jouer` neuf l'aurait coupé, et le retour au puits avec.
+        const passe = { fait: false, couper: () => {} }
+        const attendre = (ms: number) =>
+          new Promise<void>((ok, non) => {
+            const t = window.setTimeout(() => (j === jeton.current ? ok() : non(new Coupe())), ms)
+            passe.couper = () => {
+              window.clearTimeout(t)
+              ok()
+            }
+          })
+        setPasserLaSolution(() => () => {
+          passe.fait = true
+          passe.couper()
+        })
+        try {
+          await ecrire(j, 'Regarde.')
+          for (const coup of solution) {
+            if (!passe.fait) await attendre(calme ? 350 : 800)
+            if (passe.fait) break
+            poserLeJeu(avant => (avant ? { ...avant, gestes: [...avant.gestes, { coup }] } : avant))
+            sons.lettre()
+          }
+        } finally {
+          setPasserLaSolution(null)
         }
+        if (passe.fait) poserLeJeu(avant => (avant ? { ...avant, gestes: solution.map(coup => ({ coup })) } : avant))
         await patienter(j, 500)
         await dire(j, verdict.coups != null ? `Voilà : ${pluriel(verdict.coups, moule.unite[0], moule.unite[1])}.` : 'Voilà.')
         return
@@ -845,27 +875,40 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     return () => window.removeEventListener('popstate', auRetour)
   }, [jouer, revenir])
 
+  // La margelle, au bout de la présentation ou à sa place.
+  const direLaMargelle = (j: number) =>
+    ecrire(
+      j,
+      depart.enRoute.length > 1
+        ? 'Te revoilà. Tes énigmes t’ont attendu.'
+        : depart.enRoute.length
+          ? 'Te revoilà. Ton énigme t’a attendu.'
+          : depart.profondeur
+            ? `Palier *${depart.profondeur}*. Trois cordes : laquelle ?`
+            : 'Trois cordes. Plus l’énigme est dure, plus tu descends.',
+    )
+  // Commencée à une visite d'avant, la présentation se passe : lu une fois, à l'arrivée, avant qu'elle ne se retienne.
+  const [seuilDejaVu] = useState(() => lireLeSeuil() === '0')
+  const passerLeSeuil = () =>
+    jouer(async j => {
+      retenirLeSeuil('1')
+      setVue({ v: 'margelle' })
+      await direLaMargelle(j)
+    })
+
   // L'arrivée : le Sphinx présente son puits une fois, puis ses trois cordes.
   useEffect(() => {
     jouer(async j => {
       if (vue.v === 'seuil') {
+        retenirLeSeuil('0')
         await dire(j, 'Tu aimes les énigmes ? Alors approche.')
         await dire(j, 'Voici *mon puits*. Il n’a pas de fond.')
         await dire(j, 'À chaque palier, trois cordes : trois énigmes. Tu choisis la tienne.')
         await dire(j, 'Ici, on ne répond pas : on *joue*. Et rien ne presse.')
-        retenirLeSeuil()
+        retenirLeSeuil('1')
         setVue({ v: 'margelle' })
       }
-      await ecrire(
-        j,
-        depart.enRoute.length > 1
-          ? 'Te revoilà. Tes énigmes t’ont attendu.'
-          : depart.enRoute.length
-            ? 'Te revoilà. Ton énigme t’a attendu.'
-            : depart.profondeur
-              ? `Palier *${depart.profondeur}*. Trois cordes : laquelle ?`
-              : 'Trois cordes. Plus l’énigme est dure, plus tu descends.',
-      )
+      await direLaMargelle(j)
     })
     // Une fois, à l'arrivée : la suite se joue par les gestes.
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -940,6 +983,11 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             <h1 className="pz-titre" tabIndex={-1}>
               Le puits du Sphinx
             </h1>
+            {seuilDejaVu && (
+              <button type="button" className="pz-lien" onClick={passerLeSeuil}>
+                Passer la présentation
+              </button>
+            )}
           </div>
         )}
         {vue.v === 'margelle' && (
@@ -1013,6 +1061,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             onIndice={jeu.secret?.souffle || (jeu.moule && jeu.verdict?.ok && peutSouffler(jeu.moule)) ? souffler : undefined}
             onRelire={() => jouer(j => raconterPuisJouer(j, true))}
             onLangueAuChat={langueAuChat}
+            onPasser={passerLaSolution ?? undefined}
             // Juste après une réponse refusée : la dernière, celle que le Sphinx vient de dire fausse.
             sous={(() => {
               const derniere = refuseesDe(jeu).at(-1)
@@ -1155,6 +1204,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         fin={fin}
         bip={sons.bip}
         refBoite={boite}
+        // Un vrai bouton à l'attente : le ▼ seul ne disait pas qu'il fallait toucher la boîte, et le lecteur d'écran n'avait
+        // rien à toucher. Le clic sur la scène ignore les boutons (`auToucher`) : il avance lui-même.
+        onSuite={avancer}
       />
     </div>
   )
