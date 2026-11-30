@@ -5,8 +5,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { readFileSync } from 'node:fs'
-import { bilanDe } from '../../shared/puits/dire'
-import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { bilanDe, compteurDe, resteDit } from '../../shared/puits/dire'
+import { etoilesDe, peutDescendre, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, FAUTES_PARDONNEES_DEPUIS, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES, telleQueLaPartieLaJuge } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
@@ -288,6 +288,67 @@ const enBase = <T>(banc: Banc, faire: (db: Database.Database) => T): T => {
     db.close()
   }
 }
+
+test('autant d’essais qu’on veut : rien ne s’ensable sans la langue au chat ; une corde dit ce qu’il reste pour descendre, et ne fait descendre que dans ses essais', async () => {
+  // Le choix du propriétaire du 30 novembre 2026 : « avoir le nombre d'essais que l'on veut, et pouvoir aussi sortir […]
+  // sans en dévoiler le résultat ». En pur d'abord : trois réponses fausses, la partie attend ; la quatrième, juste, gagne.
+  const quatre = rejouer(devinette, THEBES, 1, ['chat', 'chien', 'cheval', 'homme'].map(repond => ({ coup: { repond } })))
+  assert.deepEqual(quatre.fin, { gagne: true })
+  assert.equal(etoilesDe(devinette, THEBES, verifier(devinette, THEBES), quatre), 1)
+  assert.equal(peutDescendre(THEBES, quatre), false)
+  assert.equal(peutDescendre(THEBES, { defaites: 2 }), true)
+  assert.equal(peutDescendre({ essais: undefined }, { defaites: 40 }), true, 'une énigme sans essais descend toujours')
+  const cinq = rejouer(devinette, THEBES, 1, ['chat', 'chien', 'cheval', 'loup', 'rat'].map(repond => ({ coup: { repond } })))
+  assert.equal(cinq.fin && 'gagne' in cinq.fin, false)
+  assert.equal(cinq.defaites, 5, 'cinq essais, et elle attend encore')
+  // Le compteur : à une corde, ce qu'il reste pour descendre, puis l'essai où l'on en est — comme à l'atelier.
+  const v = verifier(devinette, THEBES)
+  const r = (defaites: number) => ({ etat: { tour: defaites }, coups: 0, defaites })
+  assert.deepEqual(compteurDe(devinette, THEBES, v, r(0), true), { nombre: '3', mots: 'essais pour descendre' })
+  assert.deepEqual(compteurDe(devinette, THEBES, v, r(2), true), { nombre: '1', mots: 'essai pour descendre' })
+  assert.deepEqual(compteurDe(devinette, THEBES, v, r(3), true), { nombre: '4', mots: 'ᵉ essai' })
+  assert.deepEqual(compteurDe(devinette, THEBES, v, r(0)), { nombre: '1', mots: 'ᵉʳ essai' })
+  assert.equal(resteDit(0), 'Tu ne descendras plus avec celle-ci, mais cherche autant que tu veux.')
+
+  // Par les routes, une corde du puits : la partie commencée à l'atelier, puis tenue pour une corde de son palier, en base.
+  const banc = await demarrer()
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
+    ProfileStore.tirageEclat = () => false
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const poster = (chemin: string, corps: unknown = {}) => ecrire(banc.url, chemin, corps, lea).then(async x => ({ status: x.status, corps: (await x.json()) as any }))
+    const [d1, d2] = DEVINETTES
+    const enCorde = async (f: typeof d1) => {
+      const p = (await poster('/api/puits/parties', { enigme: nomAuTelephone(f!) })).corps as PartieDuPuits
+      assert.deepEqual(p.secret?.compteur, { nombre: '1', mots: 'ᵉʳ essai' }, 'à l’atelier, l’essai où l’on en est')
+      enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = 0 WHERE id = ?").run(p.id))
+      return p
+    }
+    const p = await enCorde(d1)
+    const repondre = (depuis: number, repond: string) => poster(`/api/puits/parties/${p.id}/gestes`, { depuis, gestes: [{ coup: { repond } }] })
+    const un = await repondre(0, 'zzz un')
+    assert.match(un.corps.perdu, /ce n’est pas ça\. Encore \*deux\* essais pour descendre\.$/)
+    assert.deepEqual(un.corps.secret.compteur, { nombre: '2', mots: 'essais pour descendre' })
+    assert.match((await repondre(1, 'zzz deux')).corps.perdu, /Plus qu’\*un\* essai pour descendre\.$/)
+    const trois = await repondre(2, 'zzz trois')
+    assert.equal(trois.corps.fin, undefined, 'ses trois essais passés, elle attend : rien ne se dévoile')
+    assert.match(trois.corps.perdu, /Tu ne descendras plus avec celle-ci, mais cherche autant que tu veux\.$/)
+    assert.deepEqual(trois.corps.secret.compteur, { nombre: '4', mots: 'ᵉ essai' })
+    assert.match((await repondre(3, 'zzz quatre')).corps.perdu, /ce n’est pas ça\.$/, 'dit une fois')
+    // Trouvée au cinquième : résolue, une étoile, mais on reste au palier — et la fin le dit.
+    const trouvee = await repondre(4, d1!.acceptees[0]!)
+    assert.deepEqual([trouvee.corps.fin.issue, trouvee.corps.fin.etoiles, trouvee.corps.fin.chute, trouvee.corps.fin.profondeur, trouvee.corps.fin.horsDesEssais], ['gagnee', 1, 0, 0, true])
+    // Une autre corde, trouvée dans ses essais : elle fait descendre, comme avant.
+    const q = await enCorde(d2)
+    const vite = await poster(`/api/puits/parties/${q.id}/gestes`, { depuis: 0, gestes: [{ coup: { repond: 'zzz' } }, { coup: { repond: d2!.acceptees[0]! } }] })
+    assert.equal(vite.corps.fin.issue, 'gagnee')
+    assert.ok(vite.corps.fin.chute > 0, 'dans ses essais, elle descend')
+    assert.equal(vite.corps.fin.horsDesEssais, undefined)
+  } finally {
+    await banc.close()
+  }
+})
 
 test('une partie et un résumé écrits sous un nom qu’une devinette a quitté la retrouvent : son or, ses coups, ses comptes, le QG', async () => {
   // Les vrais anciens noms disaient la réponse : l'épreuve pose les siens, retenus comme `puits-devinettes.ts renommer`

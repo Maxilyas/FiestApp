@@ -140,6 +140,11 @@ export interface FinDUnePartie {
   /** Les paliers descendus par cette partie. */
   chute: number
   profondeur: number
+  /**
+   * Une corde de son palier, trouvée au-delà de ses essais : elle est résolue, mais ne fait pas descendre — l'écran de fin
+   * le dit, au lieu de « Tu descends » (`peutDescendre`, le 30 novembre 2026).
+   */
+  horsDesEssais?: true
   /** Une énigme à secret : la phrase de sa victoire, que le téléphone ne sait pas compter. */
   bilan?: string
   /** Une énigme à secret : ce qui se révèle une fois finie, pas à pas — sa réponse et son pourquoi. */

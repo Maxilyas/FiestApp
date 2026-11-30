@@ -15,8 +15,6 @@ export type ApresUnCoup =
       gagnee: boolean
       /** Une défaite : sa phrase, et le plateau tel qu'il était au moment du malheur — l'énigme est déjà repartie dessous. */
       perdue?: { phrase: string; etat: unknown }
-      /** Ses essais sont épuisés : l'énigme s'ensable, au serveur de le dire. */
-      ensablee: boolean
       /** Dans un duel, le plateau entre son coup et celui du Sphinx : l'écran le montre un instant, sans quoi les deux tomberaient ensemble. */
       avantLaRiposte?: { etat: unknown }
     }
@@ -39,7 +37,6 @@ export function apresUnCoup(m: MouleQuelconque, f: Fiche, graine: number, gestes
     rejeu,
     gagnee,
     ...(perdue && { perdue }),
-    ensablee: !!perdue && f.essais != null && rejeu.defaites >= f.essais,
     ...(riposte !== undefined && { avantLaRiposte: { etat: joue.etat } }),
   }
 }

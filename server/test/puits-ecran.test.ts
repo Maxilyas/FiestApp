@@ -101,7 +101,8 @@ test('un coup du téléphone mène où le serveur conclura : refusé il ne s’a
   assert.equal(malheur.perdue.phrase, 'Le loup a mangé la chèvre.')
   assert.deepEqual(malheur.perdue.etat.rive, { homme: 1, loup: 0, chevre: 0, chou: 1 })
   assert.equal(malheur.gagnee, false)
-  assert.equal(malheur.ensablee, false, 'sans essais comptés, une défaite ne l’ensable pas')
+  // Une défaite ne l'ensable jamais : seule la langue au chat montre la réponse (le 30 novembre 2026).
+  assert.equal('ensablee' in malheur, false, 'une défaite ne l’ensable pas')
   assert.deepEqual(malheur.rejeu.etat.rive, { homme: 0, loup: 0, chevre: 0, chou: 0 })
   assert.equal(malheur.rejeu.coups, 0)
 

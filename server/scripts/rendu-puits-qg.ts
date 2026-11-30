@@ -116,14 +116,15 @@ async function unePartie(cookie: string, k: number) {
     else if (issue < 0.8) await jouer(cookie, partie, solution.map((g, i) => (i === 0 ? { ...g, indice: true } : g)))
     else await poster(cookie, `/api/puits/parties/${partie.id}/abandon`)
   } else if (tirage < 0.5) {
-    // Une devinette : trouvée, ensablée — ses trois essais passés —, ou laissée au chat.
+    // Une devinette : trouvée, laissée en route ses trois essais passés — elle ne s'ensable plus (le 30 novembre 2026) —,
+    // ou laissée au chat.
     const d = DEVINETTES[(k * 37 + Math.floor(hasard() * DEVINETTES.length)) % DEVINETTES.length]!
     const partie = await commencer(cookie, { enigme: d.id })
     const issue = hasard()
     if (issue < 0.45) await jouer(cookie, partie, [{ coup: { repond: d.acceptees[0]! } }])
     else if (issue < 0.8) {
       await jouer(cookie, partie, ['zzz un', 'zzz deux', 'zzz trois'].map(repond => ({ coup: { repond } })))
-      // Ensablée sur une réponse qu'il croit juste, parfois : il la conteste — et une autre avec, de temps en temps.
+      // Refusée sur une réponse qu'il croit juste, parfois : il la conteste — et une autre avec, de temps en temps.
       if (hasard() < 0.35) {
         await poster(cookie, `/api/puits/parties/${partie.id}/contestation`, { reponse: 'zzz deux' })
         if (hasard() < 0.5) await poster(cookie, `/api/puits/parties/${partie.id}/contestation`, { reponse: 'zzz trois' })

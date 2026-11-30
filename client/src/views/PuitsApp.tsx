@@ -642,7 +642,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
     /** Toujours cette partie, au même geste : une minuterie qui sonne après un « Plus tard » ne touche à rien. */
     const encoreLa = (j: Jeu | null): j is Jeu => !!j && j.partie.id === partie && j.gestes.length === rang && !j.solution
     const suite = () => {
-      if (r.gagnee || r.ensablee) {
+      // Des essais épuisés n'ensablent plus (le 30 novembre 2026) : seule la victoire conclut ici.
+      if (r.gagnee) {
         poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: r.perdue ? { etat: r.perdue.etat } : null, fige: true } : avant))
         return conclure(r.perdue?.phrase)
       }
@@ -655,7 +656,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       setRefuse(n => n + 1)
       const malheur = r.perdue
       poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: { etat: malheur.etat }, fige: true } : avant))
-      parler(sur.fiche.essais != null ? `${malheur.phrase} ${resteDit(sur.fiche.essais - r.rejeu.defaites)}` : malheur.phrase)
+      // À une corde, ce qu'il reste d'essais pour descendre, puis, une fois, qu'on peut chercher encore — jamais le sable.
+      const reste = sur.fiche.essais != null && sur.partie.origine === 'puits' && r.rejeu.defaites <= sur.fiche.essais ? resteDit(sur.fiche.essais - r.rejeu.defaites) : ''
+      parler(reste ? `${malheur.phrase} ${reste}` : malheur.phrase)
       window.setTimeout(() => poserLeJeu(avant => (encoreLa(avant) && avant.montre ? { ...avant, montre: null, fige: false } : avant)), calme ? 600 : 1700)
       envoyerApresUnSilence()
     }
@@ -971,7 +974,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   // Ce que la salle montre : l'état rejoué ici — ou celui d'un malheur, le temps de le voir —, ou la vue d'un secret.
   const montre = !jeu ? null : jeu.secret ? { etat: jeu.secret.etat, compteur: jeu.secret.compteur } : jeu.moule && jeu.verdict && rejeu ? (() => {
     const etat = jeu.montre ? jeu.montre.etat : rejeu.etat
-    return { etat, compteur: compteurDe(jeu.moule, jeu.fiche, jeu.verdict, { ...rejeu, etat }) }
+    return { etat, compteur: compteurDe(jeu.moule, jeu.fiche, jeu.verdict, { ...rejeu, etat }, jeu.partie.origine === 'puits') }
   })() : null
 
   return (
@@ -1098,6 +1101,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
                 <b>Tu descends de {pluriel(vue.fin.chute, 'palier')}.</b>
               </p>
             )}
+            {/* Trouvée après ses essais : résolue, mais une corde ne fait descendre que dans ses essais (`peutDescendre`). */}
+            {vue.fin.horsDesEssais && <p>Trouvée après tes essais : tu restes à ce palier.</p>}
             {(() => {
               // Une strate franchie se fête ici, sa carotte avec elle — un moment de la descente, pas un gain.
               const franchie = vue.fin.chute > 0 ? strateFranchie(vue.fin.profondeur - vue.fin.chute, vue.fin.profondeur) : null

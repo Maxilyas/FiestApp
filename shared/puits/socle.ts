@@ -42,7 +42,10 @@ export interface Fiche {
   recit: readonly string[]
   /** La règle en une ligne, écrite au-dessus du plateau. */
   regle: string
-  /** Une preuve ou une lettre se tranche d'une réponse : combien d'essais avant qu'elle s'ensable. */
+  /**
+   * Une preuve ou une lettre se tranche d'une réponse : combien d'essais pour descendre. Au-delà, on essaie autant
+   * qu'on veut — le sable ne vient plus que de la langue au chat (`peutDescendre`, le 30 novembre 2026).
+   */
   essais?: number
   /** Une sonde : combien de questions au plus. */
   coupsMax?: number
@@ -316,8 +319,9 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
     }
     if (fin && 'perdu' in fin) {
       defaites++
-      // Les essais épuisés, l'énigme ne repart plus : elle s'ensable sur cette défaite.
-      if (f.essais != null && defaites >= f.essais) return ici()
+      // Des essais épuisés ne l'ensablent plus : elle repart, autant de fois qu'on veut (le choix du propriétaire du
+      // 30 novembre 2026 — « réessayer plus tard cette énigme sans en dévoiler le résultat »). Seule la langue au chat
+      // montre la réponse ; les essais disent jusqu'où une corde fait descendre (`peutDescendre`).
       const perdue = fin
       repartir()
       fin = lus === gestes.length ? perdue : null
@@ -403,6 +407,14 @@ export function niveauxDuPalier(palier: number): readonly [Niveau, Niveau, Nivea
 export const chuteDe = (niveau: Niveau, palier: number): number => Math.min(3, Math.max(1, niveau - niveauxDuPalier(palier)[0] + 1))
 /** Ce qu'un palier pèse sous le sable, pour le dire en mètres. */
 export const METRES_PAR_PALIER = 5
+
+/**
+ * Une énigme à essais trouvée dans ses essais : une corde ne fait descendre qu'ainsi. Au-delà, elle se résout — son
+ * étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient descendre à coup sûr
+ * — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une énigme sans essais
+ * (un chemin, une pose, un duel, une sonde) descend toujours.
+ */
+export const peutDescendre = (f: Pick<Fiche, 'essais'>, r: Pick<Rejeu<unknown>, 'defaites'>): boolean => f.essais == null || r.defaites < f.essais
 
 /**
  * Les étoiles d'une énigme résolue, contre la meilleure façon possible — que le

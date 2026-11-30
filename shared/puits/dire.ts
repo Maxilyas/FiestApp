@@ -1,20 +1,25 @@
 // Ce qu'on dit d'une partie du puits : ce que son en-tête compte, la phrase
-// d'une énigme résolue, ce qu'il reste d'essais. Pur, et partagé : le téléphone
-// le dit des énigmes qu'il joue lui-même, le serveur de celles à secret, dont
-// le téléphone n'a ni la règle ni l'état.
+// d'une énigme résolue, ce qu'il reste d'essais pour descendre. Pur, et
+// partagé : le téléphone le dit des énigmes qu'il joue lui-même, le serveur de
+// celles à secret, dont le téléphone n'a ni la règle ni l'état.
 import { pluriel, type Fiche, type MouleQuelconque, type Rejeu, type Verdict } from './socle'
 
-/** Ce que l'en-tête compte : la jauge du moule (« 12 min sur 18 »), ses essais, ou ses coups contre le mieux possible. */
-export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>): { nombre: string; mots: string } {
+/**
+ * Ce que l'en-tête compte : la jauge du moule (« 12 min sur 18 »), ses essais, ou ses coups contre le mieux possible.
+ * Une énigme à essais en a autant qu'on veut (le 30 novembre 2026) : une corde du puits (`corde`) dit ce qu'il lui reste
+ * pour descendre (« 2 essais pour descendre »), puis, comme à l'atelier, l'essai où l'on en est (« 4ᵉ essai »).
+ */
+export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites'>, corde = false): { nombre: string; mots: string } {
   const jauge = m.jauge?.(f, r.etat)
   if (jauge) {
     const [nombre = '', ...reste] = jauge.split(' ')
     return { nombre, mots: reste.join(' ') }
   }
   if (f.essais != null) {
-    const restants = Math.max(0, f.essais - r.defaites)
+    const restants = f.essais - r.defaites
     // « 3 essais » seul ne disait pas si on les avait joués ou s'il les restait (la revue du 29 novembre 2026).
-    return { nombre: String(restants), mots: restants > 1 ? 'essais restants' : 'essai restant' }
+    if (corde && restants > 0) return { nombre: String(restants), mots: restants > 1 ? 'essais pour descendre' : 'essai pour descendre' }
+    return { nombre: String(r.defaites + 1), mots: r.defaites ? 'ᵉ essai' : 'ᵉʳ essai' }
   }
   if (m.socle === 'duel') return { nombre: String(r.defaites + 1), mots: r.defaites ? 'parties' : 'partie' }
   // Une énigme sans solution ne dit pas son compte : « sur 1 » trahirait qu'il n'y a rien à poser.
@@ -35,7 +40,12 @@ export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<
   return r.coups <= verdict.coups ? `${u(r.coups)} : on ne fait pas mieux.` : `${u(r.coups)}. On peut le faire en ${verdict.coups}.`
 }
 
-/** Ce que le Sphinx ajoute à une défaite quand la fiche compte ses essais. */
+/**
+ * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,
+ * et, les essais passés, qu'on peut continuer — jamais qu'elle s'ensable : seule la langue au chat montre la réponse.
+ */
 export function resteDit(restants: number): string {
-  return restants >= 2 ? `Il te reste *${['', '', 'deux', 'trois', 'quatre', 'cinq'][restants] ?? restants}* essais.` : 'Plus qu’*un* essai.'
+  if (restants >= 2) return `Encore *${['', '', 'deux', 'trois', 'quatre', 'cinq'][restants] ?? restants}* essais pour descendre.`
+  if (restants === 1) return 'Plus qu’*un* essai pour descendre.'
+  return 'Tu ne descendras plus avec celle-ci, mais cherche autant que tu veux.'
 }

@@ -21,7 +21,8 @@ Un mode solo d'énigmes qu'on **joue** : à chaque palier, trois cordes — troi
 énigmes de moules différents, de la plus sage à la plus dure —, une énigme facile
 fait descendre d'un palier, une dure de trois. Résolue : une à trois étoiles,
 contre la meilleure façon possible que le programme connaît ; « langue au chat » :
-elle s'ensable, la solution se rejoue sous les yeux. L'atelier rejoue toutes les
+elle s'ensable, la solution se rejoue sous les yeux — rien d'autre ne l'ensable :
+on cherche autant qu'on veut (plus bas). L'atelier rejoue toutes les
 énigmes écrites sans descendre. Une énigme est une **fiche** (des données), un
 **moule** une façon de jouer (règle pure), un **socle** ce que des moules
 partagent. Une partie n'est que la liste de ses gestes : le téléphone joue sans
@@ -597,9 +598,20 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   (`ouSeRangeLePouce`) ; la fin la redit, lue dans le lot qui la finit. Une voix donnée sous le nom qu'une devinette a
   quitté puis redonnée sous le neuf compterait deux fois au QG : un renommage par le script (`renommer`) se fait avant
   l'ouverture, ou réécrit `puits_avis` avec lui.
+- **Des essais épuisés n'ensablent plus** (le 30 novembre 2026, le choix du propriétaire : « avoir le nombre d'essais
+  que l'on veut, et pouvoir aussi sortir […] sans en dévoiler le résultat ») : `rejouer` fait repartir l'énigme à chaque
+  défaite, essais comptés ou non, et seule la langue au chat la finit sans victoire. `Fiche.essais` dit désormais
+  jusqu'où une corde fait descendre (`peutDescendre`, `shared/puits/socle.ts`) : trouvée au-delà, elle est résolue —
+  ses étoiles (une), ses gains, sa mission, son Éclat — mais `chute` vaut 0 et la fin le dit (`FinDUnePartie.horsDesEssais`,
+  « Trouvée après tes essais : tu restes à ce palier. »). Sans ce garde-fou, des essais sans fin faisaient descendre à
+  coup sûr — accuser chaque suspect des menteurs l'un après l'autre. Le compteur d'une corde dit ce qu'il reste pour
+  descendre (`compteurDe(…, corde)`, « 2 essais pour descendre »), puis l'essai où l'on en est (« 4ᵉ essai ») ; la
+  défaite d'une corde le dit au Sphinx (`resteDit`, que le serveur ajoute au `perdu` d'une énigme à secret — une fois
+  passé, sans suffixe). Les étoiles n'ont pas bougé : trois au premier essai, deux au deuxième, une ensuite.
 - **Le journal distingue la langue au chat des essais épuisés** (`issue` : `chat`, depuis le 29 novembre 2026) : le
   joueur lit la même fin, `ensablee` (`FinDUnePartie.issue`), mais le QG y lit une énigme qu'on abandonne d'une qu'on
-  rate. Une partie d'avant ce jour s'y compte ensablée. Une issue de plus passe par `issueLue` (`shared/qgPuits.ts`) :
+  rate. Une partie d'avant ce jour s'y compte ensablée ; depuis le 30 novembre 2026, des essais épuisés n'écrivent plus
+  `ensablee` (plus haut) — le QG lit encore celles d'avant. Une issue de plus passe par `issueLue` (`shared/qgPuits.ts`) :
   une valeur inconnue ne se compte nulle part, et `SI_ELLE_VIENT_DE_FINIR` relit l'issue écrite, pas celle dite au joueur.
 - **La page du QG lit d'un lot, sans jamais toucher la table** : ses trois comptes passent par l'index qui tient tout ce
   qu'ils lisent (`idx_puits_parties_qg`, `COVERING INDEX` — `qg-charge.test.ts` lit leurs plans) ; sans lui, compter de

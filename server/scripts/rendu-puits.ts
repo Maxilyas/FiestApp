@@ -487,6 +487,11 @@ try {
     await repondre('zzz deux')
     await page.waitForSelector('.pz-salle .pz-contester .pz-lien')
     await repondre('zzz trois')
+    // Trois essais passés, elle attend : seule la langue au chat la fait s'ensabler (le 30 novembre 2026).
+    await page.waitForSelector('.pz-salle .pz-contester .pz-lien')
+    await page.getByRole('button', { name: 'Langue au chat' }).tap()
+    await page.waitForSelector('.sx-choix')
+    await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
     await page.waitForSelector('.pz-de-sable')
     await photo(page, '27-ensablee-avis')
     await page.getByRole('button', { name: 'Elle m’a plu' }).tap()
