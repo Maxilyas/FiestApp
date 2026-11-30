@@ -18,7 +18,7 @@
 // et le joueur qui en trouve une n'a rien eu à déduire : le Sphinx pose donc
 // quelques pièces lui-même (`imposees`), juste assez pour qu'il ne reste qu'une
 // façon de finir — c'est ce qui fait d'une pose une énigme, et non un essai.
-import { alea, melanger, parmi, pluriel, type Fiche, type Moule, type Niveau, type Verdict } from '../socle'
+import { VISITES_POUR_UN_INDICE, alea, melanger, parmi, pluriel, visiter, type Fiche, type Moule, type Niveau, type Verdict, type Visites } from '../socle'
 
 export type PieceDEchiquier = 'reine' | 'fou'
 
@@ -83,9 +83,11 @@ interface Compte { n: number; solution: number[] | null }
  * disposition se compte une fois. Case par case, les quatorze fous
  * demandaient des dizaines de millions d'essais. Une pièce imposée tient déjà
  * sa ligne, et menace d'avance ce qu'elle menace : la solution ne dit que les
- * pièces du joueur, `chaque` reçoit le damier entier.
+ * pièces du joueur, `chaque` reçoit le damier entier. `visites` borne la
+ * descente (un indice, sur un téléphone) : passée sa borne, le compte est faux,
+ * et c'est à qui la lui donne de le savoir.
  */
-function enPaix(f: FicheDEchiquier, combien: number, fixes: readonly number[] = [], chaque?: (poses: number[]) => void): Compte {
+function enPaix(f: FicheDEchiquier, combien: number, fixes: readonly number[] = [], chaque?: (poses: number[]) => void, visites?: Visites): Compte {
   const n = f.cote
   const menace = portees(f)
   const rangs = new Map<number, number[]>()
@@ -105,6 +107,7 @@ function enPaix(f: FicheDEchiquier, combien: number, fixes: readonly number[] = 
   let total = 0
   let solution: number[] | null = null
   const descend = (l: number, vides: number) => {
+    if (!visiter(visites)) return
     if (prises.length === reste) { total++; solution = solution ?? prises.slice(); chaque?.([...fixes, ...prises]); return }
     if (l >= lignes.length) return
     for (const i of lignes[l]!) {
@@ -130,8 +133,12 @@ function enPaix(f: FicheDEchiquier, combien: number, fixes: readonly number[] = 
  * tout de suite. Les cases tiennent dans deux entiers de 32 bits — un damier
  * de 64 cases au plus —, parce que ce compte se refait à chaque visite. Une
  * pièce imposée garde d'avance, et sa case est écartée comme une case prise.
+ * Une fois tout gardé, les pièces qui restent se comptent sans se poser
+ * (`choix`) ; `chaque` les pose pourtant, une à une, pour qui veut chaque façon
+ * de finir — les pièces du joueur seules, comme la solution — et `visites`
+ * borne alors la descente et ces poses (plus haut, `enPaix`).
  */
-function enGarde(f: FicheDEchiquier, combien: number, fixes: readonly number[] = []): Compte {
+function enGarde(f: FicheDEchiquier, combien: number, fixes: readonly number[] = [], chaque?: (poses: number[]) => void, visites?: Visites): Compte {
   const n2 = f.cote * f.cote
   const lignes = portees(f)
   const LO = lignes.map((_, i) => (i < 32 ? 1 << i : 0))
@@ -150,11 +157,26 @@ function enGarde(f: FicheDEchiquier, combien: number, fixes: readonly number[] =
   let solution: number[] | null = null
   // `xlo`, `xhi` : les cases où l'on ne posera plus — prises, ou écartées.
   const descend = (k: number, lo: number, hi: number, xlo: number, xhi: number) => {
+    if (!visiter(visites)) return
     if (lo === TLO && hi === THI) {
       // Tout est gardé : les pièces qui restent vont n'importe où ailleurs.
       const libres = n2 - compte(xlo) - compte(xhi)
       total += choix(libres, k)
       if (!solution && libres >= k) solution = [...prises, ...autour.map(l => l[0]!).filter(i => !(xlo & LO[i]!) && !(xhi & HI[i]!)).slice(0, k)]
+      if (chaque && libres >= k) {
+        const ailleurs = autour.map(l => l[0]!).filter(i => !(xlo & LO[i]!) && !(xhi & HI[i]!))
+        const encore: number[] = []
+        const poser = (de: number) => {
+          if (!visiter(visites)) return
+          if (encore.length === k) return chaque([...prises, ...encore])
+          for (let i = de; i <= ailleurs.length - (k - encore.length); i++) {
+            encore.push(ailleurs[i]!)
+            poser(i + 1)
+            encore.pop()
+          }
+        }
+        poser(0)
+      }
       return
     }
     if (k <= 0) return
@@ -185,6 +207,43 @@ function enGarde(f: FicheDEchiquier, combien: number, fixes: readonly number[] =
     fixes.reduce((m, c) => m | HI[c]!, 0),
   )
   return { n: total, solution }
+}
+
+/** Les pièces du Sphinx sont sur le damier, chacune une fois, et laissent au joueur de quoi poser. */
+const imposeesBonnes = (f: FicheDEchiquier): boolean => {
+  const fixes = imposeesDe(f)
+  return fixes.every(i => Number.isInteger(i) && i >= 0 && i < f.cote * f.cote) && new Set(fixes).size === fixes.length && fixes.length < f.combien
+}
+
+/**
+ * Les façons de finir une fiche qu'un indice a vues, et ce que leur recherche a
+ * visité : `toutes`, quand elle est allée au bout sans passer sa borne.
+ */
+export interface FaconsDeFinir { solutions: readonly (readonly number[])[]; visites: number; toutes: boolean }
+const FACONS = new WeakMap<FicheDEchiquier, FaconsDeFinir | null>()
+/**
+ * Chaque façon de finir, les pièces du joueur seules (sans celles du Sphinx) :
+ * une fiche écrite en a jusqu'à des milliers, une tirée une ou deux — c'est à
+ * quoi servent les pièces que le Sphinx y pose d'avance. Cherchées une fois par
+ * fiche, au premier indice, sous la borne d'un téléphone
+ * (`VISITES_POUR_UN_INDICE`). Passée, la recherche garde celles qu'elle a
+ * trouvées : chacune est une vraie façon de finir, et un indice qui vise la plus
+ * proche d'entre elles mène encore au but — moins droit, peut-être.
+ */
+export function faconsDeFinirLEchiquier(f: FicheDEchiquier): FaconsDeFinir | null {
+  if (FACONS.has(f)) return FACONS.get(f)!
+  let r: FaconsDeFinir | null = null
+  if (imposeesBonnes(f) && PIECES_DEchiquier[f.piece]) {
+    const fixes = imposeesDe(f)
+    const solutions: number[][] = []
+    const visites: Visites = { faites: 0, max: VISITES_POUR_UN_INDICE }
+    // `enPaix` rend le damier entier, `enGarde` les pièces du joueur : chacune est ramenée aux siennes.
+    if (f.but === 'garde') enGarde(f, f.combien, fixes, poses => solutions.push(poses), visites)
+    else enPaix(f, f.combien, fixes, poses => solutions.push(poses.filter(i => !fixes.includes(i))), visites)
+    if (solutions.length) r = { solutions, visites: Math.min(visites.faites, visites.max), toutes: visites.faites <= visites.max }
+  }
+  FACONS.set(f, r)
+  return r
 }
 
 export const echiquier: Moule<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier> = {
@@ -221,8 +280,7 @@ export const echiquier: Moule<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier> =
   verifier(f): Verdict<CoupDEchiquier> {
     const p = PIECES_DEchiquier[f.piece]
     const fixes = imposeesDe(f)
-    const n2 = f.cote * f.cote
-    if (fixes.some(i => !Number.isInteger(i) || i < 0 || i >= n2) || new Set(fixes).size !== fixes.length || fixes.length >= f.combien) return { ok: false, note: 'des pièces imposées hors du damier, en double, ou plus rien à poser' }
+    if (!imposeesBonnes(f)) return { ok: false, note: 'des pièces imposées hors du damier, en double, ou plus rien à poser' }
     const compter = f.but === 'garde' ? enGarde : enPaix
     const r = compter(f, f.combien, fixes)
     if (!r.n || !r.solution) return { ok: false, note: 'aucune solution' }
@@ -233,6 +291,35 @@ export const echiquier: Moule<FicheDEchiquier, EtatDEchiquier, CoupDEchiquier> =
       note += `, et pas ${p.une} ${p.nom} de ${f.but === 'garde' ? 'moins' : 'plus'}`
     }
     return { ok: true, coups: aPoser(f), solution: r.solution.map(i => ({ pose: i })), note }
+  },
+  /**
+   * Le pas soufflé, vers la façon de finir qui garde le plus de ce qu'il a posé
+   * — la plus proche d'ici, à un geste par pièce de trop ou de moins : une fiche
+   * écrite se finit souvent de bien des façons, et viser la première venue lui
+   * ferait ôter des pièces bien posées. D'abord une pièce qui n'est pas de
+   * celle-là — tant qu'elle reste, rien ne s'y bâtit —, sinon la suivante, dans
+   * l'ordre où la recherche les pose (en paix, les lignes courtes d'abord, celles
+   * qui ferment le plus). Chaque pas rapproche d'un geste : la partie soufflée de
+   * bout en bout finit.
+   */
+  indice(f, e) {
+    if (echiquier.fini(f, e)) return null
+    const facons = faconsDeFinirLEchiquier(f)
+    if (!facons) return null
+    const fixes = imposeesDe(f)
+    const siennes = e.poses.filter(i => !fixes.includes(i))
+    const mienne = new Array<boolean>(f.cote * f.cote).fill(false)
+    for (const i of siennes) mienne[i] = true
+    let cible = facons.solutions[0]!
+    let gardees = -1
+    for (const s of facons.solutions) {
+      const q = s.reduce((n, i) => n + (mienne[i] ? 1 : 0), 0)
+      if (q > gardees) { cible = s; gardees = q }
+    }
+    const deTrop = siennes.find(i => !cible.includes(i))
+    if (deTrop !== undefined) return { ote: deTrop }
+    const suivante = cible.find(i => !e.poses.includes(i))
+    return suivante === undefined ? null : { pose: suivante }
   },
   /* Un gabarit du niveau (`GABARITS_DE_L_ECHIQUIER`), puis le Sphinx pose ses
      pièces. En paix, on part d'une disposition entière, tirée parmi toutes, et

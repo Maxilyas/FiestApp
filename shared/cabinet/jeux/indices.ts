@@ -14,6 +14,8 @@ import { DUREES_DES_JEUX, INDICES_DES_ETOILES, LETTRES_POUR_DEUX_FAUTES, LETTRES
 import type { Fiche } from '../contenu'
 import { idDeLaFiche } from '../pieces'
 import { sansAccent } from '../../homonymes'
+// La faute de frappe, que les devinettes du puits jugent par la même règle.
+import { uneFauteAuPlus } from '../../fautesDeFrappe'
 import { GESTE_A_JUGER, champsDuGeste, choixDe, naturelDe, pieceDuContenu, rienAEclairer, type RegleQuiTranche } from './outils'
 import { justeDeLaPiece, type VerdictDUneManche } from './regle'
 
@@ -114,29 +116,6 @@ export function motsDe(texte: string): string[] {
  * ceux d'une réponse et lit ceux d'un indice comme une saisie les lirait.
  */
 export const motsUtiles = (texte: string) => motsDe(texte).filter(m => !MOTS_VIDES.has(m))
-
-/**
- * Une faute de frappe au plus entre deux mots : une lettre changée, oubliée,
- * ajoutée, ou deux voisines inversées (« Volatire »). Deux inversées sont un
- * seul geste du doigt : comptées pour deux fautes, elles refusaient la plus
- * commune des fautes au téléphone.
- */
-function uneFauteAuPlus(a: string, b: string): boolean {
-  if (a.length === b.length) {
-    const ecarts: number[] = []
-    for (let i = 0; i < a.length && ecarts.length <= 2; i++) if (a[i] !== b[i]) ecarts.push(i)
-    if (ecarts.length <= 1) return true
-    const [i, j] = ecarts
-    return ecarts.length === 2 && j === i + 1 && a[i] === b[j] && a[j] === b[i]
-  }
-  if (Math.abs(a.length - b.length) !== 1) return false
-  const [court, long] = a.length < b.length ? [a, b] : [b, a]
-  // Le premier écart est la lettre en trop du plus long : le reste doit suivre, décalé d'une.
-  let i = 0
-  while (i < court.length && court[i] === long[i]) i++
-  for (let k = i; k < court.length; k++) if (court[k] !== long[k + 1]) return false
-  return true
-}
 
 /**
  * Un mot tapé désigne-t-il ce mot attendu ? Le même, ou une faute de frappe

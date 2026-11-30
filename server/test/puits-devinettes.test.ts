@@ -7,7 +7,7 @@ import Database from 'better-sqlite3'
 import { readFileSync } from 'node:fs'
 import { bilanDe } from '../../shared/puits/dire'
 import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
+import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, FAUTES_PARDONNEES_DEPUIS, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES, telleQueLaPartieLaJuge } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
@@ -64,6 +64,38 @@ test('ce qui brûle se dit sans coûter d’essai ; une réponse fausse en coût
     const r = devinette.jouer(THEBES, devinette.depart(THEBES, 0), coup as never)
     assert.ok(typeof r.refus === 'string' && !r.etat, JSON.stringify(coup))
   }
+})
+
+test('une faute de frappe se pardonne comme au Cabinet — dès cinq lettres, jamais à l’oreille — aux seules parties commencées depuis qu’elle l’est', () => {
+  // La tablée du 30 novembre 2026 : une lettre doublée oubliée coûtait un essai à Camille.
+  const pardonne = telleQueLaPartieLaJuge(THEBES, [], FAUTES_PARDONNEES_DEPUIS)
+  const strict = telleQueLaPartieLaJuge(THEBES, [], FAUTES_PARDONNEES_DEPUIS - 1)
+  assert.equal(strict.fautes, undefined, 'une partie d’avant garde la règle de son départ')
+  const fin = (f: typeof THEBES, repond: string) => rejouer(devinette, f, 1, [{ coup: { repond } }])
+  // Une lettre oubliée, changée, ajoutée, deux voisines inversées : juste, et trois étoiles — rien ne s'en retient.
+  for (const tape of ['home', 'hpmme', 'hommme', 'hmome', 'l’être humian']) {
+    assert.deepEqual(fin(pardonne, tape).fin, { gagne: true }, tape)
+    assert.equal(etoilesDe(devinette, pardonne, verifier(devinette, pardonne), fin(pardonne, tape)), 3, tape)
+    assert.deepEqual(fin(strict, tape).fin, { perdu: `« ${tape} » : non, ce n’est pas ça.` }, `${tape}, avant`)
+  }
+  // Deux fautes, ou ce qui sonne pareil sans s'écrire pareil : faux. Une devinette joue sur les homophones.
+  for (const tape of ['ome', 'hmoem', 'om']) assert.equal(fin(pardonne, tape).defaites, 1, tape)
+  // Ce qui brûle, à une faute près, brûle encore — sans coûter d'essai ; tapé tel quel, il brûle même à une lettre d'une juste.
+  for (const tape of ['vieilard', 'enfnat']) {
+    const r = fin(pardonne, tape)
+    assert.match(r.refus ?? '', /tu brûles/, tape)
+    assert.equal(r.defaites, 0, tape)
+  }
+  const voisine = telleQueLaPartieLaJuge({ ...THEBES, solution: 'Le marin', acceptees: ['marin'], presque: ['marins'] }, [], FAUTES_PARDONNEES_DEPUIS)
+  assert.match(fin(voisine, 'marins').refus ?? '', /tu brûles/, 'tapée telle quelle, la brûlante brûle')
+  // Sous cinq lettres, chaque lettre est le mot.
+  const court = telleQueLaPartieLaJuge({ ...THEBES, solution: 'Le feu', acceptees: ['feu'], presque: [] }, [], FAUTES_PARDONNEES_DEPUIS)
+  assert.equal(fin(court, 'fue').defaites, 1)
+  assert.equal(fin(court, 'fe').defaites, 1)
+  // Les réponses que le QG a acceptées se pardonnent de même ; la fiche jugée ne part jamais au téléphone.
+  const avecLeQg = telleQueLaPartieLaJuge(THEBES, ['le bipède'], FAUTES_PARDONNEES_DEPUIS)
+  assert.deepEqual(fin(avecLeQg, 'bipdee').fin, { gagne: true })
+  assert.equal('fautes' in devinette.vue(pardonne), false)
 })
 
 test('le bilan d’une devinette soufflée dit son indice, et la forme du mot se dit en mots au lecteur d’écran', () => {
@@ -199,8 +231,8 @@ test('par les routes : un pas soufflé révèle la forme, ce qui brûle ne coût
     assert.equal(moule.tire, false, 'aucune devinette ne s’invente')
     assert.equal(page.atelier.filter(e => e.moule === 'devinette').length, DEVINETTES.length)
     assert.ok(page.atelier.filter(e => e.moule === 'devinette').every(e => e.famille && e.famille in FAMILLES_DES_DEVINETTES))
-    // Une devinette qui a de quoi brûler.
-    const d = DEVINETTES.find(x => x.presque.length > 0 && !x.acceptees.some(a => a.length < 3))!
+    // Une devinette qui a de quoi brûler, et une réponse juste de six lettres au moins (pour la faute de frappe, plus bas).
+    const d = DEVINETTES.find(x => x.presque.length > 0 && !x.acceptees.some(a => a.length < 3) && [x.solution, ...x.acceptees].some(a => a.replace(/[^\p{L}]/gu, '').length >= 6))!
     const partie = (await poster('/api/puits/parties', { enigme: d.id })).corps as PartieDuPuits
     assert.equal(partie.secret?.souffle?.max, SOUFFLES_DES_DEVINETTES)
     assert.equal(partie.secret?.souffle?.deja, 0)
@@ -221,9 +253,12 @@ test('par les routes : un pas soufflé révèle la forme, ce qui brûle ne coût
     assert.match(faux.corps.perdu, /ce n’est pas ça/)
     assert.deepEqual(faux.corps.secret.etat.forme, formeDe(d.solution, 1))
     assert.equal(faux.corps.secret.compteur.nombre, '2', 'deux essais restants')
-    // La bonne : gagnée, deux étoiles (soufflée, et un essai perdu), et la fin dit la réponse.
-    const fin = await jouer(2, [{ coup: { repond: d.acceptees[0]! } }])
-    assert.equal(fin.corps.fin.issue, 'gagnee')
+    // La bonne, une lettre oubliée : une partie d'aujourd'hui pardonne la faute de frappe (`FAUTES_PARDONNEES_DEPUIS`) —
+    // gagnée, deux étoiles (soufflée, et un essai perdu), et la fin dit la réponse telle qu'elle s'écrit.
+    const longue = [d.solution, ...d.acceptees].find(a => a.replace(/[^\p{L}]/gu, '').length >= 6)!
+    const milieu = [...longue].findIndex((l, i) => i >= longue.length / 2 && /\p{L}/u.test(l))
+    const fin = await jouer(2, [{ coup: { repond: longue.slice(0, milieu) + longue.slice(milieu + 1) } }])
+    assert.equal(fin.corps.fin?.issue, 'gagnee', 'la faute de frappe pardonnée')
     assert.equal(fin.corps.fin.etoiles, 2)
     assert.equal(fin.corps.fin.revele[0], `La réponse : « ${d.solution} ».`)
   } finally {

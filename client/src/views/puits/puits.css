@@ -667,10 +667,14 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-al-allu[disabled], .pz-al-vide[disabled] { cursor: default; }
 .pz-al-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; }
 .pz-al-pied p { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-al-repose { white-space: nowrap; }
 .pz-al-lu { font: 600 1rem/1.2 var(--sx-texte); color: var(--sx-ink); white-space: nowrap; }
 .pz-al-juste { color: var(--sx-or-clair); }
 .pz-al-faux { color: var(--sx-faux); }
-.pz-al-main { flex: none; width: 44px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #c8402f 0 24%, #d8b980 24%); box-shadow: 0 0 10px rgba(var(--sx-sable), 0.6); }
+/* L'allumette en main se touche pour la reposer : un bouton de 44 px, le bâtonnet dessiné dedans. */
+.pz-al-main { flex: none; display: grid; place-items: center; width: 52px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; touch-action: manipulation; }
+.pz-al-main::before { content: ""; width: 44px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #c8402f 0 24%, #d8b980 24%); box-shadow: 0 0 10px rgba(var(--sx-sable), 0.6); }
+.pz-al-main[disabled] { cursor: default; }
 
 /* ── Le code ──────────────────────────────────────────────────────────────── */
 .pz-co { display: grid; gap: 8px; }

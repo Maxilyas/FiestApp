@@ -194,7 +194,17 @@ try {
     await page.waitForSelector('.pz-scene')
     await page.waitForTimeout(900)
     await photo(page, '01-seuil')
-    await passer(page, '.pz-margelle')
+    // La présentation quittée en route se passe à la visite suivante (« Passer la présentation ») — et la boîte attend
+    // par son bouton « Suite », que le toucher fait avancer comme la boîte.
+    await page.getByRole('button', { name: 'Suite' }).tap()
+    await page.waitForTimeout(400)
+    await page.reload()
+    await page.waitForSelector('.pz-scene')
+    await page.waitForTimeout(900)
+    await photo(page, '01-seuil-reprise')
+    await page.getByRole('button', { name: 'Passer la présentation' }).tap()
+    await page.waitForSelector('.pz-margelle')
+    await page.waitForTimeout(600)
     await photo(page, '02-margelle')
 
     await page.getByRole('button', { name: /L’atelier/ }).tap()
@@ -259,7 +269,11 @@ try {
     await page.waitForSelector('.pz-de-sable')
     await photo(page, '14-ensablee')
     await passer(page, '.pz-salle')
-    await page.waitForTimeout(2500)
+    // La solution se rejoue coup par coup ; « Passer » la pose d'un coup, et le Sphinx dit la fin comme d'habitude.
+    await page.waitForTimeout(900)
+    await photo(page, '15-solution-qui-defile')
+    await page.getByRole('button', { name: /Passer/ }).tap()
+    await page.waitForTimeout(1200)
     await photo(page, '15-solution')
     await passer(page, '.pz-atelier')
 
@@ -570,6 +584,15 @@ try {
         await page.waitForSelector('.pz-salle')
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
+        // Une allumette en main : le pied dit qu'elle se repose, et elle-même se touche pour la reposer (la tablée du
+        // 30 novembre 2026 : rien ne le disait).
+        if (m.cle === 'allumettes') {
+          await page.locator('.pz-al-allu').first().tap()
+          await page.waitForSelector('.pz-al-main')
+          await photo(page, `30-${m.cle}-${f.id}-en-main`)
+          await page.locator('.pz-al-main').tap()
+          await page.waitForSelector('.pz-al-main', { state: 'detached' })
+        }
         // Un moule à secret qui souffle : la forme du mot, puis sa première lettre — ce que le serveur révèle.
         if ((m as SecretQuelconque).souffle) {
           await page.getByRole('button', { name: 'Un indice' }).tap()

@@ -13,7 +13,7 @@
 // Le moule tire aussi ses carrés : il en range un au hasard, puis en efface les
 // nombres un à un, tant qu'il ne reste qu'une façon de le finir. Un carré à
 // demi effacé qui se finit de plusieurs façons ne se résout pas, il se devine.
-import { alea, entier, melanger, parmi, pluriel, type Fiche, type Moule, type Niveau, type Verdict } from '../socle'
+import { VISITES_POUR_UN_INDICE, alea, entier, melanger, parmi, pluriel, visiter, type Fiche, type Moule, type Niveau, type Verdict, type Visites } from '../socle'
 
 export interface FicheDeCarre extends Fiche {
   moule: 'carre'
@@ -59,9 +59,21 @@ const offert = (f: FicheDeCarre, e: EtatDeCarre, x: number): boolean =>
  * case dans l'ordre de lecture, un carré de seize à trois nombres donnés
  * demandait cinquante millisecondes ; le tirage, lui, en redemande le compte à
  * chaque nombre qu'il efface. `ordre` mêle la réserve pour tirer une grille au
- * hasard ; `max` arrête le compte.
+ * hasard ; `max` arrête le compte. `chaque` reçoit chaque grille finie, et
+ * `visites` borne la descente (un indice, sur un téléphone) : passée sa borne,
+ * le compte est faux, et c'est à qui la lui donne de le savoir. `chaque` reçoit
+ * une copie, à garder : la descente continue de remplir et vider la sienne.
  */
-function finir(cote: number, somme: number, reserve: readonly number[], g: (number | null)[], ordre: readonly number[] = reserve, max = Infinity): { n: number; grille: number[] | null } {
+function finir(
+  cote: number,
+  somme: number,
+  reserve: readonly number[],
+  g: (number | null)[],
+  ordre: readonly number[] = reserve,
+  max = Infinity,
+  chaque?: (grille: readonly number[]) => void,
+  visites?: Visites,
+): { n: number; grille: number[] | null } {
   const lignes = alignements(cote)
   const par = g.map((_, i) => lignes.filter(l => l.includes(i)))
   const libre = new Map(reserve.map(x => [x, !g.includes(x)]))
@@ -70,8 +82,8 @@ function finir(cote: number, somme: number, reserve: readonly number[], g: (numb
   let total = 0
   let premiere: number[] | null = null
   const descend = (reste: number): void => {
-    if (total >= max) return
-    if (!reste) { total++; premiere = premiere ?? (g.slice() as number[]); return }
+    if (total >= max || !visiter(visites)) return
+    if (!reste) { total++; premiere = premiere ?? (g.slice() as number[]); chaque?.(g.slice() as number[]); return }
     let ici = -1
     let vides = Infinity
     let force: number | null = null
@@ -102,10 +114,37 @@ function finir(cote: number, somme: number, reserve: readonly number[], g: (numb
   return { n: total, grille: premiere }
 }
 
+/** La réserve qu'une fiche prête : ses nombres, et leurs moitiés quand elle en prête. */
+const reserveDe = (f: FicheDeCarre, demis: boolean): number[] => [...f.nombres, ...(demis ? f.nombres.map(x => x + 0.5) : [])]
+
+/**
+ * Les grilles finies d'une fiche qu'un indice a vues, et ce que leur recherche a
+ * visité : `toutes`, quand elle est allée au bout sans passer sa borne.
+ */
+export interface GrillesFinies { grilles: readonly (readonly number[])[]; visites: number; toutes: boolean }
+const GRILLES = new WeakMap<FicheDeCarre, GrillesFinies | null>()
+/**
+ * Chaque façon de finir un carré, ses nombres donnés compris : un carré écrit
+ * peut en avoir plusieurs (ses reflets), un carré tiré une seule. Cherchées une
+ * fois par fiche, au premier indice, sous la borne d'un téléphone
+ * (`VISITES_POUR_UN_INDICE`) ; passée, la recherche garde celles qu'elle a
+ * trouvées, de vraies grilles finies vers lesquelles un indice mène encore.
+ */
+export function grillesFiniesDuCarre(f: FicheDeCarre): GrillesFinies | null {
+  if (GRILLES.has(f)) return GRILLES.get(f)!
+  const grilles: (readonly number[])[] = []
+  const visites: Visites = { faites: 0, max: VISITES_POUR_UN_INDICE }
+  const reserve = reserveDe(f, !!f.demis)
+  finir(f.cote, f.somme, reserve, grille(f), reserve, Infinity, g => grilles.push(g), visites)
+  const r = grilles.length ? { grilles, visites: Math.min(visites.faites, visites.max), toutes: visites.faites <= visites.max } : null
+  GRILLES.set(f, r)
+  return r
+}
+
 function remplir(f: FicheDeCarre, demis: boolean): { n: number; solution: CoupDeCarre[] | null; cases: number } {
   const g = grille(f)
   const vides = g.flatMap((x, i) => (x == null ? [i] : []))
-  const r = finir(f.cote, f.somme, [...f.nombres, ...(demis ? f.nombres.map(x => x + 0.5) : [])], g)
+  const r = finir(f.cote, f.somme, reserveDe(f, demis), g)
   const fin = r.grille
   return { n: r.n, solution: fin && vides.map(i => ({ met: [i, fin[i]!] as [number, number] })), cases: vides.length }
 }
@@ -122,7 +161,7 @@ export const carre: Moule<FicheDeCarre, EtatDeCarre, CoupDeCarre> = {
     return `${poses} ${poses > 1 ? 'nombres' : 'nombre'} sur ${libres}`
   },
   coups(f, e) {
-    const reserve = [...f.nombres, ...(f.demis ? f.nombres.map(x => x + 0.5) : [])].filter(x => offert(f, e, x))
+    const reserve = reserveDe(f, !!f.demis).filter(x => offert(f, e, x))
     return e.g.flatMap((x, i): CoupDeCarre[] => (x == null ? reserve.map(v => ({ met: [i, v] as [number, number] })) : estDonnee(f, i) ? [] : [{ vide: i }]))
   },
   jouer(f, e, coup) {
@@ -154,6 +193,31 @@ export const carre: Moule<FicheDeCarre, EtatDeCarre, CoupDeCarre> = {
     // Une fiche à moitiés tient par son astuce : si des entiers suffisaient, elle n’aurait plus de secret.
     if (f.demis && remplir(f, false).n) return { ok: false, note: 'elle se résout sans une seule moitié' }
     return { ok: true, coups: r.cases, solution: r.solution, note: pluriel(r.n, 'solution') + (f.demis ? ', aucune sans moitié' : '') }
+  },
+  /**
+   * Le pas soufflé, vers la grille finie qui garde le plus de ce qu'il a posé :
+   * un carré écrit se finit parfois de plusieurs façons, et viser la première
+   * venue lui ferait vider des cases bien remplies. D'abord une case remplie
+   * d'un nombre qui n'est pas le sien — tant qu'il reste, aucune somme ne tombe
+   * juste —, sinon la première case vide, dans l'ordre de lecture, et son
+   * nombre. Chaque pas rapproche d'un geste : la partie soufflée de bout en bout
+   * finit.
+   */
+  indice(f, e) {
+    if (carre.fini(f, e)) return null
+    const finies = grillesFiniesDuCarre(f)
+    if (!finies || e.g.length !== f.cote * f.cote) return null
+    const siennes = e.g.flatMap((x, i) => (x != null && !estDonnee(f, i) ? [i] : []))
+    let cible = finies.grilles[0]!
+    let justes = -1
+    for (const s of finies.grilles) {
+      const q = siennes.reduce((n, i) => n + (s[i] === e.g[i] ? 1 : 0), 0)
+      if (q > justes) { cible = s; justes = q }
+    }
+    const fausse = siennes.find(i => cible[i] !== e.g[i])
+    if (fausse !== undefined) return { vide: fausse }
+    const vide = e.g.findIndex(x => x == null)
+    return vide < 0 ? null : { met: [vide, cible[vide]!] }
   },
   tirer(graine, niveau) {
     const hasard = alea(graine * 6151 + niveau * 7919)

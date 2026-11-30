@@ -46,9 +46,9 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 ## Les fichiers
 
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (faux : en production il n'existe pas — ni rangée, ni route ; vrai, il y naît scellé), `puitsIci` (hors ligne et hors production, toujours), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
-- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
+- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
-- `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; seize le 29 novembre 2026, et **tous tirent** : sept chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs` et `dessins` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
+- `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; seize le 29 novembre 2026, et **tous tirent** : sept chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs` et `dessins` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Quatre poses soufflent (`indice`) : `dessins`, et depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes` — pas `damier` ni `trait` (plus bas). Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
 - `server/src/core/secretsDuPuits/` — **les huit moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
 - `shared/puits/strates.ts` — les strates (le 29 novembre 2026 au soir) : `strateDe`, `strateDeRang`, `strateFranchie`, `carotteDe`, `EPAISSEURS_DES_STRATES`, `EPAISSEUR_DES_STRATES_SUIVANTES`, `REPLIQUE_D_UNE_STRATE_MAX` — pures ; `client/src/components/Carotte.tsx` (`Carotte`, `dansLaPhrase`), ses styles dans `styles.css`, pas dans `puits.css` : la carte d'un joueur la montre hors du puits
@@ -59,13 +59,13 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone, aux réponses acceptées à son départ : `jugee`), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), les noms d'une énigme (`nomAuTelephone`, `nomDuJour`, `NOMS_QUITTES` ; plus bas), ce que le joueur en dit (`contester`, `donnerSonPouce`) et ce que le QG en fait (`reponsesContestees`, `trancher`, les réponses acceptées en mémoire : `lectureDesAcceptees`), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie ; `puits_contestations` (une réponse refusée, contestée), `puits_acceptees` (celles que le QG a rendues justes) et `puits_avis` (les pouces)
 - `server/src/core/puitsClassement.ts` — « Les plus profonds » (`ClassementDesProfonds`), qui reçoit la profondeur de tous, les profils et le masque par ses arguments (`PuitsStore` n'importe pas `ProfileStore`) : rang partagé par `classer`, masqués du quiz du jour écartés sauf pour eux-mêmes, suspendus écartés, homonymes marqués dans l'ordre des identifiants (faute de date d'arrivée), chaque ligne portant ce que le joueur porte — celle de `LigneDuDefi`, sans le score (`LigneDuClassementDuPuits`, `shared/puits/vues.ts`, `LIGNES_DU_CLASSEMENT_DU_PUITS`). Branché dans `api.ts` là où `duPuits` se construit
 - `server/src/puits.ts` — les dix routes (`GET /api/puits/classement`, fermée comme la page, `GET /api/puits`, `POST /api/puits/parties`, `.../parties/:id/gestes`, `.../parties/:id/abandon`, `POST /api/puits/cordes`, `POST /api/puits/solutions`, `POST /api/puits/annonce`, et ce que le joueur dit d'une énigme, le 29 novembre 2026 : `.../parties/:id/contestation`, `.../parties/:id/pouce`), `puitsFermePour`, `descellerLePuits` (appelée là où ses maîtres sont lus de toute façon : l'accueil, la fin d'une épreuve de maître, la page) et `annonceDuPuits` (la carte de l'accueil, plus bas)
-- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat ; ce qui se dit sous eux, `sous`), `Avis.tsx` (ce que le joueur dit d'une énigme : `PoucesDeLaFin`, à côté de « Continuer », et `MaReponseEtaitJuste`, sous les outils d'une devinette après une réponse refusée, sous sa fin ensablée et sous sa solution pas à pas), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles, le geste collé au bas du cadre), `plateaux/` (un plateau et un dessin par moule), `puits.css`
+- `client/src/views/PuitsApp.tsx` — la page (`/puits`) : une scène, comme la visite du Sphinx, et son scénario qui attend chaque toucher ; les gestes partent par paquets (à la fin, en quittant, après vingt secondes de silence). `client/src/views/puits/` : `Margelle.tsx` (le puits et l'atelier), `Profonds.tsx` (« Les plus profonds » : une `Vue` de plus de la scène, remontée par le retour du téléphone comme l'atelier), `Salle.tsx` (l'énigme qu'on joue, et ses outils : Annuler, Recommencer, Un indice, Relire, Langue au chat ; ce qui se dit sous eux, `sous`), `Avis.tsx` (ce que le joueur dit d'une énigme : `PoucesDeLaFin`, à côté de « Continuer », et `MaReponseEtaitJuste`, sous les outils d'une devinette après une réponse refusée, sous sa fin ensablée et sous sa solution pas à pas), `partie.ts` (ce qu'un coup ou une annulation fait à la liste des gestes, sans React), `Pieces.tsx` (glyphes, losanges, étoiles, le geste collé au bas du cadre), `plateaux/` (un plateau et un dessin par moule ; `Allumettes.tsx` sort ce qu'il dessine d'après l'allumette tenue, `TableDAllumettes`, et ce qu'un toucher fait, `apresUnToucher`, sans état), `puits.css`
 - `client/src/puits.ts` — ce que la page charge à part, `lesFeuillesDuPuits` : la feuille du Sphinx et la sienne
 - L'accueil (`components/AccueilDesRoles.tsx`) : `boutonDuPuits`, et la paire « Le Cabinet / Le puits » dans `AccueilJouer` (`.jouer-paire`, `styles.css`) ; `ProfilDAccueil.puits` (`shared/profil.ts`), posé par `profileRoutes.ts` de la mémoire de `PuitsStore.accueil`
 - Le QG (`/admin#puits`, « Puits » sous « Modes », après le Sphinx, le 29 novembre 2026 ; règle `qg.md`) : `shared/qgPuits.ts` — ce que la page reçoit, des comptes et des noms (`PageDuPuitsAuQg`, `ISSUES_DU_PUITS`, `issueLue`, `partiesParJour`, `profondeurDeTous`, `lesPlusProfonds`, `reussiteAuPuits`, les pouces `PoucesAuQg`, les devinettes contestées `ContesteeAuQg`, et ce que rend leur geste, `ReponsesContesteesAuQg`) — ; `server/src/puitsDuQg.ts` — `GET /api/admin/puits`, et les trois gestes des réponses contestées (`POST /api/admin/puits/contestations/:enigme/reponses`, `.../accepter`, `.../refuser`) — ; dans `PuitsStore`, `auQg` (la lecture d'un lot, `idx_puits_parties_qg`, `idx_puits_contestations_a_relire`, `idx_puits_avis_qg`) et `aRelireAuQg` (« À traiter » au poste de commande : combien de devinettes et de réponses contestées attendent, en nombres, sa ligne vers `/admin#puits` — `ATraiterDuQg.puits`, `lesChosesATraiter` ; branché par `api.ts` là seulement où le puits existe) ; `client/src/components/QgPuits.tsx` (« Réponses contestées », `FeuilleDesReponsesContestees`) ; `server/test/qg-puits.test.ts` ; `server/scripts/rendu-puits-qg.ts` la photographie
 - La mission du jour (le 29 novembre 2026, règle `missions.md`) : « Résous une corde du puits », jamais tirée porte fermée pour le joueur (`puitsFermePour`, passée à `Missions.duJour` par `mountMissions`), jugée de `puits_parties` par l'index partiel `idx_puits_parties_resolues` dans le lot de la campagne ; `server/test/puits-mission.test.ts`
 - La maintenance (règle `qg.md`) : `puits` dans `PAGES_EN_MAINTENANCE`, ses sept portes (`PORTES_DES_PAGES.puits`, 423 : commencer, rendre des gestes, abandonner, d'autres cordes, voir la solution, contester une réponse, lever son pouce) ; le puits y naît « bientôt »
-- `server/test/puits-annonce.test.ts` (l'annonce du descellement sur l'accueil) · `puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, les charges malformées) · `puits-strates.test.ts` (les strates, la carotte, la margelle et la carte) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin, ni le nom d'une énigme à secret) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les noms de code et les noms quittés, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) · `puits-avis.test.ts` (« Ma réponse était juste ? », son QG, et le pouce, par les routes) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
+- `server/test/puits-annonce.test.ts` (l'annonce du descellement sur l'accueil) · `puits-enigmes.test.ts` (chaque énigme résolue avant d'entrer, le rejeu, Annuler et l'indice — d'une pose aussi, ses visites comptées —, les charges malformées) · `puits-strates.test.ts` (les strates, la carotte, la margelle et la carte) · `puits-routes.test.ts` (les routes, sur un serveur jetable) · `puits-ecran.test.ts` (ce qui ne se voit qu'en lisant le code) · `puits-secrets.test.ts` (aucune réponse dans ce qui part avant la fin, ni le nom d'une énigme à secret) · `puits-devinettes.test.ts` (le jugement d'une réponse tapée, le souffle, la réserve, les noms de code et les noms quittés, les cordes) · `puits-gains.test.ts` (le barème, en pur) · `puits-gains-routes.test.ts` (ce que chaque fin rapporte, par les routes) · `puits-trophees.test.ts` (les trophées et le solde) · `puits-legendaires.test.ts` (Dédale et Œdipe) · `puits-classement.test.ts` (les plus profonds) · `puits-avis.test.ts` (« Ma réponse était juste ? », son QG, et le pouce, par les routes) ; `server/scripts/rendu-puits.ts` photographie la page (règle de la skill `regarder-le-rendu`)
 
 ## Les pièges
 
@@ -102,11 +102,40 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   « Le départ », « L'autre rive », « À bord ») — trois « Un moine » de suite ne
   disaient pas où ils étaient (la tablée du 30 novembre 2026) —, et le nom d'un
   passager ne change pas quand il embarque (`aria-pressed`).
+- **Un plateau qui se lit au doigt se dit aussi en mots** : « D'un seul trait »
+  décrit sa figure à son groupe (`figureEnMots`, `aria-describedby` : quel point
+  est relié auxquels), chaque point dit où il mène encore (`pointEnMots`), et le
+  trait tracé se dit dans une région vivante qui naît vide et se remplit après
+  (`dernierTraitEnMots` — le plateau se remonte à chaque coup) : Hugo
+  n'entendait que « Point 1 » à « Point 5 » (la tablée du 30 novembre 2026).
+  Rien de la solution : la figure est celle que l'œil voit.
+- **La boîte du Sphinx se touche par un vrai bouton** : la page qui attend un
+  toucher passe `onSuite` à `BoiteDuSphinx` (`components/Sphinx.tsx`), qui pose
+  « Suite » à cheval sur le filet du bas, à la place du ▼ — visible à l'attente
+  ou sous le focus du clavier, toujours monté : qui l'enchaîne au clavier ne le
+  perd pas pendant qu'une réplique s'écrit. Quatre joueurs sur cinq ne voyaient
+  pas qu'il fallait toucher la boîte, et le lecteur d'écran n'avait rien à
+  toucher (la tablée du 30 novembre 2026). Le clic sur la scène ignore les
+  boutons (`auToucher`) : le bouton appelle `avancer` lui-même. Le Sphinx de
+  l'accueil ne le passe pas : il garde son ▼. **La présentation se retient
+  commencée** (`quizz.puits.seuil` à `0`, puis `1` une fois finie) : commencée
+  à une visite d'avant, « Passer la présentation » la saute (`passerLeSeuil`).
+- **La solution rejouée se passe** (`Salle` `onPasser`, « Passer » à la place
+  de la croix) : l'attente d'un coup s'interrompt et l'état final se pose d'un
+  coup, **dans le même scénario** — un `jouer` neuf aurait coupé la boucle de
+  `montrerLaSolution` et le retour au puits avec (`Coupe`).
 - **La règle ne voit que de vrais coups.** Ce qu'on tient en main — qui embarque,
   quelle cruche on a touchée — vit dans le plateau, en état de composant, et la
   salle le remonte à chaque coup joué (`key={rang}`) : ce choix repart de rien.
   Un choix de l'écran dans la règle rendrait la partie impossible à rejouer
-  d'après la seule liste de ses coups.
+  d'après la seule liste de ses coups. **Ce qu'on tient se repose d'un second
+  toucher, et l'écran le dit** (la tablée du 30 novembre 2026, aux allumettes) :
+  comme un passager à bord (`aria-pressed`), l'allumette en main est un bouton
+  enfoncé, « Reposer l'allumette », sa place d'origine se dit « Sa place
+  d'origine : la reposer », et le pied le dit — un geste du plateau, jamais un
+  coup (`apresUnToucher`). Ce qu'un plateau dessine d'après ce qu'il tient vit à
+  part, sans état (`TableDAllumettes`) : l'épreuve le rend dans Node, où un
+  toucher ne se joue pas (`puits-ecran.test.ts`).
 - **Le hasard d'un duel vient de la graine de la partie** (`hasardDuCoup`),
   jamais de `Math.random` : le téléphone et le serveur rejouent la même partie
   coup pour coup, et un autre hasard les ferait conclure autrement. Seules la
@@ -267,7 +296,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - **Une réponse tapée se juge comme au Sphinx de l'accueil** (`normaliser`,
   `core/sphinx.ts`) : sans casse, accents, ponctuation, espaces ni article de
   tête ; une réponse **qui brûle** (`presque`) est un refus en mots, sans essai
-  perdu et sans rien écrire ; une fausse coûte un essai sur trois.
+  perdu et sans rien écrire ; une fausse coûte un essai sur trois. **Une faute
+  de frappe se pardonne, comme aux Indices du Cabinet** (le 30 novembre 2026,
+  « prends exemple sur le Cabinet », le propriétaire — Camille perdait un essai
+  pour une lettre doublée oubliée) : une lettre changée, oubliée, ajoutée ou
+  deux voisines inversées, dans une réponse d'au moins
+  `LETTRES_POUR_UNE_FAUTE_AUX_DEVINETTES` lettres, la règle même du Cabinet
+  (`uneFauteAuPlus`, sortie dans `shared/fautesDeFrappe.ts`, que les Indices
+  importent). L'ordre compte (`juger`) : ce qui s'écrit juste, puis ce qui
+  brûle tel quel, puis juste à une faute près, puis brûlant à une faute près —
+  une réponse qui brûle, tapée telle quelle, brûle même à une lettre d'une
+  juste. **Jamais à l'oreille**, que le Cabinet tolère pour un nom propre : une
+  devinette joue sur ce qui sonne pareil. **Une partie se juge aux règles de
+  son départ** : la fiche jugée porte `fautes` si elle a commencé depuis
+  `FAUTES_PARDONNEES_DEPUIS` (`telleQueLaPartieLaJuge`, que `PuitsStore.jugee`
+  appelle avec les réponses acceptées par le QG) — son rejeu ne change jamais ;
+  une copie, jamais au téléphone (`vue` recopie champ par champ). Un seuil
+  changé se date de même.
 - **Un moule à secret peut souffler** (`MouleASecret.souffle`) : le téléphone
   n'a pas sa règle, il envoie le coup `{ souffle: true }` marqué `indice` — compté
   par le rejeu (`Rejeu.indices`, deux étoiles au plus) —, et le serveur passe ce
@@ -324,24 +369,46 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   Sphinx en invente une » est au niveau du milieu. `puits-enigmes.test.ts` tire
   les cordes de plusieurs paliers et l'exige.
 - **Annuler, souffler, recommencer : des gestes que le serveur rejoue.** `{ annule:
-  true }` reprend le dernier coup d'un **chemin** seulement (`peutAnnuler` : un duel
-  reprendrait son coup après la riposte, une pose se défait déjà pièce par pièce, un
-  secret a appris ce qu'il a demandé) et le coup annulé ne compte plus ; `{ coup,
-  indice: true }` est un pas soufflé (`indiceDe` : `Moule.indice` s'il existe, sinon
-  le pas suivant de la solution connue, sinon le plus court chemin d'ici, borné à
-  `ETATS_POUR_UN_INDICE`) — `Rejeu.indices`, deux étoiles au plus, et ni
-  « Du premier regard » ni la première tentative d'un Divin. Recommencer un duel
+  true }` reprend le dernier coup d'un **chemin ou d'une pose** (`peutAnnuler` ; la
+  pose depuis la tablée du 30 novembre 2026 — un trait tracé ne se défaisait pas, une
+  allumette ne revenait qu'en refaisant son déplacement à l'envers), jamais d'un duel,
+  qui reprendrait son coup après la riposte, ni d'un secret (`vue`), qui a appris ce
+  qu'il a demandé ; le coup annulé ne compte plus. **Une pose garde sa note** : ses
+  étoiles comptent ses départs, pas ses coups ; une défaite (l'impasse d'un trait)
+  fait repartir l'énigme et vide ce qui s'annule, et « C'est impossible » finit la
+  partie. `{ coup, indice: true }` est un pas soufflé (`indiceDe` : `Moule.indice`
+  s'il existe, sinon le pas suivant de la solution connue, sinon le plus court chemin
+  d'ici, borné à `ETATS_POUR_UN_INDICE`) — `Rejeu.indices`, deux étoiles au plus, et
+  ni « Du premier regard » ni la première tentative d'un Divin. Recommencer un duel
   commencé compte une partie perdue. `lireDesGestes` recopie chaque geste champ
   par champ. Un moule qui sait souffler autrement qu'en parcourant (une pose, un
   secret au serveur) écrit son `indice` : la page offre alors « Un indice »
-  (`peutSouffler`). La page dit le coût avant : la troisième étoile d'un pas soufflé,
-  d'une pose recommencée, la partie d'un duel recommencé.
+  (`peutSouffler`). **Une pose souffle vers la façon de finir la plus proche de ce
+  qu'on a posé** — l'échiquier, les carrés, les allumettes (le 30 novembre 2026), les
+  dessins : d'abord défaire une pièce qui n'en est pas, sinon poser la suivante. Une
+  fiche écrite se finit de bien des façons (des milliers à l'échiquier), et viser la
+  première venue ferait ôter des pièces bien posées. Ses façons de finir se cherchent
+  une fois par fiche, au premier indice (`faconsDeFinirLEchiquier`,
+  `grillesFiniesDuCarre`, une `WeakMap`), sous `VISITES_POUR_UN_INDICE` : la fiche
+  écrite la plus vaste en visite les quatre cinquièmes, à peu près ce que `verifier`
+  y parcourt déjà en ouvrant l'énigme ; passée, la recherche garde ce qu'elle a
+  trouvé, vers quoi l'indice mène encore. **Le damier et le trait ne soufflent pas** :
+  un indice offert à leurs énigmes possibles et refusé aux impossibles dirait
+  lesquelles le sont — s'ils en ont un un jour, toutes leurs fiches l'ont.
+  `puits-enigmes.test.ts` suit l'indice de chaque pose, du départ et d'un plateau
+  abîmé, jusqu'au but, et compte les visites. La page dit le coût avant : la
+  troisième étoile d'un pas soufflé, d'une pose recommencée, la partie d'un duel
+  recommencé.
 - **L'atelier se replie par catégorie, et s'en souvient** (`ATELIER_VU`,
   `Margelle.tsx`) : il se démonte à chaque énigme ouverte, et la page lui fait
   déplier celle qu'on quitte (`ouvrir`). Ce qui ne se voit pas ne se rend pas
   (règle `client.md`) : une catégorie repliée ne rend que sa ligne. Le niveau d'une
   énigme inventée se choisit (cinq boutons, `.pz-niveaux`) : il tournait au gré
-  du compteur des répliques du Sphinx.
+  du compteur des répliques du Sphinx. **Les devinettes sont en tête**, sous
+  « En route », dans une section à elles (« À deviner », `EN_TETE_DE_L_ATELIER`),
+  et plus sous leur socle : sous La Lettre, le dernier, elles arrivaient après
+  vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026). Une recherche
+  par titre aurait demandé le clavier, qui cache la moitié de l'écran.
 - **Un plateau plus haut que l'écran garde son geste principal collé en bas**
   (`.pz-geste`, `position: sticky` dans `.pz-haut` — la pièce `SousLePouce` des
   autres pages) : enfant direct du plateau, ou le bloc qui le porte avec ce qu'il
@@ -376,7 +443,8 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   « C'est impossible » est un vrai coup (`{ impossible: true }`), que le serveur
   rejoue comme les autres, et la seule solution de son verdict
   (`puits-enigmes.test.ts`). Son bouton paraît sur **chaque** énigme de son moule,
-  possible ou non — sinon il la trahirait —, et l'en-tête d'une énigme
+  possible ou non — sinon il la trahirait ; « Un indice » de même, que le damier et
+  le trait n'ont donc sur aucune —, et l'en-tête d'une énigme
   impossible ne dit pas son compte (`compteurDe` : « sur 1 » dirait qu'il n'y a
   rien à poser). Sa solution se dit en mots (`explication`).
 - **Un duel** : `jouer` sert aux deux camps (l'état dit à qui c'est le tour),
