@@ -1,4 +1,5 @@
-// Les deux thèmes du puits du Sphinx (le 29 novembre 2026) : Le Papyrus au palier 40, La Nuit du Sphinx au palier 80.
+// Les deux thèmes du puits du Sphinx (le 29 novembre 2026) : Le Papyrus au palier 100, La Nuit du Sphinx au palier 250 —
+// à l'entrée de la Nappe et de l'Obsidienne depuis le 30 novembre 2026 (40 et 80 avant).
 // Leur règle pure (`themeGagne`), ce que le magasin des profils en lit (`puitsDuProfil`, posé ici à la main — le serveur le
 // branche), le refus de les porter ou de les acheter sans leur palier, et la surprise : tant que le puits est scellé pour
 // lui, rien ne les nomme ni ne les compte (`themesMontres`) — sauf ceux qu'il a.
@@ -24,6 +25,7 @@ import { themesEnRayon } from '../../shared/rayons'
 import { prixDeLEnvie } from '../../shared/envie'
 import { compteDeLaCollection } from '../../shared/collection'
 import { RIEN_DU_PUITS, type StatsDuPuits } from '../../shared/puits/gains'
+import { strateDe } from '../../shared/puits/strates'
 
 ProfileStore.tirageEclat = () => false
 
@@ -47,7 +49,8 @@ async function unProfil() {
 
 test('chaque thème du puits s’ouvre à son palier, et pas un palier avant', () => {
   assert.deepEqual(THEMES_DU_PUITS.map(t => t.key), [...CLES])
-  assert.deepEqual(CLES.map(c => PALIERS_DES_THEMES_DU_PUITS[c]), [40, 80])
+  assert.deepEqual(CLES.map(c => PALIERS_DES_THEMES_DU_PUITS[c]), [100, 250])
+  for (const c of CLES) assert.equal(strateDe(PALIERS_DES_THEMES_DU_PUITS[c]).debut, PALIERS_DES_THEMES_DU_PUITS[c], `${c} à l’entrée d’une strate`)
   for (const t of THEMES_DU_PUITS) {
     const palier = (t.gagne!.par as { puits: number }).puits
     assert.equal(t.rarete, 'legendaire', t.key)
@@ -58,11 +61,11 @@ test('chaque thème du puits s’ouvre à son palier, et pas un palier avant', (
     // Ni les maîtres, ni les trophées ne l'ouvrent, et sans profondeur dite, aucun.
     assert.ok(!themeGagne(t, { maitres: 12, recompenses: new Map([['hf:laurier', 99], ['hf:alpiniste:3', 1]]) }), t.key)
   }
-  assert.equal(themeGagne(theme('papyrus')!, { ...rien, puits: 79 }), true)
-  assert.equal(themeGagne(theme('nuitdusphinx')!, { ...rien, puits: 79 }), false)
+  assert.equal(themeGagne(theme('papyrus')!, { ...rien, puits: 249 }), true)
+  assert.equal(themeGagne(theme('nuitdusphinx')!, { ...rien, puits: 249 }), false)
   // Relever un palier reprendrait le thème à qui le porte : un thème gagné se relit à chaque lecture, sans rien retenir.
-  assert.equal(themeGagne(theme('nuitdusphinx')!, { ...rien, puits: 80 }), true)
-  assert.equal(themeGagne({ ...theme('nuitdusphinx')!, gagne: { ...theme('nuitdusphinx')!.gagne!, par: { puits: 81 } } }, { ...rien, puits: 80 }), false)
+  assert.equal(themeGagne(theme('nuitdusphinx')!, { ...rien, puits: 250 }), true)
+  assert.equal(themeGagne({ ...theme('nuitdusphinx')!, gagne: { ...theme('nuitdusphinx')!.gagne!, par: { puits: 251 } } }, { ...rien, puits: 250 }), false)
 })
 
 test('jamais en boutique, jamais achetable, jamais à l’envie', () => {
@@ -82,17 +85,17 @@ test('le magasin lit la profondeur : porté à son palier, refusé avant, repris
     const possedes = async () => (await profils.boutiqueDe((await profils.byId(id))!, '2026-03-15')).possedes
     assert.ok(!(await possedes()).includes('papyrus'), 'aucun crochet : pas de puits ici')
     profils.puitsOuvert = () => true
-    profils.puitsDuProfil = () => ({ stats: stats(39), confettis: 0 })
+    profils.puitsDuProfil = () => ({ stats: stats(99), confettis: 0 })
     assert.ok(!(await possedes()).includes('papyrus'))
-    await assert.rejects(profils.update(id, { theme: 'papyrus' }), /se gagne avec le palier 40 du puits du Sphinx/)
-    profils.puitsDuProfil = () => ({ stats: stats(40), confettis: 0 })
+    await assert.rejects(profils.update(id, { theme: 'papyrus' }), /se gagne avec le palier 100 du puits du Sphinx/)
+    profils.puitsDuProfil = () => ({ stats: stats(100), confettis: 0 })
     assert.ok((await possedes()).includes('papyrus'))
     assert.ok(!(await possedes()).includes('nuitdusphinx'))
     await profils.update(id, { theme: 'papyrus' })
     assert.equal((await profils.byId(id))!.theme, 'papyrus')
     await profils.update(id, { plaque: 'papyrus' })
-    await assert.rejects(profils.update(id, { theme: 'nuitdusphinx' }), /se gagne avec le palier 80 du puits du Sphinx/)
-    profils.puitsDuProfil = () => ({ stats: stats(80), confettis: 0 })
+    await assert.rejects(profils.update(id, { theme: 'nuitdusphinx' }), /se gagne avec le palier 250 du puits du Sphinx/)
+    profils.puitsDuProfil = () => ({ stats: stats(250), confettis: 0 })
     await profils.update(id, { theme: 'nuitdusphinx' })
     assert.deepEqual((await possedes()).filter(k => (CLES as readonly string[]).includes(k)), [...CLES])
     // Il n'est qu'à sa profondeur : elle s'efface, il n'est plus à lui.
@@ -138,11 +141,11 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     assert.equal(d.puitsMontre, true)
     assert.equal((await compte()).total, THEMES.length)
     assert.deepEqual(themesMontres(d.boutique!.possedes, d.puitsMontre).filter(t => THEMES_DU_PUITS.includes(t)).map(t => t.gagne!.ou.lien), ['/puits', '/puits'])
-    await assert.rejects(profils.update(id, { theme: 'papyrus' }), /se gagne avec le palier 40 du puits du Sphinx/)
+    await assert.rejects(profils.update(id, { theme: 'papyrus' }), /se gagne avec le palier 100 du puits du Sphinx/)
 
     // Scellé de nouveau, mais il y a descendu : il les voit, et ceux qu'il a se comptent.
     profils.puitsOuvert = () => false
-    profils.puitsDuProfil = () => ({ stats: stats(40), confettis: 0 })
+    profils.puitsDuProfil = () => ({ stats: stats(100), confettis: 0 })
     d = await detail()
     assert.equal(d.puitsMontre, true)
     assert.ok(d.boutique!.possedes.includes('papyrus'))

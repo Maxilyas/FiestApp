@@ -106,17 +106,23 @@ export function partiesParJour(heures: readonly { heure: number; issue: unknown;
 
 /**
  * Les tranches de la profondeur de tous : elles suivent les paliers qui
- * ouvrent quelque chose — les fonds de carte du puits (10, 25, 60, 150) et
- * Dédale (100) —, pour voir combien en approchent. Rien d'un Divin ne s'y lit
- * (invariant 21) : son seuil ne s'écrit qu'au serveur.
+ * ouvrent quelque chose — les fonds de carte du puits (10, 50, 150, 500), ses
+ * thèmes (100, 250), Le Spéléologue (25, 100, 350), Dédale (250) et Le
+ * Minotaure (500), recalés sur les strates le 30 novembre 2026 —, pour voir
+ * combien en approchent (`qg-puits.test.ts` vérifie que chacun ouvre sa
+ * tranche). Rien d'un Divin ne s'y lit (invariant 21) : son seuil ne s'écrit
+ * qu'au serveur.
  */
 export const TRANCHES_DE_PROFONDEUR: readonly { de: number; a: number | null }[] = [
   { de: 1, a: 9 },
   { de: 10, a: 24 },
-  { de: 25, a: 59 },
-  { de: 60, a: 99 },
+  { de: 25, a: 49 },
+  { de: 50, a: 99 },
   { de: 100, a: 149 },
-  { de: 150, a: null },
+  { de: 150, a: 249 },
+  { de: 250, a: 349 },
+  { de: 350, a: 499 },
+  { de: 500, a: null },
 ]
 
 export interface TrancheDeProfondeur {

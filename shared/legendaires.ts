@@ -595,13 +595,14 @@ export const LEGENDAIRES: Legendaire[] = avecLeCabinet(avecLExpedition([
     offert: true,
   },
   {
-    // Les deux légendaires du puits du Sphinx (le 29 novembre 2026) : leur seule voie, que le puits range
-    // (`cleDuPuits`) — au palier 100 pour Dédale, à cinquante énigmes écrites à trois étoiles pour Œdipe
+    // Les légendaires du puits du Sphinx (le 29 novembre 2026) : leur seule voie, que le puits range (`cleDuPuits`) —
+    // au palier 250 pour Dédale (100 jusqu'au 30 novembre 2026, avant que le puits n'existe en production), à cinquante
+    // énigmes écrites à trois étoiles pour Œdipe, et depuis le 30 novembre 2026 au palier 500 pour Le Minotaure
     // (`shared/puits/gains.ts`). Ni joker, ni gardien, ni sceau ; rangés, jamais dérivés des statistiques à la lecture
     // (invariant 22) : relever un seuil ne reprend rien.
     key: 'lg:dedale',
     nom: 'Dédale',
-    legende: 'Cent paliers sous la margelle : il connaît le labyrinthe, c’est lui qui l’a tracé.',
+    legende: 'Deux cent cinquante paliers sous la margelle : il connaît le labyrinthe, c’est lui qui l’a tracé.',
     condition: { hautFait: cleDuPuits('lg:dedale'), fois: 1 },
     ton: 'eclat',
     puits: true,
@@ -611,6 +612,16 @@ export const LEGENDAIRES: Legendaire[] = avecLeCabinet(avecLExpedition([
     nom: 'Œdipe',
     legende: 'Cinquante énigmes du puits résolues de la plus belle façon : au Sphinx, il a toujours su répondre.',
     condition: { hautFait: cleDuPuits('lg:oedipe'), fois: 1 },
+    ton: 'eclat',
+    puits: true,
+  },
+  {
+    // Ce qui attend au cœur du labyrinthe que Dédale a tracé : le légendaire du fond, passé le Magma — la corde la plus
+    // dure fait descendre de trois paliers, et plus rien ne se gagnait une fois au-delà du palier 150.
+    key: 'lg:minotaure',
+    nom: 'Le Minotaure',
+    legende: 'Cinq cents paliers sous la margelle, au cœur du labyrinthe : il t’attendait.',
+    condition: { hautFait: cleDuPuits('lg:minotaure'), fois: 1 },
     ton: 'eclat',
     puits: true,
   },

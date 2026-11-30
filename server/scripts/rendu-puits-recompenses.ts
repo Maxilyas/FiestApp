@@ -1,12 +1,14 @@
 // Ce que le puits du Sphinx fait gagner d'avatars, photographié au téléphone (360 × 640) : la fin de la partie qui
-// ouvre Dédale, dans la scène du Sphinx, puis la page « Légendaire » de l'album avec Dédale et Œdipe, la fiche de
-// Dédale, et la même page pour un joueur à qui le puits reste scellé — où ni l'un ni l'autre ne paraît. Le client
+// ouvre Dédale et Le Minotaure (le palier 500, où tombent aussi le Spéléologue, Une strate de plus et la gerbe du
+// Sable, depuis le 30 novembre 2026), dans la scène du Sphinx, puis la page « Légendaire » de l'album avec les trois,
+// leurs fiches, la page « Puits » des trophées — ses exploits et ses coups du sort —, et la même page pour un joueur à
+// qui le puits reste scellé — où rien du puits ne paraît, ni ses légendaires, ni sa gerbe. Le client
 // construit d'abord (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-puits-recompenses.ts [dossier]
 //
-// Il sort en erreur si la fin élargit la page, ou si un joueur pour qui le puits est scellé lit « puits », « Dédale »
-// ou « Œdipe » dans son album. La seule énigme jouée est « Le loup, la chèvre et le chou », que tout le monde connaît
+// Il sort en erreur si la fin élargit la page, ou si un joueur pour qui le puits est scellé lit « puits », « Dédale »,
+// « Œdipe », « Minotaure » dans son album, ou « Le sable » parmi ses gerbes. La seule énigme jouée est « Le loup, la chèvre et le chou », que tout le monde connaît
 // — la photo n'en montre que la fin (le secret du Sphinx, règle `puits.md`).
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
@@ -17,7 +19,7 @@ import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { ProfileStore } from '../src/auth/profiles'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
-import { PALIER_DE_DEDALE } from '../../shared/puits/gains'
+import { PALIER_DU_MINOTAURE } from '../../shared/puits/gains'
 import { verifier } from '../../shared/puits/socle'
 
 ProfileStore.tirageEclat = () => false
@@ -68,7 +70,12 @@ try {
     await page.waitForSelector('.album-avatars')
     await photo(page, '00-album-scelle', true)
     const texte = (await page.evaluate(`document.body.innerText + [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' ')`)) as string
-    for (const mot of ['puits', 'Dédale', 'Œdipe']) if (new RegExp(mot, 'i').test(texte)) soucis.push(`00-album-scelle : « ${mot} » se lit dans l’album d’un joueur à qui le puits est scellé`)
+    for (const mot of ['puits', 'Dédale', 'Œdipe', 'Minotaure']) if (new RegExp(mot, 'i').test(texte)) soucis.push(`00-album-scelle : « ${mot} » se lit dans l’album d’un joueur à qui le puits est scellé`)
+    await page.goto(`${banc.url}/profil#collection-gerbes`)
+    await page.waitForSelector('#collection-gerbes')
+    await page.waitForTimeout(600)
+    const gerbes = (await page.evaluate(`document.body.innerText + [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' ')`)) as string
+    if (/Le sable|puits/i.test(gerbes)) soucis.push('00-gerbes-scelle : la gerbe du puits se lit parmi les gerbes d’un joueur à qui il est scellé')
     await ctx.close()
   }
 
@@ -76,11 +83,12 @@ try {
   const ouverte = await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: 'ouverte' }, admin, 'PUT')
   if (!ouverte.ok) throw new Error(`le QG n’a pas ouvert le puits (${ouverte.status})`)
 
-  // Léa, posée au palier de Dédale derrière le dos du serveur : sa prochaine énigme résolue fait juger ses trophées.
+  // Léa, posée au palier du Minotaure derrière le dos du serveur : sa prochaine énigme résolue fait juger ses trophées —
+  // tout ce que la profondeur ouvre d'un coup, Dédale compris, la fin la plus chargée du puits.
   const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
   const id = (db.prepare('SELECT id FROM profiles WHERE login = ?').get('lea') as { id: string }).id
-  db.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}')`).run(id, PALIER_DE_DEDALE)
-  db.prepare(`INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, '{}')`).run(id, PALIER_DE_DEDALE)
+  db.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, ?, 0, '{}')`).run(id, PALIER_DU_MINOTAURE)
+  db.prepare(`INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, '{}')`).run(id, PALIER_DU_MINOTAURE)
   db.close()
 
   // ── La fin qui ouvre Dédale, dans la scène ───────────────────────────────
@@ -122,6 +130,16 @@ try {
     await page.waitForTimeout(600)
     await page.getByRole('button', { name: /^Œdipe/ }).scrollIntoViewIfNeeded()
     await photo(page, '05-fiche-oedipe')
+    await page.getByRole('button', { name: /^Le Minotaure/ }).tap()
+    await page.waitForTimeout(600)
+    await page.getByRole('button', { name: /^Le Minotaure/ }).scrollIntoViewIfNeeded()
+    await photo(page, '06-fiche-minotaure')
+
+    // ── La page « Puits » des trophées : ses pistes, ses exploits, ses coups du sort ─
+    await page.goto(`${banc.url}/profil#collection-trophees-puits`)
+    await page.waitForSelector('.album-trophees, #collection-trophees')
+    await page.waitForTimeout(900)
+    await photo(page, '07-trophees-puits', true)
     await ctx.close()
   }
 } finally {

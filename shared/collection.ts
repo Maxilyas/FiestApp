@@ -11,7 +11,7 @@ import { compteDeLAlbum } from './album'
 import { compteDesTrophees, type ProfilDeLAlbumDesTrophees } from './trophees'
 import { themesMontres } from './themes'
 import { fondsMontres } from './fonds'
-import { GERBES } from './gerbes'
+import { gerbesMontrees } from './gerbes'
 import { FINITIONS, type PublicProfileDetail } from './profil'
 import { LIGUES } from './duels'
 import { compteDuCarnet } from './timbres'
@@ -84,7 +84,7 @@ export function compteDeLaCollection(p: ProfilDeLaCollection): { familles: Famil
   const style: LigneDuCompte[] = [
     ...(p.boutique ? [{ partie: 'themes' as const, acquis: p.boutique.possedes.length, total: themesMontres(p.boutique.possedes, p.puitsMontre).length }] : []),
     ...(p.fonds ? [{ partie: 'fonds' as const, acquis: p.fonds.length, total: fondsMontres(p.fonds, p.puitsMontre).length }] : []),
-    ...(p.gerbes ? [{ partie: 'gerbes' as const, acquis: p.gerbes.length, total: GERBES.length }] : []),
+    ...(p.gerbes ? [{ partie: 'gerbes' as const, acquis: p.gerbes.length, total: gerbesMontrees(p.gerbes, p.puitsMontre).length }] : []),
     { partie: 'finitions', acquis: p.ouvertes.length, total: FINITIONS.length },
     // Une par ligue atteinte en duel, qu'il porte autour de son avatar : la
     // loge les proposait, la collection ne les rangeait nulle part. Le

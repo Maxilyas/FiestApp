@@ -32,8 +32,9 @@ une », est une énigme tirée qui fait descendre comme les autres ; plusieurs
 énigmes attendent en route (huit au plus), chacune avec ses coups. **Il paie
 depuis le 29 novembre 2026** (`shared/puits/gains.ts`, le barème arrêté avec le
 propriétaire, `docs/reference/baremes.md`) : une ligne d'expérience à part,
-`#puits`, des confettis relus au solde, huit pistes de trophées et deux
-exploits, un Éclat par jour — et aucun avantage de jeu (invariant 8). Une
+`#puits`, des confettis relus au solde, neuf pistes de trophées, cinq
+exploits et deux coups du sort (le 30 novembre 2026 : L'Énigmiste et cinq de
+plus, plus bas), un Éclat par jour — et aucun avantage de jeu (invariant 8). Une
 énigme écrite paie une fois, à sa meilleure note ; la profondeur paie sans fin.
 Un Divin y descend depuis le même jour, jugé au serveur seul (invariant 21 ; plus bas). La maquette validée et les sources de chaque
 énigme : `retours/2026-11-28/le-puits/` (`README.md`, `sources.md`) ; la décision :
@@ -508,14 +509,17 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   le puits. Un fait de plus qu'un Divin lirait s'ajoute à `CordeDuDivin`, pas une règle au
   magasin (`divins-puits.test.ts`).
 - **Les quatre fonds de carte du puits suivent la même règle de surprise** (paliers
-  10, 25, 60, 150 ; `shared/fonds.ts`, règle `themes.md`) : le serveur dit si le puits
+  10, 50, 150, 500 ; `shared/fonds.ts`, règle `themes.md`) — la gerbe du Sable aussi
+  (`gerbesMontrees`, `Gerbe.puits`, son refus « n'existe pas ») : le serveur dit si le puits
   se montre à un profil (`PublicProfileDetail.puitsMontre`) et chaque liste de fonds
   passe par `fondsMontres` — jamais par `FONDS` directement.
-- **Deux légendaires se gagnent au puits** (le 29 novembre 2026) : Dédale au palier
-  `PALIER_DE_DEDALE` (100), Œdipe à `TROIS_ETOILES_POUR_OEDIPE` (50) énigmes écrites à
-  trois étoiles (`shared/puits/gains.ts`, `docs/reference/baremes.md`). **Rangés, jamais
+- **Trois légendaires se gagnent au puits** (Dédale et Œdipe le 29 novembre 2026, Le
+  Minotaure le 30, peint par la chaîne pour 0,42 $) : Dédale au palier
+  `PALIER_DE_DEDALE` (250), Le Minotaure à `PALIER_DU_MINOTAURE` (500), Œdipe à
+  `TROIS_ETOILES_POUR_OEDIPE` (50) énigmes écrites à trois étoiles
+  (`shared/puits/gains.ts`, `docs/reference/baremes.md`). **Rangés, jamais
   dérivés à la lecture** (invariant 22) : `accorderLesTropheesDuPuits` range
-  `puits:dedale` et `puits:oedipe` (`cleDuPuits`, `Legendaire.puits`) sous `#puits:<partie>`,
+  `puits:dedale`, `puits:oedipe` et `puits:minotaure` (`cleDuPuits`, `Legendaire.puits`) sous `#puits:<partie>`,
   une fois — il vérifie `recompensesOf` avant, la même clé sous une autre partie se
   doublerait —, et un seuil relevé ne reprend rien. La clé est une voie rangée
   (`PREFIXES_DES_VOIES_RANGEES`) : jamais dans `recompenses`, mais son légendaire dans
@@ -527,7 +531,31 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   nouveau lecteur qui énumère les légendaires pour un joueur passe par là
   (`puits-legendaires.test.ts`). L'album n'a pas de jauge pour eux : il ne reçoit pas les
   statistiques du puits.
-- **Les deux thèmes du puits suivent la même règle de surprise** (paliers 40 et 80 : Le Papyrus, La Nuit du Sphinx ; `shared/themes.ts`, règle `themes.md`) : chaque liste de thèmes qu'un joueur lit passe par `themesMontres`, jamais par `THEMES` directement, et le refus d'un thème scellé dit « n'existe pas ».
+- **Les deux thèmes du puits suivent la même règle de surprise** (paliers 100 et 250 : Le Papyrus, La Nuit du Sphinx ; `shared/themes.ts`, règle `themes.md`) : chaque liste de thèmes qu'un joueur lit passe par `themesMontres`, jamais par `THEMES` directement, et le refus d'un thème scellé dit « n'existe pas ».
+- **La profondeur se récompense à l'entrée des strates** (le 30 novembre 2026, avant
+  que le puits n'existe en production, `PUITS_EN_PRODUCTION`) : la corde la plus dure
+  fait descendre de trois paliers et les énigmes s'inventent sans fin — tout ce qui
+  tombait à la profondeur était gagné en cinquante cordes, au palier 150, et les pistes
+  de genre à l'or en une semaine. Le Spéléologue (25, 100, 350), les fonds (La Margelle
+  reste à 10), les thèmes, Dédale et Le Minotaure sont au premier palier d'une strate
+  (`strateDe(p).debut === p`, que `puits-fonds.test.ts`, `puits-themes.test.ts` et
+  `puits-recompenses.test.ts` vérifient), et les tranches du QG les suivent
+  (`TRANCHES_DE_PROFONDEUR`, `qg-puits.test.ts`). Une strate de plus déplacée, ou un seuil
+  de plus, garde cette règle — et se décide avant l'ouverture : un fond ou un thème relevé
+  ensuite se reprendrait à qui l'a (ils se relisent à chaque lecture).
+- **Les exploits du 30 novembre 2026 se jugent dans `finir`, sur des compteurs de la
+  ligne de comptes** : Sans filet sur `filet` (les cordes de son palier, `filetApres` ;
+  une énigme de l'atelier ou d'un palier d'avant n'y touche pas), Le Chat du Sphinx sur
+  `chats`, Le Livre refermé sur `trouvees` (les écrites résolues sans solution vue avant,
+  `gel` différent de 0 ; le livre, `LIVRE`, compté des fiches), L'Entêté sur le rejeu
+  (`r.defaites`). Un exploit neuf se paie à sa fin même sans victoire (`exploitNeuf` fait
+  appeler `payer`) : Le Chat du Sphinx tombe à une langue au chat. Une strate de plus,
+  lui, se juge au magasin des profils (`accorderLesTropheesDuPuits`), une ligne par strate
+  sous `#puits:strate:<rang>` — le seul exploit du puits qui se regagne. **Tout champ de
+  `ComptesDuPuits` se relit dans `comptesLus`** : jusqu'au 30 novembre 2026, `legers` n'y
+  était pas, et au réveil les confettis des devinettes sortaient du solde jusqu'à la partie
+  suivante ; un compteur oublié là repartirait de zéro à chaque réveil
+  (`puits-recompenses.test.ts` redémarre au milieu).
 - **Rien du puits ne se nomme dans un texte que lit un joueur pour qui il est
   scellé** : la page « Puits » de l'album se tait tant qu'il l'est et qu'il n'y a
   rien fait (règle `recompenses.md`), et la quatrième corde ne dit ni son moule ni

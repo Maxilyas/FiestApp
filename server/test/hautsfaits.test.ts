@@ -360,9 +360,9 @@ test('chaque légendaire a sa légende, et se gagne par un haut fait qui existe'
   // Vingt-six, puis les cinq des fêtes du 1er novembre 2026, et le Djinn des défis du Cabinet, le même jour ; puis les
   // deux avatars en plus du premier Grand Prix, le 19 novembre 2026, secrets ; puis le premier légendaire offert, le
   // 26 novembre 2026, secret aussi, et les deux autres du même jour ; puis Dédale et Œdipe, ceux du puits du Sphinx, le
-  // 29 novembre 2026, rangés sous `puits:` (`cleDuPuits`) et tus à qui le puits est une surprise.
-  assert.equal(LEGENDAIRES.length, 39)
-  assert.deepEqual(LEGENDAIRES.filter(l => l.puits).map(l => l.key), ['lg:dedale', 'lg:oedipe'])
+  // 29 novembre 2026, rangés sous `puits:` (`cleDuPuits`) et tus à qui le puits est une surprise, et Le Minotaure, le 30.
+  assert.equal(LEGENDAIRES.length, 40)
+  assert.deepEqual(LEGENDAIRES.filter(l => l.puits).map(l => l.key), ['lg:dedale', 'lg:oedipe', 'lg:minotaure'])
   assert.deepEqual(LEGENDAIRES.filter(l => l.secret).map(l => l.key), ['lg:pegase', 'lg:pegase-couronne', 'lg:jormungandr', 'lg:baleine', 'lg:drakkar'])
   for (const l of LEGENDAIRES) {
     assert.ok(l.nom && l.legende, `${l.key} a un nom et une légende`)

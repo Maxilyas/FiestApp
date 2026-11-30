@@ -14,6 +14,7 @@
 //    jour est fait une seule fois par jour » (le propriétaire).
 import type { PalierTombe } from '../jour'
 import type { Niveau, Socle } from './socle'
+import { strateDe } from './strates'
 
 /** L'expérience d'une énigme écrite : ce nombre × son niveau × ses étoiles — de 10 à 150. */
 export const XP_PAR_ETOILE_DU_PUITS = 10
@@ -44,9 +45,16 @@ export const CONFETTIS_D_UNE_PRIME_DU_PUITS = 30
 /**
  * Le palier qui fait descendre Dédale, le légendaire de la profondeur (`lg:dedale`). Un choix de produit
  * (`docs/reference/baremes.md`) ; relevé, il ne reprend rien : la voie est rangée (`cleDuPuits`), jamais relue de la
- * profondeur à chaque lecture (invariant 22).
+ * profondeur à chaque lecture (invariant 22). Relevé de 100 le 30 novembre 2026, avant que le puits n'existe en
+ * production : la corde la plus dure fait descendre de trois paliers, et le palier 100 tombait en trente-quatre cordes.
+ * Il se pose à l'entrée de l'Obsidienne, avec La Nuit du Sphinx.
  */
-export const PALIER_DE_DEDALE = 100
+export const PALIER_DE_DEDALE = 250
+/**
+ * Le palier qui fait descendre Le Minotaure (`lg:minotaure`, le 30 novembre 2026), à l'entrée de la huitième strate,
+ * passé le Magma, avec Sans fond : le légendaire du fond du labyrinthe. Comme `PALIER_DE_DEDALE`, relevé il ne reprend rien.
+ */
+export const PALIER_DU_MINOTAURE = 500
 /**
  * Combien d'énigmes écrites à trois étoiles ouvrent Œdipe (`lg:oedipe`) : `StatsDuPuits.trois`, celles qui paient trois
  * étoiles sans solution montrée. Un choix de produit ; relevé, il ne reprend rien — la voie est rangée.
@@ -125,6 +133,12 @@ export interface ComptesDuPuits {
   legers?: { points: number; trois: number }
   /** Ses énigmes écrites résolues, moule par moule. */
   ecrites: Record<string, number>
+  /**
+   * Celles qu'il a trouvées lui-même — résolues sans en avoir vu la solution avant (`gel` à 0 : la langue au chat,
+   * puis la réponse retapée) —, moule par moule : L'Énigmiste et Le Livre refermé. Absent d'une ligne écrite avant le
+   * 30 novembre 2026 : rien, jusqu'à sa fin de partie suivante, qui relit tout.
+   */
+  trouvees?: Record<string, number>
   /** Ses énigmes tirées résolues, moule par moule : elles ne se retiennent pas une à une, il y en a sans fin. */
   tirees: Record<string, number>
   /** Les énigmes tirées que l'atelier lui a payées, en tout. */
@@ -134,6 +148,13 @@ export interface ComptesDuPuits {
   duJour?: number
   /** Le dernier jour de Paris où une corde résolue a tiré l'Éclat. */
   eclat?: string
+  /**
+   * Ses cordes d'affilée prises à la plus dure et trouvées dans leurs essais — trois paliers chacune : Sans filet. Toute
+   * autre corde de son palier qui finit la remet à zéro ; une énigme de l'atelier, ou d'un palier d'avant, n'y touche pas.
+   */
+  filet?: number
+  /** Ses langues au chat, partout : Le Chat du Sphinx. */
+  chats?: number
   /** Ses exploits, chacun sous la partie qui l'a donné : redits à chaque fin, rangés une fois. */
   exploits?: Record<string, string>
 }
@@ -142,7 +163,7 @@ export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, 
 
 /** Ses comptes relus de ses énigmes écrites : ce qui s'en dérive est refait, ce qui se compte à côté est gardé. */
 export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<string, EnigmeFaite>>, ficheDe: (enigme: string) => { niveau: Niveau; moule: string } | undefined): ComptesDuPuits {
-  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, legers: { points: 0, trois: 0 } }
+  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, trouvees: {}, legers: { points: 0, trois: 0 } }
   for (const [enigme, faite] of Object.entries(faites)) {
     const f = ficheDe(enigme)
     // Une énigme retirée du catalogue ne compte plus : ce qu'elle payait part avec elle, comme une question retirée.
@@ -150,6 +171,7 @@ export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<stri
     const paie = etoilesPayees(faite)
     apres.resolues++
     apres.ecrites[f.moule] = (apres.ecrites[f.moule] ?? 0) + 1
+    if (faite.gel !== 0) apres.trouvees![f.moule] = (apres.trouvees![f.moule] ?? 0) + 1
     if (MOULES_A_PAIE_LEGERE.has(f.moule)) {
       apres.legers!.points += f.niveau * paie.xp
       if (paie.confettis === 3) apres.legers!.trois++
@@ -193,13 +215,20 @@ export interface StatsDuPuits {
   sonde: number
   duel: number
   lettre: number
+  /**
+   * Ses devinettes trouvées — les énigmes à paie légère, résolues sans avoir vu leur réponse : L'Énigmiste (le
+   * 30 novembre 2026). Elles ne comptent pour aucune autre piste ; sans celle-ci, le plus gros du contenu du puits
+   * n'en avait pas.
+   */
+  devinettes: number
 }
 
-export const RIEN_DU_PUITS: StatsDuPuits = { profondeur: 0, trois: 0, genres: 0, chemin: 0, pose: 0, preuve: 0, sonde: 0, duel: 0, lettre: 0 }
+export const RIEN_DU_PUITS: StatsDuPuits = { profondeur: 0, trois: 0, genres: 0, chemin: 0, pose: 0, preuve: 0, sonde: 0, duel: 0, lettre: 0, devinettes: 0 }
 
 /** Ses statistiques, de sa profondeur et de ses comptes ; `socleDe` dit le socle d'un moule (rien pour un moule parti du catalogue). */
 export function statsDuPuits(profondeur: number, c: ComptesDuPuits, socleDe: (moule: string) => Socle | undefined): StatsDuPuits {
   const stats: StatsDuPuits = { ...RIEN_DU_PUITS, profondeur, trois: c.trois }
+  for (const [moule, n] of Object.entries(c.trouvees ?? {})) if (MOULES_A_PAIE_LEGERE.has(moule) && n > 0) stats.devinettes += n
   const genres = new Set<string>()
   for (const comptes of [c.ecrites, c.tirees]) {
     for (const [moule, n] of Object.entries(comptes)) {
@@ -226,11 +255,55 @@ export interface ResumeDuPuits {
   confettis: number
 }
 
-/** Les clés des deux exploits du puits, que `shared/hautsfaits.ts` décrit. */
+/** Les clés des exploits du puits, que `shared/hautsfaits.ts` décrit. */
 export const EXPLOIT_DU_PREMIER_REGARD = 'hf:premier-regard'
 export const EXPLOIT_DES_GENRES = 'hf:maitre-des-cles'
+/** Ceux du 30 novembre 2026 (le choix du propriétaire, « fait tout ce qui te semble pertinent ») : le puits n'avait que deux exploits. */
+export const EXPLOIT_DES_STRATES = 'hf:strate-de-plus'
+export const EXPLOIT_SANS_FILET = 'hf:sans-filet'
+export const EXPLOIT_DU_LIVRE = 'hf:livre-referme'
+export const EXPLOIT_DE_L_ENTETE = 'hf:entete'
+export const EXPLOIT_DU_CHAT = 'hf:chat-du-sphinx'
 /** Le niveau qu'une énigme doit avoir pour « Du premier regard » : le plus haut. */
 export const NIVEAU_DU_PREMIER_REGARD: Niveau = 5
+
+/**
+ * La première strate qu'« Une strate de plus » compte : la huitième, passé le Magma, au palier 500 — où tombent le
+ * dernier fond et Le Minotaure. Au-delà, plus rien ne se gagne une fois : la profondeur paie sans fin (« quelque chose
+ * qui récompense le fait de descendre de manière infinie », le propriétaire, le 29 novembre 2026), et chaque strate le
+ * dit sur l'étagère, « × 3 ».
+ */
+export const PREMIERE_STRATE_QUI_SE_COMPTE = 8
+/** Les strates qu'« Une strate de plus » compte à cette profondeur, de la première à la sienne : chacune se range une fois. */
+export function stratesQuiSeComptent(profondeur: number): number[] {
+  const rangs: number[] = []
+  for (let rang = PREMIERE_STRATE_QUI_SE_COMPTE; rang <= strateDe(profondeur).rang; rang++) rangs.push(rang)
+  return rangs
+}
+
+/** Sans filet : combien de cordes d'affilée, chacune prise à la plus dure et trouvée dans ses essais. */
+export const CORDES_SANS_FILET = 10
+/** La chute d'une corde prise à la plus dure (`chuteDe`) : Sans filet ne compte qu'elle. */
+export const CHUTE_DE_LA_PLUS_DURE = 3
+/** L'Entêté, un coup du sort : une énigme résolue après tant d'essais manqués — des essais sans fin depuis le 30 novembre 2026. */
+export const DEFAITES_DE_L_ENTETE = 10
+/** Le Chat du Sphinx, un coup du sort : tant de langues au chat. */
+export const LANGUES_AU_CHAT_DU_CHAT = 10
+
+/**
+ * Sans filet après une corde de son palier qui vient de finir : une de plus si elle a fait descendre de toute la chute
+ * de la plus dure, zéro sinon — une plus sage, celle du Sphinx, une langue au chat, une trouvée après ses essais.
+ */
+export const filetApres = (avant: number | undefined, chute: number): number => (chute === CHUTE_DE_LA_PLUS_DURE ? (avant ?? 0) + 1 : 0)
+
+/**
+ * Le Livre refermé : toutes les énigmes écrites du livre — hors paie légère — trouvées sans avoir vu leur solution.
+ * `livre` dit combien il en tient, moule par moule ; une énigme de plus au catalogue ne reprend pas l'exploit, rangé.
+ */
+export function livreReferme(c: Pick<ComptesDuPuits, 'trouvees'>, livre: Readonly<Record<string, number>>): boolean {
+  const moules = Object.entries(livre).filter(([moule, n]) => !MOULES_A_PAIE_LEGERE.has(moule) && n > 0)
+  return moules.length > 0 && moules.every(([moule, n]) => (c.trouvees?.[moule] ?? 0) >= n)
+}
 
 /** Ce qu'une partie finie vient de rapporter, dit avec sa fin. */
 export interface GainsDuPuits {

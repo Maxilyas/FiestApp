@@ -105,6 +105,8 @@ const FONDS: Record<string, [string, string, string]> = {
   // Les légendaires du puits du Sphinx (`Legendaire.puits`) : Dédale, bronze et or sur une nuit de lapis ; Œdipe, cramoisi et ivoire sur le crépuscule.
   'lg:dedale': ['#d9b26a', '#1f3a82', '#060b24'],
   'lg:oedipe': ['#e8c9a0', '#8a2a4a', '#1a1442'],
+  // Le Minotaure, bronze et or sur la braise du Magma.
+  'lg:minotaure': ['#e0a050', '#8a2a10', '#1e0604'],
 }
 
 /**
@@ -156,6 +158,8 @@ const FONDS_ECLAT: Record<string, [string, string, string]> = {
   // Dédale au couchant, cramoisi et ambre ; Œdipe sous une nuit de saphir et d'argent.
   'lg:dedale': ['#ffb866', '#b0243a', '#2a0612'],
   'lg:oedipe': ['#cfdcf0', '#2a4f9e', '#060c2c'],
+  // Le Minotaure d'obsidienne et d'or blanc, sous une lueur froide.
+  'lg:minotaure': ['#d8e4f4', '#3a4a7a', '#06081a'],
 }
 
 /**

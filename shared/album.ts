@@ -57,7 +57,7 @@ import { CABINET_EN_PRODUCTION } from './cabinet/ouverture'
 import { NOM_PALIER, clePalier, hautFait, origineDe, regleDuPalier } from './hautsfaits'
 import { saison } from './saisons'
 import { PREFIXE_D_UN_PRIX } from './grandPrix'
-import { PALIER_DE_DEDALE, TROIS_ETOILES_POUR_OEDIPE } from './puits/gains'
+import { PALIER_DE_DEDALE, PALIER_DU_MINOTAURE, TROIS_ETOILES_POUR_OEDIPE } from './puits/gains'
 import { recompensesDe } from './proches'
 import { formatNumber } from './typographie'
 import { COMPAGNONS, JUSTES_DES_FORMES, PRIX_D_UN_COMPAGNON, avecLui, compagnonDe, formeDeCompagnon, formesOuvertes } from './compagnons'
@@ -456,11 +456,12 @@ function etapeDuHautFait(c: SimpleCondition, recompenses: ReadonlyMap<string, nu
   if (lieu === 'puits') {
     // Sans jauge : l'album ne reçoit pas les statistiques du puits (`StatsDuPuits`, tenues en mémoire par le serveur),
     // et une règle d'une phrase suffit, comme au Cabinet. Seul qui voit le puits lit cette fiche (`taitA`).
-    const dedale = c.hautFait === cleDuPuits('lg:dedale')
+    // Dédale et Le Minotaure se gagnent à la profondeur, Œdipe aux énigmes écrites.
+    const palier = c.hautFait === cleDuPuits('lg:dedale') ? PALIER_DE_DEDALE : c.hautFait === cleDuPuits('lg:minotaure') ? PALIER_DU_MINOTAURE : null
     return {
       lieu,
-      titre: dedale ? `${OU.puits} : descendre jusqu’au palier ${PALIER_DE_DEDALE}` : `${OU.puits} : trois étoiles sur ${TROIS_ETOILES_POUR_OEDIPE} énigmes écrites`,
-      regle: dedale ? 'Chaque corde dont tu viens à bout te fait descendre d’un palier, ou de trois' : 'Une énigme écrite à trois étoiles, sans avoir vu sa solution',
+      titre: palier !== null ? `${OU.puits} : descendre jusqu’au palier ${palier}` : `${OU.puits} : trois étoiles sur ${TROIS_ETOILES_POUR_OEDIPE} énigmes écrites`,
+      regle: palier !== null ? 'Chaque corde dont tu viens à bout te fait descendre d’un palier, ou de trois' : 'Une énigme écrite à trois étoiles, sans avoir vu sa solution',
       tenue: tenu,
       progres: null,
     }

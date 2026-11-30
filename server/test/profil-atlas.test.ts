@@ -381,7 +381,8 @@ test('la loge, sur la gerbe : les siennes seulement, « Aucune » se demande —
   assert.equal(gerbes.match(/class="loge-vignette[ "]/g)?.length, 1 + complet.gerbes.length, 'Aucune, et les siennes')
   // Et à l'oreille : ce qu'il porte se dit « portée », même montré (une seule règle d'état, `ceQueDitLaVignette`).
   assert.equal(gerbes.match(/aria-label="[^"]*, portée"/g)?.length, 1, 'une seule gerbe portée à l’oreille')
-  const reste = GERBES.length - complet.gerbes.length
+  // Celle du puits ne se compte pas : il reste une surprise pour ce profil (`gerbesMontrees`).
+  const reste = GERBES.filter(g => !g.puits).length - complet.gerbes.length
   assert.match(gerbes, new RegExp(`<a class="loge-a-gagner" href="#collection-gerbes">${reste} gerbes à gagner\\s:\\soù\\s\\?<svg`))
   const APPARENCE = source('components/Apparence.tsx')
   assert.match(APPARENCE, /if \(g\) setApercu\(a => \(\{ cle: g\.key, n: \(a\?\.n \?\? 0\) \+ 1 \}\)\)\s*essayer\(\{ gerbe: g \? g\.key : AUCUNE_GERBE \}\)/)

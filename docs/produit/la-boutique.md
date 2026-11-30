@@ -1,6 +1,6 @@
 # La boutique
 
-> Les confettis et ce qu'ils achètent, pour qui joue avec un profil : comment on les gagne et les dépense, le solde qui se relit, puis le catalogue — trente-six thèmes, vingt-neuf fonds de carte, vingt-cinq gerbes, cinq compagnons — et l'identité visuelle de FiestApp.
+> Les confettis et ce qu'ils achètent, pour qui joue avec un profil : comment on les gagne et les dépense, le solde qui se relit, puis le catalogue — trente-six thèmes, vingt-neuf fonds de carte, vingt-six gerbes, cinq compagnons — et l'identité visuelle de FiestApp.
 
 **Dans cette page** : [gagner des confettis](#gagner-des-confettis) · [les dépenser](#les-dépenser) · [un solde qui se relit](#un-solde-qui-se-relit) · [la boutique et ses rayons](#la-boutique-et-ses-rayons) · [essayer et porter](#essayer-et-porter) · [les plaques de nom](#les-plaques-de-nom) · [les thèmes](#les-thèmes) · [les fonds de carte](#les-fonds-de-carte) · [les gerbes](#les-gerbes) · [les compagnons](#les-compagnons) · [l'identité visuelle](#lidentité-visuelle) · [comment c'est construit](#comment-cest-construit)
 
@@ -208,9 +208,9 @@ Un fond se voit **derrière ta carte** quand quelqu'un l'ouvre en touchant ton n
 | La Table de jeux | 250 confettis en boutique — Jeux & pop culture | peint, des savoirs |
 | Les Années folles | 250 confettis en boutique — Autour de la fête | peint, des savoirs |
 | La Margelle | le palier 10 du puits du Sphinx | dessiné, du puits |
-| La Descente | le palier 25 du puits du Sphinx | dessiné, du puits |
-| Le Labyrinthe | le palier 60 du puits du Sphinx | dessiné, du puits |
-| Sans fond | le palier 150 du puits du Sphinx | dessiné, du puits |
+| La Descente | le palier 50 du puits du Sphinx | dessiné, du puits |
+| Le Labyrinthe | le palier 150 du puits du Sphinx | dessiné, du puits |
+| Sans fond | le palier 500 du puits du Sphinx | dessiné, du puits |
 | La Voie lactée | le coffre de la semaine — rare | peint, du trésor |
 | Le Jardin des lanternes | le coffre de la semaine — rare | peint, du trésor |
 | Les Abysses | le coffre de la semaine — épique | peint, du trésor |
@@ -226,7 +226,7 @@ Sous tous les thèmes — le tien comme celui de qui regarde —, une carte à f
 
 Une gerbe éclate **sur ton téléphone, à chaque bonne réponse**, et sur le tien seulement : ni la salle ni l'écran commun n'en savent rien. En soirée : un QCM juste, « plusieurs » ou « ordre » trouvés en entier, une estimation pile-poil — pas une estimation seulement proche, qui paie pourtant son confetti. Puis au quiz du jour, en campagne — série, défi, duel —, aux épreuves des sentiers et aux parcours de thème. Elle se tait si ton téléphone demande moins de mouvement.
 
-Sans choix, ce sont les confettis ; « Aucune », dans la loge, les éteint. Neuf autres s'ouvrent par un haut fait ou l'étape d'une piste ([les récompenses](les-recompenses.md)) : une étape plus haute garde la gerbe de l'étape d'en dessous, et une gerbe choisie que tu ne mérites plus redevient les confettis. Huit, une par fête, s'ouvrent avec le légendaire de sa saison — depuis le 1er novembre 2026, [les saisons](les-recompenses.md#les-saisons) — ; ni l'étagère ni les pistes ne les disent, la fin de la partie qui l'ouvre les propose à essayer. Les six du trésor, seul le coffre de la semaine les donne ([les missions](les-missions.md)). Chacune a son allure — un ballon flotte, une étincelle file.
+Sans choix, ce sont les confettis ; « Aucune », dans la loge, les éteint. Dix autres s'ouvrent par un haut fait ou l'étape d'une piste ([les récompenses](les-recompenses.md)) — celle du puits, Le sable, depuis le 30 novembre 2026 : une étape plus haute garde la gerbe de l'étape d'en dessous, et une gerbe choisie que tu ne mérites plus redevient les confettis. Huit, une par fête, s'ouvrent avec le légendaire de sa saison — depuis le 1er novembre 2026, [les saisons](les-recompenses.md#les-saisons) — ; ni l'étagère ni les pistes ne les disent, la fin de la partie qui l'ouvre les propose à essayer. Les six du trésor, seul le coffre de la semaine les donne ([les missions](les-missions.md)). Chacune a son allure — un ballon flotte, une étincelle file.
 
 | Gerbe | Elle se gagne avec | Ses particules | Mouvement |
 |---|---|---|---|
@@ -240,6 +240,7 @@ Sans choix, ce sont les confettis ; « Aucune », dans la loge, les éteint. Neu
 | Les colombes | le Funambule, en campagne | 🕊️ | monte |
 | Les flammes | trente jours de série (L'Infatigable · Argent) | 🔥 | monte |
 | Les trophées | le défi de la semaine, gagné | 🏆 🥇 | jaillit |
+| Le sable | trois cent cinquante paliers descendus au puits (Le Spéléologue · Or), depuis le 30 novembre 2026 — tue tant que le puits reste une surprise ([le puits](le-puits.md#ce-quon-y-gagne)) | ⏳ 🏺 🗝️ 📜 | tombe |
 | Les cartes | cinq défis du Cabinet tenus à l'Argent ([le Cabinet](le-cabinet.md#les-défis-de-tes-cartes)) | 🃏 ♠️ ♥️ ♦️ ♣️ | jaillit |
 | Les fusées | le Nouvel An, au quiz du jour ou en soirée | 🎆 🎇 ✨ | monte |
 | Les roses | la Saint-Valentin, au quiz du jour ou en soirée | 🌹 💌 💕 | tombe |

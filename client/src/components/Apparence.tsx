@@ -23,7 +23,7 @@ import {
 import { brancheDe, deLaBranche, portrait as portraitDe, type CleDeBranche } from '../../../shared/branches'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { FONDS, FONDS_EN_BOUTIQUE, fondsMontres } from '../../../shared/fonds'
-import { AUCUNE_GERBE, GERBES } from '../../../shared/gerbes'
+import { AUCUNE_GERBE, GERBES, gerbesMontrees } from '../../../shared/gerbes'
 import { avatarMontre, avatarsNeufs, avecLEssai, bordureNeuve, calquesDe, calquesNeufs, cibleDeLEclat, type CalqueDeLAvatar, type Essai } from '../../../shared/loge'
 import { ongletVise } from './Onglets'
 import { sonAvatar } from '../../../shared/sonAvatar'
@@ -1125,7 +1125,8 @@ export function MaGerbe({ profil, essai, essayer, neufs }: PropsDUnePiece) {
   // La gerbe portée se lit résolue : null, il n'en veut aucune.
   const porte = profil.gerbe ?? null
   const montre = essai.gerbe !== undefined ? (essai.gerbe === AUCUNE_GERBE ? null : essai.gerbe) : porte
-  const reste = GERBES.filter(g => !profil.gerbes!.includes(g.key)).length
+  // Celle du puits ne se compte pas à gagner tant qu'il reste une surprise pour lui (`gerbesMontrees`).
+  const reste = gerbesMontrees(profil.gerbes, profil.puitsMontre).filter(g => !profil.gerbes!.includes(g.key)).length
   const vignette = (g: (typeof GERBES)[number] | null) => {
     const cle = g ? g.key : null
     const nom = g ? g.nom : 'Aucune'

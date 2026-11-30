@@ -725,6 +725,29 @@ export const LEGENDAIRES_PEINTS: LegendairePeint[] = [
     garde: 'the figure in the foreground — the head, the straw hat, the red cloak, both arms and hands and the wooden staff',
     retirer: 'the small winged statue on its rock, the buildings and the gate, all the swirls of golden light, the question marks, the sparks, the clouds, the sky and the background',
   },
+  // Le troisième du puits (le 30 novembre 2026), au palier 500, passé le Magma : ce qui attend au cœur du labyrinthe
+  // de Dédale. Un gardien, pas un monstre : calme, majestueux, rien de sanglant ni d'arme — il tient le fil d'or, qui
+  // le relie à Dédale, et une torche. Sa scène est la plus profonde : la lave sous les dalles. Sa version rare refroidit
+  // tout, l'obsidienne et l'or blanc sous une lueur bleue — l'Obsidienne de la strate d'avant.
+  {
+    id: 'minotaure',
+    sujet:
+      'The Minotaur, the ancient guardian at the heart of the Labyrinth — a colossal, majestic bull-headed giant of ancient Crete, an ' +
+      'original character, seen from the waist up and facing the viewer: a powerful noble bull head, well lit, with great curved horns ' +
+      'tipped with gold, calm wise glowing amber eyes and a dark bronze-brown hide, a broad chest under a heavy golden Minoan collar ' +
+      'engraved with spirals and small double axes; in one raised hand a burning bronze torch, in the other a ball of glowing golden ' +
+      'thread whose single thread winds away behind him; he stands at the very centre of a vast circular stone labyrinth seen from ' +
+      'slightly above, its walls lit by tiny torches, the floor cracked open on glowing molten lava far below; embers and gold-leaf ' +
+      'sparks drift up around him. A calm, solemn guardian: no blood, no wound, no weapon in his hands. Palette: bronze, black stone ' +
+      'and warm gold against the deep orange-red glow of the magma.',
+    rare:
+      'the guardian becomes the Minotaur of obsidian and white gold — his hide turns to polished black obsidian veined with glowing ' +
+      'white-gold, his horns and collar to white gold, his eyes pale ice-blue, the torch burns with a cold blue flame and the thread ' +
+      'turns silver; the lava below cools to glowing blue-white cracks and the embers to drifting silver sparks under a deep indigo ' +
+      'darkness.',
+    garde: 'the bull-headed giant — his head and both horns, his torso and golden collar, both arms and hands, the torch and the ball of thread',
+    retirer: 'the labyrinth and its walls, the small torches on the walls, the lava, the thread winding away behind him, the embers, the sparks and the background',
+  },
 ]
 
 /** Les dix-neuf Divins : chacun sa silhouette de bijou. Rien de leurs règles, qui ne quittent jamais le serveur. */

@@ -25,6 +25,7 @@ import {
   AUCUN_POUCE,
   AUCUNE_PARTIE,
   JOURS_DU_PUITS_AU_QG,
+  TRANCHES_DE_PROFONDEUR,
   etoilesMoyennes,
   issueLue,
   joueursParTranche,
@@ -39,6 +40,10 @@ import {
   type PageDuPuitsAuQg,
   type PuitsAuQg,
 } from '../../shared/qgPuits'
+import { PALIERS_DES_FONDS_DU_PUITS } from '../../shared/fonds'
+import { PALIERS_DES_THEMES_DU_PUITS } from '../../shared/themes'
+import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
+import { PALIER_DE_DEDALE, PALIER_DU_MINOTAURE } from '../../shared/puits/gains'
 
 // Le hasard ne décide de rien ici : l'Éclat tomberait une fois sur quarante, et ferait tomber un palier avec lui.
 ProfileStore.tirageEclat = () => false
@@ -400,9 +405,19 @@ test('les parties se rangent au jour de Paris où elles ont commencé, à l’he
 
 test('la profondeur de tous : les tranches, la médiane des descendus, et les plus profonds au rang partagé', () => {
   assert.deepEqual(
-    joueursParTranche([1, 9, 10, 24, 25, 99, 100, 149, 150, 600]).map(t => t.joueurs),
-    [2, 2, 1, 1, 2, 2],
+    joueursParTranche([1, 9, 10, 24, 25, 49, 50, 99, 100, 149, 150, 249, 250, 349, 350, 499, 500, 900]).map(t => t.joueurs),
+    [2, 2, 2, 2, 2, 2, 2, 2, 2],
   )
+  // Chaque palier qui ouvre quelque chose ouvre sa tranche : le QG voit combien en approchent.
+  const debuts = TRANCHES_DE_PROFONDEUR.map(t => t.de)
+  const ouvrent = [
+    ...Object.values(PALIERS_DES_FONDS_DU_PUITS),
+    ...Object.values(PALIERS_DES_THEMES_DU_PUITS),
+    ...HAUTS_FAITS_DE_CARRIERE.find(h => h.key === 'hf:speleologue')!.paliers,
+    PALIER_DE_DEDALE,
+    PALIER_DU_MINOTAURE,
+  ]
+  for (const p of ouvrent) assert.ok(debuts.includes(p), `le palier ${p} ouvre une tranche`)
   const tous = profondeurDeTous([0, 0, 3, 12, 40, 7])
   assert.deepEqual([tous.descendus, tous.plusProfonde, tous.mediane], [4, 40, 9.5], 'qui n’est jamais descendu ne compte pas')
   assert.deepEqual(profondeurDeTous([]).mediane, null)

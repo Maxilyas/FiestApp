@@ -1,5 +1,6 @@
-// Ce que le puits du Sphinx rapporte aux profils (le 29 novembre 2026, le barème arrêté avec le propriétaire) : huit
-// pistes de trophées et deux exploits dans le catalogue, leur page « Puits » dans l'album — qui se tait tant que le puits
+// Ce que le puits du Sphinx rapporte aux profils (le 29 novembre 2026, le barème arrêté avec le propriétaire) : neuf
+// pistes de trophées et sept exploits dans le catalogue (L'Énigmiste et cinq exploits de plus le 30 novembre 2026, règles
+// et routes dans `puits-recompenses.test.ts`), leur page « Puits » dans l'album — qui se tait tant que le puits
 // est scellé ou absent et que le profil n'y a rien fait : « ça fait vraie surprise » —, la ligne d'expérience `#puits`,
 // les trophées rangés une fois, le terme de confettis dans le solde et le cadran de la carte. Le magasin des profils tient
 // les crochets (`puitsDuProfil`, `puitsOuvert`) que le serveur branche ; ici on les pose à la main.
@@ -26,7 +27,18 @@ import {
 import { albumDesTrophees, compteDesTrophees, OU_JOUER } from '../../shared/trophees'
 import { NOM_DE_LA_PAGE, PAGES_DES_TROPHEES, pageDuTrophee } from '../../shared/pagesDesTrophees'
 import { CHANCE_ECLAT_DU_PUITS, carriereDe } from '../../shared/profil'
-import { EXPLOIT_DES_GENRES, EXPLOIT_DU_PREMIER_REGARD, RIEN_DU_PUITS, type ResumeDuPuits, type StatsDuPuits } from '../../shared/puits/gains'
+import {
+  EXPLOIT_DE_L_ENTETE,
+  EXPLOIT_DES_GENRES,
+  EXPLOIT_DES_STRATES,
+  EXPLOIT_DU_CHAT,
+  EXPLOIT_DU_LIVRE,
+  EXPLOIT_DU_PREMIER_REGARD,
+  EXPLOIT_SANS_FILET,
+  RIEN_DU_PUITS,
+  type ResumeDuPuits,
+  type StatsDuPuits,
+} from '../../shared/puits/gains'
 
 ProfileStore.tirageEclat = () => false
 
@@ -48,10 +60,10 @@ async function unProfil() {
 const PISTES = HAUTS_FAITS_DE_CARRIERE.filter(h => h.auPuits)
 const stats = (plus: Partial<StatsDuPuits>): StatsDuPuits => ({ ...RIEN_DU_PUITS, ...plus })
 
-test('le catalogue : huit pistes aux trois paliers croissants, deux exploits, chacun sa part et sa page « Puits »', () => {
+test('le catalogue : neuf pistes aux trois paliers croissants, sept exploits, chacun sa part et sa page « Puits »', () => {
   assert.deepEqual(
     PISTES.map(h => h.key),
-    ['hf:speleologue', 'hf:orfevre', 'hf:passeur', 'hf:geometre', 'hf:stratege', 'hf:limier', 'hf:logicien', 'hf:dechiffreur'],
+    ['hf:speleologue', 'hf:orfevre', 'hf:passeur', 'hf:geometre', 'hf:stratege', 'hf:limier', 'hf:logicien', 'hf:dechiffreur', 'hf:enigmiste'],
   )
   const cles = new Set([...HAUTS_FAITS_REGAGNABLES.map(h => h.key), ...HAUTS_FAITS_DE_CARRIERE.map(h => h.key)])
   assert.equal(cles.size, HAUTS_FAITS_REGAGNABLES.length + HAUTS_FAITS_DE_CARRIERE.length, 'aucune clé en double')
@@ -64,12 +76,20 @@ test('le catalogue : huit pistes aux trois paliers croissants, deux exploits, ch
     for (const m of [1, 2, 3]) assert.equal(typeof PART_DES_JOUEURS[clePalier(h.key, m)], 'number', `${h.key} : sa part au palier ${m}`)
     assert.equal(h.valeur({ puits: RIEN_DU_PUITS } as never), 0)
   }
-  assert.deepEqual(PISTES.find(h => h.key === 'hf:stratege')!.paliers, [2, 5, 8], 'dix duels écrits seulement')
+  // Relevés le 30 novembre 2026 : les énigmes s'inventent sans fin, les duels aussi depuis la revue de la veille.
+  assert.deepEqual(PISTES.find(h => h.key === 'hf:stratege')!.paliers, [5, 20, 60])
+  assert.deepEqual(PISTES.find(h => h.key === 'hf:passeur')!.paliers, [10, 40, 120])
+  assert.deepEqual(PISTES.find(h => h.key === 'hf:speleologue')!.paliers, [25, 100, 350])
   assert.deepEqual(
     HAUTS_FAITS_DU_PUITS.map(h => [h.key, h.xp, h.paieUneFois, h.origine, h.ton]),
     [
       [EXPLOIT_DU_PREMIER_REGARD, 200, true, 'puits', 'eclat'],
       [EXPLOIT_DES_GENRES, 200, true, 'puits', 'eclat'],
+      [EXPLOIT_SANS_FILET, 200, true, 'puits', 'eclat'],
+      [EXPLOIT_DU_LIVRE, 300, true, 'puits', 'eclat'],
+      [EXPLOIT_DES_STRATES, 100, undefined, 'puits', 'eclat'],
+      [EXPLOIT_DE_L_ENTETE, 15, true, 'puits', 'ombre'],
+      [EXPLOIT_DU_CHAT, 15, true, 'puits', 'ombre'],
     ],
   )
   for (const h of HAUTS_FAITS_DU_PUITS) {
@@ -84,14 +104,16 @@ test('le catalogue : huit pistes aux trois paliers croissants, deux exploits, ch
 })
 
 test('un palier du puits ne tombe jamais avec une soirée : seule la fin d’une partie du puits le juge', () => {
-  const carriere = carriereDe([], { eclats: 0, niveau: 1, puits: stats({ profondeur: 100, trois: 100, chemin: 100, pose: 100, duel: 100, sonde: 100, preuve: 100, lettre: 100 }) })
+  const carriere = carriereDe([], { eclats: 0, niveau: 1, puits: stats({ profondeur: 1000, trois: 1000, chemin: 1000, pose: 1000, duel: 1000, sonde: 1000, preuve: 1000, lettre: 1000, devinettes: 1000 }) })
   assert.ok(!paliersAtteints(carriere).some(c => c.startsWith('hf:speleologue') || c.startsWith('hf:orfevre')), 'la clôture d’une soirée ne les range pas')
   assert.deepEqual(paliersDuPuitsAtteints(RIEN_DU_PUITS), [])
-  assert.deepEqual(paliersDuPuitsAtteints(stats({ profondeur: 30, duel: 2 })), ['hf:speleologue:1', 'hf:speleologue:2', 'hf:stratege:1'])
-  assert.equal(paliersDuPuitsAtteints(carriere.puits).length, 24, 'tout fait : les vingt-quatre paliers')
+  assert.deepEqual(paliersDuPuitsAtteints(stats({ profondeur: 100, duel: 5, devinettes: 24 })), ['hf:speleologue:1', 'hf:speleologue:2', 'hf:stratege:1'])
+  assert.equal(paliersDuPuitsAtteints(carriere.puits).length, 27, 'tout fait : les vingt-sept paliers')
   // Chaque palier paie l'expérience d'une étape de piste, comme toute piste ; chaque exploit ses 200, une seule fois.
   assert.equal(xpHorsDesSoirees(['hf:speleologue:1', 'hf:speleologue:2', 'hf:speleologue:3']), XP_PALIER[0] + XP_PALIER[1] + XP_PALIER[2])
   assert.equal(xpHorsDesSoirees([EXPLOIT_DU_PREMIER_REGARD, EXPLOIT_DU_PREMIER_REGARD, EXPLOIT_DES_GENRES]), 400)
+  // Une strate de plus se regagne : chaque strate paie ses 100.
+  assert.equal(xpHorsDesSoirees([EXPLOIT_DES_STRATES, EXPLOIT_DES_STRATES, EXPLOIT_DES_STRATES]), 300)
 })
 
 test('l’album : la page « Puits » ne paraît que si le serveur cite ses trophées, après le Cabinet', () => {
@@ -107,13 +129,17 @@ test('l’album : la page « Puits » ne paraît que si le serveur cite ses trop
   const pages = albumDesTrophees(cites as never)
   assert.deepEqual(pages.map(p => p.page), ['soiree', 'jour', 'campagne', 'duels', 'sentiers', 'puits', 'partout'])
   const puits = pages.find(p => p.page === 'puits')!
-  assert.deepEqual(puits.sections.map(s => s.cle), ['pistes', 'exploits'])
-  assert.deepEqual([puits.acquis, puits.total], [0, 8 * 3 + 2])
+  // Chaque piste dit ce qu'elle compte sous sa jauge : sans son mot, L'Énigmiste disait « 0 » tout court.
+  for (const c of puits.sections.find(s => s.cle === 'pistes')!.cases) assert.match(String((c as { compte?: string }).compte), /^\d[\d  ]* \S/, `${c.cle} : « ${(c as { compte?: string }).compte} »`)
+  // Ses coups du sort à part, comme au quiz du jour.
+  assert.deepEqual(puits.sections.map(s => s.cle), ['pistes', 'exploits', 'coups'])
+  assert.deepEqual(puits.sections.find(s => s.cle === 'coups')!.cases.map(c => c.cle), [EXPLOIT_DE_L_ENTETE, EXPLOIT_DU_CHAT])
+  assert.deepEqual([puits.acquis, puits.total], [0, 9 * 3 + 7])
   assert.equal(compteDesTrophees(cites as never).total, pages.reduce((n, p) => n + p.total, 0))
   // Un exploit tenu, rien d'autre cité : la page s'ouvre sur lui seul.
   const seulement = { hautsFaits: [vu(EXPLOIT_DES_GENRES, 1, { famille: 'soiree' })] }
   const page = albumDesTrophees(seulement as never).find(p => p.page === 'puits')!
-  assert.deepEqual(page.sections.map(s => s.cle), ['exploits'])
+  assert.deepEqual(page.sections.map(s => s.cle), ['exploits', 'coups'])
   assert.equal(page.acquis, 1)
 })
 
@@ -131,13 +157,13 @@ test('le serveur tait les trophées du puits tant qu’il est scellé et qu’on
     const detail = await profils.toDetail((await profils.byId(id))!)
     assert.ok(!albumDesTrophees(detail as never).some(p => p.page === 'puits'), 'et pas de page à l’album')
     profils.puitsOuvert = () => true
-    assert.equal((await cites()).length, 10, 'ouvert : les huit pistes et les deux exploits')
+    assert.equal((await cites()).length, 16, 'ouvert : les neuf pistes et les sept exploits')
     profils.puitsOuvert = () => false
     profils.puitsDuProfil = () => ({ stats: stats({ profondeur: 1 }), confettis: 0 })
-    assert.equal((await cites()).length, 10, 'scellé de nouveau, mais il y a déjà fait quelque chose')
+    assert.equal((await cites()).length, 16, 'scellé de nouveau, mais il y a déjà fait quelque chose')
     profils.puitsDuProfil = () => null
-    await profils.accorderLesTropheesDuPuits(id, 'puits:1', stats({ profondeur: 10 }), {}, Date.now())
-    assert.equal((await cites()).length, 10, 'un palier rangé ne se cache pas')
+    await profils.accorderLesTropheesDuPuits(id, 'puits:1', stats({ profondeur: 25 }), {}, Date.now())
+    assert.equal((await cites()).length, 16, 'un palier rangé ne se cache pas')
   } finally {
     profils.close()
   }
@@ -147,7 +173,7 @@ test('accorderLesTropheesDuPuits range une fois ; un exploit redit sous son « s
   const { profils, id } = await unProfil()
   try {
     const xp = async () => (await profils.byId(id))!.xp
-    const premiere = await profils.accorderLesTropheesDuPuits(id, 'puits:1', stats({ profondeur: 10, duel: 2 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:1' }, 1000)
+    const premiere = await profils.accorderLesTropheesDuPuits(id, 'puits:1', stats({ profondeur: 25, duel: 5 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:1' }, 1000)
     assert.deepEqual(
       premiere.recompenses.map(r => [r.key, r.emoji, r.title]),
       [
@@ -159,17 +185,17 @@ test('accorderLesTropheesDuPuits range une fois ; un exploit redit sous son « s
     assert.deepEqual(premiere.legendaires, [], 'aucun légendaire aujourd’hui')
     assert.equal(await xp(), 2 * XP_PALIER[0] + 200)
     // Les mêmes statistiques, le même exploit : rien de neuf, rien de payé.
-    const seconde = await profils.accorderLesTropheesDuPuits(id, 'puits:2', stats({ profondeur: 10, duel: 2 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:1' }, 2000)
+    const seconde = await profils.accorderLesTropheesDuPuits(id, 'puits:2', stats({ profondeur: 25, duel: 5 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:1' }, 2000)
     assert.deepEqual(seconde, { recompenses: [], legendaires: [] })
     // Même sous un autre « sous » : un exploit déjà tenu ne se range pas de nouveau.
-    const autre = await profils.accorderLesTropheesDuPuits(id, 'puits:3', stats({ profondeur: 10, duel: 2 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:9' }, 3000)
+    const autre = await profils.accorderLesTropheesDuPuits(id, 'puits:3', stats({ profondeur: 25, duel: 5 }), { [EXPLOIT_DU_PREMIER_REGARD]: 'puits:9' }, 3000)
     assert.deepEqual(autre.recompenses, [])
     assert.equal(await xp(), 2 * XP_PALIER[0] + 200)
     // Une clé qui n'est pas un exploit du puits est ignorée.
-    const faux = await profils.accorderLesTropheesDuPuits(id, 'puits:4', stats({ profondeur: 10, duel: 2 }), { 'hf:oracle': 'puits:4' }, 4000)
+    const faux = await profils.accorderLesTropheesDuPuits(id, 'puits:4', stats({ profondeur: 25, duel: 5 }), { 'hf:oracle': 'puits:4' }, 4000)
     assert.deepEqual(faux.recompenses, [])
     // Un palier de plus : seul lui tombe.
-    const plus = await profils.accorderLesTropheesDuPuits(id, 'puits:5', stats({ profondeur: 30, duel: 2 }), {}, 5000)
+    const plus = await profils.accorderLesTropheesDuPuits(id, 'puits:5', stats({ profondeur: 100, duel: 5 }), {}, 5000)
     assert.deepEqual(plus.recompenses.map(r => r.key), ['hf:speleologue:2'])
     assert.equal(await xp(), 2 * XP_PALIER[0] + 200 + XP_PALIER[1])
   } finally {

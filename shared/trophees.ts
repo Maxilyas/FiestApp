@@ -207,6 +207,8 @@ const COURT: Readonly<Record<string, readonly [string, string]>> = {
   'hf:limier': ['énigme', 'énigmes'],
   'hf:logicien': ['énigme', 'énigmes'],
   'hf:dechiffreur': ['énigme', 'énigmes'],
+  // Sans elle, la jauge de L'Énigmiste disait « 0 » tout court (le rendu du 30 novembre 2026).
+  'hf:enigmiste': ['devinette', 'devinettes'],
 }
 
 /** Ce qu'une piste compte, en court : « 7 victoires », « niveau 14 », « record 18 ». */
@@ -437,6 +439,8 @@ const AIDE_DES_EXPLOITS = 'Ils se regagnent : le nombre dit combien de fois.'
 /** Ceux du Cabinet tombent au coup qui abat le dernier gardien, et rapportent selon leur rareté (`XP_DES_EXPLOITS_DU_CABINET`). */
 const AIDE_DES_EXPLOITS_DU_CABINET = 'Une traversée gagnée : ils se regagnent, le nombre dit combien de fois. Plus un exploit est rare, plus il rapporte d’XP.'
 const AIDE_DES_COUPS = 'Pour en rire : ta carte ne les montre que si tu les choisis.'
+/** Ceux du puits ne paient qu'une fois, sauf Une strate de plus, qui revient à chaque strate. */
+const AIDE_DES_EXPLOITS_DU_PUITS = 'Une fois chacun, sauf Une strate de plus : le nombre dit combien de strates.'
 
 /**
  * Tout l'album : sept pages, leurs sections et leurs comptes — celle du Cabinet là où il s'ouvre. Ce qu'un serveur
@@ -553,10 +557,15 @@ export function albumDesTrophees(p: ProfilDeLAlbumDesTrophees): PageDeTrophees[]
     ],
     // Le puits du Sphinx : ses pistes là où le serveur les cite (`puitsOuvert`, ou déjà joué), puis ses exploits. Ailleurs
     // rien — scellé, il reste une surprise, et en production il n'existe pas : un onglet « 0/0 » le trahirait.
+    // Ses coups du sort à part, comme au quiz du jour (le 30 novembre 2026) : mêlés aux exploits, ils se lisaient comme
+    // des prouesses.
     puits: [
       ...(pistes('puits').length > 0 ? [section('pistes', 'Les pistes', AIDE_DES_PISTES, pistes('puits'))] : []),
       ...(pistes('puits').length > 0 || HAUTS_FAITS_DU_PUITS.some(h => (vus.get(h.key)?.fois ?? 0) > 0)
-        ? [section('exploits', 'Les exploits', 'Ils ne paient qu’une fois : le nombre dit s’ils sont à toi.', HAUTS_FAITS_DU_PUITS.map(h => caseDExploit(h, vus)))]
+        ? [
+            section('exploits', 'Les exploits', AIDE_DES_EXPLOITS_DU_PUITS, exploits(HAUTS_FAITS_DU_PUITS).map(h => caseDExploit(h, vus))),
+            section('coups', 'Les coups du sort', AIDE_DES_COUPS, coups(HAUTS_FAITS_DU_PUITS).map(h => caseDExploit(h, vus))),
+          ]
         : []),
     ],
     sentiers: [

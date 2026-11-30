@@ -15,7 +15,7 @@
 
 import { fondsMontres, MAITRES_DU_CABINET, PRIX_D_UN_FOND } from './fonds'
 import type { Rarete } from './badges'
-import { GERBES, type Gerbe } from './gerbes'
+import { gerbesMontrees, type Gerbe } from './gerbes'
 import { FINITIONS, NIVEAU_FINITION, NOM_FINITION, type PublicProfileDetail } from './profil'
 import { CRANS_D_UNE_BORDURE, LIGUES, NOM_DE_LA_BORDURE, bordurePortee } from './duels'
 import { hautFait, origineDe, regleDuPalier, titreDePalier, type HautFaitDeCarriere } from './hautsfaits'
@@ -204,7 +204,7 @@ function etapeDeLaGerbe(p: ProfilDuStyle, g: Gerbe): Pick<ObjetDuStyle, 'etape' 
 
 function gerbes(p: ProfilDuStyle): ObjetDuStyle[] {
   const siennes = new Set(p.gerbes ?? [])
-  return GERBES.map(g => ({
+  return gerbesMontrees(p.gerbes, p.puitsMontre).map(g => ({
     cle: g.key,
     nom: g.nom,
     aLui: siennes.has(g.key),

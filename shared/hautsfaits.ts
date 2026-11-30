@@ -1045,7 +1045,10 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
   // Les huit pistes du puits du Sphinx (le 29 novembre 2026), lues de `Carriere.puits` (`StatsDuPuits`, que le serveur
   // tient en mémoire) et décernées à la fin d'une partie du puits seulement (`paliersDuPuitsAtteints`) : jamais avec une
   // soirée (`paliersAtteints` les écarte), ni avec la campagne. Les paliers sont estimés : personne n'y a encore joué.
-  // Le Stratège s'arrête à huit : il n'existe que dix duels écrits, et aucun ne se fabrique.
+  // Relevés le 30 novembre 2026, avant que le puits n'existe en production : la corde la plus dure fait descendre de
+  // trois paliers, et les énigmes s'inventent sans fin — les duels aussi, depuis la revue du 29 novembre. Au Spéléologue,
+  // 10 · 30 · 60 tombaient en vingt cordes ; il se pose à l'entrée du Calcaire, de la Nappe et du Magma. Aux pistes de
+  // genre, 3 · 10 · 25 (2 · 5 · 8 au Stratège, quand il n'existait que dix duels écrits) tombaient en une semaine.
   {
     key: 'hf:speleologue',
     famille: 'carriere',
@@ -1053,7 +1056,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Spéléologue',
     mesure: 'paliers descendus au puits',
     mesureUne: 'palier descendu au puits',
-    paliers: [10, 30, 60],
+    paliers: [25, 100, 350],
     valeur: c => c.puits.profondeur,
     auPuits: true,
   },
@@ -1075,7 +1078,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Passeur',
     mesure: 'énigmes du Chemin résolues',
     mesureUne: 'énigme du Chemin résolue',
-    paliers: [3, 10, 25],
+    paliers: [10, 40, 120],
     valeur: c => c.puits.chemin,
     auPuits: true,
   },
@@ -1086,7 +1089,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Géomètre',
     mesure: 'énigmes de la Pose résolues',
     mesureUne: 'énigme de la Pose résolue',
-    paliers: [3, 10, 25],
+    paliers: [10, 40, 120],
     valeur: c => c.puits.pose,
     auPuits: true,
   },
@@ -1097,7 +1100,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Stratège',
     mesure: 'duels gagnés contre le Sphinx',
     mesureUne: 'duel gagné contre le Sphinx',
-    paliers: [2, 5, 8],
+    paliers: [5, 20, 60],
     valeur: c => c.puits.duel,
     auPuits: true,
   },
@@ -1108,7 +1111,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Limier',
     mesure: 'énigmes de la Sonde résolues',
     mesureUne: 'énigme de la Sonde résolue',
-    paliers: [3, 10, 25],
+    paliers: [10, 40, 120],
     valeur: c => c.puits.sonde,
     auPuits: true,
   },
@@ -1119,7 +1122,7 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Logicien',
     mesure: 'énigmes de la Preuve résolues',
     mesureUne: 'énigme de la Preuve résolue',
-    paliers: [3, 10, 25],
+    paliers: [10, 40, 120],
     valeur: c => c.puits.preuve,
     auPuits: true,
   },
@@ -1130,8 +1133,22 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     title: 'Le Déchiffreur',
     mesure: 'énigmes de la Lettre résolues',
     mesureUne: 'énigme de la Lettre résolue',
-    paliers: [3, 10, 25],
+    paliers: [10, 40, 120],
     valeur: c => c.puits.lettre,
+    auPuits: true,
+  },
+  {
+    // Le 30 novembre 2026 : les centaines de devinettes, le plus gros du contenu du puits, ne comptaient pour aucune
+    // piste — elles paient léger et ne comptent pas pour Le Déchiffreur, qui veut des énigmes de lettres. Celles qu'il a
+    // trouvées lui-même seulement : une réponse vue puis retapée ne prouve rien.
+    key: 'hf:enigmiste',
+    famille: 'carriere',
+    emoji: '💭',
+    title: 'L’Énigmiste',
+    mesure: 'devinettes trouvées',
+    mesureUne: 'devinette trouvée',
+    paliers: [25, 100, 300],
+    valeur: c => c.puits.devinettes,
     auPuits: true,
   },
   // Les sentiers du savoir (le 15 octobre 2026) : ce qui s'y valide en
@@ -1180,10 +1197,11 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
 ]
 
 /**
- * Les deux exploits du puits du Sphinx (le 29 novembre 2026) : ils ne paient qu'une fois (`paieUneFois`, 200 chacun),
- * rangés sous le « sous » qui leur est propre (`EXPLOIT_DU_PREMIER_REGARD`, `EXPLOIT_DES_GENRES`,
+ * Les exploits du puits du Sphinx : deux le 29 novembre 2026, cinq de plus le 30 — dont deux coups du sort (`ombre`).
+ * Ils ne paient qu'une fois (`paieUneFois`), rangés sous le « sous » qui leur est propre (`EXPLOIT_DU_PREMIER_REGARD`…,
  * `shared/puits/gains.ts` : la partie qui les a donnés, ou le profil entier) — redits à chaque fin de partie, ils ne se
- * comptent pas deux fois. Leur règle se juge au serveur, d'après le rejeu : le catalogue ne la lit pas.
+ * comptent pas deux fois. Sauf Une strate de plus, qui se regagne : rangé une fois par strate, sous elle
+ * (`stratesQuiSeComptent`). Leur règle se juge au serveur, d'après le rejeu : le catalogue ne la lit pas.
  */
 export const HAUTS_FAITS_DU_PUITS: HautFaitDeSoiree[] = [
   {
@@ -1206,6 +1224,64 @@ export const HAUTS_FAITS_DU_PUITS: HautFaitDeSoiree[] = [
     rule: 'Résoudre une énigme dans chacun des genres du puits',
     ton: 'eclat',
     xp: 200,
+    paieUneFois: true,
+  },
+  {
+    // Le choix du risque, récompensé : la corde la plus dure, dix fois de suite, sans en rater une.
+    key: 'hf:sans-filet',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '🦂',
+    title: 'Sans filet',
+    rule: 'Prendre dix cordes d’affilée à la plus dure, et trouver chacune dans ses essais',
+    ton: 'eclat',
+    xp: 200,
+    paieUneFois: true,
+  },
+  {
+    // Le but de fin des énigmes écrites, qui ne s'inventent pas : les devinettes ont L'Énigmiste.
+    key: 'hf:livre-referme',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '📕',
+    title: 'Le Livre refermé',
+    rule: 'Résoudre toutes les énigmes écrites du puits, devinettes à part, sans avoir vu leur solution',
+    ton: 'eclat',
+    xp: 300,
+    paieUneFois: true,
+  },
+  {
+    // La profondeur paie sans fin ; passé le dernier fond et Le Minotaure, chaque strate le dit sur l'étagère.
+    key: 'hf:strate-de-plus',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '🌋',
+    title: 'Une strate de plus',
+    rule: 'Entrer dans une strate passé le Magma, à chaque fois',
+    ton: 'eclat',
+    xp: 100,
+  },
+  {
+    // Les essais sans fin du 30 novembre 2026 en font un : chercher longtemps, et trouver quand même.
+    key: 'hf:entete',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '🐐',
+    title: 'L’Entêté',
+    rule: 'Résoudre une énigme après dix essais manqués',
+    ton: 'ombre',
+    xp: 15,
+    paieUneFois: true,
+  },
+  {
+    key: 'hf:chat-du-sphinx',
+    famille: 'soiree',
+    origine: 'puits',
+    emoji: '🐈',
+    title: 'Le Chat du Sphinx',
+    rule: 'Donner sa langue au chat dix fois',
+    ton: 'ombre',
+    xp: 15,
     paieUneFois: true,
   },
 ]
@@ -1678,6 +1754,17 @@ export const PART_DES_JOUEURS: Readonly<Record<string, number>> = {
   'hf:dechiffreur:3': 0.01,
   'hf:premier-regard': 0.02,
   'hf:maitre-des-cles': 0.02,
+  // Ceux du 30 novembre 2026, estimés comme les autres : L'Énigmiste au pas des pistes du puits ; Une strate de plus
+  // au-delà de l'or du Spéléologue ; Le Livre refermé, les soixante-douze énigmes écrites ; les deux coups du sort
+  // viennent à qui s'entête ou abandonne souvent, un joueur du puits sur quatre.
+  'hf:enigmiste:1': 0.1,
+  'hf:enigmiste:2': 0.04,
+  'hf:enigmiste:3': 0.01,
+  'hf:sans-filet': 0.02,
+  'hf:livre-referme': 0.005,
+  'hf:strate-de-plus': 0.005,
+  'hf:entete': 0.03,
+  'hf:chat-du-sphinx': 0.03,
 }
 
 /**
