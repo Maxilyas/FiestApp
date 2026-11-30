@@ -19,7 +19,7 @@ import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../..
 import { bilanDe, compteurDe } from '../../../shared/puits/dire'
 import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
-import { avecLesAcceptees, cleDUneReponse, estJuste, type FicheDeDevinette } from './secretsDuPuits/devinette'
+import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
 import { jourDe, type PalierTombe } from '../../../shared/jour'
 import type { DivinDescendu } from '../../../shared/divins'
@@ -570,8 +570,11 @@ export class PuitsStore {
    * comme le tirage d'une énigme inventée : une réponse refusée hier ne gagne pas aujourd'hui une partie qu'on reprend.
    */
   private jugee(f: Fiche, depuis: number): Fiche {
-    const enPlus = f.moule === SE_CONTESTE ? (this.acceptees.get(f.id) ?? []).filter(a => a.le <= depuis).map(a => a.reponse) : []
-    return enPlus.length ? (avecLesAcceptees(f as FicheDeDevinette, enPlus) as Fiche) : f
+    if (f.moule !== SE_CONTESTE) return f
+    // Aux règles de son départ : les réponses que le QG avait acceptées alors, et la faute de frappe pardonnée si elle a
+    // commencé depuis qu'elle l'est (`telleQueLaPartieLaJuge`, `FAUTES_PARDONNEES_DEPUIS`).
+    const enPlus = (this.acceptees.get(f.id) ?? []).filter(a => a.le <= depuis).map(a => a.reponse)
+    return telleQueLaPartieLaJuge(f as FicheDeDevinette, enPlus, depuis) as Fiche
   }
 
   /** Ce que le réveil de la campagne relit pour lui, dans son premier lot (`CeQueLeReveilAjoute.lecturesEnPlus`). */

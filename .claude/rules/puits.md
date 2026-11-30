@@ -267,7 +267,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - **Une réponse tapée se juge comme au Sphinx de l'accueil** (`normaliser`,
   `core/sphinx.ts`) : sans casse, accents, ponctuation, espaces ni article de
   tête ; une réponse **qui brûle** (`presque`) est un refus en mots, sans essai
-  perdu et sans rien écrire ; une fausse coûte un essai sur trois.
+  perdu et sans rien écrire ; une fausse coûte un essai sur trois. **Une faute
+  de frappe se pardonne, comme aux Indices du Cabinet** (le 30 novembre 2026,
+  « prends exemple sur le Cabinet », le propriétaire — Camille perdait un essai
+  pour une lettre doublée oubliée) : une lettre changée, oubliée, ajoutée ou
+  deux voisines inversées, dans une réponse d'au moins
+  `LETTRES_POUR_UNE_FAUTE_AUX_DEVINETTES` lettres, la règle même du Cabinet
+  (`uneFauteAuPlus`, sortie dans `shared/fautesDeFrappe.ts`, que les Indices
+  importent). L'ordre compte (`juger`) : ce qui s'écrit juste, puis ce qui
+  brûle tel quel, puis juste à une faute près, puis brûlant à une faute près —
+  une réponse qui brûle, tapée telle quelle, brûle même à une lettre d'une
+  juste. **Jamais à l'oreille**, que le Cabinet tolère pour un nom propre : une
+  devinette joue sur ce qui sonne pareil. **Une partie se juge aux règles de
+  son départ** : la fiche jugée porte `fautes` si elle a commencé depuis
+  `FAUTES_PARDONNEES_DEPUIS` (`telleQueLaPartieLaJuge`, que `PuitsStore.jugee`
+  appelle avec les réponses acceptées par le QG) — son rejeu ne change jamais ;
+  une copie, jamais au téléphone (`vue` recopie champ par champ). Un seuil
+  changé se date de même.
 - **Un moule à secret peut souffler** (`MouleASecret.souffle`) : le téléphone
   n'a pas sa règle, il envoie le coup `{ souffle: true }` marqué `indice` — compté
   par le rejeu (`Rejeu.indices`, deux étoiles au plus) —, et le serveur passe ce

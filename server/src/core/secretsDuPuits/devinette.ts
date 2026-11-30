@@ -22,6 +22,7 @@ import path from 'node:path'
 import { SERVEUR } from '../../racine'
 import { normaliser } from '../sphinx'
 import { tronquer } from '../../../../shared/avatars'
+import { uneFauteAuPlus } from '../../../../shared/fautesDeFrappe'
 import { FAMILLES_DES_DEVINETTES, type CoupDeDevinette, type DevinetteVu, type DevinetteVue, type FamilleDeDevinette, type FormeDeLaReponse } from '../../../../shared/puits/secrets/devinette'
 import type { Joue, MouleASecret, Niveau, Verdict } from '../../../../shared/puits/socle'
 
@@ -36,6 +37,12 @@ export interface FicheDeDevinette extends DevinetteVue {
   cle?: string
   /** Ce qui explique chaque image. */
   pourquoi: readonly string[]
+  /**
+   * La fiche telle qu'une partie commencée depuis `FAUTES_PARDONNEES_DEPUIS` la juge : une faute de frappe pardonnée
+   * (`juger`). Jamais dans la réserve — une copie, posée par `telleQueLaPartieLaJuge` — ni au téléphone : `vue` recopie
+   * la fiche champ par champ.
+   */
+  fautes?: true
 }
 export interface EtatDeDevinette {
   tour: number
@@ -45,12 +52,42 @@ export interface EtatDeDevinette {
 /** Combien de pas le Sphinx souffle au plus : la longueur, la première lettre, la dernière. */
 export const SOUFFLES_DES_DEVINETTES = 3
 
+/**
+ * Une faute de frappe se pardonne dès que la réponse a tant de lettres, lue comme le Sphinx la lit (sans article ni
+ * espaces) — la règle des Indices du Cabinet et son seuil (`LETTRES_POUR_UNE_FAUTE`, `shared/cabinet/bareme.ts`) : sous
+ * cinq lettres, chaque lettre est le mot. Un choix de produit, `docs/reference/baremes.md`.
+ */
+export const LETTRES_POUR_UNE_FAUTE_AUX_DEVINETTES = 5
+
+/**
+ * Depuis quand la faute de frappe se pardonne (le 30 novembre 2026 : Camille perdait un essai pour une lettre doublée
+ * oubliée, la tablée du puits). Une partie se juge aux règles de son départ, comme aux réponses que le QG accepte
+ * (`PuitsStore.jugee`) : son rejeu ne change jamais, et une réponse refusée sous ses yeux ne deviendrait pas juste à
+ * l'envoi suivant. Le puits n'existe pas encore en production (`PUITS_EN_PRODUCTION`) : seuls les essais de la
+ * préproduction commencés avant gardent la règle stricte.
+ */
+export const FAUTES_PARDONNEES_DEPUIS = Date.UTC(2026, 10, 30, 7, 0)
+
 const comparable = (s: string) => normaliser(s).replace(/ /g, '')
+const aUneFautePres = (r: string, attendu: string) => attendu.length >= LETTRES_POUR_UNE_FAUTE_AUX_DEVINETTES && uneFauteAuPlus(r, attendu)
+/**
+ * Juste, brûlant ou faux. Ce qui s'écrit pareil d'abord : une réponse juste, puis une qui brûle — tapée telle quelle,
+ * une réponse qui brûle brûle toujours, même à une lettre d'une juste. Puis, sous une partie qui la pardonne
+ * (`f.fautes`), la faute de frappe : une lettre changée, oubliée, ajoutée, deux voisines inversées (`uneFauteAuPlus`,
+ * la règle du Cabinet). Jamais « à l'oreille », que le Cabinet tolère pour un nom propre : une devinette joue sur ce qui
+ * sonne pareil (le ver, le verre, le vert), et c'est souvent tout son piège.
+ */
 function juger(f: FicheDeDevinette, reponse: string): 'juste' | 'brulant' | 'faux' {
   const r = comparable(reponse)
   if (!r) return 'faux'
-  if (r === comparable(f.solution) || f.acceptees.some(a => comparable(a) === r)) return 'juste'
-  if (f.presque.some(p => comparable(p) === r)) return 'brulant'
+  const justes = [f.solution, ...f.acceptees].map(comparable)
+  const brulantes = f.presque.map(comparable)
+  if (justes.includes(r)) return 'juste'
+  if (brulantes.includes(r)) return 'brulant'
+  if (!f.fautes) return 'faux'
+  if (justes.some(j => aUneFautePres(r, j))) return 'juste'
+  // Une réponse qui brûle, à une faute près, brûle encore : sans quoi la faute de frappe coûtait l'essai qu'elle épargne.
+  if (brulantes.some(b => aUneFautePres(r, b))) return 'brulant'
   return 'faux'
 }
 
@@ -71,6 +108,16 @@ export const estJuste = (f: FicheDeDevinette, reponse: string): boolean => juger
  */
 export function avecLesAcceptees(f: FicheDeDevinette, enPlus: readonly string[]): FicheDeDevinette {
   return enPlus.length ? { ...f, acceptees: [...f.acceptees, ...enPlus] } : f
+}
+
+/**
+ * La fiche telle qu'une partie la juge, aux règles de son départ (`depuis`) : les réponses que le QG avait acceptées
+ * alors, et la faute de frappe pardonnée si elle a commencé depuis `FAUTES_PARDONNEES_DEPUIS`. Une copie, comme
+ * `avecLesAcceptees`.
+ */
+export function telleQueLaPartieLaJuge(f: FicheDeDevinette, enPlus: readonly string[], depuis: number): FicheDeDevinette {
+  const avec = avecLesAcceptees(f, enPlus)
+  return depuis >= FAUTES_PARDONNEES_DEPUIS ? { ...avec, fautes: true } : avec
 }
 
 /**
