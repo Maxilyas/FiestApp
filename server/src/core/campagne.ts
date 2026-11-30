@@ -3730,8 +3730,15 @@ export class CampagneStore {
    * quelqu'un, lu de son duel par sa clé (une ligne par duel, rien pour les
    * autres modes).
    */
-  async activiteDepuis(profileId: string, depuis: number): Promise<Pick<JournauxDesJours, 'series' | 'reponses'>> {
+  async activiteDepuis(profileId: string, depuis: number, { puits = false }: { puits?: boolean } = {}): Promise<Pick<JournauxDesJours, 'series' | 'reponses' | 'puits'>> {
     const commencees = depuis - MARGE_D_UNE_EPREUVE_MS
+    // Ses cordes du puits résolues qui l'ont fait descendre (`origine = 'puits'`, `chute > 0` : l'atelier ne fait pas
+    // descendre), lues avec ses parties dans le même lot — pas un aller-retour de plus (`missions-charge.test.ts`) — et
+    // seulement pour qui le puits est ouvert : ailleurs, la table n'existe pas. Par un index partiel qui les tient seules.
+    const cordes: InStatement[] = puits
+      ? [{ sql: `SELECT finie_le FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0 AND finie_le >= ?`, args: [profileId, depuis] }]
+      : []
+    const cordesLues = (lues: ResultSet | undefined) => (lues ? { puits: lues.rows.map(r => Number(r.finie_le)) } : {})
     const series: InStatement = {
       sql: `SELECT id, mode, issue, finie_le, branche, sujet,
                    CASE WHEN mode = 'duel' THEN EXISTS (SELECT 1 FROM campagne_duels d
@@ -3764,16 +3771,17 @@ export class CampagneStore {
     if (!this.journal.charge) this.chargerLeJournal().catch(() => {})
     else if (depuis >= this.maintenant() - FENETRE_DES_RECENTES_MS) {
       const {
-        lus: [lues],
+        lus: [lues, desCordes],
         journal,
-      } = await this.lireAvecLeJournal([series])
+      } = await this.lireAvecLeJournal([series, ...cordes])
       return {
         series: seriesLues(lues),
+        ...cordesLues(desCordes),
         reponses: journal.recentesDe(profileId, depuis, commencees).map(r => ({ serie: r.serie, mode: r.mode, juste: r.juste, le: r.le, categorie: r.categorie })),
       }
     }
     // Plus loin que ce que le journal garde, ou avant qu'il soit chargé : la lecture d'avant.
-    const [lues, reponses] = await this.client.batch(
+    const [lues, reponses, desCordes] = await this.client.batch(
       [
         series,
         {
@@ -3784,11 +3792,13 @@ export class CampagneStore {
                 LIMIT -1`,
           args: [profileId, commencees, depuis],
         },
+        ...cordes,
       ],
       'read',
     )
     return {
       series: seriesLues(lues),
+      ...cordesLues(desCordes),
       reponses: reponses.rows.map(r => ({
         serie: String(r.serie),
         mode: String(r.mode ?? 'serie'),

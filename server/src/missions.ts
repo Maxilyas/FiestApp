@@ -9,6 +9,11 @@ interface MissionsDeps {
   profiles: ProfileStore
   /** Sa page du Sphinx fermée pour qui demande (`sphinxFermePour`) : ses missions n'en disent rien. Absent, jamais ouverte. */
   sphinxFerme?: (req: Request) => boolean
+  /**
+   * Le puits ouvert pour qui demande (`puitsFermePour`) : à lui seul se tire une mission du puits, et sa porte fermée
+   * après le tirage ne retient rien (`faitesARetenir`). Absent là où le puits n'existe pas : jamais ouvert.
+   */
+  puitsOuvert?: (req: Request) => boolean
 }
 
 /**
@@ -36,7 +41,7 @@ export function mountMissions(app: Express, deps: MissionsDeps) {
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
       // Le Sphinx dit dans la même lecture s'il passe (`MissionsDuJour.sphinx`) — sa page ouverte pour lui.
-      if (profil) res.json(await deps.missions.duJour(profil.id, { sphinx: deps.sphinxFerme ? !deps.sphinxFerme(req) : false }))
+      if (profil) res.json(await deps.missions.duJour(profil.id, { sphinx: deps.sphinxFerme ? !deps.sphinxFerme(req) : false, puits: deps.puitsOuvert?.(req) ?? false }))
     }),
   )
 
