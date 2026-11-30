@@ -584,6 +584,15 @@ try {
         await page.waitForSelector('.pz-salle')
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
+        // Une allumette en main : le pied dit qu'elle se repose, et elle-même se touche pour la reposer (la tablée du
+        // 30 novembre 2026 : rien ne le disait).
+        if (m.cle === 'allumettes') {
+          await page.locator('.pz-al-allu').first().tap()
+          await page.waitForSelector('.pz-al-main')
+          await photo(page, `30-${m.cle}-${f.id}-en-main`)
+          await page.locator('.pz-al-main').tap()
+          await page.waitForSelector('.pz-al-main', { state: 'detached' })
+        }
         // Un moule à secret qui souffle : la forme du mot, puis sa première lettre — ce que le serveur révèle.
         if ((m as SecretQuelconque).souffle) {
           await page.getByRole('button', { name: 'Un indice' }).tap()

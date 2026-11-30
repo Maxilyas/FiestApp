@@ -108,7 +108,8 @@ export function Salle({
       <div className="pz-plateau">{Plateau && <Plateau key={rang} f={fiche} e={etat} agir={onAgir} dire={onDire} fige={fige} />}</div>
       {/* Une barre d'outils, chaque geste son dessin et son mot : cinq liens soulignés ne tenaient pas sur une ligne de
           360 px, et « Annuler » ou « Un indice » s'y seraient perdus. Annuler et l'indice ne paraissent que là où ils
-          existent — un chemin. */}
+          existent — Annuler dans un chemin et une pose (`peutAnnuler`), l'indice là où le Sphinx sait le trouver
+          (`peutSouffler`). */}
       {!solution && (
         <footer className="pz-outils" aria-label="Pendant l’énigme">
           {onAnnuler && <Outil icone="annuler" mot="Annuler" desactive={fige || !peutAnnuler} onClick={onAnnuler} />}

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { METRES_PAR_PALIER as METRES, chuteDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeEnRoute, EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
@@ -282,6 +282,51 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
   assert.match(cruches, /Le but : 4 mesures dans l’une d’elles\./)
   assert.deepEqual([...cruches.matchAll(/aria-label="(La (?:grande|petite) : \d sur \d)"/g)].map(x => x[1]), ['La grande : 0 sur 5', 'La petite : 0 sur 3'])
   assert.match(cruches, /<button type="button" class="pz-bouton" disabled="">Remplir à la fontaine<\/button>/)
+
+  // Une pose a ses deux aides, comme la page les lui donne (`PuitsApp.tsx`) : « Annuler », éteint tant que rien n'est
+  // posé, et « Un indice » là où le Sphinx sait le trouver — pas au damier, dont certaines énigmes sont impossibles.
+  const page = lire('views/PuitsApp.tsx')
+  assert.match(page, /onAnnuler=\{jeu\.moule && peutAnnuler\(jeu\.moule\) \? annuler : undefined\}/)
+  assert.match(page, /onIndice=\{jeu\.secret\?\.souffle \|\| \(jeu\.moule && jeu\.verdict\?\.ok && peutSouffler\(jeu\.moule\)\) \? souffler : undefined\}/)
+  const aides = async (cle: string) => {
+    const mp = MOULES_OUVERTS[cle]!
+    const fp = FICHES_OUVERTES.find(x => x.moule === cle && !x.impossible)!
+    const r = rejouer(mp, fp, 1, [])
+    return outils(await rendre(Salle, { ...props, ...departDe(mp, fp), onAnnuler: peutAnnuler(mp) ? rien : undefined, peutAnnuler: r.coups > 0, onIndice: peutSouffler(mp) ? rien : undefined }))
+  }
+  for (const cle of ['echiquier', 'carre', 'allumettes']) assert.deepEqual(await aides(cle), ['Annuler', 'Du début', 'Un indice', 'Relire', 'Langue au chat'], cle)
+  assert.deepEqual(await aides('damier'), ['Annuler', 'Du début', 'Relire', 'Langue au chat'])
+})
+
+test('aux allumettes, celle qu’on tient se repose d’un second toucher, et l’écran le dit — au pied du plateau comme à l’oreille', async () => {
+  const { PlateauDAllumettes, TableDAllumettes, apresUnToucher } = await import(client('views/puits/plateaux/Allumettes.tsx').href)
+  const m = MOULES_OUVERTS.allumettes!
+  const f = FICHES_OUVERTES.find(x => x.moule === 'allumettes')!
+  const e = m.depart(f, 0)
+  const prise = e.occ.indexOf(1)
+  const vide = e.occ.indexOf(0)
+  // Rien en main : on prend, et l'égalité se lit.
+  const libre = await rendre(PlateauDAllumettes, { f, e, agir: rien, dire: rien, fige: false })
+  assert.match(libre, /<p>Touche une allumette pour la prendre\.<\/p>/)
+  assert.doesNotMatch(libre, /Reposer|place d’origine|pz-al-main/)
+  // Une allumette en main : le pied dit qu'elle se repose, et elle-même est le bouton qui la repose — enfoncée, comme un
+  // passager à bord de la barque d'une traversée (la tablée du 30 novembre 2026 : rien ne le disait).
+  const tenue = await rendre(TableDAllumettes, { f, e, fige: false, prise, onToucher: rien })
+  assert.match(tenue, /<p>Pose-la sur une place en pointillé\. <span class="pz-al-repose">Touche-la pour la reposer\.<\/span><\/p>/)
+  assert.match(tenue, /<button type="button" class="pz-al-main" aria-pressed="true" aria-label="Reposer l’allumette"><\/button>/)
+  // Sa place d'origine ne se dit pas comme les autres places libres, qui gardent leur nom et leur position.
+  assert.equal([...tenue.matchAll(/aria-label="Sa place d’origine : la reposer"/g)].length, 1)
+  assert.match(tenue, /class="pz-al-vide pz-al-origine"[^>]*aria-label="Sa place d’origine : la reposer"/)
+  assert.match(tenue, /class="pz-al-vide" [^>]*aria-label="(Chiffre \d|Signe d’opération|Signe égal), [^"]+"/)
+  // Le toucher : reposer est un geste du plateau, jamais un coup — la règle refuse d'ailleurs de la poser où on l'a prise.
+  assert.deepEqual(apresUnToucher(e.occ, prise, prise), { prise: null })
+  assert.deepEqual(apresUnToucher(e.occ, null, prise), { prise })
+  assert.deepEqual(apresUnToucher(e.occ, prise, vide), { coup: { deplace: [prise, vide] } })
+  assert.ok('dire' in apresUnToucher(e.occ, null, vide), 'rien en main, une place libre ne reçoit rien')
+  assert.ok(m.jouer(f, e, { deplace: [prise, prise] }).refus)
+  // Sa cible tient 44 px : le bâtonnet dessiné n'en a que 9 de haut.
+  const css = lire('views/puits/puits.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.match(css, /\.pz-al-main \{[^}]*width: 52px; height: 44px;/)
 })
 
 test('sur l’accueil, le puits partage la rangée du Cabinet : pas une ligne de plus, leur nom entier à l’oreille — et scellé, il ne s’y montre pas', async () => {

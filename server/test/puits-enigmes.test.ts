@@ -6,9 +6,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
+import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
-import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
+import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
 const mouleDe = (f: Fiche) => MOULES_OUVERTS[f.moule]!
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
@@ -132,7 +134,7 @@ test('rejouer : une défaite fait repartir l’énigme, un coup refusé arrête 
   assert.equal(reprise.fin, null)
 })
 
-test('« Annuler » reprend le dernier coup d’un chemin, et le coup annulé ne compte plus — un duel, lui, ne se reprend pas', () => {
+test('« Annuler » reprend le dernier coup d’un chemin, et le coup annulé ne compte plus — un duel et une énigme à secret, eux, ne se reprennent pas', () => {
   const f = ficheOuverte({ id: 'loup-chevre-chou' })!
   const m = mouleDe(f)
   const v = verifier(m, f)
@@ -155,6 +157,54 @@ test('« Annuler » reprend le dernier coup d’un chemin, et le coup annulé ne
   const md = mouleDe(duel)
   const coup = md.coups!(duel, md.depart(duel, 0))[0]
   assert.equal(rejouer(md, duel, 1, [{ coup }, { annule: true }]).refus, 'Ici, un coup joué ne se reprend pas.')
+  // Une énigme à secret a appris ce qu'elle a demandé : jamais, quel que soit son socle — une pose à secret non plus.
+  for (const ms of Object.values(MOULES_A_SECRET)) {
+    assert.equal(peutAnnuler(ms), false, ms.cle)
+    const fs = FICHES_A_SECRET.find(x => x.moule === ms.cle) ?? ms.tirer!(1, 1)
+    assert.equal(rejouer(ms, fs, 1, [{ annule: true }]).refus, 'Ici, un coup joué ne se reprend pas.', ms.cle)
+  }
+  assert.equal(peutAnnuler({ socle: 'pose', vue: (f: Fiche) => f }), false)
+})
+
+test('« Annuler » reprend aussi le dernier coup d’une pose, et sa note n’en change pas ; après « C’est impossible » ou l’impasse d’un trait, rien ne s’annule', () => {
+  // La tablée du 30 novembre 2026 : « les poses n'ont ni Annuler ni toujours Un indice ».
+  const poses = FICHES_OUVERTES.filter(x => mouleDe(x).socle === 'pose')
+  assert.ok(new Set(poses.map(x => x.moule)).size >= 5, 'des poses de cinq catégories')
+  for (const f of poses) {
+    const m = mouleDe(f)
+    assert.ok(peutAnnuler(m), f.id)
+    const v = verifier(m, f)
+    // « C'est impossible » finit la partie : la seule solution d'une énigme impossible, et plus rien ne s'annule après.
+    if (f.impossible) {
+      assert.equal(rejouer(m, f, 1, [{ coup: v.solution![0] }, { annule: true }]).refus, 'La partie est finie.', f.id)
+      continue
+    }
+    // Un coup qui ne finit rien, annulé : le plateau du départ, et rien n'a compté.
+    const depart = m.depart(f, 0)
+    const detour: Geste = { coup: m.coups!(f, depart).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]) && !m.fini(f, m.jouer(f, depart, c).etat ?? depart)) }
+    const annule = rejouer(m, f, 1, [detour, { annule: true }])
+    assert.equal(annule.refus, undefined, f.id)
+    assert.deepEqual(annule.etat, depart, f.id)
+    assert.equal(annule.coups, 0, f.id)
+    // Puis la solution : trois étoiles, comme sans détour — une pose compte ses départs, pas ses coups.
+    const r = rejouer(m, f, 1, [detour, { annule: true }, ...v.solution!.map(c => ({ coup: c }))])
+    assert.deepEqual(r.fin, { gagne: true }, f.id)
+    assert.equal(r.tours, 0, f.id)
+    assert.equal(etoilesDe(m, f, v, r), 3, `${f.id} : un détour annulé coûte une étoile`)
+  }
+  // L'impasse d'un trait est une défaite : l'énigme repart, et sa troisième étoile ne se rachète pas d'un « Annuler ».
+  const trace = FICHES_OUVERTES.find(x => x.moule === 'trait' && !x.impossible && !(x as { levees?: number }).levees)!
+  const mt = mouleDe(trace)
+  const hasard = alea(7)
+  let gestes: Geste[] = []
+  for (let n = 0; n < 500 && rejouer(mt, trace, 1, gestes).tours === 0; n++) {
+    const ici = rejouer(mt, trace, 1, gestes)
+    // Un tracé au hasard qui finit la figure n'est pas une impasse : on repart d'une page blanche.
+    gestes = ici.fin ? [] : [...gestes, { coup: parmi(hasard, mt.coups!(trace, ici.etat)) }]
+  }
+  const impasse = rejouer(mt, trace, 1, gestes)
+  assert.equal(impasse.tours, 1, 'un tracé au hasard finit dans une impasse')
+  assert.equal(rejouer(mt, trace, 1, [...gestes, { annule: true }]).refus, 'Il n’y a rien à annuler.')
 })
 
 test('un pas soufflé par le Sphinx est un coup permis, il mène au but, et coûte la troisième étoile', () => {
@@ -186,8 +236,64 @@ test('un pas soufflé par le Sphinx est un coup permis, il mène au but, et coû
   const ailleurs = m.jouer(f, m.depart(f, 0), detour).etat
   const coup = indiceDe(m, f, v, ailleurs)
   assert.ok(coup != null && m.jouer(f, ailleurs, coup).etat, 'un pas permis, d’ailleurs aussi')
-  // Une pose, un duel : il ne souffle pas.
-  for (const cle of ['echiquier', 'dalles']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
+  // Le damier et le trait ne soufflent pas : un indice offert à leurs énigmes possibles et refusé aux impossibles dirait
+  // lesquelles le sont. Un duel non plus.
+  for (const cle of ['damier', 'trait', 'dalles']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
+})
+
+/** Les poses qui soufflent depuis la tablée du 30 novembre 2026 (les dessins cachés soufflaient déjà). */
+const POSES_QUI_SOUFFLENT = ['echiquier', 'carre', 'allumettes'] as const
+test('« Un indice » d’une pose : du départ comme d’un plateau abîmé, chaque pas soufflé est permis et mène au but, un pas par geste à défaire ou à faire, deux étoiles au plus', () => {
+  for (const cle of POSES_QUI_SOUFFLENT) {
+    const m = MOULES_OUVERTS[cle]!
+    assert.ok(peutSouffler(m), cle)
+    const tirees = NIVEAUX.flatMap(niveau => [1, 2, 3].map(graine => m.tirer!(graine * 104729 + niveau, niveau) as Fiche))
+    for (const f of [...FICHES_OUVERTES.filter(x => x.moule === cle), ...tirees]) {
+      const v = verifier(m, f)
+      for (const graine of [0, 1, 2, 3]) {
+        // Un plateau abîmé : quelques coups au hasard d'une graine fixe — aucun pour la graine 0, qui part du départ.
+        const hasard = alea(graine * 7919 + 13)
+        let gestes: Geste[] = []
+        for (let n = 0; n < graine * 3; n++) {
+          const ici = rejouer(m, f, 1, gestes)
+          if (ici.fin) break
+          gestes = [...gestes, { coup: parmi(hasard, m.coups!(f, ici.etat)) }]
+        }
+        // Chaque pas soufflé rapproche d'un geste la façon de finir la plus proche, et chaque coup au hasard l'en
+        // éloigne d'un au plus : la solution entière, plus un pas par coup qui a abîmé le plateau.
+        const borne = v.coups! + gestes.length
+        let souffles = 0
+        for (let r = rejouer(m, f, 1, gestes); !(r.fin && 'gagne' in r.fin); r = rejouer(m, f, 1, gestes)) {
+          assert.ok(souffles < borne, `${f.id}, graine ${graine} : ${borne} pas soufflés sans finir`)
+          const coup = indiceDe(m, f, v, r.etat)
+          assert.ok(coup != null, `${f.id}, graine ${graine} : pas d’indice au pas ${souffles}`)
+          assert.ok(m.jouer(f, r.etat, coup).etat, `${f.id}, graine ${graine} : la règle refuse le pas soufflé ${JSON.stringify(coup)}`)
+          gestes = [...gestes, { coup, indice: true }]
+          souffles++
+        }
+        const r = rejouer(m, f, 1, gestes)
+        assert.equal(r.refus, undefined)
+        assert.equal(r.indices, souffles, 'chaque pas soufflé se compte')
+        if (souffles) assert.equal(etoilesDe(m, f, v, r), 2, `${f.id} : soufflée, deux étoiles`)
+      }
+    }
+  }
+})
+
+test('les poses qui soufflent cherchent leurs façons de finir sous une borne : une écrite ne la passe jamais, une tirée de niveau 5 n’en visite pas le centième', () => {
+  // Compté, jamais chronométré : la recherche se fait au premier indice, sur le téléphone.
+  const visitees = (f: Fiche) => {
+    const r = f.moule === 'echiquier' ? faconsDeFinirLEchiquier(f as FicheDEchiquier) : grillesFiniesDuCarre(f as FicheDeCarre)
+    assert.ok(r, `${f.id} : aucune façon de finir`)
+    assert.ok(r.toutes, `${f.id} : sa recherche passe la borne (${VISITES_POUR_UN_INDICE} visites)`)
+    return r.visites
+  }
+  for (const f of FICHES_OUVERTES.filter(x => x.moule === 'echiquier' || x.moule === 'carre')) visitees(f)
+  for (const cle of ['echiquier', 'carre'] as const) {
+    let pire = 0
+    for (let graine = 1; graine <= 30; graine++) pire = Math.max(pire, visitees(MOULES_OUVERTS[cle]!.tirer!(graine * 7919 + 5, 5) as Fiche))
+    assert.ok(pire <= VISITES_POUR_UN_INDICE / 100, `${cle} : une énigme tirée de niveau 5 visite ${pire} nœuds`)
+  }
 })
 
 test('recommencer un duel commencé, c’est laisser la partie au Sphinx', () => {

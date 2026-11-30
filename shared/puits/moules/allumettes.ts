@@ -129,6 +129,32 @@ export const allumettes: Moule<FicheDAllumettes, EtatDAllumettes, CoupDAllumette
     if (bonnes.length > 1) return { ok: false, note: `${bonnes.length} corrections : une seule est promise` }
     return { ok: true, coups: 1, solution: [{ deplace: [bonnes[0]!.prend, bonnes[0]!.pose] }], note: 'une seule correction' }
   },
+  /**
+   * Le pas soufflé. L'égalité juste est celle d'un seul déplacement depuis le
+   * départ (`corrections`, qui les essaie tous : quelques centaines de paires de
+   * places, rien à garder) ; d'ici, on compte les places pleines qui devraient
+   * être vides et les vides qui devraient être pleines. D'abord une allumette
+   * égarée — posée sur une place vide au départ — remise à une place qu'on a
+   * vidée : c'est défaire un déplacement qui n'était pas le bon. Sinon une
+   * allumette de trop vers une place qui manque. Chaque pas en ôte une à chaque
+   * compte : la partie soufflée de bout en bout finit. Une fiche à plusieurs
+   * corrections (le juge n'en laisse entrer aucune) viserait la plus proche.
+   */
+  indice(f, e) {
+    if (allumettes.fini(f, e)) return null
+    const depart = planDesAllumettes(f).occ
+    if (e.occ.length !== depart.length) return null
+    const cibles = corrections(f).bonnes.map(({ prend, pose }) => depart.map((b, i) => (i === prend ? 0 : i === pose ? 1 : b)))
+    if (!cibles.length) return null
+    const ecart = (c: readonly number[]) => c.reduce((n, b, i) => n + (b !== e.occ[i] ? 1 : 0), 0)
+    const cible = cibles.reduce((a, b) => (ecart(b) < ecart(a) ? b : a))
+    const deTrop = e.occ.flatMap((b, i) => (b && !cible[i] ? [i] : []))
+    const manque = e.occ.flatMap((b, i) => (!b && cible[i] ? [i] : []))
+    const egaree = deTrop.find(i => !depart[i])
+    const videe = manque.find(i => depart[i])
+    if (egaree !== undefined && videe !== undefined) return { deplace: [egaree, videe] }
+    return deTrop.length && manque.length ? { deplace: [deTrop[0]!, manque[0]!] } : null
+  },
   /* Une égalité à un chiffre par terme, fausse, qui n’a qu’UNE correction par
      déplacement d’une allumette : le programme essaie tous les déplacements
      pour le prouver. Le niveau tient à la distance que parcourt l’allumette —
