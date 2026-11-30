@@ -32,7 +32,9 @@ export function PlateauDeMenteurs({ f, e, agir, fige }: PropsDuPlateau<MenteursV
           </span>
         </button>
       ))}
-      <p className="pz-me-geste">{f.essais === 1 ? 'Touche qui tu accuses : tu n’as qu’un essai.' : 'Touche qui tu accuses.'}</p>
+      {/* Plus de « tu n’as qu’un essai » : on accuse autant qu'on veut (le 30 novembre 2026). Le compteur dit, à une corde, ce
+          qu'il reste pour descendre. */}
+      <p className="pz-me-geste">Touche qui tu accuses.</p>
     </div>
   )
 }

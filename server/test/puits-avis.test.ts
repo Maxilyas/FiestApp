@@ -118,9 +118,12 @@ test('« Ma réponse était juste ? » : lue dans les gestes, une fois par répo
     const { partie: loup } = await commencer(banc, lea, { enigme: 'loup-chevre-chou' })
     assert.equal((await contester(banc, lea, loup.id, 'zzz un')).status, 400)
 
-    // Ensablée, ses réponses refusées se contestent encore : c'est la fin d'une devinette qui le propose aussi.
-    const fin = await repondre(banc, lea, partie.id, 1, ['zzz deux', 'zzz trois'])
-    assert.equal(fin.corps.fin?.issue, 'ensablee')
+    // Trois réponses refusées ne l'ensablent plus (le 30 novembre 2026) : elle attend, et l'on cherche autant qu'on veut.
+    const encoreEnRoute = await repondre(banc, lea, partie.id, 1, ['zzz deux', 'zzz trois'])
+    assert.equal(encoreEnRoute.corps.fin, undefined, 'des essais épuisés n’ensablent plus')
+    assert.match(encoreEnRoute.corps.perdu, /ce n’est pas ça/)
+    // Ensablée par la langue au chat, ses réponses refusées se contestent encore : c'est la fin d'une devinette qui le propose aussi.
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/abandon`)).corps.issue, 'ensablee')
     assert.equal((await contester(banc, lea, partie.id, 'zzz trois')).status, 200)
     // Ce que la base garde : la réponse lue dans la partie, sa devinette sous son nom, à relire.
     const gardees = enBase(banc, db => db.prepare('SELECT enigme, reponse, cle, profile_id, issue FROM puits_contestations ORDER BY proposee_le, cle').all())
@@ -135,7 +138,7 @@ test('« Ma réponse était juste ? » : lue dans les gestes, une fois par répo
     for (const f of AUTRES.slice(0, 4)) {
       const { partie: p } = await commencer(banc, lea, { enigme: nomAuTelephone(f) })
       const reponses = ['zzz a', 'zzz b', 'zzz c']
-      assert.equal((await repondre(banc, lea, p.id, 0, reponses)).corps.fin?.issue, 'ensablee')
+      assert.equal((await repondre(banc, lea, p.id, 0, reponses)).corps.fin, undefined, 'en route : elle se conteste aussi')
       for (const r of reponses) {
         const issue = await contester(banc, lea, p.id, r)
         if (contestees < CONTESTATIONS_PAR_JOUR) {
@@ -289,9 +292,10 @@ test('au QG : la page et « À traiter » comptent les réponses contestées san
     }
     assert.match(gestes[2]!.resume, new RegExp(`« ${D!.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} » — 2 contestations closes`))
 
-    // Pour les parties à venir seulement : la partie de Léa, partie avant, la refuse encore — son dernier essai l'ensable.
+    // Pour les parties à venir seulement : la partie de Léa, partie avant, la refuse encore — un essai de plus, rien de gagné.
     const encore = await repondre(banc, lea, chezLea.id, 2, ['zzz un'])
-    assert.equal(encore.corps.fin?.issue, 'ensablee', 'une partie en route se juge aux réponses de son départ')
+    assert.equal(encore.corps.fin, undefined, 'une partie en route se juge aux réponses de son départ')
+    assert.match(encore.corps.perdu, /ce n’est pas ça/)
     // Tom, qui rouvre une partie, la voit juste.
     await poster(banc, tom, `/api/puits/parties/${chezTom.id}/abandon`)
     const { partie: neuve } = await commencer(banc, tom, { enigme: cle })

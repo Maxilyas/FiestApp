@@ -13,9 +13,9 @@
 // que le Sphinx a soufflée. Une réponse se juge comme au Sphinx de l'accueil
 // (`normaliser`, `core/sphinx.ts`) : sans casse, accents, ponctuation ni
 // espaces, l'article de tête ôté ; une réponse qui brûle se dit sans coûter
-// d'essai. Trois essais, et le Sphinx souffle jusqu'à trois pas — la longueur
-// du mot, sa première lettre, sa dernière —, chacun une troisième étoile qui
-// s'envole.
+// d'essai. Autant d'essais qu'on veut — trois pour qu'une corde fasse
+// descendre —, et le Sphinx souffle jusqu'à trois pas — la longueur du mot, sa
+// première lettre, sa dernière —, chacun une troisième étoile qui s'envole.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -233,7 +233,9 @@ export function ficheDeDevinette(d: DevinetteDeLaReserve): FicheDeDevinette {
     niveau: d.niveau,
     titre: d.titre,
     source: d.source,
-    recit: [d.presentation ?? RECITS[d.famille], 'Trois essais. Si tu sèches, je peux te souffler un peu du mot.'],
+    // Autant d'essais qu'on veut (le 30 novembre 2026) : le récit ne compte plus les essais — une corde dit au compteur ce
+    // qu'il lui reste pour descendre, et l'atelier ne descend pas.
+    recit: [d.presentation ?? RECITS[d.famille], 'Essaie autant que tu veux. Si tu sèches, je peux te souffler un peu du mot.'],
     regle: REGLES[d.famille],
     essais: 3,
     famille: d.famille,

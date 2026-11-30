@@ -16,8 +16,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
-import { bilanDe, compteurDe } from '../../../shared/puits/dire'
-import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
+import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -641,19 +641,20 @@ export class PuitsStore {
 
   /**
    * Ce que le téléphone voit d'une énigme à secret, à ce point de la partie : sa fiche et son état passés par les deux
-   * vues du moule, et ce que son en-tête compte. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
+   * vues du moule, et ce que son en-tête compte — pour une corde du puits (`corde`), les essais qu'il lui reste pour
+   * descendre. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
    */
-  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>): VueDuSecret | undefined {
+  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>, corde: boolean): VueDuSecret | undefined {
     const m = secretDe(f.moule)
     // Ce que le Sphinx a soufflé se lit du compte des pas de toute la partie : une réponse fausse fait repartir l'état, pas lui.
     // Sa fiche vue porte la clé que le téléphone lui connaît, jamais son nom (`nomAuTelephone`).
-    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
+    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r, corde), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
   /** Une partie telle qu'elle part au téléphone : ses gestes, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
   private partieVue(partie: LigneDePartie, f: Fiche): PartieDuPuits {
     const m = MOULES[f.moule]
     const jugee = this.jugee(f, partie.commencee)
-    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes)) : undefined
+    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes), partie.origine === 'puits') : undefined
     return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
   }
 
@@ -1112,13 +1113,15 @@ export class PuitsStore {
       const r = rejouer(m, f, partie.graine, tous)
       const gardes = tous.slice(0, r.lus)
       const gagnee = !!r.fin && 'gagne' in r.fin
-      const ensablee = !gagnee && f.essais != null && r.defaites >= f.essais
       // Une énigme à secret : sa vue d'après, et la phrase d'une défaite que ces gestes viennent de coûter — le téléphone
-      // ne peut ni l'une ni l'autre, il n'a pas la règle.
-      const secret = this.vueDuSecret(f, r)
-      const perdu = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
+      // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : à une
+      // corde, le Sphinx dit ce qu'il reste pour descendre, puis, une fois, qu'on peut chercher encore.
+      const corde = partie.origine === 'puits'
+      const secret = this.vueDuSecret(f, r, corde)
+      const defaite = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
+      const perdu = defaite && corde && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
       const issue: IssueDesGestes = { gestes: gardes.length, ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
-      if (!gagnee && !ensablee) {
+      if (!gagnee) {
         if (gardes.length > partie.gestes.length) {
           await this.deps.client.execute({ sql: 'UPDATE puits_parties SET gestes = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gardes), partie.id, profileId] })
           this.retenirEnRoute(profileId, partie.id, f.titre)
@@ -1183,7 +1186,11 @@ export class PuitsStore {
   ): Promise<FinDUnePartie> {
     const { profil } = lu
     // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
-    const chute = gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur ? chuteDe(f.niveau, partie.palier) : 0
+    // Et seulement trouvée dans ses essais (`peutDescendre`) : au-delà, elle se résout, mais on reste au palier — des essais
+    // sans fin auraient fait descendre à coup sûr.
+    const deSonPalier = !!gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur
+    const horsDesEssais = deSonPalier && !!r && !peutDescendre(f, r)
+    const chute = deSonPalier && !horsDesEssais ? chuteDe(f.niveau, partie.palier) : 0
     const t = this.deps.maintenant()
     const jour = jourDe(t)
     const sous = cleDeLaPartie(partie.id)
@@ -1265,6 +1272,7 @@ export class PuitsStore {
       ...(gagnee && { etoiles: gagnee.etoiles }),
       chute,
       profondeur: ecrite ? apres.profondeur : profil.profondeur,
+      ...(horsDesEssais && { horsDesEssais: true as const }),
       ...(bilan && { bilan }),
       ...(revele && { revele }),
       ...(gains && { gains }),

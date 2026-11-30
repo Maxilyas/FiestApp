@@ -72,7 +72,7 @@ Résolue, une énigme vaut **une à trois étoiles**, contre la meilleure façon
 
 « Je donne ma langue au chat » **ensable** l'énigme : le sable la recouvre, les cordes du puits changent, rien ne descend. La solution se joue alors **sous les yeux** : le Sphinx la montre coup après coup — et **« Passer »**, à la place de la croix, la pose d'un coup (à un niveau 5, des dizaines de coups défilaient un à un). Ce qu'on avait déjà résolu de cette énigme reste à l'or.
 
-Une énigme dont les essais sont épuisés (une qui n'en laisse que quelques-uns) s'ensable de la même façon.
+**Rien d'autre ne fait tomber le sable** (le choix du propriétaire du 30 novembre 2026 : « avoir le nombre d'essais que l'on veut, et pouvoir aussi sortir […] sans en dévoiler le résultat »). Une énigme à réponse — une devinette, un message chiffré, une somme codée, une grille, un sorite, les menteurs — se cherche **autant qu'on veut** : une mauvaise réponse ne dévoile rien, et « Quitter » la garde en route pour la reprendre plus tard. Ses essais — trois, un seul aux menteurs — disent **jusqu'où une corde fait descendre** : le compteur dit « 2 essais pour descendre », puis, passés, « 4ᵉ essai » ; trouvée au-delà, elle est résolue — une étoile, ce qu'elle rapporte —, mais on reste au palier, et la fin le dit. Sans quoi des essais sans fin feraient descendre à coup sûr : accuser chaque suspect l'un après l'autre. À l'atelier, où rien ne descend, le compteur dit seulement l'essai où l'on en est. Une partie ensablée par ses essais avant ce jour le reste.
 
 ## Ce que le joueur en dit
 
@@ -124,7 +124,7 @@ Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impo
 - **Le code** — deviner une suite de signes, d'après ce qu'il dit de chaque proposition.
 - **Les sarcophages** — trouver sous quelle dalle il repose : chaque dalle touchée dit à combien de pas il est.
 
-**Les preuves** — des indices, une seule conclusion ; trois étoiles en répondant juste du premier coup, et un nombre d'essais compté.
+**Les preuves** — des indices, une seule conclusion ; trois étoiles en répondant juste du premier coup, et autant d'essais qu'on veut — ceux d'une corde comptés pour descendre.
 
 - **Les menteurs** — des témoins qui se contredisent : qui dit vrai ?
 - **Les sorites**, de Lewis Carroll — une chaîne de phrases dont il faut tirer la conclusion.
@@ -143,7 +143,7 @@ Certaines énigmes **n'ont pas de solution**, et il faut le dire : « C'est impo
 - **Les énigmes en vers** — des poètes et des almanachs des XVIIe-XIXe siècles ;
 - **Les énigmes anciennes** — le Sphinx, Samson, Symphosius, Aldhelm, le *Livre d'Exeter*…
 
-Une réponse se juge comme au Sphinx de l'accueil : sans casse, accents, ponctuation ni article de tête, et les synonymes justes acceptés. Une réponse **qui brûle** — voisine mais pas juste — se dit sans coûter d'essai ; une fausse en coûte un sur trois. **Une faute de frappe se pardonne**, comme aux Indices du Cabinet (depuis le 30 novembre 2026) : une lettre changée, oubliée ou ajoutée, ou deux voisines inversées, dans une réponse d'au moins cinq lettres — la fin dit la réponse telle qu'elle s'écrit. Jamais ce qui sonne pareil sans s'écrire pareil : une devinette joue souvent là-dessus. « Un indice » souffle la forme du mot (une case par lettre), puis sa première lettre, puis sa dernière ; la troisième étoile s'envole au premier. À la fin, le Sphinx dit la réponse, le découpage d'une charade et le pourquoi de chaque image. Le niveau de chacune a été mesuré à l'aveugle — deux joueurs y ont répondu sans la réponse —, puis relu. **Le Sphinx de l'accueil puise au même livre de 1858** : les redites sont rares, et acceptées (« ça fera pour tous les joueurs qui n'ont jamais eu le Sphinx »).
+Une réponse se juge comme au Sphinx de l'accueil : sans casse, accents, ponctuation ni article de tête, et les synonymes justes acceptés. Une réponse **qui brûle** — voisine mais pas juste — se dit sans coûter d'essai ; une fausse en coûte un : la troisième étoile au premier, la deuxième au second, et la descente d'une corde au troisième — on peut chercher encore. **Une faute de frappe se pardonne**, comme aux Indices du Cabinet (depuis le 30 novembre 2026) : une lettre changée, oubliée ou ajoutée, ou deux voisines inversées, dans une réponse d'au moins cinq lettres — la fin dit la réponse telle qu'elle s'écrit. Jamais ce qui sonne pareil sans s'écrire pareil : une devinette joue souvent là-dessus. « Un indice » souffle la forme du mot (une case par lettre), puis sa première lettre, puis sa dernière ; la troisième étoile s'envole au premier. À la fin, le Sphinx dit la réponse, le découpage d'une charade et le pourquoi de chaque image. Le niveau de chacune a été mesuré à l'aveugle — deux joueurs y ont répondu sans la réponse —, puis relu. **Le Sphinx de l'accueil puise au même livre de 1858** : les redites sont rares, et acceptées (« ça fera pour tous les joueurs qui n'ont jamais eu le Sphinx »).
 
 Ces huit-là sont **à secret** : leur réponse ne part jamais au téléphone avant la fin. On y joue de la même façon, mais chaque coup est jugé par le serveur, qui ne montre que ce qu'il a répondu ; la solution et son pourquoi se disent une fois l'énigme résolue ou ensablée.
 

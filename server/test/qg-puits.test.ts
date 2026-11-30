@@ -194,12 +194,13 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     assert.equal((await poster(banc, lea, `/api/puits/parties/${chat.id}/abandon`)).corps.issue, 'ensablee')
     jouees.push({ moule: 'cruches', issue: 'chat', etoiles: 0, tiree: false, atelier: true, ecrite: 'fontaine-5-3' })
 
-    // Tom : une devinette ensablée, ses trois essais passés — puis une énigme tirée de l'atelier, résolue.
+    // Tom : une devinette, ses trois essais passés — elle ne s'ensable plus, elle l'attend (le 30 novembre 2026) —, puis une
+    // énigme tirée de l'atelier, résolue.
     const d = DEVINETTES.find(x => x.niveau === 2)!
     const devinette = await commencer(tom, { enigme: d.id })
     const faux = ['zzz un', 'zzz deux', 'zzz trois'].map((repond): Geste => ({ coup: { repond } }))
-    assert.equal((await poster(banc, tom, `/api/puits/parties/${devinette.id}/gestes`, { depuis: 0, gestes: faux })).corps.fin?.issue, 'ensablee')
-    jouees.push({ moule: 'devinette', issue: 'ensablee', etoiles: 0, tiree: false, atelier: true, ecrite: d.id })
+    assert.equal((await poster(banc, tom, `/api/puits/parties/${devinette.id}/gestes`, { depuis: 0, gestes: faux })).corps.fin, undefined)
+    jouees.push({ moule: 'devinette', issue: 'en-route', etoiles: 0, tiree: false, atelier: true, ecrite: d.id })
     const tiree = await commencer(tom, { moule: 'cruches', niveau: 2 })
     assert.equal((await poster(banc, tom, `/api/puits/parties/${tiree.id}/gestes`, { depuis: 0, gestes: solutionDe(tiree.corde) })).corps.fin.etoiles, 3)
     jouees.push({ moule: 'cruches', issue: 'gagnee', etoiles: 3, tiree: true, atelier: true })
@@ -225,9 +226,10 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     assert.equal((await poster(banc, zoe, `/api/puits/parties/${enRoute.id}/gestes`, { depuis: 0, gestes: solutionDe(enRoute.corde).slice(0, 1) })).corps.gestes, 1)
     jouees.push({ moule: 'traversee', issue: 'en-route', etoiles: 0, tiree: false, atelier: true, ecrite: 'loup-chevre-chou' })
 
-    // Le journal distingue la langue au chat des essais épuisés.
+    // Le journal écrit la langue au chat ; des essais épuisés laissent la partie en route — seules celles d'avant le
+    // 30 novembre 2026 se sont ensablées ainsi, et le QG les compte encore (`issueLue`).
     const issues = enBase(banc, db => Object.fromEntries((db.prepare('SELECT id, issue FROM puits_parties').all() as { id: string; issue: string | null }[]).map(l => [l.id, l.issue])))
-    assert.deepEqual([issues[chat.id], issues[devinette.id], issues[enRoute.id]], ['chat', 'ensablee', null])
+    assert.deepEqual([issues[chat.id], issues[devinette.id], issues[enRoute.id]], ['chat', null, null])
 
     const { page: brute, texte } = await laPage(banc, admin)
     rienDeSecret(brute, texte, 'la page')
