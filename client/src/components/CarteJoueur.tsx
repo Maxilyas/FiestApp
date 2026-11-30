@@ -39,6 +39,7 @@ import type { Mot } from '../../../shared/glossaire'
 import { fond as fondDeCarte } from '../../../shared/fonds'
 import { ligueParCle, type CleDeLigue } from '../../../shared/duels'
 import { Carotte } from './Carotte'
+import { fondDesProfondeurs } from '../../../shared/puits/strates'
 import { BlasonDeLigue } from './Blason'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
 import type { GestesDeLaCarte } from './GestesDuJoueur'
@@ -185,6 +186,9 @@ export function CarteJoueur({
   // Son fond de carte, s'il en porte un : seulement l'un du catalogue. Il
   // tapisse chacune de ses faces, dans leur cadre de métal.
   const fond = fondDeCarte(p?.fond)?.key
+  // Les Profondeurs se dessinent de sa profondeur : la feuille garde celle du palier qui les ouvre, pour qui ne la dit pas.
+  const styleDuFond =
+    fond === 'profondeurs' && p?.puits ? ({ '--profondeurs': fondDesProfondeurs(p.puits.profondeur) } as CSSProperties) : undefined
   const ligue = carte ? cadreDeLaCarte(carte) : null
   const compagnon = p?.compagnon
   // Un dos, pour un profil : un invité anonyme n'a que sa soirée.
@@ -336,7 +340,7 @@ export function CarteJoueur({
         >
           <section className={classeDe('recto')} aria-hidden={cachee('recto') || undefined} inert={cachee('recto')}>
             {/* Son fond de carte tapisse le dedans de la face, qui ne bouge pas : le contenu défile par-dessus, dans son cadre. */}
-            <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')}>
+            <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')} style={styleDuFond}>
               <div className="carte-defile">
                 {erreur && <p className="muted">{erreur}</p>}
                 {!carte && !erreur && <p className="muted">Chargement…</p>}
@@ -466,7 +470,7 @@ export function CarteJoueur({
           {carte && p && aUnDos && (
             <section className={classeDe('chiffres')} aria-hidden={cachee('chiffres') || undefined} inert={cachee('chiffres')}>
               {/* Le dos aussi : « et le fond ne peut pas couvrir recto et verso ? » (le propriétaire, le 20 octobre 2026). */}
-              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')}>
+              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')} style={styleDuFond}>
                 <div className="carte-defile">
                   <header className="carte-dos-tete">
                     <h3>{carte.nom}</h3>
@@ -522,7 +526,7 @@ export function CarteJoueur({
           {/* Son savoir, en radar : une face pour lui, dès qu'une catégorie a ses dix QCM. */}
           {carte && p && aUnDos && radar && (
             <section className={classeDe('savoir')} aria-hidden={cachee('savoir') || undefined} inert={cachee('savoir')}>
-              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')}>
+              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')} style={styleDuFond}>
                 <div className="carte-defile">
                   <header className="carte-dos-tete">
                     <h3>{carte.nom}</h3>
@@ -537,7 +541,7 @@ export function CarteJoueur({
           {/* Ses sentiers : ses paliers, ses portraits, ses maîtres — ceux qu'il a commencés. */}
           {carte && p && aUnDos && sentiers && (
             <section className={classeDe('sentiers')} aria-hidden={cachee('sentiers') || undefined} inert={cachee('sentiers')}>
-              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')}>
+              <div className={'carte-dedans' + (fond ? ` carte-fond fond-${fond}` : '')} style={styleDuFond}>
                 <div className="carte-defile">
                   <header className="carte-dos-tete">
                     <h3>{carte.nom}</h3>

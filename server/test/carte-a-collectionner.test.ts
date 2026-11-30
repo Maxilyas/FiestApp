@@ -148,7 +148,8 @@ test('son fond de carte tapisse chacune de ses faces, dans leur cadre de métal,
   // boutique, la loge et la collection le montrent sur la carte entière (« et
   // le fond ne peut pas couvrir recto et verso ? », le propriétaire, le
   // 20 octobre 2026). Ses faces de plus, son savoir et ses sentiers, aussi.
-  const dedans = /<div className=\{'carte-dedans' \+ \(fond \? ` carte-fond fond-\$\{fond\}` : ''\)\}>\s*<div className="carte-defile">/g
+  // Le style, celui des Profondeurs, que la carte dessine de sa profondeur (`puits-fonds.test.ts`).
+  const dedans = /<div className=\{'carte-dedans' \+ \(fond \? ` carte-fond fond-\$\{fond\}` : ''\)\} style=\{styleDuFond\}>\s*<div className="carte-defile">/g
   assert.equal([...CARTE.matchAll(dedans)].length, 4, 'le recto, ses chiffres, son savoir, ses sentiers')
   assert.match(CARTE, /<div className="carte-illustration">/)
   assert.doesNotMatch(CARTE, /'carte-(joueur|illustration)'[^}]*carte-fond/, 'ni la fenêtre de la carte entière, ni l’illustration seule')

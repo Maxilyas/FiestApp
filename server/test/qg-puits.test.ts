@@ -405,8 +405,8 @@ test('les parties se rangent au jour de Paris où elles ont commencé, à l’he
 
 test('la profondeur de tous : les tranches, la médiane des descendus, et les plus profonds au rang partagé', () => {
   assert.deepEqual(
-    joueursParTranche([1, 9, 10, 24, 25, 49, 50, 99, 100, 149, 150, 249, 250, 349, 350, 499, 500, 900]).map(t => t.joueurs),
-    [2, 2, 2, 2, 2, 2, 2, 2, 2],
+    joueursParTranche([1, 9, 10, 24, 25, 49, 50, 99, 100, 149, 150, 249, 250, 349, 350, 499, 500, 649, 650, 900]).map(t => t.joueurs),
+    [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   )
   // Chaque palier qui ouvre quelque chose ouvre sa tranche : le QG voit combien en approchent.
   const debuts = TRANCHES_DE_PROFONDEUR.map(t => t.de)
