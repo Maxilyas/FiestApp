@@ -427,7 +427,20 @@ paths:
   plus (`dOuVientLeTitre`, `shared/sentiers.ts` — la règle d'un trophée, le
   seuil et le métal de sa piste, le mois, le défi du Cabinet, le sentier —,
   `LigneDEssai.dOu`, `dOuDuTitre`, `.loge-barre-dou`) — seul titre à l'essai,
-  ou dans la pièce « Titre ». Elle fait alors 80 px, 97 sur deux lignes, et
+  ou dans la pièce « Titre ». **Le titre porté le dit aussi** (le même jour) :
+  le toucher ne l'essaie pas (`essayer` l'ôte de l'essai), et la barre se
+  taisait. Touché sans autre titre à l'essai, il ouvre la même barre, au même
+  endroit — son nom, « Titre porté », d'où il vient, « Fermer », rien à porter
+  (`BarreDuTitrePorte`) — ; à côté d'un autre essai, la barre garde ses
+  boutons et dit d'où il vient dessous. La loge retient seulement qu'il a été
+  touché (`porteTouche`) : retouché quand la barre ne parle que de lui, il la
+  referme ; une autre pièce, « Fermer », et tout essai qui change autrement
+  que par un titre — « Annuler », « Porter », une tenue glissée — l'oublient
+  (`titreTouche`, un effet sur l'essai : `porter` et « Annuler », que
+  `loge.test.ts` relit mot pour mot, n'ont pas à le savoir). Sinon, un titre
+  porté juste après son essai se serait redit « porté ». Le lecteur d'écran
+  l'entend dans l'annonce de la barre (`annonceDeLaBarre`), son nom devant la
+  phrase quand la barre ne le dit pas. Elle fait alors 80 px, 97 sur deux lignes, et
   la page lui rend deux lignes — son retrait et ce que sa coquille
   retranche ensemble (`body.avec-menu:has(.loge-barre.avec-dou)`) : l'un sans
   l'autre, le bas d'une page longue restait dessous, ou une page courte

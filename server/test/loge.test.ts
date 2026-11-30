@@ -210,27 +210,72 @@ test('la barre dit d’où vient le titre essayé : sa règle, le métal de sa p
   assert.deepEqual(lignesDeLEssai({ titre: null }, { niveau: 3, hautsFaits: tient }), [{ piece: 'titre', nom: 'Sans titre', detail: 'Titre' }])
 
   // La barre le dit seule à l'essai, ou dans la pièce « Titre », l'emoji de sa case devant ; ailleurs, elle compte.
-  const { dOuDuTitre } = await import(url('components/Loge.tsx'))
+  const { dOuDuTitre, annonceDeLaBarre } = await import(url('components/Loge.tsx'))
+  const LUI = { titre: 'hf:phenix', hautsFaits: tient }
+  const ORACLE = { cle: 'hf:oracle', nom: `« ${oracle.title} »`, emoji: oracle.emoji, texte: oracle.rule, porte: false }
   const seul = lignesDeLEssai({ titre: 'hf:oracle' }, { niveau: 3 })
-  assert.deepEqual(dOuDuTitre(seul, { titre: 'hf:oracle' }, 'avatar'), { emoji: oracle.emoji, texte: oracle.rule })
+  assert.deepEqual(dOuDuTitre(seul, { titre: 'hf:oracle' }, 'avatar', false, LUI), { ...ORACLE, nomme: true })
   const deux = lignesDeLEssai({ avatar: '🐸', titre: 'hf:oracle' }, { niveau: 3 })
-  assert.deepEqual(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'titre'), { emoji: oracle.emoji, texte: oracle.rule })
-  assert.equal(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'avatar'), undefined)
-  assert.equal(dOuDuTitre(lignesDeLEssai({ titre: null }, { niveau: 3 }), { titre: null }, 'titre'), undefined)
+  assert.deepEqual(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'titre', false, LUI), { ...ORACLE, nomme: false })
+  assert.equal(dOuDuTitre(deux, { avatar: '🐸', titre: 'hf:oracle' }, 'avatar', false, LUI), undefined)
+  assert.equal(dOuDuTitre(lignesDeLEssai({ titre: null }, { niveau: 3 }), { titre: null }, 'titre', false, LUI), undefined)
+
+  // Le titre qu'il porte, touché : le toucher ne l'essaie pas, et la barre ne disait rien de lui (le 30 novembre 2026).
+  // Rien d'autre à l'essai, elle le dit seule ; un avatar à l'essai, elle garde ses boutons et dit d'où il vient dessous.
+  const phenix = HAUTS_FAITS_REGAGNABLES.find(h => h.key === 'hf:phenix')!
+  const PHENIX = { cle: 'hf:phenix', nom: `« ${phenix.title} »`, emoji: phenix.emoji, texte: phenix.rule, porte: true, nomme: false }
+  assert.deepEqual(dOuDuTitre([], {}, 'titre', true, LUI), PHENIX)
+  const unAvatar = lignesDeLEssai({ avatar: '🐸' }, { niveau: 3 })
+  assert.deepEqual(dOuDuTitre(unAvatar, { avatar: '🐸' }, 'titre', true, LUI), PHENIX)
+  // Pas touché, rien ; un autre titre à l'essai, c'est de lui qu'elle parle ; hors de la pièce « Titre », rien.
+  assert.equal(dOuDuTitre([], {}, 'titre', false, LUI), undefined)
+  assert.equal(dOuDuTitre(seul, { titre: 'hf:oracle' }, 'titre', true, LUI)?.cle, 'hf:oracle')
+  assert.equal(dOuDuTitre([], {}, 'fond', true, LUI), undefined)
+  // L'oreille l'entend comme l'œil le lit : seul, puis à côté de l'essai.
+  assert.equal(annonceDeLaBarre([], PHENIX, true), `${PHENIX.nom}, titre porté : ${phenix.rule}.`)
+  assert.equal(annonceDeLaBarre(unAvatar, PHENIX, false), `À l’essai : 🐸, Emoji. ${PHENIX.nom}, porté : ${phenix.rule}.`)
+  assert.equal(annonceDeLaBarre(seul, { ...ORACLE, nomme: true }, false), `À l’essai : « ${oracle.title} », Titre : ${oracle.rule}.`)
+  assert.equal(annonceDeLaBarre([], undefined, false), '')
 
   const barre = (dOu?: object) =>
     arbre('components/Loge', 'BarreDEssai', { lignes: seul, dOu, busy: false, onAnnuler: () => {}, onPorter: () => {} })
-  const avec = await barre({ emoji: oracle.emoji, texte: oracle.rule })
+  const avec = await barre({ ...ORACLE, nomme: true })
   assert.equal(avec.props.className, 'loge-barre avec-dou')
   const phrase = elements(avec).find(e => e.props?.className === 'loge-barre-dou')
   assert.ok(phrase, 'la phrase, sur sa rangée')
   assert.ok(texte(phrase).includes(oracle.rule))
+  // Nommé par la barre, il ne se redit pas à l'oreille ; le titre porté, à côté d'un autre essai, si.
+  assert.ok(!elements(phrase).some(e => e.props?.className === 'sr-only'))
+  const aCote = elements(await barre(PHENIX)).find(e => e.props?.className === 'loge-barre-dou')
+  assert.equal(texte(elements(aCote).find(e => e.props?.className === 'sr-only')), `${PHENIX.nom}, porté : `)
   // Le nom et « Titre » restent où ils étaient, et les deux boutons aussi.
   assert.equal(texte(elements(avec).find(e => e.type === 'b')), `« ${oracle.title} »`)
   assert.deepEqual(elements(avec).filter(e => e.type === 'button').map(texte), ['Annuler', 'Porter'])
   const sans = await barre()
   assert.equal(sans.props.className, 'loge-barre')
   assert.ok(!elements(sans).some(e => e.props?.className === 'loge-barre-dou'))
+
+  // La barre du titre porté : son nom, « Titre porté », d'où il vient — et « Fermer », rien à porter.
+  let fermee = false
+  const lui = await arbre('components/Loge', 'BarreDuTitrePorte', { dOu: PHENIX, onFermer: () => (fermee = true) })
+  assert.equal(lui.props.className, 'loge-barre avec-dou')
+  assert.equal(texte(elements(lui).find(e => e.type === 'b')), PHENIX.nom)
+  assert.ok(texte(lui).includes('Titre porté'))
+  const saPhrase = elements(lui).find(e => e.props?.className === 'loge-barre-dou')
+  assert.ok(texte(saPhrase).includes(phenix.rule))
+  // Nommé en tête de sa barre, il ne se redit pas à l'oreille.
+  assert.ok(!elements(saPhrase).some(e => e.props?.className === 'sr-only'))
+  const boutons = elements(lui).filter(e => e.type === 'button')
+  assert.deepEqual(boutons.map(texte), ['Fermer'])
+  boutons[0].props.onClick()
+  assert.ok(fermee)
+  // La loge : le titre porté touché s'oublie à une autre pièce, à « Fermer », et quand l'essai change autrement que par
+  // un titre — « Annuler », « Porter », une tenue glissée ; retouché quand la barre ne parle que de lui, il la referme.
+  const LOGE = source('components/Loge.tsx')
+  assert.match(LOGE, /useEffect\(\(\) => setPorteTouche\(false\), \[piece\]\)/)
+  assert.match(LOGE, /useEffect\(\(\) => \{\s*if \(!titreTouche\.current\) setPorteTouche\(false\)\s*titreTouche\.current = false\s*\}, \[essai\]\)/)
+  assert.match(LOGE, /titreTouche\.current = true[\s\S]{0,200}setPorteTouche\(avant => lePorte && !\(avant && essai\.titre === undefined\)\)/)
+  assert.match(LOGE, /<BarreDuTitrePorte dOu=\{sonTitreTouche\} onFermer=\{\(\) => setPorteTouche\(false\)\} \/>/)
 
   // Sa rangée, toute la largeur, deux lignes au plus ; la page rend à la barre ces deux lignes — son retrait et ce que
   // sa coquille retranche, ensemble : l'un sans l'autre, le bas d'une page restait dessous, ou la page défilait de vide.

@@ -286,6 +286,14 @@ export interface LigneDEssai {
 }
 
 /**
+ * Ce qui a ouvert un de ses titres (`dOuVientLeTitre`) — essayé, ou celui qu'il porte : la barre de la loge le dit
+ * des deux. Le palier d'une piste se lit de ses trophées : sans eux, rien plutôt qu'un métal deviné. Null sans titre.
+ */
+export function dOuDUnTitre(cle: string | null | undefined, profil: Partial<Pick<PublicProfileDetail, 'hautsFaits'>>): string | null {
+  return cle ? dOuVientLeTitre(cle, profil.hautsFaits ? recompensesDe(profil.hautsFaits) : undefined) : null
+}
+
+/**
  * Ce que la barre dit de l'essai, pièce par pièce, dans l'ordre de la
  * rangée : « La Chouette · Légendaire », « « L'Oracle » · Titre ». On sait ce
  * qu'on porte avant de toucher « Porter ».
@@ -340,8 +348,7 @@ export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, '
   if (essai.motif !== undefined) lignes.push({ piece: 'avatar', nom: essai.motif ? (motif(essai.motif)?.nom ?? essai.motif) : 'Accordée à l’avatar', detail: 'Motif' })
   if (essai.titre !== undefined) {
     const t = nomDuTitre(essai.titre)
-    // Le palier d'une piste se lit de ses trophées : sans eux, sa ligne tait d'où il vient plutôt que de deviner un métal.
-    const dOu = essai.titre ? dOuVientLeTitre(essai.titre, profil.hautsFaits ? recompensesDe(profil.hautsFaits) : undefined) : null
+    const dOu = dOuDUnTitre(essai.titre, profil)
     lignes.push({ piece: 'titre', nom: t ? `« ${t} »` : 'Sans titre', detail: 'Titre', ...(dOu ? { dOu } : {}) })
   }
   if (essai.vitrine !== undefined) {
