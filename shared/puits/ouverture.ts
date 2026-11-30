@@ -25,3 +25,13 @@ export function puitsIci({ online, env }: { online: boolean; env: string }): boo
 
 /** Les maîtres qu'un joueur doit tenir pour desceller le puits, pour tous : les douze sentiers. */
 export const MAITRES_POUR_LE_PUITS = 12
+
+/**
+ * Combien de temps l'accueil annonce le descellement (le choix du propriétaire du 29 novembre 2026 : « ça fait vraie
+ * surprise ») : une quinzaine de jours. Passé ce délai, un joueur qui arrive ne lirait plus qu'il « vient d'être » descellé.
+ */
+export const JOURS_DE_L_ANNONCE_DU_PUITS = 15
+export const ANNONCE_DU_PUITS_MS = JOURS_DE_L_ANNONCE_DU_PUITS * 24 * 3_600_000
+
+/** La clé sous laquelle l'annonce se retient vue, dans les lignes `annoncee` de `profile_sphinx` : ce n'est le nom d'aucun Divin. */
+export const CLE_DE_L_ANNONCE_DU_PUITS = 'puits'

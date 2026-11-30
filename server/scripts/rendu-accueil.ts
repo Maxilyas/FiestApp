@@ -177,7 +177,7 @@ const rapport: Record<string, any> = {}
  * L'affiche d'une nouveauté en est depuis le 10 novembre 2026 : couchée en bandeau sur un téléphone, elle tient à la
  * place d'« À la une » ; en grand, là où l'écran a sa hauteur.
  */
-const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche']
+const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche', 'puits']
 try {
   const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
   const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
@@ -237,6 +237,8 @@ try {
     navigateur?: boolean
     /** L'affiche d'une nouveauté, à la place d'« À la une », et « Nouveau » sur le bouton de sa page — tant qu'il n'y est pas allé ni ne l'a rangée. */
     affiche?: { page: PageALAffiche; titre: string; phrase: string; confettis: number }
+    /** L'annonce du descellement du puits (sorte `puits`), en bandeau à la place d'« À la une » : nommé, pour qui l'a descellé, ou sans nom (le QG l'a ouvert). */
+    puits?: { par: string | null; toi: boolean }
     /** Le texte agrandi, en pour cent. */
     texte?: number
     /** Un jeudi sans duel de la semaine : la ligne des duels dit ce que sa semaine attend encore — sa relance, la plus longue des lignes (33 caractères). */
@@ -296,7 +298,7 @@ try {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: ENCOCHE, topMax: ENCOCHE, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } })
       }
       page.on('pageerror', (e: Error) => console.error('[page]', e.message))
-      if (cas.chargee || cas.affiche || cas.relance) {
+      if (cas.chargee || cas.affiche || cas.relance || cas.puits) {
         await page.route(/\/api\/joueur\/moi\?accueil/, async (route: any) => {
           const reponse = await route.fetch()
           const j = await reponse.json()
@@ -310,6 +312,8 @@ try {
             j.profile.cabinet = { acte: 2, coeurs: 4 }
           }
           if (cas.affiche) j.profile.affiches = [{ id: 'rendu', ...cas.affiche, rangee: false }]
+          // Le bandeau du puits tel que le serveur le dit (`annonceDuPuits`) : le serveur du rendu n'a pas de puits ouvert.
+          if (cas.puits) j.profile.annonces = [{ id: 'puits:puits', sorte: 'puits', ...cas.puits, le: Date.now() }, ...(j.profile.annonces ?? [])]
           await route.fulfill({ response: reponse, json: j })
         })
       }
@@ -353,6 +357,11 @@ try {
       DEUX_ECRANS,
     ],
     ['affiche-entiere', { cookie: lea, affiche: { page: 'cabinet', titre: DESTINATIONS.cabinet.titre, phrase: DESTINATIONS.cabinet.phrase, confettis: 50 } }, GRANDS],
+    // L'annonce du descellement du puits, en bandeau : nommé (le prénom le plus long qu'on y lise, avec ses douze maîtres),
+    // pour qui l'a descellé, puis sans nom — descellé par le QG.
+    ['puits', { cookie: lea, puits: { par: 'Marie-Charlotte (2)', toi: false } }, TOUS_LES_ECRANS],
+    ['puits-toi', { cookie: lea, puits: { par: null, toi: true } }, DEUX_ECRANS],
+    ['puits-qg', { cookie: lea, puits: { par: null, toi: false } }, DEUX_ECRANS],
     ['tablette', { cookie: lea }, TABLETTE],
     ['agrandi', { cookie: lea, texte: 130 }, PETIT],
   ]

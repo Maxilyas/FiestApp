@@ -31,7 +31,7 @@ import { accueilDuCabinet } from '../core/cabinet/vue'
 import type { CabinetDAccueil } from '../../../shared/cabinet/vues'
 import type { PuitsStore } from '../core/puits'
 import type { PuitsDAccueil } from '../../../shared/puits/vues'
-import { descellerLePuits, type DepsDesRoutesDuPuits } from '../puits'
+import { annonceDuPuits, descellerLePuits, type DepsDesRoutesDuPuits } from '../puits'
 import { jourDe } from '../../../shared/jour'
 import { lireEnvie } from '../../../shared/envie'
 import { millesimeDe, periodeDu } from '../../../shared/saisons'
@@ -76,7 +76,7 @@ interface ProfileApiDeps {
    */
   cabinet?: Pick<CabinetStore, 'accueil'>
   /** Le puits du Sphinx, là où il existe : son résumé de mémoire sur l'accueil, et son descellement quand un joueur tient ses douze maîtres. */
-  puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'> & { puits: Pick<PuitsStore, 'accueil' | 'noterLOuverture'> }
+  puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'> & { puits: Pick<PuitsStore, 'accueil' | 'noterLOuverture' | 'ouvertureEnMemoire'> }
   /** Le Grand Prix du jour, pour l'accueil : rien de la mémoire les jours où rien ne court (`core/grandPrix.ts`). */
   grandPrix?: Pick<GrandPrixStore, 'accueilDe'>
   /**
@@ -300,6 +300,15 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
         if (maitres !== null) await descellerLePuits(deps.puits, rec.id, maitres)
       } catch (e) {
         console.error('[profil] descellement du puits impossible :', e)
+      }
+      // Et le descellement s'annonce, une fois, à qui le puits s'ouvre : après `descellerLePuits`, pour que celui qui vient de
+      // le desceller lise sa phrase à lui tout de suite. De mémoire, sans un aller-retour de plus ; ce qui tomberait n'ôte qu'elle.
+      try {
+        // Sans la lecture de ses annonces déjà vues (une base qui se tait), rien : elle reviendrait à chaque accueil.
+        const annonce = lue ? await annonceDuPuits({ ...deps.puits, profiles }, rec, new Set(lue.phrasesAnnoncees), deps.maintenant()) : null
+        if (annonce) annonces.unshift(annonce)
+      } catch (e) {
+        console.error('[profil] annonce du puits illisible :', e)
       }
     }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.

@@ -505,6 +505,8 @@ export const api = {
     finirLaPhraseDuSphinx: (divin: string | null) =>
       req<PhraseAFinirDuSphinx>('/api/joueur/sphinx/finir', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** L'accueil a montré la carte d'une phrase retrouvée : le serveur ne la redira plus, sur aucun de ses appareils. */
+    /** Le descellement du puits a été annoncé à ce profil : il ne se redira plus (`POST /api/puits/annonce`). */
+    puitsAnnonce: () => req<{ accuse: true }>('/api/puits/annonce', { method: 'POST', body: '{}' }),
     phraseAnnoncee: (divin: string) => req<{ accuse: true }>('/api/joueur/sphinx/annonce', { method: 'POST', body: JSON.stringify({ divin }) }),
     /**
      * Un mot qu'on lui a dit, inscrit sur un trait de sa phrase : juste et déjà trouvé par quelqu'un, il se retourne ;
