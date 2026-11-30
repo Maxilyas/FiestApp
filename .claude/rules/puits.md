@@ -508,6 +508,18 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   dans la doc ; son nom, lui, se dit à tous comme celui des autres Divins — il ne nomme pas
   le puits. Un fait de plus qu'un Divin lirait s'ajoute à `CordeDuDivin`, pas une règle au
   magasin (`divins-puits.test.ts`).
+- **Le compagnon de la niche grandit au puits** (le 30 novembre 2026, « dans tous les
+  modes de jeu, cabinet et puits compris », le propriétaire) : à la fin d'une partie,
+  `enigmesQuiNourrissent` (`shared/puits/gains.ts`) compte ce qu'elle nourrit — une écrite
+  dont les `trouvees` montent, une tirée résolue au puits, et à l'atelier tant que `payees`
+  monte : l'atelier en tire sans fin —, retenu sous le compagnon de sa niche
+  (`ProfilsDuPuits.compagnonDeLaNicheDe`) dans `ComptesDuPuits.compagnons`, dans le lot
+  même de la fin ; puis `faireGrandir`, sous son filet. **Ce compteur ne se refait pas de
+  ses énigmes** — la niche d'un jour passé ne se retient qu'ici : `comptesLus` le relit au
+  réveil ; perdu, il ne reprendrait aucune forme (une forme ne se perd jamais), mais
+  retarderait la suivante. `ProfileStore.justesAvecEux` le lit de la mémoire
+  (`ResumeDuPuits.compagnons`, `puitsDuProfil`). Aucun texte que tout joueur lit ne nomme
+  le puits : la niche dit « où que tu joues » (`CommentCaMarche`, `niche.test.ts`).
 - **Les dix fonds de carte du puits suivent la même règle de surprise** (le 30 novembre
   2026 : un par strate, peints, de La Margelle au palier 10 à Sans fond au 500, chacun à
   l'entrée de la sienne ; Les Profondeurs au 650, dessinées de la profondeur même,
@@ -594,6 +606,22 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   margelle, le puits descellé par Léa dans la base (`26-pire-palier`, `26-pire-margelle`) ;
   à chaque photo de la margelle, il dit ce qu'il lui reste (« il reste 7 px à la
   margelle »). Une ligne de plus sur la margelle se paie ailleurs, ou la fait défiler.
+- **La prochaine récompense se dit dans la ligne du fond, et le Sphinx la détaille** (le
+  30 novembre 2026, « on ne voit pas venir les récompenses ») : à un palier, « N m sous le
+  sable · 3 récompenses au palier 250 » — un lien (`.pz-prochain`, `ditLeProchain`) à la
+  place de « N énigmes résolues », que l'atelier compte déjà —, et au toucher le Sphinx dit
+  chaque cadeau, une réplique chacun (`phrasesDuProchain`, deux lignes de sa boîte au plus,
+  `REPLIQUE_D_UNE_STRATE_MAX`). Pas une ligne de plus : le pire cas reste à 7 px. Sa
+  cible de doigt est un halo de 13 px de chaque côté (`::before`, `inset: -13px`) :
+  `rendu-puits.ts` mesure le halo sur son plus petit débord. Le calcul lit les catalogues
+  (`prochainPalier`, `shared/puits/prochain.ts`) : **au serveur seulement**, la page n'en
+  reçoit que le résultat (`PageDuPuits.prochain`) — le type et les phrases vivent dans
+  `vues.ts`, léger. Une dérivation des règles qui ouvrent chaque chose à la profondeur,
+  jamais une liste recopiée : un fond, un thème, un légendaire ou un seuil de plus à la
+  profondeur s'y annonce de lui-même s'il passe par leurs constantes — sauf une piste
+  neuve qui mesure la profondeur, que la fonction ne lit que pour Le Spéléologue. Rien
+  d'un Divin, ni la prime de confettis des dix paliers ; sur la margelle même, la ligne
+  garde le risque des cordes. `rendu-puits.ts` photographie le toucher (`24-prochain`).
 - **La page du QG ne montre jamais une solution, et une énigme écrite n'y part que champ par champ** (`PuitsStore.auQg`) :
   son titre, son genre, sa famille, son niveau, son rang dans le catalogue (`n`) — **pas son nom de code**, qui disait la
   réponse de treize devinettes —, ni sa source, ni rien de sa fiche. `qg-puits.test.ts` tient la liste des clés que la

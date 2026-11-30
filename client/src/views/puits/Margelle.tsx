@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { strateDe } from '../../../../shared/puits/strates'
 import { Carotte } from '../../components/Carotte'
 import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, pluriel, type Niveau } from '../../../../shared/puits/socle'
-import type { EnigmeProposee, PageDuPuits } from '../../../../shared/puits/vues'
+import { ditLeProchain, type EnigmeProposee, type PageDuPuits } from '../../../../shared/puits/vues'
 import { Icon } from '../../components/Icon'
 import { espacesFines } from '../../format'
 import { EtoilesDuPuits, Glyphe, Points } from './Pieces'
@@ -25,6 +25,7 @@ export function Margelle({
   onAtelier,
   onAutresCordes,
   onClassement,
+  onProchain,
 }: {
   page: PageDuPuits
   /** Une demande est en route : rien ne part deux fois. */
@@ -40,6 +41,8 @@ export function Margelle({
   onAutresCordes: () => void
   /** « Classement » : les plus profonds. */
   onClassement: () => void
+  /** La prochaine récompense touchée : le Sphinx dit ce que son palier ouvre. */
+  onProchain?: () => void
 }) {
   const resolues = Object.values(page.faites).filter(x => x.e === 'or').length
   const enRoute = new Set(page.enRoute.map(e => e.enigme))
@@ -71,7 +74,17 @@ export function Margelle({
         <p className="pz-fond">
           {page.profondeur ? (
             <>
-              <b>{page.profondeur * METRES_PAR_PALIER} m</b> sous le sable · {pluriel(resolues, 'énigme résolue', 'énigmes résolues')}
+              <b>{page.profondeur * METRES_PAR_PALIER} m</b> sous le sable ·{' '}
+              {/* Ce qu'il va gagner en descendant, à la place de ses énigmes résolues (l'atelier les compte) : on ne voyait pas
+                  venir les récompenses (le 30 novembre 2026). Une ligne de plus faisait défiler le pire cas — la margelle tient
+                  à 7 px en 360 × 640 — : le détail, le Sphinx le dit au toucher. */}
+              {page.prochain ? (
+                <button type="button" className="pz-prochain" disabled={occupe} onClick={onProchain}>
+                  {ditLeProchain(page.prochain)}
+                </button>
+              ) : (
+                pluriel(resolues, 'énigme résolue', 'énigmes résolues')
+              )}
             </>
           ) : (
             // Le risque se dit avant qu'on choisisse : la chute de chaque corde est écrite dessous.

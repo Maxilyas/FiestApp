@@ -373,6 +373,17 @@ try {
       await page.waitForSelector('.pz-margelle')
       await photo(page, `24-strate-${profondeur}`)
     }
+    // La prochaine récompense touchée (le 30 novembre 2026) : au palier 240, trois cadeaux au palier 250 — le Sphinx dit le
+    // premier, et le suivant au toucher ; la margelle ne bouge pas, la boîte grandit au plus de deux lignes.
+    descendre('zoe', 240)
+    await page.goto(`${banc.url}/puits`)
+    await page.waitForSelector('.pz-margelle')
+    await page.click('.pz-prochain')
+    await page.waitForTimeout(1500)
+    await photo(page, '24-prochain')
+    await page.click('.sx-suite-bouton')
+    await page.waitForTimeout(1500)
+    await photo(page, '24-prochain-suite')
 
     // Au palier 24, la plus haute des fins qu'une devinette y rende : celle dont la source est la plus longue, parmi les
     // niveaux que ce palier tend. Prise au hasard parmi les cordes, la devinette changeait à chaque banc — les cordes se

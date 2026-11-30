@@ -849,6 +849,17 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 **Conséquence** : `Fond.puits` dit ce qui l'ouvre, un palier ou un exploit ; la carte pose Les Profondeurs en style de sa profondeur (`--profondeurs`), les vignettes, qui ne la savent pas, gardent celles de leur palier, recopiées dans la feuille et comparées par une épreuve. Les tranches du QG prennent la neuvième strate. Peints pour environ 1,30 $ (neuf images, `decors.ts --groupe=puits`).
 
 *Fichiers : `shared/fonds.ts`, `shared/puits/strates.ts`, `shared/style.ts`, `shared/qgPuits.ts`, `client/src/styles.css`, `client/src/components/CarteJoueur.tsx`, `server/scripts/anime/decors.ts`, `server/scripts/rendu-carte.ts`, `server/test/puits-fonds.test.ts`*
+### Le compagnon grandit partout ; la margelle annonce ce qui vient
+
+**Contexte** (le 30 novembre 2026) : à « il manque des récompenses au puits ? », la réponse était non, mais trois manques — on ne voit pas venir les récompenses, le compagnon ne grandit pas au puits, et huit pistes sur neuf n'ouvrent rien. Le propriétaire : « Le compagnon devrait grandir dans tous les modes de jeu, cabinet et puits compris. Tu peux faire 1 et 2 ».
+
+**Décision** : le compagnon de la niche grandit dans tous les modes qui paient des bonnes réponses — le Cabinet le faisait déjà (ses pièces jugées sont des réponses du journal de la campagne, sous le compagnon de la niche) ; au puits, chaque énigme que le joueur trouve lui-même : une écrite la première fois, une tirée à chaque fois au puits, à l'atelier tant qu'elle paie. Le Sphinx de l'accueil n'en est pas : il ne paie ni confettis ni expérience. La margelle dit, dans la ligne de sa profondeur, ce que le prochain palier qui ouvre quelque chose garde ; le Sphinx en nomme chaque cadeau au toucher.
+
+**Ce qu'on a écarté** : une ligne de plus sur la margelle — elle tient à 7 px dans son pire cas ; tout compter à l'atelier, qui tire des énigmes sans fin ; nommer le puits dans « Comment ça marche » — il reste une surprise : « où que tu joues » ; une récompense pour les pistes de genre, en attendant que des testeurs disent si elles manquent d'enjeu.
+
+**Conséquence** : un mode de plus qui paie des bonnes réponses les retient sous le compagnon de sa niche et rejoint `justesAvecEux`. Une récompense de plus à la profondeur s'annonce d'elle-même, si elle passe par les constantes que `prochainPalier` lit.
+
+*Fichiers : `shared/puits/gains.ts`, `shared/puits/prochain.ts`, `shared/puits/vues.ts`, `server/src/core/puits.ts`, `server/src/auth/profiles.ts`, `client/src/views/puits/Margelle.tsx`, `client/src/views/PuitsApp.tsx`, `client/src/components/MonCompagnon.tsx`, `server/test/puits-recompenses.test.ts`*
 ### Les trophées se rangent par mode, et se disent avec les mêmes mots
 **Contexte** : « très confus, les trophées que les gens gagnent » — dix lignes les rangeaient selon la logique du code (« Paliers des soirées », « Paliers de toujours »…), un même exploit tombait sous deux noms (Le Laurier et le palier du Champion du jour, aux mêmes seuils), et chaque fin de partie montrait ses gains à sa façon.
 

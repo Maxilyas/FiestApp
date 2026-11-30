@@ -1069,7 +1069,8 @@ export function CommentCaMarche({ c, complicite, trouvees }: { c: Compagnon; com
           <span className="chez-puce" aria-hidden="true">
             <Coeur />
           </span>
-          <span>{espacesFines(`Chaque bonne réponse le nourrit — en soirée, au quiz du jour, en campagne. ${c.le === 'la' ? 'Elle' : 'Il'} change de forme à 100, 300 puis 500, puis sa niche s’embellit.`)}</span>
+          {/* « Où que tu joues » : il grandit partout — le puits aussi, qu'aucun texte que tout joueur lit ne nomme (sa surprise). */}
+          <span>{espacesFines(`Chaque bonne réponse le nourrit, où que tu joues — en soirée, au quiz du jour, en campagne, au Cabinet. ${c.le === 'la' ? 'Elle' : 'Il'} change de forme à 100, 300 puis 500, puis sa niche s’embellit.`)}</span>
         </li>
         <li>
           <span className="chez-puce" aria-hidden="true">

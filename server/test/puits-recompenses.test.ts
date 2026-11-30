@@ -26,6 +26,7 @@ import {
   PREMIERE_STRATE_QUI_SE_COMPTE,
   RIEN_DU_PUITS,
   comptesRelus,
+  enigmesQuiNourrissent,
   filetApres,
   livreReferme,
   statsDuPuits,
@@ -33,8 +34,12 @@ import {
   AUCUN_COMPTE,
   type StatsDuPuits,
 } from '../../shared/puits/gains'
-import { strateDe, strateDeRang } from '../../shared/puits/strates'
-import { PALIERS_DES_THEMES_DU_PUITS } from '../../shared/themes'
+import { REPLIQUE_D_UNE_STRATE_MAX, strateDe, strateDeRang } from '../../shared/puits/strates'
+import { JUSTES_DES_FORMES } from '../../shared/compagnons'
+import { prochainPalier } from '../../shared/puits/prochain'
+import { ditLeProchain, phrasesDuProchain } from '../../shared/puits/vues'
+import { FONDS } from '../../shared/fonds'
+import { PALIERS_DES_THEMES_DU_PUITS, theme } from '../../shared/themes'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
@@ -295,5 +300,115 @@ test('au réveil, les confettis des devinettes restent au solde : la mémoire re
     assert.equal(paye - avant, CONFETTIS_A_PAIE_LEGERE)
     await banc.redemarrer()
     assert.equal(await solde(), paye, 'le réveil ne reprend rien')
+  })
+})
+
+// La prochaine récompense de la profondeur (le 30 novembre 2026 : « on ne voit pas venir les récompenses ») : la
+// margelle l'annonce, le Sphinx la détaille.
+test('la prochaine récompense : chaque palier qui ouvre quelque chose s’annonce, du palier d’avant, sans fin ni Divin', () => {
+  // Chaque fond, chaque thème, Dédale, Le Minotaure, chaque métal du Spéléologue s'annonce depuis le palier d'avant.
+  const attendus: [number, string][] = [
+    ...FONDS.flatMap((f): [number, string][] => (f.puits && 'palier' in f.puits ? [[f.puits.palier, f.nom]] : [])),
+    ...Object.entries(PALIERS_DES_THEMES_DU_PUITS).map(([cle, p]): [number, string] => [p, theme(cle)!.nom]),
+    [PALIER_DE_DEDALE, 'Dédale'],
+    [PALIER_DU_MINOTAURE, 'Le Minotaure'],
+    ...HAUTS_FAITS_DE_CARRIERE.find(h => h.key === 'hf:speleologue')!.paliers.map((p): [number, string] => [p, 'Le Spéléologue']),
+  ]
+  for (const [palier, nom] of attendus) {
+    const p = prochainPalier(palier - 1)
+    assert.equal(p.palier, palier, `${nom} au palier ${palier}`)
+    assert.ok(p.cadeaux.some(c => c.nom === nom), `${nom} annoncé au palier ${palier - 1}`)
+    assert.notEqual(prochainPalier(palier).palier, palier, `${nom} n’est plus à venir au palier ${palier}`)
+  }
+  // La gerbe du Sable, à l'or du Spéléologue.
+  assert.ok(prochainPalier(349).cadeaux.some(c => c.sorte === 'gerbe' && c.nom === 'Le sable'))
+  // Passé le dernier fond, chaque strate apporte Une strate de plus : il y en a toujours une.
+  for (const profondeur of [650, 799, 800, 5000]) {
+    const p = prochainPalier(profondeur)
+    assert.equal(p.palier, strateDe(profondeur).fin, `la strate suivante, depuis ${profondeur}`)
+    assert.deepEqual(p.cadeaux, [{ sorte: 'trophee', nom: 'Une strate de plus' }])
+  }
+  // Une ligne de 360 de large sur la margelle, deux lignes de la boîte du Sphinx par cadeau — et rien d'un Divin.
+  for (let profondeur = 0; profondeur < 1000; profondeur++) {
+    const p = prochainPalier(profondeur)
+    assert.ok(p.palier > profondeur)
+    assert.ok(ditLeProchain(p).length <= 36, `« ${ditLeProchain(p)} » tient à côté de la profondeur`)
+    for (const phrase of phrasesDuProchain(p)) {
+      assert.ok(phrase.replace(/\*/g, '').length <= REPLIQUE_D_UNE_STRATE_MAX, phrase)
+      assert.doesNotMatch(phrase, /Divin|Hadès/)
+    }
+  }
+  assert.equal(ditLeProchain(prochainPalier(99)), '3 récompenses au palier 100')
+  assert.deepEqual(phrasesDuProchain(prochainPalier(99)), [
+    'Au palier *100* : *La Nappe*, un fond de carte.',
+    'Et *Le Papyrus*, un thème.',
+    'Et *Le Spéléologue*, un trophée d’argent.',
+  ])
+})
+
+// Le compagnon grandit au puits (le 30 novembre 2026 : « le compagnon devrait grandir dans tous les modes de jeu,
+// cabinet et puits compris », le propriétaire — le Cabinet le faisait déjà, ses pièces jugées étant des réponses du
+// journal de la campagne) : ce qu'il trouve lui-même le nourrit, comme une bonne réponse qui rapporte ailleurs.
+test('ce qui nourrit le compagnon au puits : une écrite trouvée, une tirée au puits, à l’atelier tant qu’elle paie', () => {
+  const c = (trouvees: number, payees: number) => ({ trouvees: { chemin: trouvees }, payees })
+  assert.equal(enigmesQuiNourrissent(c(0, 0), c(1, 0), null), 1, 'une écrite trouvée la première fois')
+  assert.equal(enigmesQuiNourrissent(c(1, 0), c(1, 0), null), 0, 'rejouée, ou résolue après avoir vu sa solution')
+  assert.equal(enigmesQuiNourrissent(c(0, 0), c(0, 0), { origine: 'puits' }), 1, 'une tirée, à la margelle')
+  assert.equal(enigmesQuiNourrissent(c(0, 2), c(0, 3), { origine: 'atelier' }), 1, 'une tirée de l’atelier qui paie')
+  assert.equal(enigmesQuiNourrissent(c(0, 3), c(0, 3), { origine: 'atelier' }), 0, 'au-delà de ce que l’atelier paie, il en tire sans fin')
+})
+
+test('le compagnon de sa niche grandit de ses énigmes trouvées au puits, à la fin même, et ses comptes survivent au réveil', async () => {
+  await avecBanc(async banc => {
+    const lea = joueur(banc, await inscrireProfil(banc.url, 'lea', 'Léa', '🦊'))
+    const id = idDe(banc, 'lea')
+    const trouver = async (f: (typeof DEVINETTES)[number]) => assert.equal((await lea.repondre(await lea.commencer(f), [juste(f)])).fin.issue, 'gagnee')
+    const rangDuLoup = () => enBase(banc, db => (db.prepare("SELECT rang FROM profile_compagnons WHERE profile_id = ? AND compagnon = 'loup'").get(id) as { rang: number }).rang)
+
+    // Sans compagnon, rien ne se retient.
+    await trouver(DEVINETTES[0]!)
+    assert.equal(comptesEnBase(banc, id).compagnons, undefined)
+
+    // Son loup dans sa niche, comme l'achat l'y installe.
+    enBase(banc, db => {
+      db.prepare("INSERT INTO profile_compagnons (profile_id, compagnon, prix, rang, created_at) VALUES (?, 'loup', 1000, 0, 1)").run(id)
+      db.prepare("UPDATE profiles SET niche = 'loup' WHERE id = ?").run(id)
+    })
+    await banc.redemarrer()
+    await trouver(DEVINETTES[1]!)
+    assert.deepEqual(comptesEnBase(banc, id).compagnons, { loup: 1 })
+    // Rejouée, elle ne le nourrit plus ; sa solution vue puis retapée, non plus.
+    await trouver(DEVINETTES[1]!)
+    await lea.chat(await lea.commencer(DEVINETTES[2]!))
+    await trouver(DEVINETTES[2]!)
+    assert.deepEqual(comptesEnBase(banc, id).compagnons, { loup: 1 })
+
+    // À une énigme de sa forme suivante : la suivante le fait grandir, à la fin même de la partie.
+    enBase(banc, db => {
+      const comptes = comptesEnBase(banc, id)
+      db.prepare('UPDATE puits_comptes SET comptes = ? WHERE profile_id = ?').run(JSON.stringify({ ...comptes, compagnons: { loup: JUSTES_DES_FORMES[1] - 1 } }), id)
+    })
+    assert.equal(rangDuLoup(), 0)
+    await trouver(DEVINETTES[3]!)
+    assert.equal(comptesEnBase(banc, id).compagnons.loup, JUSTES_DES_FORMES[1])
+    assert.equal(rangDuLoup(), 1, 'il a grandi')
+
+    // Au réveil, ses énigmes par compagnon se relisent : la suivante compte à partir d'elles, et sa niche les lit.
+    await banc.redemarrer()
+    await trouver(DEVINETTES[4]!)
+    assert.equal(comptesEnBase(banc, id).compagnons.loup, JUSTES_DES_FORMES[1] + 1)
+  })
+})
+
+test('la page du puits annonce la prochaine récompense de sa profondeur', async () => {
+  await avecBanc(async banc => {
+    const cookie = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const id = idDe(banc, 'lea')
+    const lire = async () => ((await (await fetch(`${banc.url}/api/puits`, { headers: { Cookie: cookie } })).json()) as { prochain?: unknown }).prochain
+    assert.deepEqual(await lire(), prochainPalier(0))
+    // À quelques paliers de l'Obsidienne, écrit en base comme une descente l'aurait laissé.
+    enBase(banc, db => db.prepare('INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 240, 0, ?)').run(id, '{}'))
+    await banc.redemarrer()
+    assert.deepEqual(await lire(), { palier: 250, cadeaux: prochainPalier(249).cadeaux })
   })
 })
