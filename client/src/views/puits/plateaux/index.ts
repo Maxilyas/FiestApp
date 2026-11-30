@@ -16,8 +16,12 @@ import { PlateauDeGrenouilles } from './Grenouilles'
 import { PlateauDeGrille } from './Grille'
 import { PlateauDeLampes } from './Lampes'
 import { PlateauDeMenteurs } from './Menteurs'
+import { PlateauDuMinotaure } from './Minotaure'
+import { PlateauDePieges } from './Pieges'
+import { PlateauDeRayons } from './Rayons'
 import { PlateauDeSabliers } from './Sabliers'
 import { PlateauDeSarcophage } from './Sarcophage'
+import { PlateauDuScarabee } from './Scarabee'
 import { PlateauDeSorite } from './Sorite'
 import { PlateauDeTablette } from './Tablette'
 import { PlateauDeTrait } from './Trait'
@@ -40,6 +44,8 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   grenouilles: PlateauDeGrenouilles,
   glisser: PlateauDeGlisser,
   blocs: PlateauDeBlocs,
+  minotaure: PlateauDuMinotaure,
+  scarabee: PlateauDuScarabee,
   echiquier: PlateauDEchiquier,
   damier: PlateauDeDamier,
   carre: PlateauDeCarre,
@@ -51,6 +57,8 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   tablette: PlateauDeTablette,
   code: PlateauDeCode,
   sarcophage: PlateauDeSarcophage,
+  rayons: PlateauDeRayons,
+  pieges: PlateauDePieges,
   menteurs: PlateauDeMenteurs,
   sorite: PlateauDeSorite,
   grille: PlateauDeGrille,

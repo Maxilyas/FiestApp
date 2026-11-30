@@ -27,7 +27,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { alea, hasardDuCoup, rejouer, verifier, type Fiche, type MouleQuelconque, type Niveau, type SecretQuelconque } from '../../shared/puits/socle'
+import { alea, hasardDuCoup, mesureDe, rejouer, verifier, type Fiche, type MouleQuelconque, type Niveau, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 
 Object.assign(globalThis, { React })
@@ -130,7 +130,7 @@ async function essayer(m: MouleQuelconque, fiches: readonly Fiche[], plateau?: P
       const r = rejouer(m, f, 12345, v.solution.map(coup => ({ coup })))
       if (r.refus) souci(`${ou} : sa propre solution est refusée (« ${r.refus} »)`)
       else if (!r.fin || !('gagne' in r.fin)) souci(`${ou} : sa solution rejouée ne gagne pas`)
-      else if (v.coups != null && m.socle === 'chemin' && r.coups !== v.coups) souci(`${ou} : ${r.coups} coups rejoués pour ${v.coups} annoncés`)
+      else if (v.coups != null && m.socle === 'chemin' && mesureDe(m, f, r) !== v.coups) souci(`${ou} : ${mesureDe(m, f, r)} coups rejoués pour ${v.coups} annoncés`)
     } else if (m.socle === 'chemin' || m.socle === 'pose') souci(`${ou} n’a pas de solution à montrer`)
     // Un moule à secret : sa fiche vue garde de quoi la raconter, et rien de sa réponse ; son état vu non plus, au départ
     // comme après chaque coup de la solution.

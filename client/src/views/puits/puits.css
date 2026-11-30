@@ -876,6 +876,193 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-bl-fleche-d { grid-area: 2 / 3 / 4 / 4; }
 .pz-bl-fleche-b { grid-area: 3 / 2 / 5 / 3; }
 
+/* ── Le labyrinthe du Minotaure ───────────────────────────────────────────── */
+/* Le même cadre que la salle des blocs, réglé par sa hauteur autant que par sa largeur : sept rangées et la croix
+   tiennent ensemble sous l'en-tête en 360 × 640, jamais une case sous 36 px. Les murs sont sur les arêtes : chaque case
+   dessine les siens (sa bordure), et un mur entre deux cases se dessine des deux côtés. */
+.pz-mi { --pz-mi-mur: #e0c58a; display: grid; justify-items: center; gap: 0.5rem; }
+.pz-mi-laby {
+  box-sizing: border-box;
+  display: grid;
+  width: min(100%, calc(var(--pz-mi-l) * max(2.25rem, (100svh - 26.25rem) / var(--pz-mi-h)) + 0.75rem + 2px));
+  padding: 0.375rem;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #3a2d23, var(--pz-pierre-sombre));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.5);
+  touch-action: manipulation;
+}
+.pz-mi-case {
+  position: relative;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: linear-gradient(160deg, #5a4836, #45362a);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  touch-action: manipulation;
+}
+.pz-mi-case[disabled] { cursor: default; }
+.pz-mi-case:focus-visible { outline-offset: -3px; }
+.pz-mi-mh { border-top-color: var(--pz-mi-mur); }
+.pz-mi-mb { border-bottom-color: var(--pz-mi-mur); }
+.pz-mi-mg { border-left-color: var(--pz-mi-mur); }
+.pz-mi-md { border-right-color: var(--pz-mi-mur); }
+/* La porte : une baie d'or dans le mur du bord, qui déborde dans le cadre. */
+.pz-mi-porte::after { content: ''; position: absolute; border-radius: 2px; background: var(--sx-or-clair); box-shadow: 0 0 10px rgba(var(--sx-sable), 0.8); }
+.pz-mi-porte-h::after { top: -0.4rem; left: 20%; right: 20%; height: 0.25rem; }
+.pz-mi-porte-b::after { bottom: -0.4rem; left: 20%; right: 20%; height: 0.25rem; }
+.pz-mi-porte-g::after { left: -0.4rem; top: 20%; bottom: 20%; width: 0.25rem; }
+.pz-mi-porte-d::after { right: -0.4rem; top: 20%; bottom: 20%; width: 0.25rem; }
+/* Tes pas et ses traces : ta lampe éclaire ta dalle, ses sabots marquent celles qu'il vient de traverser. */
+.pz-mi-moi { background: radial-gradient(circle, rgba(var(--sx-sable), 0.4), rgba(var(--sx-sable), 0.1) 58%, transparent 74%), linear-gradient(160deg, #5a4836, #45362a); }
+.pz-mi-lui { background: radial-gradient(circle, rgba(180, 60, 40, 0.42), transparent 72%), linear-gradient(160deg, #5a4836, #45362a); }
+.pz-mi-trace::before { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: radial-gradient(circle at 35% 50%, rgba(150, 52, 36, 0.75) 0 22%, transparent 24%), radial-gradient(circle at 70% 50%, rgba(150, 52, 36, 0.75) 0 22%, transparent 24%); }
+.pz-mi-pion { position: relative; z-index: 1; width: 74%; height: 74%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+/* Là où mène un pas permis : un liseré d'or, avant même qu'on touche. */
+.pz-mi-permis { box-shadow: inset 0 0 0 2px rgba(var(--sx-sable), 0.6), inset 0 0 10px rgba(var(--sx-sable), 0.22); }
+
+/* Sous le labyrinthe : « Attendre », la croix, et ce qu'il vient de faire — la croix au milieu, ses flèches de côté à
+   mi-hauteur, comme aux blocs. */
+.pz-mi .pz-mi-pied { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.pz-mi-attendre { justify-self: start; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); color: var(--sx-or-clair); font: 600 0.8125rem var(--sx-texte); touch-action: manipulation; }
+.pz-mi-attendre .icon { width: 1rem; height: 1rem; }
+.pz-mi-attendre[disabled] { opacity: 0.4; cursor: default; }
+.pz-mi-croix { display: grid; grid-template-columns: repeat(3, 2.75rem); grid-template-rows: repeat(4, 1.25rem); gap: 0.25rem 0.375rem; }
+.pz-mi-fleche { padding: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-mi-fleche .icon { width: 1.25rem; height: 1.25rem; }
+.pz-mi-fleche:active, .pz-mi-attendre:active { translate: 0 1px; }
+.pz-mi-fleche[disabled] { opacity: 0.4; cursor: default; }
+.pz-mi-fleche-h { grid-area: 1 / 2 / 3 / 3; }
+.pz-mi-fleche-g { grid-area: 2 / 1 / 4 / 2; }
+.pz-mi-fleche-d { grid-area: 2 / 3 / 4 / 4; }
+.pz-mi-fleche-b { grid-area: 3 / 2 / 5 / 3; }
+.pz-mi-dit { margin: 0; font: 0.75rem/1.3 var(--sx-texte); color: var(--sx-muted); text-wrap: balance; }
+
+/* ── Les rayons ───────────────────────────────────────────────────────────── */
+/* La chambre et ses ouvertures dans une seule grille : la rangée du haut et celle du bas, les colonnes de gauche et de
+   droite sont les ouvertures, le reste les dalles. Une dalle suit la largeur et la hauteur de l'écran, jamais sous 36 px ;
+   une ouverture est une fente de 28 px de profondeur sur toute la longueur de sa dalle — 36 px et plus sous le doigt :
+   ronde et de la taille d'une dalle, la chambre de six défilait de 15 px en 360 × 640 (le rendu du 30 novembre 2026). */
+.pz-ra { display: grid; justify-items: center; gap: 0.25rem; }
+.pz-ra-chambre {
+  --pz-ra-c: clamp(2.25rem, calc((100svh - 28rem) / var(--pz-ra-n)), 3rem);
+  display: grid;
+  grid-template-columns: 1.75rem repeat(var(--pz-ra-n), minmax(0, var(--pz-ra-c))) 1.75rem;
+  grid-template-rows: 1.75rem repeat(var(--pz-ra-n), var(--pz-ra-c)) 1.75rem;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  touch-action: manipulation;
+}
+.pz-ra-dalle { min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 0; background: #2a211b; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 1px 1px 0 rgba(255, 236, 200, 0.05); touch-action: manipulation; }
+.pz-ra-dalle[disabled] { cursor: default; }
+.pz-ra-dalle:focus-visible { outline-offset: -3px; }
+/* Un joyau posé en brouillon : une gemme taillée, d'or pâle, dans le noir. */
+.pz-ra-pose::after { content: ''; width: 46%; aspect-ratio: 1; rotate: 45deg; border-radius: 2px; background: linear-gradient(135deg, #fff2c4, var(--sx-or) 60%, #8c6a2c); box-shadow: 0 0 10px rgba(var(--sx-sable), 0.75); }
+/* Une ouverture : une fente dans le mur, d'où le soleil entre ; ce qu'on en sait s'y écrit. */
+.pz-ra-ouverture { min-width: 0; padding: 0; display: grid; place-items: center; border: 1px dashed rgba(var(--sx-or-rgb), 0.55); border-radius: 0.875rem; background: rgba(var(--sx-or-rgb), 0.08); color: var(--sx-or-clair); font: 700 0.9375rem/1 var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; touch-action: manipulation; }
+.pz-ra-ouverture .icon { width: 1rem; height: 1rem; }
+.pz-ra-ouverture[disabled] { cursor: default; }
+.pz-ra-ouverture:not([disabled]):active { translate: 0 1px; }
+.pz-ra-su { border-style: solid; border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.18); }
+/* Bu : un point noir — le rayon s'est éteint. Il se redit dans la légende, et en mots à l'oreille. */
+.pz-ra-bu { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: #0d0908; box-shadow: 0 0 0 1px rgba(var(--sx-or-rgb), 0.7); vertical-align: -0.1em; }
+.pz-ra-legende { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: 0.75rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-ra-legende span { display: inline-flex; align-items: center; gap: 5px; }
+.pz-ra-legende .icon { width: 0.875rem; height: 0.875rem; color: var(--sx-or-clair); }
+.pz-ra-legende b { color: var(--sx-or-clair); }
+.pz-ra .pz-ra-pied { width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+.pz-ra-etat { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-ra-etat b { color: var(--sx-or-clair); font-weight: 600; }
+
+/* ── Les pièges du tombeau ────────────────────────────────────────────────── */
+/* Une dalle suit la largeur (huit tiennent en 328 px) et la hauteur de l'écran (huit rangées, l'interrupteur dessous),
+   jamais sous 36 px. Fermée, une dalle de grès en relief ; ouverte, le sol creusé, son nombre gravé. */
+.pz-pi { display: grid; justify-items: center; gap: 0.5rem; }
+.pz-pi-salle {
+  --pz-pi-c: clamp(2.25rem, calc((100svh - 26rem) / var(--pz-pi-h)), 3rem);
+  display: grid;
+  grid-template-columns: repeat(var(--pz-pi-l), minmax(0, var(--pz-pi-c)));
+  justify-content: center;
+  width: 100%;
+  padding: 0.25rem;
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: var(--pz-pierre-sombre);
+  touch-action: manipulation;
+}
+.pz-pi-dalle { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 3px; background: linear-gradient(160deg, #7a6248, #5a4836); box-shadow: inset 0 2px 0 rgba(255, 236, 200, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.45); font: 700 1.0625rem/1 var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; touch-action: manipulation; }
+.pz-pi-dalle[disabled] { cursor: default; }
+.pz-pi-dalle:focus-visible { outline-offset: -3px; }
+.pz-pi-ouverte { border-radius: 0; background: #2a211b; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(0, 0, 0, 0.45); }
+/* Chaque nombre sa teinte, et son chiffre : la couleur aide l'œil, elle ne dit rien que le chiffre ne dise. */
+.pz-pi-1 { color: #9cc4ec; }
+.pz-pi-2 { color: #a6d99a; }
+.pz-pi-3 { color: #f0b07a; }
+.pz-pi-4 { color: #d1a6ef; }
+.pz-pi-5, .pz-pi-6, .pz-pi-7, .pz-pi-8 { color: #f39a8f; }
+/* Une dalle marquée : un pieu de trappe, rouge sombre, sur la pierre. */
+.pz-pi-marquee::after, .pz-pi-piege { background: radial-gradient(circle, #b8432f 0 30%, #5a1e14 32% 44%, transparent 46%), conic-gradient(from 45deg, transparent 0 10%, rgba(184, 67, 47, 0.8) 10% 15%, transparent 15% 35%, rgba(184, 67, 47, 0.8) 35% 40%, transparent 40% 60%, rgba(184, 67, 47, 0.8) 60% 65%, transparent 65% 85%, rgba(184, 67, 47, 0.8) 85% 90%, transparent 90%); border-radius: 50%; }
+.pz-pi-marquee::after { content: ''; width: 66%; aspect-ratio: 1; }
+.pz-pi-compte { padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); font: 600 0.75rem/1.3 var(--sx-texte); font-variant-numeric: lining-nums tabular-nums; color: var(--sx-or-clair); }
+.pz-pi-outils { width: 100%; grid-template-columns: 1fr 1fr; }
+.pz-pi > .pz-pi-outils { box-shadow: 0 -10px 8px -6px var(--sx-nuit); }
+.pz-pi-outil { min-height: 44px; padding: 2px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--sx-muted); font: 600 0.8125rem/1.15 var(--sx-texte); }
+.pz-pi-outil[aria-pressed="true"] { border-color: var(--sx-or); background: rgba(var(--sx-or-rgb), 0.18); color: var(--sx-or-clair); }
+.pz-pi-ouvrir, .pz-pi-piege { flex: none; width: 16px; height: 16px; }
+.pz-pi-ouvrir { border-radius: 2px; background: #2a211b; box-shadow: inset 0 0 0 1px rgba(var(--sx-or-rgb), 0.55); }
+
+/* ── Le scarabée mécanique ────────────────────────────────────────────────── */
+/* La salle en haut — ses dalles de grès dans le noir, ses braseros —, la tablette et la formule dessous, la palette des
+   signes et « Lancer » collés au bas. Une dalle de la salle ne se touche pas : elle suit la hauteur de l'écran jusqu'à
+   28 px, et six rangées, les deux listes et la palette tiennent ensemble en 360 × 640. Une case de la tablette fait 36 px :
+   huit tiennent sur une ligne de 328, à 3 px d'écart. */
+.pz-sc { display: grid; justify-items: center; gap: 0.375rem; }
+.pz-sc-salle {
+  --pz-sc-c: clamp(1.75rem, calc((100svh - 31rem) / var(--pz-sc-h)), 2.75rem);
+  display: grid;
+  grid-template-columns: repeat(var(--pz-sc-l), var(--pz-sc-c));
+  grid-auto-rows: var(--pz-sc-c);
+  justify-content: center;
+  padding: 0.375rem;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: var(--pz-pierre-sombre);
+}
+.pz-sc-salle > i { position: relative; display: grid; place-items: center; }
+.pz-sc-dalle { background: linear-gradient(160deg, #5a4836, #45362a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.42), inset 1px 1px 0 rgba(255, 236, 200, 0.07); }
+/* Un brasero : une coupe de bronze ; allumé, sa flamme et sa lueur sur la dalle. */
+.pz-sc-brasero::before { content: ''; position: absolute; left: 26%; right: 26%; bottom: 22%; height: 26%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(180deg, #a77b3e, #5e4120); box-shadow: inset 0 2px 0 rgba(255, 240, 210, 0.3); }
+.pz-sc-feu { background: radial-gradient(circle at 50% 55%, rgba(255, 170, 60, 0.45), transparent 70%), linear-gradient(160deg, #5a4836, #45362a); }
+.pz-sc-feu::after { content: ''; position: absolute; left: 36%; right: 36%; bottom: 40%; height: 38%; border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%; background: radial-gradient(circle at 50% 75%, #fff3b0, #ffb347 45%, #e0582b 80%); box-shadow: 0 0 12px rgba(255, 170, 60, 0.85); }
+.pz-sc-scarabee { position: relative; z-index: 1; width: 82%; height: 82%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); transition: rotate 0.2s ease; }
+.pz-sc-programme { width: 100%; display: grid; gap: 0.25rem; }
+.pz-sc-liste { padding: 0.1875rem; border: 1px solid transparent; border-radius: 0.625rem; }
+.pz-sc-tenue { border-color: rgba(var(--sx-or-rgb), 0.55); background: rgba(var(--sx-or-rgb), 0.07); }
+.pz-sc-cases { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 3px; }
+.pz-sc-nom { width: 2.75rem; display: flex; align-items: center; justify-content: center; gap: 3px; font: 600 0.8125rem/1 var(--sx-texte); color: var(--sx-muted); }
+.pz-sc-case { width: 2.25rem; height: 2.25rem; padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.55); border-radius: 0.5rem; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-sc-case .icon { width: 1.125rem; height: 1.125rem; }
+.pz-sc-case[disabled] { cursor: default; }
+.pz-sc-vide { border-style: dashed; background: rgba(0, 0, 0, 0.3); }
+/* Le signe que le scarabée lit, pendant qu'il le lit : on suit la tablette du doigt. */
+.pz-sc-lu { background: var(--sx-or); border-color: var(--sx-or-clair); color: #1a1412; box-shadow: 0 0 10px rgba(var(--sx-sable), 0.7); }
+.pz-sc-f { font: 700 0.9375rem/1 var(--sx-titre); color: var(--sx-or-clair); }
+.pz-sc-case .pz-sc-f, .pz-sc-signe .pz-sc-f { color: inherit; }
+.pz-sc .pz-sc-pied { width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem; }
+.pz-sc-palette { display: flex; gap: 0.25rem; }
+.pz-sc-signe { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-sc-signe .icon { width: 1.25rem; height: 1.25rem; }
+.pz-sc-signe:active { translate: 0 1px; }
+.pz-sc-signe[disabled] { opacity: 0.4; cursor: default; }
+.pz-sc .pz-bouton { padding: 0 12px; }
+
 /* ── Les dessins cachés ───────────────────────────────────────────────────── */
 /* Un papyrus qu'on noircit à l'encre, ses nombres dans la nuit autour de lui : « noircir » s'y lit au pied de la lettre,
    et le dessin paru reste un dessin sur papyrus. */

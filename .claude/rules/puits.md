@@ -50,8 +50,8 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (faux : en production il n'existe pas — ni rangée, ni route ; vrai, il y naît scellé), `puitsIci` (hors ligne et hors production, toujours), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
 - `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
-- `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; seize le 29 novembre 2026, et **tous tirent** : sept chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs` et `dessins` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Quatre poses soufflent (`indice`) : `dessins`, et depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes` — pas `damier` ni `trait` (plus bas). Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
-- `server/src/core/secretsDuPuits/` — **les huit moules à secret**, au serveur seul : deux sondes (`code`, `sarcophage`), trois preuves (`menteurs`, `sorite`, `grille`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
+- `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; dix-huit le 30 novembre 2026, et **tous tirent** : neuf chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`, `minotaure`, `scarabee`), six poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs`, `dessins`, `minotaure` et `scarabee` n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Quatre poses soufflent (`indice`) : `dessins`, et depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes` — pas `damier` ni `trait` (plus bas). Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
+- `server/src/core/secretsDuPuits/` — **les dix moules à secret**, au serveur seul : quatre sondes (`code`, `sarcophage`, `rayons`, `pieges` — ces deux-là sans fiche écrite, le 30 novembre 2026), trois preuves (`menteurs`, `sorite`, `grille`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
 - `shared/puits/strates.ts` — les strates (le 29 novembre 2026 au soir) : `strateDe`, `strateDeRang`, `strateFranchie`, `carotteDe`, `EPAISSEURS_DES_STRATES`, `EPAISSEUR_DES_STRATES_SUIVANTES`, `REPLIQUE_D_UNE_STRATE_MAX` — pures ; `client/src/components/Carotte.tsx` (`Carotte`, `dansLaPhrase`), ses styles dans `styles.css`, pas dans `puits.css` : la carte d'un joueur la montre hors du puits
 - `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret
@@ -696,6 +696,34 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   `rendu-puits.ts` les photographie (`24-strate-*`, `25-strate-*`), sa profondeur
   écrite en base. Une couche vide se voyait mal sur la nuit : la sienne garde un
   mince remplissage, et la carotte un liseré clair en plus du sombre.
+- **Un chemin peut se compter autrement qu'à ses coups** (`Moule.mesure`, `mesureDe`,
+  `shared/puits/socle.ts` ; le scarabée, le 30 novembre 2026) : graver un signe, l'effacer, lancer
+  sont des coups — « Annuler » efface le dernier signe, le serveur rejoue tout —, mais c'est la
+  longueur du programme que les étoiles, l'en-tête (`compteurDe`), le bilan (`bilanDe`) et le banc
+  d'essai comparent au plus court. Un moule de plus qui mesure passe par `mesureDe`, jamais par
+  `r.coups`. Un lancer raté est un **refus** en mots (`executer`, sa `panne`) : il ne coûte rien et
+  la liste ne le garde pas — le plateau le déroule d'abord à l'écran, image par image, puis l'envoie
+  une fois (`agirTenu` : relu à chaque rendu, `agir` neuf relançait le minuteur, et le lancer).
+- **Les quatre genres du 30 novembre 2026 se sont retaillés au premier rendu en 360 × 640** : un
+  labyrinthe de sept rangées, une salle de pièges de neuf, des ouvertures de rayons rondes de la
+  taille d'une dalle faisaient défiler la salle de 9 à 78 px. D'où six rangées au plus au labyrinthe
+  (`LABYRINTHES_DU_NIVEAU`), huit aux pièges, des ouvertures en fentes de 28 px sur toute la longueur
+  de leur dalle (36 px au moins sous le doigt, le plancher d'une case de plateau), le compte des
+  marques des pièges dans « Marquer », et, au scarabée, des dalles de 28 px — **elles ne se touchent
+  pas** : seules les cases de la tablette et la palette sont des cibles. Une rangée de plus se
+  rephotographie avant d'entrer.
+- **Une salle des pièges s'arme une fois par tour, et se garde** (`armer`, `ARMEES`, une centaine
+  de salles) : le serveur rejoue la partie entière à chaque envoi, et la réarmer coûterait chaque
+  fois son tirage. **La table d'une chambre des rayons se calcule une fois par processus**
+  (`chambreDe`, `CHAMBRES`) : toutes les cachettes et ce que chaque rayon y fait — de quoi tirer
+  parmi les seules cachettes que l'ensemble des rayons distingue, et dire la garantie du Sphinx.
+  70 ms pour quatre joyaux en cinq sur cinq ; en six sur six, une demi-seconde du serveur bloqué à
+  la première partie : une chambre de plus se mesure avant d'entrer.
+- **Le souffle d'une énigme à secret se dit genre par genre** (`SOUFFLES_DITS`, `PuitsApp.tsx`) : sa
+  question et ce qu'il fait à chaque souffle — la forme du mot d'une devinette, une dalle sûre des
+  pièges. Un moule à secret de plus qui souffle y entre ; sans quoi il parlerait d'un mot. Le serveur
+  borne les souffles des pièges par tour (`EtatDePieges.souffles`) ; la page, par partie
+  (`Rejeu.indices`).
 - **Les photos et les textes ne disent aucune solution** : `rendu-puits.ts` joue
   la solution des énigmes pour la photographier — elle ne se montre jamais dans un
   compte rendu, un commit, ni la doc. Il ne lit rien de `server/content/sphinx/`.
