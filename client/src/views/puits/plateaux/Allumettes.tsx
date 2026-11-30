@@ -82,18 +82,24 @@ export function TableDAllumettes({ f, e, fige, prise, onToucher }: { f: FicheDAl
       const b = barre(genre, p.k, W, H, u)
       const vertical = b.h > b.w
       const origine = i === prise
+      const style = { left: b.x, top: b.y, width: b.w, height: b.h, ['--pz-al-sens' as string]: `${vertical ? 180 : 90}deg` }
+      // Deux sortes de boutons, chacune son nom fixe : une allumette, qui se prend (`aria-pressed`, et son nom ne change
+      // jamais avec l'état — `design.test.ts`) ; une place libre, où l'on pose — sa place d'origine se dit pour ce qu'elle
+      // fait : au doigt, elle avait la même voix que les autres places libres.
       return [
-        <button
-          key={i}
-          type="button"
-          className={pleine ? 'pz-al-allu' : origine ? 'pz-al-vide pz-al-origine' : 'pz-al-vide'}
-          style={{ left: b.x, top: b.y, width: b.w, height: b.h, ['--pz-al-sens' as string]: `${vertical ? 180 : 90}deg` }}
-          // Sa place d'origine se dit pour ce qu'elle fait : au doigt, elle avait la même voix que les autres places libres.
-          aria-label={origine ? 'Sa place d’origine : la reposer' : `${nom(s)}, ${lieu(p)}`}
-          aria-pressed={pleine ? false : undefined}
-          disabled={fige}
-          onClick={() => onToucher(i)}
-        />,
+        pleine ? (
+          <button key={i} type="button" className="pz-al-allu" style={style} aria-label={`${nom(s)}, ${lieu(p)}`} aria-pressed={false} disabled={fige} onClick={() => onToucher(i)} />
+        ) : (
+          <button
+            key={i}
+            type="button"
+            className={origine ? 'pz-al-vide pz-al-origine' : 'pz-al-vide'}
+            style={style}
+            aria-label={origine ? 'Sa place d’origine : la reposer' : `${nom(s)}, ${lieu(p)}`}
+            disabled={fige}
+            onClick={() => onToucher(i)}
+          />
+        ),
       ]
     })
     return (
