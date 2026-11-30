@@ -24,10 +24,14 @@
 //
 // Le second argument ne photographie que les états dont le nom contient l'un
 // de ses mots (`loge` : l'aperçu de la loge). `ECRAN=390x844` pour un autre
-// téléphone (360 × 640 sinon).
+// téléphone (360 × 640 sinon). `FONDS_A_L_ESSAI=<dossier>` : les fonds peints
+// qu'on juge avant de les livrer — chaque `fond-<clé>-720.webp` du dossier
+// (`../export/decors/app`, que `decors.ts` assemble), posé sur la carte de
+// l'habituée, recto et dos, sous une voile comme les fonds livrés (états
+// `11-essai-<clé>`) : la feuille n'en sait rien, la page le reçoit à part.
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { demarrer, ecrire, inscrireProfil } from '../test/banc'
@@ -35,6 +39,7 @@ import { ProfileStore, VERSION_BAREME } from '../src/auth/profiles'
 import { xpDuNiveau } from '../../shared/profil'
 import { hautFait, palierDe, titreDePalier } from '../../shared/hautsfaits'
 import { LIGUES } from '../../shared/duels'
+import { FONDS, FONDS_DU_PUITS } from '../../shared/fonds'
 
 const ici = path.dirname(fileURLToPath(import.meta.url))
 const Database = createRequire(path.join(ici, '..', 'package.json'))('better-sqlite3')
@@ -147,11 +152,13 @@ interface Etat {
   gestes?: readonly ('dos' | 'savoir' | 'sentiers' | 'compagnon' | 'avatar' | 'glisse')[]
   /** La carte seule, sans la page autour : pour comparer les cadres. */
   seule?: boolean
+  /** Un fond peint à l'essai (`FONDS_A_L_ESSAI`) : sa clé, que la page habille d'une feuille à part. */
+  essai?: string
 }
 
 const avecCeSoir = (c: any) => ({ ...c, ceSoir: CE_SOIR })
 
-const ETATS: readonly Etat[] = [
+const ETATS: Etat[] = [
   { nom: '1-soiree', carte: lue => avecCeSoir(habituee(lue)), gestes: ['dos', 'savoir', 'sentiers', 'compagnon', 'avatar', 'glisse'] },
   { nom: '2-sa-carte', carte: habituee, gestes: ['dos', 'savoir', 'sentiers'] },
   {
@@ -256,6 +263,23 @@ const ETATS: readonly Etat[] = [
   { nom: '10-divin-fond-nuit', carte: (lue: any) => avecCeSoir({ ...divine(habituee(lue, 'or')), profil: { ...habituee(lue).profil, fond: 'nuit', divins: ['dv:seraphin'] } }) },
 ]
 
+// Les fonds à l'essai : un état par image du dossier, recto puis dos.
+const DOSSIER_DES_ESSAIS = process.env.FONDS_A_L_ESSAI ? path.resolve(process.env.FONDS_A_L_ESSAI) : null
+const ESSAIS = DOSSIER_DES_ESSAIS && existsSync(DOSSIER_DES_ESSAIS) ? readdirSync(DOSSIER_DES_ESSAIS).flatMap(f => /^fond-(.+)-720\.webp$/.exec(f)?.[1] ?? []) : []
+// Un fond qui n'est pas encore au catalogue se porte sous la clé d'un fond du puits que l'essai ne montre pas : la carte
+// ne pose la classe que d'un fond qu'elle connaît.
+const PRETEURS = FONDS_DU_PUITS.map(f => f.key).filter(k => !ESSAIS.includes(k))
+const PORTE_SOUS = new Map(ESSAIS.map(cle => [cle, FONDS.some(f => f.key === cle) ? cle : (PRETEURS.shift() ?? cle)]))
+for (const cle of ESSAIS) ETATS.push({ nom: `11-essai-${cle}`, essai: cle, carte: (lue: any) => avecCeSoir({ ...habituee(lue), profil: { ...habituee(lue).profil, fond: PORTE_SOUS.get(cle) } }), gestes: ['dos'] })
+/** La feuille d'un fond à l'essai : son image, la voile des fonds peints, et rien de ce qu'un fond dessiné posait sous la même clé. */
+const feuilleDeLEssai = (cle: string) => {
+  const sous = PORTE_SOUS.get(cle) ?? cle
+  return `
+  .carte-fond.fond-${sous} { background: url(/essai-des-fonds/fond-${cle}-720.webp) center top / cover no-repeat, #160c18 !important; border-color: var(--fond-or); }
+  .carte-fond.fond-${sous}::before { background: linear-gradient(180deg, rgba(12, 8, 14, 0.42) 0%, rgba(12, 8, 14, 0.5) 38%, rgba(12, 8, 14, 0.64) 66%, rgba(12, 8, 14, 0.74) 100%) !important; }
+  .carte-fond.fond-${sous}::after { content: none !important; }`
+}
+
 const banc = await demarrer()
 const navigateur = await chromium.launch({ headless: true })
 const mesures: string[] = []
@@ -289,9 +313,13 @@ try {
     const reponse = await route.fetch()
     await route.fulfill({ response: reponse, json: etat.carte(await reponse.json()) })
   })
+  if (DOSSIER_DES_ESSAIS) {
+    await page.route('**/essai-des-fonds/*', (route: any) => route.fulfill({ contentType: 'image/webp', body: readFileSync(path.join(DOSSIER_DES_ESSAIS, path.basename(new URL(route.request().url()).pathname))) }))
+  }
   const ouvrir = async () => {
     await page.goto('about:blank')
     await page.goto(`${banc.url}/profil`)
+    if (etat.essai) await page.addStyleTag({ content: feuilleDeLEssai(etat.essai) })
     await page.waitForSelector('.profil-boutons .gros-compte')
     await page.click('button.identite-ligne')
     await page.waitForSelector('.carte-joueur .carte-tete')

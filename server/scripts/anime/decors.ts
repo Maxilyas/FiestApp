@@ -67,8 +67,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'fonds' | 'tresor' | 'savoirs' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'fonds', 'tresor', 'savoirs', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
 
 interface Travail {
   nom: string
@@ -421,6 +421,31 @@ export const FONDS_DU_TRESOR: { cle: string; sujet: string }[] = [
     cle: 'cite-celeste',
     sujet:
       'The Sky City: floating islands carrying a white palace with golden domes high above a sea of clouds at sunset, waterfalls pouring from the islands into the clouds, a few birds far away; the islands sit toward the top and the edges, the clouds glow at the bottom; the middle is calm twilight sky. Palette: rose, lilac, peach and gold.',
+  },
+]
+
+/**
+ * Les fonds du puits du Sphinx, peints (le 30 novembre 2026 : « des fonds de cartes supplémentaires et plus jolis […]
+ * en récompense pour le puits », le propriétaire). Dessinés en CSS le 29, ils étaient les moins beaux de la collection
+ * — une grille brune, des cercles, un bleu presque vide — alors qu'ils se gagnent en descendant. Une scène par strate,
+ * de plus en plus profonde et sombre, la nuit et l'or du Sphinx : trois essais d'abord, à juger sur une vraie carte
+ * avant de peindre la série. Le nom est la clé de `shared/fonds.ts` ; la classe de la carte, `.fond-<clé>`.
+ */
+export const FONDS_DU_PUITS_PEINTS: { cle: string; sujet: string }[] = [
+  {
+    cle: 'margelle',
+    sujet:
+      'The Rim of the Well: the round rim of an ancient, very deep well built of worn sandstone blocks, seen close and from slightly above along the bottom of the image, its stones carved with purely ornamental bands (no readable hieroglyphs, no script), an old wooden pulley and a coiled rope resting on it, two bronze torches burning on either side; beyond it, far away on the desert horizon, the silhouette of a great Sphinx and two pyramids under a dusk sky of deep violet fading to amber, the first stars appearing; the middle is calm darkening sky. Palette: sandstone ochre, dusk violet, amber torchlight and gold.',
+  },
+  {
+    cle: 'nappe',
+    sujet:
+      'The Underground Lake: a vast cavern far beneath the desert, a perfectly still black lake filling the bottom of the image and mirroring everything, the flames of bronze torches fixed to the rock walls on both sides reflected as long golden streaks on the water, ancient carved sandstone pillars half-sunk in the lake along the edges, slender stalactites hanging from the vault at the top, a single drop falling and spreading one faint glowing ripple; the middle is calm dark water and shadow. Palette: blue-black water, deep teal, amber torchlight and gold.',
+  },
+  {
+    cle: 'sanctuaire',
+    sujet:
+      'The Sphinx’s Sanctuary: the secret hall deep beneath the desert where the Sphinx keeps its riddles — colossal sandstone columns rising on both sides into darkness, tall niches in the walls stacked with rolled papyrus scrolls and sealed clay tablets, far away at the end of the hall a great stone sphinx lying in a pool of warm golden light, bronze braziers burning, and at the bottom a low stone altar with an unrolled blank papyrus and a few scattered golden keys; the walls carry purely ornamental carved bands, no readable hieroglyphs, no script; the middle is calm warm shadow. Palette: deep lapis-blue shadow, sandstone ochre, amber firelight and gold.',
   },
 ]
 
@@ -981,6 +1006,7 @@ const TRAVAUX: Travail[] = [
   },
   ...FONDS_DU_TRESOR.map(f => ({ nom: `fond-${f.cle}`, groupe: 'tresor' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DES_SAVOIRS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'savoirs' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
+  ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...COFFRES_A_PEINDRE.flatMap(c => [
     { nom: `coffre-${c.rang}-ferme`, groupe: 'tresor' as const, format: '1:1' as const, taille: '1K' as const, consigne: COFFRE_FERME(c.matiere) },
     {
@@ -1459,6 +1485,7 @@ try {
     'fond-cadran',
     ...FONDS_DU_TRESOR.map(f => `fond-${f.cle}`),
     ...FONDS_DES_SAVOIRS.map(f => `fond-${f.cle}`),
+    ...FONDS_DU_PUITS_PEINTS.map(f => `fond-${f.cle}`),
   ]) {
     const f = existant(nom)
     if (!f) continue
