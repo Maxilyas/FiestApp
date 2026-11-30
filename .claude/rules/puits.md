@@ -97,6 +97,11 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   grille, un brouillon de lettres — vit dans une mémoire de son module, par
   énigme : la salle remonte le plateau à chaque coup accepté, et une réponse
   fausse effacerait le brouillon.
+- **Des passagers de même nom se distinguent par leur groupe** : aux
+  traversées, chaque rive et la barque sont un groupe à son nom (`role="group"`,
+  « Le départ », « L'autre rive », « À bord ») — trois « Un moine » de suite ne
+  disaient pas où ils étaient (la tablée du 30 novembre 2026) —, et le nom d'un
+  passager ne change pas quand il embarque (`aria-pressed`).
 - **La règle ne voit que de vrais coups.** Ce qu'on tient en main — qui embarque,
   quelle cruche on a touchée — vit dans le plateau, en état de composant, et la
   salle le remonte à chaque coup joué (`key={rang}`) : ce choix repart de rien.
@@ -261,6 +266,12 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   qui fait repartir l'état. La vue dit combien il en a soufflé
   (`VueDuSecret.souffle`). Une devinette souffle la forme de son mot, puis sa
   première lettre, puis sa dernière (`formeDe`, `SOUFFLES_DES_DEVINETTES`).
+  La forme se dit **en mots au lecteur d'écran**, dans le paragraphe même
+  (`.sr-only`) : un `aria-label` sur un simple paragraphe ne se lit pas, et ses
+  cases cachées le laissaient vide (Hugo, la tablée du 30 novembre 2026,
+  `retours/2026-11-30/tablee-du-puits/synthese.md`). Et le bilan d'une énigme
+  soufflée dit son indice (`bilanDe` : « Du premier coup, avec un indice. ») —
+  seul, « Du premier coup » sous deux étoiles se lisait comme un faux compte.
 - **Une catégorie à familles** (`Moule.familles`, `Fiche.famille`) se range à
   l'atelier en familles repliées sous sa ligne ; et **les cordes tirent la
   catégorie avant l'énigme** (`cordesDuPalier`) : parmi toutes les énigmes

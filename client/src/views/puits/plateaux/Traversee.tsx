@@ -33,9 +33,11 @@ export function PlateauDeTraversee({ f, e, agir, dire, fige }: PropsDuPlateau<Fi
       {p.marque && <b aria-hidden="true">{p.marque}</b>}
     </button>
   )
+  // Chaque rive est un groupe à son nom : trois « Un moine » de suite ne disaient pas au lecteur d'écran sur quelle rive
+  // il les touchait (Théo et Hugo, la tablée du 30 novembre 2026). Le nom d'un passager, lui, ne change pas (plus haut).
   const rive = (cote: 0 | 1) => (
-    <div className={cote ? 'pz-tr-rive pz-tr-arrivee' : 'pz-tr-rive'}>
-      <small>{cote ? 'L’autre rive' : 'Le départ'}</small>
+    <div className={cote ? 'pz-tr-rive pz-tr-arrivee' : 'pz-tr-rive'} role="group" aria-label={cote ? 'L’autre rive' : 'Le départ'}>
+      <small aria-hidden="true">{cote ? 'L’autre rive' : 'Le départ'}</small>
       {f.passagers.filter(p => e.rive[p.cle] === cote && !bord.includes(p.cle)).map(p => jeton(p, false))}
     </div>
   )
@@ -45,7 +47,9 @@ export function PlateauDeTraversee({ f, e, agir, dire, fige }: PropsDuPlateau<Fi
       {rive(1)}
       <div className={e.barque ? 'pz-tr-eau pz-tr-la-bas' : 'pz-tr-eau'}>
         <div className="pz-tr-barque">
-          <span className="pz-tr-bord">{aBord.map(p => jeton(p, true))}</span>
+          <span className="pz-tr-bord" role="group" aria-label="À bord">
+            {aBord.map(p => jeton(p, true))}
+          </span>
           <button type="button" className="pz-tr-part" disabled={fige || !aBord.length} onClick={() => agir({ traverse: bord })}>
             {aBord.length ? (e.barque ? 'Traverser ↓' : 'Traverser ↑') : `${f.barque || 'La barque'} · ${pluriel(f.places, 'place')}`}
           </button>

@@ -23,11 +23,14 @@ export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pi
 }
 
 /** La phrase d'une énigme résolue : ses coups, et s'il existait plus court. */
-export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'defaites'>): string {
+export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'indices'>>): string {
   const u = (n: number) => pluriel(n, m.unite[0], m.unite[1])
   if (f.impossible) return 'Bien vu : elle n’a pas de solution.'
   if (m.socle === 'duel') return r.defaites ? `Battu à la ${r.defaites + 1}ᵉ partie.` : 'Battu du premier coup.'
-  if (f.essais != null) return r.defaites === 0 ? 'Du premier coup.' : `Au ${r.defaites + 1}ᵉ essai.`
+  // Un pas soufflé se dit avec l'essai : « Du premier coup. » seul, sous deux étoiles, se lisait comme une erreur de
+  // compte (la tablée du puits, le 30 novembre 2026 — une devinette soufflée, puis trouvée).
+  const aide = r.indices ? `, avec ${r.indices > 1 ? `${r.indices} indices` : 'un indice'}` : ''
+  if (f.essais != null) return r.defaites === 0 ? `Du premier coup${aide}.` : `Au ${r.defaites + 1}ᵉ essai${aide}.`
   if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(r.coups)}.`
   return r.coups <= verdict.coups ? `${u(r.coups)} : on ne fait pas mieux.` : `${u(r.coups)}. On peut le faire en ${verdict.coups}.`
 }

@@ -247,7 +247,9 @@ test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus 
 
   // Un malheur se regarde : le plateau montré n'est pas celui de la liste, et rien ne se touche.
   const malheur = await rendre(Salle, { ...props, etat: { rive: { homme: 1, loup: 0, chevre: 0, chou: 1 }, barque: 1, temps: 0 }, fige: true })
-  assert.match(malheur, /pz-tr-arrivee"><small>L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
+  // Chaque rive, un groupe à son nom (la tablée du 30 novembre 2026) : trois « Un moine » ne disaient pas où ils étaient.
+  assert.match(malheur, /pz-tr-arrivee" role="group" aria-label="L’autre rive"><small aria-hidden="true">L’autre rive<\/small><button[^>]*aria-label="L’homme"[^>]*disabled=""/)
+  assert.match(malheur, /class="pz-tr-rive" role="group" aria-label="Le départ">/)
   // La solution : son nom, plus d'issue ni de retour — on regarde.
   const solution = await rendre(Salle, { ...props, solution: true, fige: true })
   assert.match(solution, /<p class="pz-sourcil">La solution<\/p>/)

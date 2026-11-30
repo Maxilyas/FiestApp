@@ -4,6 +4,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
+import { readFileSync } from 'node:fs'
+import { bilanDe } from '../../shared/puits/dire'
 import { etoilesDe, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
@@ -62,6 +64,19 @@ test('ce qui brûle se dit sans coûter d’essai ; une réponse fausse en coût
     const r = devinette.jouer(THEBES, devinette.depart(THEBES, 0), coup as never)
     assert.ok(typeof r.refus === 'string' && !r.etat, JSON.stringify(coup))
   }
+})
+
+test('le bilan d’une devinette soufflée dit son indice, et la forme du mot se dit en mots au lecteur d’écran', () => {
+  // La tablée du 30 novembre 2026 : soufflée puis trouvée, elle disait « Du premier coup. » sous deux étoiles.
+  const f = DEVINETTES[0]!
+  const verdict = verifier(devinette, f)
+  assert.equal(bilanDe(devinette, f, verdict, { coups: 1, defaites: 0 }), 'Du premier coup.')
+  assert.equal(bilanDe(devinette, f, verdict, { coups: 1, defaites: 0, indices: 1 }), 'Du premier coup, avec un indice.')
+  assert.equal(bilanDe(devinette, f, verdict, { coups: 2, defaites: 1, indices: 2 }), 'Au 2ᵉ essai, avec 2 indices.')
+  // L'indice : un `aria-label` sur un paragraphe ne se lit pas, et ses cases sont cachées au lecteur d'écran — il le lisait vide.
+  const plateau = readFileSync(new URL('../../client/src/views/puits/plateaux/Devinette.tsx', import.meta.url), 'utf8')
+  assert.match(plateau, /<p className="pz-dv-forme">\s*<span className="sr-only">\{`Le mot, \$\{lettres\} lettres/)
+  assert.doesNotMatch(plateau, /pz-dv-forme" aria-label/)
 })
 
 test('le Sphinx souffle la forme du mot, puis sa première lettre, puis sa dernière — et la troisième étoile s’envole', () => {
