@@ -77,6 +77,9 @@ export const DRAPEAU_DU_SPHINX = 'sphinx_bientot_pose'
 /** Et celui du puits du Sphinx, scellé de même une fois (`init`). */
 export const DRAPEAU_DU_PUITS = 'puits_scelle_pose'
 
+/** La ligne de `meta` d'une page ouverte à tous : `<page>_ouverte_le`, l'instant de son ouverture. */
+const SUFFIXE_D_OUVERTURE = '_ouverte_le'
+
 export class Maintenance {
   private client: Client
   private bandeau: { texte: string; depuis: number } | null = null
@@ -84,6 +87,8 @@ export class Maintenance {
   private pages = new Map<PageEnMaintenance, { etat: Exclude<EtatDUnePage, 'ouverte'>; depuis: number }>()
   /** Les testeurs de chaque page — un profil, depuis quand —, dans l'ordre où ils sont venus. */
   private testeurs = new Map<PageEnMaintenance, Map<string, number>>()
+  /** Quand chaque page s'est ouverte à tous pour la dernière fois (ligne `<page>_ouverte_le` de `meta`) : rien pour une page ouverte d'avant. */
+  private ouvertesLe = new Map<PageEnMaintenance, number>()
   /**
    * Les écritures, l'une après l'autre : deux onglets du QG qui écrivent en
    * même temps finissent dans l'ordre où ils sont partis, en base comme en
@@ -100,7 +105,7 @@ export class Maintenance {
   }
 
   async init() {
-    const [, , , , , , , lus, testeurs] = await this.client.batch(
+    const [, , , , , , , lus, testeurs, ouvertes] = await this.client.batch(
       [
         // Une ligne par chose posée : `bandeau` et son texte, ou une page fermée — son texte dit pourquoi :
         // `bientot`, bientôt disponible ; rien, en maintenance. Rien de posé, la table est vide.
@@ -143,6 +148,8 @@ export class Maintenance {
         // Dans le même aller-retour : un réveil de l'hébergeur n'en paie pas un de plus.
         'SELECT cle, texte, depuis FROM qg_maintenance',
         'SELECT page, profile_id, depuis FROM qg_testeurs ORDER BY depuis',
+        // Le jour où chaque page s'est ouverte à tous (`ouverteLe`) : l'accueil annonce le puits une quinzaine de jours.
+        `SELECT key, value FROM meta WHERE key LIKE '%${SUFFIXE_D_OUVERTURE}'`,
       ],
       'write',
     )
@@ -156,6 +163,11 @@ export class Maintenance {
         this.pages.set(cle, { etat: r.texte === 'bientot' ? 'bientot' : 'maintenance', depuis: Number(r.depuis) })
       }
       // Une page que le code ne connaît plus se tait : plus rien ne l'ouvre.
+    }
+    for (const r of ouvertes!.rows) {
+      const page = String(r.key).slice(0, -SUFFIXE_D_OUVERTURE.length)
+      const le = Number(r.value)
+      if (estUnePageEnMaintenance(page) && Number.isFinite(le)) this.ouvertesLe.set(page, le)
     }
     for (const r of testeurs.rows) {
       const page = String(r.page)
@@ -181,6 +193,11 @@ export class Maintenance {
       Object.fromEntries(PAGES_EN_MAINTENANCE.map(p => [p, this.pages.get(p)?.etat === etat ? this.pages.get(p)!.depuis : null])) as Record<PageEnMaintenance, number | null>
     const testeurs = Object.fromEntries(PAGES_EN_MAINTENANCE.map(p => [p, [...(this.testeurs.get(p) ?? [])].map(([id, d]) => ({ id, depuis: d }))]))
     return { maintenant: this.deps.maintenant(), bandeau: this.bandeau, pages: depuis('maintenance'), bientot: depuis('bientot'), testeurs } as EtatBrutDeLaMaintenance
+  }
+
+  /** Quand cette page s'est ouverte à tous, si ce serveur l'a vue s'ouvrir (la ligne `<page>_ouverte_le`) ; sinon null. */
+  ouverteLe(page: PageEnMaintenance): number | null {
+    return this.ouvertesLe.get(page) ?? null
   }
 
   etatDe(page: PageEnMaintenance): EtatDUnePage {
@@ -270,15 +287,23 @@ export class Maintenance {
       const avant = this.etatDe(page)
       if (avant === etat) throw new Error(DEJA[etat])
       const depuis = this.deps.maintenant()
-      await this.client.execute(
-        etat === 'ouverte'
-          ? { sql: 'DELETE FROM qg_maintenance WHERE cle = ?', args: [page] }
-          : {
-              sql: `INSERT INTO qg_maintenance (cle, texte, depuis) VALUES (?, ?, ?)
-                    ON CONFLICT(cle) DO UPDATE SET texte = excluded.texte, depuis = excluded.depuis`,
-              args: [page, etat === 'bientot' ? 'bientot' : null, depuis],
-            },
-      )
+      if (etat === 'ouverte') {
+        // Un seul lot : la page ne s'ouvre pas sans sa date, et l'accueil ne l'annonce que d'après elle.
+        await this.client.batch(
+          [
+            { sql: 'DELETE FROM qg_maintenance WHERE cle = ?', args: [page] },
+            { sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', args: [`${page}${SUFFIXE_D_OUVERTURE}`, String(depuis)] },
+          ],
+          'write',
+        )
+        this.ouvertesLe.set(page, depuis)
+      } else {
+        await this.client.execute({
+          sql: `INSERT INTO qg_maintenance (cle, texte, depuis) VALUES (?, ?, ?)
+                ON CONFLICT(cle) DO UPDATE SET texte = excluded.texte, depuis = excluded.depuis`,
+          args: [page, etat === 'bientot' ? 'bientot' : null, depuis],
+        })
+      }
       if (etat === 'ouverte') this.pages.delete(page)
       else this.pages.set(page, { etat, depuis })
       return { page, avant }

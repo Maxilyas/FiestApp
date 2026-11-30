@@ -798,7 +798,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     salons.init(),
     // Les tables du Cabinet de curiosités, sa colonne et son secret, dans le premier lot de la campagne : pas un aller-retour de plus au réveil.
     // Le puits y pose ses tables et y relit sa mémoire — ce que chacun y a gagné —, sans un aller-retour de plus.
-    campagne.init(puitsEstIci ? { ...REVEIL_DU_CABINET, tablesEnPlus: [...REVEIL_DU_CABINET.tablesEnPlus, ...TABLES_DU_PUITS], lecturesEnPlus: [puits.lectureDuReveil()] } : REVEIL_DU_CABINET),
+    campagne.init(puitsEstIci ? { ...REVEIL_DU_CABINET, tablesEnPlus: [...REVEIL_DU_CABINET.tablesEnPlus, ...TABLES_DU_PUITS], lecturesEnPlus: [puits.lectureDuReveil(), puits.lectureDeLOuvertureAuReveil()] } : REVEIL_DU_CABINET),
     gestes.init(),
     sante.init(),
     memoireDuQg.init(),

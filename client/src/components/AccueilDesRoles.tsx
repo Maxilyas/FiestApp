@@ -602,6 +602,8 @@ export function AnnoncesDeLAdministrateur({
     setMontrees(nouvelles)
     // Une phrase retrouvée par tous ne s'annonce qu'une fois, sur tous ses appareils : le serveur retient qu'elle a paru.
     for (const a of nouvelles) if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
+    // Le descellement du puits de même : une fois, sur tous ses appareils.
+    if (nouvelles.some(a => a.sorte === 'puits')) api.joueur.puitsAnnonce().catch(() => {})
     // Relues seulement quand le serveur en dit d'autres.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, cle])
@@ -620,7 +622,9 @@ export function AnnoncesDeLAdministrateur({
                   retenirPourLAlbum({ divin: a.divin.key })
                   window.location.assign('/profil#collection-avatars-divin')
                 }
-              : () => setMontrees(m => m.filter(x => x.id !== a.id))
+              : a.sorte === 'puits'
+                ? () => window.location.assign('/puits')
+                : () => setMontrees(m => m.filter(x => x.id !== a.id))
           }
           onRepondre={
             a.sorte === 'annonce' && a.question

@@ -271,12 +271,13 @@ Un mode solo d'énigmes à descendre, pour les profils (`server/src/puits.ts`, `
 | `POST` | `/api/puits/parties/:id/abandon` | profil | « Je donne ma langue au chat » : l'énigme s'ensable, les cordes se retirent, l'or déjà gagné reste. Rend la fin de la partie. 409 pour la partie d'un autre ou une partie finie | `server/src/puits.ts` |
 | `POST` | `/api/puits/cordes` | profil | « D'autres cordes » : les trois du palier se retirent, et celle du Sphinx avec elles, sans rien coûter. Rend `{ cordes, inventee }` | `server/src/puits.ts` |
 | `POST` | `/api/puits/solutions` | profil | « Tu veux voir la plus courte ? » : la solution d'une énigme écrite déjà résolue lui est montrée (`{ enigme }`, lu comme au départ d'une partie), et ses gains s'arrêtent à sa note. Rend `{ vue }` : faux si l'énigme n'est pas résolue, est inconnue, ou si sa note était déjà figée. La parole de la page suffit : elle ne peut que lui retirer. 423, sa page fermée (`PORTES_DES_PAGES.puits`) | `server/src/puits.ts` |
+| `POST` | `/api/puits/annonce` | profil | L'accueil a montré l'annonce du descellement du puits : elle ne s'y redira plus, sur aucun de ses appareils (une ligne `annonce:puits` de `profile_sphinx`, comme la phrase retrouvée d'un Divin). Rend `{ accuse }`. Jamais fermée : dire qu'on a lu ne lui retire rien (ce n'est pas une porte de `PORTES_DES_PAGES`) ; 404 là où le puits n'existe pas | `server/src/puits.ts` |
 
 **À savoir :**
 - Sans profil, 401 « Connecte-toi à ton profil pour descendre au puits » (invariant 8) ; réponses `no-store`.
 - Le serveur ne croit jamais le téléphone : une partie n'est que la liste de ses gestes, et c'est leur rejeu qui la dit gagnée (invariant 1).
 - Le puits rapporte (le 29 novembre 2026) : une ligne d'expérience à part, des confettis relus au solde, des trophées, un Éclat par jour au plus — [les barèmes](baremes.md#le-puits-du-sphinx).
-- Le puits naît scellé (`puits`, `PAGES_EN_MAINTENANCE`) et s'ouvre à tous quand un joueur tient ses douze maîtres — lus à sa visite de la page, à son accueil, ou à la fin de son épreuve de maître — ou d'un geste du QG ; la première fois est notée au journal des gestes (« serveur ») et dans `meta` (`puits_ouvert_par`).
+- Le puits naît scellé (`puits`, `PAGES_EN_MAINTENANCE`) et s'ouvre à tous quand un joueur tient ses douze maîtres — lus à sa visite de la page, à son accueil, ou à la fin de son épreuve de maître — ou d'un geste du QG ; la première fois est notée au journal des gestes (« serveur ») et dans `meta` (`puits_ouvert_par`). Chaque ouverture à tous, du QG ou d'un joueur, note sa date (`meta` `puits_ouverte_le`) : l'accueil annonce le descellement une fois (`AnnonceDeLAdministrateur`, sorte `puits`, dans `annonces` de `GET /api/joueur/moi?accueil`) pendant `JOURS_DE_L_ANNONCE_DU_PUITS` jours, là où le puits existe et est ouvert à tous.
 
 ## Les quiz
 

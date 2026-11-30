@@ -446,6 +446,24 @@ export class PuitsStore {
     }
   }
 
+  /**
+   * Qui a descellé le puits, relu au réveil dans le même lot que les comptes : l'accueil l'annonce (`annonceDuPuits`) sans
+   * aller-retour, et `ouvertPar` n'a plus à le lire pour la page. Aucune ligne — le QG l'a ouvert, ou il est scellé —, personne.
+   */
+  lectureDeLOuvertureAuReveil(): { sql: string; recevoir: (lignes: readonly Row[]) => void } {
+    return {
+      sql: `SELECT value FROM meta WHERE key = '${DRAPEAU_DE_L_OUVERTURE}'`,
+      recevoir: lignes => {
+        this.ouverture = ouvertureLue(lignes[0])
+      },
+    }
+  }
+
+  /** Qui l'a descellé, de mémoire : `undefined` tant que ce processus ne l'a pas lu (l'accueil ne dit alors rien de plus). */
+  ouvertureEnMemoire(): { profil: string; le: number } | null | undefined {
+    return this.ouverture
+  }
+
   /** Ce que le reste de l'application lit de son puits, de mémoire ; rien pour qui n'y a rien fait. */
   resumeDe(profileId: string): ResumeDuPuits | null {
     const tenu = this.comptes.get(profileId)
@@ -599,9 +617,16 @@ export class PuitsStore {
   /** Le premier à tenir ses douze maîtres : son nom reste, un second ne l'efface pas. Rend vrai s'il est ce premier. */
   async noterLOuverture(profileId: string): Promise<boolean> {
     const le = this.deps.maintenant()
-    const ecrit = await this.deps.client.execute({ sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DE_L_OUVERTURE, JSON.stringify({ profil: profileId, le })] })
-    this.ouverture = undefined
-    return ecrit.rowsAffected > 0
+    const [ecrit, lu] = await this.deps.client.batch(
+      [
+        { sql: 'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', args: [DRAPEAU_DE_L_OUVERTURE, JSON.stringify({ profil: profileId, le })] },
+        { sql: LIRE_L_OUVERTURE, args: [DRAPEAU_DE_L_OUVERTURE] },
+      ],
+      'write',
+    )
+    // Relu dans le même lot : le nom gardé est celui du premier, pas forcément le nôtre — l'accueil qui suit l'annonce de mémoire.
+    this.ouverture = ouvertureLue(lu!.rows[0])
+    return ecrit!.rowsAffected > 0
   }
 
   /** Les cordes d'un palier telles que la page les montre : ses trois énigmes, et celle que le Sphinx inventerait. */
@@ -951,8 +976,8 @@ export class PuitsStore {
     ], 'write')
     this.memoire.delete(profileId)
     this.comptes.delete(profileId)
-    // S'il avait descellé le puits, son nom ne s'y lit plus ; le puits, lui, reste ouvert.
-    this.ouverture = undefined
+    // S'il avait descellé le puits, son nom ne s'y lit plus (la lecture du nom ne trouve plus personne) ; le puits, lui,
+    // reste ouvert, et la date de son ouverture avec.
   }
 }
 
