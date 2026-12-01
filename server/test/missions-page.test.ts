@@ -5,9 +5,17 @@
 // rendu et son effet — l'apprend quand même : sans ça, la ligne de l'accueil
 // restait en chemin pour de bon, une fois sur trois au rendu, quand le code
 // de l'accueil et la réponse arrivaient ensemble.
+//
+// Et la carte de la semaine (`CarteDesTampons`) cercle le bon jour : le 1er
+// décembre 2026, un mardi, elle cerclait le mercredi.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { MissionsDuJour } from '../../shared/missions'
+import React from 'react'
+import { jourAvant } from '../../shared/jour'
+import { lundiDe, type MissionsDuJour } from '../../shared/missions'
+
+// Le client compile son JSX pour un `React` global : posé avant tout import d'un composant.
+Object.assign(globalThis, { React })
 
 const VUE: MissionsDuJour = {
   jour: '2026-10-15',
@@ -90,4 +98,29 @@ test('l’accueil d’un invité les demande avec la page et reçoit un refus ; 
   } finally {
     globalThis.fetch = fetchAvant
   }
+})
+
+test('la carte de la semaine cercle aujourd’hui, même quand sa semaine change de mois', async () => {
+  // Le jour se plaçait par `Date.UTC` sur le texte des dates, sans retirer un
+  // au mois : chacune lue un mois trop tard, l'écart se faussait de la
+  // différence entre les longueurs de deux mois dès que la semaine en
+  // enjambait deux — un jour d'avance de novembre à décembre, trois de
+  // retard de janvier à février, et le dimanche plus rien de cerclé.
+  const { CarteDesTampons } = await import(new URL('../../client/src/components/Missions.tsx', import.meta.url).href)
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const faux: string[] = []
+  // Deux années entières : chaque passage d'un mois à l'autre, février bissextile ou non compris.
+  for (let jour = '2027-12-31'; jour >= '2026-01-01'; jour = jourAvant(jour)) {
+    const [a, m, j] = jour.split('-').map(Number)
+    const attendu = (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7
+    const vue: MissionsDuJour = { ...VUE, jour, semaine: { lundi: lundiDe(jour), tampons: Array(7).fill(false) } }
+    const html = renderToStaticMarkup(React.createElement(CarteDesTampons, { missions: vue, compacte: true }))
+    const classes = [...html.matchAll(/<li class="([^"]*)"/g)].map(c => c[1].split(' '))
+    assert.equal(classes.length, 7, 'un tampon par jour')
+    const cercles = classes.flatMap((c, i) => (c.includes('tampon-aujourdhui') ? [i] : []))
+    const aVenir = classes.flatMap((c, i) => (c.includes('tampon-a-venir') ? [i] : []))
+    const aVenirAttendus = Array.from({ length: 6 - attendu }, (_, k) => attendu + 1 + k)
+    if (cercles.join() !== String(attendu) || aVenir.join() !== aVenirAttendus.join()) faux.push(`${jour} : cerclé ${cercles.join() || 'aucun'} au lieu de ${attendu}`)
+  }
+  assert.deepEqual(faux, [])
 })

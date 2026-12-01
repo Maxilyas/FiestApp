@@ -8,6 +8,7 @@ import { espacesFines, formatNumber } from '../format'
 import {
   CONFETTIS_D_UNE_MISSION,
   CONFETTIS_DES_TROIS,
+  joursDeLaSemaine,
   NOM_DE_LA_FAMILLE,
   RANG_DES_TROIS,
   resteAGagner,
@@ -162,7 +163,12 @@ export function CarteDesTampons({ missions, compacte = false }: { missions: Miss
   const { tampons, lundi } = missions.semaine
   const n = tampons.filter(Boolean).length
   const rang = rangDuCoffre(n)
-  const aujourdhui = Math.round((Date.UTC(...(missions.jour.split('-').map(Number) as [number, number, number])) - Date.UTC(...(lundi.split('-').map(Number) as [number, number, number]))) / 86_400_000)
+  // Sa place parmi les sept jours de sa semaine, au texte : calculée par
+  // `Date.UTC` sur la date coupée, sans le mois compté de zéro, chaque date
+  // tombait un mois trop tard, et une semaine à cheval sur deux mois de
+  // longueurs différentes cerclait un autre jour (le mardi 1er décembre 2026,
+  // le mercredi).
+  const aujourdhui = joursDeLaSemaine(lundi).indexOf(missions.jour)
   const prochain = (['bois', 'argent', 'or', 'royal'] as const).find(r => TAMPONS_DU_RANG[r] > n)
   return (
     <section className={'tampons' + (compacte ? ' tampons-compacte' : '')} aria-label={`Ta carte de la semaine : ${n} tampon${n > 1 ? 's' : ''} sur ${TAMPONS_PAR_SEMAINE}`}>
