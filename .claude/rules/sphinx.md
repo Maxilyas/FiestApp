@@ -179,6 +179,21 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   reprendre a évité une colonne, et la lecture de son schéma à chaque réveil
   (`ajouterColonne`). Une ligne de visite lue passe par `lignesDuSphinxLues`,
   qui le porte (`ecouteeLe`).
+- **La présentation se passe à qui le Sphinx est déjà apparu** (le souhait du
+  propriétaire du 1er décembre 2026 : « à partir de la seconde visite, passer
+  rapidement le texte ») : le serveur le dit (`dejaApparu`, `lire` — une
+  visite, celle-ci comprise, surgie, écoutée ou jouée : `ecouteeLe`, ou plus
+  seulement `proposee` ; jamais une ligne à part), sur tous ses téléphones, là
+  où `quizz.sphinx.presente` ne retient que celle de ce téléphone. Le bouton
+  (`.sx-passer`, en haut à droite : le haut commence 48 px plus bas, et la
+  boîte, qu'on touche pour avancer, est loin) paraît avant « Psst » et part
+  une fois le Divin du moment nommé. Passée, la présentation change de tour
+  (`tour`) — le scénario qui la disait s'arrête à sa prochaine attente, son
+  `toucher` attendu rendu à null —, se retient comme dite
+  (`retenirLaPresentation`) et va droit au menu d'une réplique (`DIT.passee`).
+  Le geste vit dans une référence (`passer`) rendue à null au premier toucher :
+  deux touchers d'une même image lanceraient deux menus. `rendu-sphinx.ts`, le
+  cas `passer` ; la toute première visite (`lea`) ne doit pas le montrer.
 - **Une visite qui attend ne surgit pas sur « Revenir chez … »**
   (`ceQueMontreLeSphinx`) : elle s'épingle, sans rien écrire au serveur. Une
   visite remise à plus tard, ou déjà présentée ce jour-là sur ce téléphone,

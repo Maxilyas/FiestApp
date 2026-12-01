@@ -76,6 +76,13 @@ const DIT = {
       ? `Tous les habitués ont retrouvé la phrase ${deLui(nom)}… et toi, tu as choisi de la finir avec moi, mot à mot.`
       : `Tous les habitués ont retrouvé la phrase ${deLui(nom)}, mais il t’en manque des mots. Finissons-la, toi et moi.`,
   proposerLaSuite: (sorte: SorteDePiece) => `Résous mon ${laPiece(sorte)}, et je t’en souffle un que tu n’as pas.`,
+  // La présentation passée (le souhait du propriétaire du 1er décembre 2026 : « à partir de la seconde visite, passer
+  // rapidement le texte ») : d'une seule réplique, la phrase d'où il souffle et ce qu'il propose — le Divin du moment
+  // a pu changer depuis sa dernière visite.
+  passee: (nom: string, sorte: SorteDePiece, suite: boolean) =>
+    suite
+      ? `Finissons la phrase ${deLui(nom)}. Résous mon ${laPiece(sorte)}, et je t’en souffle un mot que tu n’as pas.`
+      : `Tous les habitués cherchent le secret ${deLui(nom)}. Résous mon ${laPiece(sorte)}, et je t’en souffle un mot.`,
   revoila: (sorte: SorteDePiece) => `Te revoilà. Mon ${laPiece(sorte)} t’attendait.`,
   // Une énigme attend sa fin, de jour en jour (le choix du propriétaire du 25 novembre 2026) : il ne promet plus d'heure.
   plusTard: 'Comme tu voudras. Je reste là : touche-moi quand tu voudras l’entendre.',
@@ -940,6 +947,12 @@ function SceneDuSphinx({
   /** Un problème à choisir : la proposition touchée. Sa solution : les étapes déjà dites. */
   const [choisie, setChoisie] = useState<number | null>(null)
   const [etape, setEtape] = useState(0)
+  /**
+   * « Passer la présentation » : à l'écran le temps qu'elle se dit, à qui l'a déjà entendue (`dejaApparu`). Le geste
+   * vit dans une référence, rendue à null au premier toucher : deux touchers dans la même image ne lancent pas deux menus.
+   */
+  const [passable, setPassable] = useState(false)
+  const passer = useRef<(() => void) | null>(null)
 
   const racine = useRef<HTMLDivElement>(null)
   const refBoite = useRef<HTMLDivElement>(null)
@@ -1552,6 +1565,27 @@ function SceneDuSphinx({
         setVue('focus')
         return proposer(moi, DIT.revoila(v.enigme.sorte))
       }
+      // Une phrase retrouvée qu'il finit avec lui : le Sphinx en parle, pas du Divin du moment.
+      const suite = donnees.aFinir?.divin.key === v.divin.key ? donnees.aFinir : null
+      // Le Sphinx lui est déjà apparu, ici ou sur un autre téléphone (le serveur le dit) : la présentation se passe d'un
+      // toucher (le souhait du propriétaire du 1er décembre 2026 : « à partir de la seconde visite, passer rapidement le
+      // texte »). Le scénario qui la disait s'arrête à sa prochaine attente — son toucher attendu ne sert plus —, et un
+      // autre va droit au menu, le Divin du moment à l'écran : ce qu'il aurait vu au bout.
+      if (donnees.dejaApparu) {
+        passer.current = () => {
+          passer.current = null
+          setPassable(false)
+          const apres = ++tour.current
+          toucher.current = null
+          sons.menu()
+          setVue('focus')
+          retenirLaPresentation(v.jour)
+          proposer(apres, DIT.passee(v.divin.nom, v.enigme.sorte, !!suite)).catch(e => {
+            if (!(e instanceof Abandon)) throw e
+          })
+        }
+        setPassable(true)
+      }
       await dire(moi, DIT.psst(prenom))
       await dire(moi, DIT.jeSuis)
       setVue('vitrine')
@@ -1564,9 +1598,10 @@ function SceneDuSphinx({
       await dire(moi, DIT.rares)
       await dire(moi, DIT.exploit)
       setVue('focus')
-      // Une phrase retrouvée qu'il finit avec lui : le Sphinx en parle, pas du Divin du moment.
-      const suite = donnees.aFinir?.divin.key === v.divin.key ? donnees.aFinir : null
       await dire(moi, suite ? DIT.suite(v.divin.nom, suite.choisie) : DIT.moment(v.divin.nom))
+      // Dite jusqu'au bout : plus rien à passer.
+      passer.current = null
+      setPassable(false)
       retenirLaPresentation(v.jour)
       return proposer(moi, suite ? DIT.proposerLaSuite(v.enigme.sorte) : DIT.proposer(v.enigme.sorte))
     }
@@ -1674,6 +1709,12 @@ function SceneDuSphinx({
           <canvas ref={toileDuSphinx} />
         </div>
         <div ref={eclair} className="sx-eclair" aria-hidden="true" />
+        {/* En haut à droite, loin de la boîte qu'on touche pour avancer : un toucher de trop n'y saute rien. */}
+        {passable && (
+          <button type="button" className="sx-passer" onClick={() => passer.current?.()}>
+            <span>Passer la présentation</span>
+          </button>
+        )}
         {/* Dans le cadre, avec le reste : tout frissonne ensemble, comme dans la maquette. */}
         <BoiteDuSphinx
           replique={replique}

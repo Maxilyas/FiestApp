@@ -222,6 +222,13 @@ export interface SphinxOuvert {
   habitue: boolean
   /** Ses jours joués, sur les `FENETRE_DE_L_HABITUE` derniers. */
   joursJoues: number
+  /**
+   * Le Sphinx lui est déjà apparu — une de ses visites, celle-ci comprise, a
+   * surgi ou s'est ouverte —, sur ce téléphone ou un autre : sa présentation
+   * se passe d'un toucher (le souhait du propriétaire du 1er décembre 2026 :
+   * « à partir de la seconde visite, passer rapidement le texte »).
+   */
+  dejaApparu?: true
   visite: VisiteDuSphinx | null
   /** La phrase du Divin du moment ; null quand tous les Divins ont leur phrase reconstituée. */
   phrase: PhraseDuSphinx | null

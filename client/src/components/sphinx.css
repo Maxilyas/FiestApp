@@ -362,6 +362,43 @@
 .sx-attend .sx-suite-bouton > span::after { animation: sx-suite 0.8s steps(2) infinite; }
 .sx-calme .sx-suite-bouton > span::after { animation: none; }
 
+/* « Passer la présentation », à qui le Sphinx est déjà apparu (`dejaApparu`) : en haut à droite, au-dessus de ce qu'il
+   montre — le cadre du haut commence 48 px plus bas —, loin de la boîte qu'on touche pour avancer. Une étiquette de nuit
+   au filet d'or, son ▶ : un geste à côté de la conversation, pas sa suite. Sa cible fait 44 px de haut. */
+.sx-passer {
+  position: absolute;
+  top: calc(2px + var(--sx-haut));
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  animation: sx-parait 0.45s ease backwards;
+}
+.sx-passer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 5px;
+  background: var(--sx-boite);
+  color: var(--sx-or-clair);
+  font: 600 0.8125rem/1 var(--sx-pixel);
+  letter-spacing: 0.06em;
+  border: 2px solid var(--sx-or);
+  box-shadow: 0 0 0 2px #050303;
+}
+.sx-passer > span::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid var(--sx-or);
+}
+
 /* Le petit menu au curseur ▶, au-dessus de la boîte. */
 .sx-choix {
   position: absolute;
@@ -588,6 +625,7 @@ body.avec-menu .accueil:has(.sx-epingle) { padding-bottom: 0; }
 .sx-calme .sx-traits i,
 .sx-calme .sx-rangee figure { transition: none; }
 .sx-calme .sx-montre,
+.sx-calme .sx-passer,
 .sx-calme .sx-etapes li.sx-courante,
 .sx-calme .sx-propositions button.sx-faux { animation: none; }
 /* `transition: none`, pas une durée d'un centième : sans propriété nommée, une transition vaut pour toutes, et la hauteur
