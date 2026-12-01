@@ -357,6 +357,27 @@ test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois mo
   }
 })
 
+test('chaque genre tient une corde aussi souvent qu’un autre, qu’il ait des énigmes écrites ou non', () => {
+  // Le 1er décembre 2026 : les cordes prenaient une énigme écrite tant qu'il en restait une à ce niveau, et les treize
+  // genres sans énigme écrite (les jarres, les gardiens, le labyrinthe…) ne tenaient une corde que trois à quatorze fois
+  // moins souvent que les autres. Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs.
+  const genres = [...Object.keys(MOULES_OUVERTS), ...Object.keys(MOULES_A_SECRET)]
+  const vus = new Map<string, number>(genres.map(g => [g, 0]))
+  let cordes = 0
+  for (let joueur = 0; joueur < 400; joueur++) {
+    for (const palier of [0, 12, 30, 90]) {
+      for (const c of cordesDuPalier(`genres-${joueur}`, palier, 0, {})) {
+        const g = ficheDe(c)!.moule
+        vus.set(g, vus.get(g)! + 1)
+        cordes++
+      }
+    }
+  }
+  const attendu = cordes / genres.length
+  const ecarts = [...vus].filter(([, n]) => n < attendu / 2 || n > attendu * 1.5).map(([g, n]) => `${g} : ${n} cordes, ${Math.round(attendu)} attendues`)
+  assert.deepEqual(ecarts, [], 'un genre tient une corde bien plus ou bien moins souvent que les autres')
+})
+
 /* ------------------------------------------------------------------ */
 /* Les quatre genres du 30 novembre 2026                               */
 /* ------------------------------------------------------------------ */

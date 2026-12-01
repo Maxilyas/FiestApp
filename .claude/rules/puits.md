@@ -32,9 +32,11 @@ une », est une énigme tirée qui fait descendre comme les autres ; plusieurs
 énigmes attendent en route (huit au plus), chacune avec ses coups. **Il paie
 depuis le 29 novembre 2026** (`shared/puits/gains.ts`, le barème arrêté avec le
 propriétaire, `docs/reference/baremes.md`) : une ligne d'expérience à part,
-`#puits`, des confettis relus au solde, neuf pistes de trophées, cinq
+`#puits`, des confettis relus au solde, dix pistes de trophées, cinq
 exploits et deux coups du sort (le 30 novembre 2026 : L'Énigmiste et cinq de
-plus, plus bas), un Éclat par jour — et aucun avantage de jeu (invariant 8). Une
+plus, plus bas ; le 1er décembre, Le Virtuose — le plus haut niveau à trois
+étoiles, `ComptesDuPuits.cinq` relu de ses écrites, `tireesAuCinq` compté à chaque
+fin et relu au réveil), un Éclat par jour — et aucun avantage de jeu (invariant 8). Une
 énigme écrite paie une fois, à sa meilleure note ; la profondeur paie sans fin.
 Un Divin y descend depuis le même jour, jugé au serveur seul (invariant 21 ; plus bas). La maquette validée et les sources de chaque
 énigme : `retours/2026-11-28/le-puits/` (`README.md`, `sources.md`) ; la décision :
@@ -332,12 +334,19 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   l'atelier en familles repliées sous sa ligne ; et **les cordes tirent la
   catégorie avant l'énigme** (`cordesDuPalier`) : parmi toutes les énigmes
   écrites, les devinettes — des centaines — auraient tenu presque chaque corde.
-  **Une catégorie qui ne s'invente pas** (sans `tirer` : les devinettes) ne
-  rejoint que les candidates du moment — les catégories à énigmes écrites tant
-  qu'il en reste à ce niveau, les moules qui tirent ensuite : rangée d'office avec
-  les écrites, elle restait seule en lice une fois les autres faites et tenait une
-  corde de chaque palier, la plus sage, sans jamais laisser la plus dure à une
-  énigme tirée (`divins-puits.test.ts` a rougi sur `main` le 29 novembre 2026 ;
+  **Chaque genre a la même chance** (le choix du propriétaire du 1er décembre
+  2026) : tout moule qui tire, et un moule qui ne tire pas à un niveau où il lui
+  reste une énigme ; puis une écrite de ce genre à ce niveau s'il en reste, sinon
+  une tirée. Jusque-là, seuls les genres à énigmes écrites étaient en lice tant
+  qu'il en restait une à ce niveau — on ne joue qu'une corde sur trois, il en
+  restait longtemps —, et un nouveau venu ne voyait jamais un des treize genres
+  sans énigme écrite dans ses trois cordes, seulement dans la quatrième
+  (`puits-enigmes.test.ts`, « chaque genre tient une corde aussi souvent qu'un
+  autre »). **Une catégorie qui ne s'invente pas** (sans `tirer` : les
+  devinettes) n'est qu'un genre de plus : rangée d'office avec les écrites, elle
+  restait seule en lice une fois les autres faites et tenait une corde de chaque
+  palier, la plus sage, sans jamais laisser la plus dure à une énigme tirée
+  (`divins-puits.test.ts` a rougi sur `main` le 29 novembre 2026 ;
   `puits-devinettes.test.ts` le garde).
 - **Un tirage retouché change ce que ses graines refont.** Une partie ne retient
   d'une énigme tirée que sa corde (`{ moule, graine, niveau }`) : changer le

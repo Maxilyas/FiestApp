@@ -1151,6 +1151,20 @@ export const HAUTS_FAITS_DE_CARRIERE: HautFaitDeCarriere[] = [
     valeur: c => c.puits.devinettes,
     auPuits: true,
   },
+  {
+    // Le 1er décembre 2026, le choix du propriétaire : les pistes de socle comptent toute énigme résolue, et rien ne
+    // donnait de raison de prendre la corde la plus dure. Celle-ci compte le plus haut niveau seulement, à trois étoiles
+    // — sans pas soufflé ni solution vue —, de tous les genres à la fois, écrites et tirées, devinettes à part.
+    key: 'hf:virtuose',
+    famille: 'carriere',
+    emoji: '🎻',
+    title: 'Le Virtuose',
+    mesure: 'énigmes du plus haut niveau à trois étoiles',
+    mesureUne: 'énigme du plus haut niveau à trois étoiles',
+    paliers: [5, 25, 75],
+    valeur: c => c.puits.virtuose,
+    auPuits: true,
+  },
   // Les sentiers du savoir (le 15 octobre 2026) : ce qui s'y valide en
   // épreuve — un palier, ses étoiles, un sentier mené au bout de ses
   // chapitres (`statsDesSentiers`). Un palier repris des portraits d'avant
@@ -1760,6 +1774,10 @@ export const PART_DES_JOUEURS: Readonly<Record<string, number>> = {
   'hf:enigmiste:1': 0.1,
   'hf:enigmiste:2': 0.04,
   'hf:enigmiste:3': 0.01,
+  // Le Virtuose (le 1er décembre 2026), estimé : le plus haut niveau à trois étoiles, plus rare que les pistes de socle.
+  'hf:virtuose:1': 0.05,
+  'hf:virtuose:2': 0.02,
+  'hf:virtuose:3': 0.005,
   'hf:sans-filet': 0.02,
   'hf:livre-referme': 0.005,
   'hf:strate-de-plus': 0.005,

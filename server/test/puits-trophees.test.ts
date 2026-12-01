@@ -60,10 +60,10 @@ async function unProfil() {
 const PISTES = HAUTS_FAITS_DE_CARRIERE.filter(h => h.auPuits)
 const stats = (plus: Partial<StatsDuPuits>): StatsDuPuits => ({ ...RIEN_DU_PUITS, ...plus })
 
-test('le catalogue : neuf pistes aux trois paliers croissants, sept exploits, chacun sa part et sa page « Puits »', () => {
+test('le catalogue : dix pistes aux trois paliers croissants, sept exploits, chacun sa part et sa page « Puits »', () => {
   assert.deepEqual(
     PISTES.map(h => h.key),
-    ['hf:speleologue', 'hf:orfevre', 'hf:passeur', 'hf:geometre', 'hf:stratege', 'hf:limier', 'hf:logicien', 'hf:dechiffreur', 'hf:enigmiste'],
+    ['hf:speleologue', 'hf:orfevre', 'hf:passeur', 'hf:geometre', 'hf:stratege', 'hf:limier', 'hf:logicien', 'hf:dechiffreur', 'hf:enigmiste', 'hf:virtuose'],
   )
   const cles = new Set([...HAUTS_FAITS_REGAGNABLES.map(h => h.key), ...HAUTS_FAITS_DE_CARRIERE.map(h => h.key)])
   assert.equal(cles.size, HAUTS_FAITS_REGAGNABLES.length + HAUTS_FAITS_DE_CARRIERE.length, 'aucune clé en double')
@@ -104,11 +104,11 @@ test('le catalogue : neuf pistes aux trois paliers croissants, sept exploits, ch
 })
 
 test('un palier du puits ne tombe jamais avec une soirée : seule la fin d’une partie du puits le juge', () => {
-  const carriere = carriereDe([], { eclats: 0, niveau: 1, puits: stats({ profondeur: 1000, trois: 1000, chemin: 1000, pose: 1000, duel: 1000, sonde: 1000, preuve: 1000, lettre: 1000, devinettes: 1000 }) })
+  const carriere = carriereDe([], { eclats: 0, niveau: 1, puits: stats({ profondeur: 1000, trois: 1000, chemin: 1000, pose: 1000, duel: 1000, sonde: 1000, preuve: 1000, lettre: 1000, devinettes: 1000, virtuose: 1000 }) })
   assert.ok(!paliersAtteints(carriere).some(c => c.startsWith('hf:speleologue') || c.startsWith('hf:orfevre')), 'la clôture d’une soirée ne les range pas')
   assert.deepEqual(paliersDuPuitsAtteints(RIEN_DU_PUITS), [])
   assert.deepEqual(paliersDuPuitsAtteints(stats({ profondeur: 100, duel: 5, devinettes: 24 })), ['hf:speleologue:1', 'hf:speleologue:2', 'hf:stratege:1'])
-  assert.equal(paliersDuPuitsAtteints(carriere.puits).length, 27, 'tout fait : les vingt-sept paliers')
+  assert.equal(paliersDuPuitsAtteints(carriere.puits).length, 30, 'tout fait : les trente paliers')
   // Chaque palier paie l'expérience d'une étape de piste, comme toute piste ; chaque exploit ses 200, une seule fois.
   assert.equal(xpHorsDesSoirees(['hf:speleologue:1', 'hf:speleologue:2', 'hf:speleologue:3']), XP_PALIER[0] + XP_PALIER[1] + XP_PALIER[2])
   assert.equal(xpHorsDesSoirees([EXPLOIT_DU_PREMIER_REGARD, EXPLOIT_DU_PREMIER_REGARD, EXPLOIT_DES_GENRES]), 400)
@@ -134,7 +134,7 @@ test('l’album : la page « Puits » ne paraît que si le serveur cite ses trop
   // Ses coups du sort à part, comme au quiz du jour.
   assert.deepEqual(puits.sections.map(s => s.cle), ['pistes', 'exploits', 'coups'])
   assert.deepEqual(puits.sections.find(s => s.cle === 'coups')!.cases.map(c => c.cle), [EXPLOIT_DE_L_ENTETE, EXPLOIT_DU_CHAT])
-  assert.deepEqual([puits.acquis, puits.total], [0, 9 * 3 + 7])
+  assert.deepEqual([puits.acquis, puits.total], [0, 10 * 3 + 7])
   assert.equal(compteDesTrophees(cites as never).total, pages.reduce((n, p) => n + p.total, 0))
   // Un exploit tenu, rien d'autre cité : la page s'ouvre sur lui seul.
   const seulement = { hautsFaits: [vu(EXPLOIT_DES_GENRES, 1, { famille: 'soiree' })] }
@@ -157,13 +157,13 @@ test('le serveur tait les trophées du puits tant qu’il est scellé et qu’on
     const detail = await profils.toDetail((await profils.byId(id))!)
     assert.ok(!albumDesTrophees(detail as never).some(p => p.page === 'puits'), 'et pas de page à l’album')
     profils.puitsOuvert = () => true
-    assert.equal((await cites()).length, 16, 'ouvert : les neuf pistes et les sept exploits')
+    assert.equal((await cites()).length, 17, 'ouvert : les dix pistes et les sept exploits')
     profils.puitsOuvert = () => false
     profils.puitsDuProfil = () => ({ stats: stats({ profondeur: 1 }), confettis: 0 })
-    assert.equal((await cites()).length, 16, 'scellé de nouveau, mais il y a déjà fait quelque chose')
+    assert.equal((await cites()).length, 17, 'scellé de nouveau, mais il y a déjà fait quelque chose')
     profils.puitsDuProfil = () => null
     await profils.accorderLesTropheesDuPuits(id, 'puits:1', stats({ profondeur: 25 }), {}, Date.now())
-    assert.equal((await cites()).length, 16, 'un palier rangé ne se cache pas')
+    assert.equal((await cites()).length, 17, 'un palier rangé ne se cache pas')
   } finally {
     profils.close()
   }
