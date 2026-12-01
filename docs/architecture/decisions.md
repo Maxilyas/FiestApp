@@ -870,6 +870,18 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/puits/ouverture.ts`, `server/test/{puits-routes,puits-avis}.test.ts`*
 
+### Les niveaux des cordes se tirent
+
+**Contexte** (le 1er décembre 2026) : « pour le puits, dès que l'on descend un peu on a plus du tout d'énigme facile, c'est dommage. J'aimerais avoir de la variété à chaque fois. Tu as une idée de comment faire ? » (le propriétaire). Les trois cordes d'un palier tendaient trois niveaux voisins fixés par la profondeur — 1, 2, 3, puis 2, 3, 4, puis 3, 4, 5 pour toujours dès le palier 18 : passé le premier quart d'heure, plus jamais une énigme de niveau 1 ou 2 en corde, et tous les paliers se ressemblaient.
+
+**Décision** (la première des trois pistes proposées, « Go pour ta recommandation ») : les niveaux se tirent, un tirage par palier. Les douze premiers paliers gardent 1, 2 et 3 — on apprend le puits ; plus bas, la plus sage entre 1 et 3, celle du milieu entre 2 et 4, la plus dure entre 3 et 5, toujours distinctes : dix façons de les ranger, chacune avec un poids en haut et un au fond (`NIVEAUX_DES_CORDES`), la profondeur passant de l'un à l'autre jusqu'au palier 250 (`PALIER_DES_CHANCES_DU_FOND`). Au fond, la plus sage est encore de niveau 1 ou 2 sept paliers sur dix, la plus dure de niveau 5 quatre sur cinq. Le risque reste au rang (`chuteDe`) : la plus sage fait descendre d'un palier, quel que soit son niveau. Le tirage est celui du palier, le même pour tous et à chaque visite : « D'autres cordes » change les énigmes, pas leurs niveaux — sinon on retirerait jusqu'à une plus dure de niveau 3. Et passé le palier 18, jamais deux paliers d'affilée sans une corde de niveau 5 (`PALIER_DU_CINQ_GARANTI`) : ce qui ne se gagne qu'au plus haut niveau — Le Virtuose — garde un passage à chaque pas de la descente, comme avant.
+
+**Ce qu'on a écarté** : les deux autres pistes — une quatrième corde facile à côté des trois (une ligne de plus sur une margelle qui tient à 7 px en 360 × 640), et des niveaux qui varient d'une visite à l'autre (« D'autres cordes » deviendrait la façon de fuir la difficulté) ; et des niveaux tirés sans garantie — au fond, la plus dure manquait le niveau 5 un palier sur quatre, plus souvent en haut, et parfois plusieurs paliers de suite.
+
+**Conséquence** : relus à chaque page et à chaque fin, les niveaux d'un palier changent pour tous d'un coup ; une partie en route fait descendre selon le rang de son niveau parmi ceux que son palier tend à sa fin — le puits n'est pas encore ouvert en production. Le niveau visé par la profondeur (`niveauDuPalier`) ne sert plus qu'à l'énigme inventée de l'atelier quand la page n'en demande pas. Une énigme de l'atelier reprise comme corde, d'un niveau que le palier ne tend pas, prend le rang le plus proche.
+
+*Fichiers : `shared/puits/socle.ts`, `server/test/{puits-enigmes,divins-puits}.test.ts`*
+
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
 **Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».

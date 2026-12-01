@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
@@ -330,20 +330,41 @@ test('une charge mal formée est un refus, jamais une exception', () => {
   }
 })
 
-test('à chaque palier, trois niveaux distincts : la plus sage fait descendre d’un palier, la plus dure de trois — et le puits durcit tous les six paliers', () => {
+test('à chaque palier, trois niveaux distincts : la plus sage fait descendre d’un palier, la plus dure de trois — et le niveau visé monte tous les six paliers', () => {
   assert.deepEqual([0, 5, 6, 12, 18, 24, 60].map(niveauDuPalier), [1, 1, 2, 3, 4, 5, 5])
   // Le risque se choisit dès la margelle, et jusqu'au fond : à la chute lue au niveau seul, les trois cordes des douze
-  // premiers paliers disaient toutes « ↓ 1 », celles d'après vingt-quatre toutes « ↓ 3 ».
-  for (const palier of [0, 3, 6, 11, 12, 17, 18, 24, 60, 400]) {
+  // premiers paliers disaient toutes « ↓ 1 », celles d'après vingt-quatre toutes « ↓ 3 ». Depuis que les niveaux se
+  // tirent, ils ne se suivent plus (1, 3, 5) : la chute se lit au rang.
+  for (let palier = 0; palier < 2000; palier++) {
     const niveaux = niveauxDuPalier(palier)
-    assert.equal(new Set(niveaux).size, 3, `palier ${palier} : trois niveaux distincts`)
-    assert.deepEqual([...niveaux].sort(), [...niveaux], `palier ${palier} : de la plus sage à la plus dure`)
+    assert.ok(niveaux[0] < niveaux[1] && niveaux[1] < niveaux[2], `palier ${palier} : trois niveaux distincts, de la plus sage à la plus dure`)
+    assert.ok(niveaux[0] <= 3 && niveaux[1] >= 2 && niveaux[1] <= 4 && niveaux[2] >= 3, `palier ${palier} : ${niveaux}`)
     assert.deepEqual(niveaux.map(n => chuteDe(n, palier)), [1, 2, 3], `palier ${palier} : un, deux, trois paliers`)
+    assert.deepEqual(niveauxDuPalier(palier), niveaux, 'le même tirage à chaque visite')
   }
-  assert.deepEqual([0, 12, 18, 60].map(niveauxDuPalier), [[1, 2, 3], [2, 3, 4], [3, 4, 5], [3, 4, 5]])
-  // Une énigme de l'atelier reprise comme corde, hors des trois niveaux : le rang le plus proche.
-  assert.equal(chuteDe(1, 60), 1)
+  // Une énigme de l'atelier reprise comme corde, hors des trois niveaux : le rang le plus proche, le plus sage à égalité.
+  const ou = (cherche: string) => Array.from({ length: 2000 }, (_, p) => p).find(p => niveauxDuPalier(p).join() === cherche)!
   assert.equal(chuteDe(5, 0), 3)
+  assert.equal(chuteDe(2, ou('1,3,5')), 1, 'entre 1 et 3, la plus sage')
+  assert.equal(chuteDe(4, ou('1,3,5')), 2)
+  assert.equal(chuteDe(1, ou('3,4,5')), 1)
+})
+
+test('plus bas, les niveaux se tirent : des énigmes faciles jusqu’au fond, de la variété à chaque palier, et jamais deux paliers de suite sans un niveau 5', () => {
+  // Le 1er décembre 2026 : du palier 18 au fond, les cordes tendaient 3, 4 et 5 pour toujours — « dès que l'on descend
+  // un peu on a plus du tout d'énigme facile » (le propriétaire).
+  for (let palier = 0; palier < PALIERS_DU_PREMIER_SOUFFLE; palier++) assert.deepEqual(niveauxDuPalier(palier), [1, 2, 3], 'le premier souffle')
+  const tranche = Array.from({ length: 400 }, (_, i) => niveauxDuPalier(300 + i))
+  const part = (f: (n: readonly number[]) => boolean) => tranche.filter(f).length / tranche.length
+  assert.ok(part(n => n[0] <= 2) >= 1 / 2, `au fond, la plus sage de niveau 1 ou 2 : ${part(n => n[0] <= 2)}`)
+  assert.ok(part(n => n[0] === 1) >= 1 / 6, `au fond, la plus sage de niveau 1 : ${part(n => n[0] === 1)}`)
+  assert.ok(part(n => n[2] === 5) >= 2 / 3, `au fond, la plus dure de niveau 5 : ${part(n => n[2] === 5)}`)
+  assert.equal(new Set(tranche.map(n => n.join())).size, NIVEAUX_DES_CORDES.length, 'les dix façons paraissent')
+  // De palier en palier, ça change : jamais la même façon dix fois de suite.
+  for (let i = 0; i + 10 <= tranche.length; i++) assert.ok(new Set(tranche.slice(i, i + 10).map(n => n.join())).size > 1)
+  for (let palier = PALIER_DU_CINQ_GARANTI + 1; palier < 5000; palier++) {
+    assert.ok(niveauxDuPalier(palier)[2] === 5 || niveauxDuPalier(palier - 1)[2] === 5, `paliers ${palier - 1} et ${palier} : un niveau 5`)
+  }
 })
 
 test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois moules, et « Le Sphinx en invente une » à celui du milieu', () => {

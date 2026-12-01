@@ -392,25 +392,85 @@ export const visiter = (v: Visites | undefined): boolean => !v || ++v.faites <= 
 export const niveauDuPalier = (palier: number): Niveau => Math.min(5, 1 + Math.floor(palier / PALIERS_PAR_NIVEAU)) as Niveau
 export const PALIERS_PAR_NIVEAU = 6
 
+/** Trois niveaux tendus par un palier, du plus sage au plus dur. */
+export type NiveauxTendus = readonly [Niveau, Niveau, Niveau]
+
 /**
- * Les trois niveaux qu'un palier tend, de la corde la plus sage à la plus dure :
- * trois crans voisins autour de celui qu'il vise, toujours distincts. La chute
- * se lisait au niveau seul (1 et 2 d'un palier, 3 de deux, 4 et 5 de trois) : sur
- * les douze premiers paliers les trois cordes disaient toutes « ↓ 1 palier », au
- * delà de vingt-quatre toutes « ↓ 3 » — le choix du risque que la margelle
- * promettait ne se voyait qu'entre les deux (la revue du 29 novembre 2026).
+ * Les paliers du premier souffle : les cordes y tendent 1, 2 et 3, toujours — on apprend le puits avant d'y tirer au
+ * sort. Au-delà, les niveaux se tirent (`NIVEAUX_DES_CORDES`).
  */
-export function niveauxDuPalier(palier: number): readonly [Niveau, Niveau, Niveau] {
-  const milieu = Math.min(4, Math.max(2, niveauDuPalier(palier)))
-  return [milieu - 1, milieu, milieu + 1] as [Niveau, Niveau, Niveau]
+export const PALIERS_DU_PREMIER_SOUFFLE = 12
+/** Le palier où les niveaux tirés atteignent leurs chances du fond (`NIVEAUX_DES_CORDES`) : l'entrée de l'Obsidienne. */
+export const PALIER_DES_CHANCES_DU_FOND = 250
+/**
+ * Les trois niveaux qu'un palier peut tendre, et leurs chances — un choix de produit (le 1er décembre 2026, le
+ * propriétaire : « dès que l'on descend un peu on a plus du tout d'énigme facile, c'est dommage. J'aimerais avoir de la
+ * variété à chaque fois »). La plus sage entre 1 et 3, celle du milieu entre 2 et 4, la plus dure entre 3 et 5, toujours
+ * distinctes : les dix façons de les ranger. Chacune a deux poids, au palier 12 (`haut`) et au fond (`fond`), et la
+ * profondeur passe de l'un à l'autre : elle déplace les chances, elle ne ferme aucun niveau. Mesuré sur des milliers de
+ * paliers : au fond, la plus sage est de niveau 1 ou 2 sept paliers sur dix (de niveau 1 plus d'un sur quatre), la plus
+ * dure de niveau 5 quatre sur cinq, garantie comprise (`PALIER_DU_CINQ_GARANTI`), et les dix façons paraissent. Le
+ * risque reste au rang : la plus sage fait descendre d'un palier, quel que soit son niveau (`chuteDe`).
+ */
+export const NIVEAUX_DES_CORDES: readonly { niveaux: NiveauxTendus; haut: number; fond: number }[] = [
+  { niveaux: [1, 2, 3], haut: 2, fond: 0.5 },
+  { niveaux: [1, 2, 4], haut: 2, fond: 0.5 },
+  { niveaux: [1, 2, 5], haut: 1, fond: 0.5 },
+  { niveaux: [1, 3, 4], haut: 2, fond: 1 },
+  { niveaux: [1, 3, 5], haut: 1, fond: 1 },
+  { niveaux: [1, 4, 5], haut: 0.5, fond: 1 },
+  { niveaux: [2, 3, 4], haut: 4, fond: 2 },
+  { niveaux: [2, 3, 5], haut: 2, fond: 2 },
+  { niveaux: [2, 4, 5], haut: 1, fond: 3 },
+  { niveaux: [3, 4, 5], haut: 1, fond: 5 },
+]
+/**
+ * Passé ce palier, jamais deux paliers d'affilée sans une corde de niveau 5 : la plus dure du second le devient. Ce
+ * qui ne se gagne qu'au plus haut niveau garde un passage à chaque pas de la descente, comme quand la plus dure était
+ * toujours de niveau 5 (avant le 1er décembre 2026).
+ */
+export const PALIER_DU_CINQ_GARANTI = 18
+
+/** Les niveaux qu'un palier tire, avant la garantie du niveau 5 : la même chose pour tous, à chaque visite. */
+function niveauxTires(palier: number): NiveauxTendus {
+  if (palier < PALIERS_DU_PREMIER_SOUFFLE) return [1, 2, 3]
+  const t = Math.min(1, (palier - PALIERS_DU_PREMIER_SOUFFLE) / (PALIER_DES_CHANCES_DU_FOND - PALIERS_DU_PREMIER_SOUFFLE))
+  const poids = NIVEAUX_DES_CORDES.map(n => n.haut + (n.fond - n.haut) * t)
+  let reste = alea(graineDe(`niveaux des cordes|${palier}`))() * poids.reduce((a, p) => a + p, 0)
+  for (const [i, p] of poids.entries()) {
+    reste -= p
+    if (reste < 0) return NIVEAUX_DES_CORDES[i]!.niveaux
+  }
+  return NIVEAUX_DES_CORDES[NIVEAUX_DES_CORDES.length - 1]!.niveaux
+}
+
+/**
+ * Les trois niveaux qu'un palier tend, de la corde la plus sage à la plus dure, toujours distincts. Jusqu'au
+ * 1er décembre 2026, trois crans voisins fixés par la profondeur — 1, 2, 3 ; 2, 3, 4 ; puis 3, 4, 5 pour toujours dès
+ * le palier 18 : en descendant un peu, plus une énigme facile (le propriétaire, plus haut). Ils se tirent depuis
+ * (`NIVEAUX_DES_CORDES`), un tirage par palier, le même pour tous et à chaque visite — « D'autres cordes » change les
+ * énigmes, pas leurs niveaux : sinon on retirerait jusqu'à une plus dure de niveau 3. La chute se lit au rang
+ * (`chuteDe`) : elle se lisait au niveau seul, et les trois cordes des douze premiers paliers disaient toutes « ↓ 1 »
+ * (la revue du 29 novembre 2026).
+ */
+export function niveauxDuPalier(palier: number): NiveauxTendus {
+  const tires = niveauxTires(palier)
+  if (palier <= PALIER_DU_CINQ_GARANTI || tires[2] === 5 || niveauxTires(palier - 1)[2] === 5) return tires
+  return [tires[0], tires[1], 5]
 }
 /**
  * De combien de paliers une énigme fait descendre : son rang parmi les trois
  * niveaux que tend le palier où on l'a prise — la plus sage d'un, celle à sa
  * mesure de deux, la plus dure de trois. Un niveau hors de ces trois (une énigme
- * de l'atelier reprise comme corde) prend le rang le plus proche.
+ * de l'atelier reprise comme corde) prend le rang le plus proche, le plus sage
+ * des deux à égale distance : les niveaux tirés ne se suivent plus (1, 3, 5).
  */
-export const chuteDe = (niveau: Niveau, palier: number): number => Math.min(3, Math.max(1, niveau - niveauxDuPalier(palier)[0] + 1))
+export function chuteDe(niveau: Niveau, palier: number): number {
+  const tendus = niveauxDuPalier(palier)
+  let rang = 0
+  for (let i = 1; i < 3; i++) if (Math.abs(niveau - tendus[i]!) < Math.abs(niveau - tendus[rang]!)) rang = i
+  return rang + 1
+}
 /** Ce qu'un palier pèse sous le sable, pour le dire en mètres. */
 export const METRES_PAR_PALIER = 5
 

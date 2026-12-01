@@ -11,7 +11,7 @@ import { divinsDuPuits, type CordeDuDivin } from '../src/core/divins'
 import { DIVINS } from '../../shared/divins'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
-import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { chuteDe, niveauxDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, FinDUnePartie, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 
 ProfileStore.tirageEclat = () => false
@@ -35,6 +35,17 @@ test('Hadès : une de ses portes passée par une énigme du plus haut niveau, à
   // Une porte manquée n'est pas la dernière.
   assert.deepEqual(divinsDuPuits(corde({ avant: 398, apres: 401 })), ['dv:hades'], 'la porte suivante')
   assert.deepEqual(divinsDuPuits(corde({ avant: 1097, apres: 1100 })), ['dv:hades'], 'sans fin')
+})
+
+test('Hadès reste atteignable depuis que les niveaux des cordes se tirent : avant chaque porte, un palier tend le plus haut niveau', () => {
+  // Le 1er décembre 2026, les niveaux des cordes se tirent (`niveauxDuPalier`) : la plus dure n'est plus toujours du
+  // plus haut niveau, au fond. Avant chacune de ses portes, l'un des trois paliers d'où une corde la fait passer en tend
+  // un — et cette corde-là le fait descendre.
+  for (let porte = 300; porte <= 3000; porte += 100) {
+    const depuis = [porte - 3, porte - 2, porte - 1].filter(p => niveauxDuPalier(p)[2] === 5)
+    assert.ok(depuis.length > 0, `aucun palier ne tend le plus haut niveau avant la porte ${porte}`)
+    for (const p of depuis) assert.deepEqual(divinsDuPuits(corde({ avant: p, apres: p + chuteDe(5, p) })), ['dv:hades'], `depuis le palier ${p}`)
+  }
 })
 
 test('Hadès est au catalogue : son nom se dit comme celui des autres, son bijou est peint', async () => {
@@ -119,6 +130,19 @@ async function resoudre(banc: Banc, cookie: string, niveau: number, avant: Geste
   assert.equal(r.corps.fin?.issue, 'gagnee')
   return { partie, fin: r.corps.fin as FinDUnePartie }
 }
+/**
+ * Un palier d'où la plus dure des cordes est du plus haut niveau : les niveaux se tirent (`niveauxDuPalier`, le
+ * 1er décembre 2026), et `300 - chuteDe(5, 300)` n'en tendait plus toujours un.
+ */
+function unPalierAuCinq(de: number, a: number): number {
+  for (let p = de; p <= a; p++) if (niveauxDuPalier(p)[2] === 5) return p
+  assert.fail(`aucun palier de ${de} à ${a} ne tend le plus haut niveau`)
+}
+/** D'où une corde du plus haut niveau passe cette porte, et où elle mène. */
+function versLaPorte(porte: number): { depart: number; arrivee: number } {
+  const depart = unPalierAuCinq(porte - 3, porte - 1)
+  return { depart, arrivee: depart + chuteDe(5, depart) }
+}
 const rangesSous = (banc: Banc, id: string): string[] =>
   enBase(banc, db => (db.prepare(`SELECT soiree_id FROM profile_badges WHERE profile_id = ? AND badge = 'dv:hades'`).all(id) as { soiree_id: string }[]).map(l => l.soiree_id))
 
@@ -126,13 +150,13 @@ test('Hadès descend dans la fin de la corde qui passe sa porte — avec son ré
   await avecBanc(async banc => {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const id = idDe(banc, 'lea')
-    const pas = chuteDe(5, 300)
 
     // Tout près de sa porte, une corde du plus haut niveau, à trois étoiles, du premier coup.
-    descendreA(banc, id, 300 - pas)
+    const premiere = versLaPorte(300)
+    descendreA(banc, id, premiere.depart)
     const { partie, fin } = await resoudre(banc, lea, 5)
     assert.equal(fin.etoiles, 3)
-    assert.equal(fin.profondeur, 300)
+    assert.equal(fin.profondeur, premiere.arrivee)
     assert.deepEqual(fin.divins?.map(d => d.key), ['dv:hades'])
     assert.ok(fin.divins![0]!.legende.length > 20, 'son récit, à son seul porteur')
     assert.equal(fin.divins![0]!.ton, 'eclat')
@@ -144,9 +168,10 @@ test('Hadès descend dans la fin de la corde qui passe sa porte — avec son ré
     assert.equal(porte.status, 200)
 
     // À la porte suivante, la même corde ne l'annonce plus : descendu, il ne redescend pas.
-    descendreA(banc, id, 400 - pas)
+    const suivante = versLaPorte(400)
+    descendreA(banc, id, suivante.depart)
     const encore = await resoudre(banc, lea, 5)
-    assert.equal(encore.fin.profondeur, 400)
+    assert.equal(encore.fin.profondeur, suivante.arrivee)
     assert.equal(encore.fin.divins, undefined)
     assert.equal(rangesSous(banc, id).length, 1)
   })
@@ -156,24 +181,25 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
   await avecBanc(async banc => {
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐼')
     const id = idDe(banc, 'tom')
-    const pas = chuteDe(5, 300)
     // Trois cordes du plus haut niveau et une énigme de l'atelier, quand ce fichier ne sait en rejouer que trois
     // écrites : la dernière corde peut devoir être une tirée.
     ensablerCeQuOnNeRejouePas(banc, id)
 
     // Très profond, mais entre deux portes : rien.
-    descendreA(banc, id, 310)
+    descendreA(banc, id, unPalierAuCinq(310, 390))
     assert.equal((await resoudre(banc, tom, 5)).fin.divins, undefined)
 
     // À sa porte, mais recommencée avant d'être résolue : ce n'est plus sa première tentative.
-    descendreA(banc, id, 400 - pas)
+    const recommenceeA = versLaPorte(400)
+    descendreA(banc, id, recommenceeA.depart)
     const recommencee = await resoudre(banc, tom, 5, [{ recommence: true }])
-    assert.equal(recommencee.fin.profondeur, 400, 'la porte est passée quand même')
+    assert.equal(recommencee.fin.profondeur, recommenceeA.arrivee, 'la porte est passée quand même')
     assert.equal(recommencee.fin.divins, undefined)
     assert.deepEqual(rangesSous(banc, id), [])
 
     // À l'atelier, une énigme du plus haut niveau ne fait pas descendre : elle ne passe aucune porte.
-    descendreA(banc, id, 500 - pas)
+    const atelierA = versLaPorte(500)
+    descendreA(banc, id, atelierA.depart)
     const p = await page(banc, tom)
     const dure = p.atelier.find(e => e.niveau === 5 && seRejoue(e.corde) && !p.cordes.some(c => c.enigme === e.enigme))
     assert.ok(dure, 'une énigme écrite du plus haut niveau à l’atelier')
@@ -184,7 +210,7 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
 
     // La porte suivante, par une corde : il descend enfin.
     const { fin } = await resoudre(banc, tom, 5)
-    assert.equal(fin.profondeur, 500)
+    assert.equal(fin.profondeur, atelierA.arrivee)
     assert.deepEqual(fin.divins?.map(d => d.key), ['dv:hades'])
   })
 })
