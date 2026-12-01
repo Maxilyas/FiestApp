@@ -209,6 +209,7 @@ const COURT: Readonly<Record<string, readonly [string, string]>> = {
   'hf:dechiffreur': ['énigme', 'énigmes'],
   // Sans elle, la jauge de L'Énigmiste disait « 0 » tout court (le rendu du 30 novembre 2026).
   'hf:enigmiste': ['devinette', 'devinettes'],
+  'hf:virtuose': ['énigme', 'énigmes'],
 }
 
 /** Ce qu'une piste compte, en court : « 7 victoires », « niveau 14 », « record 18 ». */

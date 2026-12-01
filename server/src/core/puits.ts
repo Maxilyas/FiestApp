@@ -38,6 +38,7 @@ import {
   EXPLOIT_SANS_FILET,
   LANGUES_AU_CHAT_DU_CHAT,
   NIVEAU_DU_PREMIER_REGARD,
+  NIVEAU_DU_VIRTUOSE,
   apresLaSolution,
   apresUnePartie,
   comptesRelus,
@@ -325,14 +326,15 @@ function lireUneCorde(brut: unknown): Corde | null {
  * Les trois cordes d'un palier : trois énigmes de moules différents, aux trois
  * niveaux que ce palier tend (`niveauxDuPalier`) — la plus sage, celle à sa
  * mesure, la plus dure, qui font descendre d'un, deux et trois paliers.
- * D'abord une énigme écrite qu'il n'a pas faite, **au niveau exact** : à un cran
- * près, deux cordes voisines tombaient au même niveau et la margelle promettait
- * deux risques différents pour une même difficulté — sa catégorie tirée
- * d'abord, chacune la même chance quel que soit son nombre d'énigmes. Sinon une énigme tirée, et
- * c'est par elles que le puits n'a pas de fond. Une catégorie qui ne s'invente
- * pas (les devinettes) n'est qu'une catégorie de plus à chaque étape : avec les
- * écrites tant qu'il en reste à ce niveau, avec les tirées ensuite. Les mêmes à chaque visite :
- * le hasard se tire du profil, de sa profondeur et du nombre de fois où il a
+ * **Le genre d'abord, chacun la même chance** (le choix du propriétaire du
+ * 1er décembre 2026), qu'il ait des centaines d'énigmes écrites, quelques-unes
+ * ou aucune ; puis une énigme écrite de ce genre qu'il n'a pas faite, **au
+ * niveau exact** — à un cran près, deux cordes voisines tombaient au même
+ * niveau et la margelle promettait deux risques différents pour une même
+ * difficulté —, sinon une énigme tirée, et c'est par elles que le puits n'a
+ * pas de fond. Un genre qui ne s'invente pas (les devinettes) n'est en lice
+ * qu'à un niveau où il lui reste une énigme. Les mêmes à chaque visite : le
+ * hasard se tire du profil, de sa profondeur et du nombre de fois où il a
  * demandé d'autres cordes.
  */
 export function cordesDuPalier(profileId: string, profondeur: number, tirages: number, faites: Readonly<Record<string, unknown>>): Corde[] {
@@ -341,16 +343,14 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
   const cordes: Corde[] = []
   const tireurs = Object.values(MOULES).filter(m => m.tirer)
   for (const cible of niveauxDuPalier(profondeur)) {
-    // La catégorie d'abord, puis l'énigme : tirées parmi toutes les énigmes écrites, les devinettes — des centaines,
-    // contre deux à huit pour les autres catégories — auraient tenu presque chaque corde. Et une catégorie qui ne
-    // s'invente pas ne rejoint que les candidates du moment : rangée d'office avec les écrites, elle restait seule
-    // en lice une fois les autres faites, et tenait une corde à chaque palier — la plus sage, tirée la première —
-    // pendant des centaines de paliers, sans jamais laisser sa place à une énigme tirée.
+    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les devinettes — des centaines, contre
+    // deux à huit pour les autres catégories — auraient tenu presque chaque corde. Et tant qu'une énigme écrite restait
+    // à ce niveau, seuls les genres qui en avaient étaient en lice : comme on ne joue qu'une corde sur trois, il en
+    // restait longtemps, et les treize genres sans énigme écrite ne paraissaient qu'à la vingtième corde, trois à
+    // quatorze fois moins souvent que les autres (mesuré sur quarante joueurs et cent cinquante cordes chacun).
     const aCeNiveau = FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible)
-    const ecrites = [...new Set(aCeNiveau.map(f => f.moule))]
-    const aEpuiser = ecrites.filter(cle => MOULES[cle]?.tirer)
-    const sansFin = ecrites.filter(cle => !MOULES[cle]?.tirer)
-    const categories = [...(aEpuiser.length ? aEpuiser : tireurs.filter(m => !pris.has(m.cle)).map(m => m.cle)), ...sansFin].sort()
+    const ecrites = new Set(aCeNiveau.map(f => f.moule))
+    const categories = Object.values(MOULES).filter(m => !pris.has(m.cle) && (m.tirer || ecrites.has(m.cle))).map(m => m.cle).sort()
     if (categories.length) {
       const categorie = parmi(hasard, categories)
       pris.add(categorie)
@@ -454,6 +454,9 @@ function comptesLus(brut: unknown): ComptesDuPuits {
     ...(lu.trouvees !== undefined && { trouvees: parMoule(lu.trouvees) }),
     ...(typeof lu.jour === 'string' && { jour: lu.jour, duJour: nombre(lu.duJour) }),
     ...(typeof lu.eclat === 'string' && { eclat: lu.eclat }),
+    ...(nombre(lu.cinq) > 0 && { cinq: nombre(lu.cinq) }),
+    // Le Virtuose : ses tirées au plus haut niveau ne se refont pas de ses énigmes — perdues ici, sa piste reculait au réveil.
+    ...(nombre(lu.tireesAuCinq) > 0 && { tireesAuCinq: nombre(lu.tireesAuCinq) }),
     ...(nombre(lu.filet) > 0 && { filet: nombre(lu.filet) }),
     ...(nombre(lu.chats) > 0 && { chats: nombre(lu.chats) }),
     ...(Object.keys(exploits).length > 0 && { exploits }),
@@ -1239,6 +1242,8 @@ export class PuitsStore {
       // Une énigme tirée ne se retient pas une à une : il y en a sans fin. Elle compte pour son genre ; et à l'atelier, où
       // elle ne fait pas descendre, les premières du jour paient.
       comptes.tirees[f.moule] = (comptes.tirees[f.moule] ?? 0) + 1
+      // Le Virtuose : au plus haut niveau, à trois étoiles — au puits comme à l'atelier, comme les pistes de socle.
+      if (gagnee.etoiles === 3 && f.niveau === NIVEAU_DU_VIRTUOSE) comptes.tireesAuCinq = (comptes.tireesAuCinq ?? 0) + 1
       const duJour = comptes.jour === jour ? (comptes.duJour ?? 0) : 0
       if (partie.origine === 'atelier' && duJour < ENIGMES_TIREES_PAYEES_PAR_JOUR) comptes = { ...comptes, payees: comptes.payees + 1, jour, duJour: duJour + 1 }
     }

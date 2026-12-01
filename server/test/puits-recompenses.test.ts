@@ -21,6 +21,7 @@ import {
   EXPLOIT_DU_LIVRE,
   EXPLOIT_SANS_FILET,
   LANGUES_AU_CHAT_DU_CHAT,
+  NIVEAU_DU_VIRTUOSE,
   PALIER_DE_DEDALE,
   PALIER_DU_MINOTAURE,
   PREMIERE_STRATE_QUI_SE_COMPTE,
@@ -40,7 +41,8 @@ import { prochainPalier } from '../../shared/puits/prochain'
 import { ditLeProchain, phrasesDuProchain } from '../../shared/puits/vues'
 import { FONDS } from '../../shared/fonds'
 import { PALIERS_DES_THEMES_DU_PUITS, theme } from '../../shared/themes'
-import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
+import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
+import { verifier, type Geste, type Niveau } from '../../shared/puits/socle'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { nomAuTelephone } from '../src/core/puits'
@@ -110,6 +112,59 @@ test('L’Énigmiste compte les devinettes trouvées : une réponse vue puis ret
   assert.deepEqual(PISTE('hf:enigmiste').paliers, [25, 100, 300])
   assert.ok(paliersDuPuitsAtteints(stats({ devinettes: 25 })).includes('hf:enigmiste:1'))
   assert.ok(!paliersDuPuitsAtteints(stats({ devinettes: 24 })).includes('hf:enigmiste:1'))
+})
+
+test('Le Virtuose compte le plus haut niveau à trois étoiles : écrites et tirées, devinettes et solutions vues à part', () => {
+  const fiches: Record<string, { niveau: Niveau; moule: string }> = {
+    a: { niveau: 5, moule: 'cruches' }, b: { niveau: 5, moule: 'cruches' }, c: { niveau: 5, moule: 'menteurs' },
+    d: { niveau: 4, moule: 'cruches' }, e: { niveau: 5, moule: 'devinette' }, f: { niveau: 5, moule: 'trait' },
+  }
+  const c = comptesRelus(
+    { ...AUCUN_COMPTE, tireesAuCinq: 2 },
+    {
+      a: { e: 'or', etoiles: 3 }, // compte
+      b: { e: 'or', etoiles: 2 }, // deux étoiles : non
+      c: { e: 'or', etoiles: 3, gel: 3 }, // une réponse qui se sait, figée à trois : compte
+      d: { e: 'or', etoiles: 3 }, // niveau 4 : non
+      e: { e: 'or', etoiles: 3 }, // une devinette : L'Énigmiste, pas lui
+      f: { e: 'or', etoiles: 3, gel: 0 }, // sa solution vue avant : non
+    },
+    x => fiches[x],
+  )
+  assert.equal(c.cinq, 2)
+  assert.equal(c.tireesAuCinq, 2, 'les tirées ne se refont pas de ses énigmes : gardées telles quelles')
+  assert.equal(statsDuPuits(0, c, () => 'chemin').virtuose, 4)
+  assert.deepEqual(PISTE('hf:virtuose').paliers, [5, 25, 75])
+  assert.equal(NIVEAU_DU_VIRTUOSE, 5)
+  assert.ok(paliersDuPuitsAtteints(stats({ virtuose: 5 })).includes('hf:virtuose:1'))
+  assert.ok(!paliersDuPuitsAtteints(stats({ virtuose: 4 })).includes('hf:virtuose:1'))
+})
+
+test('Le Virtuose, par les routes : une tirée du plus haut niveau à trois étoiles compte, au réveil aussi ; à deux, non', async () => {
+  await avecBanc(async banc => {
+    const lea = joueur(banc, await inscrireProfil(banc.url, 'lea', 'Léa', '🦊'))
+    const id = idDe(banc, 'lea')
+    const m = MOULES_OUVERTS.cruches!
+    /** Une énigme de cruches inventée à l'atelier, à ce niveau, jouée par sa solution — un pas soufflé d'abord, si demandé. */
+    const uneTiree = async (niveau: Niveau, souffle = false) => {
+      const p = (await lea.poster('/api/puits/parties', { moule: 'cruches', niveau })).corps as PartieDuPuits
+      const f = ficheOuverte(p.corde)!
+      const v = verifier(m, f)
+      const gestes: Geste[] = v.solution!.map((coup, i) => (souffle && i === 0 ? { coup, indice: true } : { coup }))
+      return (await lea.poster(`/api/puits/parties/${p.id}/gestes`, { depuis: 0, gestes })).corps
+    }
+    assert.equal((await uneTiree(5)).fin.etoiles, 3)
+    assert.equal((await uneTiree(4)).fin.etoiles, 3)
+    assert.equal((await uneTiree(5, true)).fin.etoiles, 2)
+    assert.equal(comptesEnBase(banc, id).tireesAuCinq, 1, 'seule la première compte')
+    // Au réveil, le compte se relit de la base : perdu, la piste aurait reculé.
+    await banc.redemarrer()
+    enBase(banc, db => db.prepare('UPDATE puits_comptes SET comptes = json_set(comptes, \'$.tireesAuCinq\', 4) WHERE profile_id = ?').run(id))
+    await banc.redemarrer()
+    const cinquieme = await uneTiree(5)
+    assert.equal(comptesEnBase(banc, id).tireesAuCinq, 5)
+    assert.ok(tombes(cinquieme.fin).includes('hf:virtuose:1'), 'le bronze tombe à la cinquième')
+  })
 })
 
 test('Une strate de plus se range une fois par strate, et paie chaque fois ; une fin qui n’en ajoute pas ne coûte rien', async () => {

@@ -840,6 +840,16 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/puits/moules/{jarres,compte,gardiens,astres,ariane}.ts`, `server/src/core/secretsDuPuits/{cadenas,balance}.ts`, `shared/puits/secrets/{cadenas,balance}.ts`, `shared/puits/catalogue.ts`, `client/src/views/puits/plateaux/{Jarres,Compte,Gardiens,Astres,Ariane,Cadenas,Balance}.tsx`, `server/test/puits-enigmes.test.ts`*
 
+### Chaque genre a sa chance dans les cordes, et le plus haut niveau a sa piste
+
+**Contexte** (le 1er décembre 2026) : le propriétaire demande si tout est accessible dans les cordes, s'il faut une section « mini-jeux », si la difficulté inventée a un sens une fois qu'on connaît la logique d'une énigme, et s'il faut des trophées de plus. Une simulation — quarante joueurs, cent cinquante cordes chacun, le vrai tirage — montre que les cordes prenaient d'abord une énigme écrite tant qu'il en restait une à ce niveau : comme on ne joue qu'une corde sur trois, il en restait longtemps, et les treize genres sans énigme écrite ne paraissaient qu'à la vingtième corde (médiane), trois à quatorze fois moins souvent que les autres — jamais, pour un nouveau venu, dans ses trois cordes. Les pistes de socle comptent toute énigme résolue : rien ne donnait de raison de prendre la corde la plus dure.
+
+**Décision** : **le genre d'abord, chacun la même chance**, puis une énigme écrite de ce genre à ce niveau s'il en reste une, sinon une tirée (`cordesDuPalier`). **Une piste de plus, Le Virtuose** : les énigmes du plus haut niveau résolues à trois étoiles, de tous les genres, écrites et tirées — 5, 25, 75. **Pas de section « mini-jeux »** ni de marque « Nouveau » à l'atelier (le choix du propriétaire) : les socles disent ce qu'on y fait et portent les pistes, et ce qui manquait aux nouveaux genres, c'était d'être tendus. Et pour les onze genres où le niveau rallonge sans durcir une fois l'astuce trouvée, le niveau changera la règle plutôt que la taille — des variantes, par lots, chacune un nouveau déclic.
+
+**Conséquence** : les énigmes écrites se font moins vite par les cordes (l'atelier les garde toutes) ; une devinette tient une corde comme un genre parmi trente-cinq, plus une sur quatre paliers. Le compte du Virtuose a deux moitiés : ses écrites se relisent de ses énigmes faites (`ComptesDuPuits.cinq`, comme `trois`), ses tirées se comptent à chaque fin et se relisent au réveil (`tireesAuCinq`) — une tirée ne se retient pas, celles d'avant ce jour ne se retrouvent pas, et seuls le propriétaire et ses testeurs y jouaient. Changer le tirage des cordes refait les cordes tendues aux testeurs une fois ; une partie en route garde la sienne.
+
+*Fichiers : `server/src/core/puits.ts`, `shared/puits/gains.ts`, `shared/hautsfaits.ts`, `shared/trophees.ts`, `server/test/{puits-enigmes,puits-recompenses,puits-trophees}.test.ts`*
+
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
 **Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».

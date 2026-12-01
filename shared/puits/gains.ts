@@ -139,8 +139,20 @@ export interface ComptesDuPuits {
    * 30 novembre 2026 : rien, jusqu'à sa fin de partie suivante, qui relit tout.
    */
   trouvees?: Record<string, number>
+  /**
+   * Ses énigmes écrites du plus haut niveau (`NIVEAU_DU_VIRTUOSE`) qui paient trois étoiles, hors paie légère : Le
+   * Virtuose, avec `tireesAuCinq`. Relu de ses énigmes faites, comme `trois`. Absent d'une ligne écrite avant le
+   * 1er décembre 2026 : rien, jusqu'à sa fin de partie suivante.
+   */
+  cinq?: number
   /** Ses énigmes tirées résolues, moule par moule : elles ne se retiennent pas une à une, il y en a sans fin. */
   tirees: Record<string, number>
+  /**
+   * Ses énigmes tirées du plus haut niveau résolues à trois étoiles, au puits comme à l'atelier : Le Virtuose. Ne se
+   * refait pas de ses énigmes — une tirée ne se retient pas — : compté à chaque fin, relu au réveil (`comptesLus`).
+   * Celles résolues avant le 1er décembre 2026 ne comptent pas : personne n'y jouait que le propriétaire et ses testeurs.
+   */
+  tireesAuCinq?: number
   /** Les énigmes tirées que l'atelier lui a payées, en tout. */
   payees: number
   /** Le dernier jour de Paris où l'atelier en a payé, et combien ce jour-là. */
@@ -170,7 +182,7 @@ export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, 
 
 /** Ses comptes relus de ses énigmes écrites : ce qui s'en dérive est refait, ce qui se compte à côté est gardé. */
 export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<string, EnigmeFaite>>, ficheDe: (enigme: string) => { niveau: Niveau; moule: string } | undefined): ComptesDuPuits {
-  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, trouvees: {}, legers: { points: 0, trois: 0 } }
+  const apres: ComptesDuPuits = { ...avant, resolues: 0, trois: 0, points: 0, deux: 0, cinq: 0, ecrites: {}, trouvees: {}, legers: { points: 0, trois: 0 } }
   for (const [enigme, faite] of Object.entries(faites)) {
     const f = ficheDe(enigme)
     // Une énigme retirée du catalogue ne compte plus : ce qu'elle payait part avec elle, comme une question retirée.
@@ -186,6 +198,7 @@ export function comptesRelus(avant: ComptesDuPuits, faites: Readonly<Record<stri
     }
     apres.points += f.niveau * paie.xp
     if (paie.xp === 3) apres.trois++
+    if (paie.xp === 3 && f.niveau === NIVEAU_DU_VIRTUOSE) apres.cinq!++
     if (paie.confettis === 2) apres.deux++
   }
   return apres
@@ -228,13 +241,22 @@ export interface StatsDuPuits {
    * n'en avait pas.
    */
   devinettes: number
+  /**
+   * Ses énigmes du plus haut niveau résolues à trois étoiles, écrites (`cinq`) et tirées (`tireesAuCinq`), de tous les
+   * genres : Le Virtuose (le 1er décembre 2026, le choix du propriétaire) — une raison de prendre la corde la plus dure,
+   * que les pistes de socle, qui comptent toute énigme résolue, ne donnaient pas.
+   */
+  virtuose: number
 }
 
-export const RIEN_DU_PUITS: StatsDuPuits = { profondeur: 0, trois: 0, genres: 0, chemin: 0, pose: 0, preuve: 0, sonde: 0, duel: 0, lettre: 0, devinettes: 0 }
+export const RIEN_DU_PUITS: StatsDuPuits = { profondeur: 0, trois: 0, genres: 0, chemin: 0, pose: 0, preuve: 0, sonde: 0, duel: 0, lettre: 0, devinettes: 0, virtuose: 0 }
+
+/** Le niveau des énigmes que Le Virtuose compte, à trois étoiles : le plus haut. */
+export const NIVEAU_DU_VIRTUOSE: Niveau = 5
 
 /** Ses statistiques, de sa profondeur et de ses comptes ; `socleDe` dit le socle d'un moule (rien pour un moule parti du catalogue). */
 export function statsDuPuits(profondeur: number, c: ComptesDuPuits, socleDe: (moule: string) => Socle | undefined): StatsDuPuits {
-  const stats: StatsDuPuits = { ...RIEN_DU_PUITS, profondeur, trois: c.trois }
+  const stats: StatsDuPuits = { ...RIEN_DU_PUITS, profondeur, trois: c.trois, virtuose: (c.cinq ?? 0) + (c.tireesAuCinq ?? 0) }
   for (const [moule, n] of Object.entries(c.trouvees ?? {})) if (MOULES_A_PAIE_LEGERE.has(moule) && n > 0) stats.devinettes += n
   const genres = new Set<string>()
   for (const comptes of [c.ecrites, c.tirees]) {
