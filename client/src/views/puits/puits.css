@@ -1063,6 +1063,190 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-sc-signe[disabled] { opacity: 0.4; cursor: default; }
 .pz-sc .pz-bouton { padding: 0 12px; }
 
+/* ── Les cadenas ──────────────────────────────────────────────────────────── */
+/* Le papyrus des combinaisons essayées, chacune ses chiffres en pierre et ce que le cadenas en a dit ; puis le cadenas
+   de bronze et ses molettes, un cran d'un toucher. */
+.pz-ca { display: grid; gap: 0.625rem; }
+.pz-ca-indices { margin: 0; padding: 0.375rem 0.625rem; display: grid; gap: 0.25rem; list-style: none; background: linear-gradient(180deg, rgba(var(--sx-or-rgb), 0.1), rgba(var(--sx-or-rgb), 0.04)); border: 1px solid rgba(var(--sx-or-rgb), 0.38); border-radius: 0.625rem; }
+.pz-ca-indice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.625rem; font: 500 0.8125rem/1.25 var(--sx-texte); color: var(--sx-ink); }
+.pz-ca-tente { display: inline-flex; gap: 3px; }
+.pz-ca-tente b { width: 1.375rem; height: 1.5rem; display: grid; place-items: center; border-radius: 4px; background: linear-gradient(180deg, #5a4836, #45362a); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35); font: 700 0.9375rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; }
+.pz-ca-cadenas { justify-self: center; display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid rgba(var(--sx-or-rgb), 0.55); border-radius: 0.875rem; background: linear-gradient(180deg, #8a6a3a, #5c4424); box-shadow: inset 0 2px 0 rgba(255, 240, 210, 0.25), 0 6px 14px rgba(0, 0, 0, 0.5); }
+.pz-ca-molette { display: grid; justify-items: center; gap: 2px; }
+.pz-ca-molette button { width: 2.75rem; height: 2.25rem; padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.5rem; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-ca-molette button .icon { width: 1.125rem; height: 1.125rem; }
+.pz-ca-molette button[disabled] { opacity: 0.45; cursor: default; }
+.pz-ca-molette output { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 0.375rem; background: #1d1512; box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.7); font: 700 1.5rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; }
+
+/* ── La balance de Maât ───────────────────────────────────────────────────── */
+/* Chaque pesée sur une ligne : ce qui est à gauche, le fléau, ce qui est à droite ; les poids de pierre gravés de leurs
+   debens. Puis la question, et le poids qu'on propose. */
+.pz-ba { display: grid; gap: 0.625rem; }
+.pz-ba-pesees { margin: 0; padding: 0; display: grid; gap: 0.375rem; list-style: none; }
+.pz-ba-pesee { display: grid; grid-template-columns: minmax(0, 1fr) 2rem minmax(0, 1fr); align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.25rem 0.5rem; border: 1px solid rgba(var(--sx-or-rgb), 0.3); border-radius: 0.625rem; background: rgba(0, 0, 0, 0.25); }
+.pz-ba-pesee > .pz-ba-plateau:first-child { justify-content: flex-end; }
+.pz-ba-plateau { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.pz-ba-objet { width: 1.5rem; height: 1.5rem; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+.pz-ba-pierre { min-width: 1.75rem; height: 1.5rem; padding: 0 0.3rem; display: inline-grid; place-items: center; border-radius: 0.5rem 0.5rem 0.375rem 0.375rem; background: linear-gradient(180deg, #8f8676, #5f584c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.5); font: 700 0.8125rem/1 var(--sx-texte); color: #f6efe0; font-variant-numeric: lining-nums tabular-nums; }
+.pz-ba-fleau { width: 2rem; height: 2rem; color: var(--sx-or); }
+.pz-ba-question { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.375rem; font: italic 500 1.0625rem/1.3 var(--sx-titre); color: var(--sx-ink); }
+.pz-ba-reponse { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding-top: 4px; }
+.pz-ba-unite { font: 0.8125rem var(--sx-texte); color: var(--sx-muted); }
+
+/* ── Les jarres de sable ──────────────────────────────────────────────────── */
+/* Une rangée de jarres de terre, leurs couches du fond vers le haut (une colonne qui s'empile par le bas). Huit tiennent
+   en 328 px ; une jarre fait toute sa hauteur sous le doigt. Chaque sable a sa teinte et son motif : la couleur aide
+   l'œil, le motif la redit à qui ne la voit pas. */
+.pz-ja { display: grid; justify-items: center; gap: 0.75rem; padding-top: 0.75rem; }
+.pz-ja-rangee { width: 100%; display: grid; grid-template-columns: repeat(var(--pz-ja-n), minmax(0, 3rem)); justify-content: center; gap: 0.375rem; }
+.pz-ja-jarre {
+  height: calc(var(--pz-ja-cap) * 1.75rem + 0.75rem);
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.375rem;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  border: 2px solid #9c7a4a;
+  border-top-width: 0;
+  border-radius: 0.25rem 0.25rem 1rem 1rem;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 236, 200, 0.06) 45%, rgba(0, 0, 0, 0.35));
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.4);
+  transition: translate 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+}
+.pz-ja-jarre[disabled] { cursor: default; }
+.pz-ja-tenue { translate: 0 -0.625rem; border-color: var(--sx-or-clair); box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.4), 0 0 14px rgba(var(--sx-sable), 0.6); }
+.pz-ja-couche { height: 1.75rem; flex: none; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.2); }
+.pz-ja-couche:first-child { border-radius: 3px 3px 0.75rem 0.75rem; }
+.pz-ja-a { background: #d4a04a; }
+.pz-ja-b { background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 18%, transparent 20%) 0 0 / 0.5rem 0.5rem, #36ad9e; }
+.pz-ja-c { background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 6px), #3d5fc4; }
+.pz-ja-d { background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.3) 0 3px, transparent 3px 7px), #c24a3a; }
+.pz-ja-e { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 6px), #4f9a4a; }
+.pz-ja-f { background: repeating-linear-gradient(90deg, rgba(120, 92, 60, 0.45) 0 2px, transparent 2px 6px), #efe6d2; }
+.pz-ja-pied { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); text-align: center; }
+
+/* ── Le jour et la nuit ───────────────────────────────────────────────────── */
+/* Une grille dont chaque case a sa piste, et chaque espace entre deux cases la sienne : le lien qui les relie s'y pose,
+   sa pastille à cheval sur leur joint. Huit cases de 36 px et leurs sept joints de 4 tiennent en 328. */
+.pz-as { display: grid; justify-items: center; }
+.pz-as-ciel {
+  --pz-as-c: clamp(2.25rem, calc((100svh - 25rem) / var(--pz-as-n)), 3rem);
+  display: grid;
+  justify-content: center;
+  width: 100%;
+  padding: 0.375rem;
+  box-sizing: border-box;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #141a2e, #1d1512);
+  touch-action: manipulation;
+}
+.pz-as-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(var(--sx-or-rgb), 0.2); touch-action: manipulation; }
+.pz-as-case:focus-visible { outline-offset: -3px; }
+/* Un astre donné est gravé dans la pierre : on ne le touche pas. */
+.pz-as-donne { background: linear-gradient(160deg, #4a3c2e, #33281f); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5); cursor: default; }
+.pz-as-faux { box-shadow: inset 0 0 0 2px #e0614a, 0 0 8px rgba(224, 97, 74, 0.5); }
+.pz-as-astre { width: 76%; height: 76%; }
+.pz-as-lien { z-index: 1; place-self: center; width: 1rem; height: 1rem; display: grid; place-items: center; border-radius: 50%; background: var(--sx-or); color: #1a1412; font: 700 0.75rem/1 var(--sx-texte); font-style: normal; box-shadow: 0 0 0 2px #1d1512; }
+.pz-as-lien-faux { background: #e0614a; color: #fff; }
+
+/* ── Le compte est bon ────────────────────────────────────────────────────── */
+/* Le nombre à trouver dans un cartouche, les plaques de pierre, les opérations sur une rangée, et ce qu'on a calculé. Le
+   préfixe `pz-co2-` : `pz-co-` est au code. */
+.pz-co2 { display: grid; justify-items: center; gap: 0.625rem; }
+.pz-co2-cible { margin: 0; display: grid; justify-items: center; gap: 2px; padding: 0.375rem 1.25rem; border: 2px solid var(--sx-or); border-radius: 999px; background: rgba(var(--sx-or-rgb), 0.12); }
+.pz-co2-cible span { font: 600 0.6875rem/1.2 var(--sx-texte); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sx-or); }
+.pz-co2-cible b { font: 700 2rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; }
+.pz-co2-plaques { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; min-height: 2.75rem; }
+.pz-co2-plaque { min-width: 2.75rem; height: 2.75rem; padding: 0 0.375rem; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.5rem; background: linear-gradient(180deg, #6b5640, #4a3a2a); box-shadow: inset 0 2px 0 rgba(255, 236, 200, 0.2), inset 0 -3px 0 rgba(0, 0, 0, 0.35); font: 700 1.125rem/1 var(--sx-texte); color: #f6efe0; font-variant-numeric: lining-nums tabular-nums; touch-action: manipulation; }
+.pz-co2-plaque[disabled] { cursor: default; }
+.pz-co2-prise { translate: 0 -3px; border-color: var(--sx-or-clair); box-shadow: 0 0 12px rgba(var(--sx-sable), 0.6), inset 0 2px 0 rgba(255, 236, 200, 0.2); }
+.pz-co2-juste { background: linear-gradient(180deg, var(--sx-or-clair), var(--sx-or)); color: #1a1412; }
+.pz-co2-operations { display: flex; gap: 0.5rem; }
+.pz-co2-operation { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 50%; background: rgba(0, 0, 0, 0.3); font: 700 1.25rem/1 var(--sx-texte); color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-co2-operation[aria-pressed='true'] { background: var(--sx-or); color: #1a1412; }
+.pz-co2-operation[disabled] { opacity: 0.4; cursor: default; }
+.pz-co2-en-cours { margin: 0; font: 0.8125rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-co2-calculs { margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; list-style: none; font: 600 0.8125rem/1.3 var(--sx-texte); color: var(--sx-ink); font-variant-numeric: lining-nums tabular-nums; }
+
+/* ── Le fil d'Ariane ──────────────────────────────────────────────────────── */
+/* La salle se règle par sa hauteur autant que par sa largeur, comme le labyrinthe ; ses murs sont sur les arêtes, et le
+   fil d'or passe par le milieu des cases, d'un trait vers chaque voisine qu'il relie. */
+.pz-ar { --pz-ar-mur: #e0c58a; --pz-ar-or: #f2c94c; display: grid; justify-items: center; }
+.pz-ar-salle {
+  box-sizing: border-box;
+  display: grid;
+  width: min(100%, calc(var(--pz-ar-l) * clamp(2.25rem, (100svh - 22rem) / var(--pz-ar-h), 3.25rem) + 0.75rem + 2px));
+  padding: 0.375rem;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: var(--pz-pierre-sombre);
+  touch-action: manipulation;
+}
+.pz-ar-case { position: relative; box-sizing: border-box; aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 2px solid transparent; border-radius: 0; background: linear-gradient(160deg, #5a4836, #45362a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); touch-action: manipulation; }
+.pz-ar-case[disabled] { cursor: default; }
+.pz-ar-case:focus-visible { outline-offset: -3px; }
+.pz-ar-mh { border-top-color: var(--pz-ar-mur); }
+.pz-ar-mb { border-bottom-color: var(--pz-ar-mur); }
+.pz-ar-mg { border-left-color: var(--pz-ar-mur); }
+.pz-ar-md { border-right-color: var(--pz-ar-mur); }
+.pz-ar-fil { background: linear-gradient(160deg, #6a5640, #4f3e2e); }
+/* Le fil : un nœud au milieu, un trait vers chaque voisine qu'il relie, débordant d'un cheveu pour se joindre au suivant. */
+.pz-ar-noeud { position: absolute; width: 26%; height: 26%; border-radius: 50%; background: var(--pz-ar-or); box-shadow: 0 0 6px rgba(var(--sx-sable), 0.6); }
+.pz-ar-trait { position: absolute; background: var(--pz-ar-or); }
+.pz-ar-trait-h, .pz-ar-trait-b { left: 42%; right: 42%; }
+.pz-ar-trait-g, .pz-ar-trait-d { top: 42%; bottom: 42%; }
+.pz-ar-trait-h { top: -3px; bottom: 50%; }
+.pz-ar-trait-b { top: 50%; bottom: -3px; }
+.pz-ar-trait-g { left: -3px; right: 50%; }
+.pz-ar-trait-d { left: 50%; right: -3px; }
+.pz-ar-tete .pz-ar-noeud { width: 40%; height: 40%; box-shadow: 0 0 12px rgba(var(--sx-sable), 0.9); }
+/* Une pierre gravée : son nombre dans un disque sombre, par-dessus le fil. */
+.pz-ar-pierre { position: relative; z-index: 1; width: 62%; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--sx-or); border-radius: 50%; background: #1d1512; font: 700 0.9375rem/1 var(--sx-texte); color: var(--sx-or-clair); font-variant-numeric: lining-nums tabular-nums; }
+.pz-ar-fil .pz-ar-pierre { background: var(--sx-or); color: #1a1412; }
+.pz-ar-permis { box-shadow: inset 0 0 0 2px rgba(var(--sx-sable), 0.6), inset 0 0 10px rgba(var(--sx-sable), 0.22); }
+
+/* ── Les gardiens du tombeau ──────────────────────────────────────────────── */
+/* La salle des blocs et la croix du labyrinthe : six rangées et la croix tiennent ensemble en 360 × 640. Les rondes en
+   pointillés, la case que regarde un gardien teintée de rouge, l'escalier d'or. */
+.pz-ga { display: grid; justify-items: center; gap: 0.5rem; }
+.pz-ga-salle {
+  box-sizing: border-box;
+  display: grid;
+  width: min(100%, calc(var(--pz-ga-l) * max(2.25rem, (100svh - 26.25rem) / var(--pz-ga-h)) + 0.75rem + 2px));
+  padding: 0.375rem;
+  border: 1px solid rgba(var(--sx-or-rgb), 0.45);
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #3a2d23, var(--pz-pierre-sombre));
+  touch-action: manipulation;
+}
+.pz-ga-case { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 0; background: linear-gradient(160deg, #5a4836, #45362a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.42); touch-action: manipulation; }
+.pz-ga-case[disabled] { cursor: default; }
+.pz-ga-case:focus-visible { outline-offset: -3px; }
+.pz-ga-pilier { border-radius: 3px; background: linear-gradient(180deg, #30251d, #1b140f); box-shadow: inset 0 2px 0 rgba(255, 236, 200, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.45); }
+/* La ronde : un point sur chaque case qu'un gardien foule ; son regard : la case où il va, en rouge. */
+.pz-ga-ronde::before { content: ''; position: absolute; width: 14%; aspect-ratio: 1; border-radius: 50%; background: rgba(var(--sx-or-rgb), 0.45); }
+.pz-ga-vue { background: radial-gradient(circle, rgba(224, 97, 74, 0.55), rgba(224, 97, 74, 0.18) 70%), linear-gradient(160deg, #5a4836, #45362a); }
+/* L'escalier : trois marches d'or qui descendent. */
+.pz-ga-sortie { background: repeating-linear-gradient(180deg, var(--sx-or) 0 18%, #6b4f22 18% 33%), #6b4f22; box-shadow: 0 0 12px rgba(var(--sx-sable), 0.5); }
+.pz-ga-permis { box-shadow: inset 0 0 0 2px rgba(var(--sx-sable), 0.6), inset 0 0 10px rgba(var(--sx-sable), 0.22); }
+.pz-ga-pion { position: relative; z-index: 1; width: 76%; height: 76%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+.pz-ga .pz-ga-pied { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.pz-ga-attendre { justify-self: start; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); color: var(--sx-or-clair); font: 600 0.8125rem var(--sx-texte); touch-action: manipulation; }
+.pz-ga-attendre .icon { width: 1rem; height: 1rem; }
+.pz-ga-attendre[disabled] { opacity: 0.4; cursor: default; }
+.pz-ga-croix { display: grid; grid-template-columns: repeat(3, 2.75rem); grid-template-rows: repeat(4, 1.25rem); gap: 0.25rem 0.375rem; }
+.pz-ga-fleche { padding: 0; display: grid; place-items: center; background: linear-gradient(180deg, var(--pz-pierre), var(--pz-pierre-sombre)); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 0.625rem; color: var(--sx-or-clair); touch-action: manipulation; }
+.pz-ga-fleche .icon { width: 1.25rem; height: 1.25rem; }
+.pz-ga-fleche:active, .pz-ga-attendre:active { translate: 0 1px; }
+.pz-ga-fleche[disabled] { opacity: 0.4; cursor: default; }
+.pz-ga-fleche-h { grid-area: 1 / 2 / 3 / 3; }
+.pz-ga-fleche-g { grid-area: 2 / 1 / 4 / 2; }
+.pz-ga-fleche-d { grid-area: 2 / 3 / 4 / 4; }
+.pz-ga-fleche-b { grid-area: 3 / 2 / 5 / 3; }
+.pz-ga-dit { margin: 0; font: 0.75rem/1.3 var(--sx-texte); color: var(--sx-muted); text-wrap: balance; }
+
 /* ── Les dessins cachés ───────────────────────────────────────────────────── */
 /* Un papyrus qu'on noircit à l'encre, ses nombres dans la nuit autour de lui : « noircir » s'y lit au pied de la lettre,
    et le dessin paru reste un dessin sur papyrus. */

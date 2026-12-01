@@ -1,9 +1,14 @@
 import { PlateauDAllumettes } from './Allumettes'
+import { PlateauDAriane } from './Ariane'
+import { PlateauDAstres } from './Astres'
+import { PlateauDeBalance } from './Balance'
 import { PlateauDeBlocs } from './Blocs'
+import { PlateauDeCadenas } from './Cadenas'
 import { PlateauDeCailloux } from './Cailloux'
 import { PlateauDeCarre } from './Carre'
 import { PlateauDeChiffre } from './Chiffre'
 import { PlateauDeCode } from './Code'
+import { PlateauDuCompte } from './Compte'
 import { PlateauDeCruches } from './Cruches'
 import { PlateauDeCryptarithme } from './Cryptarithme'
 import { PlateauDeDalles } from './Dalles'
@@ -11,9 +16,11 @@ import { PlateauDeDamier } from './Damier'
 import { PlateauDeDessins } from './Dessins'
 import { PlateauDeDevinette } from './Devinette'
 import { PlateauDEchiquier } from './Echiquier'
+import { PlateauDesGardiens } from './Gardiens'
 import { PlateauDeGlisser } from './Glisser'
 import { PlateauDeGrenouilles } from './Grenouilles'
 import { PlateauDeGrille } from './Grille'
+import { PlateauDeJarres } from './Jarres'
 import { PlateauDeLampes } from './Lampes'
 import { PlateauDeMenteurs } from './Menteurs'
 import { PlateauDuMinotaure } from './Minotaure'
@@ -45,13 +52,18 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   glisser: PlateauDeGlisser,
   blocs: PlateauDeBlocs,
   minotaure: PlateauDuMinotaure,
+  gardiens: PlateauDesGardiens,
   scarabee: PlateauDuScarabee,
+  jarres: PlateauDeJarres,
+  compte: PlateauDuCompte,
   echiquier: PlateauDEchiquier,
   damier: PlateauDeDamier,
   carre: PlateauDeCarre,
   trait: PlateauDeTrait,
   allumettes: PlateauDAllumettes,
   dessins: PlateauDeDessins,
+  astres: PlateauDAstres,
+  ariane: PlateauDAriane,
   dalles: PlateauDeDalles,
   cailloux: PlateauDeCailloux,
   tablette: PlateauDeTablette,
@@ -62,6 +74,8 @@ export const PLATEAUX: Readonly<Record<string, Plateau>> = {
   menteurs: PlateauDeMenteurs,
   sorite: PlateauDeSorite,
   grille: PlateauDeGrille,
+  cadenas: PlateauDeCadenas,
+  balance: PlateauDeBalance,
   chiffre: PlateauDeChiffre,
   cryptarithme: PlateauDeCryptarithme,
   devinette: PlateauDeDevinette,

@@ -6,13 +6,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
 import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre } from '../src/core/secretsDuPuits/rayons'
+import { CADENAS_DU_NIVEAU, reponseDuCadenas } from '../src/core/secretsDuPuits/cadenas'
+import { BALANCES_DU_NIVEAU } from '../src/core/secretsDuPuits/balance'
+import { texteDIndice as texteDuCadenas } from '../../shared/puits/secrets/cadenas'
+import { resoudreLesJarres } from '../../shared/puits/moules/jarres'
+import { erreursDesAstres } from '../../shared/puits/moules/astres'
+import { COMPTES_DU_NIVEAU } from '../../shared/puits/moules/compte'
 
 const mouleDe = (f: Fiche) => MOULES_OUVERTS[f.moule]!
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
@@ -487,4 +493,204 @@ test('les pièges : chaque salle armée se finit sans deviner, le coin du dépar
   assert.deepEqual(r.fin, { gagne: true })
   assert.equal(etoilesDe(m, f, verifier(m, f), r), 3)
   assert.equal(etoilesDe(m, f, verifier(m, f), { ...r, defaites: 1 }), 2)
+})
+
+/* ------------------------------------------------------------------ */
+/* Les sept genres du 1er décembre 2026                                */
+/* ------------------------------------------------------------------ */
+
+test('les cadenas : le cadenas répond comme sur le papyrus, chaque indice compte, et une combinaison fausse ne dit rien de la bonne', () => {
+  const m = MOULES_A_SECRET.cadenas!
+  assert.deepEqual(reponseDuCadenas([0, 4, 2], [6, 8, 2]), { places: 1, ailleurs: 0 })
+  assert.deepEqual(reponseDuCadenas([0, 4, 2], [2, 0, 6]), { places: 0, ailleurs: 2 })
+  assert.equal(texteDuCadenas({ places: 0, ailleurs: 0 }), 'Rien de juste.')
+  assert.equal(texteDuCadenas({ places: 1, ailleurs: 0 }), 'Un chiffre juste et bien placé.')
+  assert.equal(texteDuCadenas({ places: 0, ailleurs: 2 }), 'Deux chiffres justes, mais mal placés.')
+  for (const niveau of NIVEAUX) {
+    const f = m.tirer!(niveau * 97, niveau)
+    // Une seule combinaison respecte tous les indices, et sans l'un d'eux il y en aurait plusieurs.
+    const possibles = (indices: typeof f.indices) => {
+      const toutes: number[][] = []
+      const pousse = (c: number[]) => (c.length === f.chiffres ? void toutes.push(c) : [...Array(10).keys()].filter(d => !c.includes(d)).forEach(d => pousse([...c, d])))
+      pousse([])
+      return toutes.filter(c => indices.every((i: { tente: number[]; places: number; ailleurs: number }) => JSON.stringify(reponseDuCadenas(c, i.tente)) === JSON.stringify({ places: i.places, ailleurs: i.ailleurs })))
+    }
+    assert.deepEqual(possibles(f.indices), [f.combinaison], f.id)
+    // Le « rien de juste » donné d'office aux niveaux qui en ont un peut être de trop ; un indice tiré, jamais.
+    for (const i of f.indices) {
+      if (!i.places && !i.ailleurs && CADENAS_DU_NIVEAU[niveau].rien) continue
+      assert.ok(possibles(f.indices.filter((x: unknown) => x !== i)).length > 1, `${f.id} : un indice ne sert à rien`)
+    }
+  }
+  const f = m.tirer!(5, 3)
+  const faux = f.combinaison.map((d: number) => (d + 1) % 10)
+  const r = rejouer(m, f, 1, [{ coup: { ouvre: faux } }])
+  assert.deepEqual([r.defaites, r.tours], [1, 1])
+  const fin = m.fini(f, { propose: faux })!
+  assert.ok('perdu' in fin && !fin.perdu.includes(f.combinaison.join(' ')), 'la défaite ne dit pas la combinaison')
+  assert.deepEqual(rejouer(m, f, 1, [{ coup: { ouvre: f.combinaison } }]).fin, { gagne: true })
+})
+
+test('la balance : les pesées disent tous les poids, la question ne se lit pas sur une seule, et au fond il faut en combiner deux', () => {
+  const m = MOULES_A_SECRET.balance!
+  for (const niveau of NIVEAUX) {
+    for (const graine of [3, 11, 29]) {
+      const f = m.tirer!(graine * 13 + niveau, niveau)
+      const v = verifier(m, f)
+      assert.ok(v.ok, `${f.id} : ${v.note}`)
+      // Chaque pesée est en équilibre.
+      type Plateau = { objets: number[]; debens: number }
+      const pesees = f.pesees as { gauche: Plateau; droite: Plateau }[]
+      const poids = (w: readonly number[], p: Plateau) => p.objets.reduce((s, r) => s + w[r]!, 0) + p.debens
+      for (const p of pesees) assert.equal(poids(f.poids, p.gauche), poids(f.poids, p.droite), f.id)
+      // Recompté à la main, sans la règle du moule : un seul jeu de poids tient toutes les pesées.
+      const k = f.objets.length
+      const max = 2 * BALANCES_DU_NIVEAU[niveau].poidsMax
+      let tiennent = 0
+      for (let n = 0; n < max ** k; n++) {
+        const w = Array.from({ length: k }, (_, s) => 1 + (Math.floor(n / max ** s) % max))
+        if (pesees.every(p => poids(w, p.gauche) === poids(w, p.droite))) tiennent++
+      }
+      assert.equal(tiennent, 1, `${f.id} : les pesées laissent plusieurs poids possibles`)
+      // Ce qu'une pesée dit de chaque objet : ceux de gauche moins ceux de droite.
+      const dit = (p: { gauche: Plateau; droite: Plateau }) => Array.from({ length: k }, (_, s) => p.gauche.objets.filter(r => r === s).length - p.droite.objets.filter(r => r === s).length)
+      const q = Array.from({ length: k }, (_, s) => f.question.filter((r: number) => r === s).length)
+      for (const p of pesees) {
+        const a = dit(p)
+        const s = a.findIndex(x => x !== 0)
+        assert.ok(s < 0 || !a.every((x, i) => q[i] * a[s]! === x * q[s]!), `${f.id} : la question se lit sur une seule pesée`)
+      }
+      // Au fond, la lecture de proche en proche — une pesée où ne reste qu'un objet inconnu — ne suffit plus.
+      if (!BALANCES_DU_NIVEAU[niveau].procheEnProche) {
+        const connus = new Set<number>()
+        for (let avance = true; avance;) {
+          avance = false
+          for (const p of pesees) {
+            const inconnus = dit(p).map((x, s) => (x !== 0 && !connus.has(s) ? s : -1)).filter(s => s >= 0)
+            if (inconnus.length === 1) avance = connus.add(inconnus[0]!).size > 0
+          }
+        }
+        assert.ok(connus.size < k, `${f.id} : tout s'y lit de proche en proche`)
+      }
+      assert.deepEqual(rejouer(m, f, 1, [{ coup: v.solution![0] }]).fin, { gagne: true })
+    }
+  }
+  // Une réponse fausse : une défaite, sans dire la bonne.
+  const f = m.tirer!(7, 2)
+  const fin = m.fini(f, { propose: 0 })!
+  assert.ok('perdu' in fin && /penche/.test(fin.perdu))
+  assert.match(m.jouer(f, m.depart(f, 0), { pese: 2.5 }).refus ?? '', /entier/)
+})
+
+test('les jarres : on ne verse que sur la même couleur ou dans une vide, tout ce qui tient d’un coup ; le parcours des jarres trouve le plus court du socle', () => {
+  const m = MOULES_OUVERTS.jarres!
+  // Une jarre s'écrit du fond vers le haut : la dernière lettre est la couche du dessus.
+  const f = { ...recit, id: 'ja-essai', moule: 'jarres', jarres: ['abb', 'ba', '', ''], capacite: 3 }
+  const e = m.depart(f, 0)
+  assert.match(m.jouer(f, e, { de: 0, vers: 1 }).refus ?? '', /ne se mêlent pas/)
+  assert.match(m.jouer(f, e, { de: 2, vers: 0 }).refus ?? '', /vide/)
+  // Les deux « b » du dessus partent d'un coup dans une jarre vide…
+  assert.deepEqual(m.jouer(f, e, { de: 0, vers: 2 }).etat!.jarres, ['a', 'ba', 'bb', ''])
+  // … mais dans une jarre qui n'a qu'une place, un seul part, l'autre reste.
+  assert.deepEqual(m.jouer(f, { jarres: ['abb', 'ab', '', ''] }, { de: 0, vers: 1 }).etat!.jarres, ['ab', 'abb', '', ''])
+  assert.deepEqual(m.jouer(f, { jarres: ['aab', 'a', '', ''] }, { de: 1, vers: 0 }).refus, 'Cette jarre est pleine.')
+  // Deux jarres aux mêmes sables dans un autre ordre se valent : le plus court y est celui du parcours du socle.
+  for (const niveau of [1, 2] as const) {
+    for (let graine = 1; graine <= 4; graine++) {
+      const t = m.tirer!(graine * 101 + niveau, niveau) as typeof f
+      assert.equal(resoudreLesJarres(t.capacite, t.jarres)!.length, plusCourt({ ...m, verifier: undefined, indice: undefined }, t)!.coups, t.id)
+    }
+  }
+})
+
+test('le jour et la nuit : ce qui ne tient pas se montre, un astre donné ne bouge pas, et chaque grille tirée n’a qu’une solution', () => {
+  const m = MOULES_OUVERTS.astres!
+  const f = { ...recit, id: 'as-essai', moule: 'astres', cote: 4, donnes: 'S...' + '....' + '....' + '....', liens: [{ a: 4, b: 5, egal: true }] }
+  // Trois soleils à la suite, une ligne à trois soleils sur quatre, un lien contredit.
+  assert.deepEqual([...erreursDesAstres(f, 'SSS.' + '....' + '....' + '....')].sort(), [0, 1, 2])
+  assert.deepEqual([...erreursDesAstres(f, 'S...' + 'SL..' + '....' + '....')].sort(), [4, 5])
+  assert.match(m.jouer(f, m.depart(f, 0), { case: 0, met: 'L' }).refus ?? '', /donné/)
+  for (const niveau of NIVEAUX) {
+    const t = m.tirer!(niveau * 31, niveau) as typeof f
+    const v = verifier(m, t)
+    assert.ok(v.ok, `${t.id} : ${v.note}`)
+    // Un plateau abîmé : l'indice défait ce qui est faux, puis pose ce qui manque, jusqu'au bout.
+    const libre = [...t.donnes].findIndex(a => a === '.')
+    let gestes: Geste[] = [{ coup: { case: libre, met: 'S' } }, { coup: { case: libre, met: 'L' } }]
+    for (let n = 0; n < 200 && !rejouer(m, t, 1, gestes).fin; n++) gestes = [...gestes, { coup: indiceDe(m, t, v, rejouer(m, t, 1, gestes).etat), indice: true }]
+    assert.deepEqual(rejouer(m, t, 1, gestes).fin, { gagne: true }, t.id)
+  }
+})
+
+test('le compte est bon : jamais de négatif ni de division qui tombe mal, et le plus court est bien le plus court', () => {
+  const m = MOULES_OUVERTS.compte!
+  const f = { ...recit, id: 'co-essai', moule: 'compte', plaques: [2, 3, 7, 25], cible: 175 }
+  const e = m.depart(f, 0)
+  assert.match(m.jouer(f, e, { a: 0, b: 1, op: '-' }).refus ?? '', /positif/)
+  assert.match(m.jouer(f, e, { a: 2, b: 0, op: '/' }).refus ?? '', /tomber juste/)
+  // 25 × 7 = 175 : une opération.
+  assert.equal(verifier(m, f).coups, 1)
+  assert.deepEqual(m.jouer(f, e, { a: 3, b: 2, op: 'x' }).etat!.calculs, ['25 × 7 = 175'])
+  // Le plus court de l'approfondissement est celui du parcours du socle, et chaque tirage demande les opérations de son niveau.
+  for (const niveau of [1, 2] as const) {
+    for (let graine = 1; graine <= 3; graine++) {
+      const t = m.tirer!(graine * 53 + niveau, niveau) as typeof f
+      assert.equal(verifier(m, t).coups, plusCourt({ ...m, verifier: undefined }, t)!.coups, t.id)
+    }
+  }
+  for (const niveau of NIVEAUX) assert.equal(verifier(m, m.tirer!(niveau * 7, niveau)).coups, COMPTES_DU_NIVEAU[niveau].operations)
+})
+
+test('le fil d’Ariane : les pierres dans l’ordre, pas à travers un mur, le fil s’arrête à la dernière ; une seule façon de finir', () => {
+  const m = MOULES_OUVERTS.ariane!
+  // Trois sur deux : 0 1 2 au-dessus de 3 4 5 ; un mur entre 1 et 4.
+  const f = { ...recit, id: 'ar-essai', moule: 'ariane', large: 3, haut: 2, pierres: [{ case: 0, n: 1 }, { case: 2, n: 2 }, { case: 3, n: 3 }], murs: [3] }
+  const e = m.depart(f, 0)
+  assert.match(m.jouer(f, e, { va: 3 }).refus ?? '', /pierre 2/)
+  assert.match(m.jouer(f, { fil: [0, 1] }, { va: 4 }).refus ?? '', /mur/)
+  assert.match(m.jouer(f, { fil: [0, 1, 2, 5, 4, 3] }, { va: 0 }).refus ?? '', /déjà/)
+  assert.deepEqual(rejouer(m, f, 1, [0, 1, 2, 5, 4, 3].slice(1).map(va => ({ coup: { va } }))).fin, { gagne: true })
+  assert.deepEqual(m.jouer(f, { fil: [0, 1, 2] }, { revient: 0 }).etat, { fil: [0] })
+  for (const niveau of NIVEAUX) {
+    const t = m.tirer!(niveau * 17, niveau)
+    const v = verifier(m, t)
+    assert.ok(v.ok, `${t.id} : ${v.note}`)
+    // De travers, puis l'indice : il rembobine, puis déroule, jusqu'au bout.
+    let gestes: Geste[] = []
+    const ici = rejouer(m, t, 1, gestes)
+    const travers = m.coups!(t, ici.etat).find(c => 'va' in c && JSON.stringify(c) !== JSON.stringify(v.solution![0]))
+    if (travers) gestes = [{ coup: travers }]
+    for (let n = 0; n < 200 && !rejouer(m, t, 1, gestes).fin; n++) gestes = [...gestes, { coup: indiceDe(m, t, v, rejouer(m, t, 1, gestes).etat), indice: true }]
+    assert.deepEqual(rejouer(m, t, 1, gestes).fin, { gagne: true }, t.id)
+  }
+})
+
+test('les gardiens : pris sur sa case, sous son regard ou en le croisant ; attendre fait passer ; chaque salle demande de la ruse', () => {
+  const m = MOULES_OUVERTS.gardiens!
+  // Un couloir de cinq : l'entrée à gauche, l'escalier à droite, un gardien qui va et vient sur les cases 2 et 3.
+  const f = { ...recit, id: 'ga-essai', moule: 'gardiens', large: 5, haut: 1, piliers: [], entree: 0, sortie: 4, gardiens: [{ ronde: [2, 3] }] }
+  // Au tour 1, il est en 3 et regarde 2 : avancer en 1 passe, avancer encore se jette sous son regard.
+  let r = rejouer(m, f, 1, [{ coup: { va: 'd' } }])
+  assert.equal(r.fin, null)
+  r = rejouer(m, f, 1, [{ coup: { va: 'd' } }, { coup: { va: 'd' } }])
+  assert.deepEqual([r.defaites, r.tours], [1, 1], 'sous son regard, ou sur sa case')
+  // Le croiser : il passe de 2 à 3 pendant qu'on passe de 3 à 2.
+  const croise = m.fini(f, { ici: 2, t: 1, avant: 3 })
+  assert.ok(croise && 'perdu' in croise, 'se croiser, c’est être pris')
+  // Attendre : on ne bouge pas, et le tour passe.
+  assert.deepEqual(m.jouer(f, m.depart(f, 0), { va: 'reste' }).etat, { ici: 0, t: 1, avant: 0 })
+  // Deux rangées : la colonne du milieu n'est libre en haut qu'un tour sur quatre. Foncer s'y fait prendre ; laisser
+  // passer la garde, trois tours, ouvre la voie.
+  const salle = { ...f, id: 'ga-attente', large: 5, haut: 2, sortie: 4, gardiens: [{ ronde: [2, 7, 7, 2] }] }
+  const pas = (...vas: string[]) => vas.map(va => ({ coup: { va } }))
+  assert.equal(rejouer(m, salle, 1, pas('d', 'd')).defaites, 1)
+  assert.deepEqual(rejouer(m, salle, 1, pas('d', 'reste', 'reste', 'reste', 'd', 'd', 'd')).fin, { gagne: true })
+  // Dans un couloir, il garde le passage : aucune issue. Une salle tirée, elle, en a toujours une, et demande de ruser.
+  assert.equal(verifier(m, f).ok, false)
+  for (const niveau of NIVEAUX) {
+    const t = m.tirer!(niveau * 41, niveau)
+    const avec = verifier(m, t).coups!
+    const sans = verifier(m, { ...t, gardiens: [] }).coups!
+    assert.ok(avec > sans, `${t.id} : les gardiens ne gênent en rien`)
+  }
 })

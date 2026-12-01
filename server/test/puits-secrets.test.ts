@@ -38,8 +38,8 @@ const interdits = (f: Fiche, vue: unknown) => [...mouleDe(f).secrets, 'explicati
 /** Les premières énigmes écrites de chaque moule à secret : de quoi passer par les routes sans y jouer les cinquante. */
 const UNE_PAR_MOULE = Object.keys(MOULES_A_SECRET).map(cle => FICHES_A_SECRET.find(f => f.moule === cle)!).filter(Boolean)
 
-test('les sept moules à secret de la maquette, les devinettes, les rayons et les pièges sont là, chacun ses champs secrets nommés, et aucun n’est aussi à livre ouvert', () => {
-  assert.deepEqual(Object.keys(MOULES_A_SECRET).sort(), ['chiffre', 'code', 'cryptarithme', 'devinette', 'grille', 'menteurs', 'pieges', 'rayons', 'sarcophage', 'sorite'])
+test('les sept moules à secret de la maquette, les devinettes, les rayons, les pièges, les cadenas et la balance sont là, chacun ses champs secrets nommés, et aucun n’est aussi à livre ouvert', () => {
+  assert.deepEqual(Object.keys(MOULES_A_SECRET).sort(), ['balance', 'cadenas', 'chiffre', 'code', 'cryptarithme', 'devinette', 'grille', 'menteurs', 'pieges', 'rayons', 'sarcophage', 'sorite'])
   for (const [cle, m] of Object.entries(MOULES_A_SECRET)) {
     assert.equal(m.cle, cle)
     assert.ok(m.secrets.length > 0, `${cle} ne nomme aucun champ secret`)
@@ -159,10 +159,19 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
         }
       }
     }
-    // Les genres sans énigme écrite — les rayons, les pièges (le 30 novembre 2026) — s'inventent à l'atelier : la partie
-    // part sans sa cachette, un coup se juge au serveur, et la langue au chat la révèle.
+    // Les genres sans énigme écrite — les rayons, les pièges (le 30 novembre 2026), les cadenas et la balance (le
+    // 1er décembre) — s'inventent à l'atelier : la partie part sans son secret, un coup se juge au serveur, et la langue
+    // au chat la révèle.
     const sansEcrite = Object.keys(MOULES_A_SECRET).filter(cle => !FICHES_A_SECRET.some(f => f.moule === cle))
-    assert.deepEqual(sansEcrite.sort(), ['pieges', 'rayons'])
+    assert.deepEqual(sansEcrite.sort(), ['balance', 'cadenas', 'pieges', 'rayons'])
+    // Un coup qui ne finit rien : un rayon, une dalle soufflée — jamais un piège —, un poids nul, une combinaison aux
+    // chiffres répétés — la bonne les a tous différents.
+    const UN_COUP: Record<string, { coup: unknown; indice?: true }> = {
+      rayons: { coup: { rayon: 0 } },
+      pieges: { coup: { souffle: true }, indice: true },
+      balance: { coup: { pese: 0 } },
+      cadenas: { coup: { ouvre: [0, 0, 0] } },
+    }
     for (const cle of sansEcrite) {
       const debut = await poster(banc, lea, '/api/puits/parties', { moule: cle, niveau: 2 })
       assert.equal(debut.status, 200, cle)
@@ -170,8 +179,9 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
       assert.ok(partie.secret, `${cle} part sans sa vue`)
       const sansCachette = (ou: string, vue: unknown) => assert.deepEqual([...MOULES_A_SECRET[cle]!.secrets, 'explication'].filter(k => cles(vue).has(k)), [], `${cle} : ${ou} porte un champ secret`)
       sansCachette('la partie', [partie.secret.fiche, partie.secret.etat])
-      // Un rayon par la première ouverture ; une dalle sûre soufflée — jamais un piège.
-      const coup = cle === 'rayons' ? { coup: { rayon: 0 } } : { coup: { souffle: true }, indice: true }
+      const coup = UN_COUP[cle]!
+      // Un cadenas de quatre molettes demande quatre chiffres.
+      if (cle === 'cadenas') coup.coup = { ouvre: Array.from({ length: (partie.secret.fiche as unknown as { chiffres: number }).chiffres }, () => 0) }
       const apres = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: [coup] })
       assert.equal(apres.corps.gestes, 1, cle)
       sansCachette('un coup', [apres.corps.secret.fiche, apres.corps.secret.etat])
