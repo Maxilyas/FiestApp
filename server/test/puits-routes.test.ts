@@ -269,12 +269,32 @@ test('une charge mal formée est un refus, la partie d’un autre aussi, et une 
   } finally { await banc.close() }
 })
 
-test('en production, tant qu’il n’y est pas, le puits n’existe pas : ni route, ni rangée sur l’accueil', async () => {
-  const banc = await demarrer({ online: true, appEnv: 'production' })
+test('un serveur sans puits n’en a ni route, ni rangée sur l’accueil', async () => {
+  // La production jusqu'au 1er décembre 2026 (`PUITS_EN_PRODUCTION` faux) : la porte de déploiement, que le banc ferme.
+  const banc = await demarrer({ online: true, appEnv: 'production', puits: false })
   try {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     assert.equal((await lire(banc, lea)).status, 404)
     assert.equal((await lire(banc, lea, '/api/joueur/moi?accueil')).corps.profile.puits, undefined)
+  } finally { await banc.close() }
+})
+
+test('en production, le puits naît scellé, et le premier qui y tient ses douze maîtres le descelle pour tous, à son accueil', async () => {
+  // Le 1er décembre 2026 : Ben tenait ses douze maîtres en production, et rien ne s'était passé — le puits n'y existait
+  // pas. Il y existe : un joueur qui les tient déjà le descelle à son accueil suivant, et tous le lisent.
+  const banc = await demarrer({ online: true, appEnv: 'production' })
+  try {
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🦉')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    assert.deepEqual((await lire(banc, tom)).corps, { fermee: 'bientot', maitres: 0, pour: 12 }, 'scellé, comme partout')
+    maitres(banc, idDe(banc, 'ben'), 12)
+    const accueil = (await lire(banc, ben, '/api/joueur/moi?accueil')).corps
+    assert.ok((accueil.profile.annonces ?? []).some((a: { sorte: string; toi?: boolean }) => a.sorte === 'puits' && a.toi), 'Ben lit qu’il vient de le desceller')
+    const page = await lire(banc, tom)
+    assert.equal(page.status, 200)
+    assert.equal(page.corps.fermee, undefined, 'descellé pour tous')
+    const chezTom = ((await lire(banc, tom, '/api/joueur/moi?accueil')).corps.profile.annonces ?? []).find((a: { sorte: string }) => a.sorte === 'puits')
+    assert.equal(chezTom?.par, 'Ben', 'Tom lit qui l’a descellé')
   } finally { await banc.close() }
 })
 

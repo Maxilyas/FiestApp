@@ -5141,7 +5141,7 @@ export class ProfileStore {
   private hautsFaitsVusDe(id: string, carriere: Carriere | null, vitrine: readonly BadgePorte[]): HautFaitVu[] {
     const recompenses = this.recompensesOf(id)
     const rarete = new Map(vitrine.map(b => [b.key, b]))
-    // Le puits reste une surprise tant qu'il est scellé, et n'existe pas en production : ses trophées se taisent à qui
+    // Le puits reste une surprise tant qu'il est scellé, ou là où il n'existe pas : ses trophées se taisent à qui
     // n'y a rien fait. Qui en tient un — ou a déjà joué (`puitsDuProfil`) — les voit toujours : un palier rangé ne se
     // cache pas (invariant 22). Même mécanique que le Cabinet fermé (`montreParLeServeur`).
     const puitsMontre = !!this.puitsOuvert?.() || !!this.puitsDuProfil?.(id) || [...HAUTS_FAITS_DU_PUITS, ...HAUTS_FAITS_DE_CARRIERE.filter(h => h.auPuits)].some(h => (h.famille === 'soiree' ? (recompenses.get(h.key) ?? 0) > 0 : [1, 2, 3].some(p => (recompenses.get(clePalier(h.key, p)) ?? 0) > 0)))

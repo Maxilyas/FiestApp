@@ -417,7 +417,8 @@ test('fermée, la page ferme ses deux portes (423) ; là où le puits n’existe
   } finally {
     await banc.close()
   }
-  const enLigne = await demarrer({ online: true, appEnv: 'production' })
+  // Un serveur sans puits — la production jusqu'au 1er décembre 2026 : la porte de déploiement, que le banc ferme.
+  const enLigne = await demarrer({ online: true, appEnv: 'production', puits: false })
   try {
     const admin = await connexionAnimateur(enLigne.url)
     // La page y naît scellée : sa porte répond la première (423) ; ouverte, la route dirait 404 — jamais une table lue.

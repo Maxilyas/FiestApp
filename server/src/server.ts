@@ -138,7 +138,8 @@ export interface QuizServerOptions {
   cabinet?: boolean
   /**
    * Le puits du Sphinx existe-t-il ici ? Absent : sa porte de déploiement le dit (`puitsIci`, `shared/puits/ouverture.ts`) —
-   * partout hors de la production tant que `PUITS_EN_PRODUCTION` est faux. Un test le ferme pour voir la production.
+   * partout depuis que `PUITS_EN_PRODUCTION` est vrai (le 1er décembre 2026). Un test le ferme pour voir un serveur sans
+   * puits, comme la production d'avant.
    */
   puits?: boolean
   /**
