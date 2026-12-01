@@ -315,6 +315,26 @@ paths:
   sous les lignes du Cabinet y prend son sol. La traversée, elle, ne prend
   aucun thème : sa nuit et son or s'écrivent en dur (règle `cabinet.md`),
   et l'épreuve, sur l'écran de partie, garde ce sol.
+- **Au fil des jours, le thème du jour se lit, il ne s'écrit pas** (le
+  1er décembre 2026, `AU_FIL_DES_JOURS`, `themeDuJour`, `shared/themes.ts`) :
+  `profiles.theme` garde `au-fil-des-jours`, sa sélection vit dans
+  `profiles.rotation` (`{ themes, fetes }`, vérifiée à l'écriture, chaque
+  thème par `verifierQuIlALesThemes` — un aller-retour pour tous), et
+  `ProfileStore.themePorte` dit celui du jour à chaque lecture, au jour de
+  l'horloge du quiz du jour (`jourDeParis`, branché par `server.ts`). Tout ce
+  qui montre le thème passe donc par `themePorte` — la page
+  (`PublicProfile.theme`), la plaque d'office (`plaqueDe`), la route du thème
+  — : une lecture de `p.theme` à côté montrerait `au-fil-des-jours`, que le
+  catalogue ne connaît pas. Le profil dit aussi la sélection
+  (`PublicProfile.rotation`, `portee` s'il la porte), et la loge compare ses
+  essais à elle (`essayer`, `memeRotation`) : au fil des jours, toucher le
+  thème du jour, c'est le fixer, pas le « porter une seconde fois ». Une
+  page ouverte à minuit garde le thème de la veille jusqu'à sa prochaine
+  lecture du profil. Dans la loge, une vignette en tête de « Mes thèmes »
+  (`CaseAuFilDesJours`, `Boutique.tsx`), pas une rangée au-dessus de la
+  grille : deux boutons y faisaient défiler la pièce de 59 px en 360 × 640
+  (`rendu-loge.ts`, `--pieces=theme`). `themes.test.ts`, les épreuves « au
+  fil des jours ».
 - **Babel monte ses lettres en contours, jamais en texte** (le 1er décembre
   2026) : les douze glyphes qui montent autour de la tour — une écriture par
   sentier, du cunéiforme au thaï — sont des chemins SVG tirés des polices Noto

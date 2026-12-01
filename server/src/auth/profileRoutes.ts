@@ -840,6 +840,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
         sceau: req.body?.sceau,
         plaque: req.body?.plaque,
         camp: req.body?.camp,
+        rotation: req.body?.rotation,
       })
       // Sa finition et son légendaire se lisent en mémoire à chaque
       // instantané, mais rien ne le renvoyait : c'était la veille suivante

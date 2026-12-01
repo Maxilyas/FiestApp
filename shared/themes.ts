@@ -389,6 +389,104 @@ export function dansSaPeriode(p: PeriodeDeBoutique, jour: string): boolean {
   return debut <= fin ? quand >= debut && quand <= fin : quand >= debut || quand <= fin
 }
 
+// ── Au fil des jours ──────────────────────────────────────────────────────
+// Le souhait d'un joueur, relayé par le propriétaire le 1er décembre 2026 :
+// « c'est dommage de devoir choisir entre tous ces thèmes trop bien, est-ce
+// qu'il ne pourrait pas y avoir une fonction qui permette de faire tourner
+// automatiquement entre plusieurs thèmes sélectionnés ? ». Il coche des thèmes
+// qu'il a, et l'application en change chaque jour, à minuit à Paris — chaque
+// jour plutôt qu'à chaque ouverture : le thème suit la personne (le choix du
+// 4 octobre 2026), et un tirage à l'ouverture mettrait un thème sur son
+// téléphone, un autre sur sa tablette.
+
+/**
+ * Le choix « au fil des jours » : ce que `profiles.theme` garde quand il fait
+ * tourner ses thèmes, sa sélection à côté (`profiles.rotation`). Porter un
+ * thème le remplace — la sélection reste, pour qu'il la retrouve.
+ */
+export const AU_FIL_DES_JOURS = 'au-fil-des-jours'
+
+/**
+ * Sa sélection : les thèmes qu'il a cochés, et s'il suit les fêtes — un thème
+ * de saison coché ne se porte alors que pendant sa saison, et il passe devant
+ * les autres ces jours-là (Neige à Noël, Halloween fin octobre…).
+ */
+export interface RotationDesThemes {
+  themes: string[]
+  fetes: boolean
+}
+
+/** Ce que le profil en dit : sa sélection, et s'il la porte. */
+export interface RotationDuProfil extends RotationDesThemes {
+  portee: boolean
+}
+
+/** Le numéro d'un jour (`AAAA-MM-JJ`) depuis le 1er janvier 1970 : la rotation avance d'un thème par jour. */
+function numeroDuJour(jour: string): number {
+  return Math.round(Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10))) / 86_400_000)
+}
+
+/** Ses thèmes cochés, dans l'ordre du catalogue : l'ordre où il les a cochés ne change pas le tour. */
+const themesDeLaRotation = (r: RotationDesThemes) => THEMES.filter(t => r.themes.includes(t.key))
+
+/** Ce qui tourne hors des fêtes : tout ce qu'il a coché, ou, s'il suit les fêtes, ce qui n'est pas de saison. */
+const ceQuiTourne = (r: RotationDesThemes) => themesDeLaRotation(r).filter(t => !r.fetes || !t.saison)
+
+/**
+ * Le thème du jour (`AAAA-MM-JJ`, à Paris) : un thème de saison coché, pendant
+ * sa saison, s'il suit les fêtes ; sinon le suivant de ses thèmes, un par jour,
+ * en boucle. null : Velours, comme partout.
+ */
+export function themeDuJour(r: RotationDesThemes, jour: string): string | null {
+  const choisis = themesDeLaRotation(r)
+  const fete = r.fetes ? choisis.find(t => t.saison && dansSaPeriode(t.saison, jour)) : undefined
+  const tournent = ceQuiTourne(r)
+  const t = fete ?? (tournent.length > 0 ? tournent[((numeroDuJour(jour) % tournent.length) + tournent.length) % tournent.length] : undefined)
+  return !t || t.key === 'velours' ? null : t.key
+}
+
+/** Le jour d'après (`AAAA-MM-JJ`) : « demain », dans la loge. */
+export function lendemain(jour: string): string {
+  return new Date(Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)) - 1, Number(jour.slice(8, 10)) + 1)).toISOString().slice(0, 10)
+}
+
+/**
+ * Ce qui empêche une sélection de tourner, en clair ; null, elle tourne. Il
+ * faut deux thèmes qui tournent — ou un seul, s'il suit les fêtes et en a
+ * coché une : Babel toute l'année, la Neige à Noël.
+ */
+export function refusDeLaRotation(r: RotationDesThemes): string | null {
+  const tournent = ceQuiTourne(r).length
+  if (r.fetes) {
+    if (tournent === 0) return 'Coche au moins un thème qui n’est pas de saison : il se porte les autres jours'
+    if (tournent === 1 && !themesDeLaRotation(r).some(t => t.saison)) return 'Coche un thème de saison, ou un deuxième thème'
+    return null
+  }
+  // Court : la barre de la loge le dit, à côté de « Porter ».
+  return tournent >= 2 ? null : tournent === 1 ? 'Coche un deuxième thème' : 'Coche au moins deux thèmes'
+}
+
+/**
+ * Une sélection telle qu'elle arrive — de la base ou d'un téléphone — : des
+ * thèmes du catalogue, chacun une fois, et les fêtes. null si elle ne se lit
+ * pas ; elle peut encore être refusée (`refusDeLaRotation`).
+ */
+export function lireLaRotation(brut: unknown): RotationDesThemes | null {
+  let v = brut
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v)
+    } catch {
+      return null
+    }
+  }
+  if (!v || typeof v !== 'object') return null
+  const { themes, fetes } = v as { themes?: unknown; fetes?: unknown }
+  if (!Array.isArray(themes)) return null
+  const connus = [...new Set(themes.filter((k): k is string => typeof k === 'string' && PAR_CLE.has(k)))]
+  return { themes: THEMES.filter(t => connus.includes(t.key)).map(t => t.key), fetes: fetes === true }
+}
+
 // ── Les confettis ─────────────────────────────────────────────────────────
 
 /**

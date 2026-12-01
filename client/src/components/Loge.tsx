@@ -36,6 +36,7 @@ import {
   lignesDeLEssai,
   nouveautes,
   retenirLesVus,
+  themeDeLaRotation,
   vitrineVue,
   type CalqueDeLAvatar,
   type Essai,
@@ -175,10 +176,12 @@ export function Loge({
   // Le thème essayé habille toute la page — la carte, à fond, garde ses
   // couleurs ; la loge quittée, la page reprend le sien.
   // Un camp essayé habille la page de même, sous le thème essayé ou le sien.
+  // Ses thèmes au fil des jours essayés habillent la page de celui du jour.
   useEffect(() => {
-    if (essai.theme === undefined && essai.camp === undefined) finirLEssai()
-    else void essayerTheme(essai.theme !== undefined ? essai.theme : (profil.theme ?? null), essai.camp !== undefined ? essai.camp : (profil.camp ?? null))
-  }, [essai.theme, essai.camp, profil.theme, profil.camp])
+    const essaye = essai.rotation !== undefined ? themeDeLaRotation(essai.rotation, profil) : essai.theme
+    if (essaye === undefined && essai.camp === undefined) finirLEssai()
+    else void essayerTheme(essaye !== undefined ? essaye : (profil.theme ?? null), essai.camp !== undefined ? essai.camp : (profil.camp ?? null))
+  }, [essai.theme, essai.rotation, essai.camp, profil.theme, profil.camp, profil.boutique?.jour])
   useEffect(() => () => finirLEssai(), [])
 
   // La tenue gardée que la carte montre, si c'est une tenue qu'on essaie (le paquet de cartes). Toucher un calque la
@@ -212,7 +215,7 @@ export function Loge({
     if (essaiVide(essai)) return true
     if (busy || !(await enregistrer(essai))) return false
     // Le thème essayé — ou son camp — devient le thème porté, sans repasser par l'ancien.
-    if (essai.theme !== undefined || essai.camp !== undefined) finirLEssai(true)
+    if (essai.theme !== undefined || essai.rotation !== undefined || essai.camp !== undefined) finirLEssai(true)
     setEssai({})
     setTenueMontree(null)
     return true

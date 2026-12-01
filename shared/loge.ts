@@ -23,7 +23,7 @@ import { NOM_FINITION, clesQuiBrillent, eclatChez, finitionSur, meilleureFinitio
 import { NOM_DE_LA_MATIERE, estUneMatiere, matiereOuverte, type Matiere } from './matieres'
 import { recompensesDe } from './proches'
 import { cleDeMaitre, dOuVientLeTitre, maitresDe, nomDuTitre } from './sentiers'
-import { NOM_DE_RARETE, THEMES, campDuTheme, theme } from './themes'
+import { NOM_DE_RARETE, THEMES, campDuTheme, refusDeLaRotation, theme, themeDuJour, type RotationDesThemes } from './themes'
 import { AUCUNE_PLAQUE } from './plaques'
 import { AUCUNE_BORDURE, CRANS_D_UNE_BORDURE, NOM_DE_LA_BORDURE, bordurePortee, type ChoixDeBordure } from './duels'
 import { motif } from './motifs'
@@ -69,6 +69,11 @@ export interface Essai {
   plaque?: string
   /** Son camp sous un thème qui en a deux (`Theme.camps`) : il teinte la page, et sa plaque des Deux Bannières. */
   camp?: string | null
+  /**
+   * Ses thèmes au fil des jours (`shared/themes.ts`) : il les porte à la place
+   * d'un thème — l'un ôte l'autre, comme l'emoji et le légendaire.
+   */
+  rotation?: RotationDesThemes
 }
 
 /**
@@ -76,7 +81,7 @@ export interface Essai {
  * qu'il a éteints : la version qu'il montre de chacun.
  */
 export type Tenue = Pick<PublicProfileDetail, 'avatar' | 'legendaire' | 'finitionChoisie' | 'titre' | 'vitrineChoisie' | 'fond' | 'theme' | 'gerbe' | 'bordureChoisie'> &
-  Partial<Pick<PublicProfileDetail, 'eclats' | 'eclatsEteints' | 'matieres' | 'matieresPortees' | 'scelles' | 'sceauMasque' | 'plaqueChoisie' | 'camp' | 'motifChoisi'>>
+  Partial<Pick<PublicProfileDetail, 'eclats' | 'eclatsEteints' | 'matieres' | 'matieresPortees' | 'scelles' | 'sceauMasque' | 'plaqueChoisie' | 'camp' | 'motifChoisi' | 'rotation' | 'boutique'>>
 
 /** L'avatar que la carte montre : l'emoji essayé ôte le légendaire, comme au serveur. */
 export function avatarMontre(porte: Pick<Tenue, 'avatar' | 'legendaire'>, essai: Essai): { avatar: string; legendaire: string | null } {
@@ -104,6 +109,20 @@ export function cibleDeLEclat(montre: { avatar: string; legendaire: string | nul
 const memeVitrine = (a: readonly string[] | null, b: readonly string[] | null) =>
   a === b || (!!a && !!b && a.length === b.length && a.every((k, i) => k === b[i]))
 
+/** Deux sélections au fil des jours qui tournent pareil : les mêmes thèmes, les mêmes fêtes. */
+export const memeRotation = (a: RotationDesThemes, b: RotationDesThemes) =>
+  a.fetes === b.fetes && a.themes.length === b.themes.length && a.themes.every(k => b.themes.includes(k))
+
+/**
+ * Le thème que la page montre pour un essai au fil des jours : celui du jour,
+ * au jour de Paris que sa boutique dit (`BoutiqueDuProfil.jour`). Sans lui —
+ * une page d'avant —, aucun : la page garde le sien.
+ */
+export function themeDeLaRotation(r: RotationDesThemes, porte: Pick<Tenue, 'boutique'>): string | null | undefined {
+  const jour = porte.boutique?.jour
+  return jour ? themeDuJour(r, jour) : undefined
+}
+
 /**
  * L'essai, une pièce de plus essayée. Un avatar à la fois : l'emoji essayé
  * ôte le légendaire essayé, et l'inverse. Ce qui revient à ce qu'il porte
@@ -114,6 +133,9 @@ export function essayer(essai: Essai, piece: Essai, porte: Tenue): Essai {
   const suivant: Essai = { ...essai, ...piece }
   if ('avatar' in piece) delete suivant.legendaire
   if ('legendaire' in piece) delete suivant.avatar
+  // Un thème, ou ses thèmes au fil des jours : l'un ôte l'autre.
+  if ('theme' in piece) delete suivant.rotation
+  if ('rotation' in piece) delete suivant.theme
   // Velours s'écrit null, comme le serveur le range.
   if (suivant.theme === 'velours') suivant.theme = null
   if (suivant.avatar !== undefined && suivant.avatar === porte.avatar && !porte.legendaire) delete suivant.avatar
@@ -125,7 +147,9 @@ export function essayer(essai: Essai, piece: Essai, porte: Tenue): Essai {
   if (suivant.titre !== undefined && suivant.titre === (porte.titre ?? null)) delete suivant.titre
   if (suivant.vitrine !== undefined && memeVitrine(suivant.vitrine, porte.vitrineChoisie ?? null)) delete suivant.vitrine
   if (suivant.fond !== undefined && suivant.fond === (porte.fond ?? null)) delete suivant.fond
-  if (suivant.theme !== undefined && suivant.theme === (porte.theme === 'velours' ? null : (porte.theme ?? null))) delete suivant.theme
+  // Au fil des jours, le thème du jour n'est pas son choix : le toucher, c'est le porter seul, chaque jour.
+  if (suivant.theme !== undefined && !porte.rotation?.portee && suivant.theme === (porte.theme === 'velours' ? null : (porte.theme ?? null))) delete suivant.theme
+  if (suivant.rotation !== undefined && porte.rotation?.portee && memeRotation(suivant.rotation, porte.rotation)) delete suivant.rotation
   // La gerbe portée se lit déjà résolue : null, il n'en veut aucune.
   if (suivant.gerbe !== undefined && (suivant.gerbe === AUCUNE_GERBE ? null : suivant.gerbe) === (porte.gerbe ?? null)) delete suivant.gerbe
   // La plaque se compare à son choix, pas à celle qu'on voit : « comme mon thème » et le thème lui-même sont deux choix.
@@ -202,7 +226,15 @@ export function avecLEssai<P extends Tenue & Pick<PublicProfileDetail, 'finition
   if (essai.titre !== undefined) vu.titre = essai.titre
   if (essai.vitrine !== undefined) vu.vitrineChoisie = essai.vitrine
   if (essai.fond !== undefined) vu.fond = essai.fond
-  if (essai.theme !== undefined) vu.theme = essai.theme
+  if (essai.theme !== undefined) {
+    vu.theme = essai.theme
+    if (profil.rotation) vu.rotation = { ...profil.rotation, portee: false }
+  }
+  if (essai.rotation !== undefined) {
+    vu.rotation = { ...essai.rotation, portee: true }
+    const duJour = themeDeLaRotation(essai.rotation, profil)
+    if (duJour !== undefined) vu.theme = duJour
+  }
   if (essai.gerbe !== undefined) vu.gerbe = essai.gerbe === AUCUNE_GERBE ? null : essai.gerbe
   if (essai.plaque !== undefined) vu.plaqueChoisie = essai.plaque
   if (essai.camp !== undefined) vu.camp = essai.camp
@@ -298,7 +330,7 @@ export function dOuDUnTitre(cle: string | null | undefined, profil: Partial<Pick
  * rangée : « La Chouette · Légendaire », « « L'Oracle » · Titre ». On sait ce
  * qu'on porte avant de toucher « Porter ».
  */
-export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, 'niveau'> & Partial<Pick<PublicProfileDetail, 'legendaire' | 'hautsFaits'>>): LigneDEssai[] {
+export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, 'niveau'> & Partial<Pick<PublicProfileDetail, 'legendaire' | 'hautsFaits' | 'boutique'>>): LigneDEssai[] {
   const lignes: LigneDEssai[] = []
   if (essai.avatar !== undefined) {
     const n = COLLECTION.find(c => c.emoji === essai.avatar)?.niveau
@@ -361,6 +393,17 @@ export function lignesDeLEssai(essai: Essai, profil: Pick<PublicProfileDetail, '
   if (essai.theme !== undefined) {
     const t = theme(essai.theme ?? 'velours')
     lignes.push({ piece: 'theme', nom: t?.nom ?? 'Velours', detail: t ? `Thème · ${NOM_DE_RARETE[t.rarete]}` : 'Thème' })
+  }
+  if (essai.rotation !== undefined) {
+    const duJour = themeDeLaRotation(essai.rotation, profil)
+    const n = essai.rotation.themes.length
+    // Ce qui l'empêche de tourner, sinon le thème d'aujourd'hui : la barre le dit avant « Porter », qui le refuserait.
+    const refus = refusDeLaRotation(essai.rotation)
+    lignes.push({
+      piece: 'theme',
+      nom: 'Au fil des jours',
+      detail: refus ?? `${n} thème${n > 1 ? 's' : ''}` + (duJour !== undefined ? ` · aujourd’hui ${theme(duJour ?? 'velours')?.nom ?? 'Velours'}` : ''),
+    })
   }
   // La plaque se choisit dans la pièce « Thème », sous son nom d'écran, « Mon podium » (le 24 novembre 2026) : sa ligne y mène.
   if (essai.plaque !== undefined) {

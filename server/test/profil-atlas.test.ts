@@ -361,8 +361,11 @@ test('la loge, sur le thème : ses thèmes et sa plaque en deux onglets, deux li
   assert.match(html, /<span class="loge-plaque-echantillon[^"]*" aria-hidden="true">(<span class="plaque-embleme" aria-hidden="true"><\/span>)?<\/span>Mon podium<svg class="icon loge-theme-oeil"[^>]*>.*?<\/svg><span class="sr-only">, [^<]*, les autres le voient<\/span>/)
   // Ce qui s'achète au rayon des thèmes de la boutique, ce qui se gagne dans la collection : sur une ligne, au pied.
   assert.match(html, /<div class="loge-pied"><a class="loge-a-gagner loge-vers-boutique" href="\/boutique#themes"><svg[^>]*>.*?<\/svg>\d+ à la boutique<\/a><a class="loge-a-gagner" href="#collection-themes">5 thèmes à gagner\s:\soù\s\?<svg/)
-  // Seulement ceux qu'il a, dans leurs vignettes : les autres se montrent dans la collection.
-  assert.equal(html.match(/<button type="button" class="loge-vignette loge-theme-case/g)?.length, complet.boutique.possedes.length)
+  // Seulement ceux qu'il a, dans leurs vignettes : les autres se montrent dans la collection. Et, en tête, ses thèmes au
+  // fil des jours (le 1er décembre 2026), une vignette de plus qui n'est pas un thème.
+  assert.equal(html.match(/<button type="button" class="loge-vignette loge-theme-case(?! loge-fil-case)/g)?.length, complet.boutique.possedes.length)
+  assert.equal(html.match(/loge-fil-case/g)?.length, 1, 'au fil des jours, une seule vignette — celle des fêtes ne vient qu’au fil des jours')
+  assert.ok(html.indexOf('loge-fil-case') < html.indexOf('loge-theme-case"'), 'en tête de ses thèmes')
 })
 
 // « Les gerbes, à améliorer » (le 10 octobre 2026) : celles à gagner étaient

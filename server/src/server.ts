@@ -883,6 +883,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
   profiles.borduresDe = id => campagne.borduresEnMemoire(id)
   profiles.connaitreSesBordures = id => campagne.connaitreLesBordures(id)
   profiles.moisDuJour = () => jour.aujourdhui()
+  // Le thème du jour de qui porte ses thèmes au fil des jours change au minuit de cette horloge-là.
+  profiles.jourDeParis = () => jour.aujourdhui()
   profiles.joursDuMois = id => jour.joursDuMois(id)
   // Le quiz du jour ne pose rien que la campagne ait déjà, ni l'inverse : branché
   // après l'amorce de la réserve, qui n'a pas à lire la base.

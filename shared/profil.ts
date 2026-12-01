@@ -29,7 +29,7 @@ import { RIEN_DU_PUITS, type StatsDuPuits } from './puits/gains'
 import { divin, type DivinDescendu } from './divins'
 import type { CarriereDuJour, LaurierPorte } from './jour'
 import type { Ecusson } from './ecussons'
-import type { BoutiqueDuProfil } from './themes'
+import type { BoutiqueDuProfil, RotationDuProfil } from './themes'
 import type { Paliers } from './branches'
 import type { SentiersDAccueil } from './sentiers'
 import type { DefiDAccueil } from './campagne'
@@ -1017,6 +1017,13 @@ export interface PublicProfile {
    * Pour lui seul — la salle n'en voit rien —, et absent d'un serveur d'avant.
    */
   theme?: string | null
+  /**
+   * Ses thèmes au fil des jours (`AU_FIL_DES_JOURS`, `shared/themes.ts`) : sa
+   * sélection, et s'il la porte — `theme` dit alors celui du jour. null : il
+   * n'a jamais rien coché. Toujours dit : la page fond ce profil dans celui
+   * qu'elle tient. Absent d'un serveur d'avant.
+   */
+  rotation?: RotationDuProfil | null
   /**
    * Son camp, sous un thème qui en a deux (les Deux Bannières,
    * `Theme.camps`) : null, le premier, d'office. Toujours dit, même sous un

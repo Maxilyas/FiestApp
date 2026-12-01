@@ -10558,6 +10558,16 @@ html:has(> body.avec-menu .loge-barre.avec-dou) { scroll-padding-bottom: calc(72
 .loge-camp .loge-plaque-echantillon > .plaque-embleme { width: 24px; height: 24px; margin: auto; }
 .loge-camp-nom { font-weight: 700; font-size: 0.92rem; line-height: 1.15; text-align: left; }
 .loge-camp.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Ses thèmes au fil des jours (`CaseAuFilDesJours`, le 1er décembre 2026) : la première vignette de ses thèmes, une
+   mosaïque de ceux qu'il a cochés — moins de deux, le calendrier seul —, et à côté d'elle, au fil des jours, celle des
+   fêtes (`CaseDesFetes`). Au fil des jours, chaque thème de ses jours a son cadre et sa coche, comme ce qu'il porte. */
+.loge-theme-case .loge-fil-mosaique { display: grid; place-items: center; gap: 1px; overflow: hidden; background: var(--surface-strong); color: var(--accent-text-hover); }
+.loge-fil-mosaique > .icon { width: 30px; height: 30px; }
+.loge-fil-mosaique.loge-fil-2 { grid-template-columns: 1fr 1fr; }
+.loge-fil-mosaique.loge-fil-3,
+.loge-fil-mosaique.loge-fil-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.loge-fil-mosaique.loge-fil-3 > img:first-child { grid-row: span 2; }
+.loge-theme-case .loge-fil-mosaique > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: top; }
 .loge-camp.essaye { border-style: dashed; }
 @media (max-height: 759px) {
   /* Le petit téléphone : l'aperçu des thèmes perd quatre pixels — deux rangées et le pied tiennent au-dessus du menu en

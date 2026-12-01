@@ -6,7 +6,7 @@ import { compagnon, formeDeCompagnon } from '../../../shared/compagnons'
 import { nomDuTitre } from '../../../shared/sentiers'
 import { fond } from '../../../shared/fonds'
 import { gerbe } from '../../../shared/gerbes'
-import { theme } from '../../../shared/themes'
+import { theme, type RotationDesThemes } from '../../../shared/themes'
 import { AUCUNE_BORDURE, NOM_DE_LA_BORDURE, type ChoixDeBordure } from '../../../shared/duels'
 import type { Essai } from '../../../shared/loge'
 import type { PublicProfileDetail } from '../../../shared/profil'
@@ -32,6 +32,8 @@ export type ChoixDuProfil = {
   gerbe?: string | null
   /** Le thème de ses pages, parmi ceux qu'il a ; null : Velours. */
   theme?: string | null
+  /** Ses thèmes au fil des jours, à la place d'un thème : un par jour, parmi ceux qu'il a cochés. */
+  rotation?: RotationDesThemes
   vitrine?: string[] | null
   /** Porter la version rare d'un avatar qui a éclaté — ou une matière qu'il y a taillée (`shared/matieres.ts`) —, ou sa version d'origine. */
   eclat?: { cle: string; brille: boolean; matiere?: Matiere | null }
@@ -86,7 +88,7 @@ export interface PropsDUnePiece {
 }
 
 /** Les champs d'un enregistrement, dans l'ordre où l'annonce les dit : celui de la rangée de la loge. */
-const CHAMPS = ['avatar', 'eclat', 'eclatDeReserve', 'matiereDeReserve', 'legendaire', 'sceau', 'finition', 'bordure', 'titre', 'vitrine', 'fond', 'theme', 'plaque', 'gerbe', 'niche'] as const
+const CHAMPS = ['avatar', 'eclat', 'eclatDeReserve', 'matiereDeReserve', 'legendaire', 'sceau', 'finition', 'bordure', 'titre', 'vitrine', 'fond', 'theme', 'rotation', 'plaque', 'gerbe', 'niche'] as const
 
 /**
  * Ce qu'un choix enregistré a changé, une phrase par pièce, pour le lecteur
@@ -144,6 +146,7 @@ function annonceDUnChamp(choix: ChoixDuProfil): string {
     const nom = choix.theme ? theme(choix.theme)?.nom : undefined
     return `Ton thème : ${nom ?? 'Velours'}.`
   }
+  if (choix.rotation) return `Tes ${choix.rotation.themes.length} thèmes changent chaque jour${choix.rotation.fetes ? ', et suivent les fêtes' : ''}.`
   if (choix.vitrine !== undefined) return choix.vitrine ? 'Ta vitrine est enregistrée.' : 'Ta vitrine montre tes plus beaux hauts faits.'
   if (choix.niche !== undefined) {
     const c = compagnon(choix.niche)

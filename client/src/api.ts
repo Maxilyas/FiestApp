@@ -523,6 +523,8 @@ export const api = {
       vitrine?: string[] | null
       fond?: string | null
       theme?: string | null
+      /** Ses thèmes au fil des jours (`RotationDesThemes`), à la place d'un thème. */
+      rotation?: { themes: string[]; fetes: boolean }
       gerbe?: string | null
       eclat?: { cle: string; brille: boolean }
       /** Un Éclat en réserve dépensé sur cet avatar : définitif. */

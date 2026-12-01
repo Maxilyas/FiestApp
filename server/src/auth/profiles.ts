@@ -80,8 +80,13 @@ import {
   themeGagne,
   campConnu,
   THEMES,
+  AU_FIL_DES_JOURS,
+  lireLaRotation,
+  refusDeLaRotation,
+  themeDuJour,
   type BoutiqueDuProfil,
   type ConfettisDeLaFin,
+  type RotationDuProfil,
 } from '../../../shared/themes'
 // Sous un autre nom : ici, `Envie` est déjà l'envie du jour d'un compagnon (`shared/soins.ts`).
 import { ecrireEnvie, envieTenue, lireEnvie, refusDeLEnvie, type CeQuIlADeLaBoutique, type Envie as EnvieDeLaBoutique } from '../../../shared/envie'
@@ -346,6 +351,14 @@ export interface ProfileRec {
    * même sous un autre thème : il le retrouve en revenant.
    */
   camp: string | null
+  /**
+   * Ses thèmes au fil des jours, tels qu'il les a cochés (le JSON de
+   * `RotationDesThemes`, `shared/themes.ts`) — null : jamais rien coché. Elle
+   * ne se porte que quand `theme` vaut `AU_FIL_DES_JOURS` : porter un thème la
+   * garde ici, pour qu'il la retrouve. Vérifiée à l'écriture, puis crue, comme
+   * le thème.
+   */
+  rotation: string | null
   /**
    * Son envie : l'article de la boutique pour lequel il économise, tel qu'il
    * s'écrit (`theme:aurore`, `shared/envie.ts`) — null : aucune. Relue à
@@ -1582,6 +1595,16 @@ export class ProfileStore {
    * s'y date (`carnet`).
    */
   moisDuJour?: () => string
+
+  /**
+   * Le jour de Paris (`2026-12-01`) à l'horloge du quiz du jour, que
+   * `server.ts` branche : le thème du jour de qui porte ses thèmes au fil des
+   * jours change à son minuit (`themePorte`). Sans lui, l'horloge de la machine.
+   */
+  jourDeParis?: () => string
+  private aujourdhui(): string {
+    return this.jourDeParis?.() ?? jourDe(Date.now())
+  }
   joursDuMois?: (profileId: string) => Promise<number>
 
   /**
@@ -2057,6 +2080,8 @@ export class ProfileStore {
     await ajouterColonne(this.client, 'profiles', 'plaque', 'TEXT')
     // Son camp sous un thème qui en a deux : null, le premier, d'office.
     await ajouterColonne(this.client, 'profiles', 'camp', 'TEXT')
+    // Ses thèmes au fil des jours, depuis le 1er décembre 2026 : null, jamais rien coché.
+    await ajouterColonne(this.client, 'profiles', 'rotation', 'TEXT')
     // Ce qu'il règle de chacun, dans sa niche : son nom, et la forme qu'il y
     // montre quand ce n'est pas la plus haute (null : la plus haute, qui suit
     // sa croissance).
@@ -2487,9 +2512,24 @@ export class ProfileStore {
     return choisie && gerbeOuverte(choisie, this.recompensesOf(p.id), this.tresorsOf(p.id)) ? choisie.key : GERBE_PAR_DEFAUT
   }
 
-  /** Le thème qui habille son téléphone : celui qu'il porte, s'il existe encore ; null, Velours. */
+  /**
+   * Le thème qui habille son téléphone : celui qu'il porte, s'il existe
+   * encore — au fil des jours, celui du jour (`themeDuJour`) ; null, Velours.
+   * Tout ce qui le montre le lit ici — sa page, sa plaque d'office, la route
+   * du thème : le jour change à minuit à Paris pour tous ses appareils.
+   */
   themePorte(p: ProfileRec): string | null {
+    if (p.theme === AU_FIL_DES_JOURS) {
+      const r = lireLaRotation(p.rotation)
+      return r ? themeDuJour(r, this.aujourdhui()) : null
+    }
     return themeDuCatalogue(p.theme)?.key ?? null
+  }
+
+  /** Sa sélection au fil des jours, et s'il la porte ; null, jamais rien coché. */
+  rotationDe(p: ProfileRec): RotationDuProfil | null {
+    const r = lireLaRotation(p.rotation)
+    return r && { ...r, portee: p.theme === AU_FIL_DES_JOURS }
   }
 
   /**
@@ -4865,6 +4905,7 @@ export class ProfileStore {
       ...(laurier && { laurier }),
       ...(champion && { champion }),
       theme: this.themePorte(p),
+      rotation: this.rotationDe(p),
       gerbe: this.gerbePortee(p),
       // Toujours dites, même sans plaque : la page fond ce profil dans celui qu'elle tient.
       plaque: this.plaqueDe(p),
@@ -5236,6 +5277,7 @@ export class ProfileStore {
       tenues: null,
       plaque: null,
       camp: null,
+      rotation: null,
       envie: null,
       passwordHash: await hashPassword(input.password),
       recoveryHash: await hashPassword(normalizeRecovery(recovery)),
@@ -5304,6 +5346,7 @@ export class ProfileStore {
       tenues: null,
       plaque: null,
       camp: null,
+      rotation: null,
       envie: null,
       passwordHash: compte.passwordHash,
       recoveryHash: await hashPassword(normalizeRecovery(newRecoveryCode())),
@@ -5419,6 +5462,27 @@ export class ProfileStore {
   }
 
   /**
+   * Ces thèmes sont tous à lui — ceux qu'il coche au fil des jours : la règle
+   * de `verifierQuIlALeTheme`, ses achats et ses paliers lus une fois pour
+   * tous, pas un aller-retour par thème. Le refus nomme le premier qui manque.
+   */
+  private async verifierQuIlALesThemes(id: string, choisis: readonly NonNullable<ReturnType<typeof themeDuCatalogue>>[]): Promise<void> {
+    const [achats, paliers] = await Promise.all([
+      choisis.some(t => !t.gagne && t.rarete !== 'offert') ? this.achatsDe(id) : null,
+      choisis.some(t => t.gagne && 'maitres' in t.gagne.par) ? this.paliersDe(id) : null,
+    ])
+    const maitres = paliers ? maitresDe(paliers).length : 0
+    for (const t of choisis) {
+      if (t.gagne) {
+        if (themeGagne(t, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) continue
+        if ('puits' in t.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
+        throw new Error(`Le thème ${t.nom} se gagne avec ${t.gagne.regle}`)
+      }
+      if (t.rarete !== 'offert' && !achats!.themes.has(t.key)) throw new Error(`Le thème ${t.nom} s’achète d’abord, en confettis`)
+    }
+  }
+
+  /**
    * Change ce qu'un joueur choisit lui-même : son prénom, son emoji, sa
    * finition, son avatar légendaire ou divin.
    *
@@ -5449,6 +5513,8 @@ export class ProfileStore {
       plaque?: unknown
       /** Son camp sous un thème qui en a deux (`Theme.camps`) : null, le premier, d'office. */
       camp?: unknown
+      /** Ses thèmes au fil des jours (`RotationDesThemes`) : il les porte, à la place d'un thème. */
+      rotation?: unknown
       /** L'avatar sur lequel il dépense un Éclat en réserve (`donnerUnEclat`) : définitif. */
       eclatDeReserve?: unknown
       /** La matière qu'il taille avec un Éclat en réserve dans un avatar déjà éclaté (`{ cle, matiere }`, `shared/matieres.ts`) : définitif. */
@@ -5459,7 +5525,7 @@ export class ProfileStore {
     // Seules les colonnes demandées s'écrivent : la mémoire ne suit qu'après
     // coup, et un prénom changé sur le téléphone pendant que la tablette
     // change l'emoji ne doit pas revenir en arrière.
-    const champs: Partial<Pick<ProfileRec, 'name' | 'avatar' | 'finition' | 'legendaire' | 'titre' | 'vitrine' | 'fond' | 'theme' | 'gerbe' | 'bordure' | 'motif' | 'niche' | 'sceau' | 'plaque' | 'camp'>> = {}
+    const champs: Partial<Pick<ProfileRec, 'name' | 'avatar' | 'finition' | 'legendaire' | 'titre' | 'vitrine' | 'fond' | 'theme' | 'gerbe' | 'bordure' | 'motif' | 'niche' | 'sceau' | 'plaque' | 'camp' | 'rotation'>> = {}
     if (patch.name !== undefined) {
       const name = cleanName(patch.name)
       if (!name) throw new Error('Il faut un prénom')
@@ -5557,6 +5623,18 @@ export class ProfileStore {
         await this.verifierQuIlALeTheme(id, choisi)
         champs.theme = choisi.key
       }
+    }
+    // Ses thèmes au fil des jours : chacun à lui, et une sélection qui tourne.
+    // Il les porte à la place d'un thème — un thème porté ensuite la garde.
+    if (patch.rotation !== undefined) {
+      if (patch.theme !== undefined) throw new Error('Choisis un thème, ou tes thèmes au fil des jours')
+      const r = lireLaRotation(patch.rotation)
+      if (!r || r.themes.length === 0) throw new Error('Coche au moins deux thèmes')
+      const refus = refusDeLaRotation(r)
+      if (refus) throw new Error(refus)
+      await this.verifierQuIlALesThemes(id, r.themes.map(k => themeDuCatalogue(k)!))
+      champs.rotation = JSON.stringify(r)
+      champs.theme = AU_FIL_DES_JOURS
     }
     // La plaque de son nom : celle d'un thème qu'il a, vérifiée comme le
     // thème ; `auto` s'écrit null — elle suit alors le thème porté.
@@ -8130,6 +8208,7 @@ export class ProfileStore {
       tenues: typeof r.tenues === 'string' && r.tenues ? r.tenues : null,
       plaque: typeof r.plaque === 'string' && r.plaque ? r.plaque : null,
       camp: campConnu(r.camp) ? r.camp : null,
+      rotation: typeof r.rotation === 'string' && r.rotation ? r.rotation : null,
       envie: typeof r.envie === 'string' && r.envie ? r.envie : null,
       passwordHash: String(r.password_hash),
       recoveryHash: String(r.recovery_hash),

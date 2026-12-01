@@ -770,7 +770,7 @@ test('la barre : « Annuler » rend la tenue sans rien envoyer, « Porter » env
   const LOGE = source('components/Loge.tsx')
   assert.match(
     LOGE,
-    /const porter = async \(\): Promise<boolean> => \{\s*if \(essaiVide\(essai\)\) return true\s*if \(busy \|\| !\(await enregistrer\(essai\)\)\) return false[\s\S]*?if \(essai\.theme !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*return true\s*\}/,
+    /const porter = async \(\): Promise<boolean> => \{\s*if \(essaiVide\(essai\)\) return true\s*if \(busy \|\| !\(await enregistrer\(essai\)\)\) return false[\s\S]*?if \(essai\.theme !== undefined \|\| essai\.rotation !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*return true\s*\}/,
   )
   // « Annuler » rend la tenue d'avant — et la carte quitte la tenue gardée qu'elle montrait.
   assert.match(LOGE, /onAnnuler=\{\(\) => \{\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*\}\}/)
