@@ -10,6 +10,8 @@ import { ANNONCE_DU_PUITS_MS, CLE_DE_L_ANNONCE_DU_PUITS, MAITRES_POUR_LE_PUITS }
 import { nomsAffiches } from '../../shared/homonymes'
 import type { AnnonceDeLAdministrateur } from '../../shared/profil'
 import type { ClassementDuPuits } from '../../shared/puits/vues'
+import { faitDUneFinAuPuits } from '../../shared/qgDirect'
+import { releve } from './core/pouls'
 
 export interface DepsDesRoutesDuPuits {
   puits: Pick<PuitsStore, 'page' | 'commencer' | 'jouer' | 'abandonner' | 'autresCordes' | 'voirLaSolution' | 'noterLOuverture' | 'ouvertureEnMemoire' | 'contester' | 'donnerSonPouce'>
@@ -170,14 +172,18 @@ export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
   )
 
   // Des gestes de plus (`{ depuis, gestes }`) : le serveur rejoue la partie
-  // entière et dit combien il en tient — et sa fin, quand le rejeu y mène.
+  // entière et dit combien il en tient — et sa fin, quand le rejeu y mène. La
+  // fin se raconte au fil du direct du QG, sans l'énigme ni qui : la route seule
+  // ne dit pas qu'une partie s'est finie (`EVENEMENTS_DES_ROUTES`).
   app.post(
     '/api/puits/parties/:id/gestes',
     desGestes,
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
       if (!profil) return
-      rendre(res, await deps.puits.jouer(profil.id, String(req.params.id), req.body))
+      const issue = await deps.puits.jouer(profil.id, String(req.params.id), req.body)
+      if ('fin' in issue && issue.fin) releve.direct.evenement(faitDUneFinAuPuits(issue.fin))
+      rendre(res, issue)
     }),
   )
 

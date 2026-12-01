@@ -190,10 +190,10 @@ test('côte à côte, en tranches : chaque période de la barre, la même qu’�
   const p = r.value.periodes
   const parties1 = (periode: keyof typeof p) => Object.fromEntries(p[periode].map(l => [l.mode, l.parties]))
   // Une heure : le quiz du jour de tantôt ; 24 heures : la campagne de cet après-midi ; sept jours : le duel et la soirée ; trente : le Cabinet.
-  assert.deepEqual(parties1('1h'), { soiree: 0, campagne: 0, cabinet: 0, jour: 1, duel: 0 })
-  assert.deepEqual(parties1('24h'), { soiree: 0, campagne: 1, cabinet: 0, jour: 1, duel: 0 })
-  assert.deepEqual(parties1('7j'), { soiree: 3, campagne: 1, cabinet: 0, jour: 1, duel: 1 })
-  assert.deepEqual(parties1('30j'), { soiree: 3, campagne: 1, cabinet: 1, jour: 1, duel: 1 })
+  assert.deepEqual(parties1('1h'), { soiree: 0, campagne: 0, cabinet: 0, jour: 1, duel: 0, puits: 0 })
+  assert.deepEqual(parties1('24h'), { soiree: 0, campagne: 1, cabinet: 0, jour: 1, duel: 0, puits: 0 })
+  assert.deepEqual(parties1('7j'), { soiree: 3, campagne: 1, cabinet: 0, jour: 1, duel: 1, puits: 0 })
+  assert.deepEqual(parties1('30j'), { soiree: 3, campagne: 1, cabinet: 1, jour: 1, duel: 1, puits: 0 })
   assert.deepEqual(p['1h'].find(l => l.mode === 'jour')?.duree, { medianeMs: 5 * MINUTE, finies: 1 })
 })
 
@@ -329,7 +329,7 @@ test('l’entonnoir : la part du départ de chaque marche, ce qui se perd en rou
   ]
   const faits = { inscriptions: [], achats: [] }
   const totaux = totauxEntre(solo, [], faits, t - H, maintenant)
-  assert.deepEqual(totaux.finies, { soiree: 0, campagne: 1, cabinet: 0, jour: 1, duel: 0 })
+  assert.deepEqual(totaux.finies, { soiree: 0, campagne: 1, cabinet: 0, jour: 1, duel: 0, puits: 0 })
   const jourDe24h = activiteDeLaPeriode('24h', solo, [], faits, minuits, maintenant)
   assert.deepEqual([jourDe24h.totaux.parties.jour, jourDe24h.totaux.finies?.jour], [2, 1])
   assert.deepEqual([jourDe24h.avant?.totaux.parties.jour, jourDe24h.avant?.totaux.finies?.jour], [1, 0], 'la veille : commencée, pas finie au même instant')
@@ -360,7 +360,7 @@ test('l’entonnoir : la part du départ de chaque marche, ce qui se perd en rou
   ])
 
   // Ce qu'un joueur y a joué, en moyenne : au dixième, et rien sans joueur — pas de division par zéro.
-  const zero = { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 }
+  const zero = { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 }
   assert.equal(partiesParJoueur({ parties: { ...zero, duel: 37 }, modes: { ...zero, duel: 9 } }, 'duel'), 4.1)
   assert.equal(partiesParJoueur({ parties: { ...zero, jour: 2 }, modes: zero }, 'jour'), null)
 })
@@ -442,7 +442,7 @@ test('un vrai serveur : les modes côte à côte lus des mêmes lignes que la vu
     assert.deepEqual([sur30.soiree.reussite, sur30.soiree.duree, sur30.soiree.joueurs, sur30.soiree.parties], [{ justes: 12, sur: 16 }, null, 3, 2])
     // Sur une heure : ce qui s'est joué tantôt seulement.
     const surUneHeure = Object.fromEntries(page.modes.periodes['1h'].map(l => [l.mode, l.parties]))
-    assert.deepEqual(surUneHeure, { soiree: 0, campagne: 0, cabinet: 1, jour: 2, duel: 1 })
+    assert.deepEqual(surUneHeure, { soiree: 0, campagne: 0, cabinet: 1, jour: 2, duel: 1, puits: 0 })
     // Le retour : Léa, neuf jours plus tôt, est revenue deux jours après ; sept jours plus tôt n'a pas encore ses sept jours.
     assert.equal(page.modes.retour.jours, 22)
     assert.deepEqual(page.modes.retour.modes.jour, { revenus: 1, sur: 1 })

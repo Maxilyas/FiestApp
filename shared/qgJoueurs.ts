@@ -46,8 +46,15 @@ import { RANG_DES_TROIS } from './missions'
  * que l'on ait l'intégralité ») : la réussite de chaque mode aux QCM qui
  * comptent, les durées des parties finies, une à une, et les quiz de chaque
  * soirée.
+ *
+ * 4 (le 1er décembre 2026, le puits du Sphinx sixième mode du QG — « avoir
+ * tous les logs du puits, comme pour campagne / cabinet / quiz du jour /
+ * duels ») : ses parties, ses joueurs, ses questions jouées — une par énigme
+ * —, ses durées, et son bit dans la feuille de présence (`BIT_DU_MODE.puits`).
+ * Le puits ne vit en production que depuis ce jour-là ; la préproduction le
+ * jouait depuis le 28 novembre, que la mémoire d'avant ne savait pas compter.
  */
-export const VERSION_DE_LA_MEMOIRE = 3
+export const VERSION_DE_LA_MEMOIRE = 4
 
 /**
  * Ce que l'effet des annonces et des affiches relit de la mémoire, au plus :
@@ -77,7 +84,7 @@ export const COMBINAISONS_MONTREES = 8
 // ── La feuille de présence ────────────────────────────────────────────────
 
 /** Un mode en un bit : la feuille garde les modes d'un jour en un seul nombre. L'ordre est celui de `MODES_DU_QG`. */
-export const BIT_DU_MODE: Record<ModeDuQg, number> = { soiree: 1, campagne: 2, cabinet: 4, jour: 8, duel: 16 }
+export const BIT_DU_MODE: Record<ModeDuQg, number> = { soiree: 1, campagne: 2, cabinet: 4, jour: 8, duel: 16, puits: 32 }
 
 export const modesDuMasque = (masque: number): ModeDuQg[] => MODES_DU_QG.filter(m => (masque & BIT_DU_MODE[m]) !== 0)
 
@@ -122,7 +129,8 @@ export function presencesDuJour(jour: string, minuit: number, faits: Iterable<Fa
  */
 export interface JournauxDeLaMemoire {
   /**
-   * Chaque partie jouée seul — du jour, de campagne, du Cabinet, un duel —,
+   * Chaque partie jouée seul — du jour, de campagne, du Cabinet, un duel, une
+   * énigme du puits —,
    * datée à son début, et ses questions jouées quand elle les dit ; au
    * rattrapage, sa fin et ses bonnes réponses aux QCM qui comptent, sur combien
    * (`partiesDesModes`, `shared/qgModes.ts` : la règle des modes côte à côte).
@@ -860,7 +868,7 @@ export const ECART_D_UNE_NAISSANCE_MS = 12 * 3_600_000
 export const JOURS_DES_SOIREES_QUI_CONVERTISSENT = 30
 
 /** Les modes qu'on joue seul : tous sauf la soirée, en bits (`BIT_DU_MODE`). */
-const MODES_SEULS = BIT_DU_MODE.campagne | BIT_DU_MODE.cabinet | BIT_DU_MODE.jour | BIT_DU_MODE.duel
+const MODES_SEULS = BIT_DU_MODE.campagne | BIT_DU_MODE.cabinet | BIT_DU_MODE.jour | BIT_DU_MODE.duel | BIT_DU_MODE.puits
 
 /** Une soirée telle que les premiers pas la lisent : celle de la participation, et si elle se joue encore. */
 export interface SoireeDesPremiersPas extends SoireeDesParticipations {
@@ -1095,8 +1103,8 @@ export function combinaisonsDesModes(traces: ReadonlyMap<string, TraceDUnProfil>
 }
 
 /** Le mode dans une phrase, et seul : « la campagne », « la campagne seule ». */
-const LE_MODE: Record<ModeDuQg, string> = { soiree: 'les soirées', campagne: 'la campagne', cabinet: 'le Cabinet', jour: 'le quiz du jour', duel: 'les duels' }
-const SEUL: Record<ModeDuQg, string> = { soiree: 'Les soirées seules', campagne: 'La campagne seule', cabinet: 'Le Cabinet seul', jour: 'Le quiz du jour seul', duel: 'Les duels seuls' }
+const LE_MODE: Record<ModeDuQg, string> = { soiree: 'les soirées', campagne: 'la campagne', cabinet: 'le Cabinet', jour: 'le quiz du jour', duel: 'les duels', puits: 'le puits' }
+const SEUL: Record<ModeDuQg, string> = { soiree: 'Les soirées seules', campagne: 'La campagne seule', cabinet: 'Le Cabinet seul', jour: 'Le quiz du jour seul', duel: 'Les duels seuls', puits: 'Le puits seul' }
 
 /** Le nom d'une combinaison : « Le quiz du jour seul », « Le quiz du jour et la campagne », « Un peu de tout ». */
 export function nomDeLaCombinaison(modes: readonly ModeDuQg[]): string {

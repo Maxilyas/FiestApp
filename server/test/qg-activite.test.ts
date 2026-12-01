@@ -76,31 +76,31 @@ test('les questions jouées et les parties, jour par jour et mode par mode, et c
   assert.equal(parJour.length, JOURS_DU_QG)
   assert.deepEqual(parJour.at(-1), {
     jour: '2026-10-13',
-    questions: { soiree: 0, campagne: 9, cabinet: 6, jour: 10, duel: 20 },
-    parties: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 2 },
+    questions: { soiree: 0, campagne: 9, cabinet: 6, jour: 10, duel: 20, puits: 0 },
+    parties: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 2, puits: 0 },
   })
   // La soirée compte ses quiz pour parties, et les questions de tous ses invités.
   assert.deepEqual(parJour.at(-2), {
     jour: '2026-10-12',
-    questions: { soiree: 180, campagne: 14, cabinet: 0, jour: 0, duel: 0 },
-    parties: { soiree: 2, campagne: 1, cabinet: 0, jour: 0, duel: 0 },
+    questions: { soiree: 180, campagne: 14, cabinet: 0, jour: 0, duel: 0, puits: 0 },
+    parties: { soiree: 2, campagne: 1, cabinet: 0, jour: 0, duel: 0, puits: 0 },
   })
   assert.deepEqual(parJour[0], { jour: '2026-09-14', questions: parModeVide(), parties: parModeVide() })
   // Les joueurs : des profils distincts seuls ; en soirée, chaque invité qui a joué, une fois par soirée.
   assert.deepEqual(totauxDeLActivite(SEULES, SOIREES, minuits, maintenant), {
-    questions: { soiree: 180, campagne: 23, cabinet: 6, jour: 10, duel: 20 },
-    parties: { soiree: 2, campagne: 2, cabinet: 1, jour: 1, duel: 2 },
-    joueurs: { soiree: 8, campagne: 1, cabinet: 1, jour: 1, duel: 1 },
+    questions: { soiree: 180, campagne: 23, cabinet: 6, jour: 10, duel: 20, puits: 0 },
+    parties: { soiree: 2, campagne: 2, cabinet: 1, jour: 1, duel: 2, puits: 0 },
+    joueurs: { soiree: 8, campagne: 1, cabinet: 1, jour: 1, duel: 1, puits: 0 },
     soirees: 1,
   })
 
   // Chaque profil, le plus assidu d'abord : Tom et ses quarante-quatre questions, ses soirées lues dans sa ligne d'expérience.
   const classes = activiteDesJoueurs(SEULES, DES_PROFILS, minuits, maintenant)
   assert.deepEqual(classes, [
-    { qui: 'tom', questions: { soiree: 24, campagne: 0, cabinet: 0, jour: 0, duel: 20 }, parties: { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 2 }, jours: 2 },
-    { qui: 'lea', questions: { soiree: 0, campagne: 23, cabinet: 0, jour: 0, duel: 0 }, parties: { soiree: 0, campagne: 2, cabinet: 0, jour: 0, duel: 0 }, jours: 2 },
-    { qui: 'zoe', questions: { soiree: 0, campagne: 0, cabinet: 0, jour: 10, duel: 0 }, parties: { soiree: 0, campagne: 0, cabinet: 0, jour: 1, duel: 0 }, jours: 1 },
-    { qui: 'ana', questions: { soiree: 0, campagne: 0, cabinet: 6, jour: 0, duel: 0 }, parties: { soiree: 0, campagne: 0, cabinet: 1, jour: 0, duel: 0 }, jours: 1 },
+    { qui: 'tom', questions: { soiree: 24, campagne: 0, cabinet: 0, jour: 0, duel: 20, puits: 0 }, parties: { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 2, puits: 0 }, jours: 2 },
+    { qui: 'lea', questions: { soiree: 0, campagne: 23, cabinet: 0, jour: 0, duel: 0, puits: 0 }, parties: { soiree: 0, campagne: 2, cabinet: 0, jour: 0, duel: 0, puits: 0 }, jours: 2 },
+    { qui: 'zoe', questions: { soiree: 0, campagne: 0, cabinet: 0, jour: 10, duel: 0, puits: 0 }, parties: { soiree: 0, campagne: 0, cabinet: 0, jour: 1, duel: 0, puits: 0 }, jours: 1 },
+    { qui: 'ana', questions: { soiree: 0, campagne: 0, cabinet: 6, jour: 0, duel: 0, puits: 0 }, parties: { soiree: 0, campagne: 0, cabinet: 1, jour: 0, duel: 0, puits: 0 }, jours: 1 },
   ])
   // Sur quoi chacun s'acharne : le mode où il joue le plus, et sa part.
   assert.deepEqual(classes.map(modePrefere), [
@@ -175,19 +175,19 @@ test('un vrai serveur : trente jours de questions jouées par mode, chaque profi
     assert.equal(page.parJour.length, JOURS_DU_QG)
     assert.deepEqual(page.totaux, {
       // Six questions posées en soirée : trois invités, deux chacun, une laissée au temps par chacun. La partie du Cabinet, à part de la campagne.
-      questions: { soiree: 6, campagne: 30, cabinet: 6, jour: 10, duel: 12 },
-      parties: { soiree: 1, campagne: 2, cabinet: 1, jour: 1, duel: 1 },
-      joueurs: { soiree: 3, campagne: 1, cabinet: 1, jour: 1, duel: 1 },
+      questions: { soiree: 6, campagne: 30, cabinet: 6, jour: 10, duel: 12, puits: 0 },
+      parties: { soiree: 1, campagne: 2, cabinet: 1, jour: 1, duel: 1, puits: 0 },
+      joueurs: { soiree: 3, campagne: 1, cabinet: 1, jour: 1, duel: 1, puits: 0 },
       soirees: 1,
     })
-    assert.deepEqual(page.parJour.at(-1)!.questions, { soiree: 0, campagne: 0, cabinet: 6, jour: 10, duel: 12 })
+    assert.deepEqual(page.parJour.at(-1)!.questions, { soiree: 0, campagne: 0, cabinet: 6, jour: 10, duel: 12, puits: 0 })
     // Chaque profil et ce qu'il a joué, le plus assidu d'abord ; Tom compte ses questions de la soirée.
     assert.equal(page.profilsActifs, 2)
     assert.deepEqual(
       page.joueurs.map(j => [j.nom, j.login, j.suspendu, j.questions, j.parties, j.jours]),
       [
-        ['Léa', 'lea', false, { soiree: 0, campagne: 30, cabinet: 6, jour: 10, duel: 0 }, { soiree: 0, campagne: 2, cabinet: 1, jour: 1, duel: 0 }, 2],
-        ['Tom', 'tom', false, { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 12 }, { soiree: 1, campagne: 0, cabinet: 0, jour: 0, duel: 1 }, 2],
+        ['Léa', 'lea', false, { soiree: 0, campagne: 30, cabinet: 6, jour: 10, duel: 0, puits: 0 }, { soiree: 0, campagne: 2, cabinet: 1, jour: 1, duel: 0, puits: 0 }, 2],
+        ['Tom', 'tom', false, { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 12, puits: 0 }, { soiree: 1, campagne: 0, cabinet: 0, jour: 0, duel: 1, puits: 0 }, 2],
       ],
     )
     // La fiche d'avant a appris ses questions jouées, une fois : la page suivante ne relit plus l'archive.
@@ -200,12 +200,12 @@ test('un vrai serveur : trente jours de questions jouées par mode, chaque profi
     // Sa fiche dit ses trente jours, mode par mode.
     const f = (await lire<FicheDuJoueur>(banc, admin, `/api/admin/profils/${lea}`)).corps
     assert.deepEqual(f.activite, {
-      questions: { soiree: 0, campagne: 30, cabinet: 6, jour: 10, duel: 0 },
-      parties: { soiree: 0, campagne: 2, cabinet: 1, jour: 1, duel: 0 },
+      questions: { soiree: 0, campagne: 30, cabinet: 6, jour: 10, duel: 0, puits: 0 },
+      parties: { soiree: 0, campagne: 2, cabinet: 1, jour: 1, duel: 0, puits: 0 },
       jours: 2,
     })
     const g = (await lire<FicheDuJoueur>(banc, admin, `/api/admin/profils/${tom}`)).corps
-    assert.deepEqual(g.activite?.questions, { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 12 })
+    assert.deepEqual(g.activite?.questions, { soiree: 2, campagne: 0, cabinet: 0, jour: 0, duel: 12, puits: 0 })
     // Réservée à l'administrateur.
     assert.equal((await fetch(`${banc.url}/api/admin/activite`)).status, 401)
   } finally {

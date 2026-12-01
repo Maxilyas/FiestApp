@@ -29,18 +29,27 @@ const pluriel = (n: number, mot: string, motPluriel = `${mot}s`) => `${formatNum
 const questions = (n: number) => pluriel(n, 'question')
 
 /**
- * Ce qu'une partie s'appelle dans chaque mode : un quiz de soirée, une partie du jour ou de campagne, un duel — et au
- * Cabinet une épreuve de sa traversée, que sa page compte à part des traversées : « 12 parties » s'y lisait douze traversées.
+ * Ce qu'une partie s'appelle dans chaque mode : un quiz de soirée, une partie du jour ou de campagne, un duel — au
+ * Cabinet une épreuve de sa traversée, que sa page compte à part des traversées : « 12 parties » s'y lisait douze
+ * traversées ; au puits, une énigme.
  */
 export function parties(m: ModeDuQg, n: number): string {
-  return m === 'soiree' ? `${formatNumber(n)} quiz` : m === 'duel' ? pluriel(n, 'duel') : m === 'cabinet' ? pluriel(n, 'épreuve') : pluriel(n, 'partie')
+  return m === 'soiree'
+    ? `${formatNumber(n)} quiz`
+    : m === 'duel'
+      ? pluriel(n, 'duel')
+      : m === 'cabinet'
+        ? pluriel(n, 'épreuve')
+        : m === 'puits'
+          ? pluriel(n, 'énigme')
+          : pluriel(n, 'partie')
 }
 
 /** Le mode, dans une phrase : « surtout la campagne ». */
-const LE_MODE: Record<ModeDuQg, string> = { soiree: 'les soirées', campagne: 'la campagne', cabinet: 'le Cabinet', jour: 'le quiz du jour', duel: 'les duels' }
+const LE_MODE: Record<ModeDuQg, string> = { soiree: 'les soirées', campagne: 'la campagne', cabinet: 'le Cabinet', jour: 'le quiz du jour', duel: 'les duels', puits: 'le puits' }
 
 /** Où l'on joue, dans une phrase : « personne n'a joué au Cabinet » — « à le quiz du jour » se lisait jusque-là. */
-const OU_L_ON_JOUE: Record<ModeDuQg, string> = { soiree: 'en soirée', campagne: 'à la campagne', cabinet: 'au Cabinet', jour: 'au quiz du jour', duel: 'aux duels' }
+const OU_L_ON_JOUE: Record<ModeDuQg, string> = { soiree: 'en soirée', campagne: 'à la campagne', cabinet: 'au Cabinet', jour: 'au quiz du jour', duel: 'aux duels', puits: 'au puits' }
 
 /** Les joueurs qu'une vue montre d'abord ; « Et N de plus » montre le reste, jusqu'à cinquante. */
 const JOUEURS_D_ABORD = 10
@@ -51,7 +60,7 @@ const HEURE = 3_600_000
  * Les modes côte à côte au QG (`/admin#activite`, l'adresse que des favoris
  * gardent — l'activité du 17 octobre 2026, refaite au QG 2, lot 5 : « Les
  * modes aussi restent très sommaires », le propriétaire, le 3 novembre 2026).
- * Sur la période de la barre, les cinq modes en une ligne chacun — les
+ * Sur la période de la barre, les six modes en une ligne chacun — les
  * joueurs, les parties, les questions jouées, la réussite, la durée d'une
  * partie, le retour à J+7 —, triables à l'ordinateur, en cartes au
  * téléphone ; puis ce que l'activité avait déjà, sur trente jours : jour par
@@ -77,9 +86,9 @@ export function ActiviteAuQg({ page, periode = '30j', apresUnGeste }: { page: Pa
   return (
     <>
       <p className="muted small">
-        Une question jouée est une question posée à un joueur, qu’il y ait répondu ou l’ait laissée au temps ; une partie, un quiz de soirée, une partie du
-        jour ou de campagne, une épreuve d’une traversée du Cabinet, un duel. Le poste de commande compte les joueurs ; cette page, ce qu’ils jouent et
-        comment.
+        Une question jouée est une question posée à un joueur, qu’il y ait répondu ou l’ait laissée au temps — au puits, une énigme ; une partie, un quiz
+        de soirée, une partie du jour ou de campagne, une épreuve d’une traversée du Cabinet, un duel, une énigme du puits. Le poste de commande compte les
+        joueurs ; cette page, ce qu’ils jouent et comment.
       </p>
       {!page.modes ? (
         <p className="serif-note">Le serveur ne dit pas encore la réussite ni la durée des modes : il le dira à sa prochaine mise en ligne.</p>
@@ -101,8 +110,8 @@ type CleDuTri = 'mode' | 'joueurs' | 'parties' | 'questions' | 'reussite' | 'dur
 const COLONNES_DES_MODES: { cle: CleDuTri; nom: string; titre: string }[] = [
   { cle: 'mode', nom: 'Mode', titre: 'Dans l’ordre de leurs couleurs' },
   { cle: 'joueurs', nom: 'Joueurs', titre: 'Les personnes : un profil une fois ; en soirée, un invité sans profil une fois par soirée' },
-  { cle: 'parties', nom: 'Parties', titre: 'Un quiz de soirée, une partie du jour ou de campagne, une épreuve du Cabinet, un duel' },
-  { cle: 'questions', nom: 'Questions', titre: 'Les questions posées à un joueur, répondues ou laissées au temps' },
+  { cle: 'parties', nom: 'Parties', titre: 'Un quiz de soirée, une partie du jour ou de campagne, une épreuve du Cabinet, un duel, une énigme du puits' },
+  { cle: 'questions', nom: 'Questions', titre: 'Les questions posées à un joueur, répondues ou laissées au temps ; au puits, une énigme' },
   { cle: 'reussite', nom: 'Réussite', titre: 'Les bonnes réponses aux QCM, sur ceux qui comptent' },
   { cle: 'duree', nom: 'Une partie', titre: 'La médiane d’une partie finie, de son début à sa fin' },
   { cle: 'retour', nom: 'Revenus à J+7', titre: 'Des joueurs d’un jour, la part qui rejoue au même mode dans les sept jours' },
@@ -139,9 +148,9 @@ function Part({ pct, titre }: { pct: number; titre: string }) {
 }
 
 /** Ce que les parties d'un mode s'appellent sur sa carte, au téléphone : la table, elle, n'a qu'une colonne « Parties ». */
-const PARTIES_DE_LA_CARTE: Record<ModeDuQg, string> = { soiree: 'Quiz', campagne: 'Parties', cabinet: 'Épreuves', jour: 'Parties', duel: 'Duels' }
+const PARTIES_DE_LA_CARTE: Record<ModeDuQg, string> = { soiree: 'Quiz', campagne: 'Parties', cabinet: 'Épreuves', jour: 'Parties', duel: 'Duels', puits: 'Énigmes' }
 
-/** La réussite d'un mode : « 62 % » sur ses QCM ; le Cabinet n'en pose pas, une période vide n'en a pas. */
+/** La réussite d'un mode : « 62 % » sur ses QCM ; le Cabinet et le puits n'en posent pas, une période vide n'en a pas. */
 function reussiteEcrite(l: LigneDesModes): ReactNode {
   if (!l.reussite) return <span className="muted">pas des QCM</span>
   const pct = enPourcents(l.reussite)
@@ -161,7 +170,7 @@ function retourEcrit(r: { revenus: number; sur: number }): ReactNode {
 }
 
 /**
- * Les cinq modes côte à côte sur la période de la barre : la part de chacun
+ * Les six modes côte à côte sur la période de la barre : la part de chacun
  * dans les questions jouées, puis une ligne par mode. À l'ordinateur, une
  * table triable sur chaque colonne (les pièces de celle des routes du
  * serveur) ; au téléphone, une carte par mode. Dessous, ce qui ne se compte
@@ -296,11 +305,12 @@ function LesModesCoteACote({ modes, periode, maintenant }: { modes: ModesCoteACo
       <p className="muted small">
         <b>La réussite</b> ne compte que les QCM : au quiz du jour, ses questions posées — laissées au temps comprises, les annulées pour tous non ; en
         campagne et en duel, ses questions jouées ; en soirée, les QCM auxquels les profils de ses soirées ont répondu, une estimation n’y est jamais juste.
-        Au Cabinet, ses jeux ne sont pas des QCM : rien ne s’y compte.
+        Au Cabinet et au puits, ni ses jeux ni ses énigmes ne sont des QCM : rien ne s’y compte — la page du puits dit ses résolues sur ses closes.
       </p>
       <p className="muted small">
         <b>Une partie</b> : la médiane de celles finies, de leur début à leur fin — une partie laissée puis reprise compte son attente ; au Cabinet, une
-        épreuve, pas la traversée (sa page dit la durée d’une traversée). Un quiz de soirée ne date pas sa fin.
+        épreuve, pas la traversée (sa page dit la durée d’une traversée) ; au puits, une énigme résolue, ensablée ou donnée au chat — laissée pour une
+        autre, elle n’est pas finie. Un quiz de soirée ne date pas sa fin.
       </p>
       <p className="muted small">
         <b>Revenus à J+{JOURS_DU_RETOUR}</b> : des joueurs d’un jour, la part qui y rejoue dans les {JOURS_DU_RETOUR} jours suivants, sur les{' '}

@@ -184,8 +184,8 @@ test('une ligne d’avant se lit sans ce qu’elle ne savait pas : absent, jamai
   const dAvant: ChiffresDUnJour = {
     v: 1,
     joueurs: 4,
-    modes: { soiree: 3, campagne: 1, cabinet: 0, jour: 0, duel: 0 },
-    parties: { soiree: 3, campagne: 1, cabinet: 0, jour: 0, duel: 0 },
+    modes: { soiree: 3, campagne: 1, cabinet: 0, jour: 0, duel: 0, puits: 0 },
+    parties: { soiree: 3, campagne: 1, cabinet: 0, jour: 0, duel: 0, puits: 0 },
     nouveauxProfils: 1,
     achats: 0,
     profils: 2,
@@ -332,8 +332,8 @@ test('le point lit chaque jour de la mémoire en quelques nombres — une ligne 
   const ligne: ChiffresDUnJour = {
     v: VERSION_DE_LA_MEMOIRE,
     joueurs: 9,
-    modes: { soiree: 7, campagne: 2, cabinet: 0, jour: 1, duel: 1 },
-    parties: { soiree: 10, campagne: 2, cabinet: 0, jour: 3, duel: 1 },
+    modes: { soiree: 7, campagne: 2, cabinet: 0, jour: 1, duel: 1, puits: 0 },
+    parties: { soiree: 10, campagne: 2, cabinet: 0, jour: 3, duel: 1, puits: 0 },
     nouveauxProfils: 2,
     achats: 0,
     profils: 4,

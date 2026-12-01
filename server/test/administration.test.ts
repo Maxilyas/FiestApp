@@ -124,9 +124,13 @@ test('/admin : le QG — la vue d’ensemble d’abord, son journal et son serve
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.admin-hud::after \{ animation: none; display: none; \}\s*\.admin-pouls \{ animation: none; \}/)
   // Les couleurs des modes ont été vérifiées sur l'écran nocturne, dans cet
   // ordre de pile : on ne les change pas sans refaire la vérification.
-  assert.match(css, /\.qg-ecran \{[^}]*--mode-soiree: #c98500;\s*--mode-campagne: #199e70;\s*--mode-cabinet: #9085e9;\s*--mode-jour: #d95926;\s*--mode-duel: #3987e5;/)
-  // La pile suit `MODES_DU_QG` : le violet du Cabinet loin du bleu des duels, qu'il imite aux yeux qui confondent le rouge.
-  assert.deepEqual(MODES_DU_QG, ['soiree', 'campagne', 'cabinet', 'jour', 'duel'])
+  assert.match(css, /\.qg-ecran \{[^}]*--mode-soiree: #c98500;\s*--mode-campagne: #199e70;\s*--mode-cabinet: #9085e9;\s*--mode-jour: #d95926;\s*--mode-duel: #3987e5;\s*--mode-puits: #af2d91;/)
+  // La pile suit `MODES_DU_QG` : le violet du Cabinet loin du bleu des duels, qu'il imite aux yeux qui confondent le rouge ;
+  // le pourpre du puits au-dessus du bleu, cherché contre les cinq autres (le 1er décembre 2026).
+  assert.deepEqual(MODES_DU_QG, ['soiree', 'campagne', 'cabinet', 'jour', 'duel', 'puits'])
+  // Chaque mode a sa couleur, et sa page s'ouvre de sa tuile au poste de commande.
+  for (const m of MODES_DU_QG) assert.match(css, new RegExp(`\\.qg-mode-${m} \\{ fill: var\\(--mode-${m}\\); background: var\\(--mode-${m}\\); \\}`), m)
+  assert.match(source('components/QgVueDEnsemble.tsx'), /puits: 'puits' \}/)
   // Une ligne ouvre sa feuille : la corbeille au bout d'une ligne se touchait en faisant défiler.
   assert.doesNotMatch(source('components/AdminProfils.tsx'), /aria-label=\{`Supprimer le profil de/)
   assert.match(source('components/AdminProfils.tsx'), /<Feuille titre=\{ouvert\.nom\}/)

@@ -201,7 +201,10 @@ test('la page du Sphinx lit les visites de tous d’un seul aller-retour, en com
 
 // La page du puits au QG compte les parties de tous, de tout temps : d'un lot, en comptes faits par la base — jamais
 // une partie à décoder, jamais ses gestes, qui pèsent des centaines de coups. L'index de la page tient tout ce qu'elle
-// lit (`idx_puits_parties_qg`) : la base ne touche pas la table.
+// lit (`idx_puits_parties_qg`) : la base ne touche pas la table. Depuis le 1er décembre 2026, celui du journal
+// (`idx_puits_parties_journal`, le puits sixième mode du QG) tient aussi ses joueurs et ses heures, plus étroit : SQLite
+// le préfère, et c'est permis — un index du profil en tête, lui, les lui faisait compter sur toutes les parties de tout
+// temps (`SCAN … idx_puits_parties_profil`), et n'existe plus.
 test('la page du puits lit les parties de tous d’un seul lot, en comptes, par l’index qui tient ce qu’elle lit', async () => {
   const PARTIES = 60
   // Ce que la base doit rendre : un compte par heure et par issue, un par corde, origine, issue et fraîcheur — jamais plus.
@@ -259,7 +262,9 @@ test('la page du puits lit les parties de tous d’un seul lot, en comptes, par 
   try {
     for (const { sql } of puits) {
       const plan = planDe(sql)
-      assert.match(plan, /USING COVERING INDEX idx_puits_parties_qg/, `${sql.slice(0, 60)}… : ${plan}`)
+      assert.match(plan, /USING COVERING INDEX idx_puits_parties_(qg|journal)\b/, `${sql.slice(0, 60)}… : ${plan}`)
+      // Ses trente jours se lisent par leur date, jamais en parcourant tout l'index.
+      if (/WHERE commencee_le >= \?/.test(sql)) assert.match(plan, /SEARCH puits_parties USING COVERING INDEX \w+ \(commencee_le>\?\)/, `${sql.slice(0, 60)}… : ${plan}`)
     }
     for (const { sql } of avis) {
       const plan = planDe(sql)

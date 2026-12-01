@@ -87,6 +87,7 @@ import {
   type VueDuSecret,
 } from '../../../shared/puits/vues'
 import { prochainPalier } from '../../../shared/puits/prochain'
+import type { PartieDuPuitsLue } from '../../../shared/qgModes'
 
 /**
  * Les tables du puits, posées dans le premier lot du réveil de la campagne
@@ -124,6 +125,13 @@ export const TABLES_DU_PUITS: readonly string[] = [
   // toucher la table — chaque ligne y porte ses gestes, des centaines parfois. L'index tient tout ce qu'elle lit
   // (`COVERING INDEX`, `qg-charge.test.ts`) ; il ne bouge qu'au départ et à la fin d'une partie, jamais à un coup.
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_qg ON puits_parties(commencee_le, issue, origine, etoiles, profile_id, corde)',
+  // Le puits, sixième mode du QG (le 1er décembre 2026) : ses parties datées — qui, quand, son issue, sa fin — que le
+  // poste de commande, les modes côte à côte, la mémoire et la fiche d'un joueur lisent avec les parties du jour et les
+  // séries (`partiesDepuis`, `partiesEntre`), par leur date. Couvrant : `finie_le` n'est pas dans celui de la page, et sans
+  // lui chaque partie relirait sa ligne et ses gestes. Pas d'index du profil en tête : sans statistiques, SQLite le
+  // prenait pour compter les joueurs de la page (`COUNT(DISTINCT profile_id)`) et parcourait toutes les parties de tout
+  // temps (`qg-charge.test.ts`) — la fiche d'un joueur lit ses trente jours par leur date, ceux de tous comptés.
+  'CREATE INDEX IF NOT EXISTS idx_puits_parties_journal ON puits_parties(commencee_le, profile_id, issue, finie_le)',
   // Les missions du jour (`campagne.activiteDepuis`) : ses cordes résolues qui l'ont fait descendre, par sa date de fin.
   // Partiel et couvrant (`issue` et `chute` y sont aussi : sans eux, SQLite relit la table pour les tester) — il ne tient que les parties gagnées au puits —, pour que la ligne des missions ne lise jamais
   // les gestes (des centaines de lignes pesantes) ; `chute > 0` : l'atelier ne fait pas descendre, et ne fait pas la mission.
@@ -526,6 +534,31 @@ const CONTESTEES_DU_QG = 'SELECT enigme, COUNT(*) AS n, MAX(proposee_le) AS dern
 // Les pouces de tous, par énigme et par sens : une ligne par énigme jugée — et par genre pour les inventées —, jamais une voix.
 const POUCES_DU_QG = 'SELECT moule, enigme, pouce, COUNT(*) AS n FROM puits_avis GROUP BY moule, enigme, pouce'
 
+// Le puits, mode du QG parmi les autres (`partiesDepuis`, `partiesEntre`) : chaque partie, qui, quand, et sa fin quand
+// elle s'est finie d'elle-même — résolue, ensablée, la langue au chat (`ISSUES_QUI_SE_JUGENT`) ; une partie laissée pour
+// une autre n'a rien fini, une en route non plus. En un seul texte JSON, comme les séries de la campagne : trente jours de
+// parties ne se décodent pas ligne à ligne. Par l'index qui tient ce qu'elles lisent (`idx_puits_parties_journal`) :
+// jamais une ligne de la table, ni ses gestes.
+const FIN_D_UNE_PARTIE = `CASE WHEN issue IN (${[...ISSUES_QUI_SE_JUGENT].map(i => `'${String(i)}'`).join(', ')}) THEN finie_le END`
+const PARTIES_EN_JOURNAL = `SELECT json_group_array(json_array(profile_id, commencee_le, ${FIN_D_UNE_PARTIE})) AS lignes FROM puits_parties`
+const PARTIES_DEPUIS = `${PARTIES_EN_JOURNAL} WHERE commencee_le >= ?`
+const PARTIES_D_UN_PROFIL_DEPUIS = `${PARTIES_EN_JOURNAL} WHERE commencee_le >= ? AND profile_id = ?`
+const PARTIES_ENTRE = `${PARTIES_EN_JOURNAL} WHERE commencee_le >= ? AND commencee_le < ?`
+
+/** Les parties d'un texte JSON de `PARTIES_EN_JOURNAL` ; illisible, aucune — la page du QG part quand même. */
+function partiesEnJournal(ligne: Row | undefined): PartieDuPuitsLue[] {
+  let lues: unknown
+  try {
+    lues = JSON.parse(String(ligne?.lignes ?? '[]'))
+  } catch {
+    return []
+  }
+  if (!Array.isArray(lues)) return []
+  return lues.flatMap((l): PartieDuPuitsLue[] =>
+    Array.isArray(l) && typeof l[0] === 'string' && Number.isFinite(Number(l[1])) ? [{ qui: l[0], quand: Number(l[1]), fin: l[2] === null || l[2] === undefined ? null : Number(l[2]) }] : [],
+  )
+}
+
 /** Qui a descellé le puits, lu de sa ligne de `meta` : illisible, personne. */
 function ouvertureLue(ligne: Row | undefined): { profil: string; le: number } | null {
   try {
@@ -842,6 +875,27 @@ export class PuitsStore {
       contestations += Number(l.n) || 0
     }
     return { devinettes: devinettes.size, contestations }
+  }
+
+  /**
+   * Les parties commencées depuis un instant — qui, quand, et leur fin quand
+   * elles se sont finies d'elles-mêmes —, que le QG compte avec les parties du
+   * jour et les séries de la campagne (le 1er décembre 2026, le puits sixième
+   * mode du QG : « avoir tous les logs du puits, comme pour campagne, cabinet,
+   * quiz du jour, duels ») : le poste de commande, les modes côte à côte, les
+   * plus assidus. `qui` : celles d'un seul profil, sa fiche au QG — lues par
+   * leur date, comme celles de tous. Ni l'énigme, ni ses gestes, ni son issue :
+   * des faits datés.
+   */
+  async partiesDepuis(depuis: number, qui?: string): Promise<PartieDuPuitsLue[]> {
+    const res = await this.deps.client.execute(qui === undefined ? { sql: PARTIES_DEPUIS, args: [depuis] } : { sql: PARTIES_D_UN_PROFIL_DEPUIS, args: [depuis, qui] })
+    return partiesEnJournal(res.rows[0])
+  }
+
+  /** Les parties commencées entre deux instants, la fin exclue : la mémoire du QG, qui écrit chaque jour fini une fois (`joueursDuQg.ts`). */
+  async partiesEntre(debut: number, fin: number): Promise<PartieDuPuitsLue[]> {
+    const res = await this.deps.client.execute({ sql: PARTIES_ENTRE, args: [debut, fin] })
+    return partiesEnJournal(res.rows[0])
   }
 
   /**

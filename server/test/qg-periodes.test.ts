@@ -44,7 +44,7 @@ test('la participation d’un jour est celle d’un seau qui commence à son min
   assert.deepEqual(seaux.map(s => s.debut), minuits)
   // Léa : une personne aujourd'hui, à trois modes ; quatre invités sans profil de plus, une fois chacun.
   assert.equal(jours[29].joueurs, 5)
-  assert.deepEqual(jours[29].parties, { soiree: 5, campagne: 1, cabinet: 0, jour: 1, duel: 0 })
+  assert.deepEqual(jours[29].parties, { soiree: 5, campagne: 1, cabinet: 0, jour: 1, duel: 0, puits: 0 })
 })
 
 test('les seaux de chaque période : cinq minutes sur une heure, une heure sur 24, trois heures depuis chaque minuit sur sept jours, un jour sur trente', () => {
@@ -129,7 +129,7 @@ test('une période compte chaque personne une fois, chaque partie, et la périod
 // ── Tout l'historique (le 24 novembre 2026 : « une vue totale ») ──────────────
 
 const J = 24 * H
-const zeros = (): Record<ModeDuQg, number> => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 })
+const zeros = (): Record<ModeDuQg, number> => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 })
 
 test('tout l’historique : un seau par jour jusqu’à soixante, puis par semaine depuis le lundi, puis par mois', () => {
   assert.deepEqual(seauxDeLHistorique('2026-11-04', '2026-11-04'), { debuts: ['2026-11-04'], pas: J })
@@ -193,8 +193,8 @@ test('tout l’historique compte une personne une fois sur plusieurs jours, ses 
   // Tout l'historique : Léa et Hugo une fois chacun, les quatre invités, le profil supprimé — sept, quand les semaines en additionnent huit.
   assert.deepEqual(a.totaux, {
     joueurs: 7,
-    modes: { soiree: 5, campagne: 1, cabinet: 0, jour: 1, duel: 2 },
-    parties: { soiree: 5, campagne: 2, cabinet: 0, jour: 2, duel: 3 },
+    modes: { soiree: 5, campagne: 1, cabinet: 0, jour: 1, duel: 2, puits: 0 },
+    parties: { soiree: 5, campagne: 2, cabinet: 0, jour: 2, duel: 3, puits: 0 },
     nouveauxProfils: 2,
     achats: 1,
   })
@@ -253,7 +253,7 @@ test('un jour de la mémoire se lit comme le même jour des journaux', () => {
   // Une ligne d'avant le Cabinet, ou illisible par endroits : ce qu'elle ne dit pas compte zéro.
   const ancienne = { ...ecrit.chiffres, modes: { soiree: 1, jour: 2 }, achats: 'beaucoup' } as unknown as ChiffresDUnJour
   const [lue] = historiqueDeLaMemoire(new Map([[jour, ancienne]]), [])
-  assert.deepEqual([lue.modes, lue.achats, lue.profils.size], [{ soiree: 1, campagne: 0, cabinet: 0, jour: 2, duel: 0 }, 0, 0])
+  assert.deepEqual([lue.modes, lue.achats, lue.profils.size], [{ soiree: 1, campagne: 0, cabinet: 0, jour: 2, duel: 0, puits: 0 }, 0, 0])
 })
 
 test('l’écart à la période d’avant : un pourcentage dès vingt, le chiffre d’avant en dessous', () => {

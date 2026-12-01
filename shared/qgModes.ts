@@ -90,20 +90,38 @@ const SE_JOUE_EN_QCM: Record<ModeDeSerie, boolean> = {
  */
 export const seJoueEnQcm = (mode: string | null) => (mode !== null && Object.hasOwn(SE_JOUE_EN_QCM, mode) ? SE_JOUE_EN_QCM[mode as ModeDeSerie] : SE_JOUE_EN_QCM.serie)
 
-/** Les modes dont la réussite se compte : le Cabinet n'a pas de QCM (plus haut). */
-export const QCM_DU_MODE: Record<ModeDuQg, boolean> = { soiree: true, campagne: true, cabinet: false, jour: true, duel: true }
+/**
+ * Les modes dont la réussite se compte : le Cabinet n'a pas de QCM (plus haut),
+ * le puits non plus — une énigme se résout, s'ensable ou se donne au chat, et
+ * sa page au QG dit ses résolues sur ses closes (`reussiteAuPuits`,
+ * `shared/qgPuits.ts`) : fondue ici, elle se lirait comme une part de bonnes
+ * réponses.
+ */
+export const QCM_DU_MODE: Record<ModeDuQg, boolean> = { soiree: true, campagne: true, cabinet: false, jour: true, duel: true, puits: false }
+
+/**
+ * Une partie du puits telle que le QG la lit de son journal (`PuitsStore.partiesDepuis`) : qui, quand, et sa fin quand
+ * elle s'est finie d'elle-même — résolue, ensablée, la langue au chat ; null en route, ou laissée pour une autre.
+ */
+export interface PartieDuPuitsLue {
+  qui: string
+  quand: number
+  fin: number | null
+}
 
 /**
  * Les parties jouées seul telles que les modes côte à côte les lisent, des
  * lignes des journaux : au quiz du jour, ses questions à choix qui comptent —
  * les posées, sans les annulées pour tous (`comptees`) ; en série, ses
- * questions jouées, là où elle se joue en QCM. Une seule règle pour la page
- * (`pageDeLActivite`) et pour la mémoire du QG, qui en garde chaque jour fini
- * (`joueursDuQg.ts`) : tout l'historique les additionne.
+ * questions jouées, là où elle se joue en QCM ; au puits, une énigme posée,
+ * qui n'est pas un QCM. Une seule règle pour la page (`pageDeLActivite`), le
+ * poste de commande (`chiffresDeLaVue`) et la mémoire du QG, qui en garde
+ * chaque jour fini (`joueursDuQg.ts`) : tout l'historique les additionne.
  */
 export function partiesDesModes(
   parties: readonly { qui: string; quand: number; questions: number; fin: number | null; justes: number; comptees: number }[],
   series: readonly { qui: string; quand: number; mode: string | null; questions: number; fin: number | null; justes: number }[],
+  puits: readonly PartieDuPuitsLue[] = [],
 ): PartieDesModes[] {
   return [
     ...parties.map(p => ({ qui: p.qui, quand: p.quand, mode: 'jour' as const, questions: p.questions, fin: p.fin, justes: p.justes, qcm: p.comptees })),
@@ -117,8 +135,16 @@ export function partiesDesModes(
       // Le Cabinet et l'expédition d'avant lui ne posent pas que des QCM : leur réussite ne se compte pas.
       qcm: seJoueEnQcm(s.mode) ? s.questions : null,
     })),
+    // Une énigme est une question posée : la question jouée du puits, comme la pièce jugée du Cabinet.
+    ...puits.map(p => ({ qui: p.qui, quand: p.quand, mode: 'puits' as const, questions: QUESTIONS_D_UNE_ENIGME, fin: p.fin, justes: 0, qcm: null })),
   ]
 }
+
+/**
+ * Ce qu'une partie du puits compte de questions jouées : une, son énigme — résolue, ensablée, laissée ou en route,
+ * elle a été posée. Ses gestes ne sont pas des questions : une traversée en demande trente, un code trois.
+ */
+export const QUESTIONS_D_UNE_ENIGME = 1
 
 // ── Côte à côte ───────────────────────────────────────────────────────────
 
@@ -130,10 +156,10 @@ export interface LigneDesModes {
    * profil une fois ; en soirée, un invité sans profil une fois par soirée.
    */
   joueurs: number
-  /** Les parties : un quiz de soirée, une partie du jour, de campagne ou du Cabinet, un duel — comme l'activité. */
+  /** Les parties : un quiz de soirée, une partie du jour, de campagne ou du Cabinet, un duel, une énigme du puits — comme l'activité. */
   parties: number
   questions: number
-  /** Les bonnes réponses aux QCM qui comptent, sur combien ; null là où elle ne se compte pas — le Cabinet. */
+  /** Les bonnes réponses aux QCM qui comptent, sur combien ; null là où elle ne se compte pas — le Cabinet, le puits. */
   reussite: PartDesBonnes | null
   /**
    * Une partie de son début à sa fin, la médiane des finies — une partie
@@ -150,7 +176,7 @@ export interface RetourDUnMode {
 }
 
 export interface ModesCoteACote {
-  /** Chaque période de la barre — une heure, 24 heures, sept jours, trente —, ses cinq lignes, dans l'ordre des modes. */
+  /** Chaque période de la barre — une heure, 24 heures, sept jours, trente —, ses six lignes, dans l'ordre des modes. */
   periodes: Record<PeriodeDuQg, LigneDesModes[]>
   /** Le retour à J+7, mode par mode, et sur combien de jours il se lit : ceux des trente qui ont leurs sept jours derrière eux. */
   retour: { jours: number; modes: Record<ModeDuQg, RetourDUnMode> }
@@ -188,7 +214,7 @@ export function mediane(valeurs: readonly number[]): number | null {
 }
 
 /**
- * Les cinq modes sur une fenêtre, ses bornes comprises : les joueurs, les
+ * Les six modes sur une fenêtre, ses bornes comprises : les joueurs, les
  * parties, les questions jouées, la réussite et la durée d'une partie. Une
  * partie se date à son début, comme à l'activité ; une partie finie après la
  * fenêtre n'y compte pas sa durée. En soirée, la réussite est celle que les
@@ -237,7 +263,7 @@ function lignesDeLAmas(acc: Record<ModeDuQg, AmasDUnMode>, joueurs: (mode: ModeD
   })
 }
 
-/** Ce que les cinq modes amassent sur une fenêtre, ses bornes comprises (`lignesDesModes`). */
+/** Ce que les six modes amassent sur une fenêtre, ses bornes comprises (`lignesDesModes`). */
 function amasDesModes(
   parties: readonly PartieDesModes[],
   soirees: readonly SoireeDesModes[],
@@ -488,8 +514,9 @@ export function marchesDeLEntonnoir(etapes: readonly EtapeDeLEntonnoir[]): March
 }
 
 /**
- * D'une partie commencée à sa fin — le quiz du jour, la campagne, le Cabinet
- * —, sur une période de la vue d'ensemble (`TotauxDUnePeriode`) : celles
+ * D'une partie commencée à sa fin — le quiz du jour, la campagne, le Cabinet,
+ * le puits (une énigme résolue, ensablée ou donnée au chat ; une laissée pour une
+ * autre n'a rien fini) —, sur une période de la vue d'ensemble (`TotauxDUnePeriode`) : celles
  * commencées, celles finies avant la fin de la période. Rien d'un serveur
  * d'avant, qui ne comptait pas les finies.
  */

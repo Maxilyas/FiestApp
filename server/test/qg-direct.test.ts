@@ -129,10 +129,10 @@ test('la présence des modes : un profil compte cinq minutes dans son mode, une 
   d.joueur('cabinet', 'p1')
   t += PAS_DU_DIRECT_MS
   const lu = d.lire()
-  assert.deepEqual(lu.enCours.modes, { soiree: 0, campagne: 0, cabinet: 1, jour: 2, duel: 0 })
+  assert.deepEqual(lu.enCours.modes, { soiree: 0, campagne: 0, cabinet: 1, jour: 2, duel: 0, puits: 0 })
   assert.ok(!JSON.stringify(lu).includes('p1'), 'aucun profil ne sort du direct')
   t += PRESENCE_MS
-  assert.deepEqual(d.lire().enCours.modes, { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 }, 'passé cinq minutes, il n’y est plus')
+  assert.deepEqual(d.lire().enCours.modes, { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 }, 'passé cinq minutes, il n’y est plus')
 })
 
 test('le fil compte ensemble ce qui tombe dans le même pas, garde les derniers, et redit ce qu’il recompte', () => {
@@ -154,7 +154,7 @@ test('le fil compte ensemble ce qui tombe dans le même pas, garde les derniers,
 })
 
 test('la page tient le flux : un premier message la remet à zéro, les suivants ajoutent leurs pas et remplacent ce qui est recompté', () => {
-  const point = (a: number) => ({ a, requetes: a, refusees: 0, enErreur: 0, erreurs: 0, routes: null, base: null, processeur: null, boucleMaxMs: null, memoireMo: null, invites: null, tempsReel: null, gels: 0, modes: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 } })
+  const point = (a: number) => ({ a, requetes: a, refusees: 0, enErreur: 0, erreurs: 0, routes: null, base: null, processeur: null, boucleMaxMs: null, memoireMo: null, invites: null, tempsReel: null, gels: 0, modes: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 } })
   const premier: MessageDuFlux = { maintenant: 100, debut: true, points: [point(10), point(20)], enCours: point(30), fil: [{ id: 1, rang: 1, a: 5, sorte: 'profil', mode: null, texte: 'Un profil est né', n: 1 }], routes: [] }
   let etat = recevoirLeFlux(fluxVide(), premier)
   assert.deepEqual(etat.points.map(p => p.a), [10, 20])

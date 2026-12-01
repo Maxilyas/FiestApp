@@ -69,7 +69,7 @@ export interface PointDuDirect {
   modes: Record<ModeDuQg, number>
 }
 
-export const modesAZero = (): Record<ModeDuQg, number> => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 })
+export const modesAZero = (): Record<ModeDuQg, number> => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 })
 
 export const pointVide = (a: number): PointDuDirect => ({
   a,
@@ -142,14 +142,33 @@ export const EVENEMENTS_DES_ROUTES: Record<string, FaitDuFil> = {
   'POST /api/campagne/rencontre': { sorte: 'partie', mode: 'duel', texte: 'Une rencontre contre Automate' },
   'POST /api/cabinet/partie': { sorte: 'partie', mode: 'cabinet', texte: 'Une partie du Cabinet commence' },
   'POST /api/cabinet/traversee': { sorte: 'partie', mode: 'cabinet', texte: 'Une traversée du Cabinet commence' },
+  // Le puits (le 1er décembre 2026) : une énigme qu'on ouvre — neuve, ou reprise d'entre celles en route : la route est
+  // la même —, la langue au chat, une réponse contestée. Sa fin, résolue ou ensablée, ne se lit pas à la route — le
+  // rejeu la dit au milieu des gestes : la route des gestes la raconte (`faitDUneFinAuPuits`).
+  'POST /api/puits/parties': { sorte: 'partie', mode: 'puits', texte: 'Une énigme du puits s’ouvre' },
+  'POST /api/puits/parties/:id/abandon': { sorte: 'partie', mode: 'puits', texte: 'Une langue au chat au puits' },
+  'POST /api/puits/parties/:id/contestation': { sorte: 'partie', mode: 'puits', texte: 'Une réponse contestée au puits' },
+}
+
+/**
+ * Ce que le fil dit d'une énigme finie par ses gestes : résolue, et ses étoiles, ou ensablée. Ni l'énigme ni qui — le
+ * propriétaire joue aussi, et le fil ne nomme personne ; trois sortes de victoires au plus, que le fil compte ensemble
+ * quand elles tombent dans le même pas.
+ */
+export function faitDUneFinAuPuits(fin: { issue: 'gagnee' | 'ensablee'; etoiles?: number }): FaitDuFil {
+  if (fin.issue !== 'gagnee') return { sorte: 'partie', mode: 'puits', texte: 'Une énigme s’ensable au puits' }
+  const etoiles = fin.etoiles ?? 0
+  return { sorte: 'partie', mode: 'puits', texte: etoiles > 0 ? `Une énigme résolue au puits · ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : 'Une énigme résolue au puits' }
 }
 
 /** Le mode du QG d'une route, pour la présence : le défi compte en campagne ; la boutique, l'accueil, les soirées (comptées par leurs téléphones) n'en sont pas. */
-const MODE_DU_QG: Partial<Record<ModeSurveille, ModeDuQg>> = { jour: 'jour', campagne: 'campagne', defi: 'campagne', duels: 'duel', cabinet: 'cabinet' }
+const MODE_DU_QG: Partial<Record<ModeSurveille, ModeDuQg>> = { jour: 'jour', campagne: 'campagne', defi: 'campagne', duels: 'duel', cabinet: 'cabinet', puits: 'puits' }
 
 export function modeDuDirect(route: string): ModeDuQg | null {
   // La page des duels (`/duels`) lit ses routes à part de la campagne : un joueur qui y regarde son classement est aux duels.
   if (/^[A-Z]+ \/api\/duels(\/|$)/.test(route)) return 'duel'
+  // L'annonce du descellement du puits se retient depuis l'accueil : qui la lit n'est pas au puits.
+  if (route === 'POST /api/puits/annonce') return null
   const surveille = modeDeLaSource(route)
   return surveille ? (MODE_DU_QG[surveille] ?? null) : null
 }

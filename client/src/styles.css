@@ -15877,14 +15877,19 @@ html:has(> body.avec-panier) { scroll-padding-bottom: calc(72px + 76px + env(saf
    puis des consoles. Au téléphone, une colonne, la barre resserrée, et la
    barre du menu en bas.
 
-   Les cinq couleurs des modes ont été vérifiées sur ses consoles et sur son
+   Les six couleurs des modes ont été vérifiées sur ses consoles et sur son
    fond (le validateur de la skill `dataviz`, `--mode dark --surface
    "#0d121b"`, puis `"#06090f"`, le 4 novembre 2026) : voisines dans la pile,
    elles se distinguent encore aux trois daltonismes — soirées et campagne,
    ΔE 8,4, au plus serré. L'ordre de la pile est celui de `MODES_DU_QG` : il
    ne se change pas sans refaire la vérification. Le violet du Cabinet (le
    2 novembre 2026) s'y pose entre le vert et l'orange : à côté du bleu des
-   duels, il s'y confondait aux yeux qui confondent le rouge. `.qg-ecran`,
+   duels, il s'y confondait aux yeux qui confondent le rouge. Le pourpre du
+   puits (le 1er décembre 2026), au-dessus du bleu, s'est cherché contre les
+   cinq autres, pas sa seule voisine — la légende, l'entonnoir et le fil le
+   posent à côté de chacun : ΔE 11,3 au plus serré aux daltonismes (l'orange
+   du quiz du jour, aux yeux qui confondent le bleu et le jaune), 20,8 en
+   vision normale, et 3,2:1 sur la console. `.qg-ecran`,
    l'écran d'un graphique, garde les mêmes jetons : un composant du QG rendu
    ailleurs, un test, les retrouve. */
 :root:has(.player-shell.qg),
@@ -15920,6 +15925,7 @@ html:has(> body.avec-panier) { scroll-padding-bottom: calc(72px + 76px + env(saf
   --mode-cabinet: #9085e9;
   --mode-jour: #d95926;
   --mode-duel: #3987e5;
+  --mode-puits: #af2d91;
   /* Les joueurs, tous modes confondus : une seule série, dans l'or — une personne n'est pas un mode. */
   --qg-joueurs: #d9b56a;
   /* La page « Le serveur » : ses temps de réponse dans l'or, ses erreurs dans le rouge — une série par graphique. */
@@ -16293,7 +16299,9 @@ button.qg-groupe-titre:hover { color: var(--ink); background: rgba(255, 255, 255
 /* Des tuiles dans une carte — les duels en attente, la circulation, les Éclats — se partagent sa largeur : les six
    colonnes des grands écrans sont celles du poste de commande, et deux tuiles d'une demi-carte y tenaient un mot par ligne. */
 .qg-carte .qg-tuiles:not(.qg-tuiles-quatre) { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-/* Une tuile par mode, cinq depuis le Cabinet : au téléphone, la dernière prend la rangée plutôt que d'y rester seule à moitié. */
+/* Cinq tuiles — le rappel du soir — : au téléphone, la dernière prend la rangée plutôt que d'y rester seule à moitié. Les
+   modes, eux, sont six depuis le puits (le 1er décembre 2026, `.qg-tuiles-six`) : deux par rangée au téléphone, trois
+   puis six à l'ordinateur. */
 .qg-tuiles-cinq > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .qg-tuile {
   position: relative;
@@ -16428,6 +16436,7 @@ button.qg-groupe-titre:hover { color: var(--ink); background: rgba(255, 255, 255
 .qg-mode-cabinet { fill: var(--mode-cabinet); background: var(--mode-cabinet); }
 .qg-mode-jour { fill: var(--mode-jour); background: var(--mode-jour); }
 .qg-mode-duel { fill: var(--mode-duel); background: var(--mode-duel); }
+.qg-mode-puits { fill: var(--mode-puits); background: var(--mode-puits); }
 /* La santé du serveur, heure par heure : la nuit endormie hachurée en sourdine, un filet à chaque minuit. */
 .qg-serveur-temps { fill: var(--qg-temps); }
 .qg-serveur-erreur { fill: var(--qg-erreur); }
@@ -17376,6 +17385,7 @@ button.annonce-phrase-ligne { cursor: pointer; }
   .qg-tuiles.qg-tuiles-quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .qg-tuiles.qg-tuiles-cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .qg-tuiles-cinq > :last-child:nth-child(odd) { grid-column: auto; }
+  .qg-tuiles.qg-tuiles-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qg-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
   .qg-gabarit { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
   .qg-entonnoir .qg-piste-ligne { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 3.5rem; grid-template-areas: 'texte piste part' '. perte perte'; gap: 10px; }
@@ -17443,6 +17453,7 @@ button.annonce-phrase-ligne { cursor: pointer; }
 }
 @media (min-width: 1400px) {
   .qg-tuiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .qg-tuiles.qg-tuiles-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 /* ── Le quiz du jour : un panneau qui donne envie ────────────────────────

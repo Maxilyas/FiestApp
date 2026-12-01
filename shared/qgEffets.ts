@@ -255,7 +255,7 @@ export interface EffetsDesAffiches {
 }
 
 /** « du Cabinet », « de la campagne » : le mode d'une page, dans une phrase. */
-export const DU_MODE: Record<ModeDuQg, string> = { soiree: 'des soirées', campagne: 'de la campagne', cabinet: 'du Cabinet', jour: 'du quiz du jour', duel: 'des duels' }
+export const DU_MODE: Record<ModeDuQg, string> = { soiree: 'des soirées', campagne: 'de la campagne', cabinet: 'du Cabinet', jour: 'du quiz du jour', duel: 'des duels', puits: 'du puits' }
 
 // ── Les repères sur les courbes ─────────────────────────────────────────────
 
@@ -323,7 +323,8 @@ const COURT_D_UNE_PAGE: Record<PageALAffiche | PageEnMaintenance, string> = {
   sphinx: 'le Sphinx',
   puits: 'le puits du Sphinx',
 }
-// Le Sphinx et son puits ne sont pas des modes du QG : le premier ne se joue que sur l'accueil, le second n'a pas encore de courbe à lui.
+// Le Sphinx n'est pas un mode du QG : il ne se joue que sur l'accueil. Son puits l'est depuis le 1er décembre 2026, et sa
+// page fermée ou rouverte se pose sur sa courbe.
 const MODE_D_UNE_PAGE_FERMABLE: Record<PageEnMaintenance, ModeDuQg | null> = {
   jour: 'jour',
   campagne: 'campagne',
@@ -332,7 +333,7 @@ const MODE_D_UNE_PAGE_FERMABLE: Record<PageEnMaintenance, ModeDuQg | null> = {
   cabinet: 'cabinet',
   boutique: null,
   sphinx: null,
-  puits: null,
+  puits: 'puits',
 }
 const estUnePageFermable = (x: unknown): x is PageEnMaintenance => (PAGES_EN_MAINTENANCE as readonly unknown[]).includes(x)
 

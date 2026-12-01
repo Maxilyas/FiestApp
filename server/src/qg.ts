@@ -60,7 +60,7 @@ import type { CalculEnTranches } from '../../shared/tranches'
 import { campagneDeLaVue } from '../../shared/qgCampagne'
 import { duelsDeLaVue } from '../../shared/qgDuels'
 import { activiteDesJoueurs, activiteParJour, joueursAMontrer, totauxDeLActivite, type PageDeLActivite, type SoireeDUnProfil } from '../../shared/qgActivite'
-import { modesCoteACote, partiesDesModes, type HistoriqueDesModes } from '../../shared/qgModes'
+import { modesCoteACote, partiesDesModes, type HistoriqueDesModes, type PartieDuPuitsLue } from '../../shared/qgModes'
 import { economieDuQg } from './economie'
 import { jourDe } from '../../shared/jour'
 import { JOURS_DES_RELUS, RELUS_MONTRES, type PageDesSignalements } from '../../shared/qgSignalements'
@@ -113,10 +113,10 @@ export interface QgDeps {
   /** Une question de soirée attend-elle ses réponses ? La vue gardée sert alors au-delà de sa minute (`VueGardee`). */
   salleEnJeu?: () => boolean
   /**
-   * Le puits du Sphinx, là seulement où il existe (`puitsIci`) : « À traiter » y compte les réponses contestées. Ailleurs,
-   * ses tables n'existent pas, et rien ne s'y lit.
+   * Le puits du Sphinx, là seulement où il existe (`puitsIci`) : « À traiter » y compte les réponses contestées, et ses
+   * parties y sont un mode comme les autres (`partiesDepuis`). Ailleurs, ses tables n'existent pas, et rien ne s'y lit.
    */
-  puits?: Pick<PuitsStore, 'aRelireAuQg'>
+  puits?: Pick<PuitsStore, 'aRelireAuQg' | 'partiesDepuis'>
 }
 
 /**
@@ -261,6 +261,8 @@ function profilsDesSoireesOuvertes(db: DB): Map<string, string[]> {
 export interface Journaux {
   parties: { qui: string; quand: number; questions: number; fin: number | null; justes: number; comptees: number }[]
   series: { qui: string; quand: number; mode: string | null; questions: number; fin: number | null; justes: number }[]
+  /** Les parties du puits du Sphinx (le 1er décembre 2026) ; aucune là où il n'existe pas. */
+  puits: PartieDuPuitsLue[]
   activite: { inscriptions: number[]; achats: number[]; soirees: SoireeDUnProfil[] }
 }
 
@@ -269,6 +271,7 @@ function avant(j: Journaux, minuit: number): Journaux {
   return {
     parties: j.parties.filter(e => e.quand < minuit),
     series: j.series.filter(e => e.quand < minuit),
+    puits: j.puits.filter(e => e.quand < minuit),
     activite: {
       inscriptions: j.activite.inscriptions.filter(quand => quand < minuit),
       achats: j.activite.achats.filter(quand => quand < minuit),
@@ -281,6 +284,7 @@ function boutABout(a: Journaux, b: Journaux): Journaux {
   return {
     parties: [...a.parties, ...b.parties],
     series: [...a.series, ...b.series],
+    puits: [...a.puits, ...b.puits],
     activite: {
       inscriptions: [...a.activite.inscriptions, ...b.activite.inscriptions],
       achats: [...a.activite.achats, ...b.activite.achats],
@@ -302,7 +306,7 @@ type ChiffresDeLaVue = Pick<VueDEnsemble, 'aujourdhui' | 'participations' | 'cam
  * même calcul qu'en un bloc (`qg.test.ts`).
  */
 export function* chiffresDeLaVue(
-  { parties, series, activite }: Journaux,
+  { parties, series, puits, activite }: Journaux,
   soirees: readonly SoireeDesParticipations[],
   minuits: readonly number[],
   maintenant: number,
@@ -313,6 +317,7 @@ export function* chiffresDeLaVue(
   const solo: { quand: number; qui: string; mode: Exclude<ModeDuQg, 'soiree'>; fin: number | null }[] = [
     ...parties.map(p => ({ quand: p.quand, qui: p.qui, mode: 'jour' as const, fin: p.fin })),
     ...series.map(s => ({ quand: s.quand, qui: s.qui, mode: modeDeLaSerie(s.mode), fin: s.fin })),
+    ...puits.map(p => ({ quand: p.quand, qui: p.qui, mode: 'puits' as const, fin: p.fin })),
   ]
   // La tuile de la campagne compte aussi le Cabinet : sa page le range parmi
   // ses sous-modes (`SOUS_MODES_DE_CAMPAGNE`), et elle y lit ses parties du
@@ -501,12 +506,13 @@ export function mountQg(app: Express, deps: QgDeps) {
   }
 
   const lireLesJournaux = async (depuis: number): Promise<Journaux> => {
-    const [parties, series, activite] = await Promise.all([
+    const [parties, series, puits, activite] = await Promise.all([
       deps.jour.partiesDepuis(depuis),
       deps.campagne.seriesDepuis(depuis),
+      deps.puits?.partiesDepuis(depuis) ?? [],
       deps.profiles.activiteDepuis(depuis),
     ])
-    return { parties, series, activite }
+    return { parties, series, puits, activite }
   }
 
   // Les jours finis ne bougent plus : lus une fois par jour, gardés jusqu'au
@@ -655,12 +661,12 @@ export function mountQg(app: Express, deps: QgDeps) {
   const pageDeLActivite = async (): Promise<PageDeLActivite> => {
     const maintenant = deps.maintenant()
     const minuits = minuitsDeParis(maintenant, JOURS_DU_QG)
-    const [{ parties, series, activite }, soirees, avantLesTrente] = await Promise.all([
+    const [{ parties, series, puits, activite }, soirees, avantLesTrente] = await Promise.all([
       lesTrenteJours(minuits),
       lesSoireesDepuis(deps, minuits[0], { jouees: true }),
       lHistorique(joursDesMinuits(minuits)[0]),
     ])
-    const seules = partiesDesModes(parties, series)
+    const seules = partiesDesModes(parties, series, puits)
     const classes = activiteDesJoueurs(seules, activite.soirees, minuits, maintenant)
     const montres = joueursAMontrer(classes)
     const [profilsMontres, modes] = await Promise.all([
@@ -780,8 +786,8 @@ export function mountQg(app: Express, deps: QgDeps) {
     campagne: deps.campagne,
     maintenant: deps.maintenant,
     actifsDepuis: async minuits => {
-      const { parties, series, activite } = await lesTrenteJours(minuits)
-      return new Set([...parties, ...series, ...activite.soirees].map(e => e.qui))
+      const { parties, series, puits, activite } = await lesTrenteJours(minuits)
+      return new Set([...parties, ...series, ...puits, ...activite.soirees].map(e => e.qui))
     },
   })
   app.get(

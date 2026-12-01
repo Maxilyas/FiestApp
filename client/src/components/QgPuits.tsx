@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api, motifDe } from '../api'
 import { Icon } from './Icon'
 import { Feuille } from './Pieces'
-import { Chiffre } from './QgModes'
+import { Chiffre, GabaritDUnMode } from './QgModes'
 import { GrapheDuTemps, type SerieDuGraphe } from './QgGraphes'
 import { CopierLeTableau } from './CopierLeTableau'
 import { PrenomDuJoueur } from './PrenomDuJoueur'
@@ -11,8 +11,10 @@ import { showToast } from '../state'
 import { espacesFines } from '../format'
 import { formatNumber } from '../../../shared/typographie'
 import { jourDe, jourEnToutesLettres } from '../../../shared/jour'
-import { jourAbrege } from '../../../shared/qg'
+import { jourAbrege, type VueDEnsemble } from '../../../shared/qg'
 import { partEcrite } from '../../../shared/qgJoueurs'
+import { entonnoirDuSolo } from '../../../shared/qgModes'
+import type { PeriodeDuQg } from '../../../shared/qgPeriodes'
 import {
   ISSUES_DU_PUITS,
   NOM_DE_L_ISSUE_DU_PUITS,
@@ -38,11 +40,28 @@ import type { EtatDeLaMaintenance } from '../../../shared/maintenance'
  * sur trente jours, jour par jour et genre par genre, la profondeur de tous, et chaque énigme écrite de tout temps, pour
  * y repérer celle qui est trop dure ou cassée ; et la porte de la maintenance, où il s'ouvre et se referme.
  *
+ * En tête, depuis le 1er décembre 2026 — le puits sixième mode du QG —, le gabarit des modes, comme au Cabinet : sa
+ * courbe sur la période de la barre, « En ce moment » et l'entonnoir d'une énigme, de son ouverture à sa fin, sans ses
+ * tuiles — la page a les siennes, sur trente jours. Il ne lit que la vue d'ensemble et le flux, déjà là : il n'attend pas
+ * la page.
+ *
  * Le propriétaire joue aussi : la page ne reçoit jamais une solution — ni la suite des coups, ni une réponse, ni rien
  * d'une fiche à secret —, seulement des comptes, et d'une énigme écrite son titre, son genre, sa famille et son niveau.
  * Là où le puits n'existe pas, c'est le serveur qui le dit : le client ne sait pas où il tourne.
  */
-export function QgPuits({ maintenance, versLaMaintenance }: { maintenance: EtatDeLaMaintenance | null; versLaMaintenance: () => void }) {
+export function QgPuits({
+  maintenance,
+  versLaMaintenance,
+  vue = null,
+  periode = '24h',
+  comparer = false,
+}: {
+  maintenance: EtatDeLaMaintenance | null
+  versLaMaintenance: () => void
+  vue?: VueDEnsemble | null
+  periode?: PeriodeDuQg
+  comparer?: boolean
+}) {
   const [page, setPage] = useState<PageDuPuitsAuQg | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -54,10 +73,40 @@ export function QgPuits({ maintenance, versLaMaintenance }: { maintenance: EtatD
       e => setError(motifDe(e)),
     )
   }, [])
-  if (error && !page) return <p className="error">{error}</p>
-  if (!page) return <p className="serif-note">Chargement…</p>
-  if (!page.ici) return <PasDePuitsIci />
-  return <PuitsAuQgVu page={page} maintenance={maintenance} versLaMaintenance={versLaMaintenance} />
+  // Là où le puits n'existe pas, rien à tracer : la page le dit seule.
+  if (page && !page.ici) return <PasDePuitsIci />
+  const totaux = vue?.periodes?.[periode]?.totaux
+  const etapes = totaux && entonnoirDuSolo(totaux, 'puits')
+  const gabarit = (
+    <GabaritDUnMode
+      mode="puits"
+      vue={vue}
+      periode={periode}
+      comparer={comparer}
+      sansTuiles
+      entonnoir={
+        etapes
+          ? {
+              titre: 'D’une énigme ouverte à sa fin',
+              etapes: etapes.map((e, i) => ({ ...e, nom: i === 0 ? 'Énigme ouverte' : 'Résolue, ensablée ou au chat' })),
+              note: 'À l’atelier comme sur une corde. Une énigme laissée en route se reprend et se finit plus tard ; laissée pour une neuvième, elle ne finit jamais.',
+            }
+          : null
+      }
+    />
+  )
+  return (
+    <>
+      {gabarit}
+      {error && !page ? (
+        <p className="error">{error}</p>
+      ) : !page || !page.ici ? (
+        <p className="serif-note">Chargement…</p>
+      ) : (
+        <PuitsAuQgVu page={page} maintenance={maintenance} versLaMaintenance={versLaMaintenance} />
+      )}
+    </>
+  )
 }
 
 /** Une espace insécable : « 0 » ne finit pas une ligne dont le mot ouvrirait la suivante. */

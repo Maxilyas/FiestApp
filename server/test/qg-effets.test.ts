@@ -290,8 +290,8 @@ test('avant / après : un jour moyen de chaque côté sur les jours que la mémo
     joueurs,
     profils: joueurs,
     nouveauxProfils: 1,
-    modes: { soiree: 0, campagne: 0, cabinet, jour: joueurs, duel: 0 },
-    parties: { soiree: 0, campagne: 0, cabinet, jour: joueurs, duel: 0 },
+    modes: { soiree: 0, campagne: 0, cabinet, jour: joueurs, duel: 0, puits: 0 },
+    parties: { soiree: 0, campagne: 0, cabinet, jour: joueurs, duel: 0, puits: 0 },
   })
   // Le repère : le dimanche 25 octobre 2026 à 2 h 30, l'heure qui se joue deux fois ; à 23 h 30, c'est encore le 25.
   const quand = Date.UTC(2026, 9, 25, 0, 30)

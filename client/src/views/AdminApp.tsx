@@ -295,6 +295,9 @@ const PERIODES_DES_PAGES: Partial<Record<Ecran | 'poste', { periodes: readonly P
   campagne: { periodes: PERIODES_DU_QG, comparer: true },
   cabinet: { periodes: PERIODES_DU_QG, comparer: true },
   duels: { periodes: PERIODES_DU_QG, comparer: true },
+  // Le puits, sixième mode depuis le 1er décembre 2026 : sa courbe et son entonnoir, comme le Cabinet ; ses tuiles et ses
+  // genres restent sur trente jours, de tout temps ses énigmes écrites.
+  puits: { periodes: PERIODES_DU_QG, comparer: true },
 }
 
 /**
@@ -303,7 +306,7 @@ const PERIODES_DES_PAGES: Partial<Record<Ecran | 'poste', { periodes: readonly P
  * du poste de commande sur « 7 j », on lisait l'économie du jour sans en être
  * averti (la revue d'ergonomie du 4 novembre 2026).
  */
-const FENETRE_PROPRE: Partial<Record<Ecran, string>> = { economie: 'Aujourd’hui · 30 j', sphinx: 'Aujourd’hui · 30 j', puits: '30 j · tout', joueurs: 'Jour · 7 j · 30 j', alertes: '30 j', erreurs: '7 j' }
+const FENETRE_PROPRE: Partial<Record<Ecran, string>> = { economie: 'Aujourd’hui · 30 j', sphinx: 'Aujourd’hui · 30 j', joueurs: 'Jour · 7 j · 30 j', alertes: '30 j', erreurs: '7 j' }
 
 /** À quoi « Comparer » compare : « Comparer » seul ne disait pas à quoi. Tout l'historique n'a pas d'avant : rien à comparer, pas de bouton. */
 const LA_PERIODE_D_AVANT: Record<PeriodeDuQg, string> = { '1h': 'l’heure d’avant', '24h': 'la veille', '7j': 'la semaine d’avant', '30j': 'le mois d’avant' }
@@ -856,7 +859,7 @@ export function AdminApp() {
         )}
         {ecran === 'cabinet' && <QgCabinet versLaMaintenance={() => aller('maintenance')} vue={vue} periode={periodeDesJournaux} comparer={comparer} />}
         {ecran === 'sphinx' && <QgSphinx maintenance={maintenance} versLaMaintenance={() => aller('maintenance')} />}
-        {ecran === 'puits' && <QgPuits maintenance={maintenance} versLaMaintenance={() => aller('maintenance')} />}
+        {ecran === 'puits' && <QgPuits maintenance={maintenance} versLaMaintenance={() => aller('maintenance')} vue={vue} periode={periodeDesJournaux} comparer={comparer} />}
         {ecran === 'duels' && <AdminDuels vue={vue} periode={periodeDesJournaux} comparer={comparer} />}
         {ecran === 'economie' && <AdminEconomie />}
         {/* Un geste referme des signalements : ce qui attend, et la pastille du rail, se relisent. */}

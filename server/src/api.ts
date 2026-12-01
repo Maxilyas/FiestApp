@@ -306,6 +306,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
     store: deps.store,
     jour: deps.jour,
     campagne: deps.campagne,
+    // Ses énigmes du puits parmi ses trente jours, là seulement où ses tables existent.
+    ...(deps.puits.ici && { puits: deps.puits.magasin }),
     // Sa traversée en route, et « Rendre la traversée », là où le Cabinet répond : ailleurs, la fiche n'en dit rien.
     ...(deps.cabinet.ouvert && { cabinet: deps.cabinet.magasin }),
     soireesPasCloses: deps.soireesPasCloses,
@@ -328,7 +330,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
     partages: deps.partages,
     rappels: deps.rappels,
     maintenant: deps.maintenant,
-    // Ses réponses contestées dans « À traiter », là seulement où ses tables existent.
+    // Ses réponses contestées dans « À traiter », et ses parties parmi celles des autres modes, là seulement où ses
+    // tables existent.
     ...(deps.puits.ici && { puits: deps.puits.magasin }),
   })
   // Le Cabinet de curiosités au QG : ses traversées, ses jeux, ses cartes, ses gardiens, son contenu — l'administrateur seul.

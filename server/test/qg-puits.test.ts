@@ -43,6 +43,15 @@ import {
 import { PALIERS_DES_FONDS_DU_PUITS } from '../../shared/fonds'
 import { PALIERS_DES_THEMES_DU_PUITS } from '../../shared/themes'
 import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
+import { releve } from '../src/core/pouls'
+import { modeDeLaSource } from '../../shared/pannes'
+import { EVENEMENTS_DES_ROUTES, faitDUneFinAuPuits, modeDuDirect } from '../../shared/qgDirect'
+import { QCM_DU_MODE, QUESTIONS_D_UNE_ENIGME, partiesDesModes, type LigneDesModes } from '../../shared/qgModes'
+import { BIT_DU_MODE, joursDeLaMemoire, minuitDuJour } from '../../shared/qgJoueurs'
+import { MODES_DU_QG, type VueDEnsemble } from '../../shared/qg'
+import type { PageDeLActivite } from '../../shared/qgActivite'
+import type { FicheDuJoueur } from '../../shared/profil'
+import { dUneTraite } from '../../shared/tranches'
 import { PALIER_DE_DEDALE, PALIER_DU_MINOTAURE } from '../../shared/puits/gains'
 
 // Le hasard ne décide de rien ici : l'Éclat tomberait une fois sur quarante, et ferait tomber un palier avec lui.
@@ -451,4 +460,131 @@ test('la réussite ne compte que les parties closes ; les étoiles, que les rés
   assert.equal(partiesDe(c), 15)
   assert.equal(reussiteAuPuits({ ...AUCUNE_PARTIE, 'en-route': 2, laissee: 1 }), null, 'rien de clos : rien à juger')
   assert.equal(etoilesMoyennes({ ...AUCUNE_PARTIE, chat: 1 }), null)
+})
+
+// ── Le puits, sixième mode du QG ───────────────────────────────────────────
+// Le souhait du propriétaire du 1er décembre 2026 : « dans le QG, je pourrais avoir tous les logs du puits ? Comme pour
+// campagne / cabinet / quiz du jour / duels — dans le direct, dans le poste de commande, côte à côte ». Ses parties
+// vivaient dans leur table, qu'aucun compte du QG ne lisait.
+
+test('le puits est un mode du QG : ses routes au direct et à la veille, une énigme par question, pas de QCM', () => {
+  assert.ok((MODES_DU_QG as readonly string[]).includes('puits'))
+  // Sa présence et ses pannes, par ses routes — sauf l'annonce du descellement, que l'accueil retient : qui la lit n'est
+  // pas au puits, mais elle tombe avec ses tables.
+  for (const route of ['GET /api/puits', 'POST /api/puits/parties', 'POST /api/puits/parties/:id/gestes', 'POST /api/puits/parties/:id/abandon', 'GET /api/puits/classement']) {
+    assert.equal(modeDuDirect(route), 'puits', route)
+    assert.equal(modeDeLaSource(route), 'puits', route)
+  }
+  assert.equal(modeDuDirect('POST /api/puits/annonce'), null)
+  assert.equal(modeDeLaSource('POST /api/puits/annonce'), 'puits')
+  // Ni le QG du puits, ni l'accueil qui le montre : pas des routes du mode.
+  assert.equal(modeDuDirect('GET /api/admin/puits'), null)
+  // Le fil : une énigme qui s'ouvre, la langue au chat, une réponse contestée — et la fin que la route des gestes raconte.
+  assert.equal(EVENEMENTS_DES_ROUTES['POST /api/puits/parties']?.mode, 'puits')
+  assert.equal(EVENEMENTS_DES_ROUTES['POST /api/puits/parties/:id/abandon']?.texte, 'Une langue au chat au puits')
+  assert.deepEqual(faitDUneFinAuPuits({ issue: 'gagnee', etoiles: 1 }), { sorte: 'partie', mode: 'puits', texte: 'Une énigme résolue au puits · 1 étoile' })
+  assert.equal(faitDUneFinAuPuits({ issue: 'gagnee', etoiles: 3 }).texte, 'Une énigme résolue au puits · 3 étoiles')
+  assert.equal(faitDUneFinAuPuits({ issue: 'ensablee' }).texte, 'Une énigme s’ensable au puits')
+  // Une énigme est une question posée ; sa réussite ne se fond pas dans une part de bonnes réponses.
+  const [partie] = partiesDesModes([], [], [{ qui: 'lea', quand: 10, fin: 70 }])
+  assert.deepEqual(partie, { qui: 'lea', quand: 10, mode: 'puits', questions: QUESTIONS_D_UNE_ENIGME, fin: 70, justes: 0, qcm: null })
+  assert.equal(QCM_DU_MODE.puits, false)
+})
+
+test('la mémoire du QG garde le puits : son bit dans la feuille de présence, ses parties, ses questions, ses durées finies', () => {
+  const jour = '2026-11-30'
+  const minuit = minuitDuJour(jour)
+  const fin = minuitDuJour('2026-12-01')
+  const H = 3_600_000
+  const solo = partiesDesModes(
+    [{ qui: 'lea', quand: minuit + 9 * H, questions: 10, fin: minuit + 9 * H + 300_000, justes: 7, comptees: 10 }],
+    [],
+    [
+      { qui: 'lea', quand: minuit + 20 * H, fin: minuit + 20 * H + 90_000 },
+      { qui: 'tom', quand: minuit + 21 * H, fin: null },
+    ],
+  )
+  const plus = { naissances: [], premieresSoirees: new Map(), missions: [], confettis: [], serveur: { demarrages: [], maintenant: fin, courant: 'x' }, heritage: new Map() }
+  const [ecrit] = dUneTraite(joursDeLaMemoire({ solo, soireesDesProfils: [], soirees: [], inscriptions: [], achats: [] }, [minuit], fin, new Map(), plus))
+  assert.deepEqual(
+    ecrit.presences.map(p => [p.qui, p.modes]),
+    [
+      ['lea', BIT_DU_MODE.jour | BIT_DU_MODE.puits],
+      ['tom', BIT_DU_MODE.puits],
+    ],
+  )
+  assert.equal(BIT_DU_MODE.puits, 32)
+  const c = ecrit.chiffres
+  assert.deepEqual([c.joueurs, c.modes.puits, c.parties.puits, c.questions?.puits], [2, 2, 2, 2])
+  // Sa durée : la seule finie, à la seconde ; sa réussite ne s'écrit pas — ce n'est pas un QCM.
+  assert.deepEqual(c.durees?.puits, [90])
+  assert.equal(c.reussite?.puits, undefined)
+})
+
+test('ses parties comptent au poste de commande, côte à côte, au fil du direct et sur la fiche d’un joueur — sans un nom', async () => {
+  const banc = await demarrer()
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    await ouvrir(banc, admin)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    const rangAvant = Math.max(0, ...releve.direct.lire().fil.map(e => e.rang))
+    const commencer = async (cookie: string, corps: unknown) => {
+      const r = await poster(banc, cookie, '/api/puits/parties', corps)
+      assert.equal(r.status, 200, r.corps.error)
+      return r.corps as PartieDuPuits
+    }
+    // Léa : une énigme résolue à trois étoiles, une autre donnée au chat. Tom : une laissée en route, un coup joué.
+    const une = await commencer(lea, { enigme: 'loup-chevre-chou' })
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${une.id}/gestes`, { depuis: 0, gestes: solutionDe(une.corde) })).corps.fin.etoiles, 3)
+    const chat = await commencer(lea, { enigme: 'fontaine-5-3' })
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${chat.id}/abandon`)).status, 200)
+    const enRoute = await commencer(tom, { enigme: 'loup-chevre-chou' })
+    assert.equal((await poster(banc, tom, `/api/puits/parties/${enRoute.id}/gestes`, { depuis: 0, gestes: solutionDe(enRoute.corde).slice(0, 1) })).corps.gestes, 1)
+    // Et une laissée pour une neuvième, de tout à l'heure : elle compte, mais n'a rien fini.
+    const tomId = idDe(banc, 'tom')
+    const t = Date.now() - 60_000
+    enBase(banc, db =>
+      db
+        .prepare(`INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, gestes, issue, chute, commencee_le, finie_le) VALUES ('laissee-1', ?, ?, 'cruches', 'atelier', 0, 1, '[]', 'laissee', 0, ?, ?)`)
+        .run(tomId, JSON.stringify({ id: 'fontaine-5-3' }), t, t + 30_000),
+    )
+
+    // Le poste de commande : quatre énigmes, deux joueurs, deux finies — sur chaque période, et aujourd'hui.
+    const vue = (await lire(banc, admin, '/api/admin/qg')).corps as VueDEnsemble
+    for (const periode of ['1h', '24h', '7j', '30j'] as const) {
+      const totaux = vue.periodes![periode].totaux
+      assert.deepEqual([totaux.parties.puits, totaux.modes.puits, totaux.finies?.puits], [4, 2, 2], periode)
+    }
+    assert.deepEqual([vue.participations.at(-1)!.parties.puits, vue.participations.at(-1)!.modes.puits], [4, 2])
+    assert.equal(vue.aujourdhui.profilsActifs.aujourdhui, 2, 'Léa et Tom, actifs pour n’avoir joué qu’au puits')
+    assert.equal(vue.periodes!.tout.totaux.parties.puits, 4, 'tout l’historique aussi')
+
+    // Côte à côte : sa ligne — ses joueurs, ses énigmes, une question chacune, pas de réussite, la durée de ses finies.
+    const activite = (await lire(banc, admin, '/api/admin/activite')).corps as PageDeLActivite
+    const ligne = activite.modes!.periodes['24h'].find(l => l.mode === 'puits') as LigneDesModes
+    assert.deepEqual({ ...ligne, duree: ligne.duree && { finies: ligne.duree.finies } }, { mode: 'puits', joueurs: 2, parties: 4, questions: 4, reussite: null, duree: { finies: 2 } })
+    assert.ok(ligne.duree!.medianeMs !== null && ligne.duree!.medianeMs >= 0)
+    assert.equal(activite.modes!.tout!.lignes.find(l => l.mode === 'puits')!.parties, 4)
+    assert.deepEqual([activite.totaux.parties.puits, activite.totaux.questions.puits, activite.totaux.joueurs.puits], [4, 4, 2])
+    const assidus = new Map(activite.joueurs.map(j => [j.login, j]))
+    assert.deepEqual([assidus.get('lea')?.parties.puits, assidus.get('tom')?.parties.puits], [2, 2])
+
+    // La fiche de Léa : ses trente jours, mode par mode.
+    const fiche = (await lire(banc, admin, `/api/admin/profils/${idDe(banc, 'lea')}`)).corps as FicheDuJoueur
+    assert.deepEqual([fiche.activite?.parties.puits, fiche.activite?.questions.puits], [2, 2])
+
+    // Le direct : chacun compté dans le puits ces cinq minutes, et le fil qui raconte — sans un prénom.
+    const direct = releve.direct.lire(0, rangAvant)
+    assert.ok(direct.enCours.modes.puits >= 2, `${direct.enCours.modes.puits} au puits`)
+    const textes = new Map(direct.fil.filter(e => e.mode === 'puits').map(e => [e.texte, e.n]))
+    assert.ok((textes.get('Une énigme du puits s’ouvre') ?? 0) >= 3, [...textes.keys()].join(' · '))
+    assert.ok(textes.has('Une énigme résolue au puits · 3 étoiles'), [...textes.keys()].join(' · '))
+    assert.ok(textes.has('Une langue au chat au puits'), [...textes.keys()].join(' · '))
+    // Ni qui, ni l'énigme : le fil se lit sur le poste de commande de n'importe quel écran.
+    const fil = JSON.stringify(direct.fil)
+    for (const nom of ['Léa', 'Tom', tomId, idDe(banc, 'lea'), 'loup-chevre-chou', 'fontaine-5-3']) assert.ok(!fil.includes(nom), `« ${nom} » au fil`)
+  } finally {
+    await banc.close()
+  }
 })
