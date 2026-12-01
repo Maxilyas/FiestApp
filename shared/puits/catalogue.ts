@@ -9,16 +9,21 @@
 // (`server/scripts/puits-moules.ts`).
 import type { Fiche, MouleQuelconque, Niveau } from './socle'
 import { allumettes, ALLUMETTES } from './moules/allumettes'
+import { ariane, ARIANE } from './moules/ariane'
+import { astres, ASTRES } from './moules/astres'
 import { blocs, BLOCS } from './moules/blocs'
 import { cailloux, CAILLOUX } from './moules/cailloux'
 import { carre, CARRES } from './moules/carre'
+import { compte, COMPTES } from './moules/compte'
 import { cruches, CRUCHES } from './moules/cruches'
 import { dalles, DALLES } from './moules/dalles'
 import { damier, DAMIER } from './moules/damier'
 import { dessins, DESSINS } from './moules/dessins'
 import { echiquier, ECHIQUIER } from './moules/echiquier'
+import { gardiens, GARDIENS } from './moules/gardiens'
 import { glisser, GLISSER } from './moules/glisser'
 import { grenouilles, GRENOUILLES } from './moules/grenouilles'
+import { jarres, JARRES } from './moules/jarres'
 import { lampes, LAMPES } from './moules/lampes'
 import { minotaure, MINOTAURE } from './moules/minotaure'
 import { sabliers, SABLIERS } from './moules/sabliers'
@@ -29,9 +34,10 @@ import { traversee, TRAVERSEES } from './moules/traversee'
 
 // L'ordre est celui de l'atelier, socle par socle : les chemins, les poses, les duels.
 // Les blocs du tombeau et les dessins cachés n'ont pas d'énigme écrite : le Sphinx les invente toutes (la revue du
-// 29 novembre 2026) ; le labyrinthe du Minotaure et le scarabée non plus (le 30 novembre 2026).
-export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, minotaure, scarabee, echiquier, damier, carre, trait, allumettes, dessins, dalles, cailloux, tablette }
-export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...MINOTAURE, ...SCARABEE, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DESSINS, ...DALLES, ...CAILLOUX, ...TABLETTE]
+// 29 novembre 2026) ; le labyrinthe du Minotaure et le scarabée non plus (le 30 novembre 2026), ni les gardiens, les
+// jarres, le compte est bon, le jour et la nuit et le fil d'Ariane (le 1er décembre 2026).
+export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, minotaure, gardiens, scarabee, jarres, compte, echiquier, damier, carre, trait, allumettes, dessins, astres, ariane, dalles, cailloux, tablette }
+export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...MINOTAURE, ...GARDIENS, ...SCARABEE, ...JARRES, ...COMPTES, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DESSINS, ...ASTRES, ...ARIANE, ...DALLES, ...CAILLOUX, ...TABLETTE]
 
 /**
  * Ce qui refait une énigme : le nom d'une fiche écrite, ou la graine d'une
