@@ -28,9 +28,11 @@ import { BADGES } from './divins-peints'
  * « C'est pas un peu dommage de ne pas pouvoir mettre les finitions /
  * bordures etc. dessus ? »), il s'habille à sa façon : un métal — Argent, Or,
  * Holo — ne trace pas de cercle autour d'un bijou qui n'est pas rond, il
- * teinte sa lumière ; une lumière du 15 au 50 prend la place de ses rayons
- * (`Avatar.tsx`) ; et sous une bordure de ligue, ses rayons passent derrière
- * elle et en sortent entre les feuilles — sa gloire (`Gloire`). Toujours ni
+ * teinte sa lumière ; une lumière du 15 au 50 s'ajoute à la sienne
+ * (`Avatar.tsx` — elle en prenait la place jusqu'au 1er décembre 2026,
+ * `retours/2026-12-01/divins-et-lumieres/`) ; et sous une bordure de ligue,
+ * ses rayons passent derrière elle et en sortent entre les feuilles — sa
+ * gloire (`Gloire`), sous une lumière comme sans. Toujours ni
  * Éclat ni matière : un filtre de couleur sur un bijou peint lui ferait
  * perdre ses émaux.
  *

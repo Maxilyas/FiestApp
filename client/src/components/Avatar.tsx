@@ -66,11 +66,13 @@ interface Props {
  * Sa finition n'arrive ici que si son joueur l'a épinglée (`finitionSur`,
  * `shared/profil.ts` : en `auto`, le serveur dit `mat`) : un métal teinte ses
  * rayons, sans cercle — un halo rond autour d'un bijou qui ne l'est pas
- * l'abîmait, la maquette l'a montré — ; une lumière du 15 au 50 prend la
- * place de ses rayons, jamais les deux ensemble. Sous une bordure de ligue,
- * ses rayons passent derrière elle et en sortent (`Gloire`, `Divin.tsx`), et
- * le bijou grandit un peu pour passer franchement par-dessus son fil. Ni
- * Éclat ni matière, toujours.
+ * l'abîmait, la maquette l'a montré — ; une lumière du 15 au 50 s'ajoute à
+ * sa lumière à lui, depuis le 1er décembre 2026 (elle en prenait la place, et
+ * le Divin d'un joueur qui avait épinglé Orage n'avait plus rien de divin sur
+ * sa carte : `retours/2026-12-01/divins-et-lumieres/`). Sous une bordure de
+ * ligue, ses rayons passent derrière elle et en sortent (`Gloire`,
+ * `Divin.tsx`), sous une lumière comme sans, et le bijou grandit un peu pour
+ * passer franchement par-dessus son fil. Ni Éclat ni matière, toujours.
  *
  * Un portrait des branches (`Portrait.tsx`) se porte comme un légendaire :
  * la finition devient son cercle, l'Éclat son ciel rare. Un compagnon de la
@@ -141,12 +143,12 @@ export function Avatar({ avatar, finition, eclat, legendaire, className, grand, 
   // Son portrait, son compagnon, s'il est arrivé : l'emoji tient la place en attendant.
   const portrait = tete && Portrait && dessinDuPortrait(dessins, tete) ? tete : null
   const compagnon = forme && Compagnon && dessinDuCompagnon(dessins, forme) ? forme : null
-  // La lumière de sa finition, si elle est arrivée. Sous un Divin, elle prend la place de la sienne.
+  // La lumière de sa finition, si elle est arrivée. Sous un Divin, elle s'ajoute à la sienne.
   const lumiere = Lumiere ? lumineuse(finition) : null
   // Sa bordure de ligue, si elle est arrivée.
   const cadre = Bordure && bordure ? bordure : null
-  // La gloire d'un Divin bordé : ses rayons derrière sa bordure — sauf sous la lumière d'une finition, qui en tient lieu.
-  const gloire = !!divin && !!Divin && !!Gloire && !!cadre && !lumiere
+  // La gloire d'un Divin bordé : ses rayons derrière sa bordure, sous la lumière d'une finition aussi (le 1er décembre 2026).
+  const gloire = !!divin && !!Divin && !!Gloire && !!cadre
   // La matière qu'il porte : jamais sous un Divin, ni sous un compagnon, que l'Éclat passe sous son ciel rare sans le tailler.
   const matiere = typeof eclat === 'string' && !divin && !compagnon ? eclat : null
   const classes = ['av']
@@ -177,7 +179,7 @@ export function Avatar({ avatar, finition, eclat, legendaire, className, grand, 
   if (scelle) classes.push('av-scelle')
   const dedans = (
     <>
-      {/* Avant la bordure : elle passe devant ses rayons, qui sortent entre ses feuilles. */}
+      {/* Avant la bordure : elle passe devant ses rayons, qui sortent entre ses feuilles. Dans la lumière d'une finition, devant ce qu'elle pose derrière lui. */}
       {gloire && Gloire && divin && <Gloire cle={divin} finition={finition} />}
       {/* Derrière l'avatar : le débord d'un médaillon passe par-dessus elle. */}
       {/* Son motif : celui qu'il a choisi, sinon celui qui va à ce qu'il porte (`motifAccorde`, le 26 novembre 2026). */}

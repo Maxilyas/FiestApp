@@ -246,8 +246,9 @@ const ETATS: Etat[] = [
     },
   },
   // Un Divin sur sa carte, habillé depuis le 22 novembre 2026 : en gloire sous sa bordure, à sa propre lumière (`mat`,
-  // ce que le serveur dit en « Auto ») ; sans bordure, comme avant ; un métal qui teinte ses rayons ; une lumière à la
-  // place de sa gloire ; sur un fond de carte, et sous Ivoire, où sa lumière s'assombrit pour se lire.
+  // ce que le serveur dit en « Auto ») ; sans bordure, comme avant ; un métal qui teinte ses rayons ; une lumière qui
+  // s'ajoute à sa gloire, sans le faire rapetisser (le 1er décembre 2026) ; sur un fond de carte, et sous Ivoire, où sa
+  // lumière s'assombrit pour se lire.
   ...(
     [
       ['en-gloire', {}],
@@ -255,6 +256,8 @@ const ETATS: Etat[] = [
       ['holo', { finition: 'holo' }],
       ['constellation', { finition: 'constellation' }],
       ['helios-maitre', { legendaire: 'dv:helios', bordure: { ligue: 'maitre', crans: 12 } }],
+      // Le cas qui a fait changer la règle : Orage épinglé, sous la bordure des maîtres (`retours/2026-12-01/divins-et-lumieres/`).
+      ['arbre-orage-maitre', { legendaire: 'dv:arbre', finition: 'orage', bordure: { ligue: 'maitre', crans: 12, motif: 'feuilles-platine' } }],
     ] as const
   ).map(([nom, plus]) => ({
     nom: `10-divin-${nom}`,

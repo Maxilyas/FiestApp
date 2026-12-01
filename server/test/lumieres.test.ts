@@ -118,7 +118,7 @@ test('la lumière entoure l’emoji : derrière lui, puis devant — le Diamant,
   for (const finition of ['holo', 'or', undefined]) assert.doesNotMatch(await avatar({ finition }), /class="lu /, String(finition))
 })
 
-test('autour d’un médaillon, son cercle fait l’anneau ; sous un Divin, elle prend la place de ses rayons, et un métal les teinte', async () => {
+test('autour d’un médaillon, son cercle fait l’anneau ; sous un Divin, elle s’ajoute à ses rayons, et un métal les teinte', async () => {
   await charger('Lumiere', 'Legendaire', 'Divin')
   // L'Astrolabe autour du Phénix : l'orbite et la nébuleuse, pas le limbe ni
   // l'anneau serti — c'est le cercle du médaillon qui est gradué. Deux
@@ -137,13 +137,18 @@ test('autour d’un médaillon, son cercle fait l’anneau ; sous un Divin, elle
   // Les Voiles se lèvent derrière lui comme derrière un emoji.
   assert.match(await avatar({ legendaire: 'lg:phenix', finition: 'aurore' }), /lu-voile-1/)
   // Sous un Divin (le 22 novembre 2026 ; il n'en prenait aucune) : la lumière d'une finition qu'il a épinglée, comme
-  // autour d'un médaillon — l'orbite et la nébuleuse, pas l'anneau fait pour un emoji —, à la place de ses rayons et
-  // de ses étincelles, que la feuille efface : les deux ensemble se brouillaient.
+  // autour d'un médaillon — l'orbite et la nébuleuse, pas l'anneau fait pour un emoji. Depuis le 1er décembre 2026,
+  // elle s'ajoute à ses rayons et à ses étincelles : elle en prenait la place, et le Divin d'un joueur qui avait
+  // épinglé Orage n'avait plus rien de divin sur sa carte (`retours/2026-12-01/divins-et-lumieres/`).
   const divin = await avatar({ legendaire: 'dv:lotus', finition: 'constellation' })
   assert.match(divin, /class="av av-divin av-lumiere"/)
   assert.match(divin, /lu-orbite-avant/)
-  assert.doesNotMatch(divin, /lu-astrolabe|lu-gemmes|av-constellation|dv-gloire/)
-  assert.match(CSS, /\.av-divin\.av-lumiere \.dv-peint > \.dv-rayons,\s*\.av-divin\.av-lumiere \.dv-etincelles \{ display: none; \}/)
+  assert.doesNotMatch(divin, /lu-astrolabe|lu-gemmes|av-constellation/)
+  assert.match(divin, /class="dv-rayons"/)
+  assert.match(divin, /class="dv-etincelles"/)
+  assert.doesNotMatch(CSS, /\.av-divin\.av-lumiere[^{]*\.dv-(?:rayons|etincelles)[^{]*\{[^}]*display: none/, 'ni ses rayons ni ses étincelles ne s’effacent sous une lumière')
+  // Sur la carte, sa lumière ne le fait pas rapetisser : sa gloire déborde déjà de l'illustration, comme sans elle.
+  assert.match(CSS, /\.carte-illustration \.carte-avatar\.av-lumiere:not\(\.av-divin\) \{ font-size: 40px; font-size: clamp\(40px, 27cqh, 58px\); \}/)
   // Un métal ne trace ni halo ni cercle autour d'un bijou qui n'est pas rond : il teinte sa lumière.
   const lotus = await avatar({ legendaire: 'dv:lotus', finition: 'mat' })
   const dore = await avatar({ legendaire: 'dv:lotus', finition: 'or' })

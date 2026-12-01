@@ -119,7 +119,7 @@ export function AlbumDuStyle({ partie, profil, note = true }: { partie: PartieDu
    * la finition ou la bordure — celui qu'il porte, un légendaire compris :
    * l'emoji d'en dessous s'y montrait (le 14 octobre 2026). Un Divin aussi,
    * depuis le 22 novembre 2026 : chaque finition telle qu'il la porterait
-   * épinglée — un métal teinte sa lumière, une lumière prend sa place —,
+   * épinglée — un métal teinte sa lumière, une lumière s'y ajoute —,
    * chaque bordure avec sa gloire.
    */
   const visuel = (o: ObjetDuStyle, grand = false): ReactNode => {

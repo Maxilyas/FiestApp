@@ -11,7 +11,7 @@
 // éclaté, un portrait à sa forme ultime, sous la lumière des finitions, du 15
 // au 50. Et les Divins, qui s'habillent à leur façon depuis le 22 novembre
 // 2026 : en gloire sous chaque ligue, les dix-huit, les métaux qui teintent
-// leur lumière, les lumières qui prennent sa place, une liste.
+// leur lumière, les lumières qui s'y ajoutent, une liste.
 //
 //   npx tsx scripts/planche-bordures.ts ../export/planches
 //
@@ -128,7 +128,7 @@ const divins = `<h2>Les Divins, en gloire</h2><div class="ligne">
     ${(['argent', 'or', 'holo'] as const).map(f => enGloire({ legendaire: 'dv:chronos', finition: f, bordure: { ligue: 'platine', crans: 12 } }, 60, `Chronos · ${NOM_FINITION[f]}`)).join('')}
   </div>
   <div class="ligne">
-    <div class="nom">Les lumières<small>à la place de sa gloire</small></div>
+    <div class="nom">Les lumières<small>avec sa gloire</small></div>
     ${LUMIERES.map((f, i) => enGloire({ legendaire: ['dv:athena', 'dv:artemis', 'dv:lotus', 'dv:osiris', 'dv:dechu', 'dv:seraphin', 'dv:pantheon', 'dv:helios'][i], finition: f, bordure: i % 2 ? { ligue: LIGUES[i % LIGUES.length].cle, crans: 12 } : null }, 60, NOM_FINITION[f])).join('')}
   </div>
   <div class="ligne">
@@ -150,7 +150,7 @@ const listes = `<h2>En petit</h2><div class="ligne">
 const PLANCHES: [string, string][] = [
   ['bordures', page('Les bordures de ligue', 'Six ligues, douze finitions : une parure au métal de sa ligue, la finition autour d’elle', alliages + crans + debords + listes)],
   ['bordures-ivoire', page('Les bordures de ligue, en Ivoire', 'Le thème clair', alliages + listes, 'ivoire')],
-  ['divins-habilles', page('Les Divins habillés', 'Sous une bordure, en gloire ; un métal teinte sa lumière ; une lumière prend sa place', divins)],
+  ['divins-habilles', page('Les Divins habillés', 'Sous une bordure, en gloire ; un métal teinte sa lumière ; une lumière s’y ajoute', divins)],
   ['divins-habilles-ivoire', page('Les Divins habillés, en Ivoire', 'Le thème clair : sa lumière s’assombrit pour s’y lire', divins, 'ivoire')],
 ]
 

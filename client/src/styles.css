@@ -6676,13 +6676,14 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
    bijou grandit sur place (1,12) : à sa taille, il était posé dans le fil
    comme dans une cage ; à 1,25, le Panthéon cachait sa bordure.
 
-   Sous la lumière d'une finition, du 15 au 50, ses rayons et ses étincelles
-   lui laissent la place : les deux ensemble se brouillaient. Sa lueur et
-   l'éclat sur son or restent. */
+   Sous la lumière d'une finition, du 15 au 50, ses rayons, sa gloire et ses
+   étincelles restent : la lumière s'ajoute à la sienne. Du 22 novembre au
+   1er décembre 2026, elle en prenait la place — sous les rayons courts du
+   bijou, les deux ensemble se brouillaient ; en gloire, ils se lisent, et le
+   Divin d'un joueur qui avait épinglé Orage n'avait plus rien de divin sur sa
+   carte (`retours/2026-12-01/divins-et-lumieres/`). */
 .av-divin.av-bordure .av-emoji > .dv { scale: 1.12; }
-.av-divin.av-bordure .dv-peint > .dv-rayons,
-.av-divin.av-lumiere .dv-peint > .dv-rayons,
-.av-divin.av-lumiere .dv-etincelles { display: none; }
+.av-divin.av-bordure .dv-peint > .dv-rayons { display: none; }
 
 /* La gloire : centrée sur l'avatar, derrière la bordure, posée avant elle.
    `--g` est son diamètre autour d'un bijou de 1,12 em : resserrée là où
@@ -7663,9 +7664,12 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
    il couvrait sa tête — et ses faces ne défilant presque plus, le prénom ne
    glisse plus guère sur ses franges. */
 .carte-dedans.carte-fond.fond-theatre:not(.fond-apercu)::before { z-index: -1; }
-/* Son avatar grandit avec l'illustration ; sa lumière, qui déborde le plus, le fait plus petit. */
+/* Son avatar grandit avec l'illustration ; sa lumière, qui déborde le plus, le fait plus petit.
+   Sauf un Divin (le 1er décembre 2026) : sa gloire déborde déjà de l'illustration, et la lumière
+   d'une finition qui s'y ajoute le faisait rapetisser d'un tiers — la planche de
+   `retours/2026-12-01/divins-et-lumieres/`. Ce qui déborde se perd au bord, comme sa gloire seule. */
 .carte-illustration .carte-avatar { margin: 0; font-size: 58px; font-size: clamp(58px, 40cqh, 86px); }
-.carte-illustration .carte-avatar.av-lumiere { font-size: 40px; font-size: clamp(40px, 27cqh, 58px); }
+.carte-illustration .carte-avatar.av-lumiere:not(.av-divin) { font-size: 40px; font-size: clamp(40px, 27cqh, 58px); }
 /* L'avatar se touche : il s'ouvre en grand (`AvatarEnGrand`). Un bouton nu
    — c'est l'avatar qu'on voit, pas un bouton. */
 .carte-avatar-bouton {
