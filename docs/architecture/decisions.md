@@ -690,6 +690,15 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/profil.ts`, `client/src/components/Divin.tsx`, `client/src/components/Avatar.tsx`, `client/src/styles.css`, `server/src/auth/profiles.ts`, `shared/loge.ts`*
 
+### La lumière d'une finition s'ajoute à celle d'un Divin
+**Contexte** : le 1er décembre 2026, le propriétaire : « Les rayons lumineux du divin de Ben en prod n'apparaissent plus sur la carte du joueur, c'est normal ? ». Ben avait épinglé Orage avant que l'Arbre-Monde ne descende sur lui : la lumière prenait la place de sa gloire, et sous sa bordure des maîtres, Orage perdant son anneau électrique, il ne restait qu'un nuage bleu ; sur la carte, la lumière faisait aussi rapetisser l'avatar d'un tiers. « Je trouvais les lumières du divin vraiment jolies. » La planche de l'Arbre-Monde (`retours/2026-12-01/divins-et-lumieres/`) a montré quatre pistes : aujourd'hui, les deux, les deux à sa taille, la gloire teintée de la couleur de la lumière.
+
+**Décision** : « les deux, à sa taille » — ses rayons, sa gloire et ses étincelles restent sous une lumière épinglée, qui s'ajoute à eux, et sur la carte la lumière ne le fait plus rapetisser. Le brouillage de la maquette du 22 novembre venait des rayons courts du bijou, sans bordure ni gloire ; en gloire, les deux se lisent. Écartée, la gloire teintée : propre, mais une lumière gagnée au niveau 35 n'y était plus qu'une couleur.
+
+**Conséquence** : ce qui est chargé l'est un peu plus — sous Prisme, les Abysses ou le Disco, l'atmosphère de la lumière et la gloire se mêlent ; dans une liste, rien ne change (ni gloire ni rayons). « Auto » garde sa propre lumière seule.
+
+*Fichiers : `client/src/components/Avatar.tsx`, `client/src/styles.css`*
+
 ### Un Divin dit son nom, et rien d'autre
 **Contexte** : un Divin pas encore descendu ne disait rien de lui, pas même son nom — « Un Divin, inconnu » dans l'album, « Pas encore descendu » dans la salle du classement des collections. Son nom n'apparaissait que lorsque quelqu'un en tenait un ; personne n'en tenait en production (le 22 novembre 2026), et les joueurs ne voyaient que dix-huit voiles identiques : rien à désirer, rien à chercher.
 

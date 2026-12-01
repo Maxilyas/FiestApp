@@ -44,6 +44,17 @@ recomposant son JSX, leurs règles préfixées `mq-`.
   le Prisme et le Disco, un vert-violet pour l'Aurore), et ses petites
   figures volent devant. À sa taille.
 
+## Le choix
+
+Le même jour, devant les planches et le film : « ok applique tes
+recommandation » — **C, les deux, à sa taille**. Dans `Avatar.tsx` (la gloire
+posée sous une lumière aussi) et `styles.css` (ses rayons et ses étincelles ne
+s'effacent plus ; `.carte-illustration .carte-avatar.av-lumiere:not(.av-divin)`)
+depuis le commit suivant ; le pourquoi dans `docs/architecture/decisions.md`
+(« La lumière d'une finition s'ajoute à celle d'un Divin »). `planche.ts` ne se
+rejoue tel quel qu'au commit de la maquette : depuis, A n'est plus
+« aujourd'hui ».
+
 ## Les fichiers
 
 - `planche-1-ben.jpg` — les cinq cartes de Ben, à la taille du téléphone.

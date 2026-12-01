@@ -223,7 +223,8 @@ export function finitionPortee(choisie: unknown, niveau: number): Finition {
  * lumière, et la garde tant que la finition reste en `auto` : la plus belle
  * qu'il a ne s'impose pas à lui (`mat`). Seule celle qu'il a épinglée
  * lui-même l'habille — un métal teinte sa lumière, une lumière du 15 au 50
- * prend sa place (`Avatar.tsx`). Le choix du propriétaire du 22 novembre
+ * s'y ajoute (`Avatar.tsx` ; elle en prenait la place jusqu'au 1er décembre
+ * 2026, `retours/2026-12-01/divins-et-lumieres/`). Le choix du propriétaire du 22 novembre
  * 2026, sur maquette (`retours/2026-11-22/divins-habilles/`) : jusque-là, un
  * Divin ne prenait aucune finition. La même règle au serveur (`apparenceDe`,
  * `toPublic`) et dans l'essai de la loge (`avecLEssai`).

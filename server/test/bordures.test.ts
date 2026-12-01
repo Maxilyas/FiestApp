@@ -323,16 +323,18 @@ test('la bordure vient avec son fichier, derrière l’avatar ; ce qui sort d’
   assert.match(divin, /<span class="dv-gloire" style="--dv-rvb:255, 176, 204;--dv-rvb-clair:[\d, ]+" aria-hidden="true"><span class="dv-rayons"><\/span><span class="dv-rayons dv-rayons-2"><\/span><\/span>/)
   // Sans bordure, il reste comme avant : ses rayons dans son bijou, pas de gloire.
   assert.doesNotMatch(await avatar({ legendaire: 'dv:lotus' }), /dv-gloire|av-bordure/)
-  // Sous la lumière d'une finition, elle prend la place de sa gloire : jamais les deux ensemble.
+  // Sous la lumière d'une finition, sa gloire reste (le 1er décembre 2026 — la lumière en prenait la place) : dans la
+  // lumière, puis la bordure devant elle, puis le bijou ; ce que la lumière pose devant lui vient après.
   const eclaire = await avatar({ legendaire: 'dv:lotus', finition: 'constellation', bordure: { ligue: 'maitre', crans: 12 } })
   assert.match(eclaire, /class="av av-divin av-lumiere av-bordure"/)
-  assert.doesNotMatch(eclaire, /dv-gloire/)
+  const [arriere, gloireEclairee, cadreEclaire, bijouEclaire, avant] = ['class="lu lu-arriere"', 'class="dv-gloire"', 'class="bo bo-maitre bo-sertie"', 'class="av-emoji"', 'class="lu lu-avant"'].map(c => eclaire.indexOf(c))
+  assert.ok(arriere >= 0 && arriere < gloireEclairee && gloireEclairee < cadreEclaire && cadreEclaire < bijouEclaire && bijouEclaire < avant, 'la lumière derrière, la gloire, la bordure, le bijou, la lumière devant')
 })
 
 test('un Divin bordé : ses rayons sortent du bijou, qui grandit dans son fil ; dans une liste, ni gloire ni rayons', () => {
   const regle = (sel: string) => CSS.match(new RegExp(`(?:^|[},])\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:,[^{]*)?\\{([^}]*)\\}`))?.[1]
   // Les rayons du bijou passeraient devant la bordure et s'arrêteraient à son fil : ils s'effacent pour la gloire.
-  assert.match(CSS, /\.av-divin\.av-bordure \.dv-peint > \.dv-rayons,\s*\.av-divin\.av-lumiere \.dv-peint > \.dv-rayons,\s*\.av-divin\.av-lumiere \.dv-etincelles \{ display: none; \}/)
+  assert.match(CSS, /\.av-divin\.av-bordure \.dv-peint > \.dv-rayons \{ display: none; \}/)
   // À sa taille il était posé dans le fil comme dans une cage ; à 1,25, le Panthéon cachait sa bordure.
   assert.match(regle('.av-divin.av-bordure .av-emoji > .dv') ?? '', /scale: 1\.12/)
   // Derrière la bordure (posée avant elle, au même plan), sans rien qui se touche.
