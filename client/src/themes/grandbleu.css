@@ -1,0 +1,381 @@
+/* ── Le Grand Bleu · Légendaire ──
+   La pleine eau en plein jour : les rayons de la surface, une baleine à bosse
+   et son petit, le récif de corail — et un requin-baleine qui passe de temps
+   en temps. Le souhait d'un joueur, relayé par le propriétaire le 1er décembre
+   2026 : « un thème sur la plongée, genre requin baleine ». L'Océan garde ses
+   abysses de nuit, dessinés en CSS ; celui-ci est peint, et le corail du récif
+   tient lieu d'or.
+
+   L'un des thèmes peints (`server/scripts/anime/decors.ts`, le groupe
+   `grandbleu`). Le décor tient en quatre couches fixes : le tableau sous son
+   voile, peints ensemble (`html::before`) ; les rayons qui ondulent, une bande
+   en haut de l'écran (`body::before`) ; le requin-baleine qui traverse, à la
+   taille de son corps, portant le voile qu'il croise, découpé à sa forme
+   (`body::after`) ; les bulles qui montent, d'un pas de leur motif
+   (`#root::after`). Elles ne captent jamais un doigt et ne bougent que par
+   `transform` et `opacity`. Le voile est épais en haut, où la surface brille
+   et où s'écrivent l'en-tête et la question ; le texte posé sur la page garde
+   un halo de nuit. `design.test.ts` en mesure les contrastes.
+
+   Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
+   écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
+   nocturne sous tous les thèmes (`fonds.test.ts`). */
+
+@font-face {
+  font-family: 'Raleway';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/themes/raleway.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/themes/barlow-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/themes/barlow-600.woff2') format('woff2');
+}
+
+/* Le bleu de la pleine eau, le corail du récif. */
+:root[data-theme='grandbleu'] {
+  --bg: #061a30;
+  --bg-halo: #0d3a63;
+  --bg-raised: #0a2440;
+  --ink: #eef8ff;
+  --muted: #b7d1e8;
+  --accent: #ff8c6b;
+  --accent-rgb: 255, 140, 107;
+  --accent-hover: #ffa488;
+  --accent-text: #ff9f82;
+  --accent-text-hover: #ffbca6;
+  --focus: #ffbca6;
+  --on-accent: #2a0d05;
+  /* L'alerte au jaune du soleil : en rouge, elle se serait confondue avec le corail. */
+  --alert: #ffd36e;
+  --alert-rgb: 255, 211, 110;
+  --alert-hover: #ffdf91;
+  --on-alert: #061a30;
+  /* Des surfaces d'eau profonde, presque opaques : sous un décor peint, un
+     voile translucide laissait passer le tableau sous le texte. */
+  --surface: rgba(10, 36, 64, 0.92);
+  --surface-faint: rgba(8, 30, 54, 0.88);
+  --surface-strong: rgba(190, 230, 255, 0.09);
+  --track: rgba(190, 230, 255, 0.16);
+  --edge: rgba(255, 140, 107, 0.32);
+  --edge-strong: rgba(255, 140, 107, 0.66);
+  --accent-soft: rgba(255, 140, 107, 0.14);
+  --scroll-thumb: rgba(255, 140, 107, 0.38);
+  --backdrop: rgba(2, 8, 18, 0.78);
+  --shape-0: #ff8fa3;
+  --shape-1: #ffd166;
+  --shape-2: #7fc4ff;
+  --shape-3: #6ff0c8;
+  --bronze-text: #e6a676;
+  --argent-text: #cfe0ee;
+  --anneau-legendaire: #e0935a;
+  --anneau-divin: #a99ad6;
+  --anneau-collection: #7fbf95;
+  --anneau-collection-haut: #7fa6dd;
+  color-scheme: dark;
+}
+
+/* ── Décors peints : écrit par `server/scripts/anime/decors.ts --livrer`, on ne le retouche pas à la main ── */
+:root[data-theme='grandbleu'] {
+  --decor-ocean: url(/decors/grandbleu-ocean-720.456c94473b.webp);
+  --decor-requin: url(/decors/grandbleu-requin-720.32e258f973.webp);
+}
+/* ── Fin des décors peints ── */
+
+:root[data-theme='grandbleu'] {
+  /* Barlow, étroite, pour ce qui se lit dans une ligne ; Raleway, large, pour les grands titres et la question seulement
+     (plus bas) : partout, elle faisait passer « Le défi de la semaine » sur deux lignes à l'accueil, et « Entre amis »
+     sous le menu. */
+  --serif: Barlow, 'Segoe UI', sans-serif;
+  --gb-titre: Raleway, 'Segoe UI', sans-serif;
+  --radius: 16px;
+  font-synthesis: none;
+  /* La boîte du tableau, au rapport de son image (720 × 1290) : elle couvre
+     l'écran, calée en haut, et déborde en bas ou sur les côtés. */
+  --gb-l: max(100vw, calc(100vh * 720 / 1290));
+  --gb-h: max(calc(100vw * 1290 / 720), 100vh);
+  /* Le voile d'eau profonde : épais en haut, sur la surface qui brille ; le
+     récif reste vif en bas, sous un voile plus léger. */
+  --gb-voile: linear-gradient(180deg, rgba(6, 26, 48, 0.86) 0%, rgba(6, 26, 48, 0.72) 28%, rgba(6, 26, 48, 0.62) 60%, rgba(6, 26, 48, 0.62) 100%);
+  /* Le requin-baleine : sa largeur — un téléphone en travers, pas plus qu'un tiers de la hauteur d'un grand écran —,
+     son rapport (3,11:1, celui de son image rognée) et sa hauteur dans l'écran. */
+  --requin-l: min(74vw, 46vh);
+  --requin-haut: 23vh;
+  --requin: var(--decor-requin) center / 100% 100% no-repeat;
+  /* Le liseré du menu : du corail au bleu de la surface. */
+  --gb-liseret: linear-gradient(90deg, #ff8c6b, #5fd0ff);
+  /* Les bulles qui montent : quelques ronds clairs, chacun son reflet, dans une tuile de 160 × 320. */
+  --gb-bulles: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='320' viewBox='0 0 160 320'><g fill='none' stroke='%23d8f1ff'><circle cx='22' cy='290' r='4' stroke-opacity='.45'/><circle cx='30' cy='250' r='2.5' stroke-opacity='.4'/><circle cx='26' cy='214' r='1.8' stroke-opacity='.35'/><circle cx='118' cy='120' r='5' stroke-opacity='.4'/><circle cx='124' cy='78' r='3' stroke-opacity='.38'/><circle cx='120' cy='44' r='2' stroke-opacity='.32'/><circle cx='74' cy='196' r='3.4' stroke-opacity='.36'/><circle cx='148' cy='262' r='2.2' stroke-opacity='.3'/><circle cx='58' cy='20' r='2.8' stroke-opacity='.34'/></g><g fill='%23ffffff' fill-opacity='.5'><circle cx='20.6' cy='288.6' r='1'/><circle cx='116.4' cy='118.2' r='1.2'/><circle cx='72.9' cy='194.8' r='.8'/></g></svg>");
+}
+
+:root[data-theme='grandbleu'] body {
+  background-color: var(--bg);
+}
+
+/* Le tableau et son voile, peints ensemble sur une seule couche à la taille
+   de l'écran : le voile à part, c'était un plein écran de plus à tenir
+   (règle `css.md`). */
+:root[data-theme='grandbleu']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    var(--gb-voile) 0 0 / 100% 100% no-repeat,
+    var(--decor-ocean) 50% 0 / var(--gb-l) var(--gb-h) no-repeat;
+}
+
+/* Les rayons de la surface, qui ondulent : une bande en haut de l'écran, pas
+   un plein écran — plus large que lui de chaque côté, pour que l'onde n'en
+   montre jamais le bord. Posés sur le voile, ils éclairent l'en-tête : à peine
+   (4,5 %) — à 7 %, « XP » y tombait à 3,5:1. */
+:root[data-theme='grandbleu'] body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: -12vw;
+  right: -12vw;
+  height: 46vh;
+  pointer-events: none;
+  z-index: 0;
+  background: repeating-linear-gradient(104deg, rgba(200, 235, 255, 0) 0 34px, rgba(200, 235, 255, 0.045) 34px 50px, rgba(200, 235, 255, 0) 50px 92px);
+  -webkit-mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%);
+  mask: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%);
+  transform-origin: 50% 0;
+  animation: grandbleu-rayons 9s ease-in-out infinite alternate;
+}
+
+/* Le requin-baleine, qui traverse de droite à gauche, puis se fait attendre.
+   Une couche à la taille de son corps ; et le voile passait sur lui : il le
+   porte, découpé à sa forme (`mask`) — le voile ne varie que de haut en bas,
+   et lui ne bouge que de côté. Son image est posée six fois sous le voile :
+   découpé par elle, un bord à demi transparent comptait deux fois sa
+   transparence (le piège des drapeaux du Sommet). */
+:root[data-theme='grandbleu'] body::after {
+  content: '';
+  position: fixed;
+  top: var(--requin-haut);
+  left: 0;
+  width: var(--requin-l);
+  height: calc(var(--requin-l) / 3.11);
+  pointer-events: none;
+  z-index: 0;
+  background: var(--gb-voile) 0 calc(var(--requin-haut) * -1) / 100% 100vh no-repeat, var(--requin), var(--requin), var(--requin), var(--requin), var(--requin), var(--requin);
+  -webkit-mask: var(--requin);
+  mask: var(--requin);
+  /* Immobile — le mouvement réduit —, il se tient à droite de l'écran. */
+  transform: translateX(calc(100vw - 100% - 4vw));
+  animation: grandbleu-requin 46s linear infinite;
+}
+
+:root[data-theme='grandbleu'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Les bulles qui montent : un motif qui glisse d'un pas vers le haut, et recommence. */
+:root[data-theme='grandbleu'] #root::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + 320px);
+  background-image: var(--gb-bulles);
+  background-size: 160px 320px;
+  background-repeat: repeat;
+  animation: grandbleu-bulles 16s linear infinite;
+}
+
+/* Le texte posé sur la page, hors des cartes, garde un halo de nuit : la
+   surface qui brille et le récif passent sous lui. */
+:root[data-theme='grandbleu'] .label:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .muted:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .small:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] h1,
+:root[data-theme='grandbleu'] h2,
+:root[data-theme='grandbleu'] h3:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .identite-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .xp-mince-texte:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .glossaire > summary:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .glossaire dt:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .glossaire dd:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .compagnon-vitrine-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .rang-des-compagnons .article-prix:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .jour-sortie,
+:root[data-theme='grandbleu'] .rayon-tete p:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .rayon-suite:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .quiz-question,
+:root[data-theme='grandbleu'] .timer-seconds {
+  text-shadow: 0 1px 2px rgba(2, 10, 22, 0.9), 0 0 10px rgba(2, 10, 22, 0.8), 0 0 20px rgba(2, 10, 22, 0.55);
+}
+
+/* Le Cabinet pose ses lignes à même la page : sa colonne prend le sol de
+   l'eau profonde, le tableau reste de chaque côté. */
+:root[data-theme='grandbleu'] .cab-page {
+  background: var(--bg);
+}
+
+/* Les cartes, les réponses, les onglets : l'eau profonde, et un reflet de la
+   surface à leur bord haut. */
+:root[data-theme='grandbleu'] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='grandbleu'] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='grandbleu'] .onglets {
+  background: linear-gradient(180deg, var(--surface), var(--surface-faint));
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 rgba(190, 230, 255, 0.16), 0 10px 26px rgba(2, 8, 18, 0.5);
+}
+
+/* La réponse choisie, le gros bouton du moment et la pastille du niveau : la
+   lueur du corail sur un sol plein, pas sur le tableau. */
+:root[data-theme='grandbleu'] .ans-btn.chosen,
+:root[data-theme='grandbleu'] .gros-principal {
+  background: radial-gradient(120% 160% at 0% 0%, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.06) 65%), var(--bg-raised);
+}
+
+:root[data-theme='grandbleu'] .ans-btn.chosen {
+  border: 1.5px solid var(--accent);
+}
+
+:root[data-theme='grandbleu'] .niveau:where(:not(.carte-fond, .carte-fond *)) {
+  background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.14)), var(--bg-raised);
+}
+
+/* Les deux bandeaux du haut de l'accueil et le solde de la boutique sont d'un
+   or translucide — le corail ici : la surface brille juste derrière eux. Le
+   même, sur un sol plein (la leçon de Babel, le même jour). */
+:root[data-theme='grandbleu'] .missions-ligne {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.04)), var(--bg-raised);
+}
+
+:root[data-theme='grandbleu'] .missions-ligne.missions-coffre {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.08)), var(--bg-raised);
+}
+
+:root[data-theme='grandbleu'] .annonce-phrase-ligne,
+:root[data-theme='grandbleu'] .solde-puce {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-raised);
+}
+
+:root[data-theme='grandbleu'] .ans-btn {
+  font-weight: 600;
+}
+
+/* Le gros bouton de corail : son reflet en haut, son ombre en bas. */
+:root[data-theme='grandbleu'] .btn-primary {
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent) 55%, #d9684a);
+  border: 1px solid var(--accent-text-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(2, 8, 18, 0.45);
+}
+
+/* Les grands titres et la question, en Raleway. */
+:root[data-theme='grandbleu'] h1,
+:root[data-theme='grandbleu'] h2,
+:root[data-theme='grandbleu'] .quiz-question {
+  font-family: var(--gb-titre);
+}
+
+:root[data-theme='grandbleu'] .quiz-question {
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.22;
+}
+
+:root[data-theme='grandbleu'] h1,
+:root[data-theme='grandbleu'] h2,
+:root[data-theme='grandbleu'] h3 {
+  font-weight: 700;
+}
+
+/* Les surtitres, espacés comme sur une carte marine. */
+:root[data-theme='grandbleu'] .label {
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+:root[data-theme='grandbleu'] .timer-seconds {
+  color: var(--accent-text);
+}
+
+/* La barre du temps et celle de l'expérience : la lumière qui descend de la surface. */
+:root[data-theme='grandbleu'] .timer-fill,
+:root[data-theme='grandbleu'] .xp-fill {
+  background: linear-gradient(90deg, #2a7fd4, #5fd0ff 60%, #e8fbff);
+}
+
+:root[data-theme='grandbleu'] .result-banner .big,
+:root[data-theme='grandbleu'] .fin-xp {
+  background: linear-gradient(100deg, #5fd0ff, #e8fbff 55%, #ffbca6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* La barre du menu porte le liseré, du corail à la surface. */
+:root[data-theme='grandbleu'] .menu-barre {
+  background:
+    var(--gb-liseret) 0 0 / 100% 2px no-repeat,
+    var(--bg-raised);
+}
+
+@keyframes grandbleu-rayons {
+  from {
+    transform: skewX(-4deg);
+    opacity: 0.7;
+  }
+  to {
+    transform: skewX(4deg);
+    opacity: 1;
+  }
+}
+
+/* Il entre par la droite, traverse en une vingtaine de secondes en ondulant à peine, sort par la gauche — puis la page
+   l'attend autant. */
+@keyframes grandbleu-requin {
+  0% {
+    transform: translateX(104vw) translateY(0);
+  }
+  28% {
+    transform: translateX(40vw) translateY(-6px);
+  }
+  56% {
+    transform: translateX(calc(-100% - 6vw)) translateY(0);
+  }
+  100% {
+    transform: translateX(calc(-100% - 6vw)) translateY(0);
+  }
+}
+
+@keyframes grandbleu-bulles {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-320px);
+  }
+}
+
+/* Moins de mouvement, demandé par le système : les bulles et les rayons s'arrêtent, le requin-baleine se tient à droite. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='grandbleu'] body::before,
+  :root[data-theme='grandbleu'] body::after,
+  :root[data-theme='grandbleu'] #root::after {
+    animation: none !important;
+  }
+}

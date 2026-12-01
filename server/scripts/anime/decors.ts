@@ -67,8 +67,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
 
 interface Travail {
   nom: string
@@ -352,6 +352,116 @@ const BABEL_TOUR =
   'stars, warming to rose and apricot toward the horizon; the top fifth of the image is calm, dark night sky, because text will be written over ' +
   'it. The scale is overwhelming, the detail endless, the mood awe and wonder. No people visible, no text, no letters, no inscriptions, no ' +
   'frame, no border. Output one vertical image (9:16 aspect ratio).'
+
+/**
+ * Le Grand Bleu : la pleine eau en plein jour, le souhait d'un joueur relayé
+ * le 1er décembre 2026 (« un thème sur la plongée, genre requin baleine ») —
+ * à l'opposé de l'Océan, ses abysses de nuit dessinés en CSS. Une baleine à
+ * bosse et son petit dans le haut, sous les rayons de la surface, un récif de
+ * corail sur les bords et en bas ; le haut de l'eau calme, où s'écrivent
+ * l'en-tête et la question. Et à part, détouré sur son magenta, un
+ * requin-baleine qui traverse la page de temps en temps.
+ */
+const GRAND_BLEU =
+  'Vertical painting (9:16, a phone wallpaper): the open ocean seen while diving, in deep, clear, luminous blue water — an original, breathtaking yet ' +
+  'serene underwater composition, painted as a luminous, richly detailed digital matte painting with cinematic light. Shafts of sunlight fall from the ' +
+  'rippling surface far above and fan down through the blue; the top fifth of the image is calm, luminous water with soft light rays and nothing else, ' +
+  'because text will be written over it. In the upper middle, a majestic humpback whale and her calf glide across the image, seen from slightly below, ' +
+  'their long white pectoral fins spread like wings, catching the light. Lower, a giant manta ray drifts, a sea turtle swims, and a great silvery school ' +
+  'of small fish swirls. Along both sides and the bottom of the image, a vibrant coral reef — brain corals, sea fans in coral pink and orange, anemones, ' +
+  'sponges, small colourful reef fish —, falling away into the deep blue in the lower middle. Palette: deep sapphire and cobalt blue, turquoise near the ' +
+  'surface, warm coral pink and orange on the reef, flecks of sunlight. No divers, no people, no boats, no text, no frame, no border. Output one vertical ' +
+  'image (9:16 aspect ratio).'
+/** Le requin-baleine, seul sur son magenta : détouré, il traverse la page de droite à gauche (`grandbleu.css`). */
+const REQUIN_BALEINE =
+  'A single whale shark — the gentle giant of the sea: a broad flat head, a wide mouth, a dark blue-grey back covered with a pattern of pale spots and ' +
+  'thin stripes, a pale belly, a tall crescent tail — swimming from right to left, seen exactly from the side, its whole body inside the canvas with a ' +
+  'small margin all around, lit by sunlight from above with soft caustic ripples of light on its back. Painted in a luminous, richly detailed digital ' +
+  'matte painting style. Background: a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the entire canvas edge to edge — no water, ' +
+  'no bubbles, no fish, no shadow, no glow. Do not use any pink, magenta or violet on the shark. No text. Output one wide image (16:9 aspect ratio).'
+
+/**
+ * L'Almanach, en maquette (le 1er décembre 2026, à valider avant les douze) :
+ * le souhait d'un joueur — « un thème qui change non pas selon l'heure, mais
+ * selon le mois ou la saison […] avec des éléments de décor selon les mois
+ * (Noël pour décembre, Halloween…) ». Un même lieu peint pour chaque mois, sa
+ * fête comprise : avril d'abord, puis décembre repeint sur la même
+ * composition — la technique du Ciel du jour. Le village de la première
+ * maquette n'a pas plu (« j'aurais plutôt vu un style futuriste, j'en ai
+ * peu », le propriétaire : il n'a que le Néon et le Cosmos) ; ses deux
+ * tableaux restent dans `retours/2026-12-01/almanach/`. Trois pistes du
+ * futur, à choisir : la cité-jardin, la mégapole de verre, le futur d'antan.
+ * Chacune a un cœur que chaque mois habille (l'arbre géant, la flèche, la
+ * tour à soucoupe) : c'est lui qui porte la fête.
+ */
+/** Ce que les trois pistes se disent : le même lieu douze fois, le ciel libre pour le texte, aucune lettre. */
+const ALMANACH_COMMUN =
+  'The same place will be painted for every month of the year, so it is built to change with the seasons, and its centrepiece will be decorated ' +
+  'for each month’s festival. The sky fills the top third of the image and stays calm and uncluttered, because text will be written over it. No ' +
+  'people, no animals, no text, no letters, no numbers, no logos, no screens showing words, no frame, no border. Output one vertical image (9:16 ' +
+  'aspect ratio).'
+const ALMANACH_AVRIL_DU_FUTUR = (lieu: string, paques: string) =>
+  `Vertical painting (9:16, a phone wallpaper): ${lieu} ${ALMANACH_COMMUN} This is April, at Easter: ${paques}`
+const ALMANACH_DECEMBRE_DU_FUTUR = (noel: string) =>
+  'Edit the attached painting: keep exactly the same composition — every building, the centrepiece, the transport lines, the water, the ' +
+  'distance and the foreground at the same place and size — and the same painting style; change only the season: it is December, at Christmas. ' +
+  `Soft deep snow on every roof, terrace, ledge and on the foreground railing, a gentle snowfall; ${noel} Glowing warm windows everywhere. A deep ` +
+  'blue winter dusk sky with the first stars, calm and uncluttered at the top. No people, no animals, no text, no letters, no numbers. Output one ' +
+  'vertical image (9:16 aspect ratio).'
+
+/** La cité-jardin : la nature et la technique ensemble, blanche et verte, lumineuse. */
+const ALMANACH_JARDINS_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'a bright, optimistic city of the future where nature and technology live together, seen from a high garden balcony, painted as a luminous, ' +
+    'richly detailed digital concept-art painting with soft painterly light — an original composition, imitating no existing film, game or ' +
+    'studio. In the middle, a wide round plaza with a single giant tree at its centre; around it, tall white organic towers with rounded ' +
+    'balconies overflowing with hanging gardens, glass greenhouse domes, slender wind turbines and solar sails; a transparent monorail tube ' +
+    'curving gracefully between the towers; a calm canal with small white electric boats; in the distance, more green towers fading into a soft ' +
+    'haze above a line of sea. In the foreground at the bottom, the smooth curved white-and-glass railing of the balcony with planters.',
+  'the giant tree in fresh pale green leaves, cherry trees in pink blossom on every terrace, tulips in the planters, a few giant pastel Easter ' +
+    'eggs glowing softly like light sculptures around the tree, two or three small drones carrying garlands of spring flowers, bright fresh ' +
+    'morning light, a few small white clouds low on the horizon.',
+)
+const ALMANACH_JARDINS_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on every greenhouse dome and hanging garden; the canal half frozen, the lights reflected in it; the giant tree bare and wrapped in warm ' +
+    'golden lights, a big glowing star at its top; garlands of light strung between the towers; a small Christmas market of glass kiosks around ' +
+    'the tree; fir branches and red ribbons in the balcony planters.',
+)
+
+/** La mégapole de verre : la haute technologie, le verre et l'argent, des véhicules qui volent. */
+const ALMANACH_VERRE_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'a dazzling high-tech metropolis of the future, seen from a sky terrace high up, painted as cinematic, richly detailed science-fiction ' +
+    'concept art with crisp light and soft atmospheric depth — an original composition, imitating no existing film, game or studio. In the ' +
+    'middle, a vast round plaza on a high platform with one slender luminous spire at its centre; around it, sleek towers of glass and brushed ' +
+    'silver with sharp elegant geometry, linked by sky bridges, with tiers of planted terraces; a few small flying vehicles gliding in lanes, all ' +
+    'below the top third of the image; a magnetic train sweeping along an elevated curved track; a wide river crossed by bridges of light; in ' +
+    'the distance, more towers fading into haze toward the sea. In the foreground at the bottom, the edge of the sky terrace: a smooth glass ' +
+    'balustrade and small trees in planters.',
+  'cherry trees in pink blossom on the terraces and along the sky bridges, flowers in the planters, a few large glowing pastel Easter eggs like ' +
+    'light sculptures around the spire, a pale blue spring morning sky, crisp fresh light, a few small white clouds low on the horizon.',
+)
+const ALMANACH_VERRE_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on the terraces, the sky bridges and the plaza; the spire turned into a giant Christmas tree of light — tiers of golden and green light ' +
+    'with a big star at its top; garlands of golden lights along the sky bridges; the flying vehicles with small warm lights; a small Christmas ' +
+    'market of glass kiosks on the plaza; fir branches and red ribbons on the glass balustrade.',
+)
+
+/** Le futur d'antan : la ville de demain telle qu'on la rêvait vers 1960, en illustration pastel. */
+const ALMANACH_RETRO_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'the city of the future as it was imagined around 1960, seen from a curved terrace, painted as a charming mid-century illustration — ' +
+    'gouache with flat clean shapes and soft grain, a joyful palette of turquoise, coral, cream, mint and a touch of chrome — an original ' +
+    'composition, imitating no existing cartoon, film or studio. In the middle, a round plaza with one tall slender tower topped by a ' +
+    'flying-saucer-shaped restaurant at its centre; around it, bubble houses on stilts, buildings with boomerang roofs, fins and portholes, a ' +
+    'white dome, a monorail on a curving track, atomic starburst lamps; a few small bubble-topped flying cars, all below the top third of the ' +
+    'image; a lake with a curving shore and low rounded hills behind. In the foreground at the bottom, the curved terrace with a starburst lamp ' +
+    'and planters of round topiaries.',
+  'round blossoming trees in pink and white, tulips in the planters, pastel Easter eggs hanging from the starburst lamps and gathered in a big ' +
+    'basket at the foot of the tower, a fresh spring morning, a few small round white clouds low over the hills.',
+)
+const ALMANACH_RETRO_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on every bubble roof, on the dome and on the saucer of the tower; the lake frozen; a tall Christmas tree with shiny chrome baubles and ' +
+    'an atomic starburst star at its top at the foot of the tower; garlands of round coloured bulbs between the lamps; the monorail lit; a small ' +
+    'Christmas market stall; fir branches and red ribbons in the terrace planters.',
+)
 
 // ── Les Deux Bannières ────────────────────────────────────────────────────
 // Deux factions d'un monde de légende, inventées : le propriétaire voulait le
@@ -910,6 +1020,15 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
       'Theme — The Two Banners, the Azure kingdom: the front face of the step is a wall of white carved stone with fine gold tracery and deep blue enamel inlays, a gilded moulding along its top; on its top corners, one small object each: a short blue-and-gold banner bearing the kingdom’s sigil — the golden lion rampant of the third attached image — on one side, a small gilded kite shield bearing the same lion on the other. Palette: azure blue (#2f6fd1), gold (#d4a24c), white stone.',
   },
   {
+    cle: 'grandbleu',
+    fond: 'magenta',
+    sujet:
+      // Pas de corail rose sur le magenta du croquis : le détourage l'aurait pris pour du fond. Au premier tirage, sa
+      // face ne prenait que 82 % de la largeur, et un pointillé du croquis restait sous la moulure : elle se dit pleine ;
+      // au deuxième, la marche montait au-dessus du croquis, son hublot plus grand que le cercle : il se dit petit.
+      'Theme — the Great Blue, the open ocean in daylight: the front face of the step is one wide flat wall of deep ocean-blue sea glass, as wide as the whole rectangle of the sketch — its left and right edges exactly on the sides of the rectangle —, with ripples of sunlight (caustics) dancing across it, fine mother-of-pearl wave inlays and a thin gilded moulding along its top; no dashed line, no stitching, no seam anywhere; the medallion is a SMALL round brass porthole ringed with rivets, deep blue water inside, exactly the circle of the sketch — the same place and the same size, about a quarter of the width of the face, not bigger —; the top surface of the step is exactly the thin band of the sketch, at the same height, never higher; on its top corners, one small object each: a tiny whale tail (fluke) of blue glass rising from a little splash on one side, a small cluster of orange coral with a tiny yellow reef fish on the other. Palette: deep sapphire (#061c34), turquoise light, warm orange coral (#ff8c6b), brass gold.',
+  },
+  {
     cle: 'babel',
     fond: 'magenta',
     // Repeinte le 1er décembre 2026, avec le thème : la bibliothèque de livres reliés a laissé place à la tour. Au
@@ -1053,6 +1172,14 @@ const TRAVAUX: Travail[] = [
   { nom: 'sommet-aube', groupe: 'sommet', format: '9:16', taille: '2K', consigne: SOMMET },
   { nom: 'sommet-drapeaux', groupe: 'sommet', format: '16:9', taille: '1K', consigne: DRAPEAUX },
   { nom: 'babel-tour', groupe: 'babel', format: '9:16', taille: '2K', consigne: BABEL_TOUR },
+  { nom: 'grandbleu-ocean', groupe: 'grandbleu', format: '9:16', taille: '2K', consigne: GRAND_BLEU },
+  { nom: 'grandbleu-requin', groupe: 'grandbleu', format: '16:9', taille: '1K', consigne: REQUIN_BALEINE },
+  { nom: 'almanach-jardins-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_JARDINS_AVRIL },
+  { nom: 'almanach-jardins-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-jardins-04', consigne: ALMANACH_JARDINS_DECEMBRE },
+  { nom: 'almanach-verre-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_VERRE_AVRIL },
+  { nom: 'almanach-verre-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-verre-04', consigne: ALMANACH_VERRE_DECEMBRE },
+  { nom: 'almanach-retro-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_RETRO_AVRIL },
+  { nom: 'almanach-retro-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-retro-04', consigne: ALMANACH_RETRO_DECEMBRE },
   {
     nom: 'fond-triomphe',
     groupe: 'fonds',
@@ -1548,6 +1675,8 @@ try {
     'heures-folio',
     'sommet-aube',
     'babel-tour',
+    'grandbleu-ocean',
+    ...['jardins', 'verre', 'retro'].flatMap(piste => [`almanach-${piste}-04`, `almanach-${piste}-12`]),
     'bannieres-frontiere',
     'fond-triomphe',
     'fond-cadran',
@@ -1561,6 +1690,13 @@ try {
       `(async () => { const i = await charger(${JSON.stringify(enDataUrl(f))}); return { l: i.naturalWidth, h: i.naturalHeight } })()`,
     )
     poser(`${nom}-720`, await dansLaPage<string>(page, 'redimensionner', enDataUrl(f), 720, Math.round((720 * h) / l), 0.8))
+  }
+  // Le requin-baleine, détouré sur son magenta, rogné à son corps : il traverse la page.
+  if (existant('grandbleu-requin')) {
+    const d = await dansLaPage<any>(page, 'detourer', enDataUrl(existant('grandbleu-requin')!), null, [255, 0, 255])
+    const r = await dansLaPage<any>(page, 'rogner', d.plein, 720, 0.84)
+    poser('grandbleu-requin-720', r.data)
+    console.log(`  ${d.bordFaux || d.transparents < 0.3 ? '⚠ ' : ''}grandbleu-requin : ${(d.transparents * 100).toFixed(0)} % transparent, ${(1 / r.rapport).toFixed(2)}:1`)
   }
   // Les drapeaux, détourés sur leur magenta, rognés à leur cordon.
   if (existant('sommet-drapeaux')) {
@@ -1762,6 +1898,13 @@ function livrer() {
       ],
     },
     { cle: 'babel', images: [['tour', 'babel-tour-720']] },
+    {
+      cle: 'grandbleu',
+      images: [
+        ['ocean', 'grandbleu-ocean-720'],
+        ['requin', 'grandbleu-requin-720'],
+      ],
+    },
     { cle: 'bannieres', images: [['frontiere', 'bannieres-frontiere-720']] },
   ]
   for (const t of themes) {

@@ -40,11 +40,16 @@ import {
   theme,
   campConnu,
   campDuTheme,
+  lendemain,
+  lireLaRotation,
+  refusDeLaRotation,
+  themeDuJour,
   THEMES,
 } from '../../shared/themes'
 import { gainVide, releveVide } from '../../shared/profil'
 import { BRANCHES } from '../../shared/branches'
 import { gestesDuPresentoir } from '../../shared/rayons'
+import { essayer, lignesDeLEssai } from '../../shared/loge'
 
 // L'Éclat se tire une chance sur quarante, et le premier fait tomber un
 // palier : ici, le hasard ne décide de rien.
@@ -55,14 +60,15 @@ Object.assign(globalThis, { React })
 
 // ── Le catalogue, pur ─────────────────────────────────────────────────────
 
-test('trente et un thèmes en boutique, rangés à l’échelle de rareté — et sept qui se gagnent', () => {
-  assert.equal(THEMES.length, 38)
-  assert.equal(new Set(THEMES.map(t => t.key)).size, 38, 'une clé par thème')
+test('trente-deux thèmes en boutique, rangés à l’échelle de rareté — et sept qui se gagnent', () => {
+  // Le Grand Bleu, le 1er décembre 2026 : le trente-neuvième, le cinquième Légendaire en boutique.
+  assert.equal(THEMES.length, 39)
+  assert.equal(new Set(THEMES.map(t => t.key)).size, 39, 'une clé par thème')
   const de = (rarete: string) => THEMES.filter(t => t.rarete === rarete && !t.gagne).map(t => t.key)
   assert.deepEqual(de('offert'), ['velours', 'ivoire'], 'deux offerts à tous')
   assert.deepEqual(
     ['commune', 'peucommune', 'rare', 'epique', 'legendaire'].map(r => de(r).length),
-    [5, 7, 8, 5, 4],
+    [5, 7, 8, 5, 5],
   )
   // Babel ne se vend pas : il se gagne aux douze paliers de maître des
   // sentiers ; les quatre autres thèmes peints, au quiz du jour et en campagne.
@@ -336,7 +342,9 @@ test('dans la boutique, toucher un thème ouvre sa fiche : aucun ne se porte ni 
   const corps = source.slice(source.indexOf('export function RayonDesThemes'), source.indexOf('export function DetailTheme'))
   assert.deepEqual(
     [...corps.matchAll(/onToucher=\{([^}]*)\}/g)].map(m => m[1].trim()),
-    ['() => onOuvrir(t.key)', '() => toucher(t.key)'],
+    // Au fil des jours (le 1er décembre 2026) : sa vignette passe d'un mode à l'autre, celle des fêtes les bascule, et
+    // chaque thème s'y coche ; hors de ce mode, un thème s'essaie comme avant.
+    ['() => onOuvrir(t.key)', '() => (auFil ? toucher(montre) : chaqueJour())', '() => essayer({ rotation: { themes: selection.themes, fetes: !selection.fetes', '() => cocher(t.key)', '() => toucher(t.key)'],
   )
   // Dans son présentoir, deux gestes : l'essayer — un interrupteur, toute la page le porte — et l'acheter, seulement à
   // sa portée ; trop cher, son envie à la place. Et « L'acheter » n'achète pas : il mène à « Confirmer ».
@@ -362,9 +370,10 @@ test('le thème porté se lit dans le profil que chaque enregistrement rend, pas
   // Dans la loge, celui qu'il porte en tête, avec sa coche (`porte`), pressé : la page le montre.
   const portes = async (html: Promise<string>) => casesDe(await html).filter(c => /class="[^"]*\bporte\b[^"]*"[^>]*aria-pressed="true"/.test(c.balise)).map(c => c.nom)
   // Et à l'oreille : « porté » se dit chaque fois qu'il porte, même montré (la règle des vignettes).
-  assert.deepEqual(await noms(mesThemes()), ['Ivoire, offert, porté', 'Velours, offert', 'Neige, rare'])
+  // En tête, ses thèmes au fil des jours : une vignette qui n'est pas un thème, et qu'il ne porte pas.
+  assert.deepEqual(await noms(mesThemes()), ['Au fil des jours, un thème par jour', 'Ivoire, offert, porté', 'Velours, offert', 'Neige, rare'])
   assert.deepEqual(await portes(mesThemes()), ['Ivoire, offert, porté'])
-  assert.deepEqual(await noms(mesThemes({ ...JEANNE, theme: null })), ['Velours, offert, porté', 'Ivoire, offert', 'Neige, rare'])
+  assert.deepEqual(await noms(mesThemes({ ...JEANNE, theme: null })), ['Au fil des jours, un thème par jour', 'Velours, offert, porté', 'Ivoire, offert', 'Neige, rare'])
   assert.deepEqual(await portes(mesThemes({ ...JEANNE, theme: null })), ['Velours, offert, porté'])
   // La boutique ne vend que ce qu'elle n'a pas — toutes les raretés à la
   // suite —, et dit de chacun ce qui manque à ses 420 confettis.
@@ -873,4 +882,95 @@ test('Babel ne se vend pas : il se gagne aux douze paliers de maître des sentie
     assert.ok(moi.boutique.possedes.includes('babel'))
     assert.equal(moi.boutique.confettis.depenses, 0)
     assert.equal((await porter(banc, cookie, 'babel')).corps.profile.theme, 'babel')
+  }))
+
+// ── Au fil des jours ──────────────────────────────────────────────────────
+// Le souhait d'un joueur, relayé le 1er décembre 2026 : faire tourner ses thèmes
+// plutôt que d'en choisir un. Un par jour, à minuit à Paris, le même sur tous ses
+// appareils ; ses thèmes de saison seulement pendant leur saison, s'il suit les fêtes.
+
+test('au fil des jours : un thème par jour, en boucle, dans l’ordre du catalogue — et ses fêtes passent devant', () => {
+  // L'ordre où il les coche ne change rien : Velours, Babel, le Sommet, comme le catalogue.
+  const r = { themes: ['sommet', 'velours', 'babel'], fetes: false }
+  const jours = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map(j => themeDuJour(r, j))
+  assert.equal(new Set(jours.slice(0, 3)).size, 3, 'trois jours, trois thèmes')
+  assert.equal(jours[3], jours[0], 'puis il recommence')
+  assert.ok(jours.includes(null), 'Velours s’écrit null, comme partout')
+  assert.equal(lendemain('2026-12-31'), '2027-01-01')
+
+  // Suivre les fêtes : la Neige à Noël, Babel les autres jours — sans elles, la Neige tourne toute l'année.
+  const fetes = { themes: ['babel', 'neige'], fetes: true }
+  assert.equal(themeDuJour(fetes, '2026-12-24'), 'neige')
+  assert.equal(themeDuJour(fetes, '2026-12-10'), 'babel')
+  assert.equal(themeDuJour(fetes, '2027-07-14'), 'babel')
+  assert.deepEqual(new Set(['2027-07-01', '2027-07-02'].map(j => themeDuJour({ themes: ['babel', 'neige'], fetes: false }, j))), new Set(['babel', 'neige']))
+
+  // Ce qui ne tourne pas se dit en clair.
+  assert.equal(refusDeLaRotation({ themes: ['babel'], fetes: false }), 'Coche un deuxième thème')
+  assert.equal(refusDeLaRotation({ themes: [], fetes: false }), 'Coche au moins deux thèmes')
+  assert.equal(refusDeLaRotation({ themes: ['babel'], fetes: true }), 'Coche un thème de saison, ou un deuxième thème')
+  assert.equal(refusDeLaRotation({ themes: ['neige', 'halloween'], fetes: true }), 'Coche au moins un thème qui n’est pas de saison : il se porte les autres jours')
+  assert.equal(refusDeLaRotation(fetes), null)
+  assert.equal(refusDeLaRotation({ themes: ['velours', 'ivoire'], fetes: false }), null)
+
+  // Lue de la base ou d'un téléphone : des thèmes du catalogue, chacun une fois, dans son ordre ; les fêtes, un vrai booléen.
+  assert.deepEqual(lireLaRotation('{"themes":["sommet","inconnu","velours","sommet"],"fetes":1}'), { themes: ['velours', 'sommet'], fetes: false })
+  assert.equal(lireLaRotation('pas du json'), null)
+  assert.equal(lireLaRotation({ themes: 'babel' }), null)
+})
+
+test('au fil des jours, dans la loge : un thème ou ses jours, l’un ôte l’autre — et toucher le thème du jour le fixe', () => {
+  const offerts = { themes: ['velours', 'ivoire'], fetes: false }
+  const enRotation = { avatar: '🦊', legendaire: null, finitionChoisie: 'auto' as const, titre: null, vitrineChoisie: null, fond: null, gerbe: null, bordureChoisie: 'auto' as const, theme: 'ivoire', rotation: { ...offerts, portee: true } }
+  // Sa sélection portée, essayée telle quelle : rien à porter.
+  assert.deepEqual(essayer({}, { rotation: offerts }, enRotation), {})
+  // Le thème du jour touché seul : c'est le fixer, pas « le porter une seconde fois ».
+  assert.deepEqual(essayer({}, { theme: 'ivoire' }, enRotation), { theme: 'ivoire' })
+  // Un thème, puis ses jours : l'un ôte l'autre.
+  const seul = { ...enRotation, theme: 'ivoire', rotation: { ...offerts, portee: false } }
+  assert.deepEqual(essayer({ theme: null }, { rotation: offerts }, seul), { rotation: offerts })
+  assert.deepEqual(essayer({ rotation: offerts }, { theme: null }, seul), { theme: null })
+  // La barre dit ce qu'il porterait, et le thème d'aujourd'hui.
+  const lignes = lignesDeLEssai({ rotation: offerts }, { niveau: 3, boutique: { confettis: { gagnes: 0, depenses: 0, solde: 0 }, possedes: ['velours', 'ivoire'], porte: null, jour: '2026-09-29' } })
+  assert.deepEqual(lignes.map(l => [l.piece, l.nom]), [['theme', 'Au fil des jours']])
+  assert.match(lignes[0].detail, /^2 thèmes · aujourd’hui (Velours|Ivoire)$/)
+})
+
+test('au fil des jours : il coche ce qu’il a, le thème change à minuit à Paris, et porter un thème garde sa sélection', () =>
+  avecBanc(async (banc, horloge) => {
+    const cookie = await inscrireProfil(banc.url, 'alice', 'Alice', '🦊')
+    const auFil = (corps: object) => ecrire(banc.url, '/api/joueur/moi', corps, cookie, 'PUT').then(async r => ({ status: r.status, corps: (await r.json()) as any }))
+    const offerts = { themes: ['velours', 'ivoire'], fetes: false }
+
+    // Ce qui ne tourne pas, ce qu'il n'a pas, un thème et ses jours à la fois : refusés en clair.
+    assert.equal((await auFil({ rotation: { themes: ['ivoire'], fetes: false } })).corps.error, 'Coche un deuxième thème')
+    assert.equal((await auFil({ rotation: { themes: ['ivoire', 'cahier'], fetes: false } })).corps.error, 'Le thème Cahier d’écolier s’achète d’abord, en confettis')
+    assert.equal((await auFil({ theme: 'ivoire', rotation: offerts })).corps.error, 'Choisis un thème, ou tes thèmes au fil des jours')
+    assert.equal((await lire(banc, cookie)).rotation, null, 'rien de coché')
+
+    // Ses deux thèmes offerts, au fil des jours : le profil dit sa sélection, et le thème du jour.
+    const porte = (await auFil({ rotation: { themes: ['ivoire', 'velours'], fetes: false } })).corps.profile
+    assert.deepEqual(porte.rotation, { ...offerts, portee: true })
+    const aujourdhui = themeDuJour(offerts, '2026-09-29')
+    assert.equal(porte.theme, aujourdhui)
+    const route = (await (await fetch(`${banc.url}/api/joueur/theme`, { headers: { Cookie: cookie } })).json()) as any
+    assert.equal(route.theme, aujourdhui, 'la route du thème dit celui du jour')
+
+    // Minuit passé à Paris : l'autre, sans rien écrire.
+    horloge.t += 24 * 3600_000
+    const demain = themeDuJour(offerts, '2026-09-30')
+    assert.notEqual(demain, aujourdhui)
+    assert.equal((await lire(banc, cookie)).theme, demain)
+
+    // Porter un thème le fixe ; sa sélection reste, pour qu'il la retrouve.
+    const fixe = (await porter(banc, cookie, 'ivoire')).corps.profile
+    assert.equal(fixe.theme, 'ivoire')
+    assert.deepEqual(fixe.rotation, { ...offerts, portee: false })
+
+    // Repris, puis relu après un redémarrage : la base le garde.
+    await auFil({ rotation: offerts })
+    await banc.redemarrer()
+    const relu = await lire(banc, cookie)
+    assert.deepEqual(relu.rotation, { ...offerts, portee: true })
+    assert.equal(relu.theme, demain)
   }))

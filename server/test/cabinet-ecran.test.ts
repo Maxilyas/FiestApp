@@ -4399,7 +4399,7 @@ test('sous chaque thème peint, la colonne du Cabinet a son sol plein : son tabl
   // sa feuille cite ses décors (`--decor-…`, le bloc que `decors.ts --livrer` réécrit).
   // Un thème à deux camps se mesure camp par camp (`bannieres-royaume`) : la règle est celle de sa feuille, le sol celui du camp.
   const peints = themesDuClient().filter(t => /--decor-[\w-]+\s*:/.test(t.css))
-  assert.deepEqual([...new Set(peints.map(t => t.cle.split('-')[0]))].sort(), ['babel', 'bannieres', 'ciel', 'heures', 'horloge', 'sommet'])
+  assert.deepEqual([...new Set(peints.map(t => t.cle.split('-')[0]))].sort(), ['babel', 'bannieres', 'ciel', 'grandbleu', 'heures', 'horloge', 'sommet'])
   for (const t of peints) {
     const css = t.css.replace(/\/\*[\s\S]*?\*\//g, '')
     const regle = new RegExp(`:root\\[data-theme='${t.cle.split('-')[0]}'\\] \\.cab-page \\{([^}]*)\\}`).exec(css)

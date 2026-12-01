@@ -374,8 +374,10 @@ test('les Deux Bannières : une plaque par camp, qui suit celui qu’il porte �
   assert.match(boutique, /function ChoixDuCamp[\s\S]*?if \(!t\?\.camps\) return null[\s\S]*?role="radiogroup" aria-label="Ton camp"[\s\S]*?onClick=\{\(\) => essayer\(\{ camp: c\.key \}\)\}/)
   // La loge habille la page du camp essayé, et « Porter » le garde avec le thème.
   const loge = lu('components/Loge.tsx')
-  assert.match(loge, /essayerTheme\(essai\.theme !== undefined \? essai\.theme : \(profil\.theme \?\? null\), essai\.camp !== undefined \? essai\.camp : \(profil\.camp \?\? null\)\)/)
-  assert.match(loge, /if \(essai\.theme !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)/)
+  // Ses thèmes au fil des jours essayés y passent aussi, par le thème du jour (`essaye`).
+  assert.match(loge, /const essaye = essai\.rotation !== undefined \? themeDeLaRotation\(essai\.rotation, profil\) : essai\.theme/)
+  assert.match(loge, /essayerTheme\(essaye !== undefined \? essaye : \(profil\.theme \?\? null\), essai\.camp !== undefined \? essai\.camp : \(profil\.camp \?\? null\)\)/)
+  assert.match(loge, /if \(essai\.theme !== undefined \|\| essai\.rotation !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)/)
 })
 
 test('au banc : le camp se choisit, sa plaque le dit, la page le reçoit — et il se garde', async () => {

@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 import { ongletVise } from './Onglets'
 import { rendreLeFocus } from '../focus'
 import { espacesFines, formatNumber } from '../format'
-import { NOM_DE_RARETE, THEMES, campDuTheme, enBoutique, prixDe, retourEnBoutique, theme, themesMontres, type Theme } from '../../../shared/themes'
+import { NOM_DE_RARETE, THEMES, campDuTheme, enBoutique, prixDe, retourEnBoutique, theme, themeDuJour, themesMontres, type RotationDesThemes, type Theme } from '../../../shared/themes'
 import { nomDeLaPlaque } from '../../../shared/plaques'
 import { enConfettis, themesEnRayon } from '../../../shared/rayons'
 import type { PublicProfileDetail } from '../../../shared/profil'
@@ -169,7 +169,7 @@ function TuileDeTheme({
  * qui dépliait sa fiche sous sa rangée : quatre thèmes faisaient défiler la
  * pièce de 550 px en 360 × 640.
  */
-function CaseDeTheme({ t, etat, onToucher }: { t: Theme; etat: EtatDUneVignette; onToucher: () => void }) {
+function CaseDeTheme({ t, etat, dit, onToucher }: { t: Theme; etat: EtatDUneVignette; dit?: string; onToucher: () => void }) {
   const apercu = apercuDe(t.key)
   return (
     <button
@@ -177,7 +177,7 @@ function CaseDeTheme({ t, etat, onToucher }: { t: Theme; etat: EtatDUneVignette;
       className={'loge-vignette loge-theme-case' + classesDeLaVignette(etat)}
       style={gemme(t.rarete)}
       aria-pressed={etat.montre}
-      aria-label={`${t.nom}, ${NOM_DE_RARETE[t.rarete].toLowerCase()}` + ceQueDitLaVignette(etat, 'porté', 'nouveau')}
+      aria-label={`${t.nom}, ${NOM_DE_RARETE[t.rarete].toLowerCase()}` + (dit ?? ceQueDitLaVignette(etat, 'porté', 'nouveau'))}
       onClick={onToucher}
     >
       <span className="loge-vignette-image" aria-hidden="true">
@@ -383,6 +383,61 @@ function ChoixDuCamp({
 }
 
 /**
+ * Ses thèmes au fil des jours (le souhait d'un joueur, relayé par le
+ * propriétaire le 1er décembre 2026 : « c'est dommage de devoir choisir entre
+ * tous ces thèmes trop bien ») : la première vignette de ses thèmes, une
+ * mosaïque de ceux qu'il a cochés. La toucher passe la grille au fil des
+ * jours — chaque thème s'y coche ou s'y décoche, le thème du jour habille la
+ * page, la barre dit celui d'aujourd'hui, ou ce qui manque —, la retoucher
+ * revient à un seul thème, celui que la page montre. « Porter » garde le tout,
+ * rien n'est enregistré avant. Une vignette, pas une rangée de plus au-dessus
+ * de la grille : deux boutons y faisaient défiler la pièce de 59 px en
+ * 360 × 640, et un troisième onglet ne tenait pas à côté de « Mes thèmes » et
+ * de « Mon podium ».
+ */
+function CaseAuFilDesJours({ themes, etat, onToucher }: { themes: readonly string[]; etat: EtatDUneVignette; onToucher: () => void }) {
+  // Quatre de ses thèmes au plus, en mosaïque : moins de deux, le calendrier seul.
+  const apercus = themes.map(apercuDe).filter((a): a is string => !!a).slice(0, 4)
+  return (
+    <button
+      type="button"
+      className={'loge-vignette loge-theme-case loge-fil-case' + classesDeLaVignette(etat)}
+      aria-pressed={etat.montre}
+      aria-label={'Au fil des jours, un thème par jour' + ceQueDitLaVignette(etat, 'porté', 'nouveau')}
+      onClick={onToucher}
+    >
+      <span className={'loge-vignette-image loge-fil-mosaique' + (apercus.length >= 2 ? ` loge-fil-${apercus.length}` : '')} aria-hidden="true">
+        {apercus.length >= 2 ? apercus.map(a => <img key={a} src={a} alt="" width={180} height={225} loading="lazy" decoding="async" />) : <Icon name="calendar" />}
+      </span>
+      <span className="loge-vignette-nom">Au fil des jours</span>
+    </button>
+  )
+}
+
+/**
+ * Au fil des jours, s'il a un thème de saison : suivre les fêtes — un thème de
+ * saison coché ne se porte alors que pendant sa saison, et passe devant les
+ * autres ces jours-là. Une vignette de plus, à côté de la première, comme un
+ * interrupteur.
+ */
+function CaseDesFetes({ fetes, onToucher }: { fetes: boolean; onToucher: () => void }) {
+  return (
+    <button
+      type="button"
+      className={'loge-vignette loge-theme-case loge-fil-case' + (fetes ? ' selected porte' : '')}
+      aria-pressed={fetes}
+      aria-label="Suivre les fêtes : un thème de saison pendant sa saison seulement"
+      onClick={onToucher}
+    >
+      <span className="loge-vignette-image loge-fil-mosaique" aria-hidden="true">
+        <Icon name="sapin" />
+      </span>
+      <span className="loge-vignette-nom">Les fêtes</span>
+    </button>
+  )
+}
+
+/**
  * La pièce « Thème » de la loge, en deux onglets (`OngletsDuTheme`) : ses
  * thèmes d'office, sa plaque à côté.
  *
@@ -406,15 +461,27 @@ export function MesThemes({ profil, essai, essayer, neufs }: PropsDUnePiece) {
   const boutique = profil.boutique
   if (!boutique) return null
   const porte = profil.theme ?? 'velours'
-  // Le thème que la page porte : l'essai, sinon le sien.
-  const montre = essai.theme !== undefined ? (essai.theme ?? 'velours') : porte
+  // Au fil des jours : essayé, ou porté sans autre thème à l'essai.
+  const auFil = essai.rotation !== undefined || (essai.theme === undefined && !!profil.rotation?.portee)
+  // Sa sélection montrée : l'essai, sinon celle qu'il a gardée.
+  const selection: RotationDesThemes = essai.rotation ?? { themes: profil.rotation?.themes ?? [], fetes: profil.rotation?.fetes ?? false }
+  // Le thème que la page porte : l'essai, sinon le sien — au fil des jours, celui du jour.
+  const montre = essai.rotation !== undefined ? (themeDuJour(essai.rotation, boutique.jour) ?? 'velours') : essai.theme !== undefined ? (essai.theme ?? 'velours') : porte
   const possedes = new Set(boutique.possedes)
-  const siens = THEMES.filter(t => possedes.has(t.key)).sort((a, b) => Number(b.key === porte) - Number(a.key === porte))
+  // Un thème, porté seul : au fil des jours, aucune case ne l'est — et la grille garde l'ordre du catalogue : le thème du
+  // jour remonté en tête la faisait sauter sous le doigt, une fois ses jours portés.
+  const porteSeul = profil.rotation?.portee ? null : porte
+  const siens = THEMES.filter(t => possedes.has(t.key)).sort((a, b) => Number(b.key === porteSeul) - Number(a.key === porteSeul))
   const aVendre = themesEnRayon(boutique.possedes, boutique.jour).length
   // Les thèmes du puits ne se comptent pas tant qu'il reste une surprise (`themesMontres`).
   const aGagner = themesMontres(boutique.possedes, profil.puitsMontre).filter(t => t.gagne && !possedes.has(t.key)).length
   const plaques = plaquesDeLaLoge(profil, essai)
   const toucher = (cle: string) => essayer({ theme: cle === 'velours' ? null : cle })
+  // Au fil des jours, un toucher coche ou décoche : la sélection essayée, le thème du jour sur la page.
+  const cocher = (cle: string) =>
+    essayer({ rotation: { themes: selection.themes.includes(cle) ? selection.themes.filter(k => k !== cle) : [...selection.themes, cle], fetes: selection.fetes } })
+  // Passer au fil des jours : sa sélection gardée, sinon le thème qu'il porte pour commencer.
+  const chaqueJour = () => essayer({ rotation: selection.themes.length > 0 ? selection : { themes: [montre], fetes: false } })
   return (
     <section className="mes-themes">
       {/* Les onglets tiennent lieu de titre à l'œil (`.mes-themes .loge-entete-titre`) : le lecteur d'écran le lit. */}
@@ -431,12 +498,36 @@ export function MesThemes({ profil, essai, essayer, neufs }: PropsDUnePiece) {
       <div className="loge-theme-vue" role="tabpanel" id="loge-theme-vue" aria-labelledby={`loge-theme-${vue}`}>
         {vue === 'themes' && <ChoixDuCamp profil={profil} essai={essai} essayer={essayer} montre={montre} />}
         {vue === 'themes' ? (
-          <ul className="loge-vignettes loge-themes" aria-label="Mes thèmes">
-            {siens.map(t => (
-              <li key={t.key}>
-                <CaseDeTheme t={t} etat={{ montre: montre === t.key, porte: porte === t.key, neuve: neufs?.has(t.key) }} onToucher={() => toucher(t.key)} />
+          <ul className={'loge-vignettes loge-themes' + (auFil ? ' loge-themes-coches' : '')} aria-label={auFil ? 'Mes thèmes au fil des jours' : 'Mes thèmes'}>
+            <li>
+              <CaseAuFilDesJours
+                themes={selection.themes}
+                etat={{ montre: auFil, porte: !!profil.rotation?.portee }}
+                onToucher={() => (auFil ? toucher(montre) : chaqueJour())}
+              />
+            </li>
+            {auFil && siens.some(t => t.saison) && (
+              <li>
+                <CaseDesFetes fetes={selection.fetes} onToucher={() => essayer({ rotation: { themes: selection.themes, fetes: !selection.fetes } })} />
               </li>
-            ))}
+            )}
+            {siens.map(t => {
+              const coche = selection.themes.includes(t.key)
+              return (
+                <li key={t.key}>
+                  {auFil ? (
+                    <CaseDeTheme
+                      t={t}
+                      etat={{ montre: coche, porte: coche, neuve: neufs?.has(t.key) }}
+                      dit={(coche ? ', dans tes jours' : '') + (t.saison && selection.fetes ? `, ${t.saison.periode}` : '') + (neufs?.has(t.key) ? ', nouveau' : '')}
+                      onToucher={() => cocher(t.key)}
+                    />
+                  ) : (
+                    <CaseDeTheme t={t} etat={{ montre: montre === t.key, porte: porteSeul === t.key, neuve: neufs?.has(t.key) }} onToucher={() => toucher(t.key)} />
+                  )}
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <MaPlaque profil={profil} essai={essai} essayer={essayer} neufs={neufs} />
