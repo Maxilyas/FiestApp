@@ -77,21 +77,71 @@ export const cruches: Moule<FicheDeCruches, EtatDeCruches, CoupDeCruches> = {
   },
   fini: (f, e) => (atteint(f, e.n) ? { gagne: true } : null),
   // Deux cruches premières entre elles mesurent toute quantité : le tirage n'a plus qu'à choisir combien de gestes il veut.
+  // Aux trois premiers niveaux, la fontaine ; aux deux derniers, le partage (`PARTAGE_DES_LE_NIVEAU`).
   tirer(graine, niveau) {
-    const hasard = alea(graine)
-    const voulus = GESTES_DU_NIVEAU[niveau]
-    const candidates: FicheDeCruches[] = []
+    return parmi(alea(graine), candidatesDuNiveau(niveau))
+  },
+}
+
+/**
+ * Le niveau où la règle change (le 1er décembre 2026, le choix du propriétaire : « une fois que l'on connaît la logique
+ * d'une énigme, est-ce que la faire plus difficile change quelque chose ? ») : plus de fontaine. Une jarre pleine, deux
+ * cruches vides, et le vin à partager en deux moitiés — sans rien remplir ni rien jeter, ce qu'on avait appris à la
+ * fontaine ne sert plus. Le partage de Tartaglia (1556), huit mesures, cinq et trois.
+ */
+export const PARTAGE_DES_LE_NIVEAU: Niveau = 4
+
+// Les énigmes d'un niveau, cherchées une fois par processus : le serveur en retire une à chaque corde, et rejouer chaque
+// partage au parcours, à chaque fois, coûterait une centaine de parcours.
+const CANDIDATES = new Map<Niveau, FicheDeCruches[]>()
+function candidatesDuNiveau(niveau: Niveau): FicheDeCruches[] {
+  let candidates = CANDIDATES.get(niveau)
+  if (candidates) return candidates
+  const voulus = GESTES_DU_NIVEAU[niveau]
+  const convient = (f: FicheDeCruches) => {
+    const r = plusCourt(cruches, f)
+    return !!r && r.coups >= voulus[0] && r.coups <= voulus[1]
+  }
+  candidates = []
+  if (niveau >= PARTAGE_DES_LE_NIVEAU) {
+    // Une jarre paire, une grande cruche qui tient la moitié, une petite : la première moitié reste dans la jarre, la
+    // seconde dans la grande — comme chez Tartaglia, quatre et quatre.
+    for (let jarre = 8; jarre <= JARRE_LA_PLUS_GRANDE; jarre += 2) {
+      for (let grande = jarre / 2; grande < jarre; grande++) {
+        for (let petite = 2; petite < grande; petite++) {
+          const f = partage(jarre, grande, petite, niveau)
+          if (convient(f)) candidates.push(f)
+        }
+      }
+    }
+  } else {
     for (const [a, b] of PAIRES) {
       for (let cible = 1; cible < b; cible++) {
         if (cible === a) continue
         const f = tiree(a, b, cible, niveau)
-        const r = plusCourt(cruches, f)
-        if (r && r.coups >= voulus[0] && r.coups <= voulus[1]) candidates.push(f)
+        if (convient(f)) candidates.push(f)
       }
     }
-    return parmi(hasard, candidates)
-  },
+  }
+  CANDIDATES.set(niveau, candidates)
+  return candidates
 }
+/** La plus grande jarre d'un partage : ses vingt mesures tiennent dans la salle, la petite cruche encore lisible à côté. */
+const JARRE_LA_PLUS_GRANDE = 20
+
+const partage = (jarre: number, grande: number, petite: number, niveau: Niveau): FicheDeCruches => ({
+  id: `cruches-partage-${jarre}-${grande}-${petite}`, moule: 'cruches', niveau, tiree: true,
+  titre: `Partager ${jarre}, avec ${grande} et ${petite}`,
+  source: 'Tirée par le programme, sur le modèle du partage du vin de Niccolò Tartaglia (1556)',
+  recit: [
+    `Une jarre de ${jarre} mesures, pleine de vin, et deux cruches vides : l’une de ${grande}, l’autre de ${petite}. Aucune marque sur leurs flancs.`,
+    `Partage le vin en deux moitiés : ${jarre / 2} dans la jarre, ${jarre / 2} dans la grande cruche.`,
+    'Ni fontaine, ni goutte perdue : on ne fait que verser.',
+  ],
+  regle: 'Touche un récipient, puis celui où verser. Ni fontaine, ni goutte perdue.',
+  vases: [{ nom: 'La jarre', cap: jarre, dans: 'la jarre' }, { nom: 'La grande', cap: grande, dans: 'la grande' }, { nom: 'La petite', cap: petite }],
+  plein: [jarre, 0, 0], fontaine: false, cible: { tous: [jarre / 2, jarre / 2, null] },
+})
 
 /** Des paires de cruches premières entre elles : toute quantité s'y mesure. */
 const PAIRES: readonly (readonly [number, number])[] = [[3, 5], [4, 7], [3, 7], [5, 7], [4, 9], [5, 8], [7, 9], [5, 9], [7, 10], [8, 11], [7, 12], [9, 11], [5, 12]]

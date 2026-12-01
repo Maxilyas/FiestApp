@@ -753,6 +753,26 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   les étoiles. **Deux pièges de mise en page** : la grille du jour et la nuit pose ses pistes en
   ligne (`gridTemplateColumns`, le côté vient de la fiche, avec la piste de 4 px des liens entre
   deux cases), et le compte est bon préfixe ses classes `pz-co2-` — `pz-co-` est au code.
+- **Au fond, le niveau change la règle plutôt que la taille** (le 1er décembre 2026,
+  `docs/architecture/decisions.md`, « Le niveau change la règle ») : les lampes changent de
+  voisinage (`LAMPES_DU_NIVEAU`, `Voisinage`), les cruches passent au partage sans fontaine
+  (`PARTAGE_DES_LE_NIVEAU`), les sabliers se jouent sans préparation (`sansPreparation`,
+  `SANS_PREPARATION_DES_LE_NIVEAU`), et un damier impossible des dominos garde ses couleurs justes
+  mais isole une partie boiteuse (`ISOLEE_DES_LE_NIVEAU`, `partieBoiteuse`). Ce qu'ils tiennent :
+  **une énigme écrite ne se refait jamais de `tirer`** — les deux grilles de lampes de l'atelier
+  l'étaient, et auraient changé de voisinage avec lui : elles sont écrites en dur (`fige`) ; **un
+  niveau qui ne change pas tire ce qu'il tirait**, les mêmes appels au hasard dans le même ordre
+  (une partie en route s'y rejoue) ; **la preuve d'un impossible se recompte partie par partie**
+  quand le compte des couleurs tombe juste (`verifier`, et la langue au chat nomme la partie, sa
+  première case comme le plateau la dit, `nomDeCase`) ; **ce qu'une règle change se cherche sous
+  elle** — la carte des sabliers par paire et par règle, le partage par niveau, une fois par
+  processus. Le plateau dit la règle neuve d'un coup d'œil : le dessin de ce qu'une touche bascule
+  (`.pz-la-voisinage` ; enveloppée dans sa colonne, la grille perdait sa largeur et ses lampes
+  tombaient à 32 px : `.pz-la-salle > .pz-la { width: 100% }`), « Laisser couler » éteint avant
+  « Je commence ». Les autres genres « à astuce » changeaient déjà de règle — les cailloux, les
+  grenouilles, les messages chiffrés, les sarcophages, les traversées — ou tendent des pièges qui
+  demandent plus que l'astuce (le trait) : un genre de plus où le niveau 5 serait le déclic du
+  niveau 1 en plus long rejoint cette liste.
 - **Les photos et les textes ne disent aucune solution** : `rendu-puits.ts` joue
   la solution des énigmes pour la photographier — elle ne se montre jamais dans un
   compte rendu, un commit, ni la doc. Il ne lit rien de `server/content/sphinx/`.

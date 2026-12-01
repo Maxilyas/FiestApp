@@ -95,9 +95,9 @@ Toutes les **énigmes écrites** — **les devinettes en tête**, sous « À dev
 **Les chemins** — une suite de coups, jusqu'au but ; trois étoiles pour le chemin le plus court.
 
 - **Les traversées** — mener tout le monde sur l'autre rive, dans une barque trop petite, sans jamais laisser ensemble ceux qui ne doivent pas l'être. La plus vieille famille d'énigmes qu'on sache dater : Alcuin en pose trois vers l'an 800. Inventées : le berger et ses bêtes, les moines et les ogres, les maris jaloux, deux marchands et un voleur.
-- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney.
-- **Les lampes** — en toucher une la bascule, et ses voisines avec elle : les rallumer toutes.
-- **Les sabliers** — mesurer une durée qu'aucun sablier ne mesure, en les retournant.
+- **Les cruches** — mesurer une quantité qu'aucun récipient ne mesure, en versant de l'un dans l'autre, jamais « un peu ». Tartaglia, Bachet, Dudeney. **Aux niveaux 4 et 5, plus de fontaine** : une jarre pleine, deux cruches vides, et le vin à partager en deux moitiés — le partage de Tartaglia —, sans rien remplir ni rien jeter.
+- **Les lampes** — en toucher une la bascule, et ses voisines avec elle : les rallumer toutes. **Chaque niveau, à partir du troisième, change ce qu'une touche bascule** : ses voisines sans elle, puis elle et ses voisines en biais, puis tout le carré qui l'entoure ; un petit dessin au-dessus de la grille le montre.
+- **Les sabliers** — mesurer une durée qu'aucun sablier ne mesure, en les retournant. **Aux niveaux 4 et 5, sans préparation** : on peut les retourner avant de partir, mais le sable ne coule qu'après « Je commence » — et le Sphinx ne tend que les durées que la préparation aurait raccourcies.
 - **Les grenouilles** — faire changer de rive deux rangées qui se croisent, d'un pas ou d'un saut ; inventées, des rangées inégales.
 - **Les pièces qui glissent** — ranger une boîte où une seule case est libre.
 - **Les blocs du tombeau** — pousser des blocs de pierre sur les dalles marquées d'or, dans une petite salle vue de dessus : on pousse, jamais on ne tire, un bloc à la fois. Un toucher sur une case voisine, ou la croix de flèches. **Aucune n'est écrite** : le Sphinx les invente toutes, à rebours depuis les blocs posés — chacune est donc faisable —, et n'en garde que celles où il faut contourner un bloc ou revenir à un autre. Le genre est générique ; ses salles sont à nous.
@@ -110,7 +110,7 @@ Toutes les **énigmes écrites** — **les devinettes en tête**, sous « À dev
 **Les poses** — poser, tracer ou déplacer jusqu'à ce que tout tienne ; trois étoiles sans avoir recommencé.
 
 - **L'échiquier** — des reines, des fous qui ne se menacent pas, ou qui gardent tout l'échiquier ; inventé, le Sphinx en pose lui-même quelques-uns, sur fond d'or, et il n'y a qu'une façon de finir.
-- **Les dominos** — couvrir un damier troué.
+- **Les dominos** — couvrir un damier troué. **Aux niveaux 4 et 5, un damier impossible ne se trahit plus au compte des couleurs** : il a autant de claires que de sombres, mais ses trous isolent une partie qui, elle, n'en a pas autant — une case seule au niveau 4, trois cases ou plus au niveau 5.
 - **Les carrés magiques** — des nombres dont chaque ligne fait la même somme.
 - **D'un seul trait** — tracer une figure sans lever la plume ni repasser. Au lecteur d'écran, la figure se dit en mots (quel point est relié auxquels), chaque point dit où il mène encore, et chaque trait tracé se dit.
 - **Les allumettes** — en déplacer une pour rendre une égalité juste. Celle qu'on tient se repose d'un second toucher — sur elle, au pied du plateau, ou sur sa place d'origine —, et le pied le dit.
