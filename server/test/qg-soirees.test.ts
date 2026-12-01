@@ -172,8 +172,8 @@ test('la vue d’ensemble compte une personne une fois par jour — venue en soi
     const attendu = {
       // Léa, avec son profil, et Bob, sans : deux personnes, quoi que Léa ait joué.
       joueurs: 2,
-      modes: { soiree: 2, campagne: 1, cabinet: 1, jour: 0, duel: 0 },
-      parties: { soiree: 2, campagne: 1, cabinet: 1, jour: 0, duel: 0 },
+      modes: { soiree: 2, campagne: 1, cabinet: 1, jour: 0, duel: 0, puits: 0 },
+      parties: { soiree: 2, campagne: 1, cabinet: 1, jour: 0, duel: 0, puits: 0 },
     }
     // Pas encore close : la base locale sait qui avait un profil.
     const ouverte = (await lire<VueDEnsemble>(banc, admin, '/api/admin/qg')).corps

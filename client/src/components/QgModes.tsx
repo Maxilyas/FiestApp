@@ -178,7 +178,8 @@ export function GrapheDesJours({
 /**
  * Ce qu'une partie s'appelle dans le gabarit d'un mode, au pluriel puis à l'unité : en soirée, chaque invité qui a
  * joué est une participation ; au Cabinet, une partie est une épreuve de sa traversée — la page compte, elle, les
- * traversées ; aux duels, chaque côté d'un duel, contre Automate compris, comme « Duels joués » de leur page.
+ * traversées ; aux duels, chaque côté d'un duel, contre Automate compris, comme « Duels joués » de leur page ; au puits,
+ * une énigme ouverte, à l'atelier comme sur une corde.
  */
 const NOM_DES_PARTIES: Record<ModeDuQg, { pluriel: string; un: string }> = {
   soiree: { pluriel: 'Participations', un: 'participation' },
@@ -186,6 +187,7 @@ const NOM_DES_PARTIES: Record<ModeDuQg, { pluriel: string; un: string }> = {
   cabinet: { pluriel: 'Épreuves', un: 'épreuve' },
   jour: { pluriel: 'Parties', un: 'partie' },
   duel: { pluriel: 'Duels', un: 'duel' },
+  puits: { pluriel: 'Énigmes', un: 'énigme' },
 }
 
 /** L'entonnoir qu'une page donne à son gabarit : ses marches, son titre, et ce qu'elles ne disent pas. */

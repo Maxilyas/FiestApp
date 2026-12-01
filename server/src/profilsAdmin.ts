@@ -5,6 +5,7 @@ import { estSalonDuProfil, estUnSalon } from './auth/store'
 import type { QuizStore } from './core/quizStore'
 import type { JourStore } from './core/jour'
 import type { CampagneStore } from './core/campagne'
+import type { PuitsStore } from './core/puits'
 import { TRAVERSEE_CROISEE, UNE_AUTRE_TRAVERSEE, type CabinetStore, type TraverseeRendue } from './core/cabinet/magasin'
 import { accountOf, loginBudgetOf } from './auth/http'
 import { erreurMontrable, wrap } from './core/http'
@@ -15,8 +16,9 @@ import { jourDe } from '../../shared/jour'
 import { NOM_DU_COFFRE, type RangDuCoffre } from '../../shared/coffre'
 import { legendaire } from '../../shared/legendaires'
 import type { FicheDuJoueur, ProfilDAdministration } from '../../shared/profil'
-import { JOURS_DU_QG, minuitsDeParis, modeDeLaSerie } from '../../shared/qg'
-import { activiteDesJoueurs, parModeVide, type ActiviteDUnJoueur, type PartieSeule } from '../../shared/qgActivite'
+import { JOURS_DU_QG, minuitsDeParis } from '../../shared/qg'
+import { activiteDesJoueurs, parModeVide, type ActiviteDUnJoueur } from '../../shared/qgActivite'
+import { partiesDesModes } from '../../shared/qgModes'
 import { ouElleEnEst, traverseeEnRoute } from '../../shared/qgCabinet'
 import type { EspaceDAdministration } from '../../shared/space'
 import { titreLibre } from '../../shared/library'
@@ -28,6 +30,8 @@ interface ProfilsAdminDeps {
   store: QuizStore
   jour: Pick<JourStore, 'resumeDe' | 'estMasque' | 'partiesDepuis'>
   campagne: Pick<CampagneStore, 'epreuveLaissee' | 'libererEpreuve' | 'seriesDepuis'>
+  /** Le puits du Sphinx, là seulement où il existe : ses énigmes parmi ses trente jours. */
+  puits?: Pick<PuitsStore, 'partiesDepuis'>
   /** Le Cabinet de curiosités, là où il s'ouvre : sa traversée en route sur la fiche, et « Rendre la traversée ». */
   cabinet?: Pick<CabinetStore, 'traverseeEnRouteAuQg' | 'rendreLaTraversee'>
   /** Les espaces dont une soirée pas encore close compte ce profil parmi ses invités — actives ou laissées en plan. */
@@ -82,22 +86,20 @@ export function mountProfilsAdmin(app: Express, deps: ProfilsAdminDeps) {
 
   /**
    * Ses trente derniers jours, mode par mode — sur quoi il s'acharne : ses
-   * parties du jour, ses séries et ses soirées, lues pour lui seul par leurs
-   * index, comptées comme la page de l'activité (`activiteDesJoueurs`).
+   * parties du jour, ses séries, ses énigmes du puits et ses soirées, lues pour
+   * lui seul par leurs index, comptées comme la page de l'activité
+   * (`activiteDesJoueurs`, `partiesDesModes`).
    */
   const sesTrenteJours = async (profileId: string): Promise<ActiviteDUnJoueur> => {
     const maintenant = deps.maintenant()
     const minuits = minuitsDeParis(maintenant, JOURS_DU_QG)
-    const [parties, series, soirees] = await Promise.all([
+    const [parties, series, puits, soirees] = await Promise.all([
       deps.jour.partiesDepuis(minuits[0], profileId),
       deps.campagne.seriesDepuis(minuits[0], profileId),
+      deps.puits?.partiesDepuis(minuits[0], profileId) ?? [],
       deps.profiles.soireesDuQgDe(profileId, minuits[0]),
     ])
-    const seules: PartieSeule[] = [
-      ...parties.map(p => ({ qui: p.qui, quand: p.quand, mode: 'jour' as const, questions: p.questions })),
-      ...series.map(s => ({ qui: s.qui, quand: s.quand, mode: modeDeLaSerie(s.mode), questions: s.questions })),
-    ]
-    const [sienne] = activiteDesJoueurs(seules, soirees, minuits, maintenant)
+    const [sienne] = activiteDesJoueurs(partiesDesModes(parties, series, puits), soirees, minuits, maintenant)
     return sienne ? { questions: sienne.questions, parties: sienne.parties, jours: sienne.jours } : { questions: parModeVide(), parties: parModeVide(), jours: 0 }
   }
 

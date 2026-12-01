@@ -158,8 +158,8 @@ function EtatDuService({ direct, vue, enPanne, ouvrir }: { direct: DirectDuQg | 
 
 // ── Les chiffres de la période ─────────────────────────────────────────────
 
-/** La page de chaque mode : le Cabinet a la sienne depuis le 4 novembre 2026 — la campagne le garde encore parmi ses sous-modes. */
-const PAGE_DU_MODE: Record<ModeDuQg, EcranATraiter> = { soiree: 'soirees', campagne: 'campagne', cabinet: 'cabinet', jour: 'jour', duel: 'duels' }
+/** La page de chaque mode : le Cabinet a la sienne depuis le 4 novembre 2026 — la campagne le garde encore parmi ses sous-modes ; le puits depuis le 29. */
+const PAGE_DU_MODE: Record<ModeDuQg, EcranATraiter> = { soiree: 'soirees', campagne: 'campagne', cabinet: 'cabinet', jour: 'jour', duel: 'duels', puits: 'puits' }
 
 const somme = (parties: Record<ModeDuQg, number>) => MODES_DU_QG.reduce((n, m) => n + parties[m], 0)
 
@@ -191,7 +191,7 @@ function ChiffresDeLaPeriode({ vue, periode, ouvrir }: { vue: VueDEnsemble | nul
         <TuileDuQg nom="Achats en boutique" valeur={t?.achats} ecart={t && ecartALaPeriodeDAvant(t.achats, avant?.achats)} />
       </ul>
       {/* Mode par mode, ses participations ; un toucher ouvre sa page. */}
-      <ul className="qg-tuiles qg-tuiles-cinq qg-modes">
+      <ul className="qg-tuiles qg-tuiles-six qg-modes">
         {MODES_DU_QG.map(m => (
           <TuileDuQg
             key={m}
@@ -272,7 +272,7 @@ export function etiquetteDeLAxe(debuts: readonly number[], pas: number, i: numbe
 }
 
 /**
- * Le graphique vit dans l'écran nocturne du QG (`.qg`) : ses cinq couleurs y
+ * Le graphique vit dans l'écran nocturne du QG (`.qg`) : ses six couleurs y
  * ont été vérifiées — voisines dans la pile, elles restent distinctes aux
  * daltonismes. Les joueurs s'y dressent en une seule série : empilés par
  * mode, qui joue à deux modes aurait compté deux fois dans la hauteur ; leurs

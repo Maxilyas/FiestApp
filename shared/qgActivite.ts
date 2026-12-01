@@ -31,7 +31,7 @@ import type { ModesCoteACote } from './qgModes'
 /** Un chiffre par mode. */
 export type ParMode = Record<ModeDuQg, number>
 
-export const parModeVide = (): ParMode => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0 })
+export const parModeVide = (): ParMode => ({ soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 0, puits: 0 })
 
 /** Tous les modes ensemble. */
 export const totalDesModes = (p: ParMode) => MODES_DU_QG.reduce((n, m) => n + p[m], 0)
@@ -91,7 +91,7 @@ export interface PageDeLActivite {
 
 // ── Ce que les journaux en disent ────────────────────────────────────────
 
-/** Une partie jouée seul — du jour, de campagne, du Cabinet, de duel — : qui, quand, combien de questions. */
+/** Une partie jouée seul — du jour, de campagne, du Cabinet, de duel, une énigme du puits — : qui, quand, combien de questions. */
 export interface PartieSeule {
   qui: string
   quand: number
@@ -167,7 +167,7 @@ export function totauxDeLActivite(
   const questions = parModeVide()
   const parties = parModeVide()
   const joueurs = parModeVide()
-  const personnes = { campagne: new Set<string>(), cabinet: new Set<string>(), jour: new Set<string>(), duel: new Set<string>() }
+  const personnes = { campagne: new Set<string>(), cabinet: new Set<string>(), jour: new Set<string>(), duel: new Set<string>(), puits: new Set<string>() }
   let n = 0
   for (const p of seules) {
     if (indiceDuJour(minuits, p.quand, maintenant) < 0) continue
@@ -182,7 +182,7 @@ export function totauxDeLActivite(
     joueurs.soiree += s.joueurs
     n++
   }
-  for (const m of ['campagne', 'cabinet', 'jour', 'duel'] as const) joueurs[m] = personnes[m].size
+  for (const m of ['campagne', 'cabinet', 'jour', 'duel', 'puits'] as const) joueurs[m] = personnes[m].size
   return { questions, parties, joueurs, soirees: n }
 }
 

@@ -213,7 +213,10 @@ test('qui joue à quoi, d’où viennent les profils, quand on joue', () => {
   assert.equal(nomDeLaCombinaison(['jour']), 'Le quiz du jour seul')
   assert.equal(nomDeLaCombinaison(['campagne', 'jour']), 'La campagne et le quiz du jour')
   assert.equal(nomDeLaCombinaison(['soiree', 'campagne', 'duel']), 'Les soirées, la campagne et les duels')
-  assert.equal(nomDeLaCombinaison(['soiree', 'campagne', 'cabinet', 'jour', 'duel']), 'Un peu de tout')
+  // Tous les modes, puits compris depuis le 1er décembre 2026 : cinq sur six ne sont plus « un peu de tout ».
+  assert.equal(nomDeLaCombinaison(['soiree', 'campagne', 'cabinet', 'jour', 'duel', 'puits']), 'Un peu de tout')
+  assert.equal(nomDeLaCombinaison(['soiree', 'campagne', 'cabinet', 'jour', 'duel']), 'Les soirées, la campagne, le Cabinet, le quiz du jour et les duels')
+  assert.equal(nomDeLaCombinaison(['puits']), 'Le puits seul')
   assert.equal(nomDeLaCombinaison([]), 'Les autres combinaisons')
 
   const depuis = minuitDuJour(il_y_a(29))
@@ -257,8 +260,8 @@ test('la page : ce que la mémoire ne sait pas encore ne se compare pas, et la f
   const vide = (profils: number, mois: number): ChiffresDUnJour => ({
     v: VERSION_DE_LA_MEMOIRE,
     joueurs: profils,
-    modes: { soiree: 0, campagne: 0, cabinet: 0, jour: profils, duel: 0 },
-    parties: { soiree: 0, campagne: 0, cabinet: 0, jour: profils, duel: 0 },
+    modes: { soiree: 0, campagne: 0, cabinet: 0, jour: profils, duel: 0, puits: 0 },
+    parties: { soiree: 0, campagne: 0, cabinet: 0, jour: profils, duel: 0, puits: 0 },
     nouveauxProfils: 0,
     achats: 0,
     profils,
@@ -291,7 +294,7 @@ test('la page : ce que la mémoire ne sait pas encore ne se compare pas, et la f
 })
 
 test('la mémoire en tableur : un jour par ligne, le plus ancien d’abord, et ce qu’un jour ne sait pas reste vide', () => {
-  const modes = (n: number) => ({ soiree: n, campagne: n + 1, cabinet: 0, jour: n + 2, duel: 0 })
+  const modes = (n: number) => ({ soiree: n, campagne: n + 1, cabinet: 0, jour: n + 2, duel: 0, puits: 0 })
   const dAvant: ChiffresDUnJour = { v: 1, joueurs: 7, modes: modes(1), parties: modes(2), nouveauxProfils: 1, achats: 0, profils: 5, semaine: 9, mois: 14, invites: 2, heures: [] }
   const complet = {
     ...dAvant,
@@ -305,7 +308,7 @@ test('la mémoire en tableur : un jour par ligne, le plus ancien d’abord, et c
     naissances: { entree: 2, 'fin-de-soiree': 1, accueil: 4 },
     lendemain: 1,
     missions: { faites: 9, profils: 5, toutes: 2 },
-    questions: { soiree: 120, campagne: 40, cabinet: 0, jour: 30, duel: 10 },
+    questions: { soiree: 120, campagne: 40, cabinet: 0, jour: 30, duel: 10, puits: 0 },
     confettis: { gagnes: { campagne: 300, jour: 50 }, depenses: { themes: 200 } },
     serveur: { heures: 17.25, versions: ['abc1234', 'def5678'] },
   } as unknown as ChiffresDUnJour

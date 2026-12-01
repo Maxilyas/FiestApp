@@ -19,20 +19,27 @@ import type { DuelsDeLaVue } from './qgDuels'
 import type { ActiviteDUnePeriode, PeriodeDuPoste } from './qgPeriodes'
 
 /**
- * Les cinq modes de jeu, dans l'ordre de leur pile, du bas vers le haut :
+ * Les six modes de jeu, dans l'ordre de leur pile, du bas vers le haut :
  * l'or des soirées, le vert de la campagne, le violet du Cabinet de
- * curiosités, l'orange du quiz du jour, le bleu des duels. Cet ordre est celui
- * que la vérification des couleurs a validé — voisins, deux d'entre eux
- * restent distincts aux daltonismes ; le violet loin du bleu, qu'il imite aux
- * yeux qui confondent le rouge — : il ne se change pas sans la refaire
- * (`.qg-ecran`, `styles.css`). Le Cabinet y est entré le 2 novembre 2026 (« il
- * manque le cabinet des curiosités », le propriétaire) : ses parties se
- * comptaient en campagne, sa série étant une série de campagne.
+ * curiosités, l'orange du quiz du jour, le bleu des duels, le pourpre du puits
+ * du Sphinx. Cet ordre est celui que la vérification des couleurs a validé —
+ * voisins, deux d'entre eux restent distincts aux daltonismes ; le violet loin
+ * du bleu, qu'il imite aux yeux qui confondent le rouge — : il ne se change pas
+ * sans la refaire (`.qg-ecran`, `styles.css`). Le Cabinet y est entré le
+ * 2 novembre 2026 (« il manque le cabinet des curiosités », le propriétaire) :
+ * ses parties se comptaient en campagne, sa série étant une série de campagne.
+ * Le puits le 1er décembre 2026 (« avoir tous les logs du puits, comme pour
+ * campagne / cabinet / quiz du jour / duels ») : ses parties vivent dans leur
+ * table (`puits_parties`), qu'aucun compte du QG ne lisait — ni le poste de
+ * commande, ni le direct, ni les modes côte à côte, ni la mémoire. Son
+ * pourpre, cherché pour se séparer des cinq autres et pas seulement du bleu
+ * qu'il touche dans la pile : la légende et l'entonnoir le posent à côté de
+ * chacun.
  */
-export const MODES_DU_QG = ['soiree', 'campagne', 'cabinet', 'jour', 'duel'] as const
+export const MODES_DU_QG = ['soiree', 'campagne', 'cabinet', 'jour', 'duel', 'puits'] as const
 export type ModeDuQg = (typeof MODES_DU_QG)[number]
 
-export const NOM_DU_MODE: Record<ModeDuQg, string> = { soiree: 'Soirées', campagne: 'Campagne', cabinet: 'Cabinet', jour: 'Quiz du jour', duel: 'Duels' }
+export const NOM_DU_MODE: Record<ModeDuQg, string> = { soiree: 'Soirées', campagne: 'Campagne', cabinet: 'Cabinet', jour: 'Quiz du jour', duel: 'Duels', puits: 'Puits' }
 
 /**
  * Les séries de la campagne qui se jouent en duel : contre quelqu'un, ou
@@ -172,8 +179,9 @@ export interface ParticipationsDuJour {
   modes: Record<ModeDuQg, number>
   /**
    * Les participations, sans regarder qui : chaque partie jouée seul — du
-   * jour, de campagne, du Cabinet, un duel —, et en soirée chaque invité qui
-   * a joué. Trois séries de campagne le même soir en font trois.
+   * jour, de campagne, du Cabinet, un duel, une énigme du puits —, et en
+   * soirée chaque invité qui a joué. Trois séries de campagne le même soir en
+   * font trois.
    */
   parties: Record<ModeDuQg, number>
 }

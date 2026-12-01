@@ -6,6 +6,7 @@ import type { MemoireDuQg } from './core/memoireDuQg'
 import type { ProfileStore } from './auth/profiles'
 import type { JourStore } from './core/jour'
 import type { CampagneStore } from './core/campagne'
+import type { PuitsStore } from './core/puits'
 import { jourAvant, jourDe } from '../../shared/jour'
 import { minuitDe, type SoireeDesParticipations } from '../../shared/qg'
 import { partiesDesModes } from '../../shared/qgModes'
@@ -47,6 +48,8 @@ export interface AudienceDeps {
   profiles: Pick<ProfileStore, 'activiteEntre' | 'profilsPourLAudience' | 'nomsPourLeQg' | 'naissancesEtMissionsEntre'>
   jour: Pick<JourStore, 'partiesEntre'>
   campagne: Pick<CampagneStore, 'seriesEntre'>
+  /** Le puits du Sphinx, là seulement où il existe (`puitsIci`) : ses parties d'une plage, sixième mode du QG. */
+  puits?: Pick<PuitsStore, 'partiesEntre'>
   /**
    * Les soirées commencées entre deux instants : celles de l'historique, et
    * celles pas encore closes (`lesSoireesDepuis`, `qg.ts`) — leur salon, si
@@ -110,15 +113,17 @@ export function audienceDuQg(deps: AudienceDeps) {
    * chaque jour ne compte que ses faits.
    */
   const lirePlage = async (debut: number, fin: number, { jouees = false } = {}): Promise<JournauxDeLaMemoire> => {
-    const [parties, series, activite, soirees] = await Promise.all([
+    const [parties, series, puits, activite, soirees] = await Promise.all([
       deps.jour.partiesEntre(debut, fin),
       deps.campagne.seriesEntre(debut, fin),
+      deps.puits?.partiesEntre(debut, fin) ?? [],
       deps.profiles.activiteEntre(debut, jouees ? fin + MARGE_DES_SOIREES_MS : fin),
       deps.soireesEntre(debut, fin, { jouees }),
     ])
     return {
-      // Leur fin et leur réussite aussi, à la règle des modes côte à côte : la mémoire v3 les garde jour par jour.
-      solo: partiesDesModes(parties, series),
+      // Leur fin et leur réussite aussi, à la règle des modes côte à côte : la mémoire v3 les garde jour par jour ; le
+      // puits depuis la v4.
+      solo: partiesDesModes(parties, series, puits),
       soireesDesProfils: activite.soirees,
       soirees,
       inscriptions: activite.inscriptions,

@@ -129,15 +129,15 @@ test('les participations : un joueur compte une fois par jour, une fois par mode
     // a, b, d, et sept invités sans profil.
     joueurs: 10,
     // Qui joue à deux modes compte dans les deux : ces chiffres ne s'additionnent pas.
-    modes: { soiree: 9, campagne: 2, cabinet: 1, jour: 1, duel: 1 },
+    modes: { soiree: 9, campagne: 2, cabinet: 1, jour: 1, duel: 1, puits: 0 },
     // Chaque partie, et chaque invité de chaque soirée.
-    parties: { soiree: 10, campagne: 3, cabinet: 1, jour: 2, duel: 1 },
+    parties: { soiree: 10, campagne: 3, cabinet: 1, jour: 2, duel: 1, puits: 0 },
   })
   assert.deepEqual(parts[1], {
     jour: '2026-10-12',
     joueurs: 1,
-    modes: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 1 },
-    parties: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 1 },
+    modes: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 1, puits: 0 },
+    parties: { soiree: 0, campagne: 0, cabinet: 0, jour: 0, duel: 1, puits: 0 },
   })
   assert.equal(parts[0].joueurs, 0)
 })
@@ -167,6 +167,11 @@ test('les chiffres de la vue d’ensemble, un compte par tranche : les mêmes qu
       const debut = quand()
       return { qui: qui(), quand: debut, mode: modes[Math.floor(hasard() * modes.length)], questions: 12, fin: finDe(debut), justes: 7 }
     }),
+    // Le puits, sixième mode (le 1er décembre 2026) : ses énigmes comptent avec les autres parties.
+    puits: Array.from({ length: 200 }, () => {
+      const debut = quand()
+      return { qui: qui(), quand: debut, fin: finDe(debut) }
+    }),
     activite: {
       inscriptions: Array.from({ length: 30 }, quand),
       achats: Array.from({ length: 50 }, quand),
@@ -177,10 +182,11 @@ test('les chiffres de la vue d’ensemble, un compte par tranche : les mêmes qu
 
   // Le bloc d'avant, recopié de la route : chaque compte sur les mêmes journaux — la fin de chaque partie comprise,
   // que les périodes comptent pour l'entonnoir d'un mode.
-  const { parties, series, activite } = journaux
+  const { parties, series, puits, activite } = journaux
   const solo = [
     ...parties.map(p => ({ ...p, mode: 'jour' as const })),
     ...series.map(s => ({ quand: s.quand, qui: s.qui, mode: modeDeLaSerie(s.mode), fin: s.fin })),
+    ...puits.map(p => ({ ...p, mode: 'puits' as const })),
   ]
   const campagne = series.filter(s => modeDeLaSerie(s.mode) !== 'duel')
   const duels = series.filter(s => modeDeLaSerie(s.mode) === 'duel')
@@ -207,6 +213,7 @@ test('les chiffres de la vue d’ensemble, un compte par tranche : les mêmes qu
   // Des parties finies à compter, et moins que de commencées : la vue les tient de la fin de chacune.
   const surTrente = dUnBloc.periodes['30j'].totaux
   assert.ok(surTrente.finies && surTrente.finies.campagne > 0 && surTrente.finies.campagne < surTrente.parties.campagne, 'des parties finies à compter')
+  assert.ok(surTrente.finies && surTrente.finies.puits > 0 && surTrente.finies.puits < surTrente.parties.puits, 'des énigmes du puits finies à compter')
 
   let tranches = 0
   const calcul = chiffresDeLaVue(journaux, soirees, minuits, maintenant)
@@ -450,8 +457,8 @@ test('la vue d’ensemble : les chiffres du jour par mode, trente jours de parti
     assert.deepEqual(vue.participations.at(-1), {
       jour: vue.jour,
       joueurs: 2,
-      modes: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 0 },
-      parties: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 0 },
+      modes: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 0, puits: 0 },
+      parties: { soiree: 0, campagne: 1, cabinet: 1, jour: 1, duel: 0, puits: 0 },
     })
     assert.equal(vue.aujourdhui.partiesDuJour.parJour.length, 12)
     assert.deepEqual(vue.aTraiter.signalementsDuJour, { questions: 2, joueurs: 1 })
@@ -609,8 +616,8 @@ test('le poste de commande se lit d’un coup d’œil : l’état du service, c
       jour,
       // Moins que la somme des modes : qui joue à deux modes ne compte qu'une fois.
       joueurs: 180 + (i % 7 === 0 ? 20 : 0),
-      modes: { soiree: i % 7 === 0 ? 20 : 0, campagne: 70, cabinet: 15, jour: 110, duel: 35 },
-      parties: { soiree: i % 7 === 0 ? 20 : 0, campagne: 140, cabinet: 30, jour: 110, duel: 60 },
+      modes: { soiree: i % 7 === 0 ? 20 : 0, campagne: 70, cabinet: 15, jour: 110, duel: 35, puits: 12 },
+      parties: { soiree: i % 7 === 0 ? 20 : 0, campagne: 140, cabinet: 30, jour: 110, duel: 60, puits: 40 },
     })),
     campagne: campagneDeLaVue([], minuitsDeParis(maintenant, JOURS_DU_QG), maintenant),
     duels: duelsDeLaVue([], minuitsDeParis(maintenant, JOURS_DU_QG), maintenant),

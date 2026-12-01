@@ -706,6 +706,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
     profiles,
     jour,
     campagne,
+    // Ses parties, là seulement où ses tables existent : ailleurs, la mémoire n'en lit rien.
+    ...(puitsEstIci && { puits }),
     soireesEntre: (debut, fin, { jouees = false } = {}) => lesSoireesDepuis({ archives, db }, debut, { jusqua: fin, jouees }),
     premieresSoirees: ids => archives.premieresSoirees(ids),
     confettisEntre: async (debut, fin) => (await mouvementsEntre({ profiles, jour, campagne }, debut, fin)).mouvements,

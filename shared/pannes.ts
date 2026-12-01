@@ -17,7 +17,7 @@ import { espacesFines } from './typographie'
 
 // L'Expédition en est sortie le 16 novembre 2026, avec son code : ses adresses répondent 404 à tous, ce qui n'est pas
 // une panne. Une panne `expedition` restée dans `qg_pannes` se tait à la lecture (`estUnMode`, `core/alertes.ts`).
-export const MODES_SURVEILLES = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'soirees', 'boutique', 'accueil'] as const
+export const MODES_SURVEILLES = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'puits', 'soirees', 'boutique', 'accueil'] as const
 export type ModeSurveille = (typeof MODES_SURVEILLES)[number]
 
 /** Le nom d'un mode dans une phrase — « Panne : le quiz du jour ». */
@@ -27,6 +27,7 @@ export const NOM_DU_MODE_SURVEILLE: Record<ModeSurveille, string> = {
   defi: 'le défi de la semaine',
   duels: 'les duels',
   cabinet: 'le Cabinet de curiosités',
+  puits: 'le puits du Sphinx',
   soirees: 'les soirées',
   boutique: 'la boutique',
   accueil: 'l’accueil et la connexion des profils',
@@ -57,6 +58,9 @@ export function modeDeLaSource(source: string): ModeSurveille | null {
   if (/^\/api\/campagne\/(duel|rencontre|amis)/.test(chemin)) return 'duels'
   if (chemin.startsWith('/api/campagne')) return chemin.startsWith('/api/campagne/base') ? null : 'campagne'
   if (chemin.startsWith('/api/cabinet')) return 'cabinet'
+  // Le puits du Sphinx (le 1er décembre 2026) : sa page, ses parties, ses gestes, son classement — et l'annonce de son
+  // descellement, que l'accueil retient vue par sa route : elle tombe avec ses tables.
+  if (/^\/api\/puits(\/|$)/.test(chemin)) return 'puits'
   if (/^\/api\/joueur\/(themes|compagnons|fonds)(\/|$)/.test(chemin)) return 'boutique'
   if (/^\/api\/joueur\/(moi|connexion|inscription|missions|coffre)$/.test(chemin)) return 'accueil'
   if (/^\/api\/joueur\/(salon|espace)$/.test(chemin)) return 'soirees'

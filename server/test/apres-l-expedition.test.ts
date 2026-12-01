@@ -191,7 +191,7 @@ test('une expédition d’avant et ses réponses se lisent comme avant : expéri
       // Ni un record de série, ni une série, ni une série en cours.
       etat: [0, 0, null],
       // Seize questions jouées — ses réponses, pas la position de sa partie, qui en dirait vingt-deux.
-      auQg: [{ record: 0, justes: 9 }, { solde: 9, offerts: 0 }, { questions: { soiree: 0, campagne: 16, cabinet: 0, jour: 0, duel: 0 }, parties: { soiree: 0, campagne: 2, cabinet: 0, jour: 0, duel: 0 }, jours: 1 }],
+      auQg: [{ record: 0, justes: 9 }, { solde: 9, offerts: 0 }, { questions: { soiree: 0, campagne: 16, cabinet: 0, jour: 0, duel: 0, puits: 0 }, parties: { soiree: 0, campagne: 2, cabinet: 0, jour: 0, duel: 0, puits: 0 }, jours: 1 }],
       // Sa luciole a grandi de chacune des neuf, aidée ou non, finie ou en route.
       niche: ['luciole', [{ compagnon: 'luciole', rang: 0, justes: 9 }]],
       // Sa voie rangée lui donne le Sphinx, sans être un trophée : ni au compte des badges, ni sur l'étagère.
@@ -263,7 +263,7 @@ test('une expédition d’avant et ses réponses se lisent comme avant : expéri
         ecussons: { Histoire: 5 },
         campagne: { record: 0, justes: 10, paliers: 0 },
         precision: [7, 5],
-        auQg: [{ record: 0, justes: 10 }, { solde: 10, offerts: 0 }, { questions: { soiree: 0, campagne: 17, cabinet: 0, jour: 0, duel: 0 }, parties: { soiree: 0, campagne: 3, cabinet: 0, jour: 0, duel: 0 }, jours: 2 }],
+        auQg: [{ record: 0, justes: 10 }, { solde: 10, offerts: 0 }, { questions: { soiree: 0, campagne: 17, cabinet: 0, jour: 0, duel: 0, puits: 0 }, parties: { soiree: 0, campagne: 3, cabinet: 0, jour: 0, duel: 0, puits: 0 }, jours: 2 }],
       },
     )
   } finally {

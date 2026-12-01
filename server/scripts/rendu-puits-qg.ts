@@ -6,11 +6,12 @@
 // de quoi remplir ses tranches), et le puits descellé par Léa, ses douze
 // maîtres en main ; des pouces levés ou baissés à la fin des parties, et des
 // réponses refusées contestées (« Ma réponse était juste ? ») ; puis la page en
-// 1366 × 768 et en 360 × 640 : son état, les réponses contestées — une devinette
+// 1366 × 768 et en 360 × 640 : en tête, le gabarit des modes, puis son état, les réponses contestées — une devinette
 // ouverte, le geste confirmé, ses réponses proposées, l'une refusée, l'autre
 // acceptée —, ses parties, jour par jour, la profondeur, genre par genre,
 // énigme écrite par énigme écrite, filtrée sur les devinettes, les moins
-// aimées, la page entière ; et au téléphone, celle d'un serveur où le puits
+// aimées, la page entière ; le puits parmi les modes — le poste de commande,
+// côte à côte, le direct — ; et au téléphone, celle d'un serveur où le puits
 // n'existe pas.
 //
 //   npm run build -w client
@@ -207,12 +208,16 @@ const ECRANS: Ecran[] = [
   { nom: 'telephone', w: 360, h: 640, telephone: true },
 ]
 
-/** Ce qui déborde : la page de côté, et au téléphone une table qui défile de côté — ses colonnes cachées doivent tenir. */
+/**
+ * Ce qui déborde : la page de côté, et au téléphone une table du puits qui défile de côté — ses colonnes cachées doivent
+ * tenir. Celles des autres pages (la table des routes du direct) défilent dans leur cadre, par construction.
+ */
 const DEBORDE = `(() => {
   const soucis = []
   const large = document.documentElement.scrollWidth - window.innerWidth
   if (large > 0) soucis.push('la page déborde en largeur de ' + large + ' px')
-  if (window.innerWidth < 700) for (const t of document.querySelectorAll('.qg-table-cadre')) {
+  const duPuits = location.hash === '#puits'
+  if (window.innerWidth < 700 && duPuits) for (const t of document.querySelectorAll('.qg-table-cadre')) {
     if (t.scrollWidth - t.clientWidth <= 1) continue
     // Ce qui la pousse : la cellule qui dépasse le plus le bord du cadre.
     const bord = t.getBoundingClientRect().right
@@ -317,6 +322,32 @@ for (const ecran of ECRANS) {
   await photo(page, ecran, 'les-moins-aimees')
   await page.evaluate('window.scrollTo(0, 0)')
   await photo(page, ecran, 'toute-la-page', true)
+  await ctx.close()
+}
+
+// Le puits parmi les modes (le 1er décembre 2026, le sixième mode du QG) : sa tuile au poste de commande, sa ligne aux
+// modes côte à côte, qui y joue au direct et son fil — sur trente jours, ou sur la journée de la barre. Le direct repart
+// de rien à chaque démarrage, et le serveur vient de redémarrer : quatre joueurs y descendent d'abord — leurs énigmes
+// ouvertes, résolues, une langue au chat —, de quoi peupler « Qui joue » et le fil.
+for (const login of JOUEURS.slice(0, 4)) {
+  const cookie = cookies.get(login)!
+  const partie = await commencer(cookie, { enigme: parmi(ECRITES).id })
+  if (login === JOUEURS[3]) await poster(cookie, `/api/puits/parties/${partie.id}/abandon`)
+  else await jouer(cookie, partie, solutionDe(partie.corde)!)
+}
+for (const ecran of ECRANS) {
+  const { ctx, page } = await contexte(ecran, admin)
+  for (const [adresse, attendu, quoi] of [
+    ['/admin', '.qg-modes', 'le-poste-de-commande'],
+    ['/admin#activite', '#modes-cote', 'cote-a-cote'],
+    ['/admin#direct', '#direct-modes', 'le-direct'],
+  ] as const) {
+    await page.goto(`${banc.url}${adresse}`)
+    await page.waitForSelector(attendu, { timeout: 30000 })
+    await page.waitForTimeout(1500)
+    await page.evaluate(`document.querySelector('${attendu}').scrollIntoView({ block: 'start' })`)
+    await photo(page, ecran, quoi)
+  }
   await ctx.close()
 }
 

@@ -239,7 +239,7 @@ function QuiJoue({ points }: { points: PointDuDirect[] }) {
         </h2>
         <span className="muted small">les profils passés ces cinq minutes ; en soirée, les téléphones connectés</span>
       </div>
-      <ul className="qg-tuiles qg-tuiles-cinq">
+      <ul className="qg-tuiles qg-tuiles-six">
         {MODES_DU_QG.map(m => (
           <TuileDuQg
             key={m}
