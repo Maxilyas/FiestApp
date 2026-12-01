@@ -144,7 +144,13 @@ export const damier: Moule<FicheDeDamier, EtatDeDamier, CoupDeDamier> = {
       // Chaque domino couvre une case claire et une sombre : tant que les deux couleurs ne se valent pas, aucun pavage
       // n'existe. C'est la preuve — et si le compte tombe juste, elle ne prouve plus rien. La bonne réponse se joue
       // comme un coup, pour que le téléphone sache la montrer et le serveur la rejouer.
-      if (claires === sombres) return { ok: false, note: 'les couleurs se valent : la preuve ne tient pas' }
+      // Quand le compte tombe juste, la preuve se fait partie par partie : une partie que les trous isolent, et qui n'a
+      // pas autant de claires que de sombres, ne se couvre pas — ni le damier (`ISOLEE_DES_LE_NIVEAU`).
+      if (claires === sombres) {
+        const boiteuse = partieBoiteuse(n, f.trous)
+        if (!boiteuse) return { ok: false, note: 'les couleurs se valent, partie par partie : la preuve ne tient pas' }
+        return { ok: true, coups: 1, solution: [{ impossible: true }], note: `impossible, prouvé par le programme : une partie isolée de ${pluriel(boiteuse.length, 'case')}` }
+      }
       return { ok: true, coups: 1, solution: [{ impossible: true }], note: `impossible, prouvé par le programme : ${claires} cases d’une couleur, ${sombres} de l’autre` }
     }
     if (claires !== sombres) return { ok: false, note: `${claires} cases d’une couleur, ${sombres} de l’autre : elle ne se couvre pas` }
@@ -157,12 +163,18 @@ export const damier: Moule<FicheDeDamier, EtatDeDamier, CoupDeDamier> = {
     const { cotes, pavages: cible } = GABARITS_DU_DAMIER[niveau]
     const n = parmi(hasard, cotes)
     const impossible = niveau >= 2 && hasard() < PART_DES_IMPOSSIBLES_DU_DAMIER
-    let creuse: number[] | null = null
-    while (!creuse) creuse = creuser(n, cible, hasard)
+    const isolee = impossible && niveau >= ISOLEE_DES_LE_NIVEAU
     // Le damier impossible est d'abord un damier qui se couvre : il en garde la mine, le nombre de trous et leur air.
-    const trous = (impossible ? deplacerUnTrou(n, creuse, hasard) : creuse).sort((a, b) => a - b)
+    let trous: number[] | null = null
+    while (!trous) {
+      const creuse = creuser(n, cible, hasard)
+      if (!creuse) continue
+      trous = isolee ? isolerUnePartie(n, creuse, hasard, PARTIE_ISOLEE_DU_NIVEAU[niveau] ?? 1) : impossible ? deplacerUnTrou(n, creuse, hasard) : creuse
+    }
+    trous.sort((a, b) => a - b)
     const reste = n * n - trous.length
-    const claires = [...Array(n * n).keys()].filter(i => !trous.includes(i) && !sombre(n, i)).length
+    const claires = [...Array(n * n).keys()].filter(i => !trous!.includes(i) && !sombre(n, i)).length
+    const boiteuse = isolee ? partieBoiteuse(n, trous) : null
     return {
       id: `damier-${n}-${trous.join('.')}`, moule: 'damier', niveau, tiree: true,
       titre: `${majuscule(enLettres(trous.length))} ${trous.length > 1 ? 'trous' : 'trou'} dans le damier`,
@@ -175,7 +187,9 @@ export const damier: Moule<FicheDeDamier, EtatDeDamier, CoupDeDamier> = {
       ],
       regle: 'Touche une case, puis une case voisine pour poser un domino. Touche un domino pour l’ôter.',
       cote: n, trous,
-      ...(impossible
+      ...(boiteuse
+        ? { impossible: true, explication: explicationDeLaPartie(n, claires, reste, boiteuse) }
+        : impossible
         ? {
             impossible: true,
             explication: [
@@ -250,11 +264,78 @@ function creuser(n: number, cible: number, hasard: () => number): number[] | nul
   return [...Array(n * n).keys()].filter(i => trou[i])
 }
 
+/**
+ * Le niveau où l'impossible ne se trahit plus au compte des couleurs (le 1er décembre 2026, le choix du propriétaire :
+ * « une fois que l'on connaît la logique d'une énigme, est-ce que la faire plus difficile change quelque chose ? ») : le
+ * damier a autant de claires que de sombres, et ne se couvre pas — les trous en isolent une partie qui, elle, n'en a pas
+ * autant. Compter les couleurs ne suffit plus : il faut les compter partie par partie.
+ */
+export const ISOLEE_DES_LE_NIVEAU: Niveau = 4
+/**
+ * La plus petite partie isolée, niveau par niveau : une case seule au niveau 4 — elle se voit, quand on la cherche —,
+ * trois au moins au niveau 5, qu'il faut compter.
+ */
+export const PARTIE_ISOLEE_DU_NIVEAU: Readonly<Partial<Record<Niveau, number>>> = { 4: 1, 5: 3 }
+
+/** Les parties du damier que les trous séparent : des cases qui se touchent par un côté, d'un seul tenant. */
+function parties(n: number, trous: readonly number[]): number[][] {
+  const vue = new Uint8Array(n * n)
+  for (const t of trous) vue[t] = 1
+  const r: number[][] = []
+  for (let i = 0; i < n * n; i++) {
+    if (vue[i]) continue
+    const partie = [i]
+    vue[i] = 1
+    for (let k = 0; k < partie.length; k++) for (const j of voisines(n, partie[k]!)) if (!vue[j]) { vue[j] = 1; partie.push(j) }
+    r.push(partie)
+  }
+  return r
+}
+/** Une partie qui n'a pas autant de claires que de sombres, la plus petite : c'est elle que l'explication montre. */
+function partieBoiteuse(n: number, trous: readonly number[]): number[] | null {
+  const boiteuses = parties(n, trous).filter(p => p.filter(i => sombre(n, i)).length * 2 !== p.length)
+  return boiteuses.length ? boiteuses.sort((a, b) => a.length - b.length)[0]! : null
+}
+
+/**
+ * Un trou rebouché, un autre creusé sur une case de la même couleur : les couleurs tombent toujours juste. On en essaie
+ * jusqu'à ce que le damier ne se couvre plus parce qu'une partie, coupée du reste, est boiteuse — un damier qui ne se
+ * couvrirait pas pour une raison plus obscure n'a pas d'explication à donner après la langue au chat. Null si le hasard
+ * n'en trouve pas.
+ */
+function isolerUnePartie(n: number, trous: readonly number[], hasard: () => number, plusPetite: number): number[] | null {
+  for (let essai = 0; essai < ESSAIS_POUR_ISOLER; essai++) {
+    const rebouche = parmi(hasard, trous)
+    const ailleurs = parmi(hasard, [...Array(n * n).keys()].filter(i => !trous.includes(i) && sombre(n, i) === sombre(n, rebouche)))
+    const essaye = [...trous.filter(i => i !== rebouche), ailleurs]
+    // Une partie boiteuse ne se couvre jamais : un domino n'en sort pas, et y couvre toujours une claire et une sombre.
+    if ((partieBoiteuse(n, essaye)?.length ?? 0) >= plusPetite) return essaye
+  }
+  return null
+}
+const ESSAIS_POUR_ISOLER = 400
+
 /** Un trou rebouché, un autre creusé sur une case de l'autre couleur : autant de trous qu'avant, et deux cases d'écart entre les couleurs. */
 function deplacerUnTrou(n: number, trous: readonly number[], hasard: () => number): number[] {
   const rebouche = parmi(hasard, trous)
   const ailleurs = parmi(hasard, [...Array(n * n).keys()].filter(i => !trous.includes(i) && sombre(n, i) !== sombre(n, rebouche)))
   return [...trous.filter(i => i !== rebouche), ailleurs]
+}
+
+/** Le nom d'une case, comme le plateau la nomme à l'oreille : sa colonne en lettre, sa rangée comptée d'en bas. */
+const nomDeCase = (n: number, i: number) => `${'abcdefgh'[i % n]}${n - Math.floor(i / n)}`
+
+/** Pourquoi un damier aux couleurs justes ne se couvre pas : la partie que ses trous isolent, comptée à part. */
+function explicationDeLaPartie(n: number, claires: number, reste: number, partie: readonly number[]): string[] {
+  const sombres = partie.filter(i => sombre(n, i)).length
+  const ou = nomDeCase(n, [...partie].sort((a, b) => a - b)[0]!)
+  return [
+    `Compte les couleurs : ${enLettres(claires)} cases claires, ${enLettres(reste - claires)} sombres. Le compte tombe juste — ce n’est pas là.`,
+    partie.length === 1
+      ? `Regarde la case ${ou} : les trous l’isolent du reste. Seule, aucun domino ne la couvre.`
+      : `Regarde autour de ${ou} : les trous coupent ${enLettres(partie.length)} cases du reste — ${enLettres(partie.length - sombres)} ${partie.length - sombres > 1 ? 'claires' : 'claire'} et ${enLettres(sombres)} ${sombres > 1 ? 'sombres' : 'sombre'}.`,
+    'Un domino ne sort pas de cette partie, et y couvre toujours une claire et une sombre : elle ne se couvre pas, ni le damier.',
+  ]
 }
 
 const UNITES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize']

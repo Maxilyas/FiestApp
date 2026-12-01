@@ -10,6 +10,9 @@
 //
 // Le moule en tire aussi sans fin : deux sabliers, une durée — et il ne garde
 // que celles qui demandent une idée, au nombre de gestes que la profondeur veut.
+// Plus bas, la règle change (le 1er décembre 2026) : pas de préparation — le
+// sable ne coule qu'après « Je commence », et l'idée qu'on avait apprise, faire
+// couler un sablier avant de partir, ne sert plus.
 import { alea, melanger, parmi, pluriel, type Fiche, type Moule, type Niveau } from '../socle'
 
 export interface FicheDeSabliers extends Fiche {
@@ -18,6 +21,8 @@ export interface FicheDeSabliers extends Fiche {
   sabliers: readonly number[]
   /** La durée à mesurer, entre « Je commence » et « C’est maintenant ». */
   cible: number
+  /** Le sable ne coule qu'après « Je commence » : on retourne, mais on ne laisse pas couler avant. */
+  sansPreparation?: boolean
 }
 export interface EtatDeSabliers {
   /** Le sable encore en haut de chaque sablier, en minutes : un sablier coule dès qu'il en a, et rien ne peut le contredire. */
@@ -57,7 +62,7 @@ export const sabliers: Moule<FicheDeSabliers, EtatDeSabliers, CoupDeSabliers> = 
     if (e.dit) return []
     return [
       ...lots(f.sabliers.length).map(l => ({ retourne: l })),
-      ...(coule(e) ? [{ attend: true as const }] : []),
+      ...(coule(e) && (e.parti || !f.sansPreparation) ? [{ attend: true as const }] : []),
       e.parti ? { maintenant: true as const } : { commence: true as const },
     ]
   },
@@ -77,6 +82,7 @@ export const sabliers: Moule<FicheDeSabliers, EtatDeSabliers, CoupDeSabliers> = 
     if (c.attend === true) {
       // Sans sable qui coule, rien ne dirait quand s'arrêter d'attendre : le temps ne se lit que sur un sablier qui se vide.
       if (!coule(e)) return { refus: 'Aucun sablier ne coule : rien ne te dirait quand t’arrêter.' }
+      if (f.sansPreparation && !e.parti) return { refus: 'Pas de préparation : dis « Je commence », le sable ne coule qu’ensuite.' }
       const dt = Math.min(...e.haut.filter(x => x > 0))
       return { etat: { ...e, haut: e.haut.map(x => Math.max(0, x - dt)), t: e.t + (e.parti ? dt : 0) } }
     }
@@ -94,12 +100,17 @@ export const sabliers: Moule<FicheDeSabliers, EtatDeSabliers, CoupDeSabliers> = 
   tirer(graine, niveau) {
     const hasard = alea(graine)
     const [min, max] = GESTES_DES_SABLIERS[niveau]
+    const sans = niveau >= SANS_PREPARATION_DES_LE_NIVEAU
     for (const [a, b] of melanger(hasard, PAIRES)) {
-      const gestes = carte(a, b)
+      const gestes = carte(a, b, sans)
+      // Sans préparation, seulement les durées que la préparation aurait raccourcies : celles où l'idée qu'on avait
+      // apprise ne sert plus, et où il en faut une autre.
+      const avec = sans ? carte(a, b) : gestes
       const cibles = [...gestes.keys()]
         .filter(t => t > 0 && t < a + b && !boutABout(a, b, t) && gestes.get(t)! >= min && gestes.get(t)! <= max && !ECRITES.has(`sabliers-${a}-${b}-${t}`))
+        .filter(t => !sans || (avec.get(t) ?? Infinity) < gestes.get(t)!)
         .sort((x, y) => x - y)
-      if (cibles.length) return tiree(a, b, parmi(hasard, cibles), niveau, hasard)
+      if (cibles.length) return tiree(a, b, parmi(hasard, cibles), niveau, hasard, sans)
     }
     // Chaque niveau du barème a des dizaines d'énigmes (`puits-enigmes.test.ts` les tire) : ce repli ne sert qu'à ne jamais lever.
     return tiree(3, 5, 4, niveau, hasard)
@@ -109,6 +120,14 @@ export const sabliers: Moule<FicheDeSabliers, EtatDeSabliers, CoupDeSabliers> = 
 /* ------------------------------------------------------------------ */
 /* Le tirage                                                           */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Le niveau où la règle change (le 1er décembre 2026, le choix du propriétaire : « une fois que l'on connaît la logique
+ * d'une énigme, est-ce que la faire plus difficile change quelque chose ? ») : plus de préparation. On retourne, mais le
+ * sable ne coule qu'après « Je commence » — l'idée des niveaux d'avant, faire couler un sablier avant de partir, ne sert
+ * plus, et le tirage ne garde que les durées qu'elle aurait raccourcies.
+ */
+export const SANS_PREPARATION_DES_LE_NIVEAU: Niveau = 4
 
 /** Combien de gestes demande une énigme tirée, niveau par niveau : un choix de produit, mesuré par le parcours. */
 export const GESTES_DES_SABLIERS: Record<Niveau, readonly [number, number]> = { 1: [5, 7], 2: [8, 10], 3: [11, 13], 4: [14, 17], 5: [18, 27] }
@@ -130,13 +149,14 @@ function boutABout(a: number, b: number, t: number): boolean {
 // Les gestes du plus court chemin vers chaque durée, pour une paire : un seul parcours sert toutes les cibles, parce que
 // le temps ne fait que croître — un chemin vers sept minutes ne passe jamais par huit. Fait une fois par paire, avec la
 // règle même du moule (`coups`, `jouer`, `signature`), pour qu'il compte comme `plusCourt` comptera.
+// Une carte par paire et par règle : sans préparation, le même parcours, sous la règle qui refuse de laisser couler avant.
 const CARTES = new Map<string, Map<number, number>>()
-function carte(a: number, b: number): Map<number, number> {
-  let gestes = CARTES.get(`${a}-${b}`)
+function carte(a: number, b: number, sansPreparation = false): Map<number, number> {
+  let gestes = CARTES.get(`${a}-${b}-${sansPreparation}`)
   if (gestes) return gestes
   gestes = new Map()
   const borne = a + b
-  const f = fiche(a, b, borne, 1, '', '', [])
+  const f = { ...fiche(a, b, borne, 1, '', '', []), ...(sansPreparation && { sansPreparation }) }
   const depart = sabliers.depart(f, 0)
   const vus = new Set([sabliers.signature!(depart)])
   for (let bord = [depart], d = 0; bord.length; d++) {
@@ -154,7 +174,7 @@ function carte(a: number, b: number): Map<number, number> {
     }
     bord = suivant
   }
-  CARTES.set(`${a}-${b}`, gestes)
+  CARTES.set(`${a}-${b}-${sansPreparation}`, gestes)
   return gestes
 }
 
@@ -165,10 +185,17 @@ const DEMANDES: readonly ((a: number, b: number, c: number) => string)[] = [
   (a, b, c) => `L’encens doit brûler ${minutes(c)} devant ma statue. Je te prête deux sabliers, de ${minutes(a)} et de ${minutes(b)}.`,
   (a, b, c) => `Le gong du temple sonne dans ${minutes(c)} exactement, et c’est toi qui le frappes. Tu n’as que deux sabliers : ${minutes(a)} et ${minutes(b)}.`,
 ]
-const tiree = (a: number, b: number, c: number, niveau: Niveau, hasard: () => number): FicheDeSabliers => ({
-  ...fiche(a, b, c, niveau, `${minutes(c)}, avec ${a} et ${b}`, 'Tirée par le programme, sur le modèle des problèmes de sabliers (tradition, XIXe siècle)', [parmi(hasard, DEMANDES)(a, b, c)]),
-  tiree: true,
-})
+const tiree = (a: number, b: number, c: number, niveau: Niveau, hasard: () => number, sansPreparation = false): FicheDeSabliers => {
+  const f = fiche(a, b, c, niveau, `${minutes(c)}, avec ${a} et ${b}`, 'Tirée par le programme, sur le modèle des problèmes de sabliers (tradition, XIXe siècle)', [parmi(hasard, DEMANDES)(a, b, c)])
+  if (!sansPreparation) return { ...f, tiree: true }
+  return {
+    ...f,
+    id: `${f.id}-sans`, tiree: true, sansPreparation: true,
+    titre: `${minutes(c)}, sans préparer`,
+    recit: [f.recit[0]!, 'Mais pas de préparation : tu peux les retourner avant de partir, le sable ne coulera qu’après « Je commence ».', f.recit[2]!],
+    regle: 'Touche un sablier pour le retourner. Rien ne coule avant « Je commence ».',
+  }
+}
 
 /* ------------------------------------------------------------------ */
 

@@ -67,9 +67,10 @@ export function PlateauDeSabliers({ f, e, agir, fige }: PropsDuPlateau<FicheDeSa
           {f.sabliers.length > 2 ? 'Les retourner tous' : 'Retourner les deux'}
           <small>au même instant</small>
         </button>
-        <button type="button" disabled={fini || !coule(e)} onClick={() => agir({ attend: true })}>
+        {/* Sans préparation, rien ne coule avant « Je commence » : le bouton le dit plutôt que de laisser le refus le dire. */}
+        <button type="button" disabled={fini || !coule(e) || (f.sansPreparation && !e.parti)} onClick={() => agir({ attend: true })}>
           Laisser couler
-          <small>jusqu’à un sablier vide</small>
+          <small>{f.sansPreparation && !e.parti ? 'après « Je commence »' : 'jusqu’à un sablier vide'}</small>
         </button>
       </div>
       <div className="pz-sb-pose">

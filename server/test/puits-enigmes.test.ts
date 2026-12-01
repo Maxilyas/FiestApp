@@ -19,6 +19,10 @@ import { texteDIndice as texteDuCadenas } from '../../shared/puits/secrets/caden
 import { resoudreLesJarres } from '../../shared/puits/moules/jarres'
 import { erreursDesAstres } from '../../shared/puits/moules/astres'
 import { COMPTES_DU_NIVEAU } from '../../shared/puits/moules/compte'
+import { LAMPES, LAMPES_DU_NIVEAU, type FicheDeLampes } from '../../shared/puits/moules/lampes'
+import { PARTAGE_DES_LE_NIVEAU, type FicheDeCruches } from '../../shared/puits/moules/cruches'
+import { SANS_PREPARATION_DES_LE_NIVEAU, type FicheDeSabliers } from '../../shared/puits/moules/sabliers'
+import { ISOLEE_DES_LE_NIVEAU, PARTIE_ISOLEE_DU_NIVEAU, sombre, voisines, type FicheDeDamier } from '../../shared/puits/moules/damier'
 
 const mouleDe = (f: Fiche) => MOULES_OUVERTS[f.moule]!
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
@@ -713,5 +717,116 @@ test('les gardiens : pris sur sa case, sous son regard ou en le croisant ; atten
     const avec = verifier(m, t).coups!
     const sans = verifier(m, { ...t, gardiens: [] }).coups!
     assert.ok(avec > sans, `${t.id} : les gardiens ne gênent en rien`)
+  }
+})
+
+/* ------------------------------------------------------------------ */
+/* Le niveau change la règle (le 1er décembre 2026)                    */
+/* ------------------------------------------------------------------ */
+
+test('les lampes : chaque niveau son voisinage, et une touche ne bascule que lui ; les grilles écrites restent au jouet', () => {
+  const m = MOULES_OUVERTS.lampes!
+  // Trois sur trois, tout éteint : on touche le milieu (4), puis un coin (0), et l'on regarde ce qui s'est allumé.
+  const allumees = (voisinage: FicheDeLampes['voisinage'], touche: number) => {
+    const f = { ...recit, id: 'la-essai', moule: 'lampes', cote: 3, lampes: '000000000', ...(voisinage && { voisinage }) } as FicheDeLampes
+    const m2 = m.jouer(f, m.depart(f, 0), { touche }).etat!.m
+    return [...Array(9).keys()].filter(i => (m2 >> i) & 1)
+  }
+  assert.deepEqual(allumees(undefined, 4), [1, 3, 4, 5, 7], 'la croix du jouet')
+  assert.deepEqual(allumees('sans', 4), [1, 3, 5, 7], 'ses voisines, pas elle')
+  assert.deepEqual(allumees('biais', 4), [0, 2, 4, 6, 8], 'elle et ses voisines en biais')
+  assert.deepEqual(allumees('carre', 4), [0, 1, 2, 3, 4, 5, 6, 7, 8], 'tout le carré')
+  assert.deepEqual(allumees('carre', 0), [0, 1, 3, 4], 'le bord coupe le carré')
+  assert.deepEqual(allumees('sans', 0), [1, 3])
+  for (const niveau of NIVEAUX) {
+    for (let graine = 1; graine <= 5; graine++) {
+      const f = m.tirer!(graine * 13, niveau) as FicheDeLampes
+      const b = LAMPES_DU_NIVEAU[niveau]
+      assert.equal(f.voisinage ?? 'croix', b.voisinage, f.id)
+      assert.equal(f.cote, b.cote)
+      assert.equal(verifier(m, f).coups, b.touches, f.id)
+    }
+  }
+  // Les deux grilles de l'atelier, écrites en dur : la croix, telles qu'elles étaient.
+  assert.deepEqual(LAMPES.map(f => [f.id, f.lampes, f.voisinage]), [['lampes-a', '000001101', undefined], ['lampes-b', '1111100010011010', undefined]])
+})
+
+test('les cruches : au fond, le partage — ni fontaine ni goutte perdue, et le vin se partage en deux moitiés', () => {
+  const m = MOULES_OUVERTS.cruches!
+  for (const niveau of NIVEAUX) {
+    for (let graine = 1; graine <= 5; graine++) {
+      const f = m.tirer!(graine * 29, niveau) as FicheDeCruches
+      assert.equal(f.fontaine, niveau < PARTAGE_DES_LE_NIVEAU, f.id)
+      if (f.fontaine) continue
+      // Une jarre pleine, deux cruches vides, deux moitiés : la jarre et la grande.
+      const [jarre, grande, petite] = f.vases.map(v => v.cap)
+      assert.deepEqual(f.plein, [jarre, 0, 0])
+      assert.deepEqual(f.cible, { tous: [jarre! / 2, jarre! / 2, null] })
+      assert.ok(grande! >= jarre! / 2 && petite! < grande!, f.id)
+      const e = m.depart(f, 0)
+      assert.match(m.jouer(f, e, { remplit: 2 }).refus ?? '', /fontaine/)
+      assert.match(m.jouer(f, e, { vide: 0 }).refus ?? '', /goutte/)
+      // Le long de la solution, pas une goutte ne se perd.
+      let etat = e
+      for (const coup of verifier(m, f).solution!) {
+        etat = m.jouer(f, etat, coup).etat!
+        assert.equal((etat.n as number[]).reduce((a: number, b: number) => a + b, 0), jarre)
+      }
+      assert.deepEqual(m.fini(f, etat), { gagne: true })
+    }
+  }
+})
+
+test('les sabliers : au fond, sans préparation — rien ne coule avant « Je commence », et la préparation aurait été plus courte', () => {
+  const m = MOULES_OUVERTS.sabliers!
+  for (const niveau of NIVEAUX) {
+    for (let graine = 1; graine <= 4; graine++) {
+      const f = m.tirer!(graine * 37, niveau) as FicheDeSabliers
+      assert.equal(!!f.sansPreparation, niveau >= SANS_PREPARATION_DES_LE_NIVEAU, f.id)
+      if (!f.sansPreparation) continue
+      const e = m.jouer(f, m.depart(f, 0), { retourne: [0] }).etat!
+      assert.match(m.jouer(f, e, { attend: true }).refus ?? '', /Je commence/, 'retourner, oui ; laisser couler, non')
+      assert.ok(!m.coups!(f, e).some(c => 'attend' in c), 'le parcours ne prépare pas non plus')
+      const parti = m.jouer(f, e, { commence: true }).etat!
+      assert.ok(m.jouer(f, parti, { attend: true }).etat, 'parti, le sable coule')
+      // La même durée, avec préparation, se mesurait en moins de gestes : c'est l'idée qui ne sert plus.
+      const { sansPreparation: _, ...avec } = f
+      assert.ok(plusCourt(m, avec)!.coups < verifier(m, f).coups!, f.id)
+    }
+  }
+})
+
+test('les dominos : au fond, un damier impossible ne se trahit plus au compte des couleurs — une partie isolée, elle, est boiteuse', () => {
+  const m = MOULES_OUVERTS.damier!
+  const vus = new Map<Niveau, number>()
+  for (const niveau of [2, 3, 4, 5] as const) {
+    for (let graine = 1; vus.get(niveau) !== 3 && graine < 400; graine++) {
+      const f = m.tirer!(graine, niveau) as FicheDeDamier
+      if (!f.impossible) continue
+      vus.set(niveau, (vus.get(niveau) ?? 0) + 1)
+      const n = f.cote
+      const vides = [...Array(n * n).keys()].filter(i => !f.trous.includes(i))
+      const sombres = vides.filter(i => sombre(n, i)).length
+      if (niveau < ISOLEE_DES_LE_NIVEAU) {
+        assert.notEqual(sombres * 2, vides.length, `${f.id} : avant, le compte des couleurs le trahit`)
+        continue
+      }
+      assert.equal(sombres * 2, vides.length, `${f.id} : les couleurs tombent juste`)
+      // Recompté sans la règle du moule : une partie d'un seul tenant, de la taille voulue, n'a pas autant de chaque couleur.
+      const vue = new Set<number>(f.trous)
+      let boiteuse = 0
+      for (const i of vides) {
+        if (vue.has(i)) continue
+        const partie = [i]
+        vue.add(i)
+        for (let k = 0; k < partie.length; k++) for (const j of voisines(n, partie[k]!)) if (!vue.has(j)) { vue.add(j); partie.push(j) }
+        if (partie.filter(c => sombre(n, c)).length * 2 !== partie.length) boiteuse = Math.max(boiteuse, partie.length)
+      }
+      assert.ok(boiteuse >= PARTIE_ISOLEE_DU_NIVEAU[niveau]!, `${f.id} : une partie boiteuse d'au moins ${PARTIE_ISOLEE_DU_NIVEAU[niveau]} cases`)
+      const v = verifier(m, f)
+      assert.ok(v.ok, `${f.id} : ${v.note}`)
+      assert.match(f.explication!.join(' '), /tombe juste/)
+    }
+    assert.equal(vus.get(niveau), 3, `trois damiers impossibles au niveau ${niveau}`)
   }
 })

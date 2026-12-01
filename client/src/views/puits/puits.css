@@ -466,6 +466,15 @@ div.pz-geste { display: grid; gap: 6px; padding-top: 4px; background: var(--sx-n
 /* Allumée, son or et son halo ; `aria-pressed` le dit à l'oreille. */
 .pz-la-allumee { border-color: var(--sx-or-clair); background: radial-gradient(circle at 50% 42%, #fff4d6, var(--sx-or-clair) 38%, var(--sx-or) 82%); box-shadow: 0 0 16px rgba(var(--sx-sable), 0.55), inset 0 -4px 0 rgba(0, 0, 0, 0.16); color: rgba(26, 20, 18, 0.5); }
 .pz-la-lampe[disabled] { cursor: default; }
+/* Ce qu'une touche bascule (le 1er décembre 2026 : le voisinage change avec le niveau), en petit au-dessus de la grille. */
+.pz-la-salle { display: flex; flex-direction: column; gap: 10px; }
+/* Dans la colonne, ses marges automatiques l'empêcheraient de s'étirer : la grille rétrécissait à 32 px par lampe. */
+.pz-la-salle > .pz-la { width: 100%; }
+.pz-la-voisinage { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 0.75rem; color: rgba(243, 236, 226, 0.7); }
+.pz-la-motif { display: grid; grid-template-columns: repeat(3, 0.625rem); gap: 2px; order: 1; }
+.pz-la-motif i { width: 0.625rem; height: 0.625rem; border-radius: 2px; background: rgba(243, 236, 226, 0.12); }
+.pz-la-motif i.pz-la-bascule { background: var(--sx-or-clair); }
+.pz-la-motif i.pz-la-touchee { box-shadow: 0 0 0 1.5px #f3ece2; }
 
 /* ── L'échiquier ──────────────────────────────────────────────────────────── */
 .pz-ec { display: grid; justify-items: center; gap: 6px; }
