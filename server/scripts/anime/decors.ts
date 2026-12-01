@@ -67,8 +67,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
 
 interface Travail {
   nom: string
@@ -379,6 +379,34 @@ const REQUIN_BALEINE =
   'small margin all around, lit by sunlight from above with soft caustic ripples of light on its back. Painted in a luminous, richly detailed digital ' +
   'matte painting style. Background: a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the entire canvas edge to edge — no water, ' +
   'no bubbles, no fish, no shadow, no glow. Do not use any pink, magenta or violet on the shark. No text. Output one wide image (16:9 aspect ratio).'
+
+/**
+ * L'Almanach, en maquette (le 1er décembre 2026, à valider avant les douze) :
+ * le souhait d'un joueur — « un thème qui change non pas selon l'heure, mais
+ * selon le mois ou la saison […] avec des éléments de décor selon les mois
+ * (Noël pour décembre, Halloween…) ». Un même village peint pour chaque mois,
+ * sa fête comprise : avril d'abord, puis décembre repeint sur la même
+ * composition — la technique du Ciel du jour.
+ */
+const ALMANACH_AVRIL =
+  'Vertical painting (9:16, a phone wallpaper): a small, charming French village square seen from a flowery terrace just above it, painted as a ' +
+  'richly detailed, luminous storybook gouache painting with soft visible brushwork — an original composition, imitating no existing film or ' +
+  'studio. The same place will be painted for every month of the year, so it is built to change with the seasons: in the middle of the square, a ' +
+  'large old linden tree; around it, stone houses with pastel shutters and terracotta roofs, a bakery with a striped awning, a café terrace with ' +
+  'small round tables, a stone fountain; behind, a slender bell tower, gentle hills and a little lake; in the foreground at the bottom, the stone ' +
+  'balustrade of the terrace with flower pots. The sky fills the top third of the image and stays calm and uncluttered, because text will be ' +
+  'written over it. This is April, at Easter: the linden in fresh pale green leaves, cherry trees in pink blossom around the square, tulips and ' +
+  'daffodils in the window boxes and pots, painted Easter eggs hanging from the cherry branches, a basket of coloured eggs on the fountain, the ' +
+  'bakery window full of chocolate eggs and bells, soft fresh morning light, a few small white clouds low over the hills. No people, no animals, no ' +
+  'text, no letters, no signs with words, no frame, no border. Output one vertical image (9:16 aspect ratio).'
+const ALMANACH_DECEMBRE =
+  'Edit the attached painting: keep exactly the same composition — the square, the linden tree, every house, the bakery, the café, the fountain, ' +
+  'the bell tower, the hills, the lake and the terrace balustrade at the same place and size — and the same brushwork; change only the season: it ' +
+  'is December, at Christmas. Deep soft snow on every roof, branch and ledge, snow on the square and the balustrade, the lake frozen, a gentle ' +
+  'snowfall; the bare linden wrapped in warm golden fairy lights with a big golden star at its top; garlands of lights strung across the square; a ' +
+  'tall decorated Christmas tree by the fountain; glowing golden windows; a small Christmas market stall with wreaths and candles; the bakery ' +
+  'window full of Christmas treats; fir branches and red ribbons in the pots of the terrace. A deep blue winter dusk sky with the first stars, calm ' +
+  'and uncluttered at the top. No people, no animals, no text, no letters. Output one vertical image (9:16 aspect ratio).'
 
 // ── Les Deux Bannières ────────────────────────────────────────────────────
 // Deux factions d'un monde de légende, inventées : le propriétaire voulait le
@@ -1091,6 +1119,8 @@ const TRAVAUX: Travail[] = [
   { nom: 'babel-tour', groupe: 'babel', format: '9:16', taille: '2K', consigne: BABEL_TOUR },
   { nom: 'grandbleu-ocean', groupe: 'grandbleu', format: '9:16', taille: '2K', consigne: GRAND_BLEU },
   { nom: 'grandbleu-requin', groupe: 'grandbleu', format: '16:9', taille: '1K', consigne: REQUIN_BALEINE },
+  { nom: 'almanach-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_AVRIL },
+  { nom: 'almanach-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-04', consigne: ALMANACH_DECEMBRE },
   {
     nom: 'fond-triomphe',
     groupe: 'fonds',
@@ -1587,6 +1617,8 @@ try {
     'sommet-aube',
     'babel-tour',
     'grandbleu-ocean',
+    'almanach-04',
+    'almanach-12',
     'bannieres-frontiere',
     'fond-triomphe',
     'fond-cadran',
