@@ -60,14 +60,15 @@ Object.assign(globalThis, { React })
 
 // ── Le catalogue, pur ─────────────────────────────────────────────────────
 
-test('trente et un thèmes en boutique, rangés à l’échelle de rareté — et sept qui se gagnent', () => {
-  assert.equal(THEMES.length, 38)
-  assert.equal(new Set(THEMES.map(t => t.key)).size, 38, 'une clé par thème')
+test('trente-deux thèmes en boutique, rangés à l’échelle de rareté — et sept qui se gagnent', () => {
+  // Le Grand Bleu, le 1er décembre 2026 : le trente-neuvième, le cinquième Légendaire en boutique.
+  assert.equal(THEMES.length, 39)
+  assert.equal(new Set(THEMES.map(t => t.key)).size, 39, 'une clé par thème')
   const de = (rarete: string) => THEMES.filter(t => t.rarete === rarete && !t.gagne).map(t => t.key)
   assert.deepEqual(de('offert'), ['velours', 'ivoire'], 'deux offerts à tous')
   assert.deepEqual(
     ['commune', 'peucommune', 'rare', 'epique', 'legendaire'].map(r => de(r).length),
-    [5, 7, 8, 5, 4],
+    [5, 7, 8, 5, 5],
   )
   // Babel ne se vend pas : il se gagne aux douze paliers de maître des
   // sentiers ; les quatre autres thèmes peints, au quiz du jour et en campagne.

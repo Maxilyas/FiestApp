@@ -67,8 +67,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
 
 interface Travail {
   nom: string
@@ -352,6 +352,33 @@ const BABEL_TOUR =
   'stars, warming to rose and apricot toward the horizon; the top fifth of the image is calm, dark night sky, because text will be written over ' +
   'it. The scale is overwhelming, the detail endless, the mood awe and wonder. No people visible, no text, no letters, no inscriptions, no ' +
   'frame, no border. Output one vertical image (9:16 aspect ratio).'
+
+/**
+ * Le Grand Bleu : la pleine eau en plein jour, le souhait d'un joueur relayé
+ * le 1er décembre 2026 (« un thème sur la plongée, genre requin baleine ») —
+ * à l'opposé de l'Océan, ses abysses de nuit dessinés en CSS. Une baleine à
+ * bosse et son petit dans le haut, sous les rayons de la surface, un récif de
+ * corail sur les bords et en bas ; le haut de l'eau calme, où s'écrivent
+ * l'en-tête et la question. Et à part, détouré sur son magenta, un
+ * requin-baleine qui traverse la page de temps en temps.
+ */
+const GRAND_BLEU =
+  'Vertical painting (9:16, a phone wallpaper): the open ocean seen while diving, in deep, clear, luminous blue water — an original, breathtaking yet ' +
+  'serene underwater composition, painted as a luminous, richly detailed digital matte painting with cinematic light. Shafts of sunlight fall from the ' +
+  'rippling surface far above and fan down through the blue; the top fifth of the image is calm, luminous water with soft light rays and nothing else, ' +
+  'because text will be written over it. In the upper middle, a majestic humpback whale and her calf glide across the image, seen from slightly below, ' +
+  'their long white pectoral fins spread like wings, catching the light. Lower, a giant manta ray drifts, a sea turtle swims, and a great silvery school ' +
+  'of small fish swirls. Along both sides and the bottom of the image, a vibrant coral reef — brain corals, sea fans in coral pink and orange, anemones, ' +
+  'sponges, small colourful reef fish —, falling away into the deep blue in the lower middle. Palette: deep sapphire and cobalt blue, turquoise near the ' +
+  'surface, warm coral pink and orange on the reef, flecks of sunlight. No divers, no people, no boats, no text, no frame, no border. Output one vertical ' +
+  'image (9:16 aspect ratio).'
+/** Le requin-baleine, seul sur son magenta : détouré, il traverse la page de droite à gauche (`grandbleu.css`). */
+const REQUIN_BALEINE =
+  'A single whale shark — the gentle giant of the sea: a broad flat head, a wide mouth, a dark blue-grey back covered with a pattern of pale spots and ' +
+  'thin stripes, a pale belly, a tall crescent tail — swimming from right to left, seen exactly from the side, its whole body inside the canvas with a ' +
+  'small margin all around, lit by sunlight from above with soft caustic ripples of light on its back. Painted in a luminous, richly detailed digital ' +
+  'matte painting style. Background: a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the entire canvas edge to edge — no water, ' +
+  'no bubbles, no fish, no shadow, no glow. Do not use any pink, magenta or violet on the shark. No text. Output one wide image (16:9 aspect ratio).'
 
 // ── Les Deux Bannières ────────────────────────────────────────────────────
 // Deux factions d'un monde de légende, inventées : le propriétaire voulait le
@@ -910,6 +937,15 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
       'Theme — The Two Banners, the Azure kingdom: the front face of the step is a wall of white carved stone with fine gold tracery and deep blue enamel inlays, a gilded moulding along its top; on its top corners, one small object each: a short blue-and-gold banner bearing the kingdom’s sigil — the golden lion rampant of the third attached image — on one side, a small gilded kite shield bearing the same lion on the other. Palette: azure blue (#2f6fd1), gold (#d4a24c), white stone.',
   },
   {
+    cle: 'grandbleu',
+    fond: 'magenta',
+    sujet:
+      // Pas de corail rose sur le magenta du croquis : le détourage l'aurait pris pour du fond. Au premier tirage, sa
+      // face ne prenait que 82 % de la largeur, et un pointillé du croquis restait sous la moulure : elle se dit pleine ;
+      // au deuxième, la marche montait au-dessus du croquis, son hublot plus grand que le cercle : il se dit petit.
+      'Theme — the Great Blue, the open ocean in daylight: the front face of the step is one wide flat wall of deep ocean-blue sea glass, as wide as the whole rectangle of the sketch — its left and right edges exactly on the sides of the rectangle —, with ripples of sunlight (caustics) dancing across it, fine mother-of-pearl wave inlays and a thin gilded moulding along its top; no dashed line, no stitching, no seam anywhere; the medallion is a SMALL round brass porthole ringed with rivets, deep blue water inside, exactly the circle of the sketch — the same place and the same size, about a quarter of the width of the face, not bigger —; the top surface of the step is exactly the thin band of the sketch, at the same height, never higher; on its top corners, one small object each: a tiny whale tail (fluke) of blue glass rising from a little splash on one side, a small cluster of orange coral with a tiny yellow reef fish on the other. Palette: deep sapphire (#061c34), turquoise light, warm orange coral (#ff8c6b), brass gold.',
+  },
+  {
     cle: 'babel',
     fond: 'magenta',
     // Repeinte le 1er décembre 2026, avec le thème : la bibliothèque de livres reliés a laissé place à la tour. Au
@@ -1053,6 +1089,8 @@ const TRAVAUX: Travail[] = [
   { nom: 'sommet-aube', groupe: 'sommet', format: '9:16', taille: '2K', consigne: SOMMET },
   { nom: 'sommet-drapeaux', groupe: 'sommet', format: '16:9', taille: '1K', consigne: DRAPEAUX },
   { nom: 'babel-tour', groupe: 'babel', format: '9:16', taille: '2K', consigne: BABEL_TOUR },
+  { nom: 'grandbleu-ocean', groupe: 'grandbleu', format: '9:16', taille: '2K', consigne: GRAND_BLEU },
+  { nom: 'grandbleu-requin', groupe: 'grandbleu', format: '16:9', taille: '1K', consigne: REQUIN_BALEINE },
   {
     nom: 'fond-triomphe',
     groupe: 'fonds',
@@ -1548,6 +1586,7 @@ try {
     'heures-folio',
     'sommet-aube',
     'babel-tour',
+    'grandbleu-ocean',
     'bannieres-frontiere',
     'fond-triomphe',
     'fond-cadran',
@@ -1561,6 +1600,13 @@ try {
       `(async () => { const i = await charger(${JSON.stringify(enDataUrl(f))}); return { l: i.naturalWidth, h: i.naturalHeight } })()`,
     )
     poser(`${nom}-720`, await dansLaPage<string>(page, 'redimensionner', enDataUrl(f), 720, Math.round((720 * h) / l), 0.8))
+  }
+  // Le requin-baleine, détouré sur son magenta, rogné à son corps : il traverse la page.
+  if (existant('grandbleu-requin')) {
+    const d = await dansLaPage<any>(page, 'detourer', enDataUrl(existant('grandbleu-requin')!), null, [255, 0, 255])
+    const r = await dansLaPage<any>(page, 'rogner', d.plein, 720, 0.84)
+    poser('grandbleu-requin-720', r.data)
+    console.log(`  ${d.bordFaux || d.transparents < 0.3 ? '⚠ ' : ''}grandbleu-requin : ${(d.transparents * 100).toFixed(0)} % transparent, ${(1 / r.rapport).toFixed(2)}:1`)
   }
   // Les drapeaux, détourés sur leur magenta, rognés à leur cordon.
   if (existant('sommet-drapeaux')) {
@@ -1762,6 +1808,13 @@ function livrer() {
       ],
     },
     { cle: 'babel', images: [['tour', 'babel-tour-720']] },
+    {
+      cle: 'grandbleu',
+      images: [
+        ['ocean', 'grandbleu-ocean-720'],
+        ['requin', 'grandbleu-requin-720'],
+      ],
+    },
     { cle: 'bannieres', images: [['frontiere', 'bannieres-frontiere-720']] },
   ]
   for (const t of themes) {

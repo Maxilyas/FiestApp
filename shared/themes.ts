@@ -252,6 +252,15 @@ export const THEMES: readonly Theme[] = [
       { key: 'royaume', nom: 'Le Royaume', long: 'Le Royaume d’Azur' },
     ],
   },
+  // La plongée, le souhait d'un joueur relayé le 1er décembre 2026 (« un thème sur la plongée, genre requin baleine ») :
+  // la pleine eau en plein jour, peinte — l'Océan garde ses abysses de nuit, dessinés en CSS.
+  {
+    key: 'grandbleu',
+    nom: 'Le Grand Bleu',
+    rarete: 'legendaire',
+    clair: false,
+    humeur: 'La pleine eau : les rayons de la surface, une baleine et son petit, le récif de corail — et le requin-baleine qui passe.',
+  },
   // ── Gagnés, jamais vendus ── les douze sentiers gravis jusqu'au maître —
   // la tour de Babel, peinte depuis le 1er décembre 2026 (c'était la
   // bibliothèque de Borges, dessinée en CSS : le propriétaire attendait la

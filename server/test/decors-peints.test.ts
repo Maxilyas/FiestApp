@@ -33,6 +33,7 @@ const THEMES_PEINTS: Record<string, string[]> = {
   heures: ['folio'],
   sommet: ['montagne', 'drapeaux'],
   babel: ['tour'],
+  grandbleu: ['ocean', 'requin'],
   bannieres: ['frontiere'],
 }
 
@@ -363,6 +364,35 @@ test('Babel : la tour sous son voile en une couche, son feu à la taille de sa l
   assert.ok(motif, 'le motif des lettres')
   assert.equal(motif[1].match(/<path /g)?.length, 12, 'douze lettres')
   assert.doesNotMatch(motif[1], /<text/)
+})
+
+test('le Grand Bleu : la pleine eau sous son voile en une couche, ce qui bouge à la taille de ce qu’il montre', () => {
+  // Quatre couches fixes : le tableau et son voile, immobiles ; les rayons, une bande en haut de l'écran ; le
+  // requin-baleine, à la taille de son corps, qui porte le voile qu'il croise ; les bulles, d'un pas de leur motif.
+  const couches = couchesFixes('grandbleu')
+  assert.deepEqual([...couches.keys()].sort(), ['#root::after', 'body::after', 'body::before', 'html::before'])
+  const tableau = couches.get('html::before')!
+  assert.match(tableau.background, /^var\(--gb-voile\)[^,]*,\s*var\(--decor-ocean\)/, 'le voile sur le tableau, dans la même couche')
+  assert.equal(tableau.animation, undefined, 'le tableau ne bouge pas')
+  assert.equal(tableau.opacity, undefined)
+  assert.deepEqual(animees(couches).sort(), ['#root::after', 'body::after', 'body::before'])
+  // Les rayons : une bande, pas l'écran.
+  const rayons = couches.get('body::before')!
+  assert.match(rayons.animation, /^grandbleu-rayons /)
+  assert.equal(rayons.height, '46vh')
+  assert.equal(rayons.inset, undefined)
+  // Le requin-baleine : son corps, le voile sur lui, découpé à sa forme.
+  const requin = couches.get('body::after')!
+  assert.match(requin.animation, /^grandbleu-requin /)
+  assert.equal(requin.width, 'var(--requin-l)')
+  assert.match(requin.background, /^var\(--gb-voile\)/)
+  assert.equal(requin.mask, 'var(--requin)')
+  // Les bulles : l'écran, plus le pas de leur motif.
+  const bulles = couches.get('#root::after')!
+  assert.match(bulles.animation, /^grandbleu-bulles /)
+  assert.equal(bulles.height, 'calc(100% + 320px)')
+  assert.equal(bulles['background-size'], '160px 320px')
+  assert.match(readFileSync(client('themes/grandbleu.css'), 'utf8'), /@keyframes grandbleu-bulles \{\s*from \{\s*transform: translateY\(0\);\s*\}\s*to \{\s*transform: translateY\(-320px\);/)
 })
 
 test('l’or des Heures scintille dans deux bandes, le long des bords, pas sur tout l’écran', () => {
