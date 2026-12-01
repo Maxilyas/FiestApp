@@ -261,6 +261,16 @@ export const THEMES: readonly Theme[] = [
     clair: false,
     humeur: 'La pleine eau : les rayons de la surface, une baleine et son petit, le récif de corail — et le requin-baleine qui passe.',
   },
+  // Le thème qui suit le calendrier, le souhait du même joueur (« selon le mois ou la saison, avec des éléments de décor
+  // selon les mois ») : une cité-jardin du futur, sa page du mois et sa fête tout le mois (`shared/almanach.ts`). Sombre
+  // d'office, clair aux beaux jours, comme son tableau (`data-clair`, que `themeJoueur.ts` pose).
+  {
+    key: 'almanach',
+    nom: 'L’Almanach',
+    rarete: 'legendaire',
+    clair: false,
+    humeur: 'Une cité-jardin du futur, peinte pour chaque mois : sa saison, et sa fête tout le mois — Pâques, Halloween, Noël, le Nouvel An…',
+  },
   // ── Gagnés, jamais vendus ── les douze sentiers gravis jusqu'au maître —
   // la tour de Babel, peinte depuis le 1er décembre 2026 (c'était la
   // bibliothèque de Borges, dessinée en CSS : le propriétaire attendait la

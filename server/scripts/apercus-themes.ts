@@ -41,7 +41,8 @@ import { PAGES, cleDeLaPage } from '../../shared/calendrier'
  * reconnaissable ; un jour d'octobre, dont les Très Riches Heures montrent la
  * page. Les autres thèmes n'en lisent rien.
  */
-const INSTANTS: Record<string, string> = { ciel: '2026-10-05T19:30:00+02:00' }
+// L'Almanach à Pâques, en habit clair : la cité-jardin en fleurs, son image de toujours (le 16 avril 2028 est Pâques).
+const INSTANTS: Record<string, string> = { ciel: '2026-10-05T19:30:00+02:00', almanach: '2028-04-12T10:10:00+02:00' }
 const INSTANT_PAR_DEFAUT = '2026-10-05T10:10:00+02:00'
 
 const sortie = path.resolve(SERVEUR, '../client/src/themes/apercus')

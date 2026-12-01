@@ -13,6 +13,7 @@
 // et la liste des feuilles suffit à dire ce qui existe.
 
 import { DEPART } from '../../shared/depart'
+import { pageDeLAlmanach } from '../../shared/almanach'
 
 /**
  * Les feuilles des thèmes : Vite en fait autant de morceaux, qui ne partent
@@ -87,22 +88,27 @@ function habiller(cible: string | null, camp: string | null = null) {
   else delete racine.dataset.theme
   if (cible && camp) racine.dataset.camp = camp
   else delete racine.dataset.camp
-  teinterLaBarre(cible)
+  // L'heure d'abord : l'Almanach pose son habit (`data-clair`), et la barre prend le fond de cet habit-là.
   suivreLHeure(cible)
+  teinterLaBarre(cible)
 }
 
 // ── L'heure de Paris ──────────────────────────────────────────────────────
-// Trois thèmes peints suivent le temps qu'il fait à Paris : l'Horloge
+// Quatre thèmes peints suivent le temps qu'il fait à Paris : l'Horloge
 // astronomique en marque l'heure, le Ciel du jour en prend la lumière, les
-// Très Riches Heures en montrent la page du mois (`themes/horloge.css`,
-// `ciel.css`, `heures.css`). Une feuille ne sait pas l'heure qu'il est :
-// cette horloge la lui pose sur <html> — `data-mois`, `data-ciel`, et les
-// angles des aiguilles —, une fois par minute, et seulement tant qu'un de ces
-// thèmes est porté. Ce module part avec toutes les pages : pour les autres
-// thèmes, une comparaison et rien d'autre, ni minuteur ni calcul de date.
+// Très Riches Heures et l'Almanach en montrent la page du mois
+// (`themes/horloge.css`, `ciel.css`, `heures.css`, `almanach.css`). Une
+// feuille ne sait pas l'heure qu'il est : cette horloge la lui pose sur
+// <html> — `data-mois`, `data-ciel`, les angles des aiguilles, et sous
+// l'Almanach sa page et son habit (`data-almanach`, `data-clair`) —, une fois
+// par minute, et seulement tant qu'un de ces thèmes est porté. Ce module part
+// avec toutes les pages : pour les autres thèmes, une comparaison et rien
+// d'autre, ni minuteur ni calcul de date.
 
 /** Les thèmes dont le décor lit l'heure de Paris. */
-const SUIVENT_L_HEURE = new Set(['horloge', 'ciel', 'heures'])
+const SUIVENT_L_HEURE = new Set(['horloge', 'ciel', 'heures', 'almanach'])
+/** Le thème que l'horloge suit : seul l'Almanach reçoit sa page. */
+let suivi: string | null = null
 
 /**
  * Les moments du ciel, à l'heure de Paris : l'aube à 5 h, le jour à 9 h, le
@@ -137,12 +143,24 @@ let minuteur: ReturnType<typeof setTimeout> | undefined
 /** Les propriétés posées sur <html>, que l'arrêt retire. */
 const PROPRIETES = ['--horloge-heures', '--horloge-minutes', '--ciel-fondu']
 
-/** Le mois (« 10 ») et la minute de la journée à Paris, quelle que soit l'heure du téléphone — heure d'été comprise. */
-export function heureDeParis(quand: Date): { mois: string; minutes: number } {
-  paris ??= new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** L'année, le mois et la minute de la journée à Paris, quelle que soit l'heure du téléphone — heure d'été comprise. */
+function aParis(quand: Date): { annee: number; mois: string; minutes: number } {
+  paris ??= new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const parts = paris.formatToParts(quand)
   const lire = (type: string) => parts.find(p => p.type === type)?.value ?? '0'
-  return { mois: lire('month'), minutes: Number(lire('hour')) * 60 + Number(lire('minute')) }
+  return { annee: Number(lire('year')), mois: lire('month'), minutes: Number(lire('hour')) * 60 + Number(lire('minute')) }
+}
+
+/** Le mois (« 10 ») et la minute de la journée à Paris, quelle que soit l'heure du téléphone — heure d'été comprise. */
+export function heureDeParis(quand: Date): { mois: string; minutes: number } {
+  const { mois, minutes } = aParis(quand)
+  return { mois, minutes }
+}
+
+/** La page de l'Almanach à Paris : le mois de Paris — le 31 décembre à 23 h 30 à Londres, c'est déjà le Nouvel An. */
+export function pageDeParis(quand: Date) {
+  const { annee, mois } = aParis(quand)
+  return pageDeLAlmanach(annee, Number(mois))
 }
 
 /**
@@ -156,9 +174,22 @@ export function heureDeParis(quand: Date): { mois: string; minutes: number } {
  * minuit, où l'angle revient à zéro.
  */
 function poserLHeure(premiere: boolean) {
-  const { mois, minutes } = heureDeParis(new Date())
+  const maintenant = new Date()
+  const { mois, minutes } = heureDeParis(maintenant)
   const racine = document.documentElement
   racine.dataset.mois = mois
+  if (suivi === 'almanach') {
+    const page = pageDeParis(maintenant)
+    const habitChange = page.clair !== ('clair' in racine.dataset)
+    racine.dataset.almanach = page.cle
+    if (page.clair) racine.dataset.clair = ''
+    else delete racine.dataset.clair
+    // Le premier mars à minuit, l'habit passe au clair : la barre du navigateur le suit.
+    if (habitChange) teinterLaBarre(suivi)
+  } else {
+    delete racine.dataset.almanach
+    delete racine.dataset.clair
+  }
   racine.style.setProperty('--horloge-minutes', `${minutes * 6}deg`)
   racine.style.setProperty('--horloge-heures', `${minutes / 2}deg`)
   const { ciel, vers, fondu } = momentDuCiel(minutes)
@@ -182,13 +213,17 @@ function auRetour() {
 /** Lance l'horloge si ce thème en a besoin, l'arrête sinon. */
 function suivreLHeure(cible: string | null) {
   const voulue = cible !== null && SUIVENT_L_HEURE.has(cible)
+  const avant = suivi
+  suivi = voulue ? cible : null
+  // D'un thème qui suit l'heure à un autre, l'horloge tourne déjà : seule la page de l'Almanach se pose ou se retire.
+  if (voulue && minuteur !== undefined && avant !== cible) poserLHeure(true)
   if (voulue === (minuteur !== undefined)) return
   const racine = document.documentElement
   if (!voulue) {
     clearTimeout(minuteur)
     minuteur = undefined
     document.removeEventListener('visibilitychange', auRetour)
-    for (const cle of ['mois', 'ciel', 'cielVers', 'heureSuivie']) delete racine.dataset[cle]
+    for (const cle of ['mois', 'ciel', 'cielVers', 'heureSuivie', 'almanach', 'clair']) delete racine.dataset[cle]
     for (const p of PROPRIETES) racine.style.removeProperty(p)
     return
   }

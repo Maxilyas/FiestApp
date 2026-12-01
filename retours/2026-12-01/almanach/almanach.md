@@ -47,12 +47,37 @@ Exo 2 et Chakra Petch ; Righteous et Josefin Sans, déjà dans
 
 Ce que la maquette a coûté : 0,84 $ (six images), 1,12 $ avec le village.
 
-## À décider
+## Le choix : la cité-jardin
 
-- **La piste**, une des trois.
-- Ensuite, à la composition des douze : sur l'écran d'une question, les
-  réponses couvrent le milieu du tableau, là où est le cœur ; la fête se lit
-  autour (le ciel, la terrasse du premier plan, les guirlandes).
+« Je choisis tes recommandations », le propriétaire : la cité-jardin, parce
+que ses jardins disent la saison — dans le verre et l'argent, les mois se
+seraient ressemblé ; le futur d'antan, le plus original, faisait illustration
+plate à côté des autres thèmes peints Légendaires.
 
-Une machine neuve reprend les originaux sans rien repayer : les recopier dans
-`export/decors/originaux/` sous leur nom (`almanach-<piste>-04`, `-12`).
+Peinte ensuite pour les douze mois (`douze.jpg` ; les originaux sous `douze/`, Pâques et Noël sous `futur/`), chacun repeint d'après
+Pâques, sa fête tout le mois : le Nouvel An, la Saint-Valentin, le printemps
+de mars, Pâques, mai, la Fête de la musique, l'été, août, la rentrée,
+Halloween, novembre, Noël. Pâques suit la lune : l'année où elle tombe en
+mars, c'est mars qui prend ses œufs (`shared/almanach.ts`). Mars est sorti
+d'abord presque Pâques sans ses œufs, l'arbre déjà feuillu : repeint, l'arbre
+nu et ses bourgeons. Les pages claires de mars à septembre, Halloween ouvrant
+l'hiver au crépuscule.
+
+`douze-au-telephone.jpg` : dans l'application, l'accueil d'avril (habit clair),
+une question en juin, à Halloween, l'accueil du Nouvel An, une question à la
+Saint-Valentin, le quiz du jour en juillet. Mesurés mois par mois
+(`rendu-themes.ts almanach --contraste`, `CALME=1`, une date par mois) : rien
+sous le seuil de ce qui se voit — restent « La campagne solo », le « XP » du
+glossaire fermé et une ligne d'un repli fermé des records, que la mesure lit
+sans qu'on les voie. Pour y arriver : la neige pâlie (un flocon derrière
+« Question 1 / 2 » le faisait tomber à 2,3:1), les deux voiles épaissis au
+milieu (le prix d'un compagnon sous le soleil d'août, à 4,25:1), le vert du
+texte clair assombri d'un cran (une feuille de septembre derrière « les
+porter », à 4,3:1).
+
+Ce que l'Almanach a coûté en tout : 2,82 $ — les deux maquettes (1,12 $), les
+dix mois et le repeint de mars (1,55 $), la marche du podium (0,15 $).
+
+Une machine neuve reprend les douze sans rien repayer : recopier chaque
+`almanach-<page>` (et `almanach-jardins-04`, `-12`, les mêmes que Pâques et
+Noël) dans `export/decors/originaux/`, puis `decors.ts --livrer`.
