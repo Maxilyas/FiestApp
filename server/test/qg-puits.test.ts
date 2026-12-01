@@ -335,8 +335,9 @@ test('le puits scellé le dit ; descellé par le premier aux douze maîtres, la 
   }
 })
 
-test('en production, où le puits n’existe pas, la page le dit et ne lit rien', async () => {
-  const banc = await demarrer({ online: true, appEnv: 'production' })
+test('sur un serveur sans puits, la page le dit et ne lit rien', async () => {
+  // La production jusqu'au 1er décembre 2026 (`PUITS_EN_PRODUCTION` faux) : la porte de déploiement, que le banc ferme.
+  const banc = await demarrer({ online: true, appEnv: 'production', puits: false })
   try {
     const admin = await connexionAnimateur(banc.url)
     const { page } = await laPage(banc, admin)

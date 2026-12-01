@@ -63,8 +63,8 @@ export const LETTRES_POUR_UNE_FAUTE_AUX_DEVINETTES = 5
  * Depuis quand la faute de frappe se pardonne (le 30 novembre 2026 : Camille perdait un essai pour une lettre doublée
  * oubliée, la tablée du puits). Une partie se juge aux règles de son départ, comme aux réponses que le QG accepte
  * (`PuitsStore.jugee`) : son rejeu ne change jamais, et une réponse refusée sous ses yeux ne deviendrait pas juste à
- * l'envoi suivant. Le puits n'existe pas encore en production (`PUITS_EN_PRODUCTION`) : seuls les essais de la
- * préproduction commencés avant gardent la règle stricte.
+ * l'envoi suivant. Le puits n'existait pas encore en production (`PUITS_EN_PRODUCTION`, vrai depuis le 1er décembre
+ * 2026) : seuls les essais de la préproduction commencés avant gardent la règle stricte.
  */
 export const FAUTES_PARDONNEES_DEPUIS = Date.UTC(2026, 10, 30, 7, 0)
 

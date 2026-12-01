@@ -28,7 +28,7 @@ Deux portes s'ouvrent avant :
 - **Un testeur de la page** y entre sans attendre, comme pour les autres pages « bientôt disponibles ».
 - **Le QG** l'ouvre ou le referme à la main (`/admin#maintenance`, [administrer](../guides/administrer.md#le-puits-du-sphinx)) : c'est ainsi que le propriétaire l'essaie, hors production. Sa page au QG (`/admin#puits`) le surveille — son état, ses parties, la profondeur de tous, chaque énigme écrite —, sans jamais montrer une solution.
 
-**En production, il n'existe pas encore** : ni rangée sur l'accueil, ni route, tant que son drapeau de déploiement n'est pas passé à vrai (`PUITS_EN_PRODUCTION`) ; passé à vrai, il y naît scellé, comme partout.
+**En production depuis le 1er décembre 2026** (`PUITS_EN_PRODUCTION`) : il y naît scellé, comme partout, et le premier joueur qui y tient ses douze maîtres le descelle pour tous — à son accueil, à la fin d'une épreuve de maître ou en ouvrant la page. Jusque-là, il n'y existait pas : Ben tenait ses douze maîtres, et rien ne s'était passé.
 
 ## Le puits
 

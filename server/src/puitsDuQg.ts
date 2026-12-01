@@ -25,8 +25,8 @@ export interface PuitsDuQgDeps {
  *
  * La page se lit sans rien écrire, et ne montre jamais une solution — le
  * propriétaire joue aussi : des comptes, et d'une énigme écrite son titre et
- * son genre (`PuitsStore.auQg`). Là où le puits n'existe pas — en production,
- * tant que `PUITS_EN_PRODUCTION` est faux —, elle le dit et ne lit rien : ses
+ * son genre (`PuitsStore.auQg`). Là où le puits n'existe pas — la production,
+ * tant que `PUITS_EN_PRODUCTION` était faux —, elle le dit et ne lit rien : ses
  * tables n'y sont pas. C'est le serveur qui le sait, jamais le client, à qui
  * la préproduction sert le même code. Des joueurs, rien que le prénom et
  * l'identifiant de qui l'a descellé et des plus profonds, qui ouvrent leur

@@ -860,6 +860,16 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/puits/moules/{lampes,cruches,sabliers,damier}.ts`, `client/src/views/puits/plateaux/{Lampes,Sabliers}.tsx`, `client/src/views/puits/puits.css`, `server/test/puits-enigmes.test.ts`*
 
+### Le puits naît en production
+
+**Contexte** (le 1er décembre 2026) : « sur la prod Ben a réussi les 12 maîtres mais rien ne s'est passé, pas de puits ouvert et d'annonce » (le propriétaire). Le puits avait deux portes (« Le puits du Sphinx ») : celle du jeu — scellé jusqu'au premier joueur qui tient ses douze maîtres — et celle du déploiement, `PUITS_EN_PRODUCTION`, restée fausse : en production, il n'existait pas du tout — ni page, ni route, ni descellement à constater.
+
+**Décision** : le drapeau passe à vrai. En production, le puits naît scellé au premier démarrage du paquet déployé, et suit le chemin de partout ailleurs : un joueur qui tient déjà ses douze maîtres — Ben — le descelle à son accueil suivant, à la fin d'une épreuve de maître ou en ouvrant la page ; le nom du premier reste, et l'accueil de chacun l'annonce une quinzaine de jours. Rien n'est rattrapé à la main : ce que le serveur constate, il l'écrit comme pour n'importe qui. L'administrateur peut aussi l'ouvrir d'un geste (« Ouvrir à tous ») — personne n'est alors nommé.
+
+**Conséquence** : ses tables naissent dans la base de la production, dans le lot du réveil de la campagne. Les choix faits « avant que le puits n'existe en production » (les récompenses aux strates, les tirages retouchés de ce jour) sont désormais tenus : un tirage ne se retouche plus en place — il ajoute un moule ou une version à la corde —, un fond ou un thème relevé se reprendrait à qui l'a. La production se déploie à la main : rien ne s'ouvre tant que ce paquet n'y tourne pas. Un serveur sans puits reste possible et éprouvé (`demarrer({ puits: false })`).
+
+*Fichiers : `shared/puits/ouverture.ts`, `server/test/{puits-routes,puits-avis}.test.ts`*
+
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
 **Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».
