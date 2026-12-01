@@ -9,8 +9,10 @@ import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puit
 import { VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
+import { bilanDe, compteurDe } from '../../shared/puits/dire'
 import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
+import { suivre } from '../src/core/secretsDuPuits/rayons'
 
 const mouleDe = (f: Fiche) => MOULES_OUVERTS[f.moule]!
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
@@ -347,4 +349,142 @@ test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois mo
       assert.equal('niveau' in sphinx && sphinx.niveau, niveauxDuPalier(palier)[1])
     }
   }
+})
+
+/* ------------------------------------------------------------------ */
+/* Les quatre genres du 30 novembre 2026                               */
+/* ------------------------------------------------------------------ */
+
+const recit = { niveau: 1 as const, titre: 'Essai', source: 'Écrite pour l’épreuve', recit: ['Une salle.', 'Une épreuve.'], regle: 'La règle.' }
+
+test('le labyrinthe : il fait deux pas vers toi, de côté d’abord, un mur l’arrête, il t’attrape, et la porte te sort', () => {
+  const m = MOULES_OUVERTS.minotaure!
+  // Deux rangées de quatre : 0 1 2 3 au-dessus de 4 5 6 7. Une arête porte un mur : `c * 2` à droite de c, `c * 2 + 1` sous c.
+  const salle = (murs: number[], thesee: number, minotaure: number) => ({ ...recit, id: 'mi-essai', moule: 'minotaure', large: 4, haut: 2, murs, porte: { case: 0, cote: 'g' as const }, thesee, minotaure })
+  // Tu attends : il vient de deux cases, de côté.
+  let r = rejouer(m, salle([], 0, 3), 1, [{ coup: { va: 'reste' } }])
+  assert.deepEqual([r.etat.m, r.etat.trace], [1, [3, 2, 1]])
+  // Un mur entre 1 et 2 : un pas, puis il bute — il ne cherche pas de détour.
+  r = rejouer(m, salle([2], 0, 3), 1, [{ coup: { va: 'reste' } }])
+  assert.deepEqual([r.etat.m, r.etat.trace], [2, [3, 2]])
+  // De côté d'abord ; s'il ne peut pas, en haut ou en bas. Un mur entre 5 et 6 : il monte, puis repart de côté.
+  r = rejouer(m, salle([10], 0, 6), 1, [{ coup: { va: 'reste' } }])
+  assert.deepEqual(r.etat.trace, [6, 2, 1])
+  // Il t'attrape : une défaite, et l'énigme repart de l'entrée.
+  r = rejouer(m, salle([], 0, 2), 1, [{ coup: { va: 'reste' } }])
+  assert.deepEqual([r.defaites, r.tours, r.etat.t, r.etat.m], [1, 1, 0, 2])
+  // On ne se jette pas dans ses bras, ni à travers un mur.
+  assert.match(m.jouer(salle([], 0, 1), m.depart(salle([], 0, 1), 0), { va: 'd' }).refus ?? '', /Minotaure est là/)
+  assert.match(m.jouer(salle([0], 0, 3), m.depart(salle([0], 0, 3), 0), { va: 'd' }).refus ?? '', /mur/)
+  // La porte : un pas de plus, de son côté, et l'on est dehors.
+  r = rejouer(m, salle([], 0, 3), 1, [{ coup: { va: 'g' } }])
+  assert.deepEqual(r.fin, { gagne: true })
+  // Tiré, un labyrinthe demande toujours de la ruse : le plus court chemin seul (sans Minotaure) est plus court que le sien.
+  for (const niveau of NIVEAUX) {
+    const f = m.tirer!(niveau * 31, niveau) as Fiche & { thesee: number; minotaure: number }
+    const seul = verifier({ ...m, depart: (x: typeof f) => ({ t: x.thesee, m: x.minotaure, trace: [] }), jouer: (x: typeof f, e: { t: number; m: number }, c: unknown) => { const g = m.jouer(x, { ...e, m: -1, trace: [] }, c); return g.etat ? { etat: { ...g.etat, m: e.m } } : g } } as MouleQuelconque, f)
+    assert.ok(verifier(m, f).coups! > seul.coups!, `${f.id} : il ne gêne en rien`)
+  }
+})
+
+test('le scarabée : son programme se compte, pas les retouches ; un lancer raté se dit sans rien coûter ; la formule raccourcit', () => {
+  const m = MOULES_OUVERTS.scarabee!
+  // Un couloir de quatre dalles, deux braseros : avancer, allumer, avancer, avancer, allumer.
+  const couloir = { ...recit, id: 'sc-essai', moule: 'scarabee', large: 4, haut: 1, sol: 'sbsb', entree: 0, cap: 1 as const, tablette: 8, formule: 0 }
+  const v = verifier(m, couloir)
+  assert.equal(v.coups, 5)
+  const graver = (...signes: string[]): Geste[] => signes.map(grave => ({ coup: { grave, dans: 'tablette' } }))
+  // Gravé, effacé, regravé : quatre coups, et le programme n'a que deux signes — c'est lui que l'en-tête et les étoiles comptent.
+  let r = rejouer(m, couloir, 1, [...graver('a', 'g'), { coup: { efface: 1, dans: 'tablette' } }, ...graver('l')])
+  assert.equal(r.coups, 4)
+  assert.equal(compteurDe(m, couloir, v, r).nombre, '2')
+  // Lancé trop tôt, il s'arrête : un refus en mots, et la liste s'arrête là sans rien coûter.
+  r = rejouer(m, couloir, 1, [...graver('a', 'l'), { coup: { lance: true } }])
+  assert.match(r.refus ?? '', /encore éteint/)
+  assert.equal(r.defaites, 0)
+  // Le plus court : trois étoiles ; deux signes de trop sur cinq, deux étoiles — quel que soit le nombre de retouches.
+  const juste = rejouer(m, couloir, 1, [...graver('a', 'g', 'd'), { annule: true }, { annule: true }, ...graver('l', 'a', 'a', 'l'), { coup: { lance: true } }])
+  assert.deepEqual(juste.fin, { gagne: true })
+  assert.equal(etoilesDe(m, couloir, v, juste), 3)
+  assert.equal(bilanDe(m, couloir, v, juste), '5 signes : on ne fait pas mieux.')
+  const long = rejouer(m, couloir, 1, [...graver('g', 'd', 'a', 'l', 'a', 'a', 'l'), { coup: { lance: true } }])
+  assert.deepEqual(long.fin, { gagne: true })
+  assert.equal(etoilesDe(m, couloir, v, long), 2)
+  // La formule : trois braseros un sur deux, et réciter « avancer, allumer, avancer » trois fois bat les huit signes à la main.
+  const allee = { ...couloir, id: 'sc-allee', large: 6, sol: 'sbsbsb', formule: 3 }
+  assert.equal(verifier(m, allee).coups, 6)
+  assert.equal(verifier(m, { ...allee, formule: 0 }).coups, 8)
+  assert.match(m.jouer(allee, m.depart(allee, 0), { grave: 'f', dans: 'formule' }).refus ?? '', /elle-même/)
+  // L'indice mène au but d'un programme abîmé : il efface ce qui est faux, grave ce qui manque, puis lance.
+  let gestes: Geste[] = graver('d', 'a', 'a')
+  for (let n = 0; n < 30 && !rejouer(m, allee, 1, gestes).fin; n++) gestes = [...gestes, { coup: indiceDe(m, allee, verifier(m, allee), rejouer(m, allee, 1, gestes).etat), indice: true }]
+  assert.deepEqual(rejouer(m, allee, 1, gestes).fin, { gagne: true })
+})
+
+test('les rayons : bu de face, détourné en biais, renvoyé entre deux ou contre le mur ; une chambre qu’on ne peut confondre ; une conclusion fausse la réarme', () => {
+  const m = MOULES_A_SECRET.rayons!
+  const chambre = (...joyaux: number[]) => { const g = new Uint8Array(16); for (const j of joyaux) g[j] = 1; return g }
+  // Quatre sur quatre, un joyau en b2 (la case 5). Les entrées : le haut 0 à 3, la droite 4 à 7, le bas 8 à 11, la gauche 12 à 15.
+  assert.equal(suivre(4, chambre(5), 1), 'absorbe', 'de face, il le boit')
+  assert.equal(suivre(4, chambre(5), 0), 12, 'en biais, il tourne le dos au joyau et ressort à gauche')
+  assert.equal(suivre(4, chambre(1), 0), 'revenu', 'un joyau tapi contre le mur, de biais, le renvoie avant qu’il entre')
+  assert.equal(suivre(4, chambre(8, 10), 1), 'revenu', 'deux joyaux qui l’encadrent le renvoient d’où il vient')
+  // Le Sphinx ne cache ses joyaux que là où l'ensemble des rayons les distingue de toute autre cachette.
+  const f = m.tirer!(7, 1)
+  for (const tour of [0, 1, 2, 3]) {
+    const cachette: number[] = m.depart(f, tour).cachette
+    const reponses = (cases: number[]) => Array.from({ length: 16 }, (_, e) => suivre(4, chambre(...cases), e)).join()
+    for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) if (`${a},${b}` !== cachette.join()) assert.notEqual(reponses([a, b]), reponses(cachette), `tour ${tour} : ${a},${b} répond comme la cachette`)
+  }
+  // Juste du premier coup, en autant de rayons que la façon de faire du Sphinx : trois étoiles. Faux : la chambre se réarme.
+  const v = verifier(m, f)
+  assert.equal(v.coups, 6)
+  const e0 = m.depart(f, 0)
+  const juste = rejouer(m, f, 1, [{ coup: { rayon: 0 } }, { coup: { conclut: e0.cachette } }])
+  assert.deepEqual(juste.fin, { gagne: true })
+  assert.equal(etoilesDe(m, f, v, juste), 3)
+  const faux = rejouer(m, f, 1, [{ coup: { conclut: [0, 1].every(c => e0.cachette.includes(c)) ? [2, 3] : [0, 1] } }])
+  assert.deepEqual([faux.defaites, faux.tours], [1, 1])
+  assert.notDeepEqual(faux.etat.cachette, e0.cachette)
+  // Un rayon déjà connu — lancé, ou ressorti par là — ne se relance pas ; au-delà des rayons permis, il faut conclure.
+  const premier = m.jouer(f, e0, { rayon: 0 }).etat
+  assert.match(m.jouer(f, premier, { rayon: 0 }).refus ?? '', /sais déjà/)
+  assert.match(m.jouer(f, { ...e0, rayons: Array.from({ length: f.coupsMax }, (_, i) => ({ entree: 15 - i, issue: 'absorbe' })) }, { rayon: 0 }).refus ?? '', /Plus de rayon/)
+})
+
+test('les pièges : chaque salle armée se finit sans deviner, le coin du départ est sûr, un piège la réarme, et le Sphinx souffle trois dalles sûres', () => {
+  const m = MOULES_A_SECRET.pieges!
+  for (const niveau of NIVEAUX) {
+    for (const graine of [3, 17]) {
+      const f = m.tirer!(graine, niveau)
+      for (const tour of [0, 1]) {
+        let e = m.depart(f, tour)
+        assert.ok(e.ouvertes.length > 0 && e.ouvertes.every((c: number) => !e.cachette.includes(c)), `${f.id} : le coin ouvert porte un piège`)
+        // La logique seule — celle qui souffle — l'ouvre jusqu'au bout, sans jamais marcher sur un piège.
+        for (let n = 0; n < 200 && !m.fini(f, e); n++) e = m.jouer(f, { ...e, souffles: 0 }, { souffle: true }).etat ?? e
+        assert.deepEqual(m.fini(f, e), { gagne: true }, `${f.id}, tour ${tour} : la logique n’en vient pas à bout`)
+      }
+    }
+  }
+  const f = m.tirer!(5, 3)
+  const e0 = m.depart(f, 0)
+  // Un piège : une défaite, et la salle se réarme ailleurs.
+  const pris = rejouer(m, f, 1, [{ coup: { ouvre: e0.cachette[0] } }])
+  assert.deepEqual([pris.defaites, pris.tours], [1, 1])
+  assert.notDeepEqual(pris.etat.cachette, e0.cachette)
+  // Trois dalles soufflées, sûres chacune ; la quatrième, non. Soufflée, la partie vaut deux étoiles au plus.
+  let r = rejouer(m, f, 1, [1, 2, 3].map(() => ({ coup: { souffle: true }, indice: true as const })))
+  assert.equal(r.refus, undefined)
+  assert.equal(r.indices, 3)
+  assert.ok(r.etat.ouvertes.length > e0.ouvertes.length)
+  assert.match(m.jouer(f, r.etat, { souffle: true }).refus ?? '', /tout ce que je pouvais/)
+  // Sans faux pas, trois étoiles ; un piège pris, deux. Une dalle qu'un zéro voisin a déjà ouverte se refuserait : on
+  // n'ouvre que celles qui restent fermées.
+  let gestes: Geste[] = []
+  let e = e0
+  for (let c = 0; c < f.large * f.haut; c++) if (!e0.cachette.includes(c) && !e.ouvertes.includes(c)) { e = m.jouer(f, e, { ouvre: c }).etat!; gestes = [...gestes, { coup: { ouvre: c } }] }
+  r = rejouer(m, f, 1, gestes)
+  assert.deepEqual(r.fin, { gagne: true })
+  assert.equal(etoilesDe(m, f, verifier(m, f), r), 3)
+  assert.equal(etoilesDe(m, f, verifier(m, f), { ...r, defaites: 1 }), 2)
 })

@@ -99,6 +99,12 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
   tirer?(graine: number, niveau: Niveau): F
   /** Ce que l'en-tête dit à la place du compte des coups (« 12 min sur 18 »). */
   jauge?(f: F, e: E): string | null
+  /**
+   * Ce qu'un chemin compte à la place de ses coups, quand ses coups ne sont pas son chemin : le scarabée se programme
+   * instruction par instruction — en graver, en effacer, le lancer —, et c'est la longueur du programme qui se compare
+   * au plus court, pas le nombre de retouches (`etoilesDe`, `compteurDe`, `bilanDe`).
+   */
+  mesure?(f: F, e: E): number
   /** Le pas que le Sphinx souffle de cet état, quand le parcours du socle n'y suffit pas (`indiceDe`) : null s'il n'en sait rien. */
   indice?(f: F, e: E): C | null
   /**
@@ -421,19 +427,23 @@ export const peutDescendre = (f: Pick<Fiche, 'essais'>, r: Pick<Rejeu<unknown>, 
  * programme connaît. Chaque socle la compte à sa manière : un chemin à ses
  * coups, un duel à ses parties perdues, une preuve à ses essais.
  */
-export function etoilesDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'indices'>>): 1 | 2 | 3 {
+export function etoilesDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'indices' | 'etat'>>): 1 | 2 | 3 {
   const sans = etoilesSansAide(m, f, verdict, r)
   // Un pas soufflé, et la plus belle façon n'est plus à lui : deux étoiles au plus — jamais moins que ce qu'il a fait.
   return r.indices ? (Math.min(ETOILES_D_UN_PAS_SOUFFLE, sans) as 1 | 2 | 3) : sans
 }
 /** Les étoiles au plus d'une partie où le Sphinx a soufflé un pas : un choix de produit (`docs/reference/baremes.md`). */
 export const ETOILES_D_UN_PAS_SOUFFLE = 2
-function etoilesSansAide(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'>): 1 | 2 | 3 {
+function etoilesSansAide(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'tours' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'etat'>>): 1 | 2 | 3 {
   if (f.essais != null) return r.defaites === 0 ? 3 : r.defaites === 1 ? 2 : 1
   if (m.socle === 'duel') return r.defaites === 0 ? 3 : r.defaites <= 2 ? 2 : 1
   if (m.socle === 'sonde') return verdict.coups != null && r.coups <= verdict.coups ? 3 : 2
   if (m.socle === 'pose' || verdict.coups == null) return r.tours === 0 ? 3 : 2
-  return r.coups <= verdict.coups ? 3 : r.coups <= verdict.coups * 1.5 ? 2 : 1
+  const n = mesureDe(m, f, r)
+  return n <= verdict.coups ? 3 : n <= verdict.coups * 1.5 ? 2 : 1
 }
+/** Ce qu'une partie compte contre le plus court : ses coups, ou ce que son moule mesure à leur place (`Moule.mesure`). */
+export const mesureDe = (m: MouleQuelconque, f: Fiche, r: Pick<Rejeu<unknown>, 'coups'> & Partial<Pick<Rejeu<unknown>, 'etat'>>): number =>
+  m.mesure && r.etat !== undefined ? m.mesure(f, r.etat) : r.coups
 
 export const pluriel = (n: number, mot: string, mots = mot + 's'): string => `${n} ${n > 1 ? mots : mot}`

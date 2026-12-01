@@ -98,6 +98,16 @@ function refuseesDe(j: Jeu): string[] {
   })
 }
 
+/**
+ * Ce que le Sphinx dit en soufflant une énigme à secret, genre par genre — sa question la première fois, puis ce qu'il
+ * fait à chaque souffle : une devinette livre la forme de son mot, les pièges une dalle sûre (le 30 novembre 2026 ; la
+ * question parlait du mot à tous les genres).
+ */
+const SOUFFLES_DITS: Readonly<Record<string, { question: string; dits: readonly string[] }>> = {
+  devinette: { question: 'Je te souffle la forme du mot ? Ta troisième étoile s’envolera.', dits: ['Voici sa forme : une case par lettre.', 'Sa première lettre.', 'Et sa dernière.'] },
+  pieges: { question: 'Je t’ouvre une dalle sûre ? Ta troisième étoile s’envolera.', dits: ['Celle-ci ne cachait rien.', 'Celle-ci non plus.', 'Et celle-là. La suite est à toi.'] },
+}
+
 /** Un scénario coupé par le suivant : il s'arrête là, sans rien dire. */
 class Coupe extends Error {}
 
@@ -722,14 +732,15 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       const s = sur.secret?.souffle
       if (sur.secret && s) {
         if (s.deja >= s.max) return ecrire(j, 'Je t’ai soufflé tout ce que je pouvais. La suite est à toi.')
+        const mots = SOUFFLES_DITS[sur.info.cle] ?? SOUFFLES_DITS.devinette!
         if (!s.deja) {
-          const veut = await demander(j, 'Je te souffle la forme du mot ? Ta troisième étoile s’envolera.', [
+          const veut = await demander(j, mots.question, [
             ['non', 'Non, je cherche'],
             ['oui', 'Oui, souffle-moi'],
           ])
           if (veut !== 'oui') return ecrire(j, 'À toi.')
         }
-        return auServeur({ coup: { souffle: true }, indice: true }, s.deja === 0 ? 'Voici sa forme : une case par lettre.' : s.deja === 1 ? 'Sa première lettre.' : 'Et sa dernière.')
+        return auServeur({ coup: { souffle: true }, indice: true }, mots.dits[Math.min(s.deja, mots.dits.length - 1)]!)
       }
       if (!sur.moule) return
       if (!rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes).indices) {
