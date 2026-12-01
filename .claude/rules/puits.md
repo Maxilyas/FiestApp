@@ -50,7 +50,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 ## Les fichiers
 
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (vrai depuis le 1er décembre 2026 : il naît scellé en production aussi, et le premier qui y tient ses douze maîtres le descelle — Ben les tenait, et rien ne s'était passé tant qu'il était faux : ni rangée, ni route), `puitsIci` (partout ; faux seulement si le drapeau retombe, en production en ligne — `demarrer({ puits: false })` simule un serveur sans puits), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
-- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
+- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `NIVEAUX_DES_CORDES`, `PALIERS_DU_PREMIER_SOUFFLE`, `PALIER_DES_CHANCES_DU_FOND`, `PALIER_DU_CINQ_GARANTI`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
 - `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; vingt-trois le 1er décembre 2026, et **tous tirent** : douze chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`, `minotaure`, `scarabee`, `jarres`, `compte`, `gardiens`), huit poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`, `astres`, `ariane`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs`, `dessins`, `minotaure`, `scarabee` et les sept du 1er décembre 2026 n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Six poses soufflent (`indice`) : `dessins`, depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes`, depuis le 1er décembre `astres` et `ariane` (qui rembobine d'abord le fil jusqu'à sa dernière case juste) — pas `damier` ni `trait` (plus bas) ; des chemins, `jarres` et `compte` soufflent par leur solveur à eux. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
 - `server/src/core/secretsDuPuits/` — **les douze moules à secret**, au serveur seul : quatre sondes (`code`, `sarcophage`, `rayons`, `pieges` — ces deux-là sans fiche écrite, le 30 novembre 2026), cinq preuves (`menteurs`, `sorite`, `grille`, et sans fiche écrite depuis le 1er décembre 2026 `cadenas` et `balance`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
@@ -372,13 +372,31 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   l'or d'une énigme écrite ne se reprend jamais (le meilleur compte). Une corde
   ne fait descendre que du palier où on l'a prise.
 - **La chute se lit au rang, pas au niveau** (la revue du 29 novembre 2026) : un
-  palier tend trois niveaux voisins, toujours distincts (`niveauxDuPalier`), et
-  `chuteDe(niveau, palier)` rend 1, 2 ou 3 selon le rang. Lue au niveau seul, les
-  trois cordes des douze premiers paliers disaient « ↓ 1 », celles d'après
-  vingt-quatre « ↓ 3 ». Une énigme écrite n'est corde qu'**à son niveau exact** —
-  à un cran près, deux cordes tombaient au même niveau pour deux risques ; « Le
-  Sphinx en invente une » est au niveau du milieu. `puits-enigmes.test.ts` tire
-  les cordes de plusieurs paliers et l'exige.
+  palier tend trois niveaux toujours distincts (`niveauxDuPalier`), et
+  `chuteDe(niveau, palier)` rend 1, 2 ou 3 selon le rang — un niveau que le palier
+  ne tend pas (une énigme de l'atelier reprise comme corde) prend le rang le plus
+  proche, le plus sage à égale distance. Lue au niveau seul, les trois cordes des
+  douze premiers paliers disaient « ↓ 1 », celles d'après vingt-quatre « ↓ 3 ».
+  Une énigme écrite n'est corde qu'**à son niveau exact** — à un cran près, deux
+  cordes tombaient au même niveau pour deux risques ; « Le Sphinx en invente une »
+  est au niveau du milieu. `puits-enigmes.test.ts` tire les cordes de plusieurs
+  paliers et l'exige.
+- **Les niveaux des cordes se tirent, un tirage par palier** (le 1er décembre 2026,
+  le propriétaire : « dès que l'on descend un peu on a plus du tout d'énigme facile ») :
+  1, 2 et 3 sur les douze premiers paliers (`PALIERS_DU_PREMIER_SOUFFLE`), puis la
+  plus sage entre 1 et 3, celle du milieu entre 2 et 4, la plus dure entre 3 et 5,
+  aux poids de `NIVEAUX_DES_CORDES` — la profondeur les déplace jusqu'au palier 250
+  (`PALIER_DES_CHANCES_DU_FOND`), elle ne ferme aucun niveau. Ce qui le tient : **le
+  tirage vient de la graine du palier** (`niveaux des cordes|<palier>`), jamais du
+  profil ni de `tirages` — « D'autres cordes » qui retirerait les niveaux deviendrait
+  la façon de fuir la difficulté, et l'écran de chaque joueur dit les mêmes risques ;
+  **passé le palier 18, jamais deux paliers d'affilée sans un niveau 5**
+  (`PALIER_DU_CINQ_GARANTI`) : ce qui ne se gagne qu'au plus haut niveau garde un
+  passage à chaque pas (`puits-enigmes.test.ts`, jusqu'au palier 5000). Une épreuve qui veut une corde
+  de niveau 5 cherche un palier qui en tend une (`unPalierAuCinq`), jamais
+  `palier - chuteDe(5, palier)` : la chute de 5 à un palier ne dit rien du palier
+  d'avant. Un poids changé change les cordes de tous d'un coup, et la chute d'une
+  partie en route se relit à sa fin, au rang de son niveau parmi ceux de son palier.
 - **Annuler, souffler, recommencer : des gestes que le serveur rejoue.** `{ annule:
   true }` reprend le dernier coup d'un **chemin ou d'une pose** (`peutAnnuler` ; la
   pose depuis la tablée du 30 novembre 2026 — un trait tracé ne se défaisait pas, une
