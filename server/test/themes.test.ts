@@ -65,7 +65,7 @@ test('trente et un thèmes en boutique, rangés à l’échelle de rareté — e
     [5, 7, 8, 5, 4],
   )
   // Babel ne se vend pas : il se gagne aux douze paliers de maître des
-  // sentiers ; les quatre thèmes peints, au quiz du jour et en campagne.
+  // sentiers ; les quatre autres thèmes peints, au quiz du jour et en campagne.
   assert.deepEqual(
     THEMES.filter(t => t.gagne).map(t => [t.key, t.gagne!.par]),
     [

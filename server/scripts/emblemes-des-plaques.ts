@@ -104,8 +104,9 @@ export const EMBLEMES: Record<string, string> = {
   kintsugi: `<path s="1.9" d="M3 4 9 10 7 14 13 16 11 21M9 10 15 8 20 12M13 16 19 15 22 19"/>`,
   // Le masque du théâtre, ses yeux et son sourire.
   theatre: `<path f fill-rule="evenodd" d="M5 4c4.2-1.6 9.8-1.6 14 0 .3 8.4-2.2 15.4-7 16.6C7.2 19.4 4.7 12.4 5 4zM7.9 8.6c.6-1.2 2.6-1.2 3.2 0-.6.6-2.6.6-3.2 0zM12.9 8.6c.6-1.2 2.6-1.2 3.2 0-.6.6-2.6.6-3.2 0zM8.8 13c1.9 2.3 4.5 2.3 6.4 0-1.9 1-4.5 1-6.4 0z"/>`,
-  // Le livre ouvert de la bibliothèque infinie.
-  babel: `<path f d="M2 6c4-1 7 0 9.3 1.6V20C9 18.5 6 18 2 19z"/><path f d="M22 6c-4-1-7 0-9.3 1.6V20c2.3-1.5 5.3-2 9.3-1z"/>`,
+  // La tour : cinq étages de la ziggurat, de plus en plus étroits, et le feu à son sommet (le livre ouvert de la
+  // bibliothèque jusqu'au 1er décembre 2026). Leur cerne sombre les sépare d'un trait.
+  babel: `<path f d="M2.5 21.8h19l-1.1-2.8H3.6z"/><path f d="M4.6 18.4h14.8l-1-2.8H5.6z"/><path f d="M6.6 15h10.8l-.9-2.8H7.5z"/><path f d="M8.4 11.6h7.2l-.8-2.8H9.2z"/><path f d="M10.1 8.2h3.8l-.6-2.4h-2.6z"/><path f d="M12 1c.9 1.1 1.4 1.9 1.4 2.5a1.4 1.4 0 0 1-2.8 0c0-.6.5-1.4 1.4-2.5z"/>`,
   // Le cadran et ses aiguilles.
   horloge: `<circle s="1.8" cx="12" cy="12" r="8.5"/><path s="1.8" d="M12 7v5l3.5 2.5"/>`,
   // Le soleil et ses rayons.

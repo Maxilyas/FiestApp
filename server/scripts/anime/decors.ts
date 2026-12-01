@@ -67,8 +67,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
 
 interface Travail {
   nom: string
@@ -320,6 +320,38 @@ const DRAPEAUX =
   'Painted in a luminous matte painting style, lit by a warm dawn light from the right. Background: a single perfectly flat, uniform chroma-key ' +
   'magenta (#FF00FF) filling the entire canvas edge to edge — no shadow, no glow. Do not use any pink or magenta on the flags. No text. Output ' +
   'one wide image (16:9 aspect ratio).'
+
+/**
+ * Babel : la tour elle-même. Jusqu'au 1er décembre 2026, le thème était la
+ * bibliothèque de Borges, dessinée en CSS — du cuir et une lampe verte —, et
+ * le propriétaire attendait la tour : « quelque chose de plus grandiose […]
+ * plus liés à la tour de Babel », pour le thème le plus dur à gagner (les
+ * douze maîtres des sentiers). Une ziggurat de Babylone enroulée en spirale,
+ * dans l'esprit des grandes visions de la tour sans en recopier aucune ; son
+ * feu au sommet, que la feuille fait respirer ; le haut du ciel calme, où
+ * s'écrivent l'en-tête et la question. Choisie sur trois essais (0,43 $) :
+ * une tour au milieu de sa ville sortait sage, un cylindre de taille moyenne ;
+ * « unimaginably colossal » l'élargissait sans la grandir ; la tour qui sort
+ * d'une mer de nuages, en « cinematic concept art », a donné le vertige. Elle
+ * ne se repeint pas : un second tirage aurait une autre tour. Une machine neuve
+ * la reprend de `retours/2026-12-01/babel/` (`babel-tour.webp`, et sa marche,
+ * `marche-babel.webp`, à recopier dans `export/decors/originaux/`).
+ */
+const BABEL_TOUR =
+  'Vertical painting (9:16, a phone wallpaper): the Tower of Babel above the clouds at dusk — an original, sublime, breathtaking composition, ' +
+  'painted as epic cinematic concept art: a luminous, richly detailed digital matte painting with painterly realism, deep atmospheric perspective ' +
+  'and golden god rays, in the grand tradition of the old-master visions of the tower but copying no existing painting. We are high in the sky: ' +
+  'a boundless sea of clouds fills the lower third of the image, lit gold and rose by the setting sun, with a few gaps through which the tiny ' +
+  'lights of the city of Babylon glimmer far, far below. Out of this sea of clouds rises the colossal tower, a man-made mountain, in the ' +
+  'horizontal center: a gigantic spiralling ziggurat wound into a steep cone, its base wider than the image where it plunges into the clouds, ' +
+  'terrace upon terrace narrowing upward, each terrace a ring of hundreds of tiny round arches and colonnades in warm sandstone and baked brick, ' +
+  'a great ramp spiralling around it, hanging gardens trailing from its ledges, thin bands of lapis-blue glazed bricks with golden friezes, ' +
+  'thousands of tiny warm lamps glowing in its arches; wisps of cloud cling to its flanks. Its unfinished summit — wooden scaffolding, tiny ' +
+  'cranes, and a great beacon fire burning at the very top, throwing soft rays of light — stands about one quarter from the top of the image, ' +
+  'catching the last golden light of the sun, which sets behind the tower and haloes it. Sky: deep indigo-violet at the top with the first ' +
+  'stars, warming to rose and apricot toward the horizon; the top fifth of the image is calm, dark night sky, because text will be written over ' +
+  'it. The scale is overwhelming, the detail endless, the mood awe and wonder. No people visible, no text, no letters, no inscriptions, no ' +
+  'frame, no border. Output one vertical image (9:16 aspect ratio).'
 
 // ── Les Deux Bannières ────────────────────────────────────────────────────
 // Deux factions d'un monde de légende, inventées : le propriétaire voulait le
@@ -880,8 +912,10 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
   {
     cle: 'babel',
     fond: 'magenta',
+    // Repeinte le 1er décembre 2026, avec le thème : la bibliothèque de livres reliés a laissé place à la tour. Au
+    // premier tirage, son médaillon de lapis faisait la moitié de la face, sous le cercle : il se dit petit, et haut.
     sujet:
-      'Theme — Babel, the infinite library, earned by mastering every path of knowledge: the step is built of stacked leather-bound books with gilded spines (no titles), carved bookcase pillars at its corners; on its top corners, one small object each: a tiny spiralling tower of books on one side, a small green banker’s lamp on the other. Palette: dark leather (#15110d), gold (#dbb75e), a single glowing green lampshade.',
+      'Theme — Babel, the Tower of Babel above the clouds, earned by mastering all twelve paths of knowledge: the front face of the step is one terrace of the tower, a flat wall of warm sunlit sandstone and baked brick filling the rectangle edge to edge; along its top moulding runs a narrow band of lapis-blue glazed bricks with tiny golden rosettes; below the medallion, across the lower half of the face, a row of small round arches glowing with tiny warm lamps. The medallion is SMALL and HIGH: a round plaque of lapis-blue glazed brick ringed in gold, only about a quarter of the width of the face, sitting just under the lapis band, exactly the circle of the sketch — not bigger, not lower. On its top corners, one small object each: a tiny spiralling ziggurat tower with a little flame at its tip on one side, a small golden brazier with a steady flame on the other. Palette: night indigo (#121531), sandstone gold (#e8b85a), lapis blue (#2f4fae), warm lamp light.',
   },
   {
     cle: 'horloge',
@@ -1018,6 +1052,7 @@ const TRAVAUX: Travail[] = [
   { nom: 'heures-folio', groupe: 'heures', format: '9:16', taille: '2K', consigne: FOLIO },
   { nom: 'sommet-aube', groupe: 'sommet', format: '9:16', taille: '2K', consigne: SOMMET },
   { nom: 'sommet-drapeaux', groupe: 'sommet', format: '16:9', taille: '1K', consigne: DRAPEAUX },
+  { nom: 'babel-tour', groupe: 'babel', format: '9:16', taille: '2K', consigne: BABEL_TOUR },
   {
     nom: 'fond-triomphe',
     groupe: 'fonds',
@@ -1512,6 +1547,7 @@ try {
     'ciel-nuit',
     'heures-folio',
     'sommet-aube',
+    'babel-tour',
     'bannieres-frontiere',
     'fond-triomphe',
     'fond-cadran',
@@ -1725,6 +1761,7 @@ function livrer() {
         ['drapeaux', 'sommet-drapeaux-720'],
       ],
     },
+    { cle: 'babel', images: [['tour', 'babel-tour-720']] },
     { cle: 'bannieres', images: [['frontiere', 'bannieres-frontiere-720']] },
   ]
   for (const t of themes) {

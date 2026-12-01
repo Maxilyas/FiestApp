@@ -163,6 +163,14 @@ Yeseva One — yeseva-one.woff2
   Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
   SIL Open Font License, Version 1.1
 
+Les douze lettres de Babel — dans client/src/themes/babel.css (--babel-lettres)
+  Pas une police : douze contours de glyphes, un par écriture, tirés de Noto
+  Serif, Noto Serif Hebrew, Noto Naskh Arabic, Noto Serif Devanagari, Noto
+  Serif SC, Noto Serif JP, Noto Serif KR, Noto Serif Georgian, Noto Serif
+  Thai et Noto Sans Cuneiform.
+  Copyright 2012 Google Inc., and The Noto Project Authors (https://github.com/notofonts)
+  SIL Open Font License, Version 1.1
+
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
