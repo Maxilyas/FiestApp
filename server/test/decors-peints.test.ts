@@ -15,6 +15,7 @@ import { demarrer } from './banc'
 import { PAGES } from '../../shared/calendrier'
 import { FONDS_EN_BOUTIQUE } from '../../shared/fonds'
 import { THEMES } from '../../shared/themes'
+import { PAGES_DE_L_ALMANACH, pageDeLAlmanach } from '../../shared/almanach'
 import { PLAQUES } from '../../shared/plaques'
 
 const client = (fichier: string) => new URL(`../../client/src/${fichier}`, import.meta.url)
@@ -35,6 +36,8 @@ const THEMES_PEINTS: Record<string, string[]> = {
   babel: ['tour'],
   grandbleu: ['ocean', 'requin'],
   bannieres: ['frontiere'],
+  // Ses douze pages, une règle chacune sous `data-almanach` : aucune propriété sur la racine du thème.
+  almanach: [],
 }
 
 /**
@@ -218,7 +221,7 @@ test('ce qu’un thème peint fait télécharger à la fois tient dans quelques 
   for (const [cle, images] of Object.entries(THEMES_PEINTS)) {
     const { dedans } = bloc(`themes/${cle}.css`)
     const tailles = images.map(i => poids(new RegExp(`--decor-${i}: url\\(([^)]+)\\);`).exec(dedans)![1]))
-    const page = cle === 'heures' ? Math.max(...adresses(dedans).map(poids)) : 0
+    const page = cle === 'heures' || cle === 'almanach' ? Math.max(...adresses(dedans).map(poids)) : 0
     const aLaFois = cle === 'ciel' ? tailles.sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0) : tailles.reduce((a, b) => a + b, 0) + page
     assert.ok(aLaFois <= 450_000, `${cle} : ${aLaFois} octets à la fois`)
   }
@@ -395,6 +398,67 @@ test('le Grand Bleu : la pleine eau sous son voile en une couche, ce qui bouge �
   assert.match(readFileSync(client('themes/grandbleu.css'), 'utf8'), /@keyframes grandbleu-bulles \{\s*from \{\s*transform: translateY\(0\);\s*\}\s*to \{\s*transform: translateY\(-320px\);/)
 })
 
+test('l’Almanach montre la page du mois de Paris : une règle par page, son tableau sous son voile, ce que la saison fait tomber', () => {
+  const { dedans, dehors } = bloc('themes/almanach.css')
+  // Une règle par page, et seule celle du mois fait venir son image ; aucune image sur la racine du thème.
+  for (const p of PAGES_DE_L_ALMANACH) {
+    const m = new RegExp(`:root\\[data-theme='almanach'\\]\\[data-almanach='${p.cle}'\\] \\{\\s*--decor-page: url\\(([^)]+)\\);`).exec(dedans)
+    assert.ok(m, `${p.cle} : sa règle`)
+    verifierFichier(m[1], new RegExp(`^almanach-${p.cle}-720\\.`))
+  }
+  assert.doesNotMatch(dedans, /:root\[data-theme='almanach'\] \{/, 'aucune image sur la racine du thème')
+  // Deux couches fixes : le tableau et son voile, immobiles, dans la même ; la chute de la saison, d'un pas de son motif.
+  const couches = couchesFixes('almanach')
+  assert.deepEqual([...couches.keys()].sort(), ['body::before', 'html::before'])
+  const tableau = couches.get('html::before')!
+  assert.match(tableau.background, /^var\(--alm-voile\)[^,]*,\s*var\(--decor-page/, 'le voile sur le tableau, dans la même couche')
+  assert.equal(tableau.animation, undefined, 'le tableau ne bouge pas')
+  assert.deepEqual(animees(couches), ['body::before'])
+  const chute = couches.get('body::before')!
+  assert.match(chute.animation, /^almanach-chute /)
+  assert.equal(chute.height, 'calc(100% + 360px)')
+  assert.equal(chute['background-size'], '180px 360px')
+  assert.match(dehors, /@keyframes almanach-chute \{\s*from \{\s*transform: translateY\(0\);\s*\}\s*to \{\s*transform: translateY\(360px\);/)
+  // Chaque page a sa saison : une page sans chute à elle garderait la neige de l'hiver au mois d'août.
+  const saisons = [...dehors.matchAll(/:root\[data-theme='almanach'\]:is\(([^)]*)\) \{\s*--alm-chute:/g)].flatMap(m => [...m[1].matchAll(/data-almanach='([\w-]+)'/g)].map(x => x[1]))
+  const hiver = ['nouvel-an', 'saint-valentin', 'noel']
+  assert.deepEqual([...saisons, ...hiver].sort(), PAGES_DE_L_ALMANACH.map(p => p.cle).sort(), 'chaque page, sa saison, une fois')
+})
+
+test('l’Almanach : la page de chaque mois, Pâques au mois de son dimanche, et l’habit clair aux beaux jours', async () => {
+  const page = (annee: number, mois: number) => pageDeLAlmanach(annee, mois).cle
+  // Pâques suit la lune : le 28 mars 2027, le 16 avril 2028 — l'autre mois prend le printemps sans fête.
+  assert.equal(page(2027, 3), 'paques')
+  assert.equal(page(2027, 4), 'printemps')
+  assert.equal(page(2028, 3), 'printemps')
+  assert.equal(page(2028, 4), 'paques')
+  assert.deepEqual(
+    [1, 2, 5, 6, 7, 8, 9, 10, 11, 12].map(m => page(2027, m)),
+    ['nouvel-an', 'saint-valentin', 'mai', 'musique', 'ete', 'aout', 'rentree', 'halloween', 'novembre', 'noel'],
+  )
+  // Chaque année, douze pages différentes : aucune ne manque, aucune ne revient.
+  for (let annee = 2026; annee < 2060; annee++) {
+    assert.deepEqual(new Set(Array.from({ length: 12 }, (_, i) => page(annee, i + 1))).size, 12, `${annee}`)
+  }
+  // L'habit clair de mars à septembre ; Halloween ouvre l'hiver, au crépuscule.
+  assert.deepEqual(
+    Array.from({ length: 12 }, (_, i) => pageDeLAlmanach(2028, i + 1).clair),
+    [false, false, true, true, true, true, true, true, true, false, false, false],
+  )
+  // Au mois de Paris : la Saint-Sylvestre à 23 h 30 en temps universel, c'est déjà le Nouvel An.
+  const { pageDeParis } = await import(client('themeJoueur.ts').href)
+  assert.equal(pageDeParis(new Date('2026-12-31T23:30:00Z')).cle, 'nouvel-an')
+  assert.equal(pageDeParis(new Date('2026-12-31T22:30:00Z')).cle, 'noel')
+  // La feuille a ses deux habits : le sombre d'office, le clair sous `data-clair` (`design.test.ts` mesure l'un et l'autre).
+  const css = readFileSync(client('themes/almanach.css'), 'utf8')
+  assert.match(css, /:root\[data-theme='almanach'\] \{[^}]*color-scheme: dark;/)
+  assert.match(css, /:root\[data-theme='almanach'\]\[data-clair\] \{[^}]*color-scheme: light;/)
+  // L'horloge ne pose la page et l'habit que sous l'Almanach, et les retire sous un autre thème.
+  const module = readFileSync(client('themeJoueur.ts'), 'utf8')
+  assert.match(module, /if \(suivi === 'almanach'\) \{/)
+  assert.match(module, /'heureSuivie', 'almanach', 'clair'\]\) delete racine\.dataset\[cle\]/)
+})
+
 test('l’or des Heures scintille dans deux bandes, le long des bords, pas sur tout l’écran', () => {
   // Huit points d'or sur une couche en plein écran : un calque entier que la
   // carte graphique gardait pour eux (42 Mo la page, 33 depuis).
@@ -522,7 +586,7 @@ test('les feuilles lisent ce que l’horloge pose : chaque moment du ciel, les d
   assert.match(horloge, /transform: rotate\(var\(--horloge-minutes/)
   // Le pas de l'aiguille n'anime qu'une heure suivie : à l'ouverture, elle est déjà à sa place.
   assert.match(horloge, /\[data-heure-suivie\][^{]*\{\s*transition: transform/)
-  // Et l'horloge ne tourne que pour ces trois thèmes.
+  // Et l'horloge ne tourne que pour ces quatre thèmes.
   const module = readFileSync(client('themeJoueur.ts'), 'utf8')
-  assert.match(module, /SUIVENT_L_HEURE = new Set\(\['horloge', 'ciel', 'heures'\]\)/)
+  assert.match(module, /SUIVENT_L_HEURE = new Set\(\['horloge', 'ciel', 'heures', 'almanach'\]\)/)
 })

@@ -128,7 +128,7 @@ Un thème habille **toutes tes pages, sur tout appareil où ton profil est conne
 
 ### Le catalogue
 
-Trente-sept thèmes : deux offerts à tous les profils, trente à vendre — dont six de saison — et cinq qui se gagnent. La rareté ne se mesure pas, elle se décrète avec le prix : Commune 150, Peu commune 250, Rare 400, Épique 650, Légendaire 1 000 (`PRIX_DES_THEMES`). Dans la colonne du décor, « clair » dit un fond clair, que la page annonce au navigateur ; « animé », un décor qui bouge et s'arrête si ton téléphone demande moins de mouvement ; « peint », un tableau pour décor.
+Trente-huit thèmes : deux offerts à tous les profils, trente et un à vendre — dont six de saison — et cinq qui se gagnent. La rareté ne se mesure pas, elle se décrète avec le prix : Commune 150, Peu commune 250, Rare 400, Épique 650, Légendaire 1 000 (`PRIX_DES_THEMES`). Dans la colonne du décor, « clair » dit un fond clair, que la page annonce au navigateur ; « animé », un décor qui bouge et s'arrête si ton téléphone demande moins de mouvement ; « peint », un tableau pour décor.
 
 | Thème | Rareté | Prix ou condition | Saison | Décor |
 |---|---|---|---|---|
@@ -164,6 +164,7 @@ Trente-sept thèmes : deux offerts à tous les profils, trente à vendre — don
 | Grand théâtre | Légendaire | 1 000 | — | sombre |
 | Les Deux Bannières | Légendaire | 1 000 | — | sombre, peint, animé |
 | Le Grand Bleu | Légendaire | 1 000 | — | sombre, peint, animé |
+| L'Almanach | Légendaire | 1 000 | — | clair de mars à septembre, sombre d'octobre à février ; peint, animé |
 | Babel | Légendaire | se gagne : les douze paliers de maître des sentiers du savoir | — | sombre, peint, animé |
 | L'Horloge astronomique | Légendaire | se gagne : cinquante victoires au quiz du jour | — | sombre, peint, animé |
 | Le Ciel du jour | Légendaire | se gagne : trente jours d'affilée au quiz du jour (L'Infatigable · Argent) | — | sombre, peint, animé |
@@ -174,9 +175,11 @@ Trente-sept thèmes : deux offerts à tous les profils, trente à vendre — don
 
 **Le Grand Bleu** (le 1er décembre 2026 : « un thème sur la plongée, genre requin baleine », un joueur) : la pleine eau en plein jour — les rayons de la surface qui ondulent, une baleine à bosse et son petit, une raie manta, une tortue, un banc de poissons, le récif de corail sur les bords —, et un requin-baleine qui traverse la page de temps en temps, puis se fait attendre. Des bulles montent ; le corail du récif tient lieu d'or. L'Océan, à côté, garde ses abysses de nuit. Son podium est un mur de verre bleu, un hublot de laiton pour médaillon, la queue d'une baleine et un corail sur ses coins.
 
+**L'Almanach** (le 1er décembre 2026 : « un thème qui change […] selon le mois ou la saison, avec des éléments de décor selon les mois — Noël pour décembre, Halloween… », le même joueur) : une cité-jardin du futur — des tours blanches couvertes de jardins suspendus, des serres en dôme, un monorail de verre, un canal, et un arbre géant au milieu de sa place —, peinte douze fois, de la même terrasse. Chaque mois a sa page, et sa fête l'habille tout le mois : le Nouvel An et ses feux d'artifice, la Saint-Valentin et ses lanternes en cœur, le printemps de mars, l'arbre encore nu, Pâques et ses œufs de lumière, le muguet de mai, la Fête de la musique et sa scène au pied de l'arbre, l'été et sa plage sur le canal, le soir doré d'août, la rentrée et ses cerfs-volants, Halloween et ses citrouilles sous la pleine lune, la pluie de novembre, Noël et son marché. Pâques suit la lune : l'année où elle tombe en mars, mars prend ses œufs et avril le printemps. Ses pages s'habillent comme leur ciel — claires de mars à septembre, sombres d'octobre à février, Halloween se fêtant au crépuscule —, et ce que la saison fait tomber passe doucement sur l'écran : la neige, des pétales, des aigrettes au soleil, des feuilles. Son podium est un mur de céramique blanche, un arbre aux quatre saisons dans son médaillon, un arbre en fleurs et un arbre de neige sur ses coins. Choisie sur deux maquettes : un village en livre d'images, puis trois pistes du futur — la cité-jardin, la mégapole de verre, le futur d'antan.
+
 **Babel** (repeint le 1er décembre 2026), le plus dur à gagner : la tour au-dessus des nuages, une ziggurat de Babylone enroulée jusqu'au ciel, Babylone qui scintille au fond des trouées. Le feu de son sommet respire et tourne ses rayons derrière l'en-tête, et autour d'elle montent, lentement, les lettres de douze écritures — le cunéiforme de Babylone, le grec, l'hébreu, l'arabe, le devanagari, le chinois, le japonais, le coréen, le géorgien, le thaï, le cyrillique et le latin : une par sentier, la confusion des langues. Ses cartes portent à leur sommet une frise de briques émaillées, le lapis et l'or des portes de Babylone ; son podium, un étage de la tour, et son emblème, la tour et son feu. Jusque-là, c'était la bibliothèque de Borges, du cuir et une lampe verte, qui ne se voyait presque pas.
 
-Trois thèmes peints suivent l'heure de Paris, quelle que soit celle du téléphone : les aiguilles de l'Horloge, l'aube, le jour, le crépuscule et la nuit du Ciel du jour, la page du mois des Très Riches Heures.
+Quatre thèmes peints suivent l'heure de Paris, quelle que soit celle du téléphone : les aiguilles de l'Horloge, l'aube, le jour, le crépuscule et la nuit du Ciel du jour, la page du mois des Très Riches Heures et celle de l'Almanach.
 
 **Les saisons.** Un thème de saison n'est en boutique que pendant sa période, bornes comprises, au jour de Paris — le Feu d'artifice enjambe le Nouvel An, et février compte son 29 —, et, acheté, il se garde toute l'année. Halloween, Neige et Feu d'artifice reprennent les dates des légendaires de saison ([les récompenses](les-recompenses.md)).
 

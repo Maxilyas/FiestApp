@@ -29,9 +29,10 @@ export const IVOIRE: Jetons = new Map([...VELOURS, ...jetonsDuBloc(CSS, ":root[d
 /**
  * Chaque thème qu'un profil peut porter : les deux offerts, puis chaque
  * feuille de `client/src/themes/`, posée sur le Velours comme la page la pose
- * — et chaque camp d'un thème qui en a deux (`bannieres-royaume`).
+ * — chaque camp d'un thème qui en a deux (`bannieres-royaume`), et l'habit
+ * clair d'un thème qui en change avec le mois (`almanach-clair`, `clair`).
  */
-export function themesDuClient(): { cle: string; jetons: Jetons; css: string }[] {
+export function themesDuClient(): { cle: string; jetons: Jetons; css: string; clair?: boolean }[] {
   const dossier = new URL('themes/', CLIENT)
   return [
     { cle: 'velours', jetons: VELOURS, css: CSS },
@@ -50,7 +51,10 @@ export function themesDuClient(): { cle: string; jetons: Jetons; css: string }[]
           const bloc = `:root[data-theme='${cle}'][data-camp='${c.key}'] {`
           return { cle: `${cle}-${c.key}`, css, jetons: i === 0 || !css.includes(bloc) ? jetons : new Map([...jetons, ...jetonsDuBloc(css, bloc)]) }
         })
-        return [{ cle, css, jetons }, ...camps]
+        // Un thème à deux habits (l'Almanach) se mesure dans chacun : le sombre d'office, le clair sous `data-clair`, par-dessus.
+        const habitClair = `:root[data-theme='${cle}'][data-clair] {`
+        const clair = css.includes(habitClair) ? [{ cle: `${cle}-clair`, css, jetons: new Map([...jetons, ...jetonsDuBloc(css, habitClair)]), clair: true }] : []
+        return [{ cle, css, jetons }, ...camps, ...clair]
       }),
   ]
 }

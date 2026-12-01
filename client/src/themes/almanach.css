@@ -1,0 +1,404 @@
+/* ── L'Almanach · Légendaire ──
+   Une cité-jardin du futur, peinte pour chaque mois de l'année : sa saison,
+   et sa fête tout le mois — le Nouvel An, la Saint-Valentin, Pâques, la Fête
+   de la musique, l'été, la rentrée, Halloween, Noël. Le souhait d'un joueur,
+   relayé par le propriétaire le 1er décembre 2026 : « un thème qui change […]
+   selon le mois ou la saison, avec des éléments de décor selon les mois ».
+
+   L'un des thèmes peints (`server/scripts/anime/decors.ts`, le groupe
+   `almanach`) : douze tableaux d'une même composition, et la page du mois de
+   Paris — `data-almanach`, que `themeJoueur.ts` pose sur <html> d'après
+   `shared/almanach.ts` (Pâques suit la lune : mars ou avril). Une règle par
+   page, dans le bloc de la chaîne : seule la page du mois se télécharge.
+
+   Deux habits, comme le ciel du tableau (le choix du propriétaire) : sombre
+   d'office — l'hiver, Halloween au crépuscule —, clair aux beaux jours, de
+   mars à septembre (`data-clair`, posé avec la page). L'habit clair redit
+   tous les jetons de couleur, et `design.test.ts` les mesure aux mêmes seuils
+   que l'habit sombre.
+
+   Le décor tient en deux couches fixes : le tableau sous son voile, peints
+   ensemble (`html::before`) ; ce que la saison fait tomber — la neige, des
+   pétales, des aigrettes au soleil, des feuilles —, un motif qui glisse d'un
+   pas (`body::before`). Elles ne captent jamais un doigt et ne bougent que
+   par `transform`. Le voile est épais en haut, où s'écrivent l'en-tête et la
+   question ; le texte posé sur la page garde un halo de son habit.
+
+   Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
+   écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
+   nocturne sous tous les thèmes (`fonds.test.ts`). */
+
+@font-face {
+  font-family: 'Comfortaa';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/themes/comfortaa.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/themes/nunito.woff2') format('woff2');
+}
+
+/* L'habit sombre, d'office : la nuit bleu-vert de la cité, l'or de ses lumières. */
+:root[data-theme='almanach'] {
+  --bg: #0c1a24;
+  --bg-halo: #173447;
+  --bg-raised: #10222f;
+  --ink: #eef6f2;
+  --muted: #b9cfc9;
+  --accent: #f2c464;
+  --accent-rgb: 242, 196, 100;
+  --accent-hover: #f6d38b;
+  --accent-text: #f3c66b;
+  --accent-text-hover: #f8dca4;
+  --focus: #f8dca4;
+  --on-accent: #241a04;
+  --alert: #ff9d84;
+  --alert-rgb: 255, 157, 132;
+  --alert-hover: #ffb6a2;
+  --on-alert: #0c1a24;
+  /* Des surfaces de nuit presque opaques : sous un décor peint, un voile
+     translucide laissait passer le tableau sous le texte. */
+  --surface: rgba(16, 34, 47, 0.92);
+  --surface-faint: rgba(12, 28, 39, 0.88);
+  --surface-strong: rgba(220, 240, 232, 0.09);
+  --track: rgba(220, 240, 232, 0.16);
+  --edge: rgba(242, 196, 100, 0.3);
+  --edge-strong: rgba(242, 196, 100, 0.62);
+  --accent-soft: rgba(242, 196, 100, 0.14);
+  --scroll-thumb: rgba(242, 196, 100, 0.38);
+  --backdrop: rgba(3, 10, 16, 0.78);
+  --shape-0: #ff8fa3;
+  --shape-1: #ffd166;
+  --shape-2: #7fc4ff;
+  --shape-3: #7fe0b0;
+  --bronze-text: #e6a676;
+  --argent-text: #d3e2e6;
+  --anneau-legendaire: #e0935a;
+  --anneau-divin: #a99ad6;
+  --anneau-collection: #7fbf95;
+  --anneau-collection-haut: #7fa6dd;
+  color-scheme: dark;
+}
+
+/* L'habit clair, aux beaux jours : le blanc des tours, le vert des jardins.
+   Tous les jetons de couleur redits — un seul oublié garderait la teinte de
+   la nuit sur le jour. */
+:root[data-theme='almanach'][data-clair] {
+  --bg: #f1f7f2;
+  --bg-halo: #ffffff;
+  --bg-raised: #fbfdfb;
+  --ink: #13302a;
+  --muted: #3c5952;
+  --accent: #237a57;
+  --accent-rgb: 35, 122, 87;
+  --accent-hover: #2b8763;
+  /* Un cran plus sombre que le vert des jardins : une feuille de septembre passée derrière « les porter » le faisait
+     tomber à 4,3:1. */
+  --accent-text: #175c41;
+  --accent-text-hover: #104631;
+  --focus: #175c41;
+  --on-accent: #ffffff;
+  --alert: #a8321c;
+  --alert-rgb: 168, 50, 28;
+  --alert-hover: #ba4430;
+  --on-alert: #ffffff;
+  --surface: rgba(251, 253, 251, 0.93);
+  --surface-faint: rgba(244, 250, 246, 0.88);
+  --surface-strong: rgba(19, 48, 42, 0.06);
+  --track: rgba(19, 48, 42, 0.14);
+  --edge: rgba(35, 122, 87, 0.3);
+  --edge-strong: rgba(35, 122, 87, 0.66);
+  --accent-soft: rgba(35, 122, 87, 0.12);
+  --scroll-thumb: rgba(35, 122, 87, 0.4);
+  --dim: 0.5;
+  --backdrop: rgba(14, 30, 26, 0.45);
+  --shadow-toast: 0 10px 30px rgba(14, 30, 26, 0.18);
+  --shadow-dialog: 0 24px 60px rgba(14, 30, 26, 0.25);
+  --shape-0: #b8324c;
+  --shape-1: #8f6400;
+  --shape-2: #1f62b0;
+  --shape-3: #1d7a50;
+  --bronze-text: #87501f;
+  --argent-text: #4b5c63;
+  --or-text: #7a5a08;
+  --anneau-legendaire: #a85a22;
+  --anneau-divin: #6a58a8;
+  --anneau-collection: #3f7e5c;
+  --anneau-collection-haut: #3b67a3;
+  --en-ligne: #2f8f55;
+  color-scheme: light;
+}
+
+/* ── Décors peints : écrit par `server/scripts/anime/decors.ts --livrer`, on ne le retouche pas à la main ── */
+:root[data-theme='almanach'][data-almanach='nouvel-an'] {
+  --decor-page: url(/decors/almanach-nouvel-an-720.a68e85bd1e.webp);
+}
+:root[data-theme='almanach'][data-almanach='saint-valentin'] {
+  --decor-page: url(/decors/almanach-saint-valentin-720.5764ca7ea5.webp);
+}
+:root[data-theme='almanach'][data-almanach='printemps'] {
+  --decor-page: url(/decors/almanach-printemps-720.0787a17c2c.webp);
+}
+:root[data-theme='almanach'][data-almanach='paques'] {
+  --decor-page: url(/decors/almanach-paques-720.6b220fe543.webp);
+}
+:root[data-theme='almanach'][data-almanach='mai'] {
+  --decor-page: url(/decors/almanach-mai-720.7d45af57cc.webp);
+}
+:root[data-theme='almanach'][data-almanach='musique'] {
+  --decor-page: url(/decors/almanach-musique-720.b46529a7b8.webp);
+}
+:root[data-theme='almanach'][data-almanach='ete'] {
+  --decor-page: url(/decors/almanach-ete-720.4402f41567.webp);
+}
+:root[data-theme='almanach'][data-almanach='aout'] {
+  --decor-page: url(/decors/almanach-aout-720.27bfea010b.webp);
+}
+:root[data-theme='almanach'][data-almanach='rentree'] {
+  --decor-page: url(/decors/almanach-rentree-720.9603a71bd3.webp);
+}
+:root[data-theme='almanach'][data-almanach='halloween'] {
+  --decor-page: url(/decors/almanach-halloween-720.c77e6de5ce.webp);
+}
+:root[data-theme='almanach'][data-almanach='novembre'] {
+  --decor-page: url(/decors/almanach-novembre-720.52156ffbff.webp);
+}
+:root[data-theme='almanach'][data-almanach='noel'] {
+  --decor-page: url(/decors/almanach-noel-720.9aa9cd070b.webp);
+}
+/* ── Fin des décors peints ── */
+
+:root[data-theme='almanach'] {
+  /* Nunito, ronde et serrée, pour ce qui se lit dans une ligne ; Comfortaa, plus large, pour les grands titres et la
+     question seulement (plus bas) — la leçon du Grand Bleu : partout, une police large faisait passer « Le défi de la
+     semaine » sur deux lignes à l'accueil. */
+  --serif: Nunito, 'Segoe UI', sans-serif;
+  --sans: Nunito, 'Segoe UI', system-ui, sans-serif;
+  --alm-titre: Comfortaa, Nunito, 'Segoe UI', sans-serif;
+  --radius: 16px;
+  font-synthesis: none;
+  /* La boîte du tableau, au rapport de son image (720 × 1290) : elle couvre
+     l'écran, calée en haut, et déborde en bas ou sur les côtés. */
+  --alm-l: max(100vw, calc(100vh * 720 / 1290));
+  --alm-h: max(calc(100vw * 1290 / 720), 100vh);
+  /* Le voile de la nuit : épais en haut, où s'écrivent l'en-tête et la question ; la cité reste vive en bas. */
+  --alm-voile: linear-gradient(180deg, rgba(12, 26, 36, 0.84) 0%, rgba(12, 26, 36, 0.72) 30%, rgba(12, 26, 36, 0.66) 62%, rgba(12, 26, 36, 0.62) 100%);
+  --alm-halo: 0 1px 2px rgba(4, 12, 18, 0.9), 0 0 10px rgba(4, 12, 18, 0.8), 0 0 20px rgba(4, 12, 18, 0.55);
+  /* Ce que la saison fait tomber : un motif d'une tuile de 180 × 360, qui glisse d'un pas vers le bas. La neige d'office ;
+     les autres saisons, plus bas, page par page. Pâle : un flocon à 70 % passé derrière « Question 1 / 2 » faisait tomber
+     son chiffre à 2,3:1 (le rendu du 1er décembre 2026). */
+  --alm-chute: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='360' viewBox='0 0 180 360'><g fill='%23ffffff'><circle cx='14' cy='22' r='2.2' fill-opacity='.35'/><circle cx='70' cy='60' r='1.4' fill-opacity='.28'/><circle cx='128' cy='34' r='2.8' fill-opacity='.30'/><circle cx='160' cy='110' r='1.6' fill-opacity='.25'/><circle cx='40' cy='130' r='3' fill-opacity='.28'/><circle cx='100' cy='170' r='1.8' fill-opacity='.30'/><circle cx='150' cy='220' r='2.4' fill-opacity='.28'/><circle cx='22' cy='240' r='1.5' fill-opacity='.25'/><circle cx='78' cy='280' r='2.6' fill-opacity='.30'/><circle cx='120' cy='318' r='1.3' fill-opacity='.25'/><circle cx='54' cy='342' r='2' fill-opacity='.28'/></g></svg>");
+  /* Le liseré du menu : la saison, de l'argent de l'hiver à l'or de ses lumières. */
+  --alm-liseret: linear-gradient(90deg, #cfe6f2, #f2c464);
+}
+
+/* L'habit clair : le voile du jour, un halo de lumière sous ce qui s'écrit à même la page. */
+:root[data-theme='almanach'][data-clair] {
+  /* Plus lourd au milieu que celui de la nuit : sous le soleil d'août, le prix d'un compagnon tombait à 4,25:1. */
+  --alm-voile: linear-gradient(180deg, rgba(241, 247, 242, 0.88) 0%, rgba(241, 247, 242, 0.76) 30%, rgba(241, 247, 242, 0.7) 62%, rgba(241, 247, 242, 0.64) 100%);
+  --alm-halo: 0 0 2px rgba(255, 255, 255, 0.95), 0 0 10px rgba(255, 255, 255, 0.9), 0 0 20px rgba(255, 255, 255, 0.6);
+}
+
+/* Le printemps et Pâques : des pétales blancs et rosés. Le liseré, du vert tendre au rose des fleurs. */
+:root[data-theme='almanach']:is([data-almanach='printemps'], [data-almanach='paques'], [data-almanach='mai']) {
+  --alm-chute: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='360' viewBox='0 0 180 360'><g fill-opacity='.5'><ellipse cx='20' cy='30' rx='4' ry='2.4' fill='%23f6c3d2' transform='rotate(30 20 30)'/><ellipse cx='120' cy='70' rx='3.4' ry='2' fill='%23ffffff' transform='rotate(-20 120 70)'/><ellipse cx='60' cy='140' rx='4.2' ry='2.4' fill='%23f2b3c6' transform='rotate(60 60 140)'/><ellipse cx='150' cy='190' rx='3.2' ry='1.9' fill='%23fbe3ea' transform='rotate(-45 150 190)'/><ellipse cx='30' cy='250' rx='3.8' ry='2.2' fill='%23ffffff' transform='rotate(15 30 250)'/><ellipse cx='100' cy='300' rx='4' ry='2.3' fill='%23f6c3d2' transform='rotate(-70 100 300)'/></g></svg>");
+  --alm-liseret: linear-gradient(90deg, #8fd19e, #f2a7bf);
+}
+
+/* L'été : quelques aigrettes et des grains de lumière dorée, qui descendent à peine. */
+:root[data-theme='almanach']:is([data-almanach='musique'], [data-almanach='ete'], [data-almanach='aout']) {
+  --alm-chute: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='360' viewBox='0 0 180 360'><g fill='%23fff3c4' fill-opacity='.5' stroke='%23e2b54a' stroke-opacity='.5' stroke-width='.6'><circle cx='26' cy='40' r='2'/><circle cx='140' cy='96' r='1.6'/><circle cx='80' cy='176' r='2.2'/><circle cx='156' cy='262' r='1.8'/><circle cx='40' cy='310' r='1.5'/></g><g stroke='%23ffffff' stroke-opacity='.45' stroke-width='.7' fill='none'><path d='M100 40l0-7M100 40l5-5M100 40l-5-5M100 40l7 0M100 40l-7 0'/><path d='M30 200l0-6M30 200l4-4M30 200l-4-4M30 200l6 0M30 200l-6 0'/></g></svg>");
+  --alm-liseret: linear-gradient(90deg, #f6c453, #5fc8d9);
+}
+
+/* L'automne : des feuilles d'or et de rouille. */
+:root[data-theme='almanach']:is([data-almanach='rentree'], [data-almanach='halloween'], [data-almanach='novembre']) {
+  --alm-chute: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='360' viewBox='0 0 180 360'><g fill-opacity='.45'><path d='M24 30c6-6 14-6 16 0-4 6-12 8-16 0z' fill='%23e8963c' transform='rotate(20 32 30)'/><path d='M128 84c5-5 12-5 14 0-3 5-10 7-14 0z' fill='%23c9572e' transform='rotate(-35 135 84)'/><path d='M60 168c6-6 14-6 16 0-4 6-12 8-16 0z' fill='%23f2bb4c' transform='rotate(70 68 168)'/><path d='M146 232c5-5 12-5 14 0-3 5-10 7-14 0z' fill='%23d9782f' transform='rotate(10 153 232)'/><path d='M34 300c6-6 14-6 16 0-4 6-12 8-16 0z' fill='%23b8462a' transform='rotate(-60 42 300)'/></g></svg>");
+  --alm-liseret: linear-gradient(90deg, #f2bb4c, #c9572e);
+}
+
+:root[data-theme='almanach'] body {
+  background-color: var(--bg);
+}
+
+/* Le tableau du mois et son voile, peints ensemble sur une seule couche à la
+   taille de l'écran : le voile à part, c'était un plein écran de plus à tenir
+   (règle `css.md`). */
+:root[data-theme='almanach']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    var(--alm-voile) 0 0 / 100% 100% no-repeat,
+    var(--decor-page, none) 50% 0 / var(--alm-l) var(--alm-h) no-repeat;
+}
+
+/* Ce que la saison fait tomber : un motif qui glisse d'un pas vers le bas, et recommence. */
+:root[data-theme='almanach'] body::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: -360px;
+  height: calc(100% + 360px);
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--alm-chute);
+  background-size: 180px 360px;
+  background-repeat: repeat;
+  animation: almanach-chute 24s linear infinite;
+}
+
+:root[data-theme='almanach'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Le texte posé sur la page, hors des cartes, garde un halo de son habit : la cité passe sous lui. */
+:root[data-theme='almanach'] .label:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .muted:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .small:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] h1,
+:root[data-theme='almanach'] h2,
+:root[data-theme='almanach'] h3:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .identite-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .xp-mince-texte:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .glossaire > summary:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .glossaire dt:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .glossaire dd:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .compagnon-vitrine-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .rang-des-compagnons .article-prix:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .jour-sortie,
+:root[data-theme='almanach'] .rayon-tete p:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .rayon-suite:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .quiz-question,
+:root[data-theme='almanach'] .timer-seconds {
+  text-shadow: var(--alm-halo);
+}
+
+/* Le Cabinet pose ses lignes à même la page : sa colonne prend le sol de l'habit, le tableau reste de chaque côté. */
+:root[data-theme='almanach'] .cab-page {
+  background: var(--bg);
+}
+
+/* Les cartes, les réponses, les onglets : la surface de l'habit, et un reflet à leur bord haut. */
+:root[data-theme='almanach'] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='almanach'] .onglets {
+  background: linear-gradient(180deg, var(--surface), var(--surface-faint));
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 26px rgba(2, 10, 16, 0.42);
+}
+
+:root[data-theme='almanach'][data-clair] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='almanach'][data-clair] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='almanach'][data-clair] .onglets {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 24px rgba(14, 30, 26, 0.16);
+}
+
+/* La réponse choisie, le gros bouton du moment et la pastille du niveau : la
+   lueur de l'accent sur un sol plein, pas sur le tableau. */
+:root[data-theme='almanach'] .ans-btn.chosen,
+:root[data-theme='almanach'] .gros-principal {
+  background: radial-gradient(120% 160% at 0% 0%, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.06) 65%), var(--bg-raised);
+}
+
+:root[data-theme='almanach'] .ans-btn.chosen {
+  border: 1.5px solid var(--accent);
+}
+
+:root[data-theme='almanach'] .niveau:where(:not(.carte-fond, .carte-fond *)) {
+  background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.14)), var(--bg-raised);
+}
+
+/* Les deux bandeaux du haut de l'accueil et le solde de la boutique sont d'un
+   accent translucide : la cité passe juste derrière eux. Le même, sur un sol
+   plein (la leçon de Babel). */
+:root[data-theme='almanach'] .missions-ligne {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.04)), var(--bg-raised);
+}
+
+:root[data-theme='almanach'] .missions-ligne.missions-coffre {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.08)), var(--bg-raised);
+}
+
+:root[data-theme='almanach'] .annonce-phrase-ligne,
+:root[data-theme='almanach'] .solde-puce {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-raised);
+}
+
+:root[data-theme='almanach'] .ans-btn {
+  font-weight: 600;
+}
+
+/* Le gros bouton : son reflet en haut, son ombre en bas. */
+:root[data-theme='almanach'] .btn-primary {
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent) 60%);
+  border: 1px solid var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 6px 18px rgba(2, 10, 16, 0.35);
+}
+
+/* Les grands titres et la question, en Comfortaa. */
+:root[data-theme='almanach'] h1,
+:root[data-theme='almanach'] h2,
+:root[data-theme='almanach'] .quiz-question {
+  font-family: var(--alm-titre);
+}
+
+:root[data-theme='almanach'] .quiz-question {
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 1.24;
+}
+
+:root[data-theme='almanach'] h1,
+:root[data-theme='almanach'] h2,
+:root[data-theme='almanach'] h3 {
+  font-weight: 700;
+}
+
+:root[data-theme='almanach'] .label {
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+:root[data-theme='almanach'] .timer-seconds {
+  color: var(--accent-text);
+}
+
+/* La barre du temps et celle de l'expérience : la lumière de la saison. */
+:root[data-theme='almanach'] .timer-fill,
+:root[data-theme='almanach'] .xp-fill {
+  background: var(--alm-liseret);
+}
+
+/* La barre du menu porte le liseré de la saison. */
+:root[data-theme='almanach'] .menu-barre {
+  background:
+    var(--alm-liseret) 0 0 / 100% 2px no-repeat,
+    var(--bg-raised);
+}
+
+@keyframes almanach-chute {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(360px);
+  }
+}
+
+/* Moins de mouvement, demandé par le système : rien ne tombe plus. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='almanach'] body::before {
+    animation: none !important;
+  }
+}

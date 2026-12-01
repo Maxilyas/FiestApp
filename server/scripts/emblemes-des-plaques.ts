@@ -106,6 +106,9 @@ export const EMBLEMES: Record<string, string> = {
   theatre: `<path f fill-rule="evenodd" d="M5 4c4.2-1.6 9.8-1.6 14 0 .3 8.4-2.2 15.4-7 16.6C7.2 19.4 4.7 12.4 5 4zM7.9 8.6c.6-1.2 2.6-1.2 3.2 0-.6.6-2.6.6-3.2 0zM12.9 8.6c.6-1.2 2.6-1.2 3.2 0-.6.6-2.6.6-3.2 0zM8.8 13c1.9 2.3 4.5 2.3 6.4 0-1.9 1-4.5 1-6.4 0z"/>`,
   // La queue d'une baleine qui plonge, au-dessus d'une vague (le Grand Bleu, le 1er décembre 2026).
   grandbleu: `<path f d="M12 19.6C11.2 15.8 10.6 13.6 9.2 11.8 7.3 9.4 4.2 8.8 2.4 6.4 5.4 6.6 8.1 7.2 9.9 8.8c1 .9 1.6 2 2.1 3.4.5-1.4 1.1-2.5 2.1-3.4 1.8-1.6 4.5-2.2 7.5-2.4-1.8 2.4-4.9 3-6.8 5.4-1.4 1.8-2 4-2.8 7.8z"/><path s="1.6" d="M2.5 21.8q2.4-1.7 4.8 0t4.7 0 4.7 0 4.8 0"/>`,
+  // L'arbre de la cité, sa couronne en quatre quarts — les quatre saisons, que leur cerne sombre sépare d'un trait —, et
+  // son sol (l'Almanach, le 1er décembre 2026).
+  almanach: `<path f d="M11.4 8.9H5.2A6.2 6.2 0 0 1 11.4 2.7z"/><path f d="M12.6 8.9V2.7A6.2 6.2 0 0 1 18.8 8.9z"/><path f d="M12.6 10.1h6.2a6.2 6.2 0 0 1-6.2 6.2z"/><path f d="M11.4 10.1v6.2a6.2 6.2 0 0 1-6.2-6.2z"/><path f d="M11.2 16.8h1.6v4.4h-1.6z"/><path s="1.6" d="M7 21.6h10"/>`,
   // La tour : cinq étages de la ziggurat, de plus en plus étroits, et le feu à son sommet (le livre ouvert de la
   // bibliothèque jusqu'au 1er décembre 2026). Leur cerne sombre les sépare d'un trait.
   babel: `<path f d="M2.5 21.8h19l-1.1-2.8H3.6z"/><path f d="M4.6 18.4h14.8l-1-2.8H5.6z"/><path f d="M6.6 15h10.8l-.9-2.8H7.5z"/><path f d="M8.4 11.6h7.2l-.8-2.8H9.2z"/><path f d="M10.1 8.2h3.8l-.6-2.4h-2.6z"/><path f d="M12 1c.9 1.1 1.4 1.9 1.4 2.5a1.4 1.4 0 0 1-2.8 0c0-.6.5-1.4 1.4-2.5z"/>`,
@@ -165,7 +168,7 @@ export function fondsDesThemes(): { sombres: string[]; clairs: string[] } {
     const bg = teinte(t.jetons, '--bg')
     const surface = t.jetons.get('--surface') ?? ''
     const fonds = [bg, /^rgba?\(/.test(surface) ? surFond(surface, bg) : /^#[0-9a-f]{6}$/i.test(surface) ? surface : bg]
-    if (clair.get(themeDeLaPlaque(t.cle))) clairs.push(...fonds)
+    if (t.clair ?? clair.get(themeDeLaPlaque(t.cle))) clairs.push(...fonds)
     else sombres.push(...fonds)
   }
   return { sombres, clairs }

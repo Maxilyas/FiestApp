@@ -275,19 +275,29 @@ test('chaque thème d’un profil se lit comme Velours et Ivoire : texte, accent
     const ouverture = `:root[data-theme='${t.key}'] {`
     const debut = css.indexOf(ouverture)
     assert.ok(debut >= 0, `${t.key} : le bloc de ses jetons existe`)
-    const corps = css.slice(debut, css.indexOf('\n}', debut))
-    const theme = new Map([...VELOURS, ...[...corps.matchAll(/^\s*(--[\w-]+|color-scheme):\s*([^;]+);/gm)].map(m => [m[1], m[2].trim()] as [string, string])])
-    const fond = teinte(theme, '--bg')
-    const carte = surFond(theme.get('--surface')!, fond)
-    const lit = (quoi: string, c: number, seuil: number) => assert.ok(c >= seuil, `${t.nom} : ${quoi} tient ${c.toFixed(2)}:1`)
-    for (const jeton of ['--ink', '--muted', '--accent-text', '--accent-text-hover', '--alert', '--bronze-text', '--argent-text', '--or-text']) {
-      lit(jeton, contraste(teinte(theme, jeton), fond), 4.5)
+    const jetonsDe = (bloc: string) => {
+      const corps = css.slice(css.indexOf(bloc), css.indexOf('\n}', css.indexOf(bloc)))
+      return [...corps.matchAll(/^\s*(--[\w-]+|color-scheme):\s*([^;]+);/gm)].map(m => [m[1], m[2].trim()] as [string, string])
     }
-    lit('le texte d’un bouton plein', contraste(teinte(theme, '--on-accent'), teinte(theme, '--accent')), 4.5)
-    for (const f of ['--bg', '--bg-raised']) lit(`le focus sur ${f}`, contraste(teinte(theme, '--focus'), teinte(theme, f)), 3)
-    for (const forme of ['--shape-0', '--shape-1', '--shape-2', '--shape-3']) lit(`${forme} sur sa carte`, contraste(teinte(theme, forme), carte), 3)
-    // Les contrôles natifs suivent : un fond clair l'annonce au navigateur.
-    assert.equal(theme.get('color-scheme'), t.clair ? 'light' : 'dark', `${t.nom} : color-scheme`)
+    const mesurer = (nom: string, theme: Map<string, string>, clair: boolean) => {
+      const fond = teinte(theme, '--bg')
+      const carte = surFond(theme.get('--surface')!, fond)
+      const lit = (quoi: string, c: number, seuil: number) => assert.ok(c >= seuil, `${nom} : ${quoi} tient ${c.toFixed(2)}:1`)
+      for (const jeton of ['--ink', '--muted', '--accent-text', '--accent-text-hover', '--alert', '--bronze-text', '--argent-text', '--or-text']) {
+        lit(jeton, contraste(teinte(theme, jeton), fond), 4.5)
+      }
+      lit('le texte d’un bouton plein', contraste(teinte(theme, '--on-accent'), teinte(theme, '--accent')), 4.5)
+      for (const f of ['--bg', '--bg-raised']) lit(`le focus sur ${f}`, contraste(teinte(theme, '--focus'), teinte(theme, f)), 3)
+      for (const forme of ['--shape-0', '--shape-1', '--shape-2', '--shape-3']) lit(`${forme} sur sa carte`, contraste(teinte(theme, forme), carte), 3)
+      // Les contrôles natifs suivent : un fond clair l'annonce au navigateur.
+      assert.equal(theme.get('color-scheme'), clair ? 'light' : 'dark', `${nom} : color-scheme`)
+    }
+    const theme = new Map([...VELOURS, ...jetonsDe(ouverture)])
+    mesurer(t.nom, theme, t.clair)
+    // Un thème qui change d'habit avec le mois (l'Almanach) : son habit clair, posé par-dessus le sombre comme la page le pose,
+    // se lit aux mêmes seuils.
+    const habitClair = `:root[data-theme='${t.key}'][data-clair] {`
+    if (css.includes(habitClair)) mesurer(`${t.nom} (habit clair)`, new Map([...theme, ...jetonsDe(habitClair)]), true)
     // Ses animations portent son nom : deux feuilles chargées ne se disputent rien.
     for (const [, nom] of css.matchAll(/@keyframes ([\w-]+)/g)) assert.ok(nom.startsWith(`${t.key}-`), `${t.nom} : @keyframes ${nom}`)
     // Son décor s'arrête si le système demande moins de mouvement.
