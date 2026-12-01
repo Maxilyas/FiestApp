@@ -11,7 +11,7 @@
 // palier de maître des sentiers du savoir ; L'Horloge astronomique, à la
 // cinquantième victoire au quiz du jour ; Le Ciel du jour, à trente jours
 // d'affilée ; Les Très Riches Heures, aux douze pages du calendrier ; Le
-// Sommet, à une série de vingt en campagne (`gagne`). Ces quatre-là sont
+// Sommet, à une série de vingt en campagne (`gagne`). Ces cinq-là sont
 // peints : leur décor est une illustration, chargée avec leur feuille.
 // Ici, la rareté ne se mesure pas : elle se décrète, avec le prix.
 // Un cosmétique : aucun ne change un point de quiz (invariant 8). Acheté, un
@@ -252,15 +252,17 @@ export const THEMES: readonly Theme[] = [
       { key: 'royaume', nom: 'Le Royaume', long: 'Le Royaume d’Azur' },
     ],
   },
-  // ── Gagnés, jamais vendus ── les douze sentiers gravis jusqu'au maître ;
-  // et, depuis le 5 octobre 2026, quatre thèmes peints : le quiz du jour, sa
-  // série, son calendrier, et la campagne.
+  // ── Gagnés, jamais vendus ── les douze sentiers gravis jusqu'au maître —
+  // la tour de Babel, peinte depuis le 1er décembre 2026 (c'était la
+  // bibliothèque de Borges, dessinée en CSS : le propriétaire attendait la
+  // tour) ; et, depuis le 5 octobre 2026, quatre thèmes peints : le quiz du
+  // jour, sa série, son calendrier, et la campagne.
   {
     key: 'babel',
     nom: 'Babel',
     rarete: 'legendaire',
     clair: false,
-    humeur: 'La bibliothèque infinie : le cuir des reliures, l’or des dorures, et la lampe verte qui veille.',
+    humeur: 'La tour au-dessus des nuages : la ziggurat de Babylone, son feu au sommet, et les lettres de douze écritures qui montent autour d’elle.',
     gagne: { regle: 'les douze paliers de maître des sentiers du savoir', par: { maitres: 12 }, ou: AUX_SENTIERS },
   },
   {

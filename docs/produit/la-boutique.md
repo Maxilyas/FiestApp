@@ -161,13 +161,15 @@ Trente-six thèmes : deux offerts à tous les profils, vingt-neuf à vendre — 
 | Kintsugi | Légendaire | 1 000 | — | sombre, animé |
 | Grand théâtre | Légendaire | 1 000 | — | sombre |
 | Les Deux Bannières | Légendaire | 1 000 | — | sombre, peint, animé |
-| Babel | Légendaire | se gagne : les douze paliers de maître des sentiers du savoir | — | sombre, animé |
+| Babel | Légendaire | se gagne : les douze paliers de maître des sentiers du savoir | — | sombre, peint, animé |
 | L'Horloge astronomique | Légendaire | se gagne : cinquante victoires au quiz du jour | — | sombre, peint, animé |
 | Le Ciel du jour | Légendaire | se gagne : trente jours d'affilée au quiz du jour (L'Infatigable · Argent) | — | sombre, peint, animé |
 | Les Très Riches Heures | Légendaire | se gagne : les douze pages du calendrier du quiz du jour | — | clair, peint, animé |
 | Le Sommet | Légendaire | se gagne : une série de vingt en campagne (L'Alpiniste · Or) | — | sombre, peint, animé |
 
 **Les Deux Bannières** (le 19 novembre 2026) : la frontière au crépuscule, deux factions d'un monde de légende face à face — les Clans de la Braise, leurs camps de guerre et leur hure de sanglier, et le Royaume d'Azur, ses tours blanches et son lion dressé —, toutes deux inventées. On porte un camp : dans la loge, pièce « Thème », deux boutons au-dessus de tes thèmes, chacun son emblème — un toucher l'essaie, « Porter » le garde. Les Clans d'office. Ton camp teinte tes pages — la braise et l'orange des braseros, ou la nuit bleue et l'or —, et ta plaque le dit aux autres : une plaque par camp, son emblème et sa marche du podium.
+
+**Babel** (repeint le 1er décembre 2026), le plus dur à gagner : la tour au-dessus des nuages, une ziggurat de Babylone enroulée jusqu'au ciel, Babylone qui scintille au fond des trouées. Le feu de son sommet respire et tourne ses rayons derrière l'en-tête, et autour d'elle montent, lentement, les lettres de douze écritures — le cunéiforme de Babylone, le grec, l'hébreu, l'arabe, le devanagari, le chinois, le japonais, le coréen, le géorgien, le thaï, le cyrillique et le latin : une par sentier, la confusion des langues. Ses cartes portent à leur sommet une frise de briques émaillées, le lapis et l'or des portes de Babylone ; son podium, un étage de la tour, et son emblème, la tour et son feu. Jusque-là, c'était la bibliothèque de Borges, du cuir et une lampe verte, qui ne se voyait presque pas.
 
 Trois thèmes peints suivent l'heure de Paris, quelle que soit celle du téléphone : les aiguilles de l'Horloge, l'aube, le jour, le crépuscule et la nuit du Ciel du jour, la page du mois des Très Riches Heures.
 

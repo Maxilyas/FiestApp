@@ -1,5 +1,5 @@
 // Les décors peints (`server/scripts/anime/decors.ts`) : le Calendrier des
-// Heures, les quatre thèmes peints, vingt fonds de carte — deux gagnés, six du
+// Heures, les thèmes peints, vingt fonds de carte — deux gagnés, six du
 // trésor, douze des savoirs que la boutique vend —, les quatre coffres de
 // la semaine, et les trente-cinq marches du podium. Leurs fichiers, servis sous
 // leur empreinte et d'un poids qu'un téléphone porte ; ce qui les cite — la
@@ -32,6 +32,7 @@ const THEMES_PEINTS: Record<string, string[]> = {
   ciel: ['aube', 'jour', 'crepuscule', 'nuit'],
   heures: ['folio'],
   sommet: ['montagne', 'drapeaux'],
+  babel: ['tour'],
   bannieres: ['frontiere'],
 }
 
@@ -328,6 +329,40 @@ test('les Deux Bannières : le tableau sous son voile en une couche, ses braises
   assert.ok(royaume, 'le Royaume a son voile')
   assert.match(royaume[1], /--bannieres-braises: url\(/, 'et ses braises')
   assert.doesNotMatch(css, /data-camp='royaume'\](?: body| #root)?::(?:before|after)/, 'aucune couche à lui')
+})
+
+test('Babel : la tour sous son voile en une couche, son feu à la taille de sa lueur, ses douze lettres d’un pas de leur motif', () => {
+  // Trois couches fixes, comme le Sommet en a appris le prix (règle `css.md`) : le tableau et son voile peints ensemble,
+  // immobiles ; le feu du sommet, qui respire et tourne ses rayons, dans un carré à sa mesure ; les lettres qui montent,
+  // qui ne dépassent l'écran que du pas de leur motif.
+  const couches = couchesFixes('babel')
+  assert.deepEqual([...couches.keys()].sort(), ['body::after', 'body::before', 'html::before'])
+  const tableau = couches.get('html::before')!
+  assert.match(tableau.background, /^var\(--babel-voile\)[^,]*,\s*var\(--decor-tour\)/, 'le voile sur la tour, dans la même couche')
+  assert.equal(tableau.animation, undefined, 'la tour ne bouge pas')
+  assert.equal(tableau.opacity, undefined)
+  assert.deepEqual(animees(couches).sort(), ['body::after', 'body::before'])
+  // Le feu : un carré posé sur le feu peint, pas un plein écran.
+  const feu = couches.get('body::before')!
+  assert.match(feu.animation, /^babel-rayons /)
+  assert.equal(feu.width, 'var(--feu-cote)')
+  assert.equal(feu.height, 'var(--feu-cote)')
+  const cote = /^calc\(var\(--babel-l\) \* ([\d.]+)\)$/.exec(feu['--feu-cote'])
+  assert.ok(cote && Number(cote[1]) <= 0.7, `le feu : ${feu['--feu-cote']}`)
+  assert.equal(feu.inset, undefined)
+  // Les lettres : l'écran, plus le pas de leur motif, et rien d'autre.
+  const lettres = couches.get('body::after')!
+  assert.match(lettres.animation, /^babel-lettres /)
+  assert.equal(lettres.height, 'calc(100% + 520px)', 'l’écran, plus le pas de son motif')
+  assert.equal(lettres['background-size'], '390px 520px')
+  const css = readFileSync(client('themes/babel.css'), 'utf8')
+  assert.match(css, /@keyframes babel-lettres \{\s*from \{\s*transform: translateY\(0\);\s*\}\s*to \{\s*transform: translateY\(-520px\);/)
+  // Douze lettres, une par sentier, et des contours : un `<text>` dépendrait des polices du téléphone, et une
+  // écriture qu'il n'a pas s'y dessinerait en carrés vides.
+  const motif = /--babel-lettres: url\("data:image\/svg\+xml,(.*?)"\);/s.exec(css)
+  assert.ok(motif, 'le motif des lettres')
+  assert.equal(motif[1].match(/<path /g)?.length, 12, 'douze lettres')
+  assert.doesNotMatch(motif[1], /<text/)
 })
 
 test('l’or des Heures scintille dans deux bandes, le long des bords, pas sur tout l’écran', () => {

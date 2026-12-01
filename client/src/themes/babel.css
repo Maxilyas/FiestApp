@@ -1,15 +1,31 @@
 /* ── Babel · gagné, jamais vendu ──
-   La bibliothèque infinie : le cuir des reliures, l’or des dorures, et la
-   lampe verte qui veille. Il se gagne aux douze paliers de maître des
-   sentiers du savoir (`shared/themes.ts`, `gagne`) : aucune boutique ne le
-   vend.
+   La tour au-dessus des nuages : une ziggurat de Babylone enroulée jusqu'au
+   ciel, son feu au sommet, et les lettres de douze écritures qui montent
+   autour d'elle — la confusion des langues. Il se gagne aux douze paliers de
+   maître des sentiers du savoir (`shared/themes.ts`, `gagne`) : aucune
+   boutique ne le vend, et c'est le plus dur à gagner.
 
-   Chargée à la demande (`client/src/themeJoueur.ts`), sur le seul
-   téléphone du profil qui porte ce thème. Les jetons de couleur
-   remplacent ceux de Velours (`styles.css`) ; le décor vit dans les
-   couches fixes (`body::before`, `body::after`, `#root::after`), qui ne
-   captent jamais un doigt et ne bougent que par `transform` et `opacity`.
-   `design.test.ts` en mesure les contrastes.
+   Jusqu'au 1er décembre 2026, c'était la bibliothèque de Borges, dessinée en
+   CSS — du cuir, une lampe verte, une rangée de reliures au bas de l'écran —,
+   et le propriétaire attendait la tour (« quelque chose de plus grandiose
+   […] plus liés à la tour de Babel », pour un joueur qui venait d'avoir ses
+   douze maîtres) : la bibliothèque ne se voyait presque pas.
+
+   L'un des thèmes peints (`server/scripts/anime/decors.ts`, le groupe
+   `babel`). Le décor tient en trois couches fixes : le tableau sous son
+   voile, peints ensemble (`html::before`) ; le feu du sommet, qui respire et
+   tourne ses rayons, à la taille de sa lueur (`body::before`) ; les douze
+   lettres qui montent, d'un pas de leur motif (`body::after`). Elles ne
+   captent jamais un doigt et ne bougent que par `transform` et `opacity`. Le
+   voile est épais en haut, où s'écrivent l'en-tête et la question ; le texte
+   posé sur la page garde un halo de nuit. `design.test.ts` en mesure les
+   contrastes.
+
+   Les douze lettres — le cunéiforme de Babylone, le grec, le devanagari,
+   l'hébreu, le chinois, le latin, l'arabe, le coréen, le géorgien, le
+   japonais, le cyrillique, le thaï : une par sentier — sont des contours, pas
+   du texte : tirées des polices Noto (licence OFL), elles se dessinent
+   partout pareil, sans dépendre des polices d'un téléphone.
 
    Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
    écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
@@ -31,38 +47,41 @@
   src: url('/fonts/themes/cinzel.woff2') format('woff2');
 }
 
+/* La nuit indigo au-dessus des nuages, l'or du feu et du grès. */
 :root[data-theme='babel'] {
-  --bg: #15110d;
-  --bg-halo: #2a2016;
-  --bg-raised: #1e1812;
-  --ink: #f2e9d8;
-  --muted: #bba98d;
-  --accent: #c9a14a;
-  --accent-rgb: 201, 161, 74;
-  --accent-hover: #d6b465;
-  --accent-text: #dbb75e;
-  --accent-text-hover: #e7cb85;
-  --focus: #dbb75e;
-  --on-accent: #15110d;
-  --alert: #e4775f;
-  --alert-rgb: 228, 119, 95;
-  --alert-hover: #ea8f7b;
-  --on-alert: #15110d;
-  --surface: rgba(255, 244, 222, 0.045);
-  --surface-faint: rgba(255, 244, 222, 0.025);
-  --surface-strong: rgba(255, 244, 222, 0.08);
-  --track: rgba(255, 244, 222, 0.14);
-  --edge: rgba(201, 161, 74, 0.28);
-  --edge-strong: rgba(201, 161, 74, 0.62);
-  --accent-soft: rgba(201, 161, 74, 0.13);
-  --scroll-thumb: rgba(201, 161, 74, 0.34);
-  --backdrop: rgba(6, 4, 2, 0.74);
-  --shape-0: #e08a7e;
-  --shape-1: #dbb75e;
-  --shape-2: #a7a9dc;
-  --shape-3: #8cc6a0;
-  --bronze-text: #d8a072;
-  --argent-text: #d2cabb;
+  --bg: #121531;
+  --bg-halo: #2a2a5a;
+  --bg-raised: #191d40;
+  --ink: #f6f0e4;
+  --muted: #cec8e2;
+  --accent: #e8b85a;
+  --accent-rgb: 232, 184, 90;
+  --accent-hover: #f0c878;
+  --accent-text: #f0c46c;
+  --accent-text-hover: #f7d796;
+  --focus: #f7d796;
+  --on-accent: #17122c;
+  --alert: #ff8f86;
+  --alert-rgb: 255, 143, 134;
+  --alert-hover: #ffa8a0;
+  --on-alert: #121531;
+  /* Des surfaces de nuit presque opaques : sous un décor peint, un voile
+     translucide laissait passer le tableau sous le texte. */
+  --surface: rgba(24, 27, 62, 0.92);
+  --surface-faint: rgba(20, 23, 54, 0.88);
+  --surface-strong: rgba(220, 210, 255, 0.08);
+  --track: rgba(220, 210, 255, 0.16);
+  --edge: rgba(232, 184, 90, 0.32);
+  --edge-strong: rgba(232, 184, 90, 0.68);
+  --accent-soft: rgba(232, 184, 90, 0.14);
+  --scroll-thumb: rgba(232, 184, 90, 0.38);
+  --backdrop: rgba(6, 7, 20, 0.78);
+  --shape-0: #ff9a8c;
+  --shape-1: #f0c46c;
+  --shape-2: #9fb6ff;
+  --shape-3: #8fdcb8;
+  --bronze-text: #e6a676;
+  --argent-text: #d6d2e4;
   --anneau-legendaire: #e0935a;
   --anneau-divin: #a99ad6;
   --anneau-collection: #7fbf95;
@@ -70,72 +89,98 @@
   color-scheme: dark;
 }
 
+/* ── Décors peints : écrit par `server/scripts/anime/decors.ts --livrer`, on ne le retouche pas à la main ── */
+:root[data-theme='babel'] {
+  --decor-tour: url(/decors/babel-tour-720.3be4a40a7a.webp);
+}
+/* ── Fin des décors peints ── */
+
 :root[data-theme='babel'] {
   --serif: 'EB Garamond', Garamond, Georgia, serif;
   --radius: 12px;
   font-synthesis: none;
+  /* La boîte du tableau, au rapport de son image (720 × 1290) : elle couvre
+     l'écran, calée en haut, et déborde en bas ou sur les côtés. */
+  --babel-l: max(100vw, calc(100vh * 720 / 1290));
+  --babel-h: max(calc(100vw * 1290 / 720), 100vh);
+  /* Le voile de nuit : épais en haut, où le feu du sommet passe sous
+     l'en-tête et la question ; un peu plus léger en bas, sur la mer de nuages
+     et les lumières de la ville au fond des trouées. Plus lourd que celui du
+     Sommet : la tour est claire en son milieu, au soleil couchant, et sous
+     0,6 « 1000 chacun », à la boutique, passait sous 4,5:1 (le rendu du
+     1er décembre 2026). */
+  --babel-voile: linear-gradient(180deg, rgba(18, 21, 49, 0.76) 0%, rgba(18, 21, 49, 0.68) 30%, rgba(18, 21, 49, 0.66) 62%, rgba(18, 21, 49, 0.6) 100%);
+  /* La frise de briques émaillées, comme aux portes de Babylone : le lapis,
+     et une rosette d'or tous les neuf pixels. */
+  --babel-frise:
+    radial-gradient(circle, #f3d58f 0 1px, rgba(243, 213, 143, 0) 1.6px) 4px 0 / 9px 4px repeat-x,
+    linear-gradient(#2f4fae, #2f4fae) 0 0 / 100% 4px no-repeat;
+  /* Le bas du gros bouton, l'or dans l'ombre. */
+  --babel-or-sombre: #a8742a;
+  /* Les douze lettres, chacune une fois dans sa tuile de 390 × 520, faibles
+     (0,26 à 0,3) : elles passent sous l'en-tête. Aucune dans le coin haut
+     gauche, où s'écrit « ← Accueil » quand le mouvement réduit les arrête. */
+  --babel-lettres: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='390' height='520' viewBox='0 0 390 520'><defs><filter id='h' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='3'/></filter><g id='l' fill='%23f3d58f'><path transform='translate(196 112) scale(0.24)' opacity='0.3' d='M50 100L47 100Q47 89 46 78Q46 68 45 59L45 59Q38 68 33 76Q27 84 24 91L24 91Q17 80 6 73L6 73Q12 69 20 64Q28 59 37 51L37 51Q26 53 16 55Q7 57 0 59L0 59Q1 52 1 46L1 46Q1 39 0 33L0 33Q6 35 14 37Q22 39 32 40L32 40Q24 34 17 30Q11 26 5 23L5 23Q17 15 23 5L23 5Q27 10 31 18Q36 25 42 33L42 33Q41 23 39 15Q37 7 35 0L35 0Q41 1 48 1L48 1Q54 1 61 0L61 0Q59 7 57 17Q55 27 53 39L53 39Q60 33 68 26Q76 18 84 10L84 10L86 12Q78 20 71 28Q64 36 58 43L58 43Q67 44 78 44Q88 45 100 45L100 45L100 48Q87 48 76 48Q65 49 55 50L55 50Q61 57 69 66Q77 74 86 83L86 83L84 85Q75 77 67 69Q59 62 51 55L51 55Q51 65 50 76Q50 87 50 100L50 100'/><path transform='translate(300 30) scale(0.17)' opacity='0.28' d='M43 100L5 100L4 76L11 76L12 82Q13 85 14 87Q15 89 18 89Q21 90 25 90L25 90L37 90L38 82Q28 79 21 74Q13 68 9 61Q5 53 5 41L5 41Q5 29 10 20Q15 11 26 5Q36 0 50 0L50 0Q64 0 74 5Q84 10 89 19Q95 28 95 40L95 40Q95 51 91 59Q87 68 80 73Q72 79 62 82L62 82L63 90L75 90Q79 90 82 89Q85 89 86 87Q88 85 88 82L88 82L89 76L96 76L95 100L57 100L55 77Q64 74 69 69Q74 64 77 57Q79 49 79 39L79 39Q79 29 76 22Q73 15 67 11Q60 7 50 7L50 7Q40 7 33 12Q27 16 24 23Q21 31 21 41L21 41Q21 51 23 58Q26 65 31 70Q37 74 45 77L45 77L43 100'/><path transform='translate(330 118) scale(0.21)' opacity='0.3' d='M33 82L33 82Q26 82 19 77Q13 73 8 66Q3 58 0 50L0 50L6 47Q10 58 16 65Q23 71 31 71L31 71Q37 71 40 68Q43 65 43 60L43 60Q43 57 42 54Q41 51 40 48L40 48Q38 47 37 45L37 45Q33 47 28 49L28 49L23 38Q33 36 39 32Q44 29 44 24L44 24Q44 20 42 18Q39 16 35 16Q31 16 27 17Q22 18 18 21L18 21L12 10Q17 8 21 7Q26 6 30 6L30 6Q34 6 38 7Q42 9 46 14L46 14Q49 17 51 21Q52 25 52 28L52 28Q52 36 47 40L47 40Q45 41 43 43L43 43Q45 44 49 45L49 45Q53 46 57 46L57 46Q62 46 66 45L66 45Q69 44 72 41L72 41L72 16L60 16L55 8L55 6L94 6L100 14L100 16L83 16L83 94L81 94L72 88L72 54Q70 54 68 55L68 55Q66 55 64 55L64 55Q58 55 52 52L52 52Q50 51 48 50L48 50Q51 53 52 57L52 57Q53 60 53 65L53 65Q53 73 47 77Q42 82 33 82'/><path transform='translate(40 150) scale(0.15)' opacity='0.26' d='M81 100L78 100Q78 99 78 97Q77 96 76 94Q75 93 73 91L73 91L30 42L27 48Q24 54 24 58Q24 62 26 68L26 68L32 81Q34 85 34 90Q34 94 32 99L32 99L12 99L12 92L14 92Q17 92 18 90Q19 89 19 86L19 86L16 75Q14 67 15 61Q15 55 19 49L19 49L26 37L17 27Q14 23 13 19Q12 15 12 14L12 14Q12 9 13 6Q15 3 16 0L16 0L20 0L20 1Q20 3 21 6Q22 9 26 14L26 14L58 51Q59 50 59 48L59 48Q60 46 61 43Q62 41 63 39L63 39L71 25L67 24Q63 23 61 22Q59 20 59 14L59 14Q59 12 60 8Q61 4 63 0L63 0L67 0L67 1Q67 4 69 6Q71 8 74 8L74 8L82 10Q85 10 86 12Q88 14 88 18L88 18Q88 19 88 21Q87 23 87 27L87 27L77 26L69 40Q68 43 67 46Q66 50 65 53L65 53Q65 55 65 58L65 58L81 76Q83 78 84 81Q85 83 85 85Q86 87 86 89L86 89Q86 94 84 96Q82 98 81 100L81 100'/><path transform='translate(246 196) scale(0.22)' opacity='0.3' d='M83 24L89 17L90 18Q91 19 92 20Q94 21 96 23Q97 24 99 25L99 25Q98 27 96 27L96 27L80 27Q77 40 71 50L71 50Q64 62 55 71L55 71Q63 78 74 83L74 83Q86 89 100 92L100 92L100 93Q97 93 95 95Q93 96 92 99L92 99Q78 95 67 89L67 89Q57 83 50 76L50 76Q42 83 32 88L32 88Q18 95 1 99L1 99L0 98Q21 91 36 80L36 80Q41 76 46 72L46 72Q38 63 32 52L32 52Q26 41 23 27L23 27L2 27L1 24L83 24M50 67L50 67Q55 62 59 55L59 55Q67 43 71 27L71 27L25 27Q29 39 35 49L35 49Q41 60 50 67M38 2L39 1Q46 3 50 5Q54 8 56 10Q58 13 59 15Q59 18 58 19Q57 21 56 21Q54 22 52 20L52 20Q51 17 49 14Q47 10 44 7Q41 4 38 2L38 2'/><path transform='translate(26 238) scale(0.16)' opacity='0.26' d='M35 100L1 100L1 94L3 94Q6 94 8 93Q10 92 11 90Q12 88 14 83L14 83L45 0L56 0L88 87Q89 90 90 91Q91 93 93 94Q95 94 98 94L98 94L99 94L99 100L61 100L61 94L64 94Q68 94 70 93Q73 91 73 87L73 87Q73 87 72 86Q72 85 72 84Q72 83 71 82L71 82L66 67L29 67L24 81Q23 82 23 84Q23 85 23 86Q22 86 22 87L22 87Q22 91 25 92Q27 94 32 94L32 94L35 94L35 100M41 34L32 60L63 60L55 35Q53 31 52 27Q51 23 49 20Q48 16 48 13L48 13Q47 16 46 19Q45 23 44 26Q43 29 41 34L41 34'/><path transform='translate(160 290) scale(0.19)' opacity='0.28' d='M53 100L53 100Q42 100 35 97Q27 93 23 86Q18 80 18 71L18 71Q18 56 29 45L29 45Q25 44 21 41Q18 38 15 34L15 34Q13 30 13 26L13 26Q13 22 14 18Q16 14 18 10Q21 6 24 4L24 4Q29 0 34 0L34 0Q39 0 43 2Q47 4 53 9L53 9L50 13Q46 12 43 11Q40 11 38 11L38 11Q34 11 29 12Q25 13 21 16L21 16Q21 23 26 29Q32 34 41 35L41 35Q46 32 52 30Q58 27 65 25L65 25Q66 27 66 29L66 29Q66 31 65 32Q64 34 62 35L62 35Q61 37 58 38Q55 39 51 41L51 41Q41 45 35 49Q30 53 27 58L27 58Q25 61 24 63Q23 66 23 69L23 69Q23 79 31 84Q38 89 53 89L53 89Q57 89 60 89Q63 89 66 88L66 88Q71 88 76 87Q81 86 86 85L86 85L87 90Q78 95 69 97Q61 100 53 100'/><path transform='translate(336 300) scale(0.17)' opacity='0.26' d='M55 50L55 50Q55 55 52 59Q49 63 44 65Q39 68 33 68L33 68Q27 68 22 65Q17 63 14 59Q11 55 11 50L11 50Q11 45 14 41Q17 37 22 35Q27 32 33 32L33 32Q39 32 44 35Q49 37 52 41Q55 45 55 50M76 78L71 78Q71 76 71 74Q71 72 71 69Q71 66 71 64Q71 61 71 60L71 60L71 9Q69 7 67 6Q64 4 62 3L62 3L62 1Q63 0 64 0L64 0Q66 0 68 1Q71 1 73 2Q76 2 77 3L77 3Q78 4 78 5L78 5L78 11L78 42L86 42L89 40Q91 39 94 40Q97 40 99 40L99 40Q100 40 100 42L100 42Q100 43 100 44Q99 45 99 46L99 46Q98 46 98 46Q97 46 97 46L97 46L78 46L78 57Q78 61 78 65Q78 68 77 72Q76 75 76 78L76 78M48 50L48 50Q48 46 46 43Q44 40 40 39Q37 37 33 37L33 37Q29 37 26 39Q22 40 20 43Q18 46 18 50L18 50Q18 54 20 57Q22 59 26 61Q29 62 33 62L33 62Q37 62 40 61Q44 59 46 57Q48 54 48 50M84 99L84 99L39 100L39 100Q39 100 39 100L39 100L39 100L39 100Q34 100 32 98L32 98Q30 96 30 91L30 91L30 81Q28 79 26 79Q24 78 22 77L22 77L23 75Q23 74 24 74L24 74Q26 74 28 75Q30 75 32 75Q35 75 36 75L36 75Q38 76 38 77L38 77L37 82L37 92Q37 95 40 95L40 95L56 95Q61 95 65 95Q69 95 72 95L72 95L75 93Q78 93 81 93Q84 93 85 94L85 94Q87 94 87 95L87 95Q87 97 86 98Q86 99 86 99L86 99Q85 99 84 99M49 23L53 21Q55 21 58 22Q61 22 62 22L62 22Q64 23 64 24L64 24Q64 25 63 26Q62 27 61 28L61 28Q60 28 59 27L59 27L55 27Q53 27 52 27L52 27Q50 27 47 27Q43 27 39 28L39 28L30 28Q25 28 21 28Q18 28 17 28L17 28Q15 28 13 29Q10 29 9 30L9 30Q7 29 4 28Q2 26 0 25L0 25Q0 24 0 24L0 24L1 23Q3 23 6 23Q9 23 10 23L10 23L16 23Q20 23 25 23Q30 23 35 23Q40 23 44 23Q48 23 49 23L49 23M16 8L17 7Q24 8 31 9Q38 9 43 9L43 9Q45 9 45 10L45 10Q45 11 45 11Q45 12 45 13Q45 14 45 14L45 14Q44 14 44 15Q44 15 43 15L43 15Q40 15 37 15Q34 15 30 15Q27 15 25 15L25 15Q23 15 23 15L23 15Q21 14 19 12Q18 11 16 9L16 9Q16 8 16 8L16 8'/><path transform='translate(74 372) scale(0.18)' opacity='0.28' d='M50 100L50 100Q42 100 35 98Q28 96 22 91Q17 87 14 81Q11 75 11 68L11 68Q11 63 13 59Q15 55 18 52Q21 49 25 49L25 49Q27 49 29 49Q31 50 32 51L32 51Q30 55 29 59Q28 63 28 68L28 68Q28 75 31 80Q34 85 39 88Q43 91 50 91L50 91Q57 91 62 88Q66 85 69 79Q71 73 71 66L71 66Q71 59 69 54Q67 49 64 45Q60 41 56 37L56 37Q53 34 49 30Q46 26 44 22Q41 17 41 11L41 11Q41 6 44 3Q47 0 51 0L51 0Q54 0 56 1Q58 1 59 2L59 2Q57 4 57 6Q56 8 56 11L56 11Q56 17 60 22Q63 26 68 30L68 30Q73 34 77 39Q82 43 85 50Q89 56 89 66L89 66Q89 76 84 84Q79 92 70 96Q61 100 50 100'/><path transform='translate(250 400) scale(0.2)' opacity='0.3' d='M41 100L40 97Q55 96 66 91Q76 87 82 80Q88 73 88 64L88 64Q88 57 85 52Q82 47 76 43L76 43Q72 41 66 40L66 40Q64 45 61 50L61 50Q57 56 52 63L52 63Q48 68 43 73L43 73Q44 75 45 77L45 77Q46 79 46 81L46 81Q46 83 45 84Q44 85 43 85L43 85Q40 85 39 82L39 82Q38 80 37 79L37 79Q31 84 26 86L26 86Q19 90 12 90L12 90Q8 90 6 88Q4 86 4 81L4 81Q4 74 7 69Q10 63 14 58Q19 53 25 49L25 49Q29 46 33 43L33 43Q34 42 34 41L34 41Q35 34 36 27L36 27Q36 27 36 26L36 26Q34 26 32 26L32 26Q28 27 25 27L25 27Q21 27 18 26Q15 25 13 23Q10 20 7 16L7 16L9 15Q13 17 15 18Q18 20 20 20Q23 21 26 21L26 21Q29 21 33 20L33 20Q35 20 37 20L37 20Q37 18 37 16L37 16Q38 11 38 8L38 8Q38 7 38 6Q37 5 36 5L36 5Q34 4 33 4Q31 4 29 4L29 4L29 1Q31 1 32 0Q34 0 35 0L35 0Q39 0 41 1Q44 2 46 4Q48 5 48 6Q48 8 47 8Q47 9 46 10Q45 11 45 14L45 14Q44 16 43 19L43 19Q51 17 56 16L56 16Q62 13 66 12Q70 10 71 10L71 10Q74 10 76 11Q77 12 77 13L77 13Q77 15 77 15Q76 16 74 17L74 17Q72 18 69 19Q65 20 60 21Q55 23 50 24L50 24Q46 25 42 25L42 25Q41 28 41 31L41 31Q40 36 39 41L39 41Q43 39 48 38L48 38Q54 37 61 36L61 36Q61 35 60 34L60 34Q59 32 55 29L55 29L56 27Q59 28 62 29Q65 31 67 33L67 33Q68 34 68 35L68 35Q68 36 68 37L68 37Q75 38 81 41L81 41Q88 45 92 52Q96 59 96 66L96 66Q96 75 92 81Q88 87 80 91Q73 95 63 98Q53 100 41 100L41 100M33 48L33 48Q27 52 23 57L23 57Q17 62 13 68Q10 74 10 78L10 78Q10 81 11 82Q12 83 14 83L14 83Q18 83 22 81Q26 79 30 76L30 76Q33 75 35 73L35 73Q34 68 34 63L34 63Q33 58 33 53L33 53Q33 51 33 48M60 40L60 40Q54 40 49 42L49 42Q44 43 39 45L39 45Q39 49 39 51L39 51Q39 58 40 63L40 63Q40 65 41 67L41 67Q43 65 44 63L44 63Q48 59 51 55Q54 51 57 46L57 46Q59 43 60 40'/><path transform='translate(150 466) scale(0.16)' opacity='0.26' d='M1 86L0 86L0 82L0 82Q2 82 4 81Q6 80 8 78Q9 76 11 74L11 74L30 45L17 28Q14 25 12 23Q10 21 8 20Q6 18 3 18L3 18L3 14L25 14L25 18Q23 18 22 19Q20 20 20 21L20 21Q20 22 21 23Q22 24 23 26Q24 28 26 30L26 30L37 46L45 46L45 25Q45 22 44 21Q43 19 41 19Q39 19 37 19L37 19L35 19L35 14L64 14L64 19L63 19Q61 19 59 19Q57 20 56 21Q55 23 55 26L55 26L55 46L63 46L74 30Q76 28 77 26Q78 24 79 23Q79 22 79 21L79 21Q79 20 78 19Q77 18 74 18L74 18L74 14L96 14L96 18Q94 18 92 20Q89 21 87 23Q85 25 83 28L83 28L70 44L89 74Q91 76 93 78Q94 80 96 81Q98 82 100 82L100 82L100 82L100 86L99 86Q94 86 91 85Q88 85 86 84Q84 83 82 81Q80 80 79 77L79 77L63 51L55 51L55 74Q55 77 56 79Q57 81 59 81Q61 82 63 82L63 82L64 82L64 86L35 86L35 82L37 82Q39 82 41 81Q43 81 44 79Q45 77 45 74L45 74L45 51L37 51L21 77Q19 80 18 81Q16 83 14 84Q12 85 9 85Q6 86 1 86L1 86'/><path transform='translate(344 470) scale(0.18)' opacity='0.28' d='M80 100L74 100L74 33Q74 20 68 14Q62 7 50 7L50 7Q38 7 32 12Q26 17 26 27L26 27L44 35Q45 36 46 37Q46 38 46 39L46 39Q46 41 45 43L45 43Q37 43 33 48Q29 52 29 61L29 61L29 99L14 99L14 61Q14 51 18 46Q23 40 32 38L32 38L32 37L13 32Q12 30 12 28Q12 26 12 24L12 24Q12 13 22 6Q32 0 50 0L50 0Q69 0 79 8Q89 16 89 31L89 31L89 90L80 100'/></g></defs><use href='%23l' filter='url(%23h)'/><use href='%23l'/></svg>");
 }
 
-/* Le noyer des rayonnages, sous la lampe verte d'une table de lecture. */
 :root[data-theme='babel'] body {
-  background-color: #15110d;
-  background-image:
-    radial-gradient(70% 38% at 18% 0%, rgba(120, 170, 120, 0.16), rgba(21, 17, 13, 0) 70%),
-    radial-gradient(90% 50% at 50% 0%, #2a2016, rgba(21, 17, 13, 0) 75%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 9px);
-  background-size: 100% 100vh, 100% 100vh, auto;
-  background-repeat: no-repeat, no-repeat, repeat;
+  background-color: var(--bg);
 }
 
-/* Une rangée de reliures au bas de l'écran : cuir vert, bordeaux, bleu nuit,
-   des nerfs dorés — à mi-teinte, sous tout ce qui se lit. */
-:root[data-theme='babel'] body::before {
+/* Le tableau et son voile, peints ensemble sur une seule couche à la taille
+   de l'écran : le voile à part, c'était un plein écran de plus à tenir
+   (règle `css.md`). */
+:root[data-theme='babel']::before {
   content: '';
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 96px;
+  inset: 0;
   pointer-events: none;
   z-index: 0;
   background:
-    linear-gradient(180deg, #15110d 0%, rgba(21, 17, 13, 0) 40%),
-    repeating-linear-gradient(180deg, transparent 0 18px, rgba(219, 183, 94, 0.55) 18px 19px, transparent 19px 70px, rgba(219, 183, 94, 0.55) 70px 71px, transparent 71px),
-    repeating-linear-gradient(90deg, #2f4a34 0 22px, #15110d 22px 24px, #5a2230 24px 41px, #15110d 41px 43px, #233050 43px 66px, #15110d 66px 68px, #4a3420 68px 84px, #15110d 84px 86px, #3d2a46 86px 104px, #15110d 104px 106px);
-  opacity: 0.35;
+    var(--babel-voile) 0 0 / 100% 100% no-repeat,
+    var(--decor-tour) 50% 0 / var(--babel-l) var(--babel-h) no-repeat;
 }
 
-/* La lampe : un halo vert qui respire, à peine. */
+/* Le feu du sommet : sa lueur qui respire, et des rayons qui tournent
+   lentement autour de lui. Une couche à la taille de sa lueur, posée sur le
+   feu peint — au milieu de la boîte du tableau, à 15,7 % de sa hauteur —, et
+   non un plein écran : ce qui bouge garde un calque à sa taille. */
+:root[data-theme='babel'] body::before {
+  --feu-cote: calc(var(--babel-l) * 0.62);
+  content: '';
+  position: fixed;
+  left: 50%;
+  top: calc(var(--babel-h) * 0.157 - var(--feu-cote) / 2);
+  width: var(--feu-cote);
+  height: var(--feu-cote);
+  margin-left: calc(var(--babel-l) * 0.003 - var(--feu-cote) / 2);
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(closest-side, rgba(255, 214, 150, 0.16), rgba(255, 186, 110, 0.08) 30%, rgba(255, 170, 90, 0) 62%),
+    repeating-conic-gradient(rgba(255, 222, 165, 0.08) 0deg 3deg, rgba(255, 222, 165, 0) 3deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 12%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%);
+  mask: radial-gradient(closest-side, #000 12%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0) 100%);
+  animation:
+    babel-rayons 90s linear infinite,
+    babel-feu 3.4s ease-in-out infinite alternate;
+}
+
+/* Les douze lettres qui montent autour de la tour : un motif qui glisse d'un
+   pas vers le haut, et recommence. */
 :root[data-theme='babel'] body::after {
   content: '';
   position: fixed;
-  top: -20vh;
-  left: -30vw;
-  width: 90vw;
-  height: 60vh;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(closest-side, rgba(140, 198, 160, 0.14), rgba(140, 198, 160, 0));
-  animation: babel-lampe 6s ease-in-out infinite alternate;
-}
-
-/* La poussière qui danse dans la lumière de la lampe. */
-:root[data-theme='babel'] #root::after {
-  content: '';
-  position: fixed;
-  top: 0;
   left: 0;
-  width: 70vw;
-  height: 50vh;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(1.4px 1.4px at 22% 30%, rgba(242, 233, 216, 0.55) 50%, transparent 51%),
-    radial-gradient(1px 1px at 48% 18%, rgba(242, 233, 216, 0.45) 50%, transparent 51%),
-    radial-gradient(1.2px 1.2px at 64% 46%, rgba(242, 233, 216, 0.4) 50%, transparent 51%),
-    radial-gradient(1px 1px at 34% 62%, rgba(242, 233, 216, 0.35) 50%, transparent 51%),
-    radial-gradient(1.3px 1.3px at 78% 24%, rgba(242, 233, 216, 0.4) 50%, transparent 51%);
-  animation: babel-poussiere 14s ease-in-out infinite alternate;
+  right: 0;
+  top: 0;
+  height: calc(100% + 520px);
+  background-image: var(--babel-lettres);
+  background-size: 390px 520px;
+  background-repeat: repeat;
+  animation: babel-lettres 48s linear infinite;
 }
 
 :root[data-theme='babel'] #root {
@@ -143,28 +188,90 @@
   z-index: 1;
 }
 
-/* Les cartes et les réponses : du cuir, sous un double filet doré, comme
-   le plat d'une reliure. */
+/* Le texte posé sur la page, hors des cartes, garde un halo de nuit : la
+   tour et les nuages au soleil couchant passent sous lui. */
+:root[data-theme='babel'] .label:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .muted:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .small:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] h1,
+:root[data-theme='babel'] h2,
+:root[data-theme='babel'] h3:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .identite-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .xp-mince-texte:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .glossaire > summary:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .compagnon-vitrine-nom:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .rang-des-compagnons .article-prix:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .jour-sortie,
+:root[data-theme='babel'] .rayon-tete p:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='babel'] .quiz-question,
+:root[data-theme='babel'] .timer-seconds {
+  text-shadow: 0 1px 2px rgba(8, 9, 24, 0.9), 0 0 10px rgba(8, 9, 24, 0.8), 0 0 20px rgba(8, 9, 24, 0.55);
+}
+
+/* Le Cabinet pose ses lignes à même la page : sa colonne prend le sol de la
+   nuit, la tour reste de chaque côté. */
+:root[data-theme='babel'] .cab-page {
+  background: var(--bg);
+}
+
+/* Les cartes, les réponses, les onglets : la nuit, un double filet d'or, et
+   à leur sommet la frise de briques émaillées. */
 :root[data-theme='babel'] .card:where(:not(.carte-fond, .carte-fond *)),
 :root[data-theme='babel'] .ans-btn:not(.correct):not(.chosen),
 :root[data-theme='babel'] .onglets {
-  background: #1e1812;
-  border: 1px solid rgba(201, 161, 74, 0.5);
-  box-shadow: inset 0 0 0 3px #1e1812, inset 0 0 0 4px rgba(201, 161, 74, 0.22), 0 10px 24px rgba(0, 0, 0, 0.45);
+  background:
+    var(--babel-frise),
+    linear-gradient(180deg, var(--surface), var(--surface-faint));
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.22), inset 0 0 0 4px rgba(var(--accent-rgb), 0.18), 0 10px 26px rgba(4, 5, 16, 0.55);
+}
+
+/* La réponse choisie, le gros bouton du moment et la pastille du niveau : la
+   lueur du feu sur un sol plein, pas sur le tableau. */
+:root[data-theme='babel'] .ans-btn.chosen,
+:root[data-theme='babel'] .gros-principal {
+  background: radial-gradient(120% 160% at 0% 0%, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.06) 65%), var(--bg-raised);
+}
+
+:root[data-theme='babel'] .ans-btn.chosen {
+  border: 1.5px solid var(--accent);
+}
+
+/* Les deux bandeaux du haut de l'accueil — les missions, une annonce — et le
+   solde de la boutique sont d'un or translucide : le feu du sommet brûle
+   juste derrière eux, et leur titre tombait à 3,2:1 (le rendu du 1er décembre
+   2026). Le même or, sur un sol plein. */
+:root[data-theme='babel'] .missions-ligne {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.04)), var(--bg-raised);
+}
+
+:root[data-theme='babel'] .missions-ligne.missions-coffre {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.08)), var(--bg-raised);
+}
+
+:root[data-theme='babel'] .annonce-phrase-ligne,
+:root[data-theme='babel'] .solde-puce {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-raised);
+}
+
+:root[data-theme='babel'] .niveau:where(:not(.carte-fond, .carte-fond *)) {
+  background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.14)), var(--bg-raised);
 }
 
 :root[data-theme='babel'] .ans-btn {
   font-weight: 500;
 }
 
-:root[data-theme='babel'] .ans-btn.chosen {
-  background: rgba(201, 161, 74, 0.13);
-  border: 1.5px solid #c9a14a;
+/* Le gros bouton d'or : l'or battu du feu, son reflet en haut, son ombre en bas. */
+:root[data-theme='babel'] .btn-primary {
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent) 55%, var(--babel-or-sombre));
+  border: 1px solid var(--accent-text-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 6px 18px rgba(4, 5, 16, 0.5);
 }
 
 :root[data-theme='babel'] .quiz-question {
   font-weight: 500;
-  font-size: 32px;
+  font-size: 31px;
   line-height: 1.15;
 }
 
@@ -174,49 +281,66 @@
   font-weight: 500;
 }
 
-/* Les surtitres en capitales romaines, comme au dos d'un volume. */
+/* Les surtitres en capitales romaines, gravées comme sur une stèle. */
 :root[data-theme='babel'] .label {
   font-family: Cinzel, 'EB Garamond', serif;
   letter-spacing: 0.18em;
 }
 
+:root[data-theme='babel'] .timer-seconds {
+  color: var(--accent-text);
+}
+
+/* La barre du temps et celle de l'expérience : l'or du feu. */
 :root[data-theme='babel'] .timer-fill,
 :root[data-theme='babel'] .xp-fill {
-  background: linear-gradient(90deg, #8c6a26, #e7cb85, #8c6a26);
+  background: linear-gradient(90deg, #a8742a, #f7d796 60%, #fff4dc);
 }
 
 :root[data-theme='babel'] .result-banner .big,
 :root[data-theme='babel'] .fin-xp {
-  background: linear-gradient(100deg, #8c6a26, #e7cb85 50%, #8c6a26);
+  background: linear-gradient(100deg, #c8913a, #f7d796 55%, #fff4dc);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-@keyframes babel-lampe {
+/* La barre du menu porte la frise. */
+:root[data-theme='babel'] .menu-barre {
+  background:
+    var(--babel-frise),
+    var(--bg-raised);
+}
+
+@keyframes babel-rayons {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes babel-feu {
   from {
-    opacity: 0.75;
+    opacity: 0.62;
   }
   to {
     opacity: 1;
   }
 }
 
-@keyframes babel-poussiere {
+@keyframes babel-lettres {
   from {
-    transform: translate(0, 0);
-    opacity: 0.6;
+    transform: translateY(0);
   }
   to {
-    transform: translate(10px, -14px);
-    opacity: 1;
+    transform: translateY(-520px);
   }
 }
 
-/* Moins de mouvement, demandé par le système : le décor reste, immobile. */
+/* Moins de mouvement, demandé par le système : le feu brûle sans bouger, les
+   lettres s'arrêtent, la tour reste. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme='babel'] body::after,
-  :root[data-theme='babel'] #root::after {
+  :root[data-theme='babel'] body::before,
+  :root[data-theme='babel'] body::after {
     animation: none !important;
   }
 }
