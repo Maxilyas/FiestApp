@@ -384,29 +384,84 @@ const REQUIN_BALEINE =
  * L'Almanach, en maquette (le 1er décembre 2026, à valider avant les douze) :
  * le souhait d'un joueur — « un thème qui change non pas selon l'heure, mais
  * selon le mois ou la saison […] avec des éléments de décor selon les mois
- * (Noël pour décembre, Halloween…) ». Un même village peint pour chaque mois,
- * sa fête comprise : avril d'abord, puis décembre repeint sur la même
- * composition — la technique du Ciel du jour.
+ * (Noël pour décembre, Halloween…) ». Un même lieu peint pour chaque mois, sa
+ * fête comprise : avril d'abord, puis décembre repeint sur la même
+ * composition — la technique du Ciel du jour. Le village de la première
+ * maquette n'a pas plu (« j'aurais plutôt vu un style futuriste, j'en ai
+ * peu », le propriétaire : il n'a que le Néon et le Cosmos) ; ses deux
+ * tableaux restent dans `retours/2026-12-01/almanach/`. Trois pistes du
+ * futur, à choisir : la cité-jardin, la mégapole de verre, le futur d'antan.
+ * Chacune a un cœur que chaque mois habille (l'arbre géant, la flèche, la
+ * tour à soucoupe) : c'est lui qui porte la fête.
  */
-const ALMANACH_AVRIL =
-  'Vertical painting (9:16, a phone wallpaper): a small, charming French village square seen from a flowery terrace just above it, painted as a ' +
-  'richly detailed, luminous storybook gouache painting with soft visible brushwork — an original composition, imitating no existing film or ' +
-  'studio. The same place will be painted for every month of the year, so it is built to change with the seasons: in the middle of the square, a ' +
-  'large old linden tree; around it, stone houses with pastel shutters and terracotta roofs, a bakery with a striped awning, a café terrace with ' +
-  'small round tables, a stone fountain; behind, a slender bell tower, gentle hills and a little lake; in the foreground at the bottom, the stone ' +
-  'balustrade of the terrace with flower pots. The sky fills the top third of the image and stays calm and uncluttered, because text will be ' +
-  'written over it. This is April, at Easter: the linden in fresh pale green leaves, cherry trees in pink blossom around the square, tulips and ' +
-  'daffodils in the window boxes and pots, painted Easter eggs hanging from the cherry branches, a basket of coloured eggs on the fountain, the ' +
-  'bakery window full of chocolate eggs and bells, soft fresh morning light, a few small white clouds low over the hills. No people, no animals, no ' +
-  'text, no letters, no signs with words, no frame, no border. Output one vertical image (9:16 aspect ratio).'
-const ALMANACH_DECEMBRE =
-  'Edit the attached painting: keep exactly the same composition — the square, the linden tree, every house, the bakery, the café, the fountain, ' +
-  'the bell tower, the hills, the lake and the terrace balustrade at the same place and size — and the same brushwork; change only the season: it ' +
-  'is December, at Christmas. Deep soft snow on every roof, branch and ledge, snow on the square and the balustrade, the lake frozen, a gentle ' +
-  'snowfall; the bare linden wrapped in warm golden fairy lights with a big golden star at its top; garlands of lights strung across the square; a ' +
-  'tall decorated Christmas tree by the fountain; glowing golden windows; a small Christmas market stall with wreaths and candles; the bakery ' +
-  'window full of Christmas treats; fir branches and red ribbons in the pots of the terrace. A deep blue winter dusk sky with the first stars, calm ' +
-  'and uncluttered at the top. No people, no animals, no text, no letters. Output one vertical image (9:16 aspect ratio).'
+/** Ce que les trois pistes se disent : le même lieu douze fois, le ciel libre pour le texte, aucune lettre. */
+const ALMANACH_COMMUN =
+  'The same place will be painted for every month of the year, so it is built to change with the seasons, and its centrepiece will be decorated ' +
+  'for each month’s festival. The sky fills the top third of the image and stays calm and uncluttered, because text will be written over it. No ' +
+  'people, no animals, no text, no letters, no numbers, no logos, no screens showing words, no frame, no border. Output one vertical image (9:16 ' +
+  'aspect ratio).'
+const ALMANACH_AVRIL_DU_FUTUR = (lieu: string, paques: string) =>
+  `Vertical painting (9:16, a phone wallpaper): ${lieu} ${ALMANACH_COMMUN} This is April, at Easter: ${paques}`
+const ALMANACH_DECEMBRE_DU_FUTUR = (noel: string) =>
+  'Edit the attached painting: keep exactly the same composition — every building, the centrepiece, the transport lines, the water, the ' +
+  'distance and the foreground at the same place and size — and the same painting style; change only the season: it is December, at Christmas. ' +
+  `Soft deep snow on every roof, terrace, ledge and on the foreground railing, a gentle snowfall; ${noel} Glowing warm windows everywhere. A deep ` +
+  'blue winter dusk sky with the first stars, calm and uncluttered at the top. No people, no animals, no text, no letters, no numbers. Output one ' +
+  'vertical image (9:16 aspect ratio).'
+
+/** La cité-jardin : la nature et la technique ensemble, blanche et verte, lumineuse. */
+const ALMANACH_JARDINS_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'a bright, optimistic city of the future where nature and technology live together, seen from a high garden balcony, painted as a luminous, ' +
+    'richly detailed digital concept-art painting with soft painterly light — an original composition, imitating no existing film, game or ' +
+    'studio. In the middle, a wide round plaza with a single giant tree at its centre; around it, tall white organic towers with rounded ' +
+    'balconies overflowing with hanging gardens, glass greenhouse domes, slender wind turbines and solar sails; a transparent monorail tube ' +
+    'curving gracefully between the towers; a calm canal with small white electric boats; in the distance, more green towers fading into a soft ' +
+    'haze above a line of sea. In the foreground at the bottom, the smooth curved white-and-glass railing of the balcony with planters.',
+  'the giant tree in fresh pale green leaves, cherry trees in pink blossom on every terrace, tulips in the planters, a few giant pastel Easter ' +
+    'eggs glowing softly like light sculptures around the tree, two or three small drones carrying garlands of spring flowers, bright fresh ' +
+    'morning light, a few small white clouds low on the horizon.',
+)
+const ALMANACH_JARDINS_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on every greenhouse dome and hanging garden; the canal half frozen, the lights reflected in it; the giant tree bare and wrapped in warm ' +
+    'golden lights, a big glowing star at its top; garlands of light strung between the towers; a small Christmas market of glass kiosks around ' +
+    'the tree; fir branches and red ribbons in the balcony planters.',
+)
+
+/** La mégapole de verre : la haute technologie, le verre et l'argent, des véhicules qui volent. */
+const ALMANACH_VERRE_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'a dazzling high-tech metropolis of the future, seen from a sky terrace high up, painted as cinematic, richly detailed science-fiction ' +
+    'concept art with crisp light and soft atmospheric depth — an original composition, imitating no existing film, game or studio. In the ' +
+    'middle, a vast round plaza on a high platform with one slender luminous spire at its centre; around it, sleek towers of glass and brushed ' +
+    'silver with sharp elegant geometry, linked by sky bridges, with tiers of planted terraces; a few small flying vehicles gliding in lanes, all ' +
+    'below the top third of the image; a magnetic train sweeping along an elevated curved track; a wide river crossed by bridges of light; in ' +
+    'the distance, more towers fading into haze toward the sea. In the foreground at the bottom, the edge of the sky terrace: a smooth glass ' +
+    'balustrade and small trees in planters.',
+  'cherry trees in pink blossom on the terraces and along the sky bridges, flowers in the planters, a few large glowing pastel Easter eggs like ' +
+    'light sculptures around the spire, a pale blue spring morning sky, crisp fresh light, a few small white clouds low on the horizon.',
+)
+const ALMANACH_VERRE_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on the terraces, the sky bridges and the plaza; the spire turned into a giant Christmas tree of light — tiers of golden and green light ' +
+    'with a big star at its top; garlands of golden lights along the sky bridges; the flying vehicles with small warm lights; a small Christmas ' +
+    'market of glass kiosks on the plaza; fir branches and red ribbons on the glass balustrade.',
+)
+
+/** Le futur d'antan : la ville de demain telle qu'on la rêvait vers 1960, en illustration pastel. */
+const ALMANACH_RETRO_AVRIL = ALMANACH_AVRIL_DU_FUTUR(
+  'the city of the future as it was imagined around 1960, seen from a curved terrace, painted as a charming mid-century illustration — ' +
+    'gouache with flat clean shapes and soft grain, a joyful palette of turquoise, coral, cream, mint and a touch of chrome — an original ' +
+    'composition, imitating no existing cartoon, film or studio. In the middle, a round plaza with one tall slender tower topped by a ' +
+    'flying-saucer-shaped restaurant at its centre; around it, bubble houses on stilts, buildings with boomerang roofs, fins and portholes, a ' +
+    'white dome, a monorail on a curving track, atomic starburst lamps; a few small bubble-topped flying cars, all below the top third of the ' +
+    'image; a lake with a curving shore and low rounded hills behind. In the foreground at the bottom, the curved terrace with a starburst lamp ' +
+    'and planters of round topiaries.',
+  'round blossoming trees in pink and white, tulips in the planters, pastel Easter eggs hanging from the starburst lamps and gathered in a big ' +
+    'basket at the foot of the tower, a fresh spring morning, a few small round white clouds low over the hills.',
+)
+const ALMANACH_RETRO_DECEMBRE = ALMANACH_DECEMBRE_DU_FUTUR(
+  'snow on every bubble roof, on the dome and on the saucer of the tower; the lake frozen; a tall Christmas tree with shiny chrome baubles and ' +
+    'an atomic starburst star at its top at the foot of the tower; garlands of round coloured bulbs between the lamps; the monorail lit; a small ' +
+    'Christmas market stall; fir branches and red ribbons in the terrace planters.',
+)
 
 // ── Les Deux Bannières ────────────────────────────────────────────────────
 // Deux factions d'un monde de légende, inventées : le propriétaire voulait le
@@ -1119,8 +1174,12 @@ const TRAVAUX: Travail[] = [
   { nom: 'babel-tour', groupe: 'babel', format: '9:16', taille: '2K', consigne: BABEL_TOUR },
   { nom: 'grandbleu-ocean', groupe: 'grandbleu', format: '9:16', taille: '2K', consigne: GRAND_BLEU },
   { nom: 'grandbleu-requin', groupe: 'grandbleu', format: '16:9', taille: '1K', consigne: REQUIN_BALEINE },
-  { nom: 'almanach-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_AVRIL },
-  { nom: 'almanach-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-04', consigne: ALMANACH_DECEMBRE },
+  { nom: 'almanach-jardins-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_JARDINS_AVRIL },
+  { nom: 'almanach-jardins-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-jardins-04', consigne: ALMANACH_JARDINS_DECEMBRE },
+  { nom: 'almanach-verre-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_VERRE_AVRIL },
+  { nom: 'almanach-verre-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-verre-04', consigne: ALMANACH_VERRE_DECEMBRE },
+  { nom: 'almanach-retro-04', groupe: 'almanach', format: '9:16', taille: '2K', consigne: ALMANACH_RETRO_AVRIL },
+  { nom: 'almanach-retro-12', groupe: 'almanach', format: '9:16', taille: '2K', source: 'almanach-retro-04', consigne: ALMANACH_RETRO_DECEMBRE },
   {
     nom: 'fond-triomphe',
     groupe: 'fonds',
@@ -1617,8 +1676,7 @@ try {
     'sommet-aube',
     'babel-tour',
     'grandbleu-ocean',
-    'almanach-04',
-    'almanach-12',
+    ...['jardins', 'verre', 'retro'].flatMap(piste => [`almanach-${piste}-04`, `almanach-${piste}-12`]),
     'bannieres-frontiere',
     'fond-triomphe',
     'fond-cadran',
