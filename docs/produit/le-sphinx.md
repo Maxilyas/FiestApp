@@ -26,6 +26,8 @@ L'accueil s'assombrit, l'écran frissonne, du sable se lève ; la boîte monte d
 3. **Le Divin du moment** — le même pour tout le serveur — et **sa phrase** : un trait par lettre de chaque mot caché, la longueur de chaque mot visible, les petits mots offerts (trois lettres ou moins, jamais un nombre). Dessous : « Toi : 1 mot · Tous les habitués : 5 sur 8 », et une jauge.
 4. **Le choix**, dans un petit menu au curseur ▶ : « J'écoute ! » ou « Plus tard ».
 
+**Passer la présentation** (le souhait du propriétaire du 1er décembre 2026 : « à partir de la seconde visite, passer rapidement le texte ») : dès que le Sphinx lui est déjà apparu une fois — une visite surgie, écoutée ou jouée, sur ce téléphone ou un autre —, un bouton en haut à droite, le temps de la présentation, la saute d'un toucher. Le Divin du moment et sa phrase s'affichent, et le Sphinx dit en une réplique le secret que tous cherchent et ce qu'il propose (« Tous les habitués cherchent le secret de … Résous mon énigme, et je t'en souffle un mot. ») avant son menu. Sa toute première visite se dit en entier : c'est elle qui explique les Divins.
+
 **Plus tard** (« Pas aujourd'hui » jusqu'au 24 novembre 2026, qui se lisait comme un refus) : « Je reste là : touche-moi quand tu voudras l'entendre. » (« Je reste là jusqu'à minuit » jusqu'au 25 novembre 2026, quand l'énigme mourait à minuit.) Le Sphinx retourne au sable et s'épingle sur l'accueil — son médaillon et un « ? », à droite d'« Entre amis », entre deux cartes, sur aucun bouton. Le toucher le rouvre, droit à son énigme. Rouverte sur le même téléphone, même un autre jour, la visite ne refait pas toute sa présentation.
 
 ## L'énigme

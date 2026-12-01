@@ -865,6 +865,15 @@ export function visiteEnCours(lignes: readonly LigneDuSphinx[], aujourdhui: stri
  */
 export const laSuivanteSurgit = (precedente: Pick<LigneDuSphinx, 'essais'> | undefined): boolean => !precedente || precedente.essais > 0
 
+/**
+ * Le Sphinx lui est-il déjà apparu ? Une de ses visites — celle d'aujourd'hui
+ * comprise — a surgi, s'est écoutée ou s'est jouée (`ecouteeLe`, ou plus
+ * seulement proposée) : il a entendu sa présentation, au moins le début, sur
+ * ce téléphone ou un autre, et la page la lui laisse passer. Une visite
+ * épinglée sans jamais s'ouvrir n'en est pas une : il n'a rien entendu.
+ */
+export const dejaApparu = (lignes: readonly LigneDuSphinx[]): boolean => lignes.some(l => estUneVisite(l) && (l.ecouteeLe !== null || l.etat !== 'proposee'))
+
 /** Les Divins dont il a choisi de lire la phrase retrouvée : pour de bon, sur tous ses appareils. */
 const sesPhrasesLues = (lignes: readonly LigneDuSphinx[]) => new Set(lignes.flatMap(l => (l.etat === 'lue' ? [l.divin] : [])))
 
@@ -1132,7 +1141,12 @@ export class Sphinx {
       const decision = this.decider(profileId, aujourdhui, activites, lignes)
       const siennes = decision.aPoser ? await this.poser(profileId, decision.aPoser) : lignes
       const jours = joursJoues(activites, aujourdhui)
-      return { habitue: estHabitue(jours), joursJoues: jours, ...this.vue(profileId, aujourdhui, siennes, new Set(amis)) }
+      return {
+        habitue: estHabitue(jours),
+        joursJoues: jours,
+        ...(dejaApparu(siennes) && { dejaApparu: true as const }),
+        ...this.vue(profileId, aujourdhui, siennes, new Set(amis)),
+      }
     })
   }
 

@@ -248,6 +248,50 @@ test('le Sphinx ne surgit qu’une fois : arrivé sur l’accueil, ou son énigm
     assert.equal((await missions(banc, tom)).sphinx, 'epingle')
   }))
 
+// Le souhait du propriétaire, le 1er décembre 2026 : « à partir de la seconde
+// visite, passer rapidement le texte ». La présentation — Psst, les Divins, le
+// Divin du moment — se rejouait entière à chaque visite. La page la laisse
+// passer à qui l'a déjà entendue, et c'est le serveur qui le sait, par ses
+// visites : sur un autre téléphone aussi.
+test('le Sphinx dit s’il est déjà apparu : sa présentation se passe dès qu’une visite a surgi, s’est écoutée ou s’est jouée', () =>
+  avecBanc(midi(22), {}, async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐯')
+    joue(banc, 'lea', jours(16, 28))
+    joue(banc, 'tom', jours(16, 28))
+
+    // Sa toute première visite, tirée et relue : rien à passer.
+    assert.equal((await missions(banc, lea)).sphinx, 'attend')
+    const premiere = await leSphinx(banc, lea)
+    assert.equal(premiere.dejaApparu, undefined)
+    assert.equal((await leSphinx(banc, lea)).dejaApparu, undefined, 'relue avant qu’il n’arrive, toujours rien')
+    // Il arrive : la même visite, rouverte — l'appli fermée pendant qu'il parlait, ou sur un autre téléphone —, se passe.
+    assert.equal((await geste(banc, lea, { geste: 'surgir' })).status, 200)
+    assert.equal((await leSphinx(banc, lea)).dejaApparu, true)
+    // Résolue, puis la suivante, un autre jour, et après un redémarrage : toujours — il ne l'oublie pas.
+    assert.equal((await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(premiere.visite.enigme.numero).acceptees[0] })).corps.verdict, 'juste')
+    horloge.t = midi(23)
+    await banc.redemarrer()
+    const seconde = await leSphinx(banc, lea)
+    assert.deepEqual([seconde.visite.jour, seconde.visite.etat, seconde.dejaApparu], [septembre(23), 'proposee', true])
+
+    // Tom : sa visite épinglée sans jamais s'ouvrir — « Revenir chez … » l'épingle sans rien écrire — ne compte pas.
+    assert.equal((await missions(banc, tom)).sphinx, 'attend')
+    assert.equal((await leSphinx(banc, tom)).dejaApparu, undefined)
+    // Ouverte par l'épingle, son énigme écoutée : il l'a entendu.
+    assert.equal((await geste(banc, tom, { geste: 'ecouter' })).status, 200)
+    assert.equal((await leSphinx(banc, tom)).dejaApparu, true)
+    // Une ligne à part — une énigme comptée pour vue au QG — n'est pas une visite : un profil neuf qui n'a qu'elle n'a rien entendu.
+    const zoe = await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐸')
+    base(banc, db =>
+      db
+        .prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) VALUES (?, ?, ?, '', 'vue', 1)`)
+        .run(idDe(banc, 'zoe'), `vue:${EN_VERS[0].numero}`, EN_VERS[0].numero),
+    )
+    assert.equal((await leSphinx(banc, zoe)).dejaApparu, undefined)
+  }))
+
 // Le choix du propriétaire, le 25 novembre 2026 : « peut-être qu'il s'en fout
 // […] garder l'énigme pas uniquement la journée mais jusqu'à la résolution ».
 // Elle mourait à minuit : ignorée, elle comptait pour vue et ne revenait

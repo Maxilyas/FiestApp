@@ -4,6 +4,7 @@
 // l'accueil, l'arrivée, chaque réplique, la vitrine des Divins, le Divin du
 // moment et sa phrase, le menu, l'énigme, une réponse qui brûle, une fausse, la
 // bonne, le mot qui vole, la fin et l'album —, en 360 × 640 et en 390 × 844 ;
+// la présentation passée d'un toucher, à qui le Sphinx est déjà apparu (`passer`) ;
 // puis « Plus tard » et l'épingle sur l'accueil, la visite rouverte de
 // l'épingle, « Plus tard » l'énigme ouverte et sa reprise, ses essais gardés,
 // puis la langue au chat, trois essais perdus, l'épingle seule quand
@@ -391,6 +392,9 @@ async function laVisite(cas: string, cookie: string, ecran: Ecran, e: Enigme) {
   await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
   await page.waitForTimeout(1500)
   await photo(page, cas, 'arrivee', ecran)
+  await enAttente(page)
+  // Sa toute première visite : la présentation ne se passe pas.
+  if (await page.locator('.sx-passer').count()) ratees.push(`${cas} : « Passer la présentation » à sa toute première visite`)
   await replique(page, cas, 'psst', ecran)
   await replique(page, cas, 'je-suis', ecran)
   await page.waitForTimeout(900)
@@ -455,10 +459,12 @@ try {
     ['nina', 'Nina', '🦉'],
     ['paul', 'Paul', '🐯'],
     ['ana', 'Ana', '🐨'],
+    ['remi', 'Rémi', '🐺'],
+    ['rose', 'Rose', '🦄'],
   ]
   for (const [login, nom, avatar] of nouveaux) profils[login] = await inscrireProfil(banc.url, login, nom, avatar)
   for (const k of [1, 2]) await inscrireProfil(banc.url, `figurant${k}`, `Figurant ${k}`, '🐱')
-  for (const login of ['lea', 'leaa', 'tom', 'zoe', 'hugo', 'ines', 'marc', 'sofia', 'paul', 'ana']) habitue(login)
+  for (const login of ['lea', 'leaa', 'tom', 'zoe', 'hugo', 'ines', 'marc', 'sofia', 'paul', 'ana', 'remi', 'rose']) habitue(login)
   sonLoup('lea')
   sonLoup('tom')
   // Les autres habitués en ont déjà trouvé quatre : la jauge en dit autant, jamais lesquels.
@@ -521,6 +527,49 @@ try {
     await autre.page.waitForTimeout(1500)
     await photo(autre.page, 'tom', 'parti', MOYEN, { surAccueil: true })
     await autre.ctx.close()
+  }
+
+  // ── Rémi et Rose : le Sphinx leur est déjà apparu — la présentation se passe d'un toucher (le souhait du propriétaire
+  // du 1er décembre 2026 : « à partir de la seconde visite, passer rapidement le texte ») : Rémi dès « Psst » au petit
+  // téléphone, Rose devant la vitrine des Divins au grand ; puis le menu, d'une réplique, et l'énigme ──
+  if (veut('passer')) {
+    for (const login of ['remi', 'rose']) {
+      // Une visite d'avant, écoutée et jouée, close depuis longtemps : la suivante surgit (il en a joué une).
+      const d = db()
+      try {
+        d.prepare(
+          `INSERT OR IGNORE INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, ecoutee_le, close_le) VALUES (?, ?, 'figurant-passe', ?, 'perdue', 3, '[]', 1, 1, 2)`,
+        ).run(idDe(login), jourDe(horloge.t - 40 * 24 * 3_600_000), ORDRE_DU_SPHINX[0])
+      } finally {
+        d.close()
+      }
+    }
+    await reserve('211')
+    for (const [login, ecran, devant] of [
+      ['remi', PETIT, 'psst'],
+      ['rose', MOYEN, 'vitrine'],
+    ] as const) {
+      const cas = `passer-${login}`
+      const { ctx, page } = await telephone({ cookie: profils[login], ecran })
+      await accueil(page)
+      await enAttente(page)
+      if (devant === 'vitrine') {
+        await toucherLaBoite(page)
+        await replique(page, cas, null, ecran)
+        await page.waitForTimeout(900)
+        await enAttente(page)
+      }
+      await page.waitForSelector('.sx-passer', { timeout: 10000 })
+      await page.waitForTimeout(200)
+      await photo(page, cas, `${devant}-et-passer`, ecran)
+      await page.locator('.sx-passer').tap()
+      await quandIlADit(page, 'Résous mon')
+      await choisir(page, cas, 'droit-au-menu', ecran, 0)
+      if (await page.locator('.sx-passer').count()) ratees.push(`${cas} : « Passer la présentation » reste au menu`)
+      await lEnigme(page)
+      await photo(page, cas, 'l-enigme', ecran)
+      await ctx.close()
+    }
   }
 
   // ── Zoé : trois essais perdus ──

@@ -260,6 +260,30 @@ test('la visite dit son arrivée au serveur, une fois le Sphinx à l’écran', 
   assert.match(source, /await arriver\(moi\)\s*\n(?:\s*\/\/.*\n)*\s*if \(v\.etat === 'proposee'\) void api\.joueur\.gesteDuSphinx\('surgir'\)\.catch\(\(\) => \{\}\)/)
 })
 
+// Le souhait du propriétaire, le 1er décembre 2026 : « à partir de la seconde visite, passer rapidement le texte ». Le
+// serveur dit si le Sphinx lui est déjà apparu (`dejaApparu`, `sphinx-accueil.test.ts`) ; ce qui suit ne se lit qu'au
+// code — le bouton et ce qu'il fait se photographient (`rendu-sphinx.ts`, le cas `passer`).
+test('la présentation se passe d’un toucher à qui le Sphinx est déjà apparu, et se retient comme dite', () => {
+  const source = lire('client/src/components/Sphinx.tsx')
+  // Seulement alors, et le temps qu'elle se dit : posé avant « Psst », retiré une fois le Divin du moment nommé.
+  const presentation = source.slice(source.indexOf('if (donnees.dejaApparu)'), source.indexOf('return proposer(moi, suite ?'))
+  assert.ok(presentation.length > 0, 'la présentation se passe sous `dejaApparu`')
+  assert.ok(presentation.indexOf('setPassable(true)') < presentation.indexOf('DIT.psst(prenom)'), 'le bouton paraît avant sa première réplique')
+  assert.match(presentation, /DIT\.moment\(v\.divin\.nom\)\)\s*\n(?:\s*\/\/.*\n)*\s*passer\.current = null\s*\n\s*setPassable\(false\)/, 'dite jusqu’au bout, plus rien à passer')
+  // Passée : le scénario d'avant s'arrête (son tour change, son toucher ne sert plus), la présentation se retient sur ce
+  // téléphone comme si elle s'était dite, et le Sphinx va droit au menu, le Divin du moment à l'écran.
+  assert.match(
+    source,
+    /passer\.current = \(\) => \{\s*passer\.current = null\s*setPassable\(false\)\s*const apres = \+\+tour\.current\s*toucher\.current = null[\s\S]*?setVue\('focus'\)\s*retenirLaPresentation\(v\.jour\)\s*proposer\(apres, DIT\.passee\(/,
+  )
+  // Un vrai bouton, nommé, loin de la boîte qu'on touche pour avancer ; le toucher sur la scène l'ignore.
+  assert.match(source, /\{passable && \(\s*<button type="button" className="sx-passer" onClick=\{\(\) => passer\.current\?\.\(\)\}>\s*<span>Passer la présentation<\/span>/)
+  assert.match(source, /const surLaScene = [\s\S]*?closest\('button, input, form, a'\)/)
+  const feuille = lire('client/src/components/sphinx.css')
+  assert.match(feuille, /\.sx-passer \{[^}]*min-height: 44px;/, 'sa cible fait 44 px')
+  assert.match(feuille, /\.sx-calme \.sx-passer,/, 'sans fondu sous moins de mouvement')
+})
+
 // ── L'épingle, dans l'accueil ─────────────────────────────────────────────
 
 test('l’épingle se pose près d’« Entre amis », hors de son nom, et rouvre la visite', async () => {
