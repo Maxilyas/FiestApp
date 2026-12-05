@@ -19,7 +19,7 @@ import { Atelier, Margelle, cleDesInventions } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
-import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, resteDit } from './puits/partie'
+import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, ditLeGenreFini, resteDit } from './puits/partie'
 import { EXEMPLES } from './puits/exemples'
 import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
 
@@ -434,7 +434,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
 
   /** Le puits relu, puis la margelle ou l'atelier — d'où venait l'énigme. */
   const revenir = useCallback(
-    async (j: number, vers: 'margelle' | 'atelier', phrase?: string) => {
+    async (j: number, vers: 'margelle' | 'atelier', phrase?: string, genreFini = false) => {
       setOccupe(true)
       let lu: PageDuPuits | PuitsFerme
       try {
@@ -448,12 +448,17 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       if (estFermee(lu)) return window.location.reload()
       setPage(lu)
       // L'atelier rouvre la catégorie de l'énigme qu'on quitte : on y voit ses étoiles, ou son sable — parmi les
-      // inventions pour une énigme inventée, de quoi en demander une autre.
-      if (vers === 'atelier' && jeuRef.current) setDeplier([jeuRef.current.fiche.tiree ? cleDesInventions(jeuRef.current.info.cle) : jeuRef.current.info.cle])
+      // inventions pour une énigme inventée, de quoi en demander une autre ; et les deux quand elle vient de finir le
+      // Livre de son genre : ses inventions s'y ouvrent.
+      const quittee = jeuRef.current
+      if (vers === 'atelier' && quittee) setDeplier(quittee.fiche.tiree ? [cleDesInventions(quittee.info.cle)] : genreFini ? [quittee.info.cle, cleDesInventions(quittee.info.cle)] : [quittee.info.cle])
       poserLeJeu(null)
       setVue({ v: vers })
       // Le rattrapage de l'atelier, s'il tombe à cette lecture : dit d'abord, la margelle ensuite.
       if (lu.rattrape) await dire(j, ditLeRattrapage(lu.rattrape))
+      // Son Livre fini dans ce genre (`FinDUnePartie.genreFini`) : le Sphinx y invente désormais à l'atelier, et le dit —
+      // sans quoi le verrou s'ouvrait en silence.
+      if (genreFini && quittee) await dire(j, ditLeGenreFini(quittee.info.nom))
       await ecrire(
         j,
         phrase ??
@@ -646,7 +651,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       // Une strate franchie : le Sphinx l'annonce en revenant au puits, à la place de « Palier N » (les strates, le
       // 29 novembre 2026 au soir). Lue de la profondeur que le serveur a dite, jamais devinée ici (invariant 1).
       const franchie = gagnee && issue.chute > 0 ? strateFranchie(issue.profondeur - issue.chute, issue.profondeur) : null
-      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle', franchie?.dit)
+      await revenir(j, origine === 'atelier' ? 'atelier' : 'margelle', franchie?.dit, issue.genreFini)
     },
     [calme, demander, dire, montrerLaSolution, patienter, poserLeJeu, revenir, sons],
   )

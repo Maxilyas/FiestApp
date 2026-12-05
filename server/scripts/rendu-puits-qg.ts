@@ -31,6 +31,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
+import { tenirLeLivrePourFini } from '../test/puits-banc'
 import { ProfileStore } from '../src/auth/profiles'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { BRANCHES } from '../../shared/branches'
@@ -99,6 +100,9 @@ const solutionDe = (corde: Corde): Geste[] | null => {
 // Les énigmes écrites à livre ouvert que le programme sait résoudre : les duels se gagnent contre le Sphinx, pas d'ici.
 const ECRITES = FICHES_OUVERTES.filter(f => solutionDe({ id: f.id }))
 const TIREES = ['cruches', 'lampes', 'traversee', 'sabliers', 'glisser', 'carre'].filter(m => MOULES_OUVERTS[m]?.tirer)
+// Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026) : ces joueurs les
+// tiennent pour finis, de quoi peupler la page de parties inventées.
+for (const login of JOUEURS) tenirLeLivrePourFini(banc, login, ...TIREES)
 
 /** Un hasard qui se refait : le même script rend les mêmes photos. */
 let graine = 42

@@ -191,6 +191,17 @@ async function versLaSalle(page: Page, cle: string) {
   await page.waitForSelector('.pz-salle')
 }
 
+/** « Le loup, la chèvre et le chou », sa salle ouverte : la solution du programme, jouée au doigt — jamais écrite ici. */
+async function jouerLeLoup(page: Page) {
+  const loup = FICHES_OUVERTES.find(f => f.id === 'loup-chevre-chou')!
+  const noms: Record<string, string> = { homme: 'L’homme', loup: 'Le loup', chevre: 'La chèvre', chou: 'Le chou' }
+  for (const coup of verifier(MOULES_OUVERTS.traversee!, loup).solution as { traverse: string[] }[]) {
+    for (const c of coup.traverse) await page.getByRole('button', { name: noms[c]!, exact: true }).tap()
+    await page.getByRole('button', { name: /Traverser/ }).tap()
+    await page.waitForTimeout(150)
+  }
+}
+
 try {
   const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
 
@@ -261,22 +272,18 @@ try {
     await page.waitForTimeout(2200)
 
     // La solution du programme, jouée au doigt : la fin vient du serveur.
-    const loup = FICHES_OUVERTES.find(f => f.id === 'loup-chevre-chou')!
-    const noms: Record<string, string> = { homme: 'L’homme', loup: 'Le loup', chevre: 'La chèvre', chou: 'Le chou' }
-    for (const coup of verifier(MOULES_OUVERTS.traversee!, loup).solution as { traverse: string[] }[]) {
-      for (const c of coup.traverse) await page.getByRole('button', { name: noms[c]!, exact: true }).tap()
-      await page.getByRole('button', { name: /Traverser/ }).tap()
-      await page.waitForTimeout(150)
-    }
+    await jouerLeLoup(page)
     await page.waitForSelector('.pz-gain')
     await photo(page, '09-resolue')
     await passer(page, '.pz-atelier')
     await photo(page, '10-atelier-apres')
-    // Une catégorie qui invente : ses cinq niveaux, parmi les inventions, sous le Livre.
-    await deplier(page, 'Les cruches', true)
-    await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
-    await photo(page, '10-atelier-inventer')
-    await deplier(page, 'Les cruches')
+    // Parmi les inventions, un genre reste fermé tant que son Livre n'est pas fini (le verrou du 5 décembre 2026) : sa
+    // ligne dit ce qu'il lui reste, et son toucher mène à ses énigmes du Livre, dépliées.
+    await page.locator('.pz-partie', { hasText: 'Mes inventions' }).scrollIntoViewIfNeeded()
+    await photo(page, '10-atelier-verrou')
+    await page.locator('.pz-ligne-fermee', { has: page.locator('.pz-nom', { hasText: /^Les cruches$/ }) }).tap()
+    await page.waitForSelector('#pz-livre-cruches [aria-expanded="true"]')
+    await photo(page, '10-atelier-vers-le-livre')
 
     // Les cruches, et la langue au chat : la solution se rejoue sur le plateau.
     await page.getByRole('button', { name: /La fontaine et les deux cruches/ }).tap()
@@ -578,6 +585,34 @@ try {
       console.log(`${nom} — au ${tirages}ᵉ tirage : ${pire}`)
       await photo(page, nom)
     }
+    await ctx.close()
+  }
+
+  // ── Le verrou des inventions s'ouvre : la dernière énigme écrite d'un genre, résolue. Le Sphinx le dit en revenant
+  //    à l'atelier (deux lignes de sa boîte), sa catégorie du Livre et ses inventions dépliées — ses cinq niveaux.
+  {
+    const eva = await inscrireProfil(banc.url, 'eva', 'Eva', '🦊')
+    // Les autres traversées déjà apprises, écrites à la main : il lui reste le loup, que le script sait jouer au doigt.
+    const apprises = Object.fromEntries(FICHES_OUVERTES.filter(f => f.moule === 'traversee' && f.id !== 'loup-chevre-chou').map(f => [f.id, { e: 'or', etoiles: 1, gel: 0 }]))
+    base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?)`).run(idDe('eva'), JSON.stringify(apprises))
+    const { ctx, page } = await telephone(eva, [360, 640])
+    await page.goto(`${banc.url}/puits`)
+    await page.waitForSelector('.pz-scene')
+    await passer(page, '.pz-margelle')
+    await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await page.waitForSelector('.pz-atelier')
+    await deplier(page, 'Les traversées')
+    await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
+    await page.waitForSelector('.pz-recit')
+    await versLaSalle(page, 'traversee')
+    await jouerLeLoup(page)
+    await page.waitForSelector('.pz-gain')
+    await passer(page, '.pz-atelier')
+    // La réplique s'écrit lettre à lettre : la photo attend qu'elle soit finie.
+    await page.waitForTimeout(2600)
+    await photo(page, '10-atelier-genre-fini')
+    await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
+    await photo(page, '10-atelier-inventer')
     await ctx.close()
   }
 

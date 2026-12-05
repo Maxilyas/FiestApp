@@ -25,7 +25,7 @@ elle s'ensable, la solution se rejoue sous les yeux — rien d'autre ne l'ensabl
 on cherche autant qu'on veut (plus bas). L'atelier tient toutes les
 énigmes écrites — chacune y fait descendre d'un palier la première fois qu'on la
 trouve (le 5 décembre 2026, plus bas) —, puis les inventions, qui n'y font pas
-descendre. Une énigme est une **fiche** (des données), un
+descendre et ne s'ouvrent, genre par genre, qu'une fois son Livre fini. Une énigme est une **fiche** (des données), un
 **moule** une façon de jouer (règle pure), un **socle** ce que des moules
 partagent. Une partie n'est que la liste de ses gestes : le téléphone joue sans
 attendre, le serveur rejoue depuis le départ et lui seul dit la partie gagnée, ses
@@ -529,6 +529,23 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   épreuve qui résout une énigme écrite à l'atelier descend d'un palier : celles
   qui posent ensuite une corde « de son palier » en base lisent d'abord la
   profondeur (`puits-recompenses.test.ts`, `puits-devinettes.test.ts`).
+- **À l'atelier, un genre n'invente qu'une fois son Livre fini** (le 5 décembre 2026, « que d'abord les gens
+  finissent toutes les énigmes dans l'original avant de pouvoir inventer », « verrou par genre, c'est bien » ; la
+  décision « Le verrou des inventions », `docs/architecture/decisions.md`). **Une seule règle, des deux côtés**
+  (`genreFini`, `shared/puits/socle.ts`) : toutes les énigmes écrites du genre résolues — trouvées **ou apprises**
+  (`e` à `or`, son « Option A ») ; une ensablée reste à retenter. Le serveur la juge en commençant une invention
+  (`commencer`, `{ moule, niveau }` : 409, pour la page d'avant la mise en ligne), la page la lit pour dessiner le
+  verrou (`invention`, `Margelle.tsx` : `pz-ligne-fermee`, « 1 sur 3 au Livre · à finir d'abord », un cadenas — un
+  vrai bouton, qui mène à sa catégorie du Livre, `versLeLivre`, `idAuLivre`). **Le verrou ne s'ouvre pas en
+  silence** : la fin de la dernière énigme du genre le dit (`FinDUnePartie.genreFini`, jamais pour un genre qui
+  n'invente pas), et le Sphinx l'annonce en revenant (`ditLeGenreFini`, `shared/puits/dire.ts` — deux lignes de sa
+  boîte sous le nom de genre le plus long, `puits-ecran.test.ts` ; `revenir` déplie alors sa catégorie et ses
+  inventions). Rien ne s'écrit pour lui : il se relit de `faites`. **Une invention déjà en route se rouvre
+  toujours** (par sa partie). **Les cordes ne le lisent pas** — les trois, ni la quatrième : elles inventent comme
+  avant, ce qui reste à décider (`plan.md`, « Le verrou et les cordes »). Une épreuve ou un script qui veut une
+  énigme inventée à l'atelier tient d'abord son genre pour fini (`tenirLeLivrePourFini`, `server/test/puits-banc.ts` :
+  ses écrites apprises, sans palier à rendre — mais l'expérience d'une étoile chacune dans la ligne du puits) ; une
+  énigme écrite de plus dans un genre referme ses inventions à qui l'avait fini.
 - **L'atelier a deux parties, se replie par catégorie, et s'en souvient**
   (`ATELIER_VU`, `Margelle.tsx`) : « Le Livre » — les énigmes écrites, par
   socle — puis « Mes inventions » (le souhait du propriétaire du 5 décembre

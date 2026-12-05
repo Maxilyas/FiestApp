@@ -48,6 +48,7 @@ import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { nomAuTelephone } from '../src/core/puits'
 import type { PartieDuPuits } from '../../shared/puits/vues'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 
 ProfileStore.tirageEclat = () => false
 
@@ -145,6 +146,8 @@ test('Le Virtuose, par les routes : une tirée du plus haut niveau à trois éto
     const lea = joueur(banc, await inscrireProfil(banc.url, 'lea', 'Léa', '🦊'))
     const id = idDe(banc, 'lea')
     const m = MOULES_OUVERTS.cruches!
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026).
+    tenirLeLivrePourFini(banc, 'lea', 'cruches')
     /** Une énigme de cruches inventée à l'atelier, à ce niveau, jouée par sa solution — un pas soufflé d'abord, si demandé. */
     const uneTiree = async (niveau: Niveau, souffle = false) => {
       const p = (await lea.poster('/api/puits/parties', { moule: 'cruches', niveau })).corps as PartieDuPuits

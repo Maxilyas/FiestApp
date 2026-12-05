@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { strateDe } from '../../../../shared/puits/strates'
 import { Carotte } from '../../components/Carotte'
-import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, SORTES_DE_CORDES, pluriel, type Niveau } from '../../../../shared/puits/socle'
+import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, SORTES_DE_CORDES, genreFini, pluriel, type Niveau } from '../../../../shared/puits/socle'
 import { ditLeProchain, type EnigmeProposee, type PageDuPuits } from '../../../../shared/puits/vues'
 import { Icon } from '../../components/Icon'
 import { espacesFines } from '../../format'
@@ -168,12 +168,14 @@ export const EN_TETE_DE_L_ATELIER: readonly string[] = ['devinette']
  * passe à `ouvrir` au retour d'une énigme inventée.
  */
 export const cleDesInventions = (moule: string): string => `inventions/${moule}`
+/** Où est une catégorie dans le Livre : le verrou de ses inventions y envoie (`versLeLivre`). */
+const idAuLivre = (moule: string): string => `pz-livre-${moule}`
 
 /**
  * L'atelier, en deux parties (le souhait du propriétaire du 5 décembre 2026 : « toutes les énigmes d'origine, non
  * inventées, puis une section d'inventions ») : **Le Livre** — toutes les énigmes écrites, les devinettes en tête
  * (`EN_TETE_DE_L_ATELIER`), puis par socle et par catégorie —, et **Mes inventions**, les catégories où le Sphinx en
- * fabrique sans fin, au niveau qu'on choisit. Mêlées sous une même ligne, on ne voyait pas ce qui restait à finir d'un
+ * fabrique sans fin, au niveau qu'on choisit — chacune fermée tant que son Livre n'est pas fini (`invention`). Mêlées sous une même ligne, on ne voyait pas ce qui restait à finir d'un
  * genre, et une énigme écrite ne se distinguait pas de sa sœur inventée. Chaque catégorie repliée sur sa ligne : toutes
  * dépliées, elles faisaient sept écrans à faire défiler en 360 × 640 (la revue du 29 novembre 2026), et le catalogue
  * grandit.
@@ -266,7 +268,7 @@ export function Atelier({
     // Aucune énigme écrite — le Sphinx les invente toutes : elle n'est pas du Livre.
     if (!ecrites.length) return null
     return (
-      <li key={m.cle}>
+      <li key={m.cle} id={idAuLivre(m.cle)}>
         <button type="button" className={finie ? 'pz-ligne pz-categorie pz-ligne-or' : 'pz-ligne pz-categorie'} aria-expanded={ouverte} onClick={() => basculer(m.cle)}>
           <Glyphe moule={m.cle} taille={22} />
           <span>
@@ -324,10 +326,45 @@ export function Atelier({
       </li>
     )
   }
-  /** Une catégorie parmi les inventions, repliée sur sa ligne : dépliée, le niveau de celle qu'il fabrique. */
+  /**
+   * Vers la ligne d'un genre au Livre, dépliée : c'est là que le verrou de ses inventions s'ouvre. Après le rendu — la
+   * catégorie vient de se déplier —, et le focus avec : au clavier ou au lecteur d'écran, on arrive où l'on a été envoyé.
+   */
+  const versLeLivre = (moule: string) => {
+    if (!ouvertes.has(moule)) basculer(moule)
+    requestAnimationFrame(() => {
+      const ligne = document.getElementById(idAuLivre(moule))
+      ligne?.scrollIntoView({ block: 'start' })
+      ligne?.querySelector('button')?.focus({ preventScroll: true })
+    })
+  }
+  /**
+   * Une catégorie parmi les inventions, repliée sur sa ligne : dépliée, le niveau de celle qu'il fabrique. **Verrouillée
+   * tant que son Livre n'est pas fini** (`genreFini`, le 5 décembre 2026 : « que d'abord les gens finissent toutes les
+   * énigmes dans l'original avant de pouvoir inventer ») — visible, avec ce qu'il lui reste à finir, et son toucher mène
+   * à ses énigmes du Livre. Le serveur tient le même verrou (`PuitsStore.commencer`).
+   */
   const invention = (m: PageDuPuits['moules'][number]) => {
     const cle = cleDesInventions(m.cle)
     const ouverte = ouvertes.has(cle)
+    const ecrites = page.atelier.filter(e => e.moule === m.cle)
+    if (!genreFini(ecrites.map(e => e.enigme), page.faites)) {
+      const finies = ecrites.filter(e => resolue(e.enigme)).length
+      return (
+        <li key={m.cle}>
+          <button type="button" className="pz-ligne pz-categorie pz-ligne-fermee" onClick={() => versLeLivre(m.cle)}>
+            <Glyphe moule={m.cle} taille={22} />
+            <span>
+              <span className="pz-nom">{espacesFines(m.nom)}</span>
+              <span className="pz-detail">
+                {finies} sur {ecrites.length} au Livre · à finir d’abord
+              </span>
+            </span>
+            <Icon name="lock" className="pz-verrou" />
+          </button>
+        </li>
+      )
+    }
     return (
       <li key={m.cle}>
         <button type="button" className="pz-ligne pz-categorie" aria-expanded={ouverte} onClick={() => basculer(cle)}>
@@ -437,12 +474,13 @@ export function Atelier({
           )
         })}
       </section>
-      {/* Puis ce qu'il invente : à part, sans fin, et sans palier ici — elles font descendre prises en corde. */}
+      {/* Puis ce qu'il invente : à part, sans fin, et sans palier ici — elles font descendre prises en corde. Un genre
+          n'y invente qu'une fois son Livre fini (`genreFini`) : la règle se dit en tête, chaque ligne dit où elle en est. */}
       {inventees.length > 0 && (
         <section>
           <div className="pz-partie">
             <h2>Mes inventions</h2>
-            <p>J’en fabrique sans fin, au niveau que tu choisis. Ici, elles ne font pas descendre.</p>
+            <p>Finis un genre au Livre : je t’en fabrique alors sans fin, au niveau que tu choisis. Ici, elles ne font pas descendre.</p>
           </div>
           <ul className="pz-liste">{inventees.map(invention)}</ul>
         </section>

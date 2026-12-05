@@ -93,7 +93,7 @@ test('la margelle dit sa strate sans une ligne de plus, l’écran de fin la fê
   // La fin : lue de la profondeur que le serveur a dite (invariant 1), et le Sphinx la dit en revenant au puits.
   const page = source('views/PuitsApp.tsx')
   assert.match(page, /strateFranchie\(vue\.fin\.profondeur - vue\.fin\.chute, vue\.fin\.profondeur\)/)
-  assert.match(page, /await revenir\(j, origine === 'atelier' \? 'atelier' : 'margelle', franchie\?\.dit\)/)
+  assert.match(page, /await revenir\(j, origine === 'atelier' \? 'atelier' : 'margelle', franchie\?\.dit, issue\.genreFini\)/)
   // Ses styles vivent dans la feuille de toute l'application : la carte d'un joueur la montre hors du puits.
   assert.match(source('styles.css'), /\n\.carotte \{/)
   assert.doesNotMatch(source('views/puits/puits.css'), /\n\.carotte \{/)

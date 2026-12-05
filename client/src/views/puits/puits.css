@@ -279,6 +279,13 @@
 /* Une catégorie repliée sur sa ligne ; dépliée, ses énigmes en retrait dessous, et l'invention au bout. */
 .pz-categorie .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
 .pz-categorie .pz-ouvert { rotate: 180deg; }
+/* Un genre dont les inventions sont encore fermées (son Livre n'est pas fini) : sa pierre éteinte, son dessin pâli, un
+   cadenas à la place du chevron. Son nom garde sa couleur — il se lit, et son toucher mène à ses énigmes du Livre, dont
+   la ligne s'arrête un peu sous le bord du cadre. */
+.pz-ligne-fermee { background: rgba(0, 0, 0, 0.3); border-color: rgba(var(--sx-or-rgb), 0.16); }
+.pz-ligne-fermee .pz-glyphe { opacity: 0.55; }
+.pz-categorie .pz-verrou { width: 16px; height: 16px; color: var(--sx-muted); }
+.pz-liste > li[id] { scroll-margin-top: 10px; }
 .pz-sous-liste { margin: 5px 0 4px 14px; padding-left: 8px; border-left: 1px solid rgba(var(--sx-or-rgb), 0.28); }
 /* La famille d'une catégorie (les devinettes) : une ligne sans dessin, son nom et ce qu'elle rassemble. */
 .pz-famille { grid-template-columns: minmax(0, 1fr) auto; }

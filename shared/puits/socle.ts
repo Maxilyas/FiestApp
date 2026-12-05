@@ -663,6 +663,16 @@ export const CHUTE_DE_L_ATELIER = 1
 export const chuteHorsDUneCorde = (f: Pick<Fiche, 'tiree'>, faite: unknown): number => (!f.tiree && faite === undefined ? CHUTE_DE_L_ATELIER : 0)
 
 /**
+ * Un genre est fini quand chacune de ses énigmes écrites est résolue (`e` à `or`) — trouvée, ou **apprise** : résolue
+ * après en avoir vu la solution (le choix du propriétaire du 5 décembre 2026, « Option A »). Ensablée, elle reste à
+ * retenter. C'est ce qui ouvre ses inventions à l'atelier (« que d'abord les gens finissent toutes les énigmes dans
+ * l'original avant de pouvoir inventer », « verrou par genre, c'est bien ») : le serveur le juge en commençant une
+ * invention, la page le lit pour dessiner le verrou — la même règle des deux côtés. Un genre sans énigme écrite n'a
+ * rien à finir. Un choix de produit (`docs/reference/baremes.md`).
+ */
+export const genreFini = (ecrites: readonly string[], faites: Readonly<Record<string, { e: string } | undefined>>): boolean => ecrites.every(enigme => faites[enigme]?.e === 'or')
+
+/**
  * Une énigme à essais trouvée dans ses essais : elle ne fait descendre qu'ainsi, en corde comme à l'atelier. Au-delà,
  * elle se résout — son étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient
  * descendre à coup sûr — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une

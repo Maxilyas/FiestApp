@@ -210,6 +210,11 @@ export interface FinDUnePartie {
    * (`peutDescendre`, le 30 novembre 2026).
    */
   horsDesEssais?: true
+  /**
+   * La dernière énigme écrite de son genre vient d'être résolue (`genreFini`, `shared/puits/socle.ts`) : le Sphinx y
+   * invente désormais à l'atelier, et la fin le dit — sans quoi le verrou s'ouvrait en silence (le 5 décembre 2026).
+   */
+  genreFini?: true
   /** Une énigme à secret : la phrase de sa victoire, que le téléphone ne sait pas compter. */
   bilan?: string
   /** Une énigme à secret : ce qui se révèle une fois finie, pas à pas — sa réponse et son pourquoi. */

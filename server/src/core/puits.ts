@@ -17,7 +17,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
-import { CHUTE_DE_L_ATELIER, alea, chuteDe, chuteHorsDUneCorde, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, alea, chuteDe, chuteHorsDUneCorde, compteDe, entier, etoilesDe, genreFini, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -242,6 +242,10 @@ const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[m
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
 /** Ce que le livre tient d'énigmes écrites, moule par moule : Le Livre refermé (`livreReferme`) les veut toutes, devinettes à part. */
 const LIVRE: Readonly<Record<string, number>> = FICHES.reduce<Record<string, number>>((n, f) => ({ ...n, [f.moule]: (n[f.moule] ?? 0) + 1 }), {})
+/** Les énigmes écrites de chaque genre, sous leur nom : celles qu'il faut avoir finies pour que le Sphinx y invente à l'atelier (`genreFini`). */
+const ECRITES_DU_GENRE: ReadonlyMap<string, readonly string[]> = FICHES.reduce((par, f) => par.set(f.moule, [...(par.get(f.moule) ?? []), f.id]), new Map<string, string[]>())
+/** Son Livre est-il fini dans ce genre ? Les énigmes écrites du genre, toutes résolues — trouvées ou apprises. */
+const aFiniLeGenre = (moule: string, faites: LigneDuProfil['faites']): boolean => genreFini(ECRITES_DU_GENRE.get(moule) ?? [], faites)
 
 /* ------------------------------------------------------------------ */
 /* Les noms d'une énigme                                               */
@@ -1258,7 +1262,12 @@ export class PuitsStore {
         const nom = nomDuJour(demande.enigme)
         corde = ECRITES.has(nom) ? { id: nom } : null
       } else if (typeof demande.moule === 'string' && MOULES[demande.moule]?.tirer) {
-        const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
+        // Le verrou des inventions (le 5 décembre 2026, « que d'abord les gens finissent toutes les énigmes dans
+        // l'original avant de pouvoir inventer ») : à l'atelier, le Sphinx n'invente dans un genre qu'une fois son Livre
+        // fini. La page dessine le verrou de la même règle (`genreFini`) ; ce refus est pour celle d'avant la mise en
+        // ligne, qui offre encore ses cinq niveaux. Une invention déjà en route se rouvre par sa partie, plus haut.
+        if (!aFiniLeGenre(demande.moule, profil.faites)) return refus(409, 'Finis d’abord mes énigmes écrites de ce genre : elles sont au Livre')
+        const niveau =Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
         corde = { moule: demande.moule, graine: graineHorsDuLivre(demande.moule, niveau, 1 + Math.floor(Math.random() * 1_000_000_000)), niveau }
       }
       // Les règles que sa page sait jouer s'écrivent dans la corde d'une partie neuve (`REGLES_DU_PUITS`) : sans elles —
@@ -1470,6 +1479,9 @@ export class PuitsStore {
     // L'Éclat : une fois par jour de Paris, à la première corde du puits résolue — le jour se retient dans le lot même, le tirage vient après.
     const tireLEclat = !!gagnee && partie.origine === 'puits' && comptes.eclat !== jour
     if (tireLEclat) comptes.eclat = jour
+    // La dernière énigme écrite de son genre : son Livre y est fini, le Sphinx y invente désormais à l'atelier, et la fin
+    // le dit. Un genre qui n'invente pas — les devinettes — n'a rien à ouvrir.
+    const finitLeGenre = !!gagnee && !f.tiree && !!MOULES[f.moule]?.tirer && !aFiniLeGenre(f.moule, profil.faites) && aFiniLeGenre(f.moule, faites)
     const issue = gagnee ? 'gagnee' : 'ensablee'
     // Le joueur lit la même fin — l'énigme s'ensable —, mais le journal distingue la langue au chat des essais épuisés :
     // le QG y lit une énigme trop dure, ou une qu'on ne comprend pas (`issueLue`, `shared/qgPuits.ts`).
@@ -1534,6 +1546,7 @@ export class PuitsStore {
       chute,
       profondeur: ecrite ? apres.profondeur : profil.profondeur,
       ...(horsDesEssais && { horsDesEssais: true as const }),
+      ...(finitLeGenre && ecrite && { genreFini: true as const }),
       ...(bilan && { bilan }),
       ...(revele && { revele }),
       ...(gains && { gains }),

@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { ProfileStore } from '../src/auth/profiles'
 import { MOULES_OUVERTS, FICHES_OUVERTES, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { CHANCE_ECLAT, CHANCE_ECLAT_DU_PUITS } from '../../shared/profil'
@@ -362,6 +363,11 @@ test('l’atelier ne paie que cinq énigmes tirées par jour : la sixième ne ra
   await avecBanc(async (banc, horloge) => {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const id = idDe(banc, 'lea')
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026).
+    tenirLeLivrePourFini(banc, 'lea', 'cruches')
+    // Ce Livre appris vaut l'expérience d'une étoile par énigme, à son niveau : la ligne du puits la porte, à part de ce
+    // que l'atelier paie — une fin, elle, ne dit que ce qu'elle rapporte.
+    const duLivre = XP_PAR_ETOILE_DU_PUITS * FICHES_OUVERTES.filter(f => f.moule === 'cruches').reduce((n, f) => n + f.niveau, 0)
     const tiree = () => jouer(banc, lea, { moule: 'cruches', niveau: 1 }, p => solutionDe(p.corde))
     for (let n = 1; n <= ENIGMES_TIREES_PAYEES_PAR_JOUR; n++) {
       const { fin } = await tiree()
@@ -370,18 +376,18 @@ test('l’atelier ne paie que cinq énigmes tirées par jour : la sixième ne ra
       assert.equal(fin.gains.xp, XP_D_UNE_ENIGME_TIREE, `la ${n}ᵉ est payée`)
       assert.equal(fin.gains.confettis, 0)
     }
-    assert.equal(ligneDuPuits(banc, id), XP_D_UNE_ENIGME_TIREE * ENIGMES_TIREES_PAYEES_PAR_JOUR)
+    assert.equal(ligneDuPuits(banc, id), duLivre + XP_D_UNE_ENIGME_TIREE * ENIGMES_TIREES_PAYEES_PAR_JOUR)
     // La suivante se résout, ne paie rien (un trophée peut tomber : il ne compte pas dans ce que le puits paie).
     const trop = await tiree()
     assert.equal(trop.fin.issue, 'gagnee')
     assert.equal(trop.fin.gains?.xp ?? 0, 0)
     assert.equal(trop.fin.gains?.confettis ?? 0, 0)
-    assert.equal(ligneDuPuits(banc, id), XP_D_UNE_ENIGME_TIREE * ENIGMES_TIREES_PAYEES_PAR_JOUR)
+    assert.equal(ligneDuPuits(banc, id), duLivre + XP_D_UNE_ENIGME_TIREE * ENIGMES_TIREES_PAYEES_PAR_JOUR)
     // Le lendemain, à Paris, l'atelier en paie de nouveau.
     horloge.t += UN_JOUR
     const demain = await tiree()
     assert.equal(demain.fin.gains.xp, XP_D_UNE_ENIGME_TIREE)
-    assert.equal(ligneDuPuits(banc, id), XP_D_UNE_ENIGME_TIREE * (ENIGMES_TIREES_PAYEES_PAR_JOUR + 1))
+    assert.equal(ligneDuPuits(banc, id), duLivre + XP_D_UNE_ENIGME_TIREE * (ENIGMES_TIREES_PAYEES_PAR_JOUR + 1))
   })
 })
 

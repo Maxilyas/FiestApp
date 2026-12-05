@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { BRANCHES } from '../../shared/branches'
 import { MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { CHUTE_DE_L_ATELIER, alea, chuteDe, etoilesDe, parmi, rejouer, verifier, type Geste } from '../../shared/puits/socle'
@@ -269,6 +270,9 @@ test('une charge mal formée est un refus, la partie d’un autre aussi, et une 
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
     assert.equal((await poster(banc, lea, '/api/puits/parties', { enigme: 'inconnue' })).status, 404)
     assert.equal((await poster(banc, lea, '/api/puits/parties', 'x')).status, 404)
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026, plus bas).
+    tenirLeLivrePourFini(banc, 'lea', 'cruches')
+    const avant = ((await lire(banc, lea)).corps as PageDuPuits).faites
     const partie = (await poster(banc, lea, '/api/puits/parties', { moule: 'cruches', niveau: 2 })).corps as PartieDuPuits
     assert.ok('graine' in partie.corde && partie.corde.niveau === 2, 'une énigme tirée garde sa graine')
     for (const corps of [{}, { depuis: 0 }, { depuis: 0, gestes: 'x' }, { depuis: -1, gestes: [] }, { depuis: 0, gestes: [3] }, { depuis: 0, gestes: [{ autre: 1 }] }]) {
@@ -280,7 +284,54 @@ test('une charge mal formée est un refus, la partie d’un autre aussi, et une 
     const fin = (await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: solutionDe(partie.corde) })).corps.fin
     assert.equal(fin.issue, 'gagnee')
     // Une énigme tirée ne se retient pas : il y en a sans fin.
-    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites, {})
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites, avant)
+  } finally { await banc.close() }
+})
+
+test('à l’atelier, le Sphinx n’invente dans un genre qu’une fois son Livre fini — appris compris —, et la fin de sa dernière énigme le dit', async () => {
+  // Le souhait du propriétaire, le 5 décembre 2026 : « que d'abord les gens finissent toutes les énigmes dans l'original
+  // avant de pouvoir inventer », « verrou par genre, c'est bien » — et une énigme apprise (résolue après la langue au
+  // chat) finit son genre comme une trouvée (« Option A »).
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const inventer = (moule: string) => poster(banc, lea, '/api/puits/parties', { moule, niveau: 1 })
+    const resoudre = async (enigme: string) => {
+      const p = (await poster(banc, lea, '/api/puits/parties', { enigme })).corps as PartieDuPuits
+      return (await poster(banc, lea, `/api/puits/parties/${p.id}/gestes`, { depuis: 0, gestes: solutionDe(p.corde) })).corps.fin
+    }
+    const ecrites = ((await lire(banc, lea)).corps as PageDuPuits).atelier.filter(e => e.moule === 'cruches').map(e => e.enigme)
+    assert.ok(ecrites.length >= 2, 'le genre a plusieurs énigmes écrites')
+    const [premiere, ...autres] = ecrites as [string, ...string[]]
+
+    // Rien de résolu : fermé, en disant quoi faire — et aucune partie ne s'écrit.
+    const ferme = await inventer('cruches')
+    assert.equal(ferme.status, 409)
+    assert.equal(ferme.corps.error, 'Finis d’abord mes énigmes écrites de ce genre : elles sont au Livre')
+    assert.equal(enBase(banc, db => (db.prepare('SELECT COUNT(*) AS n FROM puits_parties').get() as { n: number }).n), 0)
+
+    // La première laissée à la langue au chat, les autres trouvées : une ensablée reste à retenter, le genre n'est pas fini.
+    const laissee = (await poster(banc, lea, '/api/puits/parties', { enigme: premiere })).corps as PartieDuPuits
+    await poster(banc, lea, `/api/puits/parties/${laissee.id}/abandon`)
+    for (const enigme of autres) assert.equal((await resoudre(enigme)).genreFini, undefined, `${enigme} ne finit pas le genre`)
+    assert.equal((await inventer('cruches')).status, 409, 'une ensablée reste à retenter')
+
+    // Rejouée après sa solution vue, elle est apprise : elle finit le genre, la fin le dit, et le Sphinx y invente.
+    const fin = await resoudre(premiere)
+    assert.equal(fin.issue, 'gagnee')
+    assert.equal(fin.genreFini, true)
+    assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites[premiere], { e: 'or', etoiles: 3, gel: 0 })
+    const ouverte = await inventer('cruches')
+    assert.equal(ouverte.status, 200, JSON.stringify(ouverte.corps))
+    assert.ok('graine' in (ouverte.corps as PartieDuPuits).corde)
+    // Dit une fois : rejouer une énigme du genre fini ne le redit pas.
+    assert.equal((await resoudre(premiere)).genreFini, undefined)
+    // Genre par genre : un autre reste fermé.
+    assert.equal((await inventer('lampes')).status, 409)
+    // Le verrou est celui de l'atelier : la quatrième corde invente toujours — les cordes attendent la décision du
+    // propriétaire (`retours/2026-12-05/le-puits-revu/plan.md`, « Le verrou et les cordes »).
+    assert.equal((await poster(banc, lea, '/api/puits/parties', { invente: true })).status, 200)
   } finally { await banc.close() }
 })
 
@@ -292,6 +343,7 @@ test('la borne des gestes ne compte que l’essai en cours : une énigme résolu
   try {
     await ouvrir(banc)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    tenirLeLivrePourFini(banc, 'lea', 'astres')
     const envoyer = (partie: string, depuis: number, gestes: Geste[]) => poster(banc, lea, `/api/puits/parties/${partie}/gestes`, { depuis, gestes })
     const gardes = (partie: string): Geste[] => enBase(banc, db => JSON.parse((db.prepare('SELECT gestes FROM puits_parties WHERE id = ?').get(partie) as { gestes: string }).gestes))
     // Un joueur qui cherche : il pose et ôte le même astre, sans jamais finir.
@@ -354,6 +406,7 @@ test('une partie garde les règles de son départ : sa page les dit, sa corde le
   try {
     await ouvrir(banc)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    tenirLeLivrePourFini(banc, 'lea', 'tablette', 'cruches')
     const commencer = async (demande: object) => (await poster(banc, lea, '/api/puits/parties', demande)).corps as PartieDuPuits
     // Une page d'avant ne dit pas ses règles : sa partie garde celles d'avant — et les garde, rouverte par une page d'aujourd'hui.
     const avant = await commencer({ enigme: 'dalles-6' })

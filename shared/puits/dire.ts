@@ -75,6 +75,14 @@ export const ditLeTournant = (coup: number): string =>
   coup === 1 ? 'Tout s’est joué à ton *premier* coup.' : `Tout s’est joué à ton *${coup}ᵉ* coup : avant, tu pouvais gagner.`
 
 /**
+ * Ce que le Sphinx dit quand la dernière énigme écrite d'un genre vient d'être résolue (`FinDUnePartie.genreFini`) : le
+ * verrou de ses inventions s'ouvre à l'atelier, et sans cette phrase il s'ouvrait en silence. Dite en revenant au puits :
+ * deux lignes de sa boîte au plus sous le nom de genre le plus long (`REPLIQUE_D_UNE_STRATE_MAX`,
+ * `puits-ecran.test.ts`) — sur trois, la margelle défilerait.
+ */
+export const ditLeGenreFini = (nom: string): string => `*${nom}* : je t’en invente, désormais.`
+
+/**
  * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,
  * et, les essais passés, qu'on peut continuer — jamais qu'elle s'ensable : seule la langue au chat montre la réponse.
  */

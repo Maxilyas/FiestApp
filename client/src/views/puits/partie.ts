@@ -67,4 +67,4 @@ export function apresUneAnnulation(m: MouleQuelconque, f: Fiche, graine: number,
 
 // Ce que l'écran dit d'une partie — son compte, son bilan — se dit aussi au serveur, pour les énigmes à secret :
 // une seule copie, dans `shared/puits/dire.ts`.
-export { bilanDe, compteurDe, resteDit } from '../../../../shared/puits/dire'
+export { bilanDe, compteurDe, ditLeGenreFini, resteDit } from '../../../../shared/puits/dire'

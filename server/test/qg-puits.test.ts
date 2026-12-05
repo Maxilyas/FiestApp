@@ -12,6 +12,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, cookieDe, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { ProfileStore } from '../src/auth/profiles'
 import { normaliser } from '../src/core/sphinx'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
@@ -216,6 +217,8 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     const faux = ['zzz un', 'zzz deux', 'zzz trois'].map((repond): Geste => ({ coup: { repond } }))
     assert.equal((await poster(banc, tom, `/api/puits/parties/${devinette.id}/gestes`, { depuis: 0, gestes: faux })).corps.fin, undefined)
     jouees.push({ moule: 'devinette', issue: 'en-route', etoiles: 0, tiree: false, atelier: true, ecrite: d.id })
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026).
+    tenirLeLivrePourFini(banc, 'tom', 'cruches')
     const tiree = await commencer(tom, { moule: 'cruches', niveau: 2 })
     assert.equal((await poster(banc, tom, `/api/puits/parties/${tiree.id}/gestes`, { depuis: 0, gestes: solutionDe(tiree.corde) })).corps.fin.etoiles, 3)
     jouees.push({ moule: 'cruches', issue: 'gagnee', etoiles: 3, tiree: true, atelier: true })

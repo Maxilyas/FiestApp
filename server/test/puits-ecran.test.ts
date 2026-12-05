@@ -10,7 +10,9 @@ import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { CHUTE_DE_L_ATELIER, METRES_PAR_PALIER as METRES, SOCLES, chuteDe, peutAnnuler, peutSouffler, rejouer, sorteDeCorde, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
-import { TROP_DE_COUPS, ditLeTournant } from '../../shared/puits/dire'
+import { TROP_DE_COUPS, ditLeGenreFini, ditLeTournant } from '../../shared/puits/dire'
+import { REPLIQUE_D_UNE_STRATE_MAX } from '../../shared/puits/strates'
+import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
 import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
 
@@ -295,20 +297,28 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
 
   // Deux parties (le 5 décembre 2026) : Le Livre — les énigmes écrites, qui valent un palier —, puis les inventions, à
   // part. Repliée, chaque catégorie tient sur sa ligne : dans le Livre, son nom et ce qu'on en a résolu, rien de ses
-  // énigmes ; parmi les inventions, la même catégorie, son socle et « sans fin » — ce que chaque moule sait faire, lu du catalogue.
+  // énigmes ; parmi les inventions, la même catégorie — fermée tant que son Livre n'est pas fini (le verrou du 5 décembre
+  // 2026) : sa ligne dit ce qu'il lui reste, un cadenas à la place du chevron, et rien ne s'y déplie.
   const { cleDesInventions } = await import(client('views/puits/Margelle.tsx').href)
   const replie = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
   const quiInventent = PAGE.moules.filter(m => m.tire)
+  const traversees = DE_LA_PAGE.filter(f => f.moule === 'traversee').length
   assert.deepEqual([...replie.matchAll(/class="pz-ligne pz-categorie[^"]*" aria-expanded="(true|false)">.*?<span class="pz-nom">([^<]*)<\/span><span class="pz-detail">([^<]*)</g)].map(x => [x[1], x[2], lisible(x[3]!)]), [
-    ['false', 'Les traversées', `1 sur ${DE_LA_PAGE.filter(f => f.moule === 'traversee').length} résolues`],
+    ['false', 'Les traversées', `1 sur ${traversees} résolues`],
     ['false', 'Les cruches', '0 sur 2 résolues'],
-    ...quiInventent.map(m => ['false', m.nom, `${SOCLES[m.socle].nom} · sans fin`]),
   ])
+  assert.deepEqual([...replie.matchAll(/class="pz-ligne pz-categorie pz-ligne-fermee">.*?<span class="pz-nom">([^<]*)<\/span><span class="pz-detail">([^<]*)<\/span><\/span><svg[^>]*class="[^"]*pz-verrou/g)].map(x => [x[1], lisible(x[2]!)]), [
+    ['Les traversées', `1 sur ${traversees} au Livre · à finir d’abord`],
+    ['Les cruches', '0 sur 2 au Livre · à finir d’abord'],
+  ])
+  assert.equal(quiInventent.length, 2)
+  // Sa ligne du Livre porte l'ancre où le verrou envoie.
+  assert.match(replie, /<li id="pz-livre-cruches"><button type="button" class="pz-ligne pz-categorie" aria-expanded="false">/)
   const livre = replie.indexOf('<h2>Le Livre</h2>')
   assert.ok(livre >= 0 && livre < replie.indexOf('<h2>Mes inventions</h2>'), 'Le Livre d’abord, les inventions ensuite')
   // Chaque partie dit sa règle : ce qui fait descendre, ce qui ne le fait pas.
   assert.match(replie, /<h2>Le Livre<\/h2><p>[^<]*La première fois que tu en trouves une, tu descends d’un palier\.<\/p>/)
-  assert.match(replie, /<h2>Mes inventions<\/h2><p>[^<]*Ici, elles ne font pas descendre\.<\/p>/)
+  assert.match(replie, /<h2>Mes inventions<\/h2><p>Finis un genre au Livre : [^<]*Ici, elles ne font pas descendre\.<\/p>/)
   for (const f of DE_LA_PAGE) assert.ok(!replie.includes(lisible(f.titre)), `${f.titre} se lit dans une catégorie repliée`)
   assert.match(replie, /<div class="pz-filtre" role="group"[^>]*><button type="button" aria-pressed="true">Toutes<\/button><button type="button" aria-pressed="false">À résoudre<\/button><\/div>/)
   // Dépliées : les deux catégories du Livre, et les mêmes parmi les inventions — sous une autre clé, l'une ne déplie pas l'autre.
@@ -335,7 +345,8 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   // Trouvée, ses étoiles et son filet d'or ; ensablée, son pointillé, « À retenter » ; les autres, leur difficulté.
   assert.match(atelier, /class="pz-ligne pz-ligne-or"[^>]*>.*?aria-label="3 étoiles sur 3"/)
   assert.match(atelier, /class="pz-ligne pz-ligne-sable"[^>]*>.*?<span class="pz-detail">À retenter · /)
-  assert.equal([...atelier.matchAll(/<span class="pz-points" role="img" aria-label="difficulté \d sur 5">/g)].length, 6 + 5 * inventeuses, 'six énigmes à faire, et les cinq niveaux de chaque invention')
+  assert.equal([...atelier.matchAll(/<span class="pz-points" role="img" aria-label="difficulté \d sur 5">/g)].length, 6, 'six énigmes à faire — et aucun niveau à choisir : ses deux genres sont fermés')
+  assert.doesNotMatch(atelier, /class="pz-niveaux"/, 'un genre fermé n’offre aucun niveau, même retenu déplié')
   // Jamais faite, une énigme écrite dit le palier qu'elle vaut — pas l'ensablée, dont la solution s'est montrée, ni la trouvée.
   assert.equal([...atelier.matchAll(/<span class="pz-palier">↓ 1 palier<\/span>/g)].length, DE_LA_PAGE.length - 2, 'les cinq jamais faites')
   assert.doesNotMatch(atelier, /pz-ligne-sable"[^>]*>(?:(?!<\/button>).)*pz-palier/, 'une ensablée promet un palier')
@@ -345,9 +356,21 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(apprise, /<span class="pz-nom">Les cruches<\/span><span class="pz-detail">1 sur 2 résolues</)
   // L'atelier se souvient des catégories dépliées plus haut : la seule trouvée de la page garde son filet d'or, l'apprise n'en a pas.
   assert.equal([...apprise.matchAll(/class="pz-ligne pz-ligne-or"/g)].length, 1, 'une apprise n’a pas le filet d’or d’une trouvée')
-  // Une catégorie qui invente : le niveau se choisit, un bouton par niveau — il tournait au gré des répliques du Sphinx.
-  assert.match(atelier, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
-  assert.deepEqual([...atelier.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]).slice(-5), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
+  // Son Livre fini — une trouvée, une apprise : les deux comptent —, la catégorie invente : sa ligne reprend son socle et
+  // « sans fin », et dépliée, le niveau se choisit, un bouton par niveau (il tournait au gré des répliques du Sphinx).
+  // L'autre, pas finie, reste fermée.
+  const [cruche, autreCruche] = DE_LA_PAGE.filter(f => f.moule === 'cruches').map(f => f.id) as [string, string]
+  const ouvert = await rendre(Atelier, { page: { ...PAGE, faites: { ...PAGE.faites, [cruche]: { e: 'or', etoiles: 2, gel: 0 }, [autreCruche]: { e: 'or', etoiles: 3 } } }, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  assert.match(lisible(ouvert), new RegExp(`class="pz-ligne pz-categorie" aria-expanded="true">(?:(?!</button>).)*<span class="pz-nom">Les cruches</span><span class="pz-detail">${SOCLES.chemin.nom} · sans fin<`))
+  assert.match(ouvert, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
+  assert.deepEqual([...ouvert.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
+  assert.deepEqual([...ouvert.matchAll(/class="pz-ligne pz-categorie pz-ligne-fermee">.*?<span class="pz-nom">([^<]*)</g)].map(x => x[1]), ['Les traversées'])
+  // Le verrou ne s'ouvre pas en silence : le Sphinx le dit en revenant au puits, sur deux lignes de sa boîte au plus
+  // — sous le nom de genre le plus long ; sur trois, la margelle défilerait.
+  for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)].filter(x => x.tirer)) {
+    assert.ok(ditLeGenreFini(m.nom).replace(/\*/g, '').length <= REPLIQUE_D_UNE_STRATE_MAX, ditLeGenreFini(m.nom))
+  }
+  assert.match(lire('views/PuitsApp.tsx'), /if \(genreFini && quittee\) await dire\(j, ditLeGenreFini\(quittee\.info\.nom\)\)/)
 
   // Les devinettes en tête, sous « En route », hors de leur socle : sous La Lettre, le dernier, elles arrivaient après
   // vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026).
