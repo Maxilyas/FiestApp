@@ -325,5 +325,52 @@ function tirerUneGrille(graine: number, niveau: Niveau): FicheDAstres {
   }
 }
 
-/** Aucune grille écrite : le programme les tire toutes. */
-export const ASTRES: readonly FicheDAstres[] = []
+/**
+ * Les trois grilles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const ASTRES: readonly FicheDAstres[] = [
+  {
+    id: 'astres-matin', moule: 'astres', niveau: 1,
+    titre: 'Le ciel du matin',
+    source: 'Gardée au Livre, sur le modèle du Takuzu (Binairo, 2009)',
+    recit: [
+      'Au plafond du temple, les soleils de Rê et les lunes de Khonsou se partagent le ciel.',
+      'Autant de soleils que de lunes dans chaque ligne et chaque colonne, et jamais trois pareils à la suite. Un « = » entre deux cases les veut pareilles, un « × » contraires.',
+      'Complète le ciel.',
+    ],
+    regle: 'Touche une case : soleil, lune, vide. Autant de chaque par ligne et par colonne, jamais trois à la suite.',
+    cote: 4, donnes: 'S....L......S..S', liens: [],
+  },
+  {
+    id: 'astres-midi', moule: 'astres', niveau: 2,
+    titre: 'Le ciel de midi',
+    source: 'Gardée au Livre, sur le modèle du Takuzu (Binairo, 2009)',
+    recit: [
+      'Au plafond du temple, les soleils de Rê et les lunes de Khonsou se partagent le ciel.',
+      'Autant de soleils que de lunes dans chaque ligne et chaque colonne, et jamais trois pareils à la suite. Un « = » entre deux cases les veut pareilles, un « × » contraires.',
+      'Complète le ciel.',
+    ],
+    regle: 'Touche une case : soleil, lune, vide. Autant de chaque par ligne et par colonne, jamais trois à la suite.',
+    cote: 6,
+    donnes: '...L...S.L..S...S...........S.LL....',
+    liens: [{ a: 6, b: 12, egal: true }, { a: 21, b: 27, egal: false }, { a: 27, b: 33, egal: false }],
+  },
+  {
+    id: 'astres-minuit', moule: 'astres', niveau: 3,
+    titre: 'Le ciel de minuit',
+    source: 'Gardée au Livre, sur le modèle du Takuzu (Binairo, 2009)',
+    recit: [
+      'Au plafond du temple, les soleils de Rê et les lunes de Khonsou se partagent le ciel.',
+      'Autant de soleils que de lunes dans chaque ligne et chaque colonne, et jamais trois pareils à la suite. Un « = » entre deux cases les veut pareilles, un « × » contraires.',
+      'Complète le ciel.',
+    ],
+    regle: 'Touche une case : soleil, lune, vide. Autant de chaque par ligne et par colonne, jamais trois à la suite.',
+    cote: 6,
+    donnes: '......S.....S.S.L......SS..........S',
+    liens: [{ a: 14, b: 15, egal: false }, { a: 14, b: 20, egal: true }, { a: 20, b: 21, egal: false }, { a: 24, b: 30, egal: false }, { a: 25, b: 26, egal: false }],
+  },
+]

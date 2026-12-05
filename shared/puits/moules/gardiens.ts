@@ -213,5 +213,48 @@ function tirerUneSalle(graine: number, niveau: Niveau): FicheDesGardiens {
   }
 }
 
-/** Aucune salle écrite : le programme les tire toutes. */
-export const GARDIENS: readonly FicheDesGardiens[] = []
+/**
+ * Les trois salles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const GARDIENS: readonly FicheDesGardiens[] = [
+  {
+    id: 'gardiens-veille-1', moule: 'gardiens', niveau: 1,
+    titre: 'La première veille',
+    source: 'Gardée au Livre, sur le modèle de Hitman GO (2014) et de Lara Croft GO (2015) : on bouge, puis tout le monde bouge',
+    recit: [
+      'Les gardiens d’Anubis font leur ronde dans cette salle, toujours la même, un pas à chaque tour.',
+      'Un gardien voit la case où il va : n’y finis pas ton tour, ne te mets pas sur sa route, ne le croise pas.',
+      'Rejoins l’escalier. Attendre est permis.',
+    ],
+    regle: 'Un pas ou attendre ; puis chaque gardien fait le sien. Il voit la case où il va.',
+    large: 5, haut: 5, piliers: [9, 22], entree: 5, sortie: 24, gardiens: [{ ronde: [13, 18, 23, 18] }],
+  },
+  {
+    id: 'gardiens-veille-2', moule: 'gardiens', niveau: 2,
+    titre: 'La deuxième veille',
+    source: 'Gardée au Livre, sur le modèle de Hitman GO (2014) et de Lara Croft GO (2015) : on bouge, puis tout le monde bouge',
+    recit: [
+      'Les gardiens d’Anubis font leur ronde dans cette salle, toujours la même, un pas à chaque tour.',
+      'Un gardien voit la case où il va : n’y finis pas ton tour, ne te mets pas sur sa route, ne le croise pas.',
+      'Rejoins l’escalier. Attendre est permis.',
+    ],
+    regle: 'Un pas ou attendre ; puis chaque gardien fait le sien. Il voit la case où il va.',
+    large: 5, haut: 6, piliers: [12, 15], entree: 25, sortie: 14, gardiens: [{ ronde: [18, 13, 8, 3, 8, 13] }, { ronde: [22, 23, 24, 23] }],
+  },
+  {
+    id: 'gardiens-veille-3', moule: 'gardiens', niveau: 3,
+    titre: 'La troisième veille',
+    source: 'Gardée au Livre, sur le modèle de Hitman GO (2014) et de Lara Croft GO (2015) : on bouge, puis tout le monde bouge',
+    recit: [
+      'Les gardiens d’Anubis font leur ronde dans cette salle, toujours la même, un pas à chaque tour.',
+      'Un gardien voit la case où il va : n’y finis pas ton tour, ne te mets pas sur sa route, ne le croise pas.',
+      'Rejoins l’escalier. Attendre est permis.',
+    ],
+    regle: 'Un pas ou attendre ; puis chaque gardien fait le sien. Il voit la case où il va.',
+    large: 6, haut: 6, piliers: [5, 14, 21, 31], entree: 4, sortie: 33, gardiens: [{ ronde: [27, 26, 25, 24, 25, 26] }, { ronde: [22, 16, 10, 16] }],
+  },
+]

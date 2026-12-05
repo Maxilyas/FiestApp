@@ -324,6 +324,43 @@ const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
 }))
 const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null))
 
+/**
+ * Ce qu'une énigme demande de jouer : sa fiche sans son nom, ses mots, son niveau ni ce qu'elle accorde d'essais ou de
+ * coups — deux énigmes qui se jouent pareil ont la même, écrite ou tirée.
+ */
+const joueeDe = (f: Fiche): string =>
+  JSON.stringify({ ...f, id: undefined, titre: undefined, source: undefined, recit: undefined, regle: undefined, explication: undefined, tiree: undefined, niveau: undefined, essais: undefined, coupsMax: undefined })
+/** Une sonde tire son secret de son nom et du tour (`depart`), pas de sa fiche : deux salles aux mêmes mesures ne sont pas la même énigme. */
+const seReconnaitASaFiche = (m: MouleQuelconque | undefined): m is MouleQuelconque => !!m?.tirer && m.socle !== 'sonde'
+/** Les énigmes du Livre que leur tirage pourrait refaire, et à quels niveaux il le pourrait : là seulement, une graine se vérifie. */
+const DU_LIVRE: ReadonlySet<string> = new Set(FICHES.filter(f => seReconnaitASaFiche(MOULES[f.moule])).map(joueeDe))
+const ECRITES_A_CE_NIVEAU: ReadonlySet<string> = new Set(FICHES.filter(f => seReconnaitASaFiche(MOULES[f.moule])).map(f => `${f.moule}|${f.niveau}`))
+const GRAINES_SURES = new Map<string, number>()
+/** Combien de graines voisines on essaie : la deuxième suffit presque toujours, et la boucle doit finir. */
+const GRAINES_ESSAYEES = 20
+
+/**
+ * Une graine dont le tirage ne refait pas une énigme du Livre : celle qu'on propose, sinon la première de ses voisines
+ * qui en sort (le 5 décembre 2026, quand chaque genre a reçu ses énigmes écrites). Une invention identique à une énigme
+ * écrite en aurait montré la solution après la langue au chat — une étoile de plus et un palier pour qui la rejoue au
+ * Livre. Mesuré : une graine sur trois mille refaisait une salle écrite du scarabée, qui n'en a que deux cents et
+ * quelques au niveau 3. **La garde est ici, où le serveur choisit une graine** — une corde, celle du Sphinx, une
+ * invention de l'atelier —, jamais dans `tirer` : le tirage ne change pas, et une partie en route se rejoue telle
+ * quelle. Gardée en mémoire : les cordes d'un palier se retirent à chaque page.
+ */
+export function graineHorsDuLivre(moule: string, niveau: Niveau, graine: number): number {
+  const m = MOULES[moule]
+  if (!seReconnaitASaFiche(m) || !ECRITES_A_CE_NIVEAU.has(`${moule}|${niveau}`)) return graine
+  const cle = `${moule}|${niveau}|${graine}`
+  const deja = GRAINES_SURES.get(cle)
+  if (deja !== undefined) return deja
+  let sure = graine
+  for (let essai = 0; essai < GRAINES_ESSAYEES && DU_LIVRE.has(joueeDe(m.tirer!(sure, niveau) as Fiche)); essai++) sure = (sure % 1_000_000_000) + 1
+  if (GRAINES_SURES.size >= 4000) GRAINES_SURES.clear()
+  GRAINES_SURES.set(cle, sure)
+  return sure
+}
+
 /** Une corde lue de la base : sa forme, rien de plus — et une énigme écrite sous son nom d'aujourd'hui. */
 function lireUneCorde(brut: unknown): Corde | null {
   if (typeof brut !== 'object' || brut === null) return null
@@ -361,7 +398,8 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
   const cordes: Corde[] = []
   const niveaux = niveauxDuPalier(profondeur)
   const sortes = sortesDuPalier(profondeur)
-  const tiree = (moule: string, niveau: Niveau): Corde => ({ moule, graine: entier(hasard, 1, 1_000_000_000), niveau })
+  // Jamais une graine qui referait une énigme du Livre (`graineHorsDuLivre`) : la même à chaque visite, comme le reste.
+  const tiree = (moule: string, niveau: Niveau): Corde => ({ moule, graine: graineHorsDuLivre(moule, niveau, entier(hasard, 1, 1_000_000_000)), niveau })
   for (const [rang, cible] of niveaux.entries()) {
     const sorte = sortes[rang]!
     const genres = Object.values(MOULES).filter(m => !pris.has(m.cle) && sorteDeCorde(m) === sorte)
@@ -422,7 +460,8 @@ export function cordeDuSphinx(profileId: string, profondeur: number, tirages: nu
   const pris = new Set(cordes.map(c => ficheDe(c)?.moule))
   const libres = tireurs.filter(m => !pris.has(m.cle))
   const m = parmi(hasard, libres.length ? libres : tireurs)
-  return { moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: niveauxDuPalier(profondeur)[1] }
+  const niveau = niveauxDuPalier(profondeur)[1]
+  return { moule: m.cle, graine: graineHorsDuLivre(m.cle, niveau, entier(hasard, 1, 1_000_000_000)), niveau }
 }
 
 /**
@@ -1220,7 +1259,7 @@ export class PuitsStore {
         corde = ECRITES.has(nom) ? { id: nom } : null
       } else if (typeof demande.moule === 'string' && MOULES[demande.moule]?.tirer) {
         const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
-        corde = { moule: demande.moule, graine: 1 + Math.floor(Math.random() * 1_000_000_000), niveau }
+        corde = { moule: demande.moule, graine: graineHorsDuLivre(demande.moule, niveau, 1 + Math.floor(Math.random() * 1_000_000_000)), niveau }
       }
       // Les règles que sa page sait jouer s'écrivent dans la corde d'une partie neuve (`REGLES_DU_PUITS`) : sans elles —
       // une page ouverte avant la mise en ligne —, la partie se joue aux règles d'avant, des deux côtés.

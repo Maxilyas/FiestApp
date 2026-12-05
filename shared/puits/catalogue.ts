@@ -33,9 +33,10 @@ import { trait, TRAITS } from './moules/trait'
 import { traversee, TRAVERSEES } from './moules/traversee'
 
 // L'ordre est celui de l'atelier, socle par socle : les chemins, les poses, les duels.
-// Les blocs du tombeau et les dessins cachés n'ont pas d'énigme écrite : le Sphinx les invente toutes (la revue du
-// 29 novembre 2026) ; le labyrinthe du Minotaure et le scarabée non plus (le 30 novembre 2026), ni les gardiens, les
-// jarres, le compte est bon, le jour et la nuit et le fil d'Ariane (le 1er décembre 2026).
+// Chaque genre a ses énigmes écrites depuis le 5 décembre 2026 : les neuf que le Sphinx inventait seul — les blocs du
+// tombeau et les dessins cachés (la revue du 29 novembre 2026), le labyrinthe du Minotaure et le scarabée (le 30), les
+// gardiens, les jarres, le compte est bon, le jour et la nuit et le fil d'Ariane (le 1er décembre) — en gardent trois
+// chacun au Livre, écrites en dur.
 export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, minotaure, gardiens, scarabee, jarres, compte, echiquier, damier, carre, trait, allumettes, dessins, astres, ariane, dalles, cailloux, tablette }
 export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...MINOTAURE, ...GARDIENS, ...SCARABEE, ...JARRES, ...COMPTES, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DESSINS, ...ASTRES, ...ARIANE, ...DALLES, ...CAILLOUX, ...TABLETTE]
 

@@ -104,9 +104,18 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
      première énigme du genre, puis à « Relire ». Il montre la règle, jamais
      une solution : les autres genres se décident un par un, là où la règle ne
      se comprend pas (les pouces et les langues au chat du QG le diront).
-2. **Le Livre complet** : trois à cinq originaux par genre, chacun une idée
-   neuve plutôt qu'une taille de plus, figés en données ; les originaux qui se
-   gagnent par la même idée sont remplacés. De 72 à environ 150.
+2. **Le Livre complet** — sa première moitié faite le 5 décembre 2026
+   (« D'accord ») : chacun des treize genres sans énigme écrite en garde trois,
+   aux niveaux 1, 2 et 3 — ceux des douze premiers paliers, et la plus douce
+   d'un genre ne sera pas une invention verrouillée derrière des originaux plus
+   durs — : cent onze au Livre. Dix genres : choisies parmi ce que le tirage
+   invente (la médiane de soixante graines), puis écrites en dur ; les
+   dessins : trois faits à la main ; les pièges et les rayons : un nom et des
+   mesures. Le serveur ne tend plus de graine dont le tirage refait une énigme
+   du Livre (une sur trois mille refaisait une salle du scarabée). **Reste** : des originaux à « idée neuve » plutôt qu'une
+   taille de plus, et le remplacement de ceux qui se gagnent par la même idée
+   (les trois cailloux, les trois dalles) — à écrire à la main, un genre à la
+   fois.
 3. **Les cordes à thème** — faites le 5 décembre 2026 : une à deviner, une à
    déduire, une à manœuvrer à chaque palier, le risque tournant entre les
    trois, chaque genre la même chance dans sa sorte. La sorte ne s'écrit pas
@@ -133,7 +142,18 @@ tablée après les phases 1 et 4.
 
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
-- La quatrième corde : ouverte au premier genre fini, ou à un palier.
+- **Le verrou et les cordes** (la phase 5, à décider avant de l'écrire). À
+  l'atelier, c'est acquis : un genre n'invente qu'une fois son Livre fini. Mais
+  les cordes inventent aussi, et deux règles s'y opposent :
+  - *la quatrième corde*, « Le Sphinx en invente une » : seulement parmi les
+    genres finis (elle disparaît de la margelle jusqu'au premier genre fini, et
+    n'invente d'abord que dans celui-là), ou ouverte à un palier donné ;
+  - *les trois cordes* : aujourd'hui, un genre sans énigme écrite à ce niveau
+    tend une invention. Les verrouiller aussi tarirait les cordes du plus haut
+    niveau tant qu'aucun genre n'est fini (peu de genres ont une écrite de
+    niveau 5) : moins de descentes de trois paliers, Sans filet et les portes
+    plus rares. Les laisser inventer garde le puits tel qu'il est, mais on y
+    rencontre des inventions avant d'avoir fini les originaux.
 - **Les essais à l'atelier** : une énigme à essais (une devinette en a trois)
   n'y fait descendre que trouvée dans ses essais, comme en corde — sans quoi
   accuser chaque suspect des menteurs l'un après l'autre serait un palier
@@ -141,3 +161,35 @@ tablée après les phases 1 et 4.
   règle pourrait se lever : à dire.
 - Les étoiles perdues d'une énigme apprise ou figée se rachètent-elles sur une
   « jumelle » inventée du même genre ?
+
+## Vu en chemin, hors du plan
+
+Deux défauts d'écran que le rendu a montrés en photographiant les nouvelles
+fiches, et qui existaient avant elles (les énigmes inventées des mêmes mesures
+les ont) :
+
+- un dessin caché de huit cases de côté (les inventions des niveaux 4 et 5)
+  fait défiler la salle en 360 × 640 — 8 px avec une seule rangée de nombres
+  au-dessus, davantage avec deux ;
+- une salle des pièges de huit rangées défile de 10 px quand son titre passe
+  sur deux lignes dans l'en-tête, à côté de « 3 essais pour descendre » — ce
+  qui arrive aux titres longs des salles inventées.
+
+Les fiches du Livre les évitent (sept cases au plus, des titres courts).
+
+Un troisième, que les cordes à thème rendent plus fréquent — une devinette
+tient désormais une corde à chaque palier : **onze titres de devinettes sur
+429 prennent quatre lignes sur une corde**, qui n'en montre que trois (ils s'y
+lisent coupés d'un « … »). Mesuré sur la vraie margelle en 360 × 640, en
+posant chacun des 540 titres écrits sur une corde ; les 111 autres énigmes
+tiennent toutes. Ce sont : « Il vole en oiseau et chante en crapaud », « Deux
+qui fuient, deux qui poursuivent », « Trois demoiselles dans une assiette »,
+« Vingt marmites, vingt couvercles », « Un chanteur de mai, son propre
+Homère », « Un gros animal qu'on avale sans peine », « Une embuscade aux
+filets légers », « Plus élevé qu'aucun, j'obéis à chacun », « Ma baguette
+rassemble vivants et morts », « Une langue qui ne parle qu'en mouvement »,
+« Mère de milliers d'enfants écrasés ». `rendu-puits.ts` le dit quand son pire
+cas tombe sur l'une d'elles (« coupé sur une corde »), une fois sur quelques
+exécutions. À raccourcir par le rangement des devinettes
+(`puits-devinettes.ts`, une décision de relecture par titre), pas à la main
+dans la réserve, qu'un rangement referait.

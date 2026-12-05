@@ -21,7 +21,8 @@ import { sarcophage, SARCOPHAGE } from './sarcophage'
 import { sorite, SORITES } from './sorite'
 
 // L'ordre est celui de l'atelier : les sondes, les preuves, les lettres — les devinettes au bout, leurs familles dedans.
-// Les rayons et les pièges n'ont pas d'énigme écrite : le Sphinx tire chaque salle (le 30 novembre 2026).
+// Chacun a ses énigmes écrites : les rayons, les pièges, les cadenas et la balance, que le Sphinx tirait seuls, en
+// gardent trois au Livre depuis le 5 décembre 2026.
 export const MOULES_A_SECRET: Readonly<Record<string, SecretQuelconque>> = { code, sarcophage, rayons, pieges, menteurs, sorite, grille, cadenas, balance, chiffre, cryptarithme, devinette }
 export const FICHES_A_SECRET: readonly Fiche[] = [...CODE, ...SARCOPHAGE, ...RAYONS, ...PIEGES, ...MENTEURS, ...SORITES, ...GRILLES, ...CADENAS, ...BALANCES, ...CHIFFRE, ...CRYPTARITHME, ...DEVINETTES]
 // Les noms que des énigmes à secret ont quittés, par leur empreinte : seules des devinettes en ont changé (`renommees`).

@@ -203,5 +203,48 @@ function tirerUnCompte(graine: number, niveau: Niveau): FicheDuCompte {
   }
 }
 
-/** Aucun compte écrit : le programme les tire tous. */
-export const COMPTES: readonly FicheDuCompte[] = []
+/**
+ * Les trois comptes du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const COMPTES: readonly FicheDuCompte[] = [
+  {
+    id: 'compte-berger', moule: 'compte', niveau: 1,
+    titre: 'Le compte du berger',
+    source: 'Gardée au Livre, sur le modèle du « Compte est bon » (Des chiffres et des lettres, 1972)',
+    recit: [
+      'Le scribe me doit 34 mesures, et il n’a que ces plaques.',
+      'Prends deux plaques et une opération : le résultat devient une plaque. Jamais de nombre négatif, et une division doit tomber juste.',
+      'Trouve 34, en aussi peu d’opérations que tu peux.',
+    ],
+    regle: 'Touche une plaque, une opération, une autre plaque. Atteins le compte.',
+    plaques: [1, 6, 7, 8], cible: 34,
+  },
+  {
+    id: 'compte-batelier', moule: 'compte', niveau: 2,
+    titre: 'Le compte du batelier',
+    source: 'Gardée au Livre, sur le modèle du « Compte est bon » (Des chiffres et des lettres, 1972)',
+    recit: [
+      'Le scribe me doit 37 mesures, et il n’a que ces plaques.',
+      'Prends deux plaques et une opération : le résultat devient une plaque. Jamais de nombre négatif, et une division doit tomber juste.',
+      'Trouve 37, en aussi peu d’opérations que tu peux.',
+    ],
+    regle: 'Touche une plaque, une opération, une autre plaque. Atteins le compte.',
+    plaques: [1, 4, 6, 7, 8], cible: 37,
+  },
+  {
+    id: 'compte-orfevre', moule: 'compte', niveau: 3,
+    titre: 'Le compte de l’orfèvre',
+    source: 'Gardée au Livre, sur le modèle du « Compte est bon » (Des chiffres et des lettres, 1972)',
+    recit: [
+      'Le scribe me doit 154 mesures, et il n’a que ces plaques.',
+      'Prends deux plaques et une opération : le résultat devient une plaque. Jamais de nombre négatif, et une division doit tomber juste.',
+      'Trouve 154, en aussi peu d’opérations que tu peux.',
+    ],
+    regle: 'Touche une plaque, une opération, une autre plaque. Atteins le compte.',
+    plaques: [1, 2, 3, 6, 50, 75], cible: 154,
+  },
+]

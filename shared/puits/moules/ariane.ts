@@ -294,5 +294,51 @@ function tirerUneSalle(graine: number, niveau: Niveau): FicheDAriane {
   }
 }
 
-/** Aucune salle écrite : le programme les tire toutes. */
-export const ARIANE: readonly FicheDAriane[] = []
+/**
+ * Les trois salles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const ARIANE: readonly FicheDAriane[] = [
+  {
+    id: 'ariane-lin', moule: 'ariane', niveau: 1,
+    titre: 'La pelote de lin',
+    source: 'Gardée au Livre, sur le modèle de Zip (LinkedIn, 2025) et des chemins numérotés',
+    recit: [
+      'Ariane a noué son fil à la première pierre. Il doit passer par toutes les cases de la salle, une seule fois chacune.',
+      'Il touche les pierres gravées dans l’ordre de leurs nombres, et s’arrête à la dernière. Les murs, il ne les traverse pas.',
+      'Déroule le fil.',
+    ],
+    regle: 'Touche une case voisine du bout du fil ; une case du fil le rembobine. Toutes les cases, les pierres dans l’ordre.',
+    large: 4, haut: 4, pierres: [{ case: 13, n: 1 }, { case: 9, n: 2 }, { case: 3, n: 3 }, { case: 11, n: 4 }], murs: [],
+  },
+  {
+    id: 'ariane-laine', moule: 'ariane', niveau: 2,
+    titre: 'La pelote de laine',
+    source: 'Gardée au Livre, sur le modèle de Zip (LinkedIn, 2025) et des chemins numérotés',
+    recit: [
+      'Ariane a noué son fil à la première pierre. Il doit passer par toutes les cases de la salle, une seule fois chacune.',
+      'Il touche les pierres gravées dans l’ordre de leurs nombres, et s’arrête à la dernière. Les murs, il ne les traverse pas.',
+      'Déroule le fil.',
+    ],
+    regle: 'Touche une case voisine du bout du fil ; une case du fil le rembobine. Toutes les cases, les pierres dans l’ordre.',
+    large: 5,
+    haut: 5,
+    pierres: [{ case: 6, n: 1 }, { case: 23, n: 2 }, { case: 15, n: 3 }, { case: 13, n: 4 }, { case: 12, n: 5 }, { case: 8, n: 6 }],
+    murs: [13, 25],
+  },
+  {
+    id: 'ariane-soie', moule: 'ariane', niveau: 3,
+    titre: 'La pelote de soie',
+    source: 'Gardée au Livre, sur le modèle de Zip (LinkedIn, 2025) et des chemins numérotés',
+    recit: [
+      'Ariane a noué son fil à la première pierre. Il doit passer par toutes les cases de la salle, une seule fois chacune.',
+      'Il touche les pierres gravées dans l’ordre de leurs nombres, et s’arrête à la dernière. Les murs, il ne les traverse pas.',
+      'Déroule le fil.',
+    ],
+    regle: 'Touche une case voisine du bout du fil ; une case du fil le rembobine. Toutes les cases, les pierres dans l’ordre.',
+    large: 5, haut: 6, pierres: [{ case: 18, n: 1 }, { case: 21, n: 2 }, { case: 16, n: 3 }, { case: 3, n: 4 }, { case: 15, n: 5 }], murs: [4, 34, 46, 54],
+  },
+]

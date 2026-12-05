@@ -304,5 +304,31 @@ export const pieges: MouleASecret<FicheDePieges, EtatDePieges, CoupDePieges, Pie
   },
 }
 
-/** Aucune salle écrite : le Sphinx les arme toutes, et les réarme après chaque piège. */
-export const PIEGES: readonly FicheDePieges[] = []
+/**
+ * Les trois salles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Une salle écrite est **son nom
+ * et ses mesures, écrits en dur** — celles des niveaux 1, 2 et 3 le jour où elles sont entrées. Ses pièges s'arment
+ * d'après son nom et le tour (`armer`) : les mêmes pour tous à la première partie, ailleurs après chaque piège. **Son
+ * nom ne change donc jamais**, et ce que son niveau demande à la logique (`SALLES_DU_NIVEAU` : les paires) non plus sans
+ * la réarmer autrement : une partie en route ne s'y rejouerait plus.
+ */
+export const PIEGES: readonly FicheDePieges[] = [
+  // Des titres courts, d'une seule ligne dans l'en-tête : à côté de « 3 essais pour descendre », un titre de deux lignes
+  // faisait défiler de 10 px une salle de huit rangées en 360 × 640 (le rendu du 5 décembre 2026).
+  salleEcrite('pieges-sceau-1', 1, 'Le sceau d’ocre', 6, 6, 5),
+  salleEcrite('pieges-sceau-2', 2, 'Le sceau d’azur', 7, 7, 8),
+  salleEcrite('pieges-sceau-3', 3, 'Le sceau d’or', 7, 8, 11),
+]
+function salleEcrite(id: string, niveau: Niveau, titre: string, large: number, haut: number, combien: number): FicheDePieges {
+  return {
+    id, moule: 'pieges', niveau, titre,
+    source: 'Gardée au Livre, sur le modèle du démineur (Mined-Out, 1983 ; Windows, 1990) — sans jamais avoir à deviner',
+    recit: [
+      `Sous ${combien} des ${large * haut} dalles de cette salle, un piège attend le pied du pillard.`,
+      'Chaque dalle que tu ouvres dit combien de pièges dorment dans les huit qui l’entourent. Je t’ai ouvert un coin pour commencer.',
+      'Ouvre toutes les dalles sûres. Ici, on ne devine jamais : tout se déduit.',
+    ],
+    regle: 'Ouvre les dalles sûres : chaque nombre compte les pièges des huit dalles autour.',
+    large, haut, pieges: combien, essais: ESSAIS_DES_PIEGES,
+  }
+}

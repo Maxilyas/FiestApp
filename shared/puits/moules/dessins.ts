@@ -5,9 +5,10 @@
 // les nombres naît au Japon à la fin des années 1980 ; il a depuis cent noms,
 // et aucun n'est repris ici, ni aucune de ses grilles.
 //
-// Rien n'y est écrit : le Sphinx les tire toutes (`tirer`), d'une petite
-// bibliothèque de dessins à lui — un scarabée, une croix ansée, une barque… —,
-// retournés, décalés, semés d'étoiles. Une grille n'entre que si elle se résout
+// Le Sphinx les tire (`tirer`) d'une petite bibliothèque de dessins à lui — un
+// scarabée, une croix ansée, une barque… —, retournés, décalés, semés
+// d'étoiles ; trois autres, dessinés à la main hors de cette bibliothèque, sont
+// au Livre (`DESSINS`, le 5 décembre 2026). Une grille n'entre que si elle se résout
 // par la seule logique, une ligne à la fois (`resoudre`) : c'est la preuve
 // qu'elle n'a qu'une solution, et qu'on n'y devine jamais. Une pose à livre
 // ouvert : la fiche porte son dessin, le téléphone la résout aussi.
@@ -637,5 +638,29 @@ export const MOTIFS_DES_DESSINS: readonly MotifDeDessin[] = [
 
 /* ------------------------------------------------------------------ */
 
-/** Aucune énigme écrite : le Sphinx les tire toutes, et le puits n'a pas de fond. */
-export const DESSINS: readonly FicheDeDessins[] = []
+/**
+ * Les trois dessins du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). **Dessinés à la main, hors de
+ * la bibliothèque du tirage** : un dessin tiré n'est jamais l'un d'eux, ni l'un d'eux retourné ou décalé — sans quoi une
+ * invention, sa solution montrée après la langue au chat, aurait dit celle du Livre. Chacun se résout par la seule
+ * logique, une ligne à la fois (`resoudre`, que `puits-enigmes.test.ts` relit), au barème de son niveau : cinq, six et
+ * sept cases de côté, deux, trois et quatre passes. Jamais huit de côté : la salle y défile en 360 × 640 (8 px avec une
+ * seule rangée de nombres au-dessus, le rendu du 5 décembre 2026). Leur nom de code ne dit pas ce qu'ils montrent :
+ * c'est la récompense.
+ */
+export const DESSINS: readonly FicheDeDessins[] = [
+  dessine('dessins-livre-a', 1, 'Ce qui perce le ciel', 'un obélisque', 'On le dresse devant les temples, et sa pointe attrape le premier rayon du matin.', ['..#..', '..#..', '.###.', '.###.', '#####']),
+  dessine('dessins-livre-b', 2, 'Ce qui attend le pharaon', 'un trône', 'Un seul homme a le droit de s’y asseoir.', ['#.....', '#.....', '#####.', '#...#.', '#...#.', '#...#.']),
+  dessine('dessins-livre-c', 3, 'Le maître du fleuve', 'un crocodile', 'On dirait un tronc qui flotte — jusqu’à ce qu’il ouvre la gueule.', ['.......', '....##.', '#..####', '##.####', '#######', '.#####.', '.#.#.#.']),
+]
+/** Une fiche écrite, de son dessin : ses nombres s'en lisent (`nombresDe`), rien ne s'en tire. */
+function dessine(id: string, niveau: Niveau, titre: string, montre: string, souffle: string, dessin: readonly string[]): FicheDeDessins {
+  const { lignes, colonnes } = nombresDe(dessin)
+  return {
+    id, moule: 'dessins', niveau, titre,
+    source: 'Dessinée pour le Livre, sur le modèle des grilles à colorier par les nombres',
+    recit: ['J’ai dessiné quelque chose dans cette grille, puis je l’ai effacé : il ne m’en reste que les nombres.', souffle, 'Rien ne s’y devine : tout s’y déduit, une ligne après l’autre.'],
+    regle: 'Les nombres disent les blocs de cases noires de chaque ligne et colonne, dans l’ordre.',
+    taille: dessin.length, lignes, colonnes, dessin, montre,
+  }
+}

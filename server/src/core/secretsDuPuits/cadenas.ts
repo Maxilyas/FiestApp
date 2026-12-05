@@ -177,5 +177,59 @@ export const cadenas: MouleASecret<FicheDeCadenas, EtatDeCadenas, CoupDeCadenas,
   },
 }
 
-/** Aucun cadenas écrit : le Sphinx les tire tous. */
-export const CADENAS: readonly FicheDeCadenas[] = []
+/**
+ * Les trois cadenas du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`). **Leur titre tient sur une ligne de l'en-tête**, à
+ * côté de « 3 essais pour descendre » : sur deux, cinq indices faisaient défiler la salle de 10 px en 360 × 640, et les
+ * outils passaient sous le Sphinx (« Le coffre du marchand », au rendu).
+ */
+export const CADENAS: readonly FicheDeCadenas[] = [
+  {
+    id: 'cadenas-batelier', moule: 'cadenas', niveau: 1,
+    titre: 'Le coffre du batelier',
+    source: 'Gardée au Livre, sur le modèle de l’énigme du cadenas (« 682 ») qui a fait le tour des réseaux en 2023',
+    recit: [
+      'Ce coffre ferme d’un cadenas à trois molettes, et ses chiffres sont tous différents.',
+      'Un voleur a essayé quelques combinaisons avant toi ; le cadenas lui a dit, chaque fois, combien de chiffres étaient justes, et s’ils étaient à leur place.',
+      'Une seule combinaison respecte tout ce qu’il a dit. Ouvre le coffre.',
+    ],
+    regle: 'Chaque ligne dit ses chiffres justes, à leur place ou non. Tourne les molettes, puis ouvre.',
+    essais: 3,
+    chiffres: 3,
+    indices: [{ tente: [7, 8, 9], places: 0, ailleurs: 0 }, { tente: [4, 2, 8], places: 0, ailleurs: 0 }, { tente: [9, 6, 5], places: 0, ailleurs: 0 }, { tente: [1, 6, 5], places: 1, ailleurs: 0 }, { tente: [8, 6, 0], places: 0, ailleurs: 1 }],
+    combinaison: [1, 0, 3],
+  },
+  {
+    id: 'cadenas-scribe', moule: 'cadenas', niveau: 2,
+    titre: 'Le coffre du scribe',
+    source: 'Gardée au Livre, sur le modèle de l’énigme du cadenas (« 682 ») qui a fait le tour des réseaux en 2023',
+    recit: [
+      'Ce coffre ferme d’un cadenas à trois molettes, et ses chiffres sont tous différents.',
+      'Un voleur a essayé quelques combinaisons avant toi ; le cadenas lui a dit, chaque fois, combien de chiffres étaient justes, et s’ils étaient à leur place.',
+      'Une seule combinaison respecte tout ce qu’il a dit. Ouvre le coffre.',
+    ],
+    regle: 'Chaque ligne dit ses chiffres justes, à leur place ou non. Tourne les molettes, puis ouvre.',
+    essais: 3,
+    chiffres: 3,
+    indices: [{ tente: [8, 5, 7], places: 0, ailleurs: 0 }, { tente: [2, 3, 1], places: 0, ailleurs: 1 }, { tente: [4, 9, 5], places: 0, ailleurs: 0 }, { tente: [3, 2, 9], places: 1, ailleurs: 0 }, { tente: [2, 8, 6], places: 0, ailleurs: 2 }],
+    combinaison: [6, 2, 0],
+  },
+  {
+    id: 'cadenas-vizir', moule: 'cadenas', niveau: 3,
+    titre: 'Le coffre du vizir',
+    source: 'Gardée au Livre, sur le modèle de l’énigme du cadenas (« 682 ») qui a fait le tour des réseaux en 2023',
+    recit: [
+      'Ce coffre ferme d’un cadenas à trois molettes, et ses chiffres sont tous différents.',
+      'Un voleur a essayé quelques combinaisons avant toi ; le cadenas lui a dit, chaque fois, combien de chiffres étaient justes, et s’ils étaient à leur place.',
+      'Une seule combinaison respecte tout ce qu’il a dit. Ouvre le coffre.',
+    ],
+    regle: 'Chaque ligne dit ses chiffres justes, à leur place ou non. Tourne les molettes, puis ouvre.',
+    essais: 3,
+    chiffres: 3,
+    indices: [{ tente: [7, 6, 0], places: 0, ailleurs: 1 }, { tente: [4, 5, 7], places: 0, ailleurs: 0 }, { tente: [3, 8, 7], places: 1, ailleurs: 0 }, { tente: [9, 0, 5], places: 0, ailleurs: 1 }, { tente: [0, 7, 9], places: 0, ailleurs: 1 }],
+    combinaison: [3, 9, 6],
+  },
+]

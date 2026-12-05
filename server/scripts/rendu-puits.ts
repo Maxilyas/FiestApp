@@ -596,7 +596,8 @@ try {
     // Les moules à secret avec les autres : leur plateau se rend des vues du serveur, et leur solution se dit en mots.
     for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)]) {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
-      // Une catégorie sans énigme écrite — le Sphinx les invente toutes — se photographie d'une énigme inventée, au niveau 3.
+      // Une catégorie sans énigme écrite se photographie d'une énigme inventée, au niveau 3 — plus aucune depuis le
+      // 5 décembre 2026, où chaque genre a reçu les siennes : le chemin reste pour un genre qui naîtrait sans.
       if (![...FICHES_OUVERTES, ...FICHES_A_SECRET].some(x => x.moule === m.cle)) {
         await deplier(page, m.nom, true)
         await page.locator(`.pz-niveaux[aria-label="M’en inventer une : ${m.nom}"] .pz-niveau`).nth(2).tap()
@@ -636,11 +637,14 @@ try {
           await page.locator('.pz-al-main').tap()
           await page.waitForSelector('.pz-al-main', { state: 'detached' })
         }
-        // Un moule à secret qui souffle : la forme du mot, puis sa première lettre — ce que le serveur révèle.
+        // Un moule à secret qui souffle : la forme du mot d'une devinette, puis sa première lettre ; une dalle sûre des
+        // pièges, puis une autre — ce que le serveur révèle. Les pièges ont une salle écrite depuis le 5 décembre 2026 :
+        // jusque-là, seule une devinette passait par ici, et le script attendait sa forme pour tous.
         if ((m as SecretQuelconque).souffle) {
           await page.getByRole('button', { name: 'Un indice' }).tap()
           await page.getByRole('button', { name: 'Oui, souffle-moi' }).tap()
-          await page.waitForSelector('.pz-dv-forme')
+          if (m.cle === 'devinette') await page.waitForSelector('.pz-dv-forme')
+          else await page.waitForTimeout(900)
           await page.getByRole('button', { name: 'Un indice' }).tap()
           await page.waitForTimeout(600)
           await photo(page, `30-${m.cle}-${f.id}-souffle`, seLit)

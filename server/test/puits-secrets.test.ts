@@ -159,11 +159,12 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
         }
       }
     }
-    // Les genres sans énigme écrite — les rayons, les pièges (le 30 novembre 2026), les cadenas et la balance (le
-    // 1er décembre) — s'inventent à l'atelier : la partie part sans son secret, un coup se juge au serveur, et la langue
-    // au chat la révèle.
-    const sansEcrite = Object.keys(MOULES_A_SECRET).filter(cle => !FICHES_A_SECRET.some(f => f.moule === cle))
-    assert.deepEqual(sansEcrite.sort(), ['balance', 'cadenas', 'pieges', 'rayons'])
+    // Chaque genre a ses énigmes écrites depuis le 5 décembre 2026 (trois au Livre pour ceux qui n'en avaient aucune).
+    assert.deepEqual(Object.keys(MOULES_A_SECRET).filter(cle => !FICHES_A_SECRET.some(f => f.moule === cle)), [])
+    // Les quatre derniers venus — les rayons, les pièges (le 30 novembre 2026), les cadenas et la balance (le
+    // 1er décembre) — s'inventent aussi à l'atelier : la partie part sans son secret, un coup se juge au serveur, et la
+    // langue au chat la révèle.
+    const sansEcrite = ['balance', 'cadenas', 'pieges', 'rayons']
     // Un coup qui ne finit rien : un rayon, une dalle soufflée — jamais un piège —, un poids nul, une combinaison aux
     // chiffres répétés — la bonne les a tous différents.
     const UN_COUP: Record<string, { coup: unknown; indice?: true }> = {

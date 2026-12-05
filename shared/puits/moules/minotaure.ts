@@ -351,5 +351,48 @@ function ficheTiree(graine: number, niveau: Niveau, hasard: () => number, r: Ret
 
 /* ------------------------------------------------------------------ */
 
-/** Aucun labyrinthe écrit : ceux d'Abbott sont à lui, le programme tire les nôtres. */
-export const MINOTAURE: readonly FicheDuMinotaure[] = []
+/**
+ * Les trois labyrinthes du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const MINOTAURE: readonly FicheDuMinotaure[] = [
+  {
+    id: 'minotaure-entree', moule: 'minotaure', niveau: 1,
+    titre: 'L’entrée du dédale',
+    source: 'Gardée au Livre, sur le modèle des labyrinthes logiques de Robert Abbott (Mad Mazes, 1990)',
+    recit: [
+      'Sous le sable, un labyrinthe, et son Minotaure qui t’attend.',
+      'Il fait deux pas quand tu en fais un. Mais il ne réfléchit pas : il vient vers toi de côté d’abord, puis en haut ou en bas — et un mur l’arrête net.',
+      'Sors par la porte d’or sans qu’il te touche.',
+    ],
+    regle: 'Un pas, ou attendre : il en fait deux vers toi, de côté d’abord. Un mur l’arrête.',
+    large: 4, haut: 4, murs: [2, 7, 9, 12, 13, 17, 26], porte: { case: 3, cote: 'd' }, thesee: 1, minotaure: 13,
+  },
+  {
+    id: 'minotaure-coeur', moule: 'minotaure', niveau: 2,
+    titre: 'Le cœur du dédale',
+    source: 'Gardée au Livre, sur le modèle des labyrinthes logiques de Robert Abbott (Mad Mazes, 1990)',
+    recit: [
+      'Sous le sable, un labyrinthe, et son Minotaure qui t’attend.',
+      'Il fait deux pas quand tu en fais un. Mais il ne réfléchit pas : il vient vers toi de côté d’abord, puis en haut ou en bas — et un mur l’arrête net.',
+      'Sors par la porte d’or sans qu’il te touche.',
+    ],
+    regle: 'Un pas, ou attendre : il en fait deux vers toi, de côté d’abord. Un mur l’arrête.',
+    large: 4, haut: 5, murs: [4, 5, 12, 18, 21, 24, 26, 29, 31, 32], porte: { case: 16, cote: 'b' }, thesee: 17, minotaure: 1,
+  },
+  {
+    id: 'minotaure-fond', moule: 'minotaure', niveau: 3,
+    titre: 'Le fond du dédale',
+    source: 'Gardée au Livre, sur le modèle des labyrinthes logiques de Robert Abbott (Mad Mazes, 1990)',
+    recit: [
+      'Sous le sable, un labyrinthe, et son Minotaure qui t’attend.',
+      'Il fait deux pas quand tu en fais un. Mais il ne réfléchit pas : il vient vers toi de côté d’abord, puis en haut ou en bas — et un mur l’arrête net.',
+      'Sors par la porte d’or sans qu’il te touche.',
+    ],
+    regle: 'Un pas, ou attendre : il en fait deux vers toi, de côté d’abord. Un mur l’arrête.',
+    large: 6, haut: 6, murs: [0, 9, 12, 14, 15, 17, 18, 19, 21, 35, 41, 43, 44, 50, 52, 57, 60], porte: { case: 11, cote: 'd' }, thesee: 25, minotaure: 30,
+  },
+]

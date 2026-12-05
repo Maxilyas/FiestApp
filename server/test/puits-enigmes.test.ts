@@ -11,7 +11,7 @@ import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFF
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
-import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
+import { cordeDuSphinx, cordesDuPalier, ficheDe, graineHorsDuLivre } from '../src/core/puits'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre } from '../src/core/secretsDuPuits/rayons'
 import { CADENAS_DU_NIVEAU, reponseDuCadenas } from '../src/core/secretsDuPuits/cadenas'
@@ -20,6 +20,7 @@ import { texteDIndice as texteDuCadenas } from '../../shared/puits/secrets/caden
 import { resoudreLesJarres } from '../../shared/puits/moules/jarres'
 import { erreursDesAstres } from '../../shared/puits/moules/astres'
 import { COMPTES_DU_NIVEAU } from '../../shared/puits/moules/compte'
+import { MOTIFS_DES_DESSINS, nombresDe, resoudre, type FicheDeDessins } from '../../shared/puits/moules/dessins'
 import { LAMPES, LAMPES_DU_NIVEAU, type FicheDeLampes } from '../../shared/puits/moules/lampes'
 import { PARTAGE_DES_LE_NIVEAU, type FicheDeCruches } from '../../shared/puits/moules/cruches'
 import { SANS_PREPARATION_DES_LE_NIVEAU, type FicheDeSabliers } from '../../shared/puits/moules/sabliers'
@@ -127,6 +128,100 @@ test('le juge des énigmes tirées : variées, jamais triviales, nommées pour t
   }
 })
 
+test('chaque genre a ses énigmes écrites : trois au Livre pour ceux que le Sphinx inventait seuls, et le serveur ne tend jamais une graine qui les referait', () => {
+  // Le souhait du propriétaire du 5 décembre 2026 : « que d'abord les gens finissent toutes les énigmes dans l'original
+  // avant de pouvoir inventer ». Treize genres n'avaient aucune énigme écrite.
+  const moules: Readonly<Record<string, MouleQuelconque>> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
+  const fiches = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
+  for (const m of Object.values(moules)) assert.ok(fiches.some(f => f.moule === m.cle), `${m.nom} n’a aucune énigme écrite`)
+  const DU_5_DECEMBRE = ['blocs', 'compte', 'gardiens', 'jarres', 'minotaure', 'scarabee', 'ariane', 'astres', 'dessins', 'balance', 'cadenas', 'pieges', 'rayons']
+  for (const cle of DU_5_DECEMBRE) {
+    const siennes = fiches.filter(f => f.moule === cle)
+    // Les trois premiers niveaux : ceux des douze premiers paliers, et la plus douce d'un genre est au Livre.
+    assert.deepEqual(siennes.map(f => f.niveau), [1, 2, 3], `${cle} : trois énigmes, aux niveaux 1, 2 et 3`)
+    for (const f of siennes) {
+      assert.equal(f.tiree, undefined, `${f.id} se dit tirée`)
+      assert.ok(f.titre.length <= TITRE_MAX, `« ${f.titre} » ne tient pas sur une corde`)
+      assert.match(f.source, /^(Gardée au Livre|Dessinée pour le Livre)/, `${f.id} ne dit pas qu’elle est du Livre`)
+      assert.ok(verifier(moules[cle]!, f).ok, `${f.id} ne se résout pas`)
+    }
+    assert.equal(new Set(siennes.map(f => f.titre)).size, 3, `${cle} : trois titres`)
+  }
+  assert.equal(fiches.filter(f => f.moule !== 'devinette').length, 111, 'les énigmes du Livre, hors devinettes')
+
+  // Une invention n'est jamais une énigme du Livre : sa solution, montrée après la langue au chat, dirait celle de
+  // l'énigme écrite. Le tirage, lui, ne change pas — une partie en route s'y rejoue — : c'est le serveur qui écarte la
+  // graine, là où il en choisit une (`graineHorsDuLivre`). Aux graines mêmes qui refont une énigme écrite (mesurées le
+  // 5 décembre 2026 : au niveau 1, un genre a peu d'énigmes) : la graine rendue en est une autre, la même à chaque
+  // demande, et son tirage n'est plus du Livre.
+  const jouee = (f: Fiche) => JSON.stringify({ ...f, id: undefined, titre: undefined, recit: undefined, source: undefined, regle: undefined, tiree: undefined, niveau: undefined })
+  const ecrites = new Set(fiches.map(jouee))
+  const QUI_REFONT: readonly [cle: string, graine: number, niveau: Niveau][] = [
+    ['scarabee', 2334, 1], ['scarabee', 3050, 1], ['scarabee', 3322, 2], ['scarabee', 4289, 2], ['scarabee', 8842, 3], ['scarabee', 10240, 3],
+    ['jarres', 12740, 1], ['jarres', 14281, 1], ['compte', 2157, 1], ['compte', 11905, 1], ['compte', 13243, 2], ['compte', 18630, 2],
+    ['astres', 2542, 1], ['astres', 4095, 1], ['ariane', 11404, 1], ['ariane', 12405, 1],
+  ]
+  for (const [cle, graine, niveau] of QUI_REFONT) {
+    const m = moules[cle]!
+    assert.ok(ecrites.has(jouee(m.tirer!(graine, niveau) as Fiche)), `${cle} : la graine ${graine} ne refait plus une énigme écrite — l’épreuve ne prouve plus rien`)
+    const sure = graineHorsDuLivre(cle, niveau, graine)
+    assert.notEqual(sure, graine, `${cle} : la graine ${graine} est tendue telle quelle`)
+    const f = m.tirer!(sure, niveau) as Fiche
+    assert.ok(!ecrites.has(jouee(f)), `${cle} : la graine ${sure} refait encore une énigme du Livre`)
+    assert.ok(verifier(m, f).ok, `${cle} : la graine ${sure} ne se résout pas`)
+    assert.equal(graineHorsDuLivre(cle, niveau, graine), sure, 'la même à chaque demande : les cordes d’un palier se retirent à chaque page')
+  }
+  // Une graine sans histoire revient telle quelle — aux graines des épreuves, dans chaque genre —, et un niveau sans
+  // énigme écrite ne se vérifie pas : un tirage du plus haut niveau n'est pas refait pour rien.
+  for (const cle of DU_5_DECEMBRE) {
+    for (const niveau of NIVEAUX) {
+      for (let g = 1; g <= 5; g++) {
+        const graine = g * 7919 + niveau
+        const sure = graineHorsDuLivre(cle, niveau, graine)
+        if (niveau > 3) assert.equal(sure, graine, `${cle} : une graine du niveau ${niveau} a changé`)
+        assert.ok(!ecrites.has(jouee(moules[cle]!.tirer!(sure, niveau) as Fiche)) || cle === 'pieges' || cle === 'rayons', `${cle} : la graine ${sure} refait une énigme du Livre`)
+      }
+    }
+  }
+  // Une sonde tire son secret de son nom, pas de sa fiche : deux salles aux mêmes mesures ne sont pas la même énigme.
+  assert.equal(graineHorsDuLivre('rayons', 1, 4242), 4242)
+  assert.equal(graineHorsDuLivre('pieges', 2, 4242), 4242)
+  assert.equal(graineHorsDuLivre('inconnu', 2, 4242), 4242)
+  // Et les cordes passent par elle : aucune corde tirée d'un profil, sur les douze premiers paliers, ne refait une écrite.
+  for (let palier = 0; palier < 12; palier++) {
+    for (const profil of ['a', 'b', 'c', 'd']) {
+      const cordes = cordesDuPalier(profil, palier, 0, {})
+      for (const c of [...cordes, cordeDuSphinx(profil, palier, 0, cordes)]) {
+        if (!c || 'id' in c) continue
+        const m = moules[c.moule]!
+        if (m.socle !== 'sonde') assert.ok(!ecrites.has(jouee(ficheDe(c)!)), `la corde ${c.moule} ${c.graine} du palier ${palier} refait une énigme du Livre`)
+      }
+    }
+  }
+  // Les dessins du Livre sont dessinés à la main, hors de la bibliothèque du tirage, et se résolvent par la seule logique.
+  for (const f of FICHES_OUVERTES.filter(x => x.moule === 'dessins') as FicheDeDessins[]) {
+    assert.ok(!MOTIFS_DES_DESSINS.some(motif => motif.montre === f.montre), `${f.id} montre un dessin que le tirage sait faire`)
+    assert.deepEqual(nombresDe(f.dessin), { lignes: f.lignes, colonnes: f.colonnes }, f.id)
+    assert.ok(resoudre(f.taille, f.lignes, f.colonnes).resolue, `${f.id} demande de deviner`)
+    assert.ok(f.taille <= 7, `${f.id} : à huit cases de côté, la salle défile en 360 × 640`)
+    assert.doesNotMatch(f.id, /obelisque|trone|crocodile/, 'son nom de code dit ce qu’il montre')
+  }
+  // Une salle des pièges du Livre se finit par la seule logique, à sa première partie comme réarmée après un piège :
+  // chaque dalle soufflée est une dalle que la logique sait sûre.
+  const pieges = MOULES_A_SECRET.pieges!
+  for (const f of FICHES_A_SECRET.filter(x => x.moule === 'pieges')) {
+    for (const tour of [0, 1]) {
+      let e = pieges.depart(f, tour) as { souffles: number }
+      for (let pas = 0; pas < 80 && !pieges.fini(f, e); pas++) {
+        const r = pieges.jouer(f, { ...e, souffles: 0 }, { souffle: true })
+        assert.ok(r.etat, `${f.id}, tour ${tour} : la logique s’arrête — ${r.refus}`)
+        e = r.etat as { souffles: number }
+      }
+      assert.deepEqual(pieges.fini(f, e), { gagne: true }, `${f.id}, tour ${tour}`)
+    }
+  }
+})
+
 test('rejouer : une défaite fait repartir l’énigme, un coup refusé arrête la partie', () => {
   const f = ficheOuverte({ id: 'loup-chevre-chou' })!
   const m = mouleDe(f)
@@ -192,9 +287,12 @@ test('« Annuler » reprend aussi le dernier coup d’une pose, et sa note n’e
       assert.equal(rejouer(m, f, 1, [{ coup: v.solution![0] }, { annule: true }]).refus, 'La partie est finie.', f.id)
       continue
     }
-    // Un coup qui ne finit rien, annulé : le plateau du départ, et rien n'a compté.
+    // Un coup qui ne finit rien, annulé : le plateau du départ, et rien n'a compté. Un autre que le premier de la
+    // solution, là où le moule dit ses coups permis ; sinon ce premier coup même — les dessins, le jour et la nuit et le
+    // fil d'Ariane, écrits depuis le 5 décembre 2026, ne les énumèrent pas.
     const depart = m.depart(f, 0)
-    const detour: Geste = { coup: m.coups!(f, depart).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]) && !m.fini(f, m.jouer(f, depart, c).etat ?? depart)) }
+    const autre = m.coups?.(f, depart).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]) && !m.fini(f, m.jouer(f, depart, c).etat ?? depart))
+    const detour: Geste = { coup: autre ?? v.solution![0] }
     const annule = rejouer(m, f, 1, [detour, { annule: true }])
     assert.equal(annule.refus, undefined, f.id)
     assert.deepEqual(annule.etat, depart, f.id)
