@@ -334,6 +334,16 @@ si son personnage trouve, selon le niveau de l'énigme et sa force (les
 consignes, « Jouer comme ton personnage » ; la fiche, « Sa force »). Le retour
 ne cite aucune solution : le propriétaire joue aussi.
 
+**Le modèle de ses joueurs** : le plus petit (`haiku`), réflexion légère — le
+choix du propriétaire, le 5 décembre 2026 (« avec de plus petits modèles » ;
+Sonnet le 30 novembre). Il coûte une fraction d'une tablée sur Sonnet, mais
+**il joue court** : trois quarts d'heure donnés, moins de cinq minutes jouées,
+dix-huit énigmes à cinq (`retours/2026-12-05/tablee-du-puits/synthese.md`).
+Donne donc à chacun, dans ses valeurs du jour, **un nombre d'énigmes à jouer**
+(« au moins huit, dont un duel et deux devinettes ») et ce qu'il doit avoir vu
+avant d'écrire son retour, pas une durée ; et relis chaque gêne dans le code :
+ses retours sont moins sûrs.
+
 ## Adapter la tablée
 
 - **Une autre soirée** : une fiche de plus dans `personas/`, sur le modèle des

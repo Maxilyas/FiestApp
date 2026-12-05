@@ -191,12 +191,15 @@ export function Atelier({
   onTirer,
   onReprendre,
   onRetour,
+  onFerme,
   ouvrir = [],
 }: {
   page: PageDuPuits
   occupe: boolean
   onEnigme: (enigme: string) => void
   onTirer: (moule: string, niveau: Niveau) => void
+  /** Un genre encore fermé de « Mes inventions », touché : son nom, pour que le Sphinx dise pourquoi on arrive au Livre. */
+  onFerme?: (nom: string) => void
   /** Rouvrir une énigme laissée en route, là où elle en était. */
   onReprendre: (partie: string) => void
   onRetour: () => void
@@ -352,7 +355,14 @@ export function Atelier({
       const finies = ecrites.filter(e => resolue(e.enigme)).length
       return (
         <li key={m.cle}>
-          <button type="button" className="pz-ligne pz-categorie pz-ligne-fermee" onClick={() => versLeLivre(m.cle)}>
+          <button
+            type="button"
+            className="pz-ligne pz-categorie pz-ligne-fermee"
+            onClick={() => {
+              versLeLivre(m.cle)
+              onFerme?.(m.nom)
+            }}
+          >
             <Glyphe moule={m.cle} taille={22} />
             <span>
               <span className="pz-nom">{espacesFines(m.nom)}</span>

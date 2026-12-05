@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { CHUTE_DE_L_ATELIER, METRES_PAR_PALIER as METRES, SOCLES, chuteDe, peutAnnuler, peutSouffler, rejouer, sorteDeCorde, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
-import { TROP_DE_COUPS, ditLeGenreFini, ditLeTournant } from '../../shared/puits/dire'
+import { TROP_DE_COUPS, ditLeGenreFerme, ditLeGenreFini, ditLeTournant } from '../../shared/puits/dire'
 import { REPLIQUE_D_UNE_STRATE_MAX } from '../../shared/puits/strates'
 import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
@@ -369,7 +369,12 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   // — sous le nom de genre le plus long ; sur trois, la margelle défilerait.
   for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)].filter(x => x.tirer)) {
     assert.ok(ditLeGenreFini(m.nom).replace(/\*/g, '').length <= REPLIQUE_D_UNE_STRATE_MAX, ditLeGenreFini(m.nom))
+    assert.ok(ditLeGenreFerme(m.nom).replace(/\*/g, '').length <= REPLIQUE_D_UNE_STRATE_MAX, ditLeGenreFerme(m.nom))
   }
+  // Un genre fermé touché mène au Livre, et le Sphinx dit pourquoi : sans un mot, quatre joueurs sur cinq ne savaient
+  // pas « si c'est verrouillé ou cassé » (la tablée du 5 décembre 2026).
+  assert.match(lire('views/puits/Margelle.tsx'), /versLeLivre\(m\.cle\)\s+onFerme\?\.\(m\.nom\)/)
+  assert.match(lire('views/PuitsApp.tsx'), /onFerme=\{nom => parler\(ditLeGenreFerme\(nom\)\)\}/)
   assert.match(lire('views/PuitsApp.tsx'), /if \(genreFini && quittee\) await dire\(j, ditLeGenreFini\(quittee\.info\.nom\)\)/)
 
   // Les devinettes en tête, sous « En route », hors de leur socle : sous La Lettre, le dernier, elles arrivaient après

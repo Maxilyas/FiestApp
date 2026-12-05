@@ -83,6 +83,14 @@ export const ditLeTournant = (coup: number): string =>
 export const ditLeGenreFini = (nom: string): string => `*${nom}* : je t’en invente, désormais.`
 
 /**
+ * Ce que le Sphinx dit quand on touche un genre encore fermé de « Mes inventions » : son toucher mène à ses énigmes du
+ * Livre, et sans un mot quatre joueurs sur cinq ne savaient pas « si c'est verrouillé ou cassé », ni où ils étaient
+ * arrivés (la tablée du 5 décembre 2026, `retours/2026-12-05/tablee-du-puits/synthese.md`). Deux lignes de sa boîte au
+ * plus, comme `ditLeGenreFini`.
+ */
+export const ditLeGenreFerme = (nom: string): string => `*${nom}* : finis d’abord mon Livre.`
+
+/**
  * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,
  * et, les essais passés, qu'on peut continuer — jamais qu'elle s'ensable : seule la langue au chat montre la réponse.
  */

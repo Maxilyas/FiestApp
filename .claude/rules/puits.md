@@ -536,7 +536,9 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   (`e` à `or`, son « Option A ») ; une ensablée reste à retenter. Le serveur la juge en commençant une invention
   (`commencer`, `{ moule, niveau }` : 409, pour la page d'avant la mise en ligne), la page la lit pour dessiner le
   verrou (`invention`, `Margelle.tsx` : `pz-ligne-fermee`, « 1 sur 3 au Livre · à finir d'abord », un cadenas — un
-  vrai bouton, qui mène à sa catégorie du Livre, `versLeLivre`, `idAuLivre`). **Le verrou ne s'ouvre pas en
+  vrai bouton, qui mène à sa catégorie du Livre, `versLeLivre`, `idAuLivre`, **et le Sphinx dit pourquoi**,
+  `onFerme`, `ditLeGenreFerme` : sans un mot, quatre joueurs sur cinq ne savaient pas « si c'est verrouillé ou
+  cassé », ni où ils étaient arrivés — la tablée du 5 décembre 2026). **Le verrou ne s'ouvre pas en
   silence** : la fin de la dernière énigme du genre le dit (`FinDUnePartie.genreFini`, jamais pour un genre qui
   n'invente pas), et le Sphinx l'annonce en revenant (`ditLeGenreFini`, `shared/puits/dire.ts` — deux lignes de sa
   boîte sous le nom de genre le plus long, `puits-ecran.test.ts` ; `revenir` déplie alors sa catégorie et ses
