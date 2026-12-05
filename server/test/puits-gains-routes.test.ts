@@ -155,7 +155,18 @@ test('« Le Sphinx en invente une » : une énigme tirée à la mesure du palier
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const id = idDe(banc, 'lea')
     let p = await page(banc, lea)
-    assert.ok(p.inventee, 'la page annonce la quatrième corde')
+    // Parmi les genres finis seulement (le choix du propriétaire du 5 décembre 2026) : tant qu'aucun ne l'est, la
+    // margelle ne la montre pas, et la page d'avant la mise en ligne, qui la tend encore, s'entend dire quoi faire.
+    assert.equal(p.inventee, null, 'rien de fini : pas de quatrième corde')
+    const tropTot = await poster(banc, lea, '/api/puits/parties', { invente: true })
+    assert.equal(tropTot.status, 409)
+    assert.equal(tropTot.corps.error, 'Finis d’abord un genre de mon Livre : j’inventerai dans celui-là')
+    const FINIS = ['cruches', 'lampes', 'traversee', 'grenouilles']
+    tenirLeLivrePourFini(banc, 'lea', ...FINIS)
+    // Ces Livres appris valent l'expérience d'une étoile par énigme, à son niveau : la ligne du puits la porte.
+    const duLivre = XP_PAR_ETOILE_DU_PUITS * FICHES_OUVERTES.filter(f => FINIS.includes(f.moule)).reduce((n, f) => n + f.niveau, 0)
+    p = await page(banc, lea)
+    assert.ok(p.inventee, 'un genre fini : la page annonce la quatrième corde')
     // Elle ne dit ni son moule ni son titre : c'est sa surprise.
     assert.deepEqual(Object.keys(p.inventee).sort(), ['chute', 'enigme', 'niveau'])
     assert.equal(p.inventee.chute, chuteDe(p.inventee.niveau, 0))
@@ -164,6 +175,7 @@ test('« Le Sphinx en invente une » : une énigme tirée à la mesure du palier
     const une = (await poster(banc, lea, '/api/puits/parties', { invente: true })).corps as PartieDuPuits
     assert.equal(une.origine, 'puits')
     assert.ok('graine' in une.corde && 'moule' in une.corde, 'une énigme tirée')
+    assert.ok(FINIS.includes((une.corde as { moule: string }).moule), 'elle invente dans un genre fini')
     assert.equal(une.enigme, p.inventee.enigme)
     assert.equal((une.corde as { niveau: number }).niveau, p.inventee.niveau)
     // La même demande rend la même partie : on ne perd rien à rouvrir la corde.
@@ -195,7 +207,7 @@ test('« Le Sphinx en invente une » : une énigme tirée à la mesure du palier
     assert.equal(fin.profondeur, fin.chute)
     // Une énigme tirée ne paie pas d'étoiles : seule sa chute rapporte.
     assert.equal(fin.gains.xp, XP_PAR_PALIER_DU_PUITS * fin.chute)
-    assert.equal(ligneDuPuits(banc, id), fin.gains.xp)
+    assert.equal(ligneDuPuits(banc, id), duLivre + fin.gains.xp)
     assert.equal((await page(banc, lea)).profondeur, fin.chute)
   })
 })

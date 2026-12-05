@@ -104,7 +104,10 @@ export const cailloux: Moule<FicheDeCailloux, EtatDeCailloux, CoupDeCailloux> = 
       },
     }
   },
-  fini: (_f, e) => (e.reste ? null : e.moi % 2 ? { gagne: true } : { perdu: `Tu en tiens ${e.moi} : c’est pair. L’impair est dans ma patte.` }),
+  // La défaite se dit d'abord d'un mot (« Perdu : », aux trois duels) : dans les seuls mots du genre — « c'est pair.
+  // L'impair est dans ma patte » —, un joueur au lecteur d'écran ne savait plus s'il avait gagné (la tablée du
+  // 5 décembre 2026). Deux lignes de la boîte au plus.
+  fini: (_f, e) => (e.reste ? null : e.moi % 2 ? { gagne: true } : { perdu: `Perdu : tu en tiens ${e.moi}, c’est pair. L’impair est à moi.` }),
   riposte(f, e, hasard) {
     const prises = prisesDe(f)
     const bonnes = prisesGagnantes(prises, totalDe(f), e.reste, e.moi)

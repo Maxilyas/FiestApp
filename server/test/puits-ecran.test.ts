@@ -188,6 +188,40 @@ test('un duel perdu dit au téléphone à quel coup il a tourné, sans rien dire
   assert.equal(ditLeTournant(3), 'Tout s’est joué à ton *3ᵉ* coup : avant, tu pouvais gagner.')
   // Deux lignes de la boîte du Sphinx au plus, comme les autres répliques d'une salle.
   assert.ok(ditLeTournant(12).replace(/\*/g, '').length <= 58, ditLeTournant(12))
+  // La défaite se dit d'abord d'un mot, aux trois duels — dans les seuls mots du genre, un joueur au lecteur d'écran
+  // ne savait plus s'il avait gagné (la tablée du 5 décembre 2026) —, et tient sur deux lignes de la boîte.
+  for (const cle of ['dalles', 'cailloux', 'tablette']) {
+    const duel = MOULES_OUVERTS[cle]!
+    const perdues = FICHES_OUVERTES.filter(x => x.moule === cle).flatMap(fiche => {
+      const d = duel.depart(fiche, 0)
+      const fautive = duel.coups!(fiche, d).find(c => { const e = duel.jouer(fiche, d, c).etat; return e && !duel.fini(fiche, e) && duel.peutGagner!(fiche, e) })
+      if (!fautive) return []
+      let p = apresUnCoup(duel, fiche, 7, [], fautive)
+      for (let pas = 0; pas < 60 && !p.perdue; pas++) p = apresUnCoup(duel, fiche, 7, p.gestes, duel.coups!(fiche, p.rejeu.etat)[0])
+      return p.perdue ? [p.perdue.phrase as string] : []
+    })
+    assert.ok(perdues.length > 0, `${cle} : aucune partie perdue à lire`)
+    for (const phrase of perdues) {
+      assert.match(phrase, /^Perdu : /, `${cle} : ${phrase}`)
+      assert.ok(phrase.length <= REPLIQUE_D_UNE_STRATE_MAX, `${cle} : ${phrase}`)
+    }
+  }
+  // Un coup soufflé se dit avec la victoire, comme aux devinettes : « Battu du premier coup. » seul, sous deux
+  // étoiles, se lisait comme un faux compte (vu au rendu, le même soir).
+  const { bilanDe } = await import(client('views/puits/partie.ts').href)
+  const cailloux = MOULES_OUVERTS.cailloux!
+  const sept = FICHES_OUVERTES.find(x => x.moule === 'cailloux')!
+  assert.equal(bilanDe(cailloux, sept, verifier(cailloux, sept), { coups: 3, defaites: 0 }), 'Battu du premier coup.')
+  assert.equal(bilanDe(cailloux, sept, verifier(cailloux, sept), { coups: 3, defaites: 0, indices: 2 }), 'Battu du premier coup, avec 2 indices.')
+  assert.equal(bilanDe(cailloux, sept, verifier(cailloux, sept), { coups: 3, defaites: 1, indices: 1 }), 'Battu à la 2ᵉ partie, avec un indice.')
+  // Un duel gagné par un coup soufflé : le Sphinx propose d'en dire la stratégie — « l'indice m'a fait gagner, je n'ai
+  // rien appris », quatre retours de la même tablée —, la note d'une énigme écrite figée avant qu'il la dise.
+  const page = lire('views/PuitsApp.tsx')
+  const pourquoi = page.indexOf("sur.info.socle === 'duel' && sur.moule && sur.fiche.explication?.length && rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes).indices > 0")
+  assert.ok(pourquoi > 0, 'la question ne se pose qu’après un duel gagné par un indice, quand sa stratégie se dit')
+  const suite = page.slice(pourquoi, pourquoi + 900)
+  assert.match(suite, /Tu veux savoir pourquoi \? Tes gains s’arrêteront à cette note\./)
+  assert.ok(suite.indexOf('api.puits.solutionVue(sur.fiche.id)') > 0 && suite.indexOf('api.puits.solutionVue(sur.fiche.id)') < suite.indexOf('montrerLaSolution(j)'), 'dit au serveur avant de montrer')
   // Un chemin n'a pas de tournant : son malheur se dit seul.
   const chemin = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
   assert.equal(apresUnCoup(MOULES_OUVERTS.traversee!, chemin, 7, [], { traverse: ['homme', 'chou'] }).perdue.tournant, undefined)

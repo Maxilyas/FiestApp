@@ -30,7 +30,8 @@ descendre et ne s'ouvrent, genre par genre, qu'une fois son Livre fini. Une éni
 partagent. Une partie n'est que la liste de ses gestes : le téléphone joue sans
 attendre, le serveur rejoue depuis le départ et lui seul dit la partie gagnée, ses
 étoiles et sa chute (invariant 1). Une quatrième corde, « Le Sphinx en invente
-une », est une énigme tirée qui fait descendre comme les autres ; plusieurs
+une », est une énigme tirée qui fait descendre comme les autres — d'un genre
+dont on a fini le Livre, et absente tant qu'on n'en a fini aucun ; plusieurs
 énigmes attendent en route (huit au plus), chacune avec ses coups. **Il paie
 depuis le 29 novembre 2026** (`shared/puits/gains.ts`, le barème arrêté avec le
 propriétaire, `docs/reference/baremes.md`) : une ligne d'expérience à part,
@@ -350,11 +351,18 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   (`sortesDuPalier`) : tiré de la graine du palier, comme ses niveaux — jamais du
   profil ni de `tirages`, « D'autres cordes » ne le change pas. **Dans sa
   sorte, les cordes tirent le genre avant l'énigme** (`cordesDuPalier`), chacun
-  la même chance (son choix du 1er décembre 2026) : tout moule qui tire, puis
-  une écrite de ce genre à ce niveau s'il en reste, sinon une tirée — tirées
-  parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
-  tenu presque chaque corde, et les treize genres sans énigme écrite n'auraient
-  paru qu'à la quatrième. **Les devinettes ne s'inventent pas** : leur niveau
+  la même chance (son choix du 1er décembre 2026) — tirées parmi toutes les
+  énigmes écrites, les genres à beaucoup d'énigmes auraient tenu presque chaque
+  corde —, **et les originaux d'abord** (le 5 décembre au soir, « je valide ta
+  recommandation » ; la décision « Le verrou et les cordes ») : en lice, les
+  seuls genres à qui il reste une énigme écrite à ce niveau, tant qu'il y en
+  a ; quand il n'en reste aucune dans la sorte, tout genre qui invente, et la
+  corde s'invente. Jamais un verrou genre par genre sur ces trois-là : cinq
+  genres seulement ont une énigme écrite de niveau 5, et les cordes du plus
+  haut niveau auraient manqué. Une épreuve qui compte la part de chaque genre
+  dit de quel joueur elle parle — un nouveau venu (les genres au Livre à ce
+  niveau) ou qui a fini le Livre (tous ceux qui inventent) —, sur un millier de
+  tirages : à quatre cents, un genre sur douze sortait à 57 pour 33. **Les devinettes ne s'inventent pas** : leur niveau
   épuisé, la corde tend la plus proche qui reste ; toutes trouvées, une énigme
   inventée d'un autre genre tient sa corde. La sorte ne s'écrit pas sur la
   corde — la margelle tient à 7 px — : elle se dit à l'oreille (`.sr-only`), le
@@ -543,9 +551,11 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   n'invente pas), et le Sphinx l'annonce en revenant (`ditLeGenreFini`, `shared/puits/dire.ts` — deux lignes de sa
   boîte sous le nom de genre le plus long, `puits-ecran.test.ts` ; `revenir` déplie alors sa catégorie et ses
   inventions). Rien ne s'écrit pour lui : il se relit de `faites`. **Une invention déjà en route se rouvre
-  toujours** (par sa partie). **Les cordes ne le lisent pas** — les trois, ni la quatrième : elles inventent comme
-  avant, ce qui reste à décider (`plan.md`, « Le verrou et les cordes »). Une épreuve ou un script qui veut une
-  énigme inventée à l'atelier tient d'abord son genre pour fini (`tenirLeLivrePourFini`, `server/test/puits-banc.ts` :
+  toujours** (par sa partie). **La quatrième corde le lit aussi** (`cordeDuSphinx`, le même soir) : elle n'invente
+  que dans un genre fini, et **n'existe pas tant qu'aucun ne l'est** — `PageDuPuits.inventee` à `null`, la margelle
+  une ligne de moins, `{ invente: true }` en 409 pour la page d'avant ; les trois cordes, elles, tendent les
+  originaux d'abord (plus haut). Une épreuve ou un script qui veut la quatrième corde, ou une
+  énigme inventée à l'atelier, tient d'abord son genre pour fini (`tenirLeLivrePourFini`, `server/test/puits-banc.ts` :
   ses écrites apprises, sans palier à rendre — mais l'expérience d'une étoile chacune dans la ligne du puits) ; une
   énigme écrite de plus dans un genre referme ses inventions à qui l'avait fini.
 - **L'atelier a deux parties, se replie par catégorie, et s'en souvient**
@@ -643,8 +653,16 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   `Moule.peutGagner`, `ditLeTournant` — où chercher, **jamais quoi jouer**, et
   seulement si le joueur n'a ni rejoué ni rien demandé depuis : une réplique
   neuve couperait sa question) ; et « Un indice » y souffle un coup qui gagne
-  (`Moule.indice` des trois duels), rien d'une position perdue. Ce qui le
-  tient : **une règle qui change ce qu'un rejeu conclut se lit de la corde de
+  (`Moule.indice` des trois duels), rien d'une position perdue. **Et la
+  défaite se dit d'un mot, la victoire soufflée dit pourquoi** (la tablée du
+  5 décembre 2026, quatre retours ; « je prends aussi ta recommandation ») :
+  la phrase d'un duel perdu commence par « Perdu : » dans ses trois moules —
+  deux lignes de la boîte, `puits-ecran.test.ts` —, et après un duel **gagné
+  par un coup soufflé**, la fin propose « Tu veux savoir pourquoi ? » et dit
+  l'`explication` de la fiche (`montrerLaFin`, `PuitsApp.tsx`) — sa note figée
+  d'abord au serveur pour une énigme écrite (`solutionVue`), comme « la plus
+  courte » d'un chemin. Jamais après une défaite, ni après une victoire sans
+  indice. Ce qui le tient : **une règle qui change ce qu'un rejeu conclut se lit de la corde de
   la partie** (`Corde.regles`, `REGLES_DU_PUITS`, `shared/puits/catalogue.ts`) —
   la page dit en commençant les règles qu'elle sait jouer
   (`api.puits.commencer`, depuis `PuitsApp` : `api.ts` ne fait pas venir le

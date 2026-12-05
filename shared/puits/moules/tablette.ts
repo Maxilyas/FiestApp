@@ -81,7 +81,7 @@ export const tablette: Moule<FicheDeTablette, EtatDeTablette, CoupDeTablette> = 
     if (!m[0] && !m[1]) return { refus: 'Celui-là est empoisonné : qui n’a plus que lui a perdu.' }
     return { etat: { cols: apres(e.cols, m), avant: e.aMoi ? null : e.cols, aMoi: !e.aMoi } }
   },
-  fini: (_f, e) => (mordables(e.cols).length ? null : e.aMoi ? { perdu: 'Il ne te reste que le carré empoisonné. Bon appétit.' } : { gagne: true }),
+  fini: (_f, e) => (mordables(e.cols).length ? null : e.aMoi ? { perdu: 'Perdu : il te reste le carré empoisonné. Bon appétit.' } : { gagne: true }),
   riposte(f, e, hasard) {
     // Les bonnes bouchées sont prises parmi les permises, les mêmes objets : `riposteDuSphinx` les y reconnaît.
     const permises = mordables(e.cols)

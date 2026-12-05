@@ -971,9 +971,35 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 **Ce qu'on a écarté** : un seuil de profondeur — il aurait ouvert d'un coup des genres jamais joués ; ne compter que les énigmes trouvées — une seule énigme trop dure aurait fermé son genre pour toujours, et la langue au chat aurait coûté deux fois ; cacher les genres fermés — on ne saurait pas ce qui s'ouvre, ni où aller ; un drapeau par genre rangé en base — la règle se relit de ses énigmes faites, sans rien écrire de plus ; fermer aussi les parties d'inventions déjà en route — elles se rouvrent par leur partie, rien n'est repris.
 
-**Conséquence** : à la mise en ligne, les inventions de l'atelier se ferment à qui n'a pas fini le genre — les treize genres qui viennent de recevoir leurs énigmes écrites sont fermés à tous, le temps d'en résoudre trois. Une énigme écrite ajoutée plus tard à un genre referme ses inventions à qui l'avait fini, jusqu'à ce qu'il la résolve. **Les cordes de la margelle ne lisent pas le verrou** : les trois cordes tendent encore une invention là où un genre n'a pas d'énigme écrite à ce niveau, et la quatrième invente comme avant — les fermer tarirait les cordes du plus haut niveau (cinq genres seulement ont une énigme écrite de niveau 5), ce qui se décide à part (`retours/2026-12-05/le-puits-revu/plan.md`, « Le verrou et les cordes »).
+**Conséquence** : à la mise en ligne, les inventions de l'atelier se ferment à qui n'a pas fini le genre — les treize genres qui viennent de recevoir leurs énigmes écrites sont fermés à tous, le temps d'en résoudre trois. Une énigme écrite ajoutée plus tard à un genre referme ses inventions à qui l'avait fini, jusqu'à ce qu'il la résolve. Les cordes de la margelle ont leur règle à elles, décidée le soir même (la décision suivante).
 
-*Fichiers : `shared/puits/socle.ts` (`genreFini`), `shared/puits/dire.ts` (`ditLeGenreFini`), `shared/puits/vues.ts`, `server/src/core/puits.ts`, `client/src/views/puits/Margelle.tsx`, `client/src/views/PuitsApp.tsx`, `client/src/views/puits/puits.css`, `server/test/puits-banc.ts`, `server/test/{puits-routes,puits-ecran}.test.ts`, `server/scripts/rendu-puits.ts`*
+*Fichiers : `shared/puits/socle.ts` (`genreFini`), `shared/puits/dire.ts` (`ditLeGenreFini`, `ditLeGenreFerme`), `shared/puits/vues.ts`, `server/src/core/puits.ts`, `client/src/views/puits/Margelle.tsx`, `client/src/views/PuitsApp.tsx`, `client/src/views/puits/puits.css`, `server/test/puits-banc.ts`, `server/test/{puits-routes,puits-ecran}.test.ts`, `server/scripts/rendu-puits.ts`*
+
+### Le verrou et les cordes : les originaux d'abord, et la quatrième corde parmi les genres finis
+
+**Contexte** (le 5 décembre 2026 au soir) : le verrou des inventions fermait l'atelier, pas la margelle. Les trois cordes tendaient une invention dès qu'un genre n'avait pas d'énigme écrite au niveau de la corde, et la quatrième, « Le Sphinx en invente une », inventait dans tout genre dès le premier jour : on rencontrait des inventions avant d'avoir ouvert un seul original, ce que le propriétaire ne voulait pas.
+
+**Décision** (« Pour les cordes et verrou je valide ta recommandation ») : deux règles, une par sorte de corde.
+- **Les trois cordes : les originaux d'abord.** Dans sa sorte, une corde tend une énigme écrite à son niveau tant qu'il en reste une au joueur — le genre tiré parmi ceux qui en ont encore, chacun la même chance — ; elle n'invente que lorsqu'il n'en reste aucune, et alors dans tout genre qui invente (`cordesDuPalier`).
+- **La quatrième corde : parmi les genres finis seulement.** Elle lit le verrou de l'atelier (`genreFini`, `cordeDuSphinx`) : absente de la margelle tant qu'aucun genre n'est fini, elle invente ensuite dans ceux qui le sont. C'est, au puits même, ce qu'un genre fini ouvre.
+
+**Ce qu'on a écarté** : verrouiller aussi les trois cordes genre par genre — cinq genres seulement ont une énigme écrite de niveau 5 (dix-huit de niveau 4) : tant qu'ils ne seraient pas finis, les cordes du plus haut niveau auraient manqué, et avec elles les descentes de trois paliers, Sans filet et ce qui ne se gagne qu'au niveau 5 ; une corde vide, ou d'un autre niveau que le sien — la margelle promet trois risques ; ouvrir la quatrième corde à un palier donné — un seuil de profondeur n'aurait rien dit des originaux.
+
+**Conséquence** : à la mise en ligne, les cordes de chacun changent d'un coup (une partie en route garde la sienne), et la quatrième disparaît pour qui n'a fini aucun genre — une page ouverte avant s'entend dire quoi faire (409). Tant qu'il reste des originaux à un niveau, les genres qui en ont à ce niveau tiennent seuls la corde : les genres à plus d'énigmes écrites reviennent un peu plus souvent, et une corde de niveau 5 « à déduire » tourne d'abord entre deux genres. Un joueur qui a fini le Livre retrouve le puits d'avant : des inventions, chaque genre la même chance.
+
+*Fichiers : `server/src/core/puits.ts` (`cordesDuPalier`, `cordeDuSphinx`, `commencer`), `server/test/{puits-enigmes,puits-routes,puits-gains-routes}.test.ts`, `server/scripts/rendu-puits.ts`*
+
+### Un duel perdu se dit d'un mot, et un duel gagné par l'indice dit pourquoi
+
+**Contexte** (la tablée du 5 décembre 2026, quatre retours sur cinq) : un duel perdu se disait dans les seuls mots du genre (« c'est pair. L'impair est dans ma patte »), et un joueur au lecteur d'écran ne savait plus s'il avait gagné ; « Un indice » jouait le coup qui gagne sans rien expliquer — « l'indice m'a fait gagner, je n'ai rien appris pour la suivante ».
+
+**Décision** (« Pour les duels je prends aussi ta recommandation ») : la phrase d'une défaite commence par « Perdu : », aux trois duels ; et après un duel **gagné par un coup soufflé**, le Sphinx propose « Tu veux savoir pourquoi ? » et dit sa stratégie en mots (l'`explication` de la fiche, celle qu'il dit déjà après la langue au chat). Une énigme écrite y fige sa note — la question le dit avant qu'on choisisse, et le serveur l'apprend avant que la stratégie se montre (`solutionVue`), comme pour « la plus courte » d'un chemin.
+
+**Ce qu'on a écarté** : dire la stratégie après une défaite — « où chercher, jamais quoi jouer » reste la règle tant qu'on cherche ; la proposer après toute victoire — gagné sans indice, il a trouvé seul ; un indice qui explique son coup en le soufflant — il dirait la recette avant la fin, pour le prix d'une étoile.
+
+**Conséquence** : la note d'un duel écrit dont on a demandé le pourquoi ne monte plus (deux étoiles au plus, il y avait eu un indice). Rien ne change à une partie en route : ce sont des phrases et une question de l'écran, pas une règle du rejeu.
+
+*Fichiers : `shared/puits/moules/{cailloux,dalles,tablette}.ts`, `client/src/views/PuitsApp.tsx`, `server/test/puits-ecran.test.ts`*
 
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
