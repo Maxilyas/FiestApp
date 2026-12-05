@@ -16,8 +16,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
-import { bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
-import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
+import { alea, chuteDe, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -403,6 +403,8 @@ export function cordeDuSphinx(profileId: string, profondeur: number, tirages: nu
 /**
  * Les gestes d'un envoi, lus d'un téléphone : une liste d'objets, chacun un coup (soufflé ou non), un « recommencer »
  * ou un « annuler ». Recopiés champ par champ : un champ de plus, venu d'ailleurs, n'entre pas dans le journal.
+ * **Jamais un report** : le serveur seul en écrit (`tasser`) — venu d'un téléphone, il effacerait ses défaites et ses
+ * pas soufflés, trois étoiles au bout.
  */
 function lireDesGestes(brut: unknown): Geste[] | null {
   if (!Array.isArray(brut) || brut.length > GESTES_MAX) return null
@@ -415,6 +417,25 @@ function lireDesGestes(brut: unknown): Geste[] | null {
     else return null
   }
   return gestes
+}
+
+/** Le report d'une liste tassée, relu de la base : des entiers, rien d'autre. */
+function reportLu(brut: unknown): Report | null {
+  const r = typeof brut === 'object' && brut !== null ? (brut as { report?: unknown }).report : undefined
+  if (typeof r !== 'object' || r === null) return null
+  const { avant, tours, defaites, indices } = r as Record<string, unknown>
+  const compte = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+  return compte(avant) && avant >= 1 && compte(tours) && compte(defaites) && compte(indices) ? { avant, tours, defaites, indices } : null
+}
+/**
+ * Les gestes d'une partie, relus de la base : ceux d'un envoi, sous le report que le serveur a pu mettre en tête en la
+ * tassant (`tasser`) — là seulement, et lu à part : `lireDesGestes`, qui lit aussi les téléphones, n'en laisse passer aucun.
+ */
+function gestesGardes(brut: unknown): Geste[] | null {
+  if (!Array.isArray(brut)) return null
+  const report = reportLu(brut[0])
+  const suite = lireDesGestes(report ? brut.slice(1) : brut)
+  return suite && report ? [{ report }, ...suite] : suite
 }
 
 interface LigneDuProfil { profondeur: number; tirages: number; faites: Record<string, EnigmeFaite> }
@@ -435,7 +456,7 @@ function partieLue(ligne: Row | undefined): LigneDePartie | null {
   if (!ligne) return null
   try {
     const corde = lireUneCorde(JSON.parse(String(ligne.corde)))
-    const gestes = lireDesGestes(JSON.parse(String(ligne.gestes)))
+    const gestes = gestesGardes(JSON.parse(String(ligne.gestes)))
     if (!corde || !gestes) return null
     return { id: String(ligne.id), corde, enigme: nomDuJour(String(ligne.enigme)), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier), commencee: Number(ligne.commencee_le) || 0 }
   } catch { return null }
@@ -1099,7 +1120,7 @@ export class PuitsStore {
         const f = ficheDe(p.corde)
         // « Une corde du puits » ne se dit que de celle qui ferait encore descendre : prise à un palier qu'il a quitté depuis, elle se finit comme à l'atelier.
         const origine: OrigineDUnePartie = p.origine === 'puits' && p.palier === profil.profondeur ? 'puits' : 'atelier'
-        return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: p.gestes.length }] : []
+        return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: compteDe(p.gestes) }] : []
       }),
       ouvertPar: ouverture ? { nom: descelleur, le: ouverture.le } : null,
       // Ce que le palier suivant qui ouvre quelque chose lui garde : la margelle l'annonce, le Sphinx le détaille.
@@ -1179,6 +1200,15 @@ export class PuitsStore {
    * un geste refusé par la règle arrête la liste là, et la fin — gagnée, ou
    * ensablée quand les essais sont épuisés — ne vient que du rejeu. Renvoyer
    * des gestes déjà reçus ne change rien : le réseau peut bégayer.
+   *
+   * **La borne ne compte que l'essai en cours** (`GESTES_MAX`, le 5 décembre
+   * 2026) : une liste trop longue se tasse — ce qui précède son dernier départ
+   * devient un report —, et seul un essai trop long à lui seul est refusé. Les
+   * rangs que le téléphone et le serveur se disent se comptent depuis le départ
+   * de la partie (`compteDe`), jamais à la longueur d'une liste : le téléphone
+   * garde la sienne entière pendant que le serveur tasse. Et **une énigme
+   * résolue ne se refuse pas pour sa longueur** : elle finit, sa liste ne
+   * grandira plus.
    */
   jouer(profileId: string, partieId: string, brut: unknown): Promise<IssueDesGestes | RefusDuPuits> {
     return this.unALaFois(profileId, async () => {
@@ -1194,14 +1224,18 @@ export class PuitsStore {
       const f = brute && this.jugee(brute, partie.commencee)
       const m = f && MOULES[f.moule]
       if (!f || !m) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
+      const tenus = compteDe(partie.gestes)
       // Le téléphone a pris de l'avance sur ce que le serveur tient : il renverra tout depuis là.
-      if ((depuis as number) > partie.gestes.length) return { gestes: partie.gestes.length }
-      const neufs = recus.slice(partie.gestes.length - (depuis as number))
-      if (partie.gestes.length + neufs.length > GESTES_MAX) return refus(400, 'Trop de coups pour une seule énigme : recommence-la')
+      if ((depuis as number) > tenus) return { gestes: tenus }
+      const neufs = recus.slice(tenus - (depuis as number))
       const tous = [...partie.gestes, ...neufs]
       const r = rejouer(m, f, partie.graine, tous)
-      const gardes = tous.slice(0, r.lus)
+      const lus = tous.slice(0, r.lus)
       const gagnee = !!r.fin && 'gagne' in r.fin
+      // Trop longue, la liste se tasse : l'essai en cours, sous le report de ceux d'avant. `r` s'est arrêté où `lus`
+      // s'arrête : son départ et son report sont ceux de cette liste-là.
+      const gardes = lus.length > GESTES_MAX ? tasser(lus, r) : lus
+      if (gardes.length > GESTES_MAX && !gagnee) return refus(400, TROP_DE_COUPS)
       // Une énigme à secret : sa vue d'après, et la phrase d'une défaite que ces gestes viennent de coûter — le téléphone
       // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : à une
       // corde, le Sphinx dit ce qu'il reste pour descendre, puis, une fois, qu'on peut chercher encore.
@@ -1209,9 +1243,9 @@ export class PuitsStore {
       const secret = this.vueDuSecret(f, r, corde)
       const defaite = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
       const perdu = defaite && corde && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
-      const issue: IssueDesGestes = { gestes: gardes.length, ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
+      const issue: IssueDesGestes = { gestes: compteDe(gardes), ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
       if (!gagnee) {
-        if (gardes.length > partie.gestes.length) {
+        if (compteDe(gardes) > tenus) {
           await this.deps.client.execute({ sql: 'UPDATE puits_parties SET gestes = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gardes), partie.id, profileId] })
           this.retenirEnRoute(profileId, partie.id, f.titre)
         }
@@ -1288,7 +1322,8 @@ export class PuitsStore {
     const avant = comptesRelus(lu.comptes, profil.faites, ecriteDe)
     let comptes: ComptesDuPuits = { ...avant, tirees: { ...avant.tirees } }
     // À sa première tentative : jamais faite — ni résolue, ni ensablée —, sans malheur ni « recommencer », ni pas soufflé.
-    const premiereTentative = !!r && r.defaites === 0 && r.indices === 0 && !gestes.some(g => 'recommence' in g) && (f.tiree || profil.faites[f.id] === undefined)
+    // Lu de ses tours, pas de ses gestes : une liste tassée ne garde plus ses « recommencer » (`tasser`).
+    const premiereTentative = !!r && r.defaites === 0 && r.indices === 0 && r.tours === 0 && (f.tiree || profil.faites[f.id] === undefined)
     if (!f.tiree) {
       // L'or d'une énigme ne se reprend pas ; sa note payée, elle, suit ce qu'il en a vu (`apresUnePartie`).
       faites[f.id] = apresUnePartie(faites[f.id], socleDuMoule(f.moule) ?? 'chemin', gagnee)

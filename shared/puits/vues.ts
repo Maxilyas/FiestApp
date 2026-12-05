@@ -65,6 +65,7 @@ export interface PartieDuPuits {
   enigme: string
   origine: OrigineDUnePartie
   graine: number
+  /** Ses gestes, tels que le serveur les garde : l'essai en cours, sous un report en tête s'il a tassé les précédents (`tasser`). */
   gestes: Geste[]
   /** Une énigme à secret : sa vue, à la place de la règle que le téléphone n'a pas. */
   secret?: VueDuSecret
@@ -85,7 +86,7 @@ export interface EnigmeEnRoute {
   niveau: Niveau
   /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre ; sinon elle se finit comme à l'atelier. */
   origine: OrigineDUnePartie
-  /** Combien de gestes elle tient déjà. */
+  /** Combien de gestes elle compte déjà, depuis son départ (`compteDe`). */
   gestes: number
 }
 
@@ -166,7 +167,7 @@ export interface PuitsFerme {
 
 /** Ce que rend un envoi de gestes : combien le serveur en a gardé, et la fin de la partie s'il y en a une. */
 export interface IssueDesGestes {
-  /** Les gestes que le serveur tient désormais, depuis le début de la partie. */
+  /** Les gestes que le serveur tient désormais, comptés depuis le début de la partie (`compteDe`) — ceux qu'il a tassés compris. */
   gestes: number
   /** Un geste refusé : la règle dit pourquoi, et rien de ce qui le suivait n'est gardé. */
   refus?: string
@@ -246,8 +247,17 @@ export interface ClassementDuPuits {
 /** Combien de lignes le classement du puits montre au plus : de quoi se comparer, pas un annuaire. */
 export const LIGNES_DU_CLASSEMENT_DU_PUITS = 50
 
-/** Ce que le serveur retient d'une partie au plus : au-delà, on recommence l'énigme. */
-export const GESTES_MAX = 600
+/**
+ * Ce que le serveur retient d'une partie au plus — de **l'essai en cours**, depuis le 5 décembre 2026 : ce qui précède
+ * le dernier départ se tasse en un report (`tasser`, `shared/puits/socle.ts`), « Du début » repart donc vraiment, et
+ * une énigme résolue ne se refuse jamais pour sa longueur. Jusque-là, 600 gestes pour toute la partie, « Annuler » et
+ * « Du début » compris : une grille du jour et de la nuit du plus haut niveau en demande 86 au mieux, un joueur qui
+ * cherche y arrivait, et plus rien ne passait — ni le coup suivant, ni la grille résolue, ni l'énigme recommencée.
+ * Un choix de produit (`docs/reference/baremes.md`) : dix-sept fois ce que demande, au mieux, la plus longue énigme.
+ */
+export const GESTES_MAX = 1500
+/** À combien de gestes de la borne le Sphinx prévient : de quoi finir, ou choisir de reprendre du début (`ditAvantLaBorne`). */
+export const GESTES_AVANT_DE_PREVENIR = 100
 
 /**
  * Combien d'énigmes peuvent attendre en route : la suivante fait oublier la

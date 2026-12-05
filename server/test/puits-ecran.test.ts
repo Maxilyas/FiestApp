@@ -9,8 +9,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import type { EnigmeEnRoute, EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
+import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
+import { TROP_DE_COUPS } from '../../shared/puits/dire'
+import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
 Object.assign(globalThis, {
@@ -125,6 +126,44 @@ test('un coup du téléphone mène où le serveur conclura : refusé il ne s’a
   const pont = FICHES_OUVERTES.find(x => x.id === 'pont-lanterne')!
   assert.deepEqual(compteurDe(m, pont, verifier(m, pont), rejouer(m, pont, 1, [])), { nombre: '0', mots: 'min sur 18' })
   assert.equal(bilanDe(m, pont, verifier(m, pont), { coups: 5, defaites: 0 }), '5 traversées.')
+})
+
+test('le téléphone tient la borne avant le serveur : il prévient, refuse le geste de trop — jamais celui qui gagne —, et « Du début » rend la place', async () => {
+  // Le 5 décembre 2026 : l'écran laissait résoudre une grille que le serveur refusait ensuite (« Trop de coups »), et
+  // rien ne prévenait avant. La borne ne compte que l'essai en cours, et le téléphone la tient le premier.
+  const { apresUnCoup, apresUneAnnulation } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.astres!
+  const f = m.tirer!(4242, 1) as Fiche
+  const solution = verifier(m, f).solution as { case: number; met: string }[]
+  const c = solution[0]!.case
+  // Un joueur qui cherche : il pose et ôte le même astre, sans jamais finir.
+  const cherche = (n: number): Geste[] => Array.from({ length: n }, (_, i) => ({ coup: { case: c, met: i % 2 ? '.' : 'S' } }))
+  const unCoup = { case: c, met: 'L' }
+
+  // À cent gestes de la borne, le Sphinx prévient — une fois : ni au geste d'avant, ni à celui d'après.
+  const loin = GESTES_MAX - 1 - GESTES_AVANT_DE_PREVENIR
+  assert.equal(apresUnCoup(m, f, 7, cherche(loin - 2), unCoup).bientotPlein, undefined)
+  const prevenu = apresUnCoup(m, f, 7, cherche(loin - 1), unCoup)
+  assert.match(prevenu.bientotPlein, new RegExp(`\\*${GESTES_AVANT_DE_PREVENIR}\\* coups`))
+  assert.match(prevenu.bientotPlein, /reprendre du début/)
+  assert.equal(apresUnCoup(m, f, 7, cherche(loin), unCoup).bientotPlein, undefined)
+
+  // L'essai plein : ni un coup ni un « Annuler » de plus — la phrase du serveur, avant lui.
+  const plein = cherche(GESTES_MAX - 1)
+  assert.ok('gestes' in apresUnCoup(m, f, 7, plein.slice(1), unCoup), 'le dernier geste permis passe')
+  assert.deepEqual(apresUnCoup(m, f, 7, plein, unCoup), { refus: TROP_DE_COUPS })
+  assert.deepEqual(apresUneAnnulation(m, f, 7, plein), { refus: TROP_DE_COUPS })
+  // Sauf le coup qui gagne : une énigme résolue ne se refuse jamais pour sa longueur, le serveur la prend.
+  const auBout: Geste[] = [...cherche(GESTES_MAX - solution.length), ...solution.slice(0, -1).map(coup => ({ coup }))]
+  assert.equal(auBout.length, GESTES_MAX - 1)
+  assert.equal(apresUnCoup(m, f, 7, auBout, solution.at(-1)).gagnee, true)
+  // « Du début » rend la place — à l'écran comme dans la liste que le serveur tasse, qui se rejoue pareil.
+  const reparti: Geste[] = [...plein, { recommence: true }]
+  assert.ok('gestes' in apresUnCoup(m, f, 7, reparti, unCoup))
+  const tassee = tasser(reparti, rejouer(m, f, 7, reparti))
+  assert.equal(tassee.length, 1, 'un report, et un essai vide')
+  assert.ok('gestes' in apresUnCoup(m, f, 7, tassee, unCoup))
+  assert.ok('gestes' in apresUneAnnulation(m, f, 7, [...tassee, { coup: unCoup }]))
 })
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {

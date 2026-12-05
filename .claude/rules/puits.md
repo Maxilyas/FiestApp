@@ -41,7 +41,10 @@ fin et relu au réveil), un Éclat par jour — et aucun avantage de jeu (invari
 Un Divin y descend depuis le même jour, jugé au serveur seul (invariant 21 ; plus bas). La maquette validée et les sources de chaque
 énigme : `retours/2026-11-28/le-puits/` (`README.md`, `sources.md`) ; la décision :
 « Le puits du Sphinx » (`docs/architecture/decisions.md`) ; ce que le joueur voit :
-`docs/produit/le-puits.md`. **Le secret du Sphinx** : le propriétaire joue aussi —
+`docs/produit/le-puits.md`. **Une refonte est en cours** depuis les premiers retours
+de la production (le 5 décembre 2026 : trois cordes à thème, les originaux avant
+les inventions, l'atelier qui fait descendre) : ce que le propriétaire a décidé et
+le plan par phases, `retours/2026-12-05/le-puits-revu/plan.md`. **Le secret du Sphinx** : le propriétaire joue aussi —
 ni un compte rendu, ni la doc, ni un commit, ni une photo ne disent la solution
 d'une énigme (la suite des coups, ou un nombre de coups présenté comme la réponse) ;
 on nomme les énigmes et leurs sources, pas plus. **Le droit d'auteur** : le domaine
@@ -50,15 +53,15 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 ## Les fichiers
 
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (vrai depuis le 1er décembre 2026 : il naît scellé en production aussi, et le premier qui y tient ses douze maîtres le descelle — Ben les tenait, et rien ne s'était passé tant qu'il était faux : ni rangée, ni route), `puitsIci` (partout ; faux seulement si le drapeau retombe, en production en ligne — `demarrer({ puits: false })` simule un serveur sans puits), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
-- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `NIVEAUX_DES_CORDES`, `PALIERS_DU_PREMIER_SOUFFLE`, `PALIER_DES_CHANCES_DU_FOND`, `PALIER_DU_CINQ_GARANTI`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
+- `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), la liste tassée et ses rangs (`tasser`, `Report`, `compteDe`, `depuisLeRang`, `jusquAuRang`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `NIVEAUX_DES_CORDES`, `PALIERS_DU_PREMIER_SOUFFLE`, `PALIER_DES_CHANCES_DU_FOND`, `PALIER_DU_CINQ_GARANTI`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
 - `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
 - `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; vingt-trois le 1er décembre 2026, et **tous tirent** : douze chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`, `minotaure`, `scarabee`, `jarres`, `compte`, `gardiens`), huit poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`, `astres`, `ariane`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs`, `dessins`, `minotaure`, `scarabee` et les sept du 1er décembre 2026 n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Six poses soufflent (`indice`) : `dessins`, depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes`, depuis le 1er décembre `astres` et `ariane` (qui rembobine d'abord le fil jusqu'à sa dernière case juste) — pas `damier` ni `trait` (plus bas) ; des chemins, `jarres` et `compte` soufflent par leur solveur à eux. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
 - `server/src/core/secretsDuPuits/` — **les douze moules à secret**, au serveur seul : quatre sondes (`code`, `sarcophage`, `rayons`, `pieges` — ces deux-là sans fiche écrite, le 30 novembre 2026), cinq preuves (`menteurs`, `sorite`, `grille`, et sans fiche écrite depuis le 1er décembre 2026 `cadenas` et `balance`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
 - `shared/puits/strates.ts` — les strates (le 29 novembre 2026 au soir) : `strateDe`, `strateDeRang`, `strateFranchie`, `carotteDe`, `EPAISSEURS_DES_STRATES`, `EPAISSEUR_DES_STRATES_SUIVANTES`, `REPLIQUE_D_UNE_STRATE_MAX` — pures ; `client/src/components/Carotte.tsx` (`Carotte`, `dansLaPhrase`), ses styles dans `styles.css`, pas dans `puits.css` : la carte d'un joueur la montre hors du puits
-- `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret
+- `shared/puits/dire.ts` — ce qu'on dit d'une partie (`compteurDe`, `bilanDe`, `resteDit`) : le téléphone le dit des énigmes qu'il rejoue, le serveur de celles à secret ; et la borne d'un essai, que les deux tiennent (`TROP_DE_COUPS`, `essaiPlein`, `resteAvantLaBorne`, `ditAvantLaBorne`)
 - `server/scripts/puits-moules.ts` — le banc d'essai : ce qu'un moule doit tenir avant d'entrer (chaque énigme résolue et sa solution rejouée, les charges tordues refusées, les tirages refaits à l'identique, la riposte du Sphinx toujours permise, le plateau rendu) ; sans argument, tout le catalogue
-- `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, `EnigmeEnRoute`, `CordeDuSphinx`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret), `GESTES_MAX` et `ENIGMES_EN_ROUTE_MAX`
+- `shared/puits/vues.ts` — ce que la page reçoit, des types seulement (`PageDuPuits`, `PartieDuPuits`, `EnigmeProposee`, `IssueDesGestes`, `FinDUnePartie`, `PuitsFerme`, `PuitsDAccueil`, `EnigmeEnRoute`, `CordeDuSphinx`, et `VueDuSecret` : la fiche vue, l'état vu et le compteur d'une énigme à secret), `GESTES_MAX`, `GESTES_AVANT_DE_PREVENIR` et `ENIGMES_EN_ROUTE_MAX`
 - `shared/puits/gains.ts` — ce que le puits rapporte : les constantes du barème et des fonctions pures (`etoilesPayees`, `apresUnePartie`, `apresLaSolution`, `comptesRelus`, `xpDuPuits`, `confettisDuPuits`, `statsDuPuits`), `ComptesDuPuits` (ce qui se compte, jamais des montants), `EnigmeFaite` et son `gel`, `GainsDuPuits`. Le serveur seul les applique ; la page n'y lit que des types
 - `server/src/core/puits.ts` — `PuitsStore` : les cordes d'un palier (`cordesDuPalier`) et celle du Sphinx (`cordeDuSphinx`), la partie (`commencer`, `jouer`, `abandonner`, `autresCordes`, `voirLaSolution`), son jugement (le rejeu, jamais la parole du téléphone, aux réponses acceptées à son départ : `jugee`), ce qu'elle rapporte (`finir`, `payer`, `rattraper`), la mémoire des comptes de tous (`lectureDuReveil`, `resumeDe`, `profondeursDeTous`), la mémoire de l'accueil (`accueil`), le descellement noté (`ouvertPar`, `noterLOuverture`, `meta` `puits_ouvert_par`), les noms d'une énigme (`nomAuTelephone`, `nomDuJour`, `NOMS_QUITTES` ; plus bas), ce que le joueur en dit (`contester`, `donnerSonPouce`) et ce que le QG en fait (`reponsesContestees`, `trancher`, les réponses acceptées en mémoire : `lectureDesAcceptees`), `ProfilsDuPuits` (ce que le puits demande à `ProfileStore`) et `TABLES_DU_PUITS` : `puits_parties` (le journal, une ligne par partie, ses gestes dedans ; plusieurs en route par profil), `puits_profils` (son résumé : profondeur, tirages, énigmes écrites faites) et `puits_comptes` (ses comptes), tenus à jour dans le lot même qui finit une partie ; `puits_contestations` (une réponse refusée, contestée), `puits_acceptees` (celles que le QG a rendues justes) et `puits_avis` (les pouces)
 - `server/src/core/puitsClassement.ts` — « Les plus profonds » (`ClassementDesProfonds`), qui reçoit la profondeur de tous, les profils et le masque par ses arguments (`PuitsStore` n'importe pas `ProfileStore`) : rang partagé par `classer`, masqués du quiz du jour écartés sauf pour eux-mêmes, suspendus écartés, homonymes marqués dans l'ordre des identifiants (faute de date d'arrivée), chaque ligne portant ce que le joueur porte — celle de `LigneDuDefi`, sans le score (`LigneDuClassementDuPuits`, `shared/puits/vues.ts`, `LIGNES_DU_CLASSEMENT_DU_PUITS`). Branché dans `api.ts` là où `duPuits` se construit
@@ -428,6 +431,39 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   abîmé, jusqu'au but, et compte les visites. La page dit le coût avant : la
   troisième étoile d'un pas soufflé, d'une pose recommencée, la partie d'un duel
   recommencé.
+- **La borne des gestes ne compte que l'essai en cours, et les rangs se comptent
+  depuis le départ de la partie** (le 5 décembre 2026 ; `GESTES_MAX`, `tasser`,
+  `compteDe`, `shared/puits/socle.ts`). Jusque-là, la borne — 600 — comptait
+  toute la partie : « Du début » n'était qu'un geste de plus, et une partie
+  arrivée à la borne refusait pour toujours le coup suivant, résolue ou
+  recommencée (le retour d'un joueur, sur une grille du jour et de la nuit).
+  Ce qui le tient : **le serveur tasse ce qui dépasse** — l'essai en cours sous
+  un `{ report }` en tête : ce que les essais d'avant ont coûté (tours,
+  défaites, pas soufflés au départ de l'essai) et combien de gestes le
+  précédaient (`avant` : la riposte d'un duel se tire au rang du geste dans la
+  partie, le secret d'une sonde à son tour) ; **le téléphone ne tasse jamais** :
+  il garde sa liste entière, et `depuis`, `IssueDesGestes.gestes`,
+  `Jeu.envoyes` et `EnigmeEnRoute.gestes` sont des rangs depuis le départ
+  (`compteDe`, `depuisLeRang`, `jusquAuRang`), jamais la longueur d'une liste —
+  une partie rouverte arrive tassée ; **un report ne vient que du serveur** :
+  `lireDesGestes`, qui lit les téléphones, n'en laisse passer aucun, et
+  `gestesGardes` le relit de la base à part, en tête seulement — venu d'un
+  téléphone, il effacerait défaites et pas soufflés ; **une énigme résolue ne
+  se refuse jamais pour sa longueur**, et le téléphone refuse le geste de trop
+  avant le serveur (`essaiPlein`, dans `apresUnCoup` et `apresUneAnnulation`),
+  sauf le coup qui gagne ; il prévient à `GESTES_AVANT_DE_PREVENIR` gestes de
+  la borne (`ditAvantLaBorne`). Ce qu'une fin lirait dans les gestes d'une
+  partie se lit du rejeu (`tours`, `defaites`, `indices`) : `premiereTentative`
+  y cherchait ses « recommencer », qu'une liste tassée ne garde plus. Une
+  réponse contestée se cherche toujours dans les gestes gardés : il faudrait
+  mille cinq cents réponses fausses pour qu'une devinette se tasse. La place
+  d'un envoi suit la borne (`desGestes`, 160 Ko, `server/src/puits.ts`).
+  Pendant une mise en ligne, l'ancien serveur ne lit ni un report ni une liste
+  de plus de 600 gestes : la partie lui paraît finie (409) le temps qu'il
+  s'arrête, rien n'en est perdu. `puits-enigmes.test.ts` tasse une partie de
+  chaque genre à chaque geste (« une liste tassée se rejoue comme la liste
+  entière », ripostes et secrets compris) ; `puits-routes.test.ts` et
+  `puits-ecran.test.ts` tiennent la borne des deux côtés.
 - **L'atelier se replie par catégorie, et s'en souvient** (`ATELIER_VU`,
   `Margelle.tsx`) : il se démonte à chaque énigme ouverte, et la page lui fait
   déplier celle qu'on quitte (`ouvrir`). Ce qui ne se voit pas ne se rend pas

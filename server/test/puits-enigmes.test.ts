@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
@@ -318,6 +318,86 @@ test('recommencer un duel commencé, c’est laisser la partie au Sphinx', () =>
   const r = rejouer(m, duel, 1, [{ coup }, { recommence: true }])
   assert.equal(r.defaites, 1)
   assert.equal(r.coups, 0)
+})
+
+test('une liste tassée se rejoue comme la liste entière : le même état, les mêmes comptes, la même suite — ripostes et secrets compris', () => {
+  // La borne des gestes ne compte que l'essai en cours (le 5 décembre 2026) : ce qui précède le dernier départ se tasse
+  // en un report. Tassée, une partie doit se juger comme avant — ses étoiles se lisent de ses tours, de ses défaites et
+  // de ses pas soufflés, la riposte d'un duel se tire au rang du geste, le secret d'une sonde au tour.
+  const m0 = MOULES_OUVERTS.traversee!
+  const f0 = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  const premier = { coup: verifier(m0, f0).solution![0] }
+  // Le report dit les comptes au départ de l'essai : un pas soufflé avant « Du début » y est, celui d'après se recompte.
+  const liste: Geste[] = [{ ...premier, indice: true }, { recommence: true }, { ...premier, indice: true }]
+  const r0 = rejouer(m0, f0, 1, liste)
+  assert.equal(r0.debut, 2)
+  assert.deepEqual(r0.report, { avant: 2, tours: 1, defaites: 0, indices: 1 })
+  const t0 = tasser(liste, r0)
+  assert.deepEqual(t0, [{ report: r0.report }, { ...premier, indice: true }])
+  assert.equal(rejouer(m0, f0, 1, t0).indices, 2)
+  // Les rangs se comptent depuis le départ de la partie, tassée ou non.
+  assert.equal(compteDe(t0), 3)
+  assert.deepEqual(depuisLeRang(t0, 2), liste.slice(2))
+  assert.deepEqual(jusquAuRang(t0, 2), [{ report: r0.report }])
+  assert.deepEqual(depuisLeRang(liste, 2), liste.slice(2))
+  // Un seul geste avant l'essai en cours : un report à sa place ne raccourcirait rien, la liste reste telle quelle.
+  const courte: Geste[] = [{ recommence: true }, premier]
+  assert.deepEqual(tasser(courte, rejouer(m0, f0, 1, courte)), courte)
+  // Un report ne se lit qu'en tête : ailleurs, la liste est fausse, et le rejeu s'arrête là.
+  assert.equal(rejouer(m0, f0, 1, [premier, { report: r0.report }]).refus, 'Ces coups ne se lisent pas.')
+
+  // Chaque genre qui dit ses coups, à livre ouvert ou à secret : une partie jouée au hasard d'une graine — des coups,
+  // des « Du début », des « Annuler », des pas soufflés —, tassée à chaque geste, puis prolongée des mêmes gestes.
+  const comptes = (r: ReturnType<typeof rejouer>) => JSON.stringify({ etat: r.etat, coups: r.coups, tours: r.tours, defaites: r.defaites, indices: r.indices })
+  let duels = 0
+  let secrets = 0
+  let tassees = 0
+  for (const [rang, m] of ([...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)] as MouleQuelconque[]).filter(x => x.coups && x.tirer).entries()) {
+    const f = m.tirer!(4242 + rang, 2) as Fiche
+    const hasard = alea(977 + rang)
+    const gestes: Geste[] = []
+    for (let n = 0; n < 36; n++) {
+      const ici = rejouer(m, f, 7, gestes)
+      assert.equal(ici.refus, undefined, `${m.cle} : la partie tirée ne se rejoue pas`)
+      const permis = m.coups!(f, ici.etat)
+      const tirage = hasard()
+      if (tirage < 0.12 || !permis.length) gestes.push({ recommence: true })
+      else if (tirage < 0.24 && peutAnnuler(m) && ici.coups > 0) gestes.push({ annule: true })
+      else {
+        const coup = parmi(hasard, permis)
+        const geste: Geste = hasard() < 0.15 ? { coup, indice: true } : { coup }
+        const apres = rejouer(m, f, 7, [...gestes, geste])
+        // Un coup que la règle refuse, ou qui gagne : la partie doit durer — on repart du début à la place.
+        gestes.push(apres.refus !== undefined || (apres.fin && 'gagne' in apres.fin) ? { recommence: true } : geste)
+      }
+    }
+    const entiere = rejouer(m, f, 7, gestes)
+    for (let k = 1; k <= gestes.length; k++) {
+      const debut = gestes.slice(0, k)
+      const r = rejouer(m, f, 7, debut)
+      const t = tasser(debut, r)
+      if (t.length < debut.length) tassees++
+      assert.equal(compteDe(t), k, `${m.cle} : tassée au geste ${k}, elle ne compte plus ses gestes depuis le départ`)
+      const rt = rejouer(m, f, 7, t)
+      assert.equal(rt.refus, undefined, `${m.cle} : tassée au geste ${k}, elle ne se rejoue plus`)
+      assert.equal(comptes(rt), comptes(r), `${m.cle} : tassée au geste ${k}, elle ne mène plus au même point`)
+      // La suite — et, tassée une seconde fois au bout, encore la même partie.
+      const suite = [...t, ...gestes.slice(k)]
+      const rs = rejouer(m, f, 7, suite)
+      assert.equal(comptes(rs), comptes(entiere), `${m.cle} : tassée au geste ${k}, sa suite ne mène plus au même point`)
+      // Seule la phrase d'une défaite au tout dernier geste ne se redit pas d'une liste tassée juste après : l'énigme
+      // est déjà repartie, et le serveur a dit cette phrase du rejeu de la liste entière, avant de la tasser.
+      if (k < gestes.length) assert.deepEqual(rs.fin, entiere.fin, `${m.cle} : tassée au geste ${k}, sa suite ne finit plus pareil`)
+      const deuxFois = tasser(suite, rs)
+      assert.equal(compteDe(deuxFois), gestes.length)
+      assert.equal(comptes(rejouer(m, f, 7, deuxFois)), comptes(entiere), `${m.cle} : tassée deux fois, elle ne mène plus au même point`)
+    }
+    if (m.riposte) duels++
+    if (MOULES_A_SECRET[m.cle]) secrets++
+  }
+  assert.ok(duels >= 3, 'les trois duels y sont passés : leurs ripostes se tirent au rang du geste')
+  assert.ok(secrets >= 1, 'un genre à secret au moins : son secret se retire au tour')
+  assert.ok(tassees > 100, `${tassees} listes tassées seulement : l’épreuve ne tasse presque rien`)
 })
 
 test('une charge mal formée est un refus, jamais une exception', () => {

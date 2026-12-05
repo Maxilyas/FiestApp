@@ -1,4 +1,5 @@
-import { hasardDuCoup, rejouer, type Fiche, type Geste, type MouleQuelconque, type Rejeu } from '../../../../shared/puits/socle'
+import { compteDe, hasardDuCoup, rejouer, type Fiche, type Geste, type MouleQuelconque, type Rejeu } from '../../../../shared/puits/socle'
+import { TROP_DE_COUPS, ditAvantLaBorne, essaiPlein } from '../../../../shared/puits/dire'
 
 // Une partie du puits, côté téléphone, sans React : ce qu'un coup fait à la
 // liste des gestes, et ce que l'écran en dit. La règle est celle du serveur
@@ -17,32 +18,43 @@ export type ApresUnCoup =
       perdue?: { phrase: string; etat: unknown }
       /** Dans un duel, le plateau entre son coup et celui du Sphinx : l'écran le montre un instant, sans quoi les deux tomberaient ensemble. */
       avantLaRiposte?: { etat: unknown }
+      /** L'essai approche de sa borne : ce que le Sphinx en dit, une fois (`ditAvantLaBorne`). */
+      bientotPlein?: string
     }
 
-/** Un coup de plus — soufflé par le Sphinx quand `indice` : il compte comme les autres, et coûte la troisième étoile. */
+/**
+ * Un coup de plus — soufflé par le Sphinx quand `indice` : il compte comme les autres, et coûte la troisième étoile.
+ * L'essai plein (`essaiPlein`), le coup est refusé ici, avant le serveur — sauf celui qui gagne, que le serveur prend
+ * toujours : jusqu'au 5 décembre 2026, l'écran laissait résoudre une grille que le serveur refusait ensuite.
+ */
 export function apresUnCoup(m: MouleQuelconque, f: Fiche, graine: number, gestes: readonly Geste[], coup: unknown, indice = false): ApresUnCoup {
   const avant = rejouer(m, f, graine, gestes)
   const joue = m.jouer(f, avant.etat, coup)
   if (!joue.etat) return { refus: joue.refus ?? 'Non.' }
   const suite: Geste[] = [...gestes, indice ? { coup, indice: true } : { coup }]
   const rejeu = rejouer(m, f, graine, suite)
-  // La riposte du Sphinx, refaite ici au hasard même du rejeu (`hasardDuCoup`, au rang de ce geste) : le plateau qu'elle
-  // laisse est celui d'une défaite à montrer — `rejouer`, lui, a déjà fait repartir l'énigme.
-  let riposte: unknown
-  if (m.riposte && !m.fini(f, joue.etat)) riposte = m.jouer(f, joue.etat, m.riposte(f, joue.etat, hasardDuCoup(graine, gestes.length))).etat
   const gagnee = !!rejeu.fin && 'gagne' in rejeu.fin
+  if (!gagnee && essaiPlein(gestes, avant)) return { refus: TROP_DE_COUPS }
+  // La riposte du Sphinx, refaite ici au hasard même du rejeu (`hasardDuCoup`, au rang de ce geste dans la partie —
+  // `compteDe` : une liste tassée ne commence pas au rang 0) : le plateau qu'elle laisse est celui d'une défaite à
+  // montrer — `rejouer`, lui, a déjà fait repartir l'énigme.
+  let riposte: unknown
+  if (m.riposte && !m.fini(f, joue.etat)) riposte = m.jouer(f, joue.etat, m.riposte(f, joue.etat, hasardDuCoup(graine, compteDe(gestes)))).etat
   const perdue = rejeu.fin && 'perdu' in rejeu.fin ? { phrase: rejeu.fin.perdu, etat: riposte ?? joue.etat } : undefined
+  const bientotPlein = gagnee ? null : ditAvantLaBorne(suite, rejeu)
   return {
     gestes: suite,
     rejeu,
     gagnee,
     ...(perdue && { perdue }),
     ...(riposte !== undefined && { avantLaRiposte: { etat: joue.etat } }),
+    ...(bientotPlein && { bientotPlein }),
   }
 }
 
-/** « Annuler » : le dernier coup repris, ou le refus de la règle (rien à annuler, un moule où rien ne se reprend). */
+/** « Annuler » : le dernier coup repris, ou le refus de la règle (rien à annuler, un moule où rien ne se reprend) — un geste de plus, que la borne compte aussi. */
 export function apresUneAnnulation(m: MouleQuelconque, f: Fiche, graine: number, gestes: readonly Geste[]): { refus: string } | { gestes: Geste[] } {
+  if (essaiPlein(gestes, rejouer(m, f, graine, gestes))) return { refus: TROP_DE_COUPS }
   const suite: Geste[] = [...gestes, { annule: true }]
   const r = rejouer(m, f, graine, suite)
   return r.refus ? { refus: r.refus } : { gestes: suite }

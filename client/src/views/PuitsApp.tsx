@@ -11,7 +11,7 @@ import { retenirLeSon, sonVoulu } from '../sphinx'
 import { divin } from '../../../shared/divins'
 import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { strateFranchie } from '../../../shared/puits/strates'
-import { SOCLES, indiceDe, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
+import { SOCLES, compteDe, depuisLeRang, indiceDe, jusquAuRang, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
 import { phrasesDuProchain, type ClassementDuPuits, type FinDUnePartie, type IssueDesGestes, type PageDuPuits, type PartieDuPuits, type Pouce, type PuitsFerme, type VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
 import { MaReponseEtaitJuste, PoucesDeLaFin } from './puits/Avis'
@@ -70,7 +70,10 @@ interface Jeu {
   /** Une énigme à secret : ce que le serveur en montre, refait à chaque coup. */
   secret: VueDuSecret | null
   gestes: Geste[]
-  /** Combien de ses gestes le serveur tient. */
+  /**
+   * Combien de ses gestes le serveur tient, comptés depuis le départ de la partie (`compteDe`) — jamais à la longueur de
+   * la liste : rouverte, une partie que le serveur a tassée arrive sous un report, et sa liste est plus courte que son compte.
+   */
   envoyes: number
   /** Le plateau d'un malheur, le temps de le constater. */
   montre: { etat: unknown } | null
@@ -351,16 +354,16 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         const j = jeuRef.current
         // Une énigme à secret n'a rien en attente : chacun de ses coups est déjà parti.
         if (!j || j.solution || j.secret) return null
-        if (j.envoyes >= j.gestes.length && !enPartant) return { gestes: j.envoyes }
+        if (j.envoyes >= compteDe(j.gestes) && !enPartant) return { gestes: j.envoyes }
         let depuis = j.envoyes
         let issue: IssueDesGestes = { gestes: depuis }
         for (let essai = 0; essai < 3; essai++) {
-          issue = await api.puits.jouer(j.partie.id, depuis, j.gestes.slice(depuis), enPartant)
-          if (issue.fin || issue.refus || issue.gestes >= j.gestes.length) break
+          issue = await api.puits.jouer(j.partie.id, depuis, depuisLeRang(j.gestes, depuis), enPartant)
+          if (issue.fin || issue.refus || issue.gestes >= compteDe(j.gestes)) break
           depuis = issue.gestes
         }
         const tenus = issue.gestes
-        poserLeJeu(avant => (avant && avant.partie.id === j.partie.id && !avant.solution ? { ...avant, envoyes: Math.min(tenus, avant.gestes.length) } : avant))
+        poserLeJeu(avant => (avant && avant.partie.id === j.partie.id && !avant.solution ? { ...avant, envoyes: Math.min(tenus, compteDe(avant.gestes)) } : avant))
         return issue
       })
       enVol.current = tour.catch(() => {})
@@ -376,7 +379,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   useEffect(() => {
     const partir = () => {
       const j = jeuRef.current
-      if (document.visibilityState === 'hidden' && j && !j.solution && j.envoyes < j.gestes.length) void envoyer(true).catch(() => {})
+      if (document.visibilityState === 'hidden' && j && !j.solution && j.envoyes < compteDe(j.gestes)) void envoyer(true).catch(() => {})
     }
     document.addEventListener('visibilitychange', partir)
     window.addEventListener('pagehide', partir)
@@ -440,7 +443,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   /** Une partie posée sur la table : neuve, elle se raconte d'abord ; reprise, elle se rouvre où elle en était. */
   const ouvrir = useCallback(
     async (j: number, partie: PartieDuPuits) => {
-      const commun = { partie, gestes: partie.gestes.slice(), envoyes: partie.gestes.length, montre: null, fige: false, solution: false, contestees: [], finie: null }
+      const commun = { partie, gestes: partie.gestes.slice(), envoyes: compteDe(partie.gestes), montre: null, fige: false, solution: false, contestees: [], finie: null }
       // Une énigme que cette page ne sait pas jouer : le serveur a été mis à jour depuis qu'elle est ouverte.
       const inconnue = () => ecrire(j, 'Cette énigme vient d’arriver au puits : recharge la page pour la jouer.', true)
       if (partie.secret) {
@@ -596,7 +599,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         if (issue?.fin) return montrerLaFin(j, issue.fin, malheur)
         // Le serveur ne conclut pas comme l'écran : on reprend d'où il en est, lui seul fait foi.
         const tenus = issue?.gestes ?? 0
-        poserLeJeu(avant => (avant ? { ...avant, gestes: avant.gestes.slice(0, tenus), envoyes: tenus, montre: null, fige: false } : avant))
+        poserLeJeu(avant => (avant ? { ...avant, gestes: jusquAuRang(avant.gestes, tenus), envoyes: tenus, montre: null, fige: false } : avant))
         return ecrire(j, issue?.refus ?? 'Le puits ne compte pas comme toi : reprends d’ici.', true)
       }
     })
@@ -619,7 +622,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         throw e
       }
       // Accepté, le geste compte : le plateau se remonte, ce qu'on tenait en main repart de rien.
-      const gestes = issue.gestes > sur.gestes.length ? [...sur.gestes, geste] : sur.gestes
+      const gestes = issue.gestes > compteDe(sur.gestes) ? [...sur.gestes, geste] : sur.gestes
       poserLeJeu(avant => (avant && avant.partie.id === partie ? { ...avant, secret: issue.secret ?? avant.secret, gestes, envoyes: issue.gestes, fige: !!issue.fin } : avant))
       if (j !== jeton.current) return
       if (issue.fin) return montrerLaFin(j, issue.fin, issue.perdu)
@@ -659,6 +662,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       }
       if (!r.perdue) {
         poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: null, fige: false } : avant))
+        // L'essai approche de sa borne : le Sphinx le dit tant qu'il reste de quoi finir, pas au coup refusé.
+        if (r.bientotPlein) parler(r.bientotPlein)
         return envoyerApresUnSilence()
       }
       // Un malheur : on le voit, le Sphinx le dit, puis l'énigme repart du début — elle est déjà repartie dans la liste.

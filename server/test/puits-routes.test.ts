@@ -10,6 +10,8 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BRANCHES } from '../../shared/branches'
 import { MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { TROP_DE_COUPS } from '../../shared/puits/dire'
+import { GESTES_MAX } from '../../shared/puits/vues'
 import { CONFETTIS_DES_ETOILES_DU_PUITS, XP_PAR_ETOILE_DU_PUITS, XP_PAR_PALIER_DU_PUITS } from '../../shared/puits/gains'
 import { ProfileStore } from '../src/auth/profiles'
 import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
@@ -266,6 +268,68 @@ test('une charge mal formée est un refus, la partie d’un autre aussi, et une 
     assert.equal(fin.issue, 'gagnee')
     // Une énigme tirée ne se retient pas : il y en a sans fin.
     assert.deepEqual(((await lire(banc, lea)).corps as PageDuPuits).faites, {})
+  } finally { await banc.close() }
+})
+
+test('la borne des gestes ne compte que l’essai en cours : une énigme résolue passe toujours, « Du début » repart vraiment, et une partie tassée se reprend', async () => {
+  // Le retour d'un joueur, le 5 décembre 2026 : sa grille du jour et de la nuit résolue, le Sphinx répondait « Trop de
+  // coups pour une seule énigme : recommence-la » — et recommencée, puis résolue de nouveau, la même phrase. La borne
+  // comptait toute la partie, « Du début » n'était qu'un geste de plus dans la liste : rien n'en sortait plus.
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const envoyer = (partie: string, depuis: number, gestes: Geste[]) => poster(banc, lea, `/api/puits/parties/${partie}/gestes`, { depuis, gestes })
+    const gardes = (partie: string): Geste[] => enBase(banc, db => JSON.parse((db.prepare('SELECT gestes FROM puits_parties WHERE id = ?').get(partie) as { gestes: string }).gestes))
+    // Un joueur qui cherche : il pose et ôte le même astre, sans jamais finir.
+    const cherche = (c: number, n: number): Geste[] => Array.from({ length: n }, (_, i) => ({ coup: { case: c, met: i % 2 ? '.' : 'S' } }))
+    /** Une grille tirée, et son essai mené à dix gestes de la borne : sa solution en demande davantage. */
+    const presquePleine = async () => {
+      const partie = (await poster(banc, lea, '/api/puits/parties', { moule: 'astres', niveau: 3 })).corps as PartieDuPuits
+      const solution = solutionDe(partie.corde)
+      assert.ok(solution.length > 10, 'la solution dépasse ce qu’il reste avant la borne')
+      const c = (solution[0] as { coup: { case: number } }).coup.case
+      assert.equal((await envoyer(partie.id, 0, cherche(c, GESTES_MAX - 10))).corps.gestes, GESTES_MAX - 10)
+      return { id: partie.id, solution, c }
+    }
+
+    // Résolue au-delà de la borne, d'un seul essai : elle finit, sa liste ne grandira plus — jamais refusée pour sa longueur.
+    const a = await presquePleine()
+    const finA = await envoyer(a.id, GESTES_MAX - 10, a.solution)
+    assert.equal(finA.status, 200, JSON.stringify(finA.corps))
+    assert.equal(finA.corps.fin?.issue, 'gagnee')
+    assert.equal(finA.corps.fin.etoiles, 3, 'une pose jamais recommencée garde ses trois étoiles')
+
+    // Un essai trop long à lui seul, et pas résolu : refusé, en disant quoi faire — et rien n'en est gardé.
+    const b = await presquePleine()
+    const trop = await envoyer(b.id, GESTES_MAX - 10, cherche(b.c, 20))
+    assert.equal(trop.status, 400)
+    assert.equal(trop.corps.error, TROP_DE_COUPS)
+    assert.equal(gardes(b.id).length, GESTES_MAX - 10)
+    // « Du début » repart vraiment : ce qui le précède se tasse en un report, et les rangs se comptent toujours depuis
+    // le départ de la partie — le téléphone, lui, garde sa liste entière.
+    const apres = await envoyer(b.id, GESTES_MAX - 10, [{ recommence: true }, ...cherche(b.c, 20)])
+    assert.equal(apres.status, 200, JSON.stringify(apres.corps))
+    assert.equal(apres.corps.gestes, GESTES_MAX + 11)
+    const tasses = gardes(b.id)
+    assert.deepEqual(tasses[0], { report: { avant: GESTES_MAX - 9, tours: 1, defaites: 0, indices: 0 } })
+    assert.equal(tasses.length, 21, 'le report, puis l’essai en cours')
+    // Rouverte — sur un autre téléphone —, elle arrive tassée, et la page dit toujours ses coups depuis le départ.
+    const reprise = (await poster(banc, lea, '/api/puits/parties', { partie: b.id })).corps as PartieDuPuits
+    assert.deepEqual(reprise.gestes, tasses)
+    assert.equal(((await lire(banc, lea)).corps as PageDuPuits).enRoute.find(e => e.partie === b.id)?.gestes, GESTES_MAX + 11)
+    // Un réseau qui bégaie renvoie ce qui est déjà tenu : rien ne change ; un téléphone en avance apprend où en est le serveur.
+    assert.equal((await envoyer(b.id, GESTES_MAX - 10, [{ recommence: true }, ...cherche(b.c, 20)])).corps.gestes, GESTES_MAX + 11)
+    assert.deepEqual(gardes(b.id), tasses)
+    assert.deepEqual((await envoyer(b.id, GESTES_MAX + 50, [])).corps, { gestes: GESTES_MAX + 11 })
+    // Résolue : le report se souvient qu'elle a été recommencée — une pose y laisse sa troisième étoile.
+    const finB = await envoyer(b.id, GESTES_MAX + 11, b.solution)
+    assert.equal(finB.corps.fin?.issue, 'gagnee')
+    assert.equal(finB.corps.fin.etoiles, 2)
+
+    // Un report ne vient jamais d'un téléphone : il effacerait ses « Du début » et ses pas soufflés.
+    const c = (await poster(banc, lea, '/api/puits/parties', { moule: 'astres', niveau: 1 })).corps as PartieDuPuits
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${c.id}/gestes`, { depuis: 0, gestes: [{ report: { avant: 5, tours: 0, defaites: 0, indices: 0 } }] })).status, 400)
   } finally { await banc.close() }
 })
 

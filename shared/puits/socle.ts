@@ -253,11 +253,36 @@ export interface Rejeu<E> {
 export const hasardDuCoup = (graine: number, rang: number): (() => number) => alea(graine * 31 + rang * 7919 + 1)
 
 /**
+ * Ce que les essais d'avant ont coûté, quand la liste ne les garde plus (`tasser`) : combien de gestes la précédaient
+ * (`avant` — le hasard d'un duel se tire au rang de chaque geste, compté depuis le départ de la partie), et où en
+ * étaient ses comptes au départ de l'essai en cours.
+ */
+export interface Report { avant: number; tours: number; defaites: number; indices: number }
+
+/**
  * Un geste d'une partie : un coup du moule — joué par le joueur, ou soufflé par
  * le Sphinx (`indice`) —, l'énigme reprise du début, ou le dernier coup annulé.
  * Le serveur rejoue les quatre : c'est la liste qui dit ce que la partie a coûté.
+ * Le cinquième, `report`, n'est pas un geste du joueur : le serveur seul l'écrit, en tête d'une liste qu'il a tassée
+ * (`tasser`) — venu d'un téléphone, il effacerait des défaites.
  */
-export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true }
+export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true } | { report: Report }
+
+/** Ce qu'un report en tête décale : le rang d'un geste se compte depuis le départ de la partie, pas depuis la tête de la liste. */
+function decalageDe(gestes: readonly Geste[]): number {
+  const tete = gestes[0]
+  return tete && 'report' in tete ? tete.report.avant - 1 : 0
+}
+/**
+ * Combien de gestes une partie compte depuis son départ, ceux qu'un report a remplacés compris : le téléphone et le
+ * serveur se disent où ils en sont par ce nombre (`depuis`, `IssueDesGestes.gestes`), jamais par la longueur d'une liste
+ * — le serveur a pu tasser la sienne pendant que le téléphone gardait la sienne entière.
+ */
+export const compteDe = (gestes: readonly Geste[]): number => gestes.length + decalageDe(gestes)
+/** Les gestes d'une liste à partir de tel rang, compté depuis le départ de la partie : ce que l'autre ne tient pas encore. */
+export const depuisLeRang = <C>(gestes: readonly Geste<C>[], rang: number): Geste<C>[] => gestes.slice(Math.max(0, rang - decalageDe(gestes)))
+/** Les gestes d'une liste jusqu'à tel rang, compté de même : ce que l'autre en a gardé. */
+export const jusquAuRang = <C>(gestes: readonly Geste<C>[], rang: number): Geste<C>[] => gestes.slice(0, Math.max(0, rang - decalageDe(gestes)))
 
 /**
  * « Annuler » : le dernier coup d'un chemin ou d'une pose se reprend (le doigt qui glisse au neuvième pas d'une
@@ -277,8 +302,10 @@ export const peutAnnuler = (m: Pick<Moule, 'socle' | 'riposte'> & Partial<Pick<S
  * passe pour montrer l'énigme, le serveur pour la juger — une partie qu'on dit
  * gagnée l'est parce que ses coups, rejoués ici, mènent au but.
  * Un geste refusé arrête le rejeu et se rend (`refus`) : la liste était fausse.
+ * Il dit aussi où commence l'essai en cours (`debut`, sa place dans la liste) et ce que les essais d'avant ont coûté
+ * (`report`) : de quoi tasser la liste (`tasser`).
  */
-export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): Rejeu<E> & { refus?: string; lus: number } {
+export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): Rejeu<E> & { refus?: string; lus: number; debut: number; report: Report } {
   let tours = 0
   let defaites = 0
   let coups = 0
@@ -286,18 +313,36 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
   let etat = m.depart(f, 0)
   let fin: Fin = null
   let lus = 0
+  // L'essai en cours : où il commence dans la liste, et ce que les pas soufflés comptaient à son départ — ceux qu'on
+  // souffle depuis se recomptent en rejouant ce qui reste.
+  let debut = 0
+  let indicesAuDepart = 0
+  // Ce qu'un report a remplacé : le hasard d'une riposte se tire au rang du geste dans la partie, pas dans la liste.
+  let decalage = 0
   // Les états d'avant chaque coup depuis le dernier départ : « Annuler » y revient. Une défaite ou « Recommencer » la vide.
   let avant: E[] = []
-  const repartir = () => { tours++; coups = 0; etat = m.depart(f, tours); fin = null; avant = [] }
-  const ici = (refus?: string) => ({ etat, coups, tours, defaites, indices, fin, lus, ...(refus !== undefined && { refus }) })
-  for (const [rang, geste] of gestes.entries()) {
+  const repartir = (place: number) => { tours++; coups = 0; etat = m.depart(f, tours); fin = null; avant = []; debut = place + 1; indicesAuDepart = indices }
+  // Les défaites et les tours ne bougent qu'en repartant : ceux d'ici sont ceux du départ de l'essai.
+  const ici = (refus?: string) => ({ etat, coups, tours, defaites, indices, fin, lus, debut, report: { avant: debut + decalage, tours, defaites, indices: indicesAuDepart }, ...(refus !== undefined && { refus }) })
+  for (const [place, geste] of gestes.entries()) {
     // Une partie gagnée ne se rejoue pas ; une défaite, elle, a déjà fait repartir l'énigme.
     if (fin && 'gagne' in fin) return ici('La partie est finie.')
+    if ('report' in geste) {
+      // Ce que le serveur a mis en tête d'une liste tassée, et là seulement : ailleurs, la liste est fausse.
+      if (place !== 0) return ici('Ces coups ne se lisent pas.')
+      ;({ tours, defaites, indices } = geste.report)
+      indicesAuDepart = indices
+      decalage = geste.report.avant - 1
+      etat = m.depart(f, tours)
+      debut = 1
+      lus++
+      continue
+    }
     if ('recommence' in geste) {
       // Un duel commencé qu'on recommence est une partie laissée au Sphinx : sans quoi on essayait ses ripostes et l'on
       // repartait juste avant de perdre, trois étoiles au bout (la revue du 29 novembre 2026).
       if (m.riposte && coups > 0) defaites++
-      repartir()
+      repartir(place)
       lus++
       continue
     }
@@ -320,7 +365,7 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
     lus++
     fin = m.fini(f, etat)
     if (!fin && m.riposte) {
-      const reponse = m.jouer(f, etat, m.riposte(f, etat, hasardDuCoup(graine, rang)))
+      const reponse = m.jouer(f, etat, m.riposte(f, etat, hasardDuCoup(graine, place + decalage)))
       if (reponse.etat) { etat = reponse.etat; fin = m.fini(f, etat) }
     }
     if (fin && 'perdu' in fin) {
@@ -329,11 +374,25 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
       // 30 novembre 2026 — « réessayer plus tard cette énigme sans en dévoiler le résultat »). Seule la langue au chat
       // montre la réponse ; les essais disent jusqu'où une corde fait descendre (`peutDescendre`).
       const perdue = fin
-      repartir()
+      repartir(place)
       fin = lus === gestes.length ? perdue : null
     }
   }
   return ici()
+}
+
+/**
+ * Une liste tassée : l'essai en cours, et en tête ce que les essais d'avant ont coûté (`Report`). Rejouée, elle mène au
+ * même état, aux mêmes comptes et aux mêmes ripostes que la liste entière — sa suite aussi : « Annuler » ne remontait
+ * déjà pas au-delà d'un départ. Le serveur ne tasse que ce qui dépasse sa borne (`GESTES_MAX`) : jusqu'au 5 décembre
+ * 2026 il gardait tout, « Du début » n'était qu'un geste de plus, et une partie arrivée à la borne refusait pour
+ * toujours le coup suivant — « recommence-la », disait-il, et recommencée elle le redisait (le retour d'un joueur, sur
+ * une grille du jour et de la nuit résolue deux fois). `r` est le rejeu de cette liste même, lue jusqu'au bout.
+ */
+export function tasser<C>(gestes: readonly Geste<C>[], r: { debut: number; report: Report }): Geste<C>[] {
+  // Un seul geste avant l'essai en cours : un report à sa place ne raccourcirait rien.
+  if (r.debut <= 1) return gestes.slice()
+  return [{ report: r.report }, ...gestes.slice(r.debut)]
 }
 
 /**

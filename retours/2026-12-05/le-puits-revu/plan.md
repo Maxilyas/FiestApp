@@ -1,0 +1,112 @@
+# Le puits revu : les retours de la production, et le plan
+
+Le 5 décembre 2026, quatre jours après l'ouverture du puits en production, le
+propriétaire demande d'en revoir la conception, avec les retours de joueurs qui
+ont trouvé des jeux « infaisables ». Ce fichier garde ce qui a été vérifié, ce
+qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
+écrite (le secret du Sphinx, règle `puits.md`).
+
+## Ce que les joueurs ont dit
+
+- « Le jeu des pierres dans le puits (celui qui en a un nombre impair à la fin) :
+  le seul moyen de gagner en commençant, c'est que l'adversaire fasse une
+  erreur, et je crois bien que le PC est programmé pour ne pas en faire. »
+- « Le problème de la tablette empoisonnée, je crois que c'est la même. »
+- « J'ai pas compris comment fonctionnaient les gemmes, un exemple concret
+  pourrait aider. »
+- « Pareil pour les stèles, impossible à gagner. »
+- « Les astres du plafond, j'ai réussi mais il bugue : "trop de coups pour une
+  seule énigme, recommence-la". Et lorsque je relance et je résous de nouveau,
+  je retombe sur le même message. »
+
+## Ce qui a été vérifié
+
+- **Les astres : un vrai bug, reproduit sur un serveur jetable.** La borne des
+  gestes (600) comptait toute la partie, « Annuler » et « Du début » compris :
+  arrivée à la borne, une partie refusait pour toujours le coup suivant, résolue
+  ou recommencée. Tous les genres à nombreux touchers y étaient exposés.
+  **Corrigé le 5 décembre 2026** (la phase 0, plus bas).
+- **Les cailloux, la tablette, les dalles : gagnables, mais injustes.** Qui
+  commence peut toujours gagner (le programme le vérifie), mais le Sphinx joue
+  parfaitement : une seule erreur perd la partie, sans indice, sans « Annuler »,
+  sans savoir quel coup était le mauvais. Ce qu'un joueur qui joue au hasard
+  gagne, sur les duels écrits :
+
+  | Duel | Niveaux affichés | Parties gagnées au hasard |
+  |---|---|---|
+  | Les cailloux (7, 11, 15) | 2, 3, 4 | 13 %, 6 %, 2 % |
+  | Les dalles (6, 10, 14) | 2, 3, 4 | 20 %, 5 %, 1,7 % |
+  | La tablette (les quatre) | 1, 3, 4, 5 | 5 %, 1,6 %, 0,3 %, 0,3 % |
+
+  « La petite tablette » est affichée niveau 1 et se perd dix-neuf fois sur vingt.
+- **Les rayons (les « gemmes ») : une règle sans exemple.** Trois comportements
+  du rayon dits en une phrase, aucun exemple joué.
+- **Les niveaux ne durcissent pas partout** : les trois cailloux écrits se
+  gagnent par la même idée, les trois dalles aussi, et une grille du jour et de
+  la nuit ne fait que grandir.
+- **Le catalogue** : 35 genres, 429 devinettes et 72 autres énigmes écrites ;
+  13 genres n'ont aucune énigme écrite (le Sphinx les invente toutes).
+
+## Ce que le propriétaire a décidé
+
+1. **Trois cordes à thème** : une « à deviner », une « à déduire », une « à
+   manœuvrer ». « À deviner » ne contient que de vraies énigmes en mots, où l'on
+   tape la réponse : les 429 devinettes (énigmes anciennes, devinettes des
+   veillées, énigmes en vers, devinettes du monde, charades).
+   - À déduire (17 genres) : les menteurs, les sorites, qui fait quoi, les
+     cadenas, la balance, le code, les sarcophages, les rayons, les pièges, les
+     messages chiffrés, les sommes codées, le jour et la nuit, les dessins
+     cachés, les carrés magiques, l'échiquier, les dominos, le fil d'Ariane.
+   - À manœuvrer (17 genres) : les traversées, les cruches, les sabliers, les
+     lampes, les grenouilles, les pièces qui glissent, les blocs, le labyrinthe,
+     le scarabée, les jarres, le compte est bon, les gardiens, les cailloux, les
+     dalles, la tablette, les allumettes, d'un seul trait.
+   - Le risque (un, deux, trois paliers) tourne entre les trois à chaque palier :
+     sinon la devinette serait toujours la sortie facile.
+2. **« Fini » inclut une énigme apprise** : résolue après la langue au chat,
+   elle compte pour finir un genre et pour la collection, sous une marque moins
+   belle. Trois états : trouvée (une à trois étoiles), apprise, à retenter.
+3. **Le Sphinx se trompe aux petits niveaux** des duels, jamais au plus haut.
+4. **Une devinette, un palier**, à l'atelier comme en corde (« c'est l'essence
+   du Sphinx », « c'est mérité si on trouve »). Un original résolu à l'atelier
+   fait descendre d'un palier, une seule fois ; une invention n'y fait jamais
+   descendre.
+5. **Le verrou des inventions se fait genre par genre** : le Sphinx n'invente
+   dans un genre qu'une fois ses originaux finis.
+
+## Le plan
+
+0. **Le correctif des astres** — fait le 5 décembre 2026 : la borne ne compte
+   que l'essai en cours (1 500 gestes), « Du début » repart vraiment, une énigme
+   résolue ne se refuse jamais pour sa longueur, le téléphone prévient à cent
+   gestes et refuse le geste de trop avant le serveur ; les parties bloquées se
+   finissent d'où elles en étaient.
+1. **Des duels jouables, et des exemples** : un Sphinx faillible aux petits
+   niveaux, le coup où la partie a tourné dit après une défaite, un indice dans
+   les duels contre la troisième étoile, les niveaux réétiquetés ; « Montre-moi »,
+   un exemple joué par genre (pour les rayons, une chambre aux joyaux visibles).
+2. **Le Livre complet** : trois à cinq originaux par genre, chacun une idée
+   neuve plutôt qu'une taille de plus, figés en données ; les originaux qui se
+   gagnent par la même idée sont remplacés. De 72 à environ 150.
+3. **Les cordes à thème**, servies d'abord par le Livre.
+4. **L'atelier refondu** : « Le Livre », puis « Les inventions » (visibles,
+   verrouillées avec leur compte) ; les trois états ; les paliers de l'atelier,
+   avec un rattrapage pour ce qui est déjà résolu.
+5. **Le verrou des inventions** par genre, et la quatrième corde.
+6. **Des inventions à variantes de règle**, genre par genre, à la place des
+   niveaux qui ne font que grandir.
+
+Deux garde-fous pour toutes les phases : une partie en route se juge aux règles
+de son départ, et rien n'est repris à personne (profondeur, étoiles, or). Une
+tablée après les phases 1 et 4.
+
+## Ce qui reste à trancher
+
+- Les charades restent-elles dans la corde « à deviner » ?
+- Trois genres à cheval : le compte est bon, les allumettes, les lampes.
+- Les chances d'erreur du Sphinx, niveau par niveau.
+- La quatrième corde : ouverte au premier genre fini, ou à un palier.
+- Seule une devinette **trouvée** fait descendre (pas une apprise, retapée après
+  la langue au chat) : proposé, pas encore confirmé.
+- Les étoiles perdues d'une énigme apprise ou figée se rachètent-elles sur une
+  « jumelle » inventée du même genre ?
