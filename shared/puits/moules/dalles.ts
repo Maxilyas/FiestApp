@@ -1,8 +1,9 @@
 // Les dalles : un duel. Une bande de dalles, des stèles de deux dalles ; chacun
 // pose la sienne à son tour, et qui ne peut plus poser a perdu. Le jeu est celui
-// que T. R. Dawson publie en 1934. Le Sphinx ne se trompe jamais : il lit la
+// que T. R. Dawson publie en 1934. Le Sphinx sait toujours où poser : il lit la
 // valeur de chaque tronçon libre, comme au Nim (Sprague et Grundy, 1935) — un
-// calcul fait une fois par longueur, puis gardé.
+// calcul fait une fois par longueur, puis gardé. Aux petits niveaux, depuis le
+// 5 décembre 2026, il lui arrive de poser ailleurs (`riposteDuSphinx`).
 //
 // La règle ne connaît que de vrais coups : viser une place avant de poser est un
 // choix d'écran (le plateau le tient en main). Un coup `{ pose }` fait avancer
@@ -13,7 +14,7 @@
 // a souvent dressé d'avance quelques stèles. Elles coupent la bande en
 // tronçons, et c'est ce qui la rend intéressante : sur une bande paire et nue, le
 // miroir gagne toujours, et la stratégie se devine ; coupée, il faut compter.
-import { alea, parmi, type Fiche, type Moule, type Niveau } from '../socle'
+import { alea, parmi, riposteDuSphinx, type Fiche, type Moule, type Niveau } from '../socle'
 
 export interface FicheDeDalles extends Fiche {
   moule: 'dalles'
@@ -113,14 +114,16 @@ export const dalles: Moule<FicheDeDalles, EtatDeDalles, CoupDeDalles> = {
   },
   // Qui doit jouer et ne le peut plus a perdu.
   fini: (_f, e) => (libres(e.d).length ? null : e.aMoi ? { perdu: 'Plus de place pour toi. Les dalles se relèvent.' } : { gagne: true }),
-  riposte(_f, e, hasard) {
+  riposte(f, e, hasard) {
     const l = libres(e.d)
-    const gagnants = l.filter(i => {
-      const d = e.d.slice()
-      d[i] = d[i + 1] = 2
-      return valeur(d) === 0
-    })
-    return { pose: parmi(hasard, gagnants.length ? gagnants : l) }
+    return { pose: riposteDuSphinx(f, hasard, l.filter(i => valeurApres(e.d, i) === 0), l) }
+  },
+  // Une bande de valeur nulle : qui doit y poser a perdu, s'il a en face quelqu'un qui compte.
+  peutGagner: (_f, e) => valeur(e.d) !== 0,
+  // Le Sphinx souffle une pose qui gagne, s'il en reste une : d'une position perdue, il n'a rien à dire.
+  indice(_f, e) {
+    const bonne = libres(e.d).find(i => valeurApres(e.d, i) === 0)
+    return bonne === undefined ? null : { pose: bonne }
   },
   // Un duel n'a pas de plus court chemin : ce qu'on vérifie, c'est que celui qui commence peut gagner.
   verifier: f => (valeur(depart(f).d) ? { ok: true, note: 'qui commence peut gagner' } : { ok: false, note: 'qui commence perd toujours' }),

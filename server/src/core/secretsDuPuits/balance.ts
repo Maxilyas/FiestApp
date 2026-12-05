@@ -214,5 +214,60 @@ export const balance: MouleASecret<FicheDeBalance, EtatDeBalance, CoupDeBalance,
   },
 }
 
-/** Aucune balance écrite : le Sphinx les tire toutes. */
-export const BALANCES: readonly FicheDeBalance[] = []
+/**
+ * Les trois balances du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const BALANCES: readonly FicheDeBalance[] = [
+  {
+    id: 'balance-pain', moule: 'balance', niveau: 1,
+    titre: 'La pesée du pain',
+    source: 'Gardée au Livre, sur le modèle des « équations de fruits » des réseaux (depuis 2016), à la balance de Maât',
+    recit: [
+      'Sur la balance de Maât, chaque sorte d’objet pèse toujours le même nombre de debens — un nombre entier.',
+      'Voici deux pesées, toutes en équilibre.',
+      'Combien pèse un œil oudjat ?',
+    ],
+    regle: 'Chaque balance est en équilibre ; un même objet pèse toujours pareil. Réponds en debens.',
+    essais: 3,
+    objets: ['oeil', 'plume'],
+    pesees: [{ gauche: { objets: [0, 1, 1, 1], debens: 0 }, droite: { objets: [], debens: 10 } }, { gauche: { objets: [1], debens: 0 }, droite: { objets: [], debens: 2 } }],
+    question: [0],
+    poids: [4, 2],
+  },
+  {
+    id: 'balance-sel', moule: 'balance', niveau: 2,
+    titre: 'La pesée du sel',
+    source: 'Gardée au Livre, sur le modèle des « équations de fruits » des réseaux (depuis 2016), à la balance de Maât',
+    recit: [
+      'Sur la balance de Maât, chaque sorte d’objet pèse toujours le même nombre de debens — un nombre entier.',
+      'Voici trois pesées, toutes en équilibre.',
+      'Combien pèse un scarabée ?',
+    ],
+    regle: 'Chaque balance est en équilibre ; un même objet pèse toujours pareil. Réponds en debens.',
+    essais: 3,
+    objets: ['oeil', 'scarabee', 'lotus'],
+    pesees: [{ gauche: { objets: [0, 1, 2], debens: 0 }, droite: { objets: [], debens: 13 } }, { gauche: { objets: [1, 1, 1, 2], debens: 0 }, droite: { objets: [], debens: 12 } }, { gauche: { objets: [2, 2, 2], debens: 0 }, droite: { objets: [], debens: 18 } }],
+    question: [1],
+    poids: [5, 2, 6],
+  },
+  {
+    id: 'balance-or', moule: 'balance', niveau: 3,
+    titre: 'La pesée de l’or',
+    source: 'Gardée au Livre, sur le modèle des « équations de fruits » des réseaux (depuis 2016), à la balance de Maât',
+    recit: [
+      'Sur la balance de Maât, chaque sorte d’objet pèse toujours le même nombre de debens — un nombre entier.',
+      'Voici trois pesées, toutes en équilibre.',
+      'Combien pèsent un lotus et un œil oudjat ?',
+    ],
+    regle: 'Chaque balance est en équilibre ; un même objet pèse toujours pareil. Réponds en debens.',
+    essais: 3,
+    objets: ['lotus', 'oeil', 'scarabee'],
+    pesees: [{ gauche: { objets: [0, 1], debens: 0 }, droite: { objets: [2], debens: 8 } }, { gauche: { objets: [0], debens: 0 }, droite: { objets: [1], debens: 7 } }, { gauche: { objets: [0, 0, 0], debens: 0 }, droite: { objets: [], debens: 27 } }],
+    question: [0, 1],
+    poids: [9, 2, 3],
+  },
+]

@@ -87,6 +87,45 @@ function sortieDe(n: number, joyaux: Uint8Array, entree: number): number {
   return ABSORBE
 }
 
+/**
+ * Les dalles qu'un rayon traverse, dans l'ordre — celle où il rebrousse chemin y revient une seconde fois. Le même
+ * trajet que `sortieDe`, pas à pas, pour qui doit le **montrer** : l'exemple du téléphone (« Montre-moi »,
+ * `client/src/views/puits/exemples/rayons.ts`) écrit les siens à la main, dans une chambre aux joyaux visibles qui n'est
+ * celle d'aucune partie, et `puits-ecran.test.ts` les compare à ceux-ci — la règle ne quitte pas le serveur pour autant.
+ * À part de `sortieDe`, que la table d'une chambre appelle des centaines de milliers de fois sans rien retenir.
+ */
+export function trajetDe(n: number, joyaux: Uint8Array, entree: number): number[] {
+  const rang = entree % n
+  const bord = (entree - rang) / n
+  let x = bord === 0 || bord === 2 ? rang : bord === 1 ? n : -1
+  let y = bord === 1 || bord === 3 ? rang : bord === 0 ? -1 : n
+  let dx = bord === 1 ? -1 : bord === 3 ? 1 : 0
+  let dy = bord === 0 ? 1 : bord === 2 ? -1 : 0
+  const dedans = (cx: number, cy: number) => cx >= 0 && cx < n && cy >= 0 && cy < n
+  const trajet: number[] = []
+  for (let k = 0; k < 8 * n * n; k++) {
+    const ax = x + dx
+    const ay = y + dy
+    if (dedans(ax, ay) && joyaux[ay * n + ax] === 1) return trajet
+    const px = -dy
+    const py = dx
+    const a = dedans(ax + px, ay + py) && joyaux[(ay + py) * n + ax + px] === 1
+    const b = dedans(ax - px, ay - py) && joyaux[(ay - py) * n + ax - px] === 1
+    if (a || b) {
+      if (!dedans(x, y)) return trajet
+      if (a && b) { dx = -dx; dy = -dy }
+      else if (a) { dx = -px; dy = -py }
+      else { dx = px; dy = py }
+      continue
+    }
+    x = ax
+    y = ay
+    if (!dedans(x, y)) return trajet
+    trajet.push(y * n + x)
+  }
+  return trajet
+}
+
 /* ------------------------------------------------------------------ */
 /* Toutes les cachettes d'une chambre                                  */
 /* ------------------------------------------------------------------ */
@@ -312,5 +351,29 @@ export const rayons: MouleASecret<FicheDeRayons, EtatDeRayons, CoupDeRayons, Ray
   },
 }
 
-/** Aucune chambre écrite : le Sphinx les tire toutes, et cache ses joyaux au départ de chaque partie. */
-export const RAYONS: readonly FicheDeRayons[] = []
+/**
+ * Les trois chambres du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les
+ * énigmes dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Une chambre écrite
+ * est **son nom et ses mesures, écrits en dur** — celles des niveaux 1, 2 et 3 le jour où elles sont entrées, que le
+ * barème du tirage ne déplace plus. Ses joyaux se cachent d'après son nom et le tour (`depart`) : les mêmes pour tous à
+ * la première partie, ailleurs après une conclusion fausse. **Son nom ne change donc jamais** : il déplacerait ses
+ * joyaux sous une partie en route.
+ */
+export const RAYONS: readonly FicheDeRayons[] = [
+  chambre('rayons-rubis', 1, 'La chambre du rubis', 4, 2, 8),
+  chambre('rayons-saphir', 2, 'La chambre du saphir', 5, 2, 8),
+  chambre('rayons-emeraude', 3, 'La chambre de l’émeraude', 5, 3, 11),
+]
+function chambre(id: string, niveau: Niveau, titre: string, cote: number, joyaux: number, coupsMax: number): FicheDeRayons {
+  return {
+    id, moule: 'rayons', niveau, titre,
+    source: 'Gardée au Livre, sur le modèle de Black Box, le jeu de déduction d’Eric Solomon (1976)',
+    recit: [
+      `Dans cette chambre obscure, ${cote} dalles sur ${cote}, dorment ${NOMBRES[joyaux]} joyaux.`,
+      'Par chaque ouverture du mur, je fais passer un rayon de soleil. Un joyau qu’il frappe de face le boit ; un joyau qu’il frôle en biais le détourne d’un quart de tour ; deux qui l’encadrent le renvoient d’où il vient.',
+      `Tu as ${coupsMax} rayons. Pose les joyaux là où ils dorment, et conclus.`,
+    ],
+    regle: 'Touche une ouverture : le rayon entre. Bu, détourné, renvoyé : déduis où dorment les joyaux.',
+    cote, joyaux, coupsMax,
+  }
+}

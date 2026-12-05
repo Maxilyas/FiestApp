@@ -24,7 +24,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
-import { niveauxDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
+import { niveauxDuPalier, sortesDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { DRAPEAU_DE_L_OUVERTURE, cordesDuPalier, nomDuJour } from '../src/core/puits'
@@ -148,9 +148,14 @@ async function telephone(cookie: string, [w, h]: [number, number]) {
   return { ctx, page }
 }
 
-/** Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. */
-async function deplier(page: Page, nom: string) {
-  const categorie = page.locator('.pz-categorie, .pz-famille', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first()
+/**
+ * Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. Une
+ * catégorie qui a des énigmes écrites et en invente y est deux fois depuis le 5 décembre 2026 — dans le Livre d'abord,
+ * parmi les inventions ensuite : `inventions` prend la seconde.
+ */
+async function deplier(page: Page, nom: string, inventions = false) {
+  const lignes = page.locator('.pz-categorie, .pz-famille', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
+  const categorie = inventions ? lignes.last() : lignes.first()
   if ((await categorie.getAttribute('aria-expanded')) !== 'true') await categorie.tap()
 }
 
@@ -163,6 +168,38 @@ async function passer(page: Page, attendu: string) {
     await page.waitForTimeout(200)
   }
   throw new Error(`« ${attendu} » n’est jamais paru`)
+}
+
+/**
+ * Passe le récit, jusqu'à la salle. Un genre qui a son exemple (« Montre-moi », le 5 décembre 2026) le propose à sa
+ * première énigme sur ce téléphone : on le regarde, sa question puis chaque scène photographiée et mesurée.
+ */
+async function versLaSalle(page: Page, cle: string) {
+  await page.getByRole('button', { name: 'Passer le récit' }).tap()
+  await page.waitForSelector('.pz-salle, .sx-choix')
+  if (!(await page.locator('.sx-choix').count())) return
+  await photo(page, `32-${cle}-exemple-question`)
+  await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
+  for (let pas = 1; pas <= 12 && !(await page.locator('.pz-salle').count()); pas++) {
+    await page.waitForSelector('.pz-exemple')
+    // Le trajet se trace et la réplique s'écrit : la photo attend qu'ils soient finis.
+    await page.waitForTimeout(2600)
+    await photo(page, `32-${cle}-exemple-${pas}`)
+    await page.getByRole('button', { name: 'Suite' }).tap()
+    await page.waitForTimeout(700)
+  }
+  await page.waitForSelector('.pz-salle')
+}
+
+/** « Le loup, la chèvre et le chou », sa salle ouverte : la solution du programme, jouée au doigt — jamais écrite ici. */
+async function jouerLeLoup(page: Page) {
+  const loup = FICHES_OUVERTES.find(f => f.id === 'loup-chevre-chou')!
+  const noms: Record<string, string> = { homme: 'L’homme', loup: 'Le loup', chevre: 'La chèvre', chou: 'Le chou' }
+  for (const coup of verifier(MOULES_OUVERTS.traversee!, loup).solution as { traverse: string[] }[]) {
+    for (const c of coup.traverse) await page.getByRole('button', { name: noms[c]!, exact: true }).tap()
+    await page.getByRole('button', { name: /Traverser/ }).tap()
+    await page.waitForTimeout(150)
+  }
 }
 
 try {
@@ -235,21 +272,18 @@ try {
     await page.waitForTimeout(2200)
 
     // La solution du programme, jouée au doigt : la fin vient du serveur.
-    const loup = FICHES_OUVERTES.find(f => f.id === 'loup-chevre-chou')!
-    const noms: Record<string, string> = { homme: 'L’homme', loup: 'Le loup', chevre: 'La chèvre', chou: 'Le chou' }
-    for (const coup of verifier(MOULES_OUVERTS.traversee!, loup).solution as { traverse: string[] }[]) {
-      for (const c of coup.traverse) await page.getByRole('button', { name: noms[c]!, exact: true }).tap()
-      await page.getByRole('button', { name: /Traverser/ }).tap()
-      await page.waitForTimeout(150)
-    }
+    await jouerLeLoup(page)
     await page.waitForSelector('.pz-gain')
     await photo(page, '09-resolue')
     await passer(page, '.pz-atelier')
     await photo(page, '10-atelier-apres')
-    // Une catégorie qui invente : ses cinq niveaux, au bout de ses énigmes.
-    await deplier(page, 'Les cruches')
-    await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
-    await photo(page, '10-atelier-inventer')
+    // Parmi les inventions, un genre reste fermé tant que son Livre n'est pas fini (le verrou du 5 décembre 2026) : sa
+    // ligne dit ce qu'il lui reste, et son toucher mène à ses énigmes du Livre, dépliées.
+    await page.locator('.pz-partie', { hasText: 'Mes inventions' }).scrollIntoViewIfNeeded()
+    await photo(page, '10-atelier-verrou')
+    await page.locator('.pz-ligne-fermee', { has: page.locator('.pz-nom', { hasText: /^Les cruches$/ }) }).tap()
+    await page.waitForSelector('#pz-livre-cruches [aria-expanded="true"]')
+    await photo(page, '10-atelier-vers-le-livre')
 
     // Les cruches, et la langue au chat : la solution se rejoue sur le plateau.
     await page.getByRole('button', { name: /La fontaine et les deux cruches/ }).tap()
@@ -391,7 +425,9 @@ try {
     // quelques-unes (le 29 novembre 2026). Les cordes sont celles de `cordesDuPalier` : le script cherche combien de fois
     // demander « D'autres cordes » pour voir la sienne tendue, et l'écrit en base, comme la profondeur.
     const PALIER = 24
-    const tendus: readonly number[] = niveauxDuPalier(PALIER)
+    // Une seule corde de ce palier est une devinette, à un seul niveau (les cordes à thème, le 5 décembre 2026) : celui
+    // que le palier donne à sa corde à deviner. Cherchée à un autre niveau, elle ne serait jamais tendue.
+    const tendus: readonly number[] = [niveauxDuPalier(PALIER)[sortesDuPalier(PALIER).indexOf('deviner')]!]
     type Devinette = (typeof DEVINETTES)[number]
     const laPlus = (mesures: (d: Devinette) => number[]) =>
       DEVINETTES.filter(d => tendus.includes(d.niveau)).sort((a, b) => mesures(b).reduce((r, x, i) => r || x - mesures(a)[i]!, 0) || a.id.localeCompare(b.id))[0]!
@@ -552,6 +588,34 @@ try {
     await ctx.close()
   }
 
+  // ── Le verrou des inventions s'ouvre : la dernière énigme écrite d'un genre, résolue. Le Sphinx le dit en revenant
+  //    à l'atelier (deux lignes de sa boîte), sa catégorie du Livre et ses inventions dépliées — ses cinq niveaux.
+  {
+    const eva = await inscrireProfil(banc.url, 'eva', 'Eva', '🦊')
+    // Les autres traversées déjà apprises, écrites à la main : il lui reste le loup, que le script sait jouer au doigt.
+    const apprises = Object.fromEntries(FICHES_OUVERTES.filter(f => f.moule === 'traversee' && f.id !== 'loup-chevre-chou').map(f => [f.id, { e: 'or', etoiles: 1, gel: 0 }]))
+    base.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?)`).run(idDe('eva'), JSON.stringify(apprises))
+    const { ctx, page } = await telephone(eva, [360, 640])
+    await page.goto(`${banc.url}/puits`)
+    await page.waitForSelector('.pz-scene')
+    await passer(page, '.pz-margelle')
+    await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await page.waitForSelector('.pz-atelier')
+    await deplier(page, 'Les traversées')
+    await page.getByRole('button', { name: /Le loup, la chèvre et le chou/ }).tap()
+    await page.waitForSelector('.pz-recit')
+    await versLaSalle(page, 'traversee')
+    await jouerLeLoup(page)
+    await page.waitForSelector('.pz-gain')
+    await passer(page, '.pz-atelier')
+    // La réplique s'écrit lettre à lettre : la photo attend qu'elle soit finie.
+    await page.waitForTimeout(2600)
+    await photo(page, '10-atelier-genre-fini')
+    await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
+    await photo(page, '10-atelier-inventer')
+    await ctx.close()
+  }
+
   // ── Chaque moule, sans rien savoir de lui : la première de ses énigmes, sa salle au départ, puis sa solution que
   //    le Sphinx rejoue sur le plateau après la langue au chat — un plateau de plus se photographie de lui-même.
   //    `MOULES=lampes,trait` : ceux-là seulement.
@@ -567,13 +631,13 @@ try {
     // Les moules à secret avec les autres : leur plateau se rend des vues du serveur, et leur solution se dit en mots.
     for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)]) {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
-      // Une catégorie sans énigme écrite — le Sphinx les invente toutes — se photographie d'une énigme inventée, au niveau 3.
+      // Une catégorie sans énigme écrite se photographie d'une énigme inventée, au niveau 3 — plus aucune depuis le
+      // 5 décembre 2026, où chaque genre a reçu les siennes : le chemin reste pour un genre qui naîtrait sans.
       if (![...FICHES_OUVERTES, ...FICHES_A_SECRET].some(x => x.moule === m.cle)) {
-        await deplier(page, m.nom)
+        await deplier(page, m.nom, true)
         await page.locator(`.pz-niveaux[aria-label="M’en inventer une : ${m.nom}"] .pz-niveau`).nth(2).tap()
         await page.waitForSelector('.pz-recit')
-        await page.getByRole('button', { name: 'Passer le récit' }).tap()
-        await page.waitForSelector('.pz-salle')
+        await versLaSalle(page, m.cle)
         await photo(page, `30-${m.cle}-inventee-depart`)
         await page.getByRole('button', { name: 'Langue au chat' }).tap()
         await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
@@ -596,8 +660,7 @@ try {
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()
         await page.waitForSelector('.pz-recit')
-        await page.getByRole('button', { name: 'Passer le récit' }).tap()
-        await page.waitForSelector('.pz-salle')
+        await versLaSalle(page, m.cle)
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
         // Une allumette en main : le pied dit qu'elle se repose, et elle-même se touche pour la reposer (la tablée du
@@ -609,11 +672,14 @@ try {
           await page.locator('.pz-al-main').tap()
           await page.waitForSelector('.pz-al-main', { state: 'detached' })
         }
-        // Un moule à secret qui souffle : la forme du mot, puis sa première lettre — ce que le serveur révèle.
+        // Un moule à secret qui souffle : la forme du mot d'une devinette, puis sa première lettre ; une dalle sûre des
+        // pièges, puis une autre — ce que le serveur révèle. Les pièges ont une salle écrite depuis le 5 décembre 2026 :
+        // jusque-là, seule une devinette passait par ici, et le script attendait sa forme pour tous.
         if ((m as SecretQuelconque).souffle) {
           await page.getByRole('button', { name: 'Un indice' }).tap()
           await page.getByRole('button', { name: 'Oui, souffle-moi' }).tap()
-          await page.waitForSelector('.pz-dv-forme')
+          if (m.cle === 'devinette') await page.waitForSelector('.pz-dv-forme')
+          else await page.waitForTimeout(900)
           await page.getByRole('button', { name: 'Un indice' }).tap()
           await page.waitForTimeout(600)
           await photo(page, `30-${m.cle}-${f.id}-souffle`, seLit)

@@ -4,8 +4,9 @@
 // bloc poussé dans un coin n'en ressort plus : toute l'énigme est là.
 //
 // La mécanique — pousser sans jamais tirer — fait tout un genre de casse-tête ;
-// ces salles-ci sont à nous : aucune n'est écrite, le programme les tire toutes
-// (`tirer`), et le puits en tire sans fin. `BLOCS` est exporté vide exprès.
+// ces salles-ci sont à nous : le programme les tire (`tirer`), et le puits en
+// tire sans fin. Trois d'entre elles sont gardées au Livre, écrites en dur
+// (`BLOCS`, le 5 décembre 2026).
 //
 // Une fiche donne `large` (le nombre de colonnes), `cases` (la salle, rangée
 // après rangée : mur, sol ou dalle marquée ; hors de la salle, c'est le mur du
@@ -587,5 +588,57 @@ function ficheTiree(graine: number, niveau: Niveau, hasard: () => number, s: Ret
 
 /* ------------------------------------------------------------------ */
 
-/** Aucune salle écrite : le programme les tire toutes, et c'est voulu. */
-export const BLOCS: readonly FicheDeBlocs[] = []
+/**
+ * Les trois salles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const BLOCS: readonly FicheDeBlocs[] = [
+  {
+    id: 'blocs-carrier', moule: 'blocs', niveau: 1,
+    titre: 'Le tombeau du carrier',
+    source: 'Gardée au Livre : des blocs à pousser sur les dalles du tombeau',
+    recit: [
+      'Une salle du tombeau, un bloc de pierre, une dalle marquée d’or.',
+      'Le prêtre l’avait posé sur sa dalle ; je l’en ai tiré.',
+      'Remets-le en le poussant : tu ne sais pas tirer, toi.',
+    ],
+    regle: 'Touche une case voisine, ou une flèche : tu pousses le bloc devant toi.',
+    large: 6,
+    cases: ['dalle', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'mur', 'sol', 'sol', 'sol', 'sol', 'sol', 'mur', 'sol', 'sol', 'sol'],
+    blocs: [22],
+    explorateur: 15,
+  },
+  {
+    id: 'blocs-macon', moule: 'blocs', niveau: 2,
+    titre: 'Le tombeau du maçon',
+    source: 'Gardée au Livre : des blocs à pousser sur les dalles du tombeau',
+    recit: [
+      'Une salle du tombeau, deux blocs de pierre, autant de dalles marquées d’or.',
+      'Les prêtres les avaient posés sur leurs dalles ; je les en ai tirés.',
+      'Remets-les en les poussant : tu ne sais pas tirer, et deux blocs à la file sont trop lourds pour toi.',
+    ],
+    regle: 'Touche une case voisine, ou une flèche : tu pousses le bloc devant toi.',
+    large: 7,
+    cases: ['sol', 'dalle', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'mur', 'mur', 'mur', 'dalle', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol'],
+    blocs: [11, 17],
+    explorateur: 25,
+  },
+  {
+    id: 'blocs-architecte', moule: 'blocs', niveau: 3,
+    titre: 'Le tombeau de l’architecte',
+    source: 'Gardée au Livre : des blocs à pousser sur les dalles du tombeau',
+    recit: [
+      'Une salle du tombeau, deux blocs de pierre, autant de dalles marquées d’or.',
+      'Les prêtres les avaient posés sur leurs dalles ; je les en ai tirés.',
+      'Remets-les en les poussant : tu ne sais pas tirer, et deux blocs à la file sont trop lourds pour toi.',
+    ],
+    regle: 'Touche une case voisine, ou une flèche : tu pousses le bloc devant toi.',
+    large: 7,
+    cases: ['mur', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'mur', 'sol', 'mur', 'mur', 'mur', 'mur', 'sol', 'sol', 'sol', 'sol', 'sol', 'dalle', 'sol', 'mur', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'sol', 'mur', 'dalle'],
+    blocs: [26, 29],
+    explorateur: 22,
+  },
+]

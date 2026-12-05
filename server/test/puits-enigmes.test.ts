@@ -5,12 +5,13 @@
 // si une énigme est belle, il dit qu'elle est juste.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, etoilesDe, indiceDe, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, REGLES_DU_SPHINX_FAILLIBLE, ficheOuverte } from '../../shared/puits/catalogue'
+import { ORDRE_DES_SORTES, SORTES_DE_CORDES, sorteDeCorde, sortesDuPalier } from '../../shared/puits/socle'
+import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, riposteDuSphinx, tasser, tournantDe, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
-import { cordeDuSphinx, cordesDuPalier, ficheDe } from '../src/core/puits'
+import { cordeDuSphinx, cordesDuPalier, ficheDe, graineHorsDuLivre } from '../src/core/puits'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre } from '../src/core/secretsDuPuits/rayons'
 import { CADENAS_DU_NIVEAU, reponseDuCadenas } from '../src/core/secretsDuPuits/cadenas'
@@ -19,6 +20,7 @@ import { texteDIndice as texteDuCadenas } from '../../shared/puits/secrets/caden
 import { resoudreLesJarres } from '../../shared/puits/moules/jarres'
 import { erreursDesAstres } from '../../shared/puits/moules/astres'
 import { COMPTES_DU_NIVEAU } from '../../shared/puits/moules/compte'
+import { MOTIFS_DES_DESSINS, nombresDe, resoudre, type FicheDeDessins } from '../../shared/puits/moules/dessins'
 import { LAMPES, LAMPES_DU_NIVEAU, type FicheDeLampes } from '../../shared/puits/moules/lampes'
 import { PARTAGE_DES_LE_NIVEAU, type FicheDeCruches } from '../../shared/puits/moules/cruches'
 import { SANS_PREPARATION_DES_LE_NIVEAU, type FicheDeSabliers } from '../../shared/puits/moules/sabliers'
@@ -126,6 +128,100 @@ test('le juge des énigmes tirées : variées, jamais triviales, nommées pour t
   }
 })
 
+test('chaque genre a ses énigmes écrites : trois au Livre pour ceux que le Sphinx inventait seuls, et le serveur ne tend jamais une graine qui les referait', () => {
+  // Le souhait du propriétaire du 5 décembre 2026 : « que d'abord les gens finissent toutes les énigmes dans l'original
+  // avant de pouvoir inventer ». Treize genres n'avaient aucune énigme écrite.
+  const moules: Readonly<Record<string, MouleQuelconque>> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
+  const fiches = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
+  for (const m of Object.values(moules)) assert.ok(fiches.some(f => f.moule === m.cle), `${m.nom} n’a aucune énigme écrite`)
+  const DU_5_DECEMBRE = ['blocs', 'compte', 'gardiens', 'jarres', 'minotaure', 'scarabee', 'ariane', 'astres', 'dessins', 'balance', 'cadenas', 'pieges', 'rayons']
+  for (const cle of DU_5_DECEMBRE) {
+    const siennes = fiches.filter(f => f.moule === cle)
+    // Les trois premiers niveaux : ceux des douze premiers paliers, et la plus douce d'un genre est au Livre.
+    assert.deepEqual(siennes.map(f => f.niveau), [1, 2, 3], `${cle} : trois énigmes, aux niveaux 1, 2 et 3`)
+    for (const f of siennes) {
+      assert.equal(f.tiree, undefined, `${f.id} se dit tirée`)
+      assert.ok(f.titre.length <= TITRE_MAX, `« ${f.titre} » ne tient pas sur une corde`)
+      assert.match(f.source, /^(Gardée au Livre|Dessinée pour le Livre)/, `${f.id} ne dit pas qu’elle est du Livre`)
+      assert.ok(verifier(moules[cle]!, f).ok, `${f.id} ne se résout pas`)
+    }
+    assert.equal(new Set(siennes.map(f => f.titre)).size, 3, `${cle} : trois titres`)
+  }
+  assert.equal(fiches.filter(f => f.moule !== 'devinette').length, 111, 'les énigmes du Livre, hors devinettes')
+
+  // Une invention n'est jamais une énigme du Livre : sa solution, montrée après la langue au chat, dirait celle de
+  // l'énigme écrite. Le tirage, lui, ne change pas — une partie en route s'y rejoue — : c'est le serveur qui écarte la
+  // graine, là où il en choisit une (`graineHorsDuLivre`). Aux graines mêmes qui refont une énigme écrite (mesurées le
+  // 5 décembre 2026 : au niveau 1, un genre a peu d'énigmes) : la graine rendue en est une autre, la même à chaque
+  // demande, et son tirage n'est plus du Livre.
+  const jouee = (f: Fiche) => JSON.stringify({ ...f, id: undefined, titre: undefined, recit: undefined, source: undefined, regle: undefined, tiree: undefined, niveau: undefined })
+  const ecrites = new Set(fiches.map(jouee))
+  const QUI_REFONT: readonly [cle: string, graine: number, niveau: Niveau][] = [
+    ['scarabee', 2334, 1], ['scarabee', 3050, 1], ['scarabee', 3322, 2], ['scarabee', 4289, 2], ['scarabee', 8842, 3], ['scarabee', 10240, 3],
+    ['jarres', 12740, 1], ['jarres', 14281, 1], ['compte', 2157, 1], ['compte', 11905, 1], ['compte', 13243, 2], ['compte', 18630, 2],
+    ['astres', 2542, 1], ['astres', 4095, 1], ['ariane', 11404, 1], ['ariane', 12405, 1],
+  ]
+  for (const [cle, graine, niveau] of QUI_REFONT) {
+    const m = moules[cle]!
+    assert.ok(ecrites.has(jouee(m.tirer!(graine, niveau) as Fiche)), `${cle} : la graine ${graine} ne refait plus une énigme écrite — l’épreuve ne prouve plus rien`)
+    const sure = graineHorsDuLivre(cle, niveau, graine)
+    assert.notEqual(sure, graine, `${cle} : la graine ${graine} est tendue telle quelle`)
+    const f = m.tirer!(sure, niveau) as Fiche
+    assert.ok(!ecrites.has(jouee(f)), `${cle} : la graine ${sure} refait encore une énigme du Livre`)
+    assert.ok(verifier(m, f).ok, `${cle} : la graine ${sure} ne se résout pas`)
+    assert.equal(graineHorsDuLivre(cle, niveau, graine), sure, 'la même à chaque demande : les cordes d’un palier se retirent à chaque page')
+  }
+  // Une graine sans histoire revient telle quelle — aux graines des épreuves, dans chaque genre —, et un niveau sans
+  // énigme écrite ne se vérifie pas : un tirage du plus haut niveau n'est pas refait pour rien.
+  for (const cle of DU_5_DECEMBRE) {
+    for (const niveau of NIVEAUX) {
+      for (let g = 1; g <= 5; g++) {
+        const graine = g * 7919 + niveau
+        const sure = graineHorsDuLivre(cle, niveau, graine)
+        if (niveau > 3) assert.equal(sure, graine, `${cle} : une graine du niveau ${niveau} a changé`)
+        assert.ok(!ecrites.has(jouee(moules[cle]!.tirer!(sure, niveau) as Fiche)) || cle === 'pieges' || cle === 'rayons', `${cle} : la graine ${sure} refait une énigme du Livre`)
+      }
+    }
+  }
+  // Une sonde tire son secret de son nom, pas de sa fiche : deux salles aux mêmes mesures ne sont pas la même énigme.
+  assert.equal(graineHorsDuLivre('rayons', 1, 4242), 4242)
+  assert.equal(graineHorsDuLivre('pieges', 2, 4242), 4242)
+  assert.equal(graineHorsDuLivre('inconnu', 2, 4242), 4242)
+  // Et les cordes passent par elle : aucune corde tirée d'un profil, sur les douze premiers paliers, ne refait une écrite.
+  for (let palier = 0; palier < 12; palier++) {
+    for (const profil of ['a', 'b', 'c', 'd']) {
+      const cordes = cordesDuPalier(profil, palier, 0, {})
+      for (const c of [...cordes, cordeDuSphinx(profil, palier, 0, cordes)]) {
+        if (!c || 'id' in c) continue
+        const m = moules[c.moule]!
+        if (m.socle !== 'sonde') assert.ok(!ecrites.has(jouee(ficheDe(c)!)), `la corde ${c.moule} ${c.graine} du palier ${palier} refait une énigme du Livre`)
+      }
+    }
+  }
+  // Les dessins du Livre sont dessinés à la main, hors de la bibliothèque du tirage, et se résolvent par la seule logique.
+  for (const f of FICHES_OUVERTES.filter(x => x.moule === 'dessins') as FicheDeDessins[]) {
+    assert.ok(!MOTIFS_DES_DESSINS.some(motif => motif.montre === f.montre), `${f.id} montre un dessin que le tirage sait faire`)
+    assert.deepEqual(nombresDe(f.dessin), { lignes: f.lignes, colonnes: f.colonnes }, f.id)
+    assert.ok(resoudre(f.taille, f.lignes, f.colonnes).resolue, `${f.id} demande de deviner`)
+    assert.ok(f.taille <= 7, `${f.id} : à huit cases de côté, la salle défile en 360 × 640`)
+    assert.doesNotMatch(f.id, /obelisque|trone|crocodile/, 'son nom de code dit ce qu’il montre')
+  }
+  // Une salle des pièges du Livre se finit par la seule logique, à sa première partie comme réarmée après un piège :
+  // chaque dalle soufflée est une dalle que la logique sait sûre.
+  const pieges = MOULES_A_SECRET.pieges!
+  for (const f of FICHES_A_SECRET.filter(x => x.moule === 'pieges')) {
+    for (const tour of [0, 1]) {
+      let e = pieges.depart(f, tour) as { souffles: number }
+      for (let pas = 0; pas < 80 && !pieges.fini(f, e); pas++) {
+        const r = pieges.jouer(f, { ...e, souffles: 0 }, { souffle: true })
+        assert.ok(r.etat, `${f.id}, tour ${tour} : la logique s’arrête — ${r.refus}`)
+        e = r.etat as { souffles: number }
+      }
+      assert.deepEqual(pieges.fini(f, e), { gagne: true }, `${f.id}, tour ${tour}`)
+    }
+  }
+})
+
 test('rejouer : une défaite fait repartir l’énigme, un coup refusé arrête la partie', () => {
   const f = ficheOuverte({ id: 'loup-chevre-chou' })!
   const m = mouleDe(f)
@@ -191,9 +287,12 @@ test('« Annuler » reprend aussi le dernier coup d’une pose, et sa note n’e
       assert.equal(rejouer(m, f, 1, [{ coup: v.solution![0] }, { annule: true }]).refus, 'La partie est finie.', f.id)
       continue
     }
-    // Un coup qui ne finit rien, annulé : le plateau du départ, et rien n'a compté.
+    // Un coup qui ne finit rien, annulé : le plateau du départ, et rien n'a compté. Un autre que le premier de la
+    // solution, là où le moule dit ses coups permis ; sinon ce premier coup même — les dessins, le jour et la nuit et le
+    // fil d'Ariane, écrits depuis le 5 décembre 2026, ne les énumèrent pas.
     const depart = m.depart(f, 0)
-    const detour: Geste = { coup: m.coups!(f, depart).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]) && !m.fini(f, m.jouer(f, depart, c).etat ?? depart)) }
+    const autre = m.coups?.(f, depart).find(c => JSON.stringify(c) !== JSON.stringify(v.solution![0]) && !m.fini(f, m.jouer(f, depart, c).etat ?? depart))
+    const detour: Geste = { coup: autre ?? v.solution![0] }
     const annule = rejouer(m, f, 1, [detour, { annule: true }])
     assert.equal(annule.refus, undefined, f.id)
     assert.deepEqual(annule.etat, depart, f.id)
@@ -249,8 +348,8 @@ test('un pas soufflé par le Sphinx est un coup permis, il mène au but, et coû
   const coup = indiceDe(m, f, v, ailleurs)
   assert.ok(coup != null && m.jouer(f, ailleurs, coup).etat, 'un pas permis, d’ailleurs aussi')
   // Le damier et le trait ne soufflent pas : un indice offert à leurs énigmes possibles et refusé aux impossibles dirait
-  // lesquelles le sont. Un duel non plus.
-  for (const cle of ['damier', 'trait', 'dalles']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
+  // lesquelles le sont. Un duel souffle depuis le 5 décembre 2026 (plus bas).
+  for (const cle of ['damier', 'trait']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
 })
 
 /** Les poses qui soufflent depuis la tablée du 30 novembre 2026 (les dessins cachés soufflaient déjà). */
@@ -320,6 +419,226 @@ test('recommencer un duel commencé, c’est laisser la partie au Sphinx', () =>
   assert.equal(r.coups, 0)
 })
 
+/** Les trois duels, et leurs fiches écrites puis quelques tirées de chaque niveau. */
+const DUELS = ['cailloux', 'dalles', 'tablette'] as const
+const fichesDeDuel = (cle: string): Fiche[] => [...FICHES_OUVERTES.filter(f => f.moule === cle), ...NIVEAUX.flatMap(n => [1, 2, 3].map(k => MOULES_OUVERTS[cle]!.tirer!(k * 7919 + n, n) as Fiche))]
+
+test('le Sphinx d’un duel peut se tromper aux petits niveaux, jamais au plus haut — et une partie d’avant garde son Sphinx sans faute', () => {
+  // Le 5 décembre 2026 : « le seul moyen de gagner, c'est que l'adversaire fasse une erreur, et je crois bien qu'il est
+  // programmé pour ne pas en faire » (un joueur). Il en fait désormais, niveau par niveau, quand il a un coup qui gagne.
+  const bons = ['a', 'b']
+  const tous = ['a', 'b', 'c', 'd', 'e']
+  const fautes = (niveau: Niveau, faillible: boolean, n = 4000) => {
+    let hors = 0
+    for (let g = 1; g <= n; g++) if (!bons.includes(riposteDuSphinx({ niveau, ...(faillible && { faillible: true as const }) }, alea(g * 7919), bons, tous))) hors++
+    return hors / n
+  }
+  // Sans faute, comme avant : jamais un autre coup, et le hasard tiré d'un seul appel — le rejeu d'une partie d'avant ne change pas.
+  for (const niveau of NIVEAUX) {
+    assert.equal(fautes(niveau, false), 0)
+    for (let g = 1; g <= 50; g++) assert.equal(riposteDuSphinx({ niveau }, alea(g), bons, tous), parmi(alea(g), bons))
+  }
+  // Faillible : à sa chance près, de moins en moins bas, plus du tout au plus haut niveau.
+  for (const niveau of NIVEAUX) {
+    const chance = CHANCE_D_ERREUR_DU_SPHINX[niveau]
+    assert.ok(Math.abs(fautes(niveau, true) - chance) < 0.03, `niveau ${niveau} : ${fautes(niveau, true)} pour ${chance}`)
+    if (niveau > 1) assert.ok(chance < CHANCE_D_ERREUR_DU_SPHINX[(niveau - 1) as Niveau], 'il se trompe moins en descendant')
+  }
+  assert.equal(CHANCE_D_ERREUR_DU_SPHINX[5], 0)
+  // Rien qui gagne : n'importe quel coup, faillible ou non. Rien d'autre que ce qui gagne : il le joue.
+  assert.ok(tous.includes(riposteDuSphinx({ niveau: 1, faillible: true }, alea(3), [], tous)))
+  for (let g = 1; g <= 50; g++) assert.ok(bons.includes(riposteDuSphinx({ niveau: 1, faillible: true }, alea(g), bons, bons)))
+
+  // Les règles vivent dans la corde de la partie : sans elles, la fiche même, sans faute ; sous elles, sa copie —
+  // toujours la même, sous son nom —, et jamais celle d'une énigme qui n'est pas un duel.
+  assert.equal(REGLES_DU_SPHINX_FAILLIBLE <= REGLES_DU_PUITS, true)
+  for (const cle of DUELS) {
+    const ecrite = FICHES_OUVERTES.find(f => f.moule === cle)!
+    assert.equal(ficheOuverte({ id: ecrite.id }), ecrite)
+    assert.equal(ecrite.faillible, undefined, 'la fiche écrite ne change jamais')
+    const copie = ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS })!
+    assert.deepEqual(copie, { ...ecrite, faillible: true })
+    assert.equal(ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS }), copie, 'une seule copie par fiche : ses caches la retrouvent')
+    const tiree = { moule: cle, graine: 4242, niveau: 2 as Niveau }
+    assert.equal(ficheOuverte(tiree)!.faillible, undefined)
+    assert.equal(ficheOuverte({ ...tiree, regles: REGLES_DU_PUITS })!.faillible, true)
+    assert.equal(ficheOuverte({ ...tiree, regles: REGLES_DU_PUITS })!.id, ficheOuverte(tiree)!.id)
+  }
+  const chemin = FICHES_OUVERTES.find(f => f.moule === 'traversee')!
+  assert.equal(ficheOuverte({ id: chemin.id, regles: REGLES_DU_PUITS }), chemin)
+
+  // Sur les vrais duels : un joueur qui joue au hasard gagne plus souvent contre le Sphinx faillible, à chaque niveau où
+  // il peut se tromper — compté sur des parties aux mêmes graines, jamais chronométré.
+  const gagnees = (m: MouleQuelconque, f: Fiche, parties: number) => {
+    const hasard = alea(11)
+    let n = 0
+    for (let p = 0; p < parties; p++) {
+      const graine = 1 + Math.floor(hasard() * 1e9)
+      const gestes: Geste[] = []
+      for (;;) {
+        const r = rejouer(m, f, graine, gestes)
+        if (r.fin && 'gagne' in r.fin) { n++; break }
+        if (r.defaites > 0) break
+        gestes.push({ coup: parmi(hasard, m.coups!(f, r.etat)) })
+      }
+    }
+    return n
+  }
+  for (const cle of DUELS) {
+    const m = MOULES_OUVERTS[cle]!
+    for (const ecrite of FICHES_OUVERTES.filter(f => f.moule === cle && f.niveau < 5)) {
+      const [avant, apres] = [gagnees(m, ecrite, 600), gagnees(m, ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS })!, 600)]
+      assert.ok(apres > avant, `${ecrite.id} : ${avant} parties gagnées sur 600 sans faute, ${apres} faillible`)
+    }
+  }
+})
+
+test('un duel dit qui peut gagner, souffle un coup qui gagne — rien d’une position perdue —, et une défaite dit à quel coup elle a tourné', () => {
+  const auDeuxieme = new Set<string>()
+  for (const cle of DUELS) {
+    const m = MOULES_OUVERTS[cle]!
+    assert.ok(m.peutGagner && m.indice && peutSouffler(m), `${cle} : un duel souffle depuis le 5 décembre 2026`)
+    for (const f of fichesDeDuel(cle)) {
+      const depart = m.depart(f, 0)
+      // Qui commence peut gagner : c'est ce que le programme vérifie de chaque duel avant qu'il entre.
+      assert.equal(m.peutGagner(f, depart), true, `${f.id} : qui commence ne peut pas gagner`)
+      // Le coup soufflé laisse le Sphinx sans coup qui gagne — ou finit la partie.
+      const souffle = m.indice(f, depart)
+      assert.ok(souffle != null, `${f.id} : pas d’indice au départ`)
+      const apres = m.jouer(f, depart, souffle).etat
+      assert.ok(apres, `${f.id} : le coup soufflé est refusé`)
+      assert.ok(m.fini(f, apres) ? 'gagne' in m.fini(f, apres)! : !m.peutGagner(f, apres), `${f.id} : le coup soufflé laisse la partie au Sphinx`)
+
+      // De bout en bout sur ses indices, contre un Sphinx sans faute puis faillible : gagné sans une défaite, deux étoiles.
+      for (const sous of [f, { ...f, faillible: true as const }]) {
+        let gestes: Geste[] = []
+        for (let pas = 0; pas < 60; pas++) {
+          const r = rejouer(m, sous, 5, gestes)
+          if (r.fin && 'gagne' in r.fin) break
+          const coup = indiceDe(m, sous, verifier(m, sous), r.etat)
+          assert.ok(coup != null, `${f.id} : plus d’indice au coup ${pas + 1}, d’une position qui gagne`)
+          gestes = [...gestes, { coup, indice: true }]
+        }
+        const r = rejouer(m, sous, 5, gestes)
+        assert.deepEqual(r.fin, { gagne: true }, `${f.id} : ses indices ne battent pas le Sphinx`)
+        assert.equal(r.defaites, 0)
+        assert.equal(etoilesDe(m, sous, verifier(m, sous), r), 2)
+      }
+
+      // Un premier coup qui laisse au Sphinx de quoi gagner : d'ici, plus d'indice — et contre un Sphinx sans faute,
+      // quoi qu'on joue ensuite, la partie est perdue, et elle a tourné à ce premier coup.
+      const faute = m.coups!(f, depart).find(c => { const e = m.jouer(f, depart, c).etat; return e && !m.fini(f, e) && m.peutGagner!(f, e) })
+      if (!faute) continue
+      let gestes: Geste[] = [{ coup: faute }]
+      // (Si sa riposte n'a pas déjà fini la partie : un petit tas se vide en un échange, et l'énigme est alors repartie.)
+      const apresLaFaute = rejouer(m, f, 5, gestes)
+      if (apresLaFaute.defaites === 0) assert.equal(m.indice(f, apresLaFaute.etat), null, `${f.id} : un indice d’une position perdue`)
+      for (let pas = 0; pas < 60 && rejouer(m, f, 5, gestes).defaites === 0; pas++) gestes = [...gestes, { coup: m.coups!(f, rejouer(m, f, 5, gestes).etat)[0] }]
+      assert.equal(rejouer(m, f, 5, gestes).defaites, 1, `${f.id} : une faute au premier coup, et le Sphinx sans faute perd quand même`)
+      assert.equal(tournantDe(m, f, 5, gestes), 1, `${f.id} : la partie a tourné au premier coup`)
+      // Le bon premier coup, puis une faute : elle a tourné au deuxième. Une partie d'avant, recommencée, ne compte pas.
+      // La faute se cherche d'où la partie en est vraiment : la riposte du Sphinx se tire au rang du geste.
+      const apresLeBon: Geste[] = [{ coup: faute }, { recommence: true }, { coup: m.indice(f, depart) }]
+      const ici = rejouer(m, f, 5, apresLeBon)
+      if (ici.fin || ici.defaites !== 1) continue
+      const seconde = m.coups!(f, ici.etat).find(c => { const e = m.jouer(f, ici.etat, c).etat; return e && (m.fini(f, e) ? 'perdu' in m.fini(f, e)! : m.peutGagner!(f, e)) })
+      if (seconde === undefined) continue
+      let deux: Geste[] = [...apresLeBon, { coup: seconde }]
+      for (let pas = 0; pas < 60 && rejouer(m, f, 5, deux).defaites === 1; pas++) deux = [...deux, { coup: m.coups!(f, rejouer(m, f, 5, deux).etat)[0] }]
+      assert.equal(rejouer(m, f, 5, deux).defaites, 2)
+      assert.equal(tournantDe(m, f, 5, deux), 2, `${f.id} : la partie a tourné au deuxième coup`)
+      // Tassée, la liste dit la même chose : le tournant se cherche dans la partie perdue, où qu'elle commence.
+      const avantLeDernier = deux.slice(0, -1)
+      assert.equal(tournantDe(m, f, 5, [...tasser(avantLeDernier, rejouer(m, f, 5, avantLeDernier)), deux.at(-1)!]), 2)
+      auDeuxieme.add(cle)
+    }
+  }
+  assert.deepEqual([...auDeuxieme].sort(), [...DUELS].sort(), 'chaque duel a eu sa partie tournée au deuxième coup')
+  // Un chemin, une pose n'ont pas de tournant : rien à dire.
+  const chemin = FICHES_OUVERTES.find(f => f.moule === 'traversee')!
+  assert.equal(tournantDe(mouleDe(chemin), chemin, 1, [{ coup: verifier(mouleDe(chemin), chemin).solution![0] }]), null)
+})
+
+test('une liste tassée se rejoue comme la liste entière : le même état, les mêmes comptes, la même suite — ripostes et secrets compris', () => {
+  // La borne des gestes ne compte que l'essai en cours (le 5 décembre 2026) : ce qui précède le dernier départ se tasse
+  // en un report. Tassée, une partie doit se juger comme avant — ses étoiles se lisent de ses tours, de ses défaites et
+  // de ses pas soufflés, la riposte d'un duel se tire au rang du geste, le secret d'une sonde au tour.
+  const m0 = MOULES_OUVERTS.traversee!
+  const f0 = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  const premier = { coup: verifier(m0, f0).solution![0] }
+  // Le report dit les comptes au départ de l'essai : un pas soufflé avant « Du début » y est, celui d'après se recompte.
+  const liste: Geste[] = [{ ...premier, indice: true }, { recommence: true }, { ...premier, indice: true }]
+  const r0 = rejouer(m0, f0, 1, liste)
+  assert.equal(r0.debut, 2)
+  assert.deepEqual(r0.report, { avant: 2, tours: 1, defaites: 0, indices: 1 })
+  const t0 = tasser(liste, r0)
+  assert.deepEqual(t0, [{ report: r0.report }, { ...premier, indice: true }])
+  assert.equal(rejouer(m0, f0, 1, t0).indices, 2)
+  // Les rangs se comptent depuis le départ de la partie, tassée ou non.
+  assert.equal(compteDe(t0), 3)
+  assert.deepEqual(depuisLeRang(t0, 2), liste.slice(2))
+  assert.deepEqual(jusquAuRang(t0, 2), [{ report: r0.report }])
+  assert.deepEqual(depuisLeRang(liste, 2), liste.slice(2))
+  // Un seul geste avant l'essai en cours : un report à sa place ne raccourcirait rien, la liste reste telle quelle.
+  const courte: Geste[] = [{ recommence: true }, premier]
+  assert.deepEqual(tasser(courte, rejouer(m0, f0, 1, courte)), courte)
+  // Un report ne se lit qu'en tête : ailleurs, la liste est fausse, et le rejeu s'arrête là.
+  assert.equal(rejouer(m0, f0, 1, [premier, { report: r0.report }]).refus, 'Ces coups ne se lisent pas.')
+
+  // Chaque genre qui dit ses coups, à livre ouvert ou à secret : une partie jouée au hasard d'une graine — des coups,
+  // des « Du début », des « Annuler », des pas soufflés —, tassée à chaque geste, puis prolongée des mêmes gestes.
+  const comptes = (r: ReturnType<typeof rejouer>) => JSON.stringify({ etat: r.etat, coups: r.coups, tours: r.tours, defaites: r.defaites, indices: r.indices })
+  let duels = 0
+  let secrets = 0
+  let tassees = 0
+  for (const [rang, m] of ([...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)] as MouleQuelconque[]).filter(x => x.coups && x.tirer).entries()) {
+    const f = m.tirer!(4242 + rang, 2) as Fiche
+    const hasard = alea(977 + rang)
+    const gestes: Geste[] = []
+    for (let n = 0; n < 36; n++) {
+      const ici = rejouer(m, f, 7, gestes)
+      assert.equal(ici.refus, undefined, `${m.cle} : la partie tirée ne se rejoue pas`)
+      const permis = m.coups!(f, ici.etat)
+      const tirage = hasard()
+      if (tirage < 0.12 || !permis.length) gestes.push({ recommence: true })
+      else if (tirage < 0.24 && peutAnnuler(m) && ici.coups > 0) gestes.push({ annule: true })
+      else {
+        const coup = parmi(hasard, permis)
+        const geste: Geste = hasard() < 0.15 ? { coup, indice: true } : { coup }
+        const apres = rejouer(m, f, 7, [...gestes, geste])
+        // Un coup que la règle refuse, ou qui gagne : la partie doit durer — on repart du début à la place.
+        gestes.push(apres.refus !== undefined || (apres.fin && 'gagne' in apres.fin) ? { recommence: true } : geste)
+      }
+    }
+    const entiere = rejouer(m, f, 7, gestes)
+    for (let k = 1; k <= gestes.length; k++) {
+      const debut = gestes.slice(0, k)
+      const r = rejouer(m, f, 7, debut)
+      const t = tasser(debut, r)
+      if (t.length < debut.length) tassees++
+      assert.equal(compteDe(t), k, `${m.cle} : tassée au geste ${k}, elle ne compte plus ses gestes depuis le départ`)
+      const rt = rejouer(m, f, 7, t)
+      assert.equal(rt.refus, undefined, `${m.cle} : tassée au geste ${k}, elle ne se rejoue plus`)
+      assert.equal(comptes(rt), comptes(r), `${m.cle} : tassée au geste ${k}, elle ne mène plus au même point`)
+      // La suite — et, tassée une seconde fois au bout, encore la même partie.
+      const suite = [...t, ...gestes.slice(k)]
+      const rs = rejouer(m, f, 7, suite)
+      assert.equal(comptes(rs), comptes(entiere), `${m.cle} : tassée au geste ${k}, sa suite ne mène plus au même point`)
+      // Seule la phrase d'une défaite au tout dernier geste ne se redit pas d'une liste tassée juste après : l'énigme
+      // est déjà repartie, et le serveur a dit cette phrase du rejeu de la liste entière, avant de la tasser.
+      if (k < gestes.length) assert.deepEqual(rs.fin, entiere.fin, `${m.cle} : tassée au geste ${k}, sa suite ne finit plus pareil`)
+      const deuxFois = tasser(suite, rs)
+      assert.equal(compteDe(deuxFois), gestes.length)
+      assert.equal(comptes(rejouer(m, f, 7, deuxFois)), comptes(entiere), `${m.cle} : tassée deux fois, elle ne mène plus au même point`)
+    }
+    if (m.riposte) duels++
+    if (MOULES_A_SECRET[m.cle]) secrets++
+  }
+  assert.ok(duels >= 3, 'les trois duels y sont passés : leurs ripostes se tirent au rang du geste')
+  assert.ok(secrets >= 1, 'un genre à secret au moins : son secret se retire au tour')
+  assert.ok(tassees > 100, `${tassees} listes tassées seulement : l’épreuve ne tasse presque rien`)
+})
+
 test('une charge mal formée est un refus, jamais une exception', () => {
   for (const f of FICHES_OUVERTES) {
     const m = mouleDe(f)
@@ -382,25 +701,50 @@ test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois mo
   }
 })
 
-test('chaque genre tient une corde aussi souvent qu’un autre, qu’il ait des énigmes écrites ou non', () => {
-  // Le 1er décembre 2026 : les cordes prenaient une énigme écrite tant qu'il en restait une à ce niveau, et les treize
-  // genres sans énigme écrite (les jarres, les gardiens, le labyrinthe…) ne tenaient une corde que trois à quatorze fois
-  // moins souvent que les autres. Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs.
-  const genres = [...Object.keys(MOULES_OUVERTS), ...Object.keys(MOULES_A_SECRET)]
-  const vus = new Map<string, number>(genres.map(g => [g, 0]))
-  let cordes = 0
+test('les trois cordes d’un palier : une à deviner, une à déduire, une à manœuvrer — chaque genre a la même chance dans sa sorte, et le risque tourne', () => {
+  // Le 5 décembre 2026, le choix du propriétaire après les premiers retours de la production : « que les trois cordes,
+  // ça soit à chaque fois un thème, dont une est à chaque fois une énigme ». Jusque-là, chaque genre avait la même
+  // chance de tenir une corde (son choix du 1er décembre) : il la garde, dans sa sorte.
+  const tous: Record<string, MouleQuelconque> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
+  // Chaque genre est rangé exprès : la liste qu'il a relue. Un genre de plus rougit ici tant qu'il n'y est pas.
+  const attendues = {
+    deviner: ['devinette'],
+    deduire: ['menteurs', 'sorite', 'grille', 'cadenas', 'balance', 'code', 'sarcophage', 'rayons', 'pieges', 'chiffre', 'cryptarithme', 'astres', 'dessins', 'carre', 'echiquier', 'damier', 'ariane'],
+    manoeuvrer: ['traversee', 'cruches', 'sabliers', 'lampes', 'grenouilles', 'glisser', 'blocs', 'minotaure', 'scarabee', 'jarres', 'compte', 'gardiens', 'cailloux', 'dalles', 'tablette', 'allumettes', 'trait'],
+  }
+  for (const sorte of ORDRE_DES_SORTES) {
+    assert.deepEqual(Object.values(tous).filter(m => sorteDeCorde(m) === sorte).map(m => m.cle).sort(), [...attendues[sorte]].sort(), SORTES_DE_CORDES[sorte].nom)
+  }
+
+  // Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs et à plusieurs tirages : une corde de chaque sorte, dans
+  // l'ordre que le palier tire — le même pour tous, « D'autres cordes » ne le change pas.
+  const vus = new Map<string, number>(Object.keys(tous).map(g => [g, 0]))
   for (let joueur = 0; joueur < 400; joueur++) {
     for (const palier of [0, 12, 30, 90]) {
-      for (const c of cordesDuPalier(`genres-${joueur}`, palier, 0, {})) {
-        const g = ficheDe(c)!.moule
-        vus.set(g, vus.get(g)! + 1)
-        cordes++
-      }
+      const cordes = cordesDuPalier(`genres-${joueur}`, palier, joueur % 4, {})
+      const genres = cordes.map(c => ficheDe(c)!.moule)
+      assert.deepEqual(genres.map(g => sorteDeCorde(tous[g]!)), [...sortesDuPalier(palier)], `palier ${palier} : une corde de chaque sorte`)
+      for (const g of genres) vus.set(g, vus.get(g)! + 1)
     }
   }
-  const attendu = cordes / genres.length
-  const ecarts = [...vus].filter(([, n]) => n < attendu / 2 || n > attendu * 1.5).map(([g, n]) => `${g} : ${n} cordes, ${Math.round(attendu)} attendues`)
-  assert.deepEqual(ecarts, [], 'un genre tient une corde bien plus ou bien moins souvent que les autres')
+  // Dans sa sorte, chaque genre tient sa corde aussi souvent qu'un autre, qu'il ait des énigmes écrites ou non.
+  for (const sorte of ['deduire', 'manoeuvrer'] as const) {
+    const attendu = (400 * 4) / attendues[sorte].length
+    const ecarts = attendues[sorte].filter(g => vus.get(g)! < attendu / 2 || vus.get(g)! > attendu * 1.5).map(g => `${g} : ${vus.get(g)} cordes, ${Math.round(attendu)} attendues`)
+    assert.deepEqual(ecarts, [], `${SORTES_DE_CORDES[sorte].nom} : un genre tient sa corde bien plus ou bien moins souvent que les autres`)
+  }
+  assert.equal(vus.get('devinette'), 400 * 4, 'une devinette à chaque palier, et une seule')
+
+  // Le risque tourne entre les trois : sur six cents paliers, chaque sorte tient chaque rang un palier sur trois à peu
+  // près — à sorte fixe, la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite.
+  const rangs = new Map<string, number>()
+  for (let palier = 0; palier < 600; palier++) {
+    const sortes = sortesDuPalier(palier)
+    assert.deepEqual([...sortes].sort(), [...ORDRE_DES_SORTES].sort(), `palier ${palier}`)
+    assert.deepEqual(sortesDuPalier(palier), sortes, 'le même tirage à chaque visite')
+    for (const [rang, sorte] of sortes.entries()) rangs.set(`${sorte} ${rang}`, (rangs.get(`${sorte} ${rang}`) ?? 0) + 1)
+  }
+  for (const [ou, n] of rangs) assert.ok(n > 600 / 3 / 1.4 && n < (600 / 3) * 1.4, `${ou} : ${n} paliers sur 600`)
 })
 
 /* ------------------------------------------------------------------ */

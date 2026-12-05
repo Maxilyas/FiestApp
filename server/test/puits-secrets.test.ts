@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { nomAuTelephone, nomDuJour } from '../src/core/puits'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
@@ -159,11 +160,12 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
         }
       }
     }
-    // Les genres sans énigme écrite — les rayons, les pièges (le 30 novembre 2026), les cadenas et la balance (le
-    // 1er décembre) — s'inventent à l'atelier : la partie part sans son secret, un coup se juge au serveur, et la langue
-    // au chat la révèle.
-    const sansEcrite = Object.keys(MOULES_A_SECRET).filter(cle => !FICHES_A_SECRET.some(f => f.moule === cle))
-    assert.deepEqual(sansEcrite.sort(), ['balance', 'cadenas', 'pieges', 'rayons'])
+    // Chaque genre a ses énigmes écrites depuis le 5 décembre 2026 (trois au Livre pour ceux qui n'en avaient aucune).
+    assert.deepEqual(Object.keys(MOULES_A_SECRET).filter(cle => !FICHES_A_SECRET.some(f => f.moule === cle)), [])
+    // Les quatre derniers venus — les rayons, les pièges (le 30 novembre 2026), les cadenas et la balance (le
+    // 1er décembre) — s'inventent aussi à l'atelier : la partie part sans son secret, un coup se juge au serveur, et la
+    // langue au chat la révèle.
+    const sansEcrite = ['balance', 'cadenas', 'pieges', 'rayons']
     // Un coup qui ne finit rien : un rayon, une dalle soufflée — jamais un piège —, un poids nul, une combinaison aux
     // chiffres répétés — la bonne les a tous différents.
     const UN_COUP: Record<string, { coup: unknown; indice?: true }> = {
@@ -172,6 +174,8 @@ test('par les routes : une énigme à secret part sans sa réponse, se juge au s
       balance: { coup: { pese: 0 } },
       cadenas: { coup: { ouvre: [0, 0, 0] } },
     }
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026).
+    tenirLeLivrePourFini(banc, 'lea', ...sansEcrite)
     for (const cle of sansEcrite) {
       const debut = await poster(banc, lea, '/api/puits/parties', { moule: cle, niveau: 2 })
       assert.equal(debut.status, 200, cle)

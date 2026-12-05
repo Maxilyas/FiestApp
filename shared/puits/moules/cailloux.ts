@@ -2,7 +2,9 @@
 // trois, et quand le tas est vide c'est celui qui en tient un nombre impair qui
 // gagne — pas celui qui a pris le dernier. Dudeney y joue sur une plage
 // (Amusements in Mathematics, n° 392, 1917). Le Sphinx ne compte pas mieux que
-// lui : il a lu toutes les fins de partie, une fois chacune.
+// lui : il a lu toutes les fins de partie, une fois chacune — et depuis le
+// 5 décembre 2026, aux petits niveaux, il lui arrive de ne pas s'en servir
+// (`riposteDuSphinx`).
 //
 // La règle ne connaît que de vrais coups : `{ prend }` fait avancer celui à qui
 // c'est le tour, que l'état dit (`aMoi`) — le joueur d'abord, puis la riposte du
@@ -16,7 +18,7 @@
 // à qui connaît la plage. Trois poignées seulement, comme les trois boutons du
 // plateau, et toujours le 1 : sans lui, un caillou pourrait rester au tas sans
 // que personne ne puisse plus le prendre.
-import { alea, parmi, type Fiche, type Moule, type Niveau } from '../socle'
+import { alea, parmi, riposteDuSphinx, type Fiche, type Moule, type Niveau } from '../socle'
 
 export interface FicheDeCailloux extends Fiche {
   moule: 'cailloux'
@@ -106,7 +108,14 @@ export const cailloux: Moule<FicheDeCailloux, EtatDeCailloux, CoupDeCailloux> = 
   riposte(f, e, hasard) {
     const prises = prisesDe(f)
     const bonnes = prisesGagnantes(prises, totalDe(f), e.reste, e.moi)
-    return { prend: parmi(hasard, bonnes.length ? bonnes : prises.filter(t => t <= e.reste)) }
+    return { prend: riposteDuSphinx(f, hasard, bonnes, prises.filter(t => t <= e.reste)) }
+  },
+  // Qui doit prendre finira-t-il impair ? Ce qu'il tient dit sa parité, le reste se déduit.
+  peutGagner: (f, e) => gagne(prisesDe(f), totalDe(f), e.reste, (e.aMoi ? e.moi : e.lui) & 1),
+  // Le Sphinx souffle une prise qui gagne, s'il en reste une : d'une position perdue, il n'a rien à dire.
+  indice(f, e) {
+    const bonne = prisesGagnantes(prisesDe(f), totalDe(f), e.reste, e.lui)[0]
+    return bonne === undefined ? null : { prend: bonne }
   },
   // Un duel n'a pas de plus court chemin : ce qu'on vérifie, c'est que celui qui commence peut finir impair.
   verifier(f) {

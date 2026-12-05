@@ -9,8 +9,9 @@
 // La programmation par un petit être qu'on mène de case en case a une longue
 // histoire : la tortue de Logo (Seymour Papert et les siens, au MIT, à la fin des
 // années 1960), Karel le robot (Richard Pattis, 1981), puis bien des jeux. On en
-// prend l'idée, avec nos salles et nos signes : aucune n'est écrite, le
-// programme les tire toutes (`SCARABEE` est exporté vide exprès).
+// prend l'idée, avec nos salles et nos signes : le programme les tire, et trois
+// d'entre elles sont gardées au Livre, écrites en dur (`SCARABEE`, le
+// 5 décembre 2026) — le serveur ne tend jamais une graine qui les referait.
 //
 // Un chemin, mais qui se compte autrement : graver, effacer, lancer sont des
 // coups — « Annuler » efface le dernier signe gravé —, et c'est la longueur du
@@ -468,5 +469,48 @@ function salleDeSecours(graine: number, niveau: Niveau): FicheDuScarabee {
 
 /* ------------------------------------------------------------------ */
 
-/** Aucune salle écrite : le programme les tire toutes. */
-export const SCARABEE: readonly FicheDuScarabee[] = []
+/**
+ * Les trois salles du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const SCARABEE: readonly FicheDuScarabee[] = [
+  {
+    id: 'scarabee-cire', moule: 'scarabee', niveau: 1,
+    titre: 'La tablette de cire',
+    source: 'Gardée au Livre, sur le modèle des jeux où l’on programme un petit être de case en case, depuis la tortue de Logo (MIT, fin des années 1960)',
+    recit: [
+      'Mon scarabée d’or n’obéit qu’à ce qu’on grave sur sa tablette : avancer, tourner, allumer le brasero où il se tient.',
+      'Grave, puis lance-le : il lit tout, d’un bout à l’autre, et s’arrête devant le vide.',
+      'Allume tous les braseros. Moins tu graves de signes, plus il t’admirera.',
+    ],
+    regle: 'Grave des signes sur la tablette, puis lance le scarabée. Allume tous les braseros.',
+    large: 2, haut: 6, sol: 'sb.s.b.s.s.s', entree: 0, cap: 1, tablette: 8, formule: 0,
+  },
+  {
+    id: 'scarabee-argile', moule: 'scarabee', niveau: 2,
+    titre: 'La tablette d’argile',
+    source: 'Gardée au Livre, sur le modèle des jeux où l’on programme un petit être de case en case, depuis la tortue de Logo (MIT, fin des années 1960)',
+    recit: [
+      'Mon scarabée d’or n’obéit qu’à ce qu’on grave sur sa tablette : avancer, tourner, allumer le brasero où il se tient.',
+      'Grave, puis lance-le : il lit tout, d’un bout à l’autre, et s’arrête devant le vide.',
+      'Allume tous les braseros. Moins tu graves de signes, plus il t’admirera.',
+    ],
+    regle: 'Grave des signes sur la tablette, puis lance le scarabée. Allume tous les braseros.',
+    large: 4, haut: 3, sol: 'bbsb...s...s', entree: 11, cap: 0, tablette: 12, formule: 0,
+  },
+  {
+    id: 'scarabee-granit', moule: 'scarabee', niveau: 3,
+    titre: 'La tablette de granit',
+    source: 'Gardée au Livre, sur le modèle des jeux où l’on programme un petit être de case en case, depuis la tortue de Logo (MIT, fin des années 1960)',
+    recit: [
+      'Mon scarabée d’or n’obéit qu’à ce qu’on grave sur sa tablette : avancer, tourner, allumer le brasero où il se tient.',
+      'Cette fois, la tablette a une formule : quelques signes gravés à part, qu’un seul signe lui fait réciter d’un coup.',
+      'Allume tous les braseros. Moins tu graves de signes, plus il t’admirera.',
+    ],
+    regle: 'Grave la tablette et la formule, puis lance : « F » récite la formule. Allume tous les braseros.',
+    large: 2, haut: 3, sol: '.b.sbb', entree: 5, cap: 3, tablette: 8, formule: 4,
+  },
+]

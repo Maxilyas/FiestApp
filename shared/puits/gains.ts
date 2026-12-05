@@ -176,6 +176,12 @@ export interface ComptesDuPuits {
    * qu'ici : relu à chaque réveil (`comptesLus`), jamais remis à zéro.
    */
   compagnons?: Record<string, number>
+  /**
+   * Ses énigmes écrites trouvées avant que l'atelier ne fasse descendre (le 5 décembre 2026) lui ont rendu leur palier,
+   * ou il n'en avait aucune : le rattrapage ne passe qu'une fois (`PuitsStore.crediterLAtelier`). Ne se refait pas de
+   * ses énigmes : relu au réveil (`comptesLus`) — perdu, chaque visite le recréditerait.
+   */
+  atelierCredite?: true
 }
 
 export const AUCUN_COMPTE: ComptesDuPuits = { resolues: 0, trois: 0, points: 0, deux: 0, ecrites: {}, tirees: {}, payees: 0 }

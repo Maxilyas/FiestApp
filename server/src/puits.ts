@@ -91,8 +91,9 @@ export async function annonceDuPuits(
 export function mountPuits(app: Express, deps: DepsDesRoutesDuPuits) {
   // `strict: false` : un corps qui n'est pas un objet (`"x"`) arrive au magasin, qui le refuse d'un 404 comme une énigme inconnue.
   const petit = express.json({ limit: '2kb', strict: false })
-  // Une énigme tient en quelques centaines de gestes, renvoyés tous ensemble quand le réseau a bégayé.
-  const desGestes = express.json({ limit: '64kb' })
+  // Une énigme tient en quelques centaines de gestes, renvoyés tous ensemble quand le réseau a bégayé — `GESTES_MAX` au
+  // plus (1 500 depuis le 5 décembre 2026, 600 avant : la place a grandi d'autant, une centaine d'octets par geste).
+  const desGestes = express.json({ limit: '160kb' })
 
   const profilDe = async (req: Request, res: Response) => {
     res.set('Cache-Control', 'no-store')

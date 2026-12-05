@@ -4,7 +4,7 @@ import type { LigneDuDefi } from '../campagne'
 import type { DivinDescendu } from '../divins'
 import type { Corde } from './catalogue'
 import type { EnigmeFaite, GainsDuPuits } from './gains'
-import type { Fiche, Geste, Niveau, Socle } from './socle'
+import type { Fiche, Geste, Niveau, Socle, SorteDeCorde } from './socle'
 
 /** Une énigme telle que le puits ou l'atelier la propose : de quoi lire sa corde, pas de quoi la jouer. */
 export interface EnigmeProposee {
@@ -20,7 +20,11 @@ export interface EnigmeProposee {
   titre: string
   niveau: Niveau
   source: string
-  /** De combien de paliers elle fait descendre, prise au puits. */
+  /**
+   * De combien de paliers elle fait descendre : prise au puits, la chute de sa corde ; dans la liste de l'atelier, ce
+   * qu'une énigme écrite y vaut la première fois qu'on la trouve (`CHUTE_DE_L_ATELIER`) — la page ne le montre qu'à
+   * celles qu'il n'a jamais faites (`PageDuPuits.faites`).
+   */
   chute: number
   /** Sa famille dans son moule, quand il en a (`MouleDuPuits.familles`). */
   famille?: string
@@ -31,6 +35,8 @@ export interface MouleDuPuits {
   cle: string
   nom: string
   socle: Socle
+  /** Ce qu'on y fait, pour les cordes : à deviner, à déduire, à manœuvrer (`sorteDeCorde`). */
+  sorte: SorteDeCorde
   tire: boolean
   /** Ses familles, dans l'ordre de l'atelier : l'atelier range ses énigmes écrites sous elles. */
   familles?: readonly { cle: string; nom: string; dit: string }[]
@@ -38,7 +44,10 @@ export interface MouleDuPuits {
 
 export type { EnigmeFaite } from './gains'
 
-/** D'où vient une partie : une corde du puits fait descendre, l'atelier non. */
+/**
+ * D'où vient une partie : une corde du puits, ou l'atelier. Ce qu'elle ferait descendre ne se lit pas d'ici
+ * (`PartieDuPuits.chute`) : depuis le 5 décembre 2026, une énigme écrite de l'atelier fait descendre aussi, une fois.
+ */
 export type OrigineDUnePartie = 'puits' | 'atelier'
 
 /**
@@ -64,7 +73,14 @@ export interface PartieDuPuits {
   /** Le nom que la page connaît à son énigme (`EnigmeProposee.enigme`). */
   enigme: string
   origine: OrigineDUnePartie
+  /**
+   * De combien de paliers elle ferait descendre, trouvée dans ses essais : la chute d'une corde de son palier, un palier
+   * pour une énigme écrite jamais faite, rien sinon. La page y lit s'il faut compter « les essais pour descendre » ;
+   * absente d'un serveur d'avant le 5 décembre 2026, elle le lit de l'origine.
+   */
+  chute?: number
   graine: number
+  /** Ses gestes, tels que le serveur les garde : l'essai en cours, sous un report en tête s'il a tassé les précédents (`tasser`). */
   gestes: Geste[]
   /** Une énigme à secret : sa vue, à la place de la règle que le téléphone n'a pas. */
   secret?: VueDuSecret
@@ -83,9 +99,9 @@ export interface EnigmeEnRoute {
   moule: string
   titre: string
   niveau: Niveau
-  /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre ; sinon elle se finit comme à l'atelier. */
+  /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre de toute sa chute ; sinon elle se finit comme à l'atelier. */
   origine: OrigineDUnePartie
-  /** Combien de gestes elle tient déjà. */
+  /** Combien de gestes elle compte déjà, depuis son départ (`compteDe`). */
   gestes: number
 }
 
@@ -98,8 +114,14 @@ export interface CordeDuSphinx {
 }
 
 export interface PageDuPuits {
-  /** Les paliers descendus : la somme des chutes de ses énigmes résolues au puits. */
+  /** Les paliers descendus : la somme des chutes de ses cordes résolues, et un palier par énigme écrite trouvée à l'atelier. */
   profondeur: number
+  /**
+   * Les paliers que ses énigmes écrites déjà trouvées viennent de lui rendre : celles d'avant le 5 décembre 2026, quand
+   * l'atelier ne faisait pas descendre, créditées une fois. Dit par la seule lecture qui les crédite — le Sphinx
+   * l'annonce.
+   */
+  rattrape?: number
   /** Les trois cordes de son palier. */
   cordes: EnigmeProposee[]
   /** La quatrième : « Le Sphinx en invente une ». Rien si aucun moule n'en tire. */
@@ -166,7 +188,7 @@ export interface PuitsFerme {
 
 /** Ce que rend un envoi de gestes : combien le serveur en a gardé, et la fin de la partie s'il y en a une. */
 export interface IssueDesGestes {
-  /** Les gestes que le serveur tient désormais, depuis le début de la partie. */
+  /** Les gestes que le serveur tient désormais, comptés depuis le début de la partie (`compteDe`) — ceux qu'il a tassés compris. */
   gestes: number
   /** Un geste refusé : la règle dit pourquoi, et rien de ce qui le suivait n'est gardé. */
   refus?: string
@@ -183,10 +205,16 @@ export interface FinDUnePartie {
   chute: number
   profondeur: number
   /**
-   * Une corde de son palier, trouvée au-delà de ses essais : elle est résolue, mais ne fait pas descendre — l'écran de fin
-   * le dit, au lieu de « Tu descends » (`peutDescendre`, le 30 novembre 2026).
+   * Une énigme qui aurait fait descendre — une corde de son palier, une énigme écrite jamais faite —, trouvée au-delà de
+   * ses essais : elle est résolue, mais on reste au palier — l'écran de fin le dit, au lieu de « Tu descends »
+   * (`peutDescendre`, le 30 novembre 2026).
    */
   horsDesEssais?: true
+  /**
+   * La dernière énigme écrite de son genre vient d'être résolue (`genreFini`, `shared/puits/socle.ts`) : le Sphinx y
+   * invente désormais à l'atelier, et la fin le dit — sans quoi le verrou s'ouvrait en silence (le 5 décembre 2026).
+   */
+  genreFini?: true
   /** Une énigme à secret : la phrase de sa victoire, que le téléphone ne sait pas compter. */
   bilan?: string
   /** Une énigme à secret : ce qui se révèle une fois finie, pas à pas — sa réponse et son pourquoi. */
@@ -246,8 +274,17 @@ export interface ClassementDuPuits {
 /** Combien de lignes le classement du puits montre au plus : de quoi se comparer, pas un annuaire. */
 export const LIGNES_DU_CLASSEMENT_DU_PUITS = 50
 
-/** Ce que le serveur retient d'une partie au plus : au-delà, on recommence l'énigme. */
-export const GESTES_MAX = 600
+/**
+ * Ce que le serveur retient d'une partie au plus — de **l'essai en cours**, depuis le 5 décembre 2026 : ce qui précède
+ * le dernier départ se tasse en un report (`tasser`, `shared/puits/socle.ts`), « Du début » repart donc vraiment, et
+ * une énigme résolue ne se refuse jamais pour sa longueur. Jusque-là, 600 gestes pour toute la partie, « Annuler » et
+ * « Du début » compris : une grille du jour et de la nuit du plus haut niveau en demande 86 au mieux, un joueur qui
+ * cherche y arrivait, et plus rien ne passait — ni le coup suivant, ni la grille résolue, ni l'énigme recommencée.
+ * Un choix de produit (`docs/reference/baremes.md`) : dix-sept fois ce que demande, au mieux, la plus longue énigme.
+ */
+export const GESTES_MAX = 1500
+/** À combien de gestes de la borne le Sphinx prévient : de quoi finir, ou choisir de reprendre du début (`ditAvantLaBorne`). */
+export const GESTES_AVANT_DE_PREVENIR = 100
 
 /**
  * Combien d'énigmes peuvent attendre en route : la suivante fait oublier la

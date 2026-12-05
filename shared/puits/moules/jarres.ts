@@ -206,5 +206,48 @@ function tirerDesJarres(graine: number, niveau: Niveau): FicheDeJarres {
   }
 }
 
-/** Aucune jarre écrite : le programme les tire toutes. */
-export const JARRES: readonly FicheDeJarres[] = []
+/**
+ * Les trois rangées de jarres du Livre (le 5 décembre 2026 — le propriétaire : « que d'abord les gens finissent toutes les énigmes
+ * dans l'original avant de pouvoir inventer » ; chaque genre a donc ses énigmes écrites). Choisies parmi ce que le
+ * tirage invente — de soixante, celle dont le plus court est la médiane, aux niveaux 1, 2 et 3 —, puis **écrites en
+ * dur** : une énigme écrite ne se refait jamais de `tirer`, qui changerait sous elle. Le serveur ne tend jamais une
+ * graine qui les referait (`graineHorsDuLivre`, `core/puits.ts`).
+ */
+export const JARRES: readonly FicheDeJarres[] = [
+  {
+    id: 'jarres-aube', moule: 'jarres', niveau: 1,
+    titre: 'Les sables de l’aube',
+    source: 'Gardée au Livre, sur le modèle du « tri des liquides » des téléphones',
+    recit: [
+      'Des sables de couleur se sont mêlés dans mes jarres, couche sur couche.',
+      'Verse d’une jarre dans l’autre la couche du dessus : tout ce qui tient d’un coup, et seulement dans une jarre vide ou sur la même couleur.',
+      'Que chaque jarre n’ait plus qu’une couleur.',
+    ],
+    regle: 'Touche une jarre, puis celle où verser : sur la même couleur, ou dans une vide.',
+    jarres: ['', '', 'abc', 'bbc', 'aca'], capacite: 3,
+  },
+  {
+    id: 'jarres-midi', moule: 'jarres', niveau: 2,
+    titre: 'Les sables de midi',
+    source: 'Gardée au Livre, sur le modèle du « tri des liquides » des téléphones',
+    recit: [
+      'Des sables de couleur se sont mêlés dans mes jarres, couche sur couche.',
+      'Verse d’une jarre dans l’autre la couche du dessus : tout ce qui tient d’un coup, et seulement dans une jarre vide ou sur la même couleur.',
+      'Que chaque jarre n’ait plus qu’une couleur.',
+    ],
+    regle: 'Touche une jarre, puis celle où verser : sur la même couleur, ou dans une vide.',
+    jarres: ['', 'ccba', 'cbab', 'baac', ''], capacite: 4,
+  },
+  {
+    id: 'jarres-soir', moule: 'jarres', niveau: 3,
+    titre: 'Les sables du soir',
+    source: 'Gardée au Livre, sur le modèle du « tri des liquides » des téléphones',
+    recit: [
+      'Des sables de couleur se sont mêlés dans mes jarres, couche sur couche.',
+      'Verse d’une jarre dans l’autre la couche du dessus : tout ce qui tient d’un coup, et seulement dans une jarre vide ou sur la même couleur.',
+      'Que chaque jarre n’ait plus qu’une couleur.',
+    ],
+    regle: 'Touche une jarre, puis celle où verser : sur la même couleur, ou dans une vide.',
+    jarres: ['bcbb', 'adac', 'ddac', 'bcda', '', ''], capacite: 4,
+  },
+]

@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { normaliser } from '../src/core/sphinx'
 import { nomAuTelephone } from '../src/core/puits'
 import { cleDUneReponse, DEVINETTES, type FicheDeDevinette } from '../src/core/secretsDuPuits/devinette'
@@ -357,7 +358,9 @@ test('le pouce : une voix par énigme écrite, par genre pour une inventée, qu�
     assert.equal((await poster(banc, tom, `/api/puits/parties/${auChat.id}/abandon`)).corps.issue, 'ensablee')
     assert.equal((await pouce(banc, tom, auChat.id, { pouce: 'haut' })).status, 200)
 
-    // Une énigme inventée : sous son genre seul — la suivante du même genre redit sa voix, et la remplace.
+    // Une énigme inventée : sous son genre seul — la suivante du même genre redit sa voix, et la remplace. (Le Sphinx
+    // n'invente à l'atelier que dans un genre au Livre fini : le verrou du 5 décembre 2026.)
+    tenirLeLivrePourFini(banc, 'lea', 'cruches')
     const inventee = await resoudre(lea, { moule: 'cruches', niveau: 1 })
     assert.equal((await pouce(banc, lea, inventee.partie.id, { pouce: 'bas' })).status, 200)
     const autreInventee = await resoudre(lea, { moule: 'cruches', niveau: 2 })

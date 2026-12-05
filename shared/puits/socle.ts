@@ -21,7 +21,8 @@ export const SOCLES: Record<Socle, { nom: string; dit: string }> = {
   pose: { nom: 'La Pose', dit: 'Placer ou tracer, sous une contrainte.' },
   preuve: { nom: 'La Preuve', dit: 'Des indices, une seule conclusion.' },
   sonde: { nom: 'La Sonde', dit: 'Le Sphinx cache quelque chose : questionne-le.' },
-  duel: { nom: 'Le Duel', dit: 'Tu joues contre lui, et il ne se trompe jamais.' },
+  // « Et il ne se trompe jamais », jusqu'au 5 décembre 2026 : il se trompe désormais aux petits niveaux (`CHANCE_D_ERREUR_DU_SPHINX`).
+  duel: { nom: 'Le Duel', dit: 'Tu joues contre lui. Plus bas, il ne se trompe plus.' },
   lettre: { nom: 'La Lettre', dit: 'Des mots, des chiffres, des codes.' },
 }
 export const ORDRE_DES_SOCLES = Object.keys(SOCLES) as Socle[]
@@ -57,6 +58,12 @@ export interface Fiche {
   tiree?: boolean
   /** Sa famille dans son moule (`Moule.familles`), quand le moule en a : l'atelier les range par elle. */
   famille?: string
+  /**
+   * Un duel où le Sphinx peut se tromper (`riposteDuSphinx`) : jamais écrit sur une fiche — posé sur sa copie par les
+   * règles sous lesquelles la partie a commencé (`sousSesRegles`, `shared/puits/catalogue.ts`). Une partie d'avant garde
+   * son Sphinx sans faute : son rejeu ne change jamais.
+   */
+  faillible?: true
 }
 
 export type Fin = { gagne: true } | { perdu: string } | null
@@ -94,6 +101,11 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
   signature?(e: E): string
   /** Dans un duel, le coup du Sphinx. Son hasard lui est donné : le serveur doit pouvoir le rejouer. */
   riposte?(f: F, e: E, hasard: () => number): C
+  /**
+   * Dans un duel : celui qui doit jouer d'ici peut-il gagner, quoi que fasse l'autre ? De quoi dire, après une défaite,
+   * à quel coup la partie a tourné (`tournantDe`) — jamais quel coup il fallait jouer.
+   */
+  peutGagner?(f: F, e: E): boolean
   verifier?(f: F): Verdict<C>
   /** Fabrique une énigme : même graine, même énigme. */
   tirer?(graine: number, niveau: Niveau): F
@@ -253,11 +265,36 @@ export interface Rejeu<E> {
 export const hasardDuCoup = (graine: number, rang: number): (() => number) => alea(graine * 31 + rang * 7919 + 1)
 
 /**
+ * Ce que les essais d'avant ont coûté, quand la liste ne les garde plus (`tasser`) : combien de gestes la précédaient
+ * (`avant` — le hasard d'un duel se tire au rang de chaque geste, compté depuis le départ de la partie), et où en
+ * étaient ses comptes au départ de l'essai en cours.
+ */
+export interface Report { avant: number; tours: number; defaites: number; indices: number }
+
+/**
  * Un geste d'une partie : un coup du moule — joué par le joueur, ou soufflé par
  * le Sphinx (`indice`) —, l'énigme reprise du début, ou le dernier coup annulé.
  * Le serveur rejoue les quatre : c'est la liste qui dit ce que la partie a coûté.
+ * Le cinquième, `report`, n'est pas un geste du joueur : le serveur seul l'écrit, en tête d'une liste qu'il a tassée
+ * (`tasser`) — venu d'un téléphone, il effacerait des défaites.
  */
-export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true }
+export type Geste<C = unknown> = { coup: C; indice?: true } | { recommence: true } | { annule: true } | { report: Report }
+
+/** Ce qu'un report en tête décale : le rang d'un geste se compte depuis le départ de la partie, pas depuis la tête de la liste. */
+function decalageDe(gestes: readonly Geste[]): number {
+  const tete = gestes[0]
+  return tete && 'report' in tete ? tete.report.avant - 1 : 0
+}
+/**
+ * Combien de gestes une partie compte depuis son départ, ceux qu'un report a remplacés compris : le téléphone et le
+ * serveur se disent où ils en sont par ce nombre (`depuis`, `IssueDesGestes.gestes`), jamais par la longueur d'une liste
+ * — le serveur a pu tasser la sienne pendant que le téléphone gardait la sienne entière.
+ */
+export const compteDe = (gestes: readonly Geste[]): number => gestes.length + decalageDe(gestes)
+/** Les gestes d'une liste à partir de tel rang, compté depuis le départ de la partie : ce que l'autre ne tient pas encore. */
+export const depuisLeRang = <C>(gestes: readonly Geste<C>[], rang: number): Geste<C>[] => gestes.slice(Math.max(0, rang - decalageDe(gestes)))
+/** Les gestes d'une liste jusqu'à tel rang, compté de même : ce que l'autre en a gardé. */
+export const jusquAuRang = <C>(gestes: readonly Geste<C>[], rang: number): Geste<C>[] => gestes.slice(0, Math.max(0, rang - decalageDe(gestes)))
 
 /**
  * « Annuler » : le dernier coup d'un chemin ou d'une pose se reprend (le doigt qui glisse au neuvième pas d'une
@@ -277,8 +314,10 @@ export const peutAnnuler = (m: Pick<Moule, 'socle' | 'riposte'> & Partial<Pick<S
  * passe pour montrer l'énigme, le serveur pour la juger — une partie qu'on dit
  * gagnée l'est parce que ses coups, rejoués ici, mènent au but.
  * Un geste refusé arrête le rejeu et se rend (`refus`) : la liste était fausse.
+ * Il dit aussi où commence l'essai en cours (`debut`, sa place dans la liste) et ce que les essais d'avant ont coûté
+ * (`report`) : de quoi tasser la liste (`tasser`).
  */
-export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): Rejeu<E> & { refus?: string; lus: number } {
+export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): Rejeu<E> & { refus?: string; lus: number; debut: number; report: Report } {
   let tours = 0
   let defaites = 0
   let coups = 0
@@ -286,18 +325,36 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
   let etat = m.depart(f, 0)
   let fin: Fin = null
   let lus = 0
+  // L'essai en cours : où il commence dans la liste, et ce que les pas soufflés comptaient à son départ — ceux qu'on
+  // souffle depuis se recomptent en rejouant ce qui reste.
+  let debut = 0
+  let indicesAuDepart = 0
+  // Ce qu'un report a remplacé : le hasard d'une riposte se tire au rang du geste dans la partie, pas dans la liste.
+  let decalage = 0
   // Les états d'avant chaque coup depuis le dernier départ : « Annuler » y revient. Une défaite ou « Recommencer » la vide.
   let avant: E[] = []
-  const repartir = () => { tours++; coups = 0; etat = m.depart(f, tours); fin = null; avant = [] }
-  const ici = (refus?: string) => ({ etat, coups, tours, defaites, indices, fin, lus, ...(refus !== undefined && { refus }) })
-  for (const [rang, geste] of gestes.entries()) {
+  const repartir = (place: number) => { tours++; coups = 0; etat = m.depart(f, tours); fin = null; avant = []; debut = place + 1; indicesAuDepart = indices }
+  // Les défaites et les tours ne bougent qu'en repartant : ceux d'ici sont ceux du départ de l'essai.
+  const ici = (refus?: string) => ({ etat, coups, tours, defaites, indices, fin, lus, debut, report: { avant: debut + decalage, tours, defaites, indices: indicesAuDepart }, ...(refus !== undefined && { refus }) })
+  for (const [place, geste] of gestes.entries()) {
     // Une partie gagnée ne se rejoue pas ; une défaite, elle, a déjà fait repartir l'énigme.
     if (fin && 'gagne' in fin) return ici('La partie est finie.')
+    if ('report' in geste) {
+      // Ce que le serveur a mis en tête d'une liste tassée, et là seulement : ailleurs, la liste est fausse.
+      if (place !== 0) return ici('Ces coups ne se lisent pas.')
+      ;({ tours, defaites, indices } = geste.report)
+      indicesAuDepart = indices
+      decalage = geste.report.avant - 1
+      etat = m.depart(f, tours)
+      debut = 1
+      lus++
+      continue
+    }
     if ('recommence' in geste) {
       // Un duel commencé qu'on recommence est une partie laissée au Sphinx : sans quoi on essayait ses ripostes et l'on
       // repartait juste avant de perdre, trois étoiles au bout (la revue du 29 novembre 2026).
       if (m.riposte && coups > 0) defaites++
-      repartir()
+      repartir(place)
       lus++
       continue
     }
@@ -320,7 +377,7 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
     lus++
     fin = m.fini(f, etat)
     if (!fin && m.riposte) {
-      const reponse = m.jouer(f, etat, m.riposte(f, etat, hasardDuCoup(graine, rang)))
+      const reponse = m.jouer(f, etat, m.riposte(f, etat, hasardDuCoup(graine, place + decalage)))
       if (reponse.etat) { etat = reponse.etat; fin = m.fini(f, etat) }
     }
     if (fin && 'perdu' in fin) {
@@ -329,7 +386,7 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
       // 30 novembre 2026 — « réessayer plus tard cette énigme sans en dévoiler le résultat »). Seule la langue au chat
       // montre la réponse ; les essais disent jusqu'où une corde fait descendre (`peutDescendre`).
       const perdue = fin
-      repartir()
+      repartir(place)
       fin = lus === gestes.length ? perdue : null
     }
   }
@@ -337,10 +394,81 @@ export function rejouer<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: 
 }
 
 /**
+ * Une liste tassée : l'essai en cours, et en tête ce que les essais d'avant ont coûté (`Report`). Rejouée, elle mène au
+ * même état, aux mêmes comptes et aux mêmes ripostes que la liste entière — sa suite aussi : « Annuler » ne remontait
+ * déjà pas au-delà d'un départ. Le serveur ne tasse que ce qui dépasse sa borne (`GESTES_MAX`) : jusqu'au 5 décembre
+ * 2026 il gardait tout, « Du début » n'était qu'un geste de plus, et une partie arrivée à la borne refusait pour
+ * toujours le coup suivant — « recommence-la », disait-il, et recommencée elle le redisait (le retour d'un joueur, sur
+ * une grille du jour et de la nuit résolue deux fois). `r` est le rejeu de cette liste même, lue jusqu'au bout.
+ */
+export function tasser<C>(gestes: readonly Geste<C>[], r: { debut: number; report: Report }): Geste<C>[] {
+  // Un seul geste avant l'essai en cours : un report à sa place ne raccourcirait rien.
+  if (r.debut <= 1) return gestes.slice()
+  return [{ report: r.report }, ...gestes.slice(r.debut)]
+}
+
+/* ------------------------------------------------------------------ */
+/* Le Sphinx d'un duel                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * La chance que le Sphinx laisse passer une faute du joueur, niveau par niveau : quand il a un coup qui gagne, celle
+ * de jouer autre chose — un choix de produit (`docs/reference/baremes.md`), arrêté avec le propriétaire le 5 décembre
+ * 2026. Jusque-là il ne se trompait jamais, à aucun niveau : qui commence pouvait toujours gagner, mais une seule faute
+ * perdait la partie, et un joueur qui cherche gagnait une partie sur vingt au premier niveau de la tablette, trois sur
+ * mille au quatrième (« le seul moyen de gagner, c'est que l'adversaire fasse une erreur, et je crois bien qu'il est
+ * programmé pour ne pas en faire », un joueur). Au plus haut niveau, il ne se trompe toujours pas.
+ */
+export const CHANCE_D_ERREUR_DU_SPHINX: Readonly<Record<Niveau, number>> = { 1: 0.6, 2: 0.4, 3: 0.25, 4: 0.1, 5: 0 }
+
+/**
+ * La riposte du Sphinx, parmi ses coups permis (`tous`) : un de ceux qui gagnent (`bons`) s'il en a — sauf, dans une
+ * partie où il peut se tromper (`Fiche.faillible`), la fois où il en joue un autre —, sinon n'importe lequel. `bons`
+ * est fait des mêmes objets que `tous`. Une partie d'avant (sans `faillible`) tire son hasard comme avant, un seul
+ * appel : son rejeu ne change pas.
+ */
+export function riposteDuSphinx<C>(f: Pick<Fiche, 'niveau' | 'faillible'>, hasard: () => number, bons: readonly C[], tous: readonly C[]): C {
+  if (!bons.length) return parmi(hasard, tous)
+  if (f.faillible) {
+    const autres = tous.filter(c => !bons.includes(c))
+    // Le tirage se fait à chaque riposte, même là où il ne peut pas se tromper : la suite du hasard n'en dépend pas.
+    if (hasard() < CHANCE_D_ERREUR_DU_SPHINX[f.niveau] && autres.length) return parmi(hasard, autres)
+  }
+  return parmi(hasard, bons)
+}
+
+/**
+ * À quel coup du joueur une partie perdue a tourné : le dernier où il pouvait encore gagner et a laissé au Sphinx de
+ * quoi le battre — le dernier, parce qu'un Sphinx faillible a pu lui rendre la main entre-temps. `gestes` finit par le
+ * coup qui a perdu la partie. Rien de la solution : on apprend où chercher, pas quoi jouer. Null là où le moule ne sait
+ * pas le dire (`peutGagner`).
+ */
+export function tournantDe<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): number | null {
+  if (!m.peutGagner || !m.riposte || !gestes.length) return null
+  const dernier = gestes.length - 1
+  // La partie perdue commence où commençait l'essai en cours avant son dernier coup : ce coup-là a déjà fait repartir l'énigme.
+  const debut = rejouer(m, f, graine, gestes.slice(0, dernier)).debut
+  let tournant: number | null = null
+  let coups = 0
+  for (let place = debut; place <= dernier; place++) {
+    const geste = gestes[place]!
+    if (!('coup' in geste)) continue
+    const avant = rejouer(m, f, graine, gestes.slice(0, place)).etat
+    const joue = m.jouer(f, avant, geste.coup)
+    if (!joue.etat) return null
+    coups++
+    const fin = m.fini(f, joue.etat)
+    const perdLa = fin ? 'perdu' in fin : m.peutGagner(f, joue.etat)
+    if (perdLa && m.peutGagner(f, avant)) tournant = coups
+  }
+  return tournant
+}
+
+/**
  * Le pas que le Sphinx souffle, de l'état où l'on est : celui du moule s'il sait le dire (`Moule.indice`) ; sinon,
  * pour un chemin, le pas suivant de sa solution si l'on est encore dessus, ou le premier pas du plus court chemin
- * d'ici. Null quand il n'en sait rien — une pose sans `indice`, un duel, ou un chemin trop vaste pour être parcouru sur
- * un téléphone : la page n'offre alors pas d'indice. Le damier et le trait n'en ont pas, et n'en auront pas sans le
+ * d'ici. Null quand il n'en sait rien — une pose sans `indice`, un chemin trop vaste pour être parcouru sur un
+ * téléphone : la page n'offre alors pas d'indice — ou, dans un duel, d'une position que plus aucun coup ne gagne. Le damier et le trait n'en ont pas, et n'en auront pas sans le
  * donner à toutes leurs fiches : ils ont des énigmes « C'est impossible », et un indice offert sur l'une et refusé
  * sur l'autre dirait laquelle l'est (« Une énigme sans solution se gagne en le disant », règle `puits.md`).
  */
@@ -459,6 +587,51 @@ export function niveauxDuPalier(palier: number): NiveauxTendus {
   return [tires[0], tires[1], 5]
 }
 /**
+ * Ce qu'on fait dans une corde. Depuis le 5 décembre 2026, les trois cordes d'un palier en tendent une de chaque (le
+ * choix du propriétaire, après les premiers retours de la production : « que les trois cordes, ça soit à chaque fois
+ * un thème, dont une est à chaque fois une énigme » ; « dans deviner, que ça soit vraiment énigmes ») :
+ *   - à deviner : une énigme en mots, dont on tape la réponse — les devinettes, et elles seules ;
+ *   - à déduire : une seule bonne réponse, qu'on prouve en réfléchissant — les preuves, les sondes, les codes, et les
+ *     poses qui sont des grilles de logique ;
+ *   - à manœuvrer : une suite de gestes qui est la solution — les chemins, les duels, et les poses où l'on manipule.
+ * Jusque-là, chaque genre avait la même chance de tenir une corde : sur trente-cinq, les devinettes en tenaient une sur
+ * vingt, et un palier pouvait tendre trois grilles.
+ */
+export type SorteDeCorde = 'deviner' | 'deduire' | 'manoeuvrer'
+export const SORTES_DE_CORDES: Readonly<Record<SorteDeCorde, { nom: string; dit: string }>> = {
+  deviner: { nom: 'À deviner', dit: 'Une énigme en mots : on tape sa réponse.' },
+  deduire: { nom: 'À déduire', dit: 'Une seule bonne réponse, qu’on prouve.' },
+  manoeuvrer: { nom: 'À manœuvrer', dit: 'Une suite de gestes, jusqu’au but.' },
+}
+export const ORDRE_DES_SORTES = Object.keys(SORTES_DE_CORDES) as SorteDeCorde[]
+/** La seule catégorie qu'on devine : des énigmes en mots, écrites par des humains. */
+const SE_DEVINE = 'devinette'
+/** Les poses où l'on manipule — une allumette qu'on déplace, un trait qu'on trace — : les autres sont des grilles de logique. */
+const POSES_QUI_SE_MANOEUVRENT: ReadonlySet<string> = new Set(['allumettes', 'trait'])
+/**
+ * La sorte de corde d'un genre, de son socle — sauf la devinette, la seule lettre qu'on devine, et les deux poses qui
+ * se manœuvrent. Un genre de plus prend la sorte de son socle : une pose de plus est « à déduire » tant qu'elle n'entre
+ * pas dans `POSES_QUI_SE_MANOEUVRENT`, et `puits-enigmes.test.ts` tient la liste de chaque sorte, pour qu'il s'y range
+ * exprès.
+ */
+export function sorteDeCorde(m: Pick<Moule, 'cle' | 'socle'>): SorteDeCorde {
+  if (m.cle === SE_DEVINE) return 'deviner'
+  if (m.socle === 'chemin' || m.socle === 'duel') return 'manoeuvrer'
+  if (m.socle === 'pose') return POSES_QUI_SE_MANOEUVRENT.has(m.cle) ? 'manoeuvrer' : 'deduire'
+  return 'deduire'
+}
+/**
+ * La sorte de chacune des trois cordes d'un palier, de la plus sage à la plus dure : le risque tourne entre elles —
+ * à sorte fixe, la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite. Tiré de la graine du
+ * palier, comme ses niveaux (`niveauxDuPalier`) : le même pour tous et à chaque visite, « D'autres cordes » ne le
+ * change pas.
+ */
+export function sortesDuPalier(palier: number): readonly [SorteDeCorde, SorteDeCorde, SorteDeCorde] {
+  const [a, b, c] = melanger(alea(graineDe(`sortes des cordes|${palier}`)), ORDRE_DES_SORTES)
+  return [a!, b!, c!]
+}
+
+/**
  * De combien de paliers une énigme fait descendre : son rang parmi les trois
  * niveaux que tend le palier où on l'a prise — la plus sage d'un, celle à sa
  * mesure de deux, la plus dure de trois. Un niveau hors de ces trois (une énigme
@@ -475,10 +648,35 @@ export function chuteDe(niveau: Niveau, palier: number): number {
 export const METRES_PAR_PALIER = 5
 
 /**
- * Une énigme à essais trouvée dans ses essais : une corde ne fait descendre qu'ainsi. Au-delà, elle se résout — son
- * étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient descendre à coup sûr
- * — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une énigme sans essais
- * (un chemin, une pose, un duel, une sonde) descend toujours.
+ * De combien de paliers une énigme **écrite** fait descendre hors d'une corde de son palier — à l'atelier, ou reprise
+ * d'un palier qu'on a quitté —, **la première fois qu'on la trouve** (le choix du propriétaire du 5 décembre 2026 :
+ * « j'aimerais que l'atelier compte dans les paliers », et « une devinette, un palier : c'est mérité si on trouve »).
+ * Un seul, quel que soit son niveau : prise en corde, la même énigme en vaut jusqu'à trois — le risque se paie au puits.
+ * Un choix de produit (`docs/reference/baremes.md`).
+ */
+export const CHUTE_DE_L_ATELIER = 1
+/**
+ * Ce qu'une énigme ferait descendre hors d'une corde de son palier : `CHUTE_DE_L_ATELIER` tant qu'elle n'a jamais été
+ * faite — ni trouvée, ni ensablée : la langue au chat montre sa solution, et la retaper ne prouve rien —, rien ensuite.
+ * Une énigme inventée, jamais : il y en a sans fin, et l'atelier en tire à volonté.
+ */
+export const chuteHorsDUneCorde = (f: Pick<Fiche, 'tiree'>, faite: unknown): number => (!f.tiree && faite === undefined ? CHUTE_DE_L_ATELIER : 0)
+
+/**
+ * Un genre est fini quand chacune de ses énigmes écrites est résolue (`e` à `or`) — trouvée, ou **apprise** : résolue
+ * après en avoir vu la solution (le choix du propriétaire du 5 décembre 2026, « Option A »). Ensablée, elle reste à
+ * retenter. C'est ce qui ouvre ses inventions à l'atelier (« que d'abord les gens finissent toutes les énigmes dans
+ * l'original avant de pouvoir inventer », « verrou par genre, c'est bien ») : le serveur le juge en commençant une
+ * invention, la page le lit pour dessiner le verrou — la même règle des deux côtés. Un genre sans énigme écrite n'a
+ * rien à finir. Un choix de produit (`docs/reference/baremes.md`).
+ */
+export const genreFini = (ecrites: readonly string[], faites: Readonly<Record<string, { e: string } | undefined>>): boolean => ecrites.every(enigme => faites[enigme]?.e === 'or')
+
+/**
+ * Une énigme à essais trouvée dans ses essais : elle ne fait descendre qu'ainsi, en corde comme à l'atelier. Au-delà,
+ * elle se résout — son étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient
+ * descendre à coup sûr — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une
+ * énigme sans essais (un chemin, une pose, un duel, une sonde) descend toujours.
  */
 export const peutDescendre = (f: Pick<Fiche, 'essais'>, r: Pick<Rejeu<unknown>, 'defaites'>): boolean => f.essais == null || r.defaites < f.essais
 

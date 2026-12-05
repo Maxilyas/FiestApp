@@ -33,9 +33,10 @@ import { trait, TRAITS } from './moules/trait'
 import { traversee, TRAVERSEES } from './moules/traversee'
 
 // L'ordre est celui de l'atelier, socle par socle : les chemins, les poses, les duels.
-// Les blocs du tombeau et les dessins cachés n'ont pas d'énigme écrite : le Sphinx les invente toutes (la revue du
-// 29 novembre 2026) ; le labyrinthe du Minotaure et le scarabée non plus (le 30 novembre 2026), ni les gardiens, les
-// jarres, le compte est bon, le jour et la nuit et le fil d'Ariane (le 1er décembre 2026).
+// Chaque genre a ses énigmes écrites depuis le 5 décembre 2026 : les neuf que le Sphinx inventait seul — les blocs du
+// tombeau et les dessins cachés (la revue du 29 novembre 2026), le labyrinthe du Minotaure et le scarabée (le 30), les
+// gardiens, les jarres, le compte est bon, le jour et la nuit et le fil d'Ariane (le 1er décembre) — en gardent trois
+// chacun au Livre, écrites en dur.
 export const MOULES_OUVERTS: Readonly<Record<string, MouleQuelconque>> = { traversee, cruches, lampes, sabliers, grenouilles, glisser, blocs, minotaure, gardiens, scarabee, jarres, compte, echiquier, damier, carre, trait, allumettes, dessins, astres, ariane, dalles, cailloux, tablette }
 export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...LAMPES, ...SABLIERS, ...GRENOUILLES, ...GLISSER, ...BLOCS, ...MINOTAURE, ...GARDIENS, ...SCARABEE, ...JARRES, ...COMPTES, ...ECHIQUIER, ...DAMIER, ...CARRES, ...TRAITS, ...ALLUMETTES, ...DESSINS, ...ASTRES, ...ARIANE, ...DALLES, ...CAILLOUX, ...TABLETTE]
 
@@ -44,12 +45,40 @@ export const FICHES_OUVERTES: readonly Fiche[] = [...TRAVERSEES, ...CRUCHES, ...
  * énigme tirée. C'est tout ce qu'une partie retient de son énigme — une énigme
  * tirée ne se garde nulle part, elle se retire à l'identique.
  */
-export type Corde = { id: string } | { moule: string; graine: number; niveau: Niveau }
+export type Corde = ({ id: string } | { moule: string; graine: number; niveau: Niveau }) & {
+  /**
+   * Les règles sous lesquelles la partie a commencé (`REGLES_DU_PUITS`) : celles que sa page savait jouer. Sans elles,
+   * les règles d'avant — une partie en route, ou commencée par une page ouverte avant la mise en ligne, se rejoue comme
+   * elle a commencé, au téléphone comme au serveur.
+   */
+  regles?: number
+}
+
+/**
+ * Les règles que ce code sait jouer, qu'une page dit en commençant une partie (`POST /api/puits/parties`, `regles`) et
+ * que le serveur écrit dans sa corde. Une règle qui change ce qu'un rejeu conclut — la riposte du Sphinx, un départ, un
+ * tirage — prend un numéro de plus, et se lit de la corde : changée en place, une partie en route ne se rejouait plus
+ * (« Le puits ne compte pas comme toi »), et une page ouverte avant la mise en ligne jouait une autre partie que le
+ * serveur. 2, le 5 décembre 2026 : le Sphinx d'un duel peut se tromper (`REGLES_DU_SPHINX_FAILLIBLE`).
+ */
+export const REGLES_DU_PUITS = 2
+/** Depuis ces règles, le Sphinx d'un duel peut se tromper aux petits niveaux (`riposteDuSphinx`, `shared/puits/socle.ts`). */
+export const REGLES_DU_SPHINX_FAILLIBLE = 2
 
 const PAR_ID = new Map(FICHES_OUVERTES.map(f => [f.id, f]))
-/** L'énigme à livre ouvert que cette corde désigne, ou rien : le téléphone et le serveur la refont de la même façon. */
+// Un duel sous les règles du Sphinx faillible : une copie de sa fiche, une seule par fiche — elle garde ses caches
+// (un verdict, une solution se retrouvent par la fiche même), et la fiche écrite ne change jamais.
+const FAILLIBLES = new WeakMap<Fiche, Fiche>()
+/** La fiche telle que la partie la joue, sous les règles de sa corde : aujourd'hui, un duel où le Sphinx peut se tromper. */
+function sousSesRegles(f: Fiche, regles: number | undefined): Fiche {
+  if ((regles ?? 1) < REGLES_DU_SPHINX_FAILLIBLE || !MOULES_OUVERTS[f.moule]?.riposte) return f
+  let copie = FAILLIBLES.get(f)
+  if (!copie) FAILLIBLES.set(f, (copie = { ...f, faillible: true }))
+  return copie
+}
+/** L'énigme à livre ouvert que cette corde désigne, ou rien : le téléphone et le serveur la refont de la même façon, sous les mêmes règles. */
 export function ficheOuverte(c: Corde): Fiche | null {
-  if ('id' in c) return PAR_ID.get(c.id) ?? null
-  const m = MOULES_OUVERTS[c.moule]
-  return m?.tirer ? m.tirer(c.graine, c.niveau) : null
+  const m = 'id' in c ? null : MOULES_OUVERTS[c.moule]
+  const f = 'id' in c ? PAR_ID.get(c.id) ?? null : m?.tirer ? m.tirer(c.graine, c.niveau) : null
+  return f && sousSesRegles(f, c.regles)
 }

@@ -11,6 +11,8 @@ import { divinsDuPuits, type CordeDuDivin } from '../src/core/divins'
 import { DIVINS } from '../../shared/divins'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
+import type { FicheDeDevinette } from '../src/core/secretsDuPuits/devinette'
+import { nomDuJour } from '../src/core/puits'
 import { chuteDe, niveauxDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, FinDUnePartie, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 
@@ -80,12 +82,21 @@ async function avecBanc(scenario: (banc: Banc) => Promise<void>) {
   }
 }
 
-/** Les gestes qui résolvent une énigme à livre ouvert, par le programme qui la vérifie — jamais imprimés. */
+/**
+ * La devinette qu'une corde désigne, s'il en est une — par la clé que le téléphone lui connaît (`nomDuJour`). Depuis le
+ * 5 décembre 2026, une corde de chaque palier est une devinette, et près des portes d'Hadès c'est souvent la plus dure :
+ * ce fichier doit savoir en résoudre une, par la réponse que le serveur accepte — jamais imprimée.
+ */
+const devinetteDe = (c: Corde) => ('id' in c ? FICHES_A_SECRET.find(f => f.moule === 'devinette' && f.id === nomDuJour(c.id)) as FicheDeDevinette | undefined : undefined)
+/** Les gestes qui résolvent une énigme à livre ouvert, par le programme qui la vérifie, ou une devinette, par sa réponse — jamais imprimés. */
 const solutionDe = (c: Corde): Geste[] => {
+  const devinette = devinetteDe(c)
+  if (devinette) return [{ coup: { repond: devinette.acceptees[0] } }]
   const f = ficheOuverte(c)!
   return verifier(MOULES_OUVERTS[f.moule]!, f).solution!.map(coup => ({ coup }))
 }
 const seRejoue = (c: Corde): boolean => {
+  if (devinetteDe(c)) return true
   const f = ficheOuverte(c)
   const m = f && MOULES_OUVERTS[f.moule]
   return !!m && !!verifier(m, f).solution
@@ -106,7 +117,8 @@ function descendreA(banc: Banc, id: string, profondeur: number) {
  * et la porte suivante manquait quatre fois sur dix sa corde en deux cents tirages (la CI du 29 novembre 2026).
  */
 function ensablerCeQuOnNeRejouePas(banc: Banc, id: string) {
-  const ids = [...FICHES_OUVERTES.filter(f => f.niveau === 5 && !seRejoue({ id: f.id })), ...FICHES_A_SECRET.filter(f => f.niveau === 5)].map(f => f.id)
+  // Les devinettes restent à faire : ce fichier sait les résoudre, et la corde à deviner d'un palier n'a qu'elles.
+  const ids = [...FICHES_OUVERTES.filter(f => f.niveau === 5 && !seRejoue({ id: f.id })), ...FICHES_A_SECRET.filter(f => f.niveau === 5 && f.moule !== 'devinette')].map(f => f.id)
   const faites = JSON.stringify(Object.fromEntries(ids.map(i => [i, { e: 'sable' }])))
   enBase(banc, db => db.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?) ON CONFLICT(profile_id) DO UPDATE SET faites = excluded.faites`).run(id, faites))
 }
@@ -177,7 +189,7 @@ test('Hadès descend dans la fin de la corde qui passe sa porte — avec son ré
   })
 })
 
-test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni à l’atelier — et la porte suivante attend qui a manqué la première', async () => {
+test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni par le palier de l’atelier — et la porte suivante attend qui a manqué la première', async () => {
   await avecBanc(async banc => {
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐼')
     const id = idDe(banc, 'tom')
@@ -197,20 +209,24 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
     assert.equal(recommencee.fin.divins, undefined)
     assert.deepEqual(rangesSous(banc, id), [])
 
-    // À l'atelier, une énigme du plus haut niveau ne fait pas descendre : elle ne passe aucune porte.
-    const atelierA = versLaPorte(500)
-    descendreA(banc, id, atelierA.depart)
+    // À l'atelier, une énigme du plus haut niveau, trouvée de la plus belle façon à sa première tentative, fait descendre
+    // d'un palier (depuis le 5 décembre 2026) — et passe la porte sans lui : on y choisit son énigme, ce n'est pas une corde.
+    const PORTE_DE_L_ATELIER = 500
+    descendreA(banc, id, PORTE_DE_L_ATELIER - 1)
     const p = await page(banc, tom)
-    const dure = p.atelier.find(e => e.niveau === 5 && seRejoue(e.corde) && !p.cordes.some(c => c.enigme === e.enigme))
-    assert.ok(dure, 'une énigme écrite du plus haut niveau à l’atelier')
+    const dure = p.atelier.find(e => e.niveau === 5 && seRejoue(e.corde) && p.faites[e.enigme] === undefined && !p.cordes.some(c => c.enigme === e.enigme))
+    assert.ok(dure, 'une énigme écrite du plus haut niveau, jamais faite, à l’atelier')
     const debut = await poster(banc, tom, '/api/puits/parties', { enigme: dure.enigme })
     const atelier = await poster(banc, tom, `/api/puits/parties/${debut.corps.id}/gestes`, { depuis: 0, gestes: solutionDe(dure.corde) })
-    assert.equal(atelier.corps.fin.chute, 0)
+    assert.deepEqual([atelier.corps.fin.etoiles, atelier.corps.fin.chute, atelier.corps.fin.profondeur], [3, 1, PORTE_DE_L_ATELIER], 'la porte est passée')
     assert.equal(atelier.corps.fin.divins, undefined)
+    assert.deepEqual(rangesSous(banc, id), [])
 
     // La porte suivante, par une corde : il descend enfin.
+    const suivante = versLaPorte(PORTE_DE_L_ATELIER + 100)
+    descendreA(banc, id, suivante.depart)
     const { fin } = await resoudre(banc, tom, 5)
-    assert.equal(fin.profondeur, atelierA.arrivee)
+    assert.equal(fin.profondeur, suivante.arrivee)
     assert.deepEqual(fin.divins?.map(d => d.key), ['dv:hades'])
   })
 })

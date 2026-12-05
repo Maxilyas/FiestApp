@@ -9,8 +9,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, verifier, type Geste } from '../../shared/puits/socle'
-import type { EnigmeEnRoute, EnigmeProposee, PageDuPuits } from '../../shared/puits/vues'
+import { CHUTE_DE_L_ATELIER, METRES_PAR_PALIER as METRES, SOCLES, chuteDe, peutAnnuler, peutSouffler, rejouer, sorteDeCorde, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
+import { TROP_DE_COUPS, ditLeGenreFini, ditLeTournant } from '../../shared/puits/dire'
+import { REPLIQUE_D_UNE_STRATE_MAX } from '../../shared/puits/strates'
+import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
+import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
+import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
 Object.assign(globalThis, {
@@ -38,8 +42,9 @@ const DE_LA_PAGE = FICHES_OUVERTES.filter(f => f.moule === 'traversee' || f.moul
 const PAGE: PageDuPuits = {
   profondeur: 3,
   cordes: [proposee('missionnaires'), proposee('fontaine-5-3'), proposee('pont-lanterne')],
-  atelier: DE_LA_PAGE.map(f => proposee(f.id)),
-  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
+  // Dans la liste de l'atelier, ce qu'une énigme écrite y vaut la première fois qu'on la trouve.
+  atelier: DE_LA_PAGE.map(f => ({ ...proposee(f.id), chute: CHUTE_DE_L_ATELIER })),
+  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, sorte: sorteDeCorde(m), tire: !!m.tirer })),
   faites: { 'loup-chevre-chou': { e: 'or', etoiles: 3 }, 'couples-jaloux': { e: 'sable' } },
   inventee: { enigme: 'tiree-du-sphinx', niveau: 3, chute: 2 },
   enRoute: [],
@@ -127,6 +132,114 @@ test('un coup du téléphone mène où le serveur conclura : refusé il ne s’a
   assert.equal(bilanDe(m, pont, verifier(m, pont), { coups: 5, defaites: 0 }), '5 traversées.')
 })
 
+test('le téléphone tient la borne avant le serveur : il prévient, refuse le geste de trop — jamais celui qui gagne —, et « Du début » rend la place', async () => {
+  // Le 5 décembre 2026 : l'écran laissait résoudre une grille que le serveur refusait ensuite (« Trop de coups »), et
+  // rien ne prévenait avant. La borne ne compte que l'essai en cours, et le téléphone la tient le premier.
+  const { apresUnCoup, apresUneAnnulation } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.astres!
+  const f = m.tirer!(4242, 1) as Fiche
+  const solution = verifier(m, f).solution as { case: number; met: string }[]
+  const c = solution[0]!.case
+  // Un joueur qui cherche : il pose et ôte le même astre, sans jamais finir.
+  const cherche = (n: number): Geste[] => Array.from({ length: n }, (_, i) => ({ coup: { case: c, met: i % 2 ? '.' : 'S' } }))
+  const unCoup = { case: c, met: 'L' }
+
+  // À cent gestes de la borne, le Sphinx prévient — une fois : ni au geste d'avant, ni à celui d'après.
+  const loin = GESTES_MAX - 1 - GESTES_AVANT_DE_PREVENIR
+  assert.equal(apresUnCoup(m, f, 7, cherche(loin - 2), unCoup).bientotPlein, undefined)
+  const prevenu = apresUnCoup(m, f, 7, cherche(loin - 1), unCoup)
+  assert.match(prevenu.bientotPlein, new RegExp(`\\*${GESTES_AVANT_DE_PREVENIR}\\* coups`))
+  assert.match(prevenu.bientotPlein, /reprendre du début/)
+  assert.equal(apresUnCoup(m, f, 7, cherche(loin), unCoup).bientotPlein, undefined)
+
+  // L'essai plein : ni un coup ni un « Annuler » de plus — la phrase du serveur, avant lui.
+  const plein = cherche(GESTES_MAX - 1)
+  assert.ok('gestes' in apresUnCoup(m, f, 7, plein.slice(1), unCoup), 'le dernier geste permis passe')
+  assert.deepEqual(apresUnCoup(m, f, 7, plein, unCoup), { refus: TROP_DE_COUPS })
+  assert.deepEqual(apresUneAnnulation(m, f, 7, plein), { refus: TROP_DE_COUPS })
+  // Sauf le coup qui gagne : une énigme résolue ne se refuse jamais pour sa longueur, le serveur la prend.
+  const auBout: Geste[] = [...cherche(GESTES_MAX - solution.length), ...solution.slice(0, -1).map(coup => ({ coup }))]
+  assert.equal(auBout.length, GESTES_MAX - 1)
+  assert.equal(apresUnCoup(m, f, 7, auBout, solution.at(-1)).gagnee, true)
+  // « Du début » rend la place — à l'écran comme dans la liste que le serveur tasse, qui se rejoue pareil.
+  const reparti: Geste[] = [...plein, { recommence: true }]
+  assert.ok('gestes' in apresUnCoup(m, f, 7, reparti, unCoup))
+  const tassee = tasser(reparti, rejouer(m, f, 7, reparti))
+  assert.equal(tassee.length, 1, 'un report, et un essai vide')
+  assert.ok('gestes' in apresUnCoup(m, f, 7, tassee, unCoup))
+  assert.ok('gestes' in apresUneAnnulation(m, f, 7, [...tassee, { coup: unCoup }]))
+})
+
+test('un duel perdu dit au téléphone à quel coup il a tourné, sans rien dire du coup qu’il fallait', async () => {
+  // Le 5 décembre 2026 : une défaite ne disait rien de sa cause, et des joueurs lisaient « impossible à gagner » d'un
+  // duel perdu dès leur premier coup.
+  const { apresUnCoup } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.dalles!
+  const f = FICHES_OUVERTES.find(x => x.moule === 'dalles')!
+  const depart = m.depart(f, 0)
+  // Un premier coup qui laisse la partie au Sphinx, trouvé par le programme — jamais écrit ici.
+  const faute = m.coups!(f, depart).find(c => { const e = m.jouer(f, depart, c).etat; return e && !m.fini(f, e) && m.peutGagner!(f, e) })
+  assert.ok(faute, 'une faute possible au premier coup')
+  let r = apresUnCoup(m, f, 7, [], faute)
+  for (let pas = 0; pas < 40 && !r.perdue; pas++) r = apresUnCoup(m, f, 7, r.gestes, m.coups!(f, r.rejeu.etat)[0])
+  assert.ok(r.perdue, 'contre un Sphinx sans faute, la partie est perdue')
+  assert.equal(r.perdue.tournant, ditLeTournant(1))
+  assert.equal(ditLeTournant(1), 'Tout s’est joué à ton *premier* coup.')
+  assert.equal(ditLeTournant(3), 'Tout s’est joué à ton *3ᵉ* coup : avant, tu pouvais gagner.')
+  // Deux lignes de la boîte du Sphinx au plus, comme les autres répliques d'une salle.
+  assert.ok(ditLeTournant(12).replace(/\*/g, '').length <= 58, ditLeTournant(12))
+  // Un chemin n'a pas de tournant : son malheur se dit seul.
+  const chemin = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  assert.equal(apresUnCoup(MOULES_OUVERTS.traversee!, chemin, 7, [], { traverse: ['homme', 'chou'] }).perdue.tournant, undefined)
+})
+
+test('« Montre-moi » : l’exemple des rayons montre, joyaux visibles, ce que le serveur dit de chaque rayon — et la page le propose une fois par genre', async () => {
+  // Le 5 décembre 2026 : « J'ai pas compris comment fonctionnaient les gemmes, un exemple concret pourrait aider. »
+  const { EXEMPLES } = await import(client('views/puits/exemples/index.ts').href)
+  const { SCENES_DE_RAYONS, COTE_DE_L_EXEMPLE } = await import(client('views/puits/exemples/rayons.ts').href)
+  const { ExempleDeRayons, brinsDe, sceneEnMots } = await import(client('views/puits/exemples/Rayons.tsx').href)
+  const { PLATEAUX } = await import(client('views/puits/plateaux/index.ts').href)
+  // Un exemple est celui d'un genre qui se joue, en quelques pas ; chaque réplique tient sur deux lignes de la boîte.
+  for (const [cle, exemple] of Object.entries(EXEMPLES) as [string, { pas: string[]; aToi: string }][]) {
+    assert.ok(PLATEAUX[cle], `${cle} : un exemple sans plateau`)
+    assert.ok(exemple.pas.length >= 2, `${cle} : un exemple d’un seul pas`)
+    for (const dit of [...exemple.pas, exemple.aToi]) assert.ok(dit.replace(/\*/g, '').length <= 58, `${cle} : « ${dit} » passe deux lignes`)
+  }
+  assert.ok(EXEMPLES.rayons, 'les rayons ont leur exemple')
+
+  // Chaque scène dit vrai : le rayon y devient ce que la règle du serveur en dit, par les dalles qu'elle dit — des
+  // données écrites à la main, que rien d'autre ne tient. Et les trois issues du jeu y passent.
+  const n = COTE_DE_L_EXEMPLE as number
+  const issues = new Set<string>()
+  for (const s of SCENES_DE_RAYONS as { dit: string; joyaux: number[]; entree: number; issue: 'absorbe' | 'revenu' | number; trajet: number[] }[]) {
+    const joyaux = new Uint8Array(n * n)
+    for (const c of s.joyaux) joyaux[c] = 1
+    assert.equal(suivre(n, joyaux, s.entree), s.issue, s.dit)
+    assert.deepEqual(trajetDe(n, joyaux, s.entree), s.trajet, s.dit)
+    issues.add(typeof s.issue === 'number' ? 'ressorti' : s.issue)
+    // À l'écran : ses joyaux visibles, le trajet tracé sur les dalles traversées, la scène dite en mots — et rien à toucher.
+    const html = await rendre(ExempleDeRayons, { pas: SCENES_DE_RAYONS.indexOf(s) })
+    assert.equal((html.match(/pz-ra-pose/g) ?? []).length, s.joyaux.length, 'ses joyaux se voient')
+    assert.equal(brinsDe(n, s).size, new Set(s.trajet).size)
+    assert.equal((html.match(/pz-ex-brin/g) ?? []).length, [...brinsDe(n, s).values()].reduce((somme: number, b: { cotes: Set<string> }) => somme + b.cotes.size, 0))
+    assert.ok(html.includes(sceneEnMots(n, s)), sceneEnMots(n, s))
+    assert.equal(/<button/.test(html), false, 'rien ne s’y touche : le Sphinx fait avancer les scènes')
+  }
+  assert.deepEqual([...issues].sort(), ['absorbe', 'ressorti', 'revenu'])
+  // Là où il rebrousse chemin, un seul demi-rayon : il repart par où il est venu.
+  const demiTour = SCENES_DE_RAYONS.find((s: { issue: unknown; trajet: number[] }) => s.issue === 'revenu' && s.trajet.length > 1)
+  assert.deepEqual([...brinsDe(n, demiTour).get(demiTour.trajet[1]).cotes], ['o'])
+  // Le trajet du serveur dit bien ce que `suivre` conclut : dans une chambre vide, un rayon traverse tout droit.
+  assert.deepEqual(trajetDe(4, new Uint8Array(16), 13), [4, 5, 6, 7])
+  assert.equal(suivre(4, new Uint8Array(16), 13), 5)
+
+  // La page le propose à la première énigme du genre sur ce téléphone, puis à qui relit — retenu sous try/catch.
+  const page = lire('views/PuitsApp.tsx')
+  assert.match(page, /Je te montre sur un exemple \?/)
+  assert.match(page, /try \{\s*const offerts = exemplesOfferts\(\)/)
+  assert.match(page, /onRelire=\{\(\) => jouer\(j => raconterPuisJouer\(j, true, true\)\)\}/)
+})
+
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {
   const { Margelle, Atelier } = await import(client('views/puits/Margelle.tsx').href)
   const gestes = { occupe: false, onCorde: rien, onInventee: rien, onReprendre: rien, onEnRoute: rien, onAtelier: rien, onAutresCordes: rien, onClassement: rien }
@@ -182,54 +295,97 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
   assert.match(margelle, /<div class="pz-barre"><a class="pz-sortie" href="\/">.*?Accueil<\/a><button type="button" class="pz-classement">.*?Classement<\/button><\/div>/)
   assert.equal([...margelle.matchAll(/Classement/g)].length, 1)
 
-  // Repliée, chaque catégorie tient sur sa ligne : son nom, ce qu'on en a résolu, et rien de ses énigmes.
+  // Deux parties (le 5 décembre 2026) : Le Livre — les énigmes écrites, qui valent un palier —, puis les inventions, à
+  // part. Repliée, chaque catégorie tient sur sa ligne : dans le Livre, son nom et ce qu'on en a résolu, rien de ses
+  // énigmes ; parmi les inventions, la même catégorie — fermée tant que son Livre n'est pas fini (le verrou du 5 décembre
+  // 2026) : sa ligne dit ce qu'il lui reste, un cadenas à la place du chevron, et rien ne s'y déplie.
+  const { cleDesInventions } = await import(client('views/puits/Margelle.tsx').href)
   const replie = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
-  // Une catégorie qui invente le dit (« et sans fin ») : ce que chaque moule sait faire, lu du catalogue.
-  const sansFin = (cle: string) => (MOULES_OUVERTS[cle]!.tirer ? ' · et sans fin' : '')
+  const quiInventent = PAGE.moules.filter(m => m.tire)
+  const traversees = DE_LA_PAGE.filter(f => f.moule === 'traversee').length
   assert.deepEqual([...replie.matchAll(/class="pz-ligne pz-categorie[^"]*" aria-expanded="(true|false)">.*?<span class="pz-nom">([^<]*)<\/span><span class="pz-detail">([^<]*)</g)].map(x => [x[1], x[2], lisible(x[3]!)]), [
-    ['false', 'Les traversées', `1 sur ${DE_LA_PAGE.filter(f => f.moule === 'traversee').length} résolues${sansFin('traversee')}`],
-    ['false', 'Les cruches', `0 sur 2 résolues${sansFin('cruches')}`],
+    ['false', 'Les traversées', `1 sur ${traversees} résolues`],
+    ['false', 'Les cruches', '0 sur 2 résolues'],
   ])
+  assert.deepEqual([...replie.matchAll(/class="pz-ligne pz-categorie pz-ligne-fermee">.*?<span class="pz-nom">([^<]*)<\/span><span class="pz-detail">([^<]*)<\/span><\/span><svg[^>]*class="[^"]*pz-verrou/g)].map(x => [x[1], lisible(x[2]!)]), [
+    ['Les traversées', `1 sur ${traversees} au Livre · à finir d’abord`],
+    ['Les cruches', '0 sur 2 au Livre · à finir d’abord'],
+  ])
+  assert.equal(quiInventent.length, 2)
+  // Sa ligne du Livre porte l'ancre où le verrou envoie.
+  assert.match(replie, /<li id="pz-livre-cruches"><button type="button" class="pz-ligne pz-categorie" aria-expanded="false">/)
+  const livre = replie.indexOf('<h2>Le Livre</h2>')
+  assert.ok(livre >= 0 && livre < replie.indexOf('<h2>Mes inventions</h2>'), 'Le Livre d’abord, les inventions ensuite')
+  // Chaque partie dit sa règle : ce qui fait descendre, ce qui ne le fait pas.
+  assert.match(replie, /<h2>Le Livre<\/h2><p>[^<]*La première fois que tu en trouves une, tu descends d’un palier\.<\/p>/)
+  assert.match(replie, /<h2>Mes inventions<\/h2><p>Finis un genre au Livre : [^<]*Ici, elles ne font pas descendre\.<\/p>/)
   for (const f of DE_LA_PAGE) assert.ok(!replie.includes(lisible(f.titre)), `${f.titre} se lit dans une catégorie repliée`)
   assert.match(replie, /<div class="pz-filtre" role="group"[^>]*><button type="button" aria-pressed="true">Toutes<\/button><button type="button" aria-pressed="false">À résoudre<\/button><\/div>/)
-  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien, ouvrir: ['traversee', 'cruches'] })
+  // Dépliées : les deux catégories du Livre, et les mêmes parmi les inventions — sous une autre clé, l'une ne déplie pas l'autre.
+  const soloDuLivre = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien, ouvrir: ['cruches'] })
+  assert.doesNotMatch(soloDuLivre, /class="pz-niveaux"/, 'dépliée dans le Livre, une catégorie ne déplie pas son invention')
+  const atelier = await rendre(Atelier, { page: PAGE, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien, ouvrir: ['traversee', 'cruches', ...quiInventent.map(m => cleDesInventions(m.cle))] })
   // Rien en route : pas de section « En route ».
   assert.doesNotMatch(atelier, /En route/)
   // En route, l'atelier les range en tête, avant le premier socle, chacune avec ses coups ; la corde du puits le dit.
   const route = await rendre(Atelier, { page: { ...PAGE, enRoute: [enRoute('missionnaires', 'q', 4, 'puits'), enRoute('dudeney-375', 'p')] }, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
   const enTete = route.indexOf('<h2 class="pz-sourcil">En route</h2>')
   assert.ok(enTete >= 0, 'la section « En route » manque')
-  assert.ok(enTete < route.indexOf('<h2 class="pz-sourcil">Le Chemin</h2>'), '« En route » passe après le premier socle')
+  assert.ok(enTete < route.indexOf('<h2>Le Livre</h2>') && enTete < route.indexOf('<h3 class="pz-sourcil">Le Chemin</h3>'), '« En route » passe après le Livre')
   assert.match(route, /4 coups joués · une corde du puits/)
   assert.match(route, /pas encore commencée/)
   assert.equal([...route.matchAll(/class="pz-ligne pz-en-route"/g)].length, 2)
   // Le mot du code (« moule ») ne se lit plus : on parle de catégories.
   const inventeuses = PAGE.moules.filter(m => m.tire).length
-  assert.match(lisible(atelier), new RegExp(`<b>1</b> sur 7 énigmes écrites, et ${inventeuses} catégories? où j’en invente sans fin\\. Ici, rien ne fait descendre\\.`))
+  assert.match(lisible(atelier), new RegExp(`<b>1</b> sur 7 énigmes écrites, et ${inventeuses} catégories? où j’en invente sans fin\\.</p>`))
+  assert.doesNotMatch(atelier, /rien ne fait descendre/, 'l’atelier fait descendre : sa tête ne dit plus le contraire')
   assert.doesNotMatch(atelier, /moule/)
-  assert.match(atelier, /<h2 class="pz-sourcil">Le Chemin<\/h2>/)
+  assert.match(atelier, /<h3 class="pz-sourcil">Le Chemin<\/h3>/)
   for (const f of DE_LA_PAGE) assert.ok(atelier.includes(lisible(f.titre)), f.titre)
-  // Résolue, ses étoiles et son filet d'or ; ensablée, son pointillé ; les autres, leur difficulté.
+  // Trouvée, ses étoiles et son filet d'or ; ensablée, son pointillé, « À retenter » ; les autres, leur difficulté.
   assert.match(atelier, /class="pz-ligne pz-ligne-or"[^>]*>.*?aria-label="3 étoiles sur 3"/)
-  assert.match(atelier, /class="pz-ligne pz-ligne-sable"/)
-  assert.equal([...atelier.matchAll(/<span class="pz-points" role="img" aria-label="difficulté \d sur 5">/g)].length, 6 + 5 * inventeuses, 'six énigmes à faire, et les cinq niveaux de chaque invention')
-  // Une catégorie qui invente : le niveau se choisit, un bouton par niveau — il tournait au gré des répliques du Sphinx.
-  assert.match(atelier, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
-  assert.deepEqual([...atelier.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]).slice(-5), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
+  assert.match(atelier, /class="pz-ligne pz-ligne-sable"[^>]*>.*?<span class="pz-detail">À retenter · /)
+  assert.equal([...atelier.matchAll(/<span class="pz-points" role="img" aria-label="difficulté \d sur 5">/g)].length, 6, 'six énigmes à faire — et aucun niveau à choisir : ses deux genres sont fermés')
+  assert.doesNotMatch(atelier, /class="pz-niveaux"/, 'un genre fermé n’offre aucun niveau, même retenu déplié')
+  // Jamais faite, une énigme écrite dit le palier qu'elle vaut — pas l'ensablée, dont la solution s'est montrée, ni la trouvée.
+  assert.equal([...atelier.matchAll(/<span class="pz-palier">↓ 1 palier<\/span>/g)].length, DE_LA_PAGE.length - 2, 'les cinq jamais faites')
+  assert.doesNotMatch(atelier, /pz-ligne-sable"[^>]*>(?:(?!<\/button>).)*pz-palier/, 'une ensablée promet un palier')
+  // Apprise — résolue après en avoir vu la solution (`gel` à 0) : résolue pour sa catégorie, sous une marque moins belle.
+  const apprise = await rendre(Atelier, { page: { ...PAGE, faites: { ...PAGE.faites, 'fontaine-5-3': { e: 'or', etoiles: 2, gel: 0 } } }, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien, ouvrir: ['cruches'] })
+  assert.match(apprise, /class="pz-ligne pz-ligne-apprise"[^>]*>.*?<span class="pz-detail">Apprise · .*?aria-label="2 étoiles sur 3"/)
+  assert.match(apprise, /<span class="pz-nom">Les cruches<\/span><span class="pz-detail">1 sur 2 résolues</)
+  // L'atelier se souvient des catégories dépliées plus haut : la seule trouvée de la page garde son filet d'or, l'apprise n'en a pas.
+  assert.equal([...apprise.matchAll(/class="pz-ligne pz-ligne-or"/g)].length, 1, 'une apprise n’a pas le filet d’or d’une trouvée')
+  // Son Livre fini — une trouvée, une apprise : les deux comptent —, la catégorie invente : sa ligne reprend son socle et
+  // « sans fin », et dépliée, le niveau se choisit, un bouton par niveau (il tournait au gré des répliques du Sphinx).
+  // L'autre, pas finie, reste fermée.
+  const [cruche, autreCruche] = DE_LA_PAGE.filter(f => f.moule === 'cruches').map(f => f.id) as [string, string]
+  const ouvert = await rendre(Atelier, { page: { ...PAGE, faites: { ...PAGE.faites, [cruche]: { e: 'or', etoiles: 2, gel: 0 }, [autreCruche]: { e: 'or', etoiles: 3 } } }, occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien })
+  assert.match(lisible(ouvert), new RegExp(`class="pz-ligne pz-categorie" aria-expanded="true">(?:(?!</button>).)*<span class="pz-nom">Les cruches</span><span class="pz-detail">${SOCLES.chemin.nom} · sans fin<`))
+  assert.match(ouvert, /Je t’en invente une, de niveau :<\/span><div class="pz-niveaux" role="group" aria-label="M’en inventer une : Les cruches">/)
+  assert.deepEqual([...ouvert.matchAll(/class="pz-niveau" aria-label="(Niveau \d sur 5)"/g)].map(x => x[1]), [1, 2, 3, 4, 5].map(n => `Niveau ${n} sur 5`))
+  assert.deepEqual([...ouvert.matchAll(/class="pz-ligne pz-categorie pz-ligne-fermee">.*?<span class="pz-nom">([^<]*)</g)].map(x => x[1]), ['Les traversées'])
+  // Le verrou ne s'ouvre pas en silence : le Sphinx le dit en revenant au puits, sur deux lignes de sa boîte au plus
+  // — sous le nom de genre le plus long ; sur trois, la margelle défilerait.
+  for (const m of [...Object.values(MOULES_OUVERTS), ...Object.values(MOULES_A_SECRET)].filter(x => x.tirer)) {
+    assert.ok(ditLeGenreFini(m.nom).replace(/\*/g, '').length <= REPLIQUE_D_UNE_STRATE_MAX, ditLeGenreFini(m.nom))
+  }
+  assert.match(lire('views/PuitsApp.tsx'), /if \(genreFini && quittee\) await dire\(j, ditLeGenreFini\(quittee\.info\.nom\)\)/)
 
   // Les devinettes en tête, sous « En route », hors de leur socle : sous La Lettre, le dernier, elles arrivaient après
   // vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026).
-  const devinettes = { cle: 'devinette', nom: 'Les devinettes', socle: 'lettre' as const, tire: false, familles: [{ cle: 'populaire', nom: 'Populaires', dit: 'Des veillées.' }] }
+  const devinettes = { cle: 'devinette', nom: 'Les devinettes', socle: 'lettre' as const, sorte: 'deviner' as const, tire: false, familles: [{ cle: 'populaire', nom: 'Populaires', dit: 'Des veillées.' }] }
   const uneDevinette: EnigmeProposee = { corde: { id: 'essai-devinette' }, enigme: 'cle-opaque', moule: 'devinette', famille: 'populaire', titre: 'Une devinette d’essai', niveau: 1, source: 'essai', chute: 1 }
   const avecDevinettes = await rendre(Atelier, {
     page: { ...PAGE, moules: [...PAGE.moules, devinettes], atelier: [...PAGE.atelier, uneDevinette], enRoute: [enRoute('missionnaires', 'q', 4)] },
     occupe: false, onEnigme: rien, onTirer: rien, onReprendre: rien, onRetour: rien,
   })
   const ou = (texte: string) => avecDevinettes.indexOf(texte)
-  assert.ok(ou('<h2 class="pz-sourcil">En route</h2>') < ou('<h2 class="pz-sourcil">À deviner</h2>'), '« En route » d’abord')
-  assert.ok(ou('<h2 class="pz-sourcil">À deviner</h2>') < ou('Les devinettes') && ou('Les devinettes') < ou('<h2 class="pz-sourcil">Le Chemin</h2>'), 'les devinettes avant le premier socle')
-  assert.equal([...avecDevinettes.matchAll(/Les devinettes/g)].length, 1, 'une seule fois : plus sous leur socle')
-  assert.doesNotMatch(avecDevinettes, /<h2 class="pz-sourcil">La Lettre<\/h2>/, 'leur socle, vide sans elles, ne se montre pas')
+  assert.ok(ou('<h2 class="pz-sourcil">En route</h2>') < ou('<h3 class="pz-sourcil">À deviner</h3>'), '« En route » d’abord')
+  assert.ok(ou('<h3 class="pz-sourcil">À deviner</h3>') < ou('Les devinettes') && ou('Les devinettes') < ou('<h3 class="pz-sourcil">Le Chemin</h3>'), 'les devinettes avant le premier socle')
+  // Une seule fois : plus sous leur socle, et pas parmi les inventions — elles ne s'inventent pas.
+  assert.equal([...avecDevinettes.matchAll(/Les devinettes/g)].length, 1, 'une seule fois')
+  assert.doesNotMatch(avecDevinettes, /<h3 class="pz-sourcil">La Lettre<\/h3>/, 'leur socle, vide sans elles, ne se montre pas')
 })
 
 test('la salle pose le plateau de son moule, compte ses coups, et ne garde plus d’issue quand on regarde la solution', async () => {

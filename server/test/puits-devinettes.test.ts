@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { readFileSync } from 'node:fs'
 import { bilanDe, compteurDe, resteDit } from '../../shared/puits/dire'
-import { etoilesDe, peutDescendre, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, etoilesDe, niveauxDuPalier, peutDescendre, rejouer, sortesDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, FAUTES_PARDONNEES_DEPUIS, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES, telleQueLaPartieLaJuge } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
@@ -177,43 +177,54 @@ test('aucune devinette n’a un nom de code qui dise sa réponse ; les noms quit
   assert.ok(!DEVINETTES.some(d => DEVINETTES_RENOMMEES.has(empreinteDuNom(d.id))), 'un nom d’aujourd’hui passe pour un nom quitté')
 })
 
-test('les cordes tirent la catégorie avant l’énigme : des centaines de devinettes ne tiennent pas chaque corde', () => {
-  let devinettes = 0
-  let cordes = 0
+test('une corde de chaque palier est une devinette, et une seule : à son niveau, là où le palier la range, et jamais la même pour tous', () => {
+  // Le 5 décembre 2026, le choix du propriétaire : « que les trois cordes, ça soit à chaque fois un thème, dont une est à
+  // chaque fois une énigme ». Jusque-là, les devinettes étaient un genre parmi trente-cinq : une corde sur vingt.
+  const tendues = new Set<string>()
   for (let tirages = 0; tirages < 120; tirages++) {
     for (const palier of [0, 12, 30]) {
-      for (const c of cordesDuPalier(`essai-${tirages}`, palier, tirages, {})) {
-        cordes++
-        if (ficheDe(c)?.moule === 'devinette') devinettes++
-      }
+      const cordes = cordesDuPalier(`essai-${tirages}`, palier, tirages, {})
+      const rang = sortesDuPalier(palier).indexOf('deviner')
+      assert.deepEqual(cordes.map(c => ficheDe(c)?.moule === 'devinette'), [0, 1, 2].map(r => r === rang), `palier ${palier} : la devinette à sa corde, et là seulement`)
+      const devinette = ficheDe(cordes[rang]!)!
+      assert.equal(devinette.niveau, niveauxDuPalier(palier)[rang], `palier ${palier} : au niveau de sa corde`)
+      tendues.add(devinette.id)
     }
   }
-  // Une catégorie parmi une vingtaine : à peu près une corde sur vingt, jamais la moitié comme au tirage parmi toutes les énigmes.
-  assert.ok(devinettes > 0, 'aucune devinette ne tombe jamais')
-  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
+  assert.ok(tendues.size > 100, `${tendues.size} devinettes différentes en 360 cordes`)
 })
 
-test('les autres énigmes écrites faites, les devinettes restent une catégorie parmi les tirées — pas une corde à chaque palier', () => {
-  // Un joueur qui a fait toutes les énigmes écrites des autres catégories : à chaque niveau, il ne reste d'écrites que
-  // des devinettes. Rangées d'office avec les écrites, elles tenaient une corde de chaque palier — la plus sage —, et
-  // la plus dure n'était plus jamais une énigme tirée tant qu'il en restait une de niveau 5.
-  const faites = Object.fromEntries(FICHES_OUVERTES.map(f => [f.id, true]).concat(FICHES_A_SECRET.filter(f => f.moule !== 'devinette').map(f => [f.id, true])))
-  let devinettes = 0
-  let cordes = 0
-  const plusDuresTirees = new Set<number>()
-  for (let tirages = 0; tirages < 120; tirages++) {
+test('les devinettes ne s’inventent pas : leur niveau épuisé, la corde tend la plus proche ; toutes trouvées, une énigme inventée la remplace', () => {
+  // Les autres énigmes écrites faites, il ne reste d'écrites que des devinettes : les deux autres cordes sont des tirées
+  // — jusqu'au 29 novembre 2026, les devinettes rangées avec les écrites tenaient alors la corde la plus sage de chaque
+  // palier, et la plus dure n'était plus jamais une tirée.
+  const sansLesAutres = Object.fromEntries(FICHES_OUVERTES.map(f => [f.id, true]).concat(FICHES_A_SECRET.filter(f => f.moule !== 'devinette').map(f => [f.id, true])))
+  for (let tirages = 0; tirages < 40; tirages++) {
     for (const palier of [12, 30, 300]) {
-      const trois = cordesDuPalier(`epuise-${tirages}`, palier, tirages, faites)
-      for (const c of trois) {
-        cordes++
-        if (ficheDe(c)?.moule === 'devinette') devinettes++
-      }
-      if (!('id' in trois[2]!)) plusDuresTirees.add(palier)
+      const trois = cordesDuPalier(`epuise-${tirages}`, palier, tirages, sansLesAutres)
+      const rang = sortesDuPalier(palier).indexOf('deviner')
+      assert.deepEqual(trois.map(c => 'id' in c), [0, 1, 2].map(r => r === rang), `palier ${palier} : une devinette écrite, deux énigmes tirées`)
     }
   }
-  assert.ok(devinettes > 0, 'les devinettes tombent encore')
-  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
-  assert.deepEqual([...plusDuresTirees].sort((a, b) => a - b), [12, 30, 300], 'la plus dure des cordes est parfois une énigme tirée, à chaque profondeur')
+  // Un niveau de devinettes épuisé : la corde tend la plus proche qui reste — une devinette encore, jamais une faite.
+  const palier = Array.from({ length: 400 }, (_, p) => p).find(p => niveauxDuPalier(p)[sortesDuPalier(p).indexOf('deviner')] === 5)!
+  const rang = sortesDuPalier(palier).indexOf('deviner')
+  const sansLeCinq = Object.fromEntries(DEVINETTES.filter(d => d.niveau === 5).map(d => [d.id, true]))
+  for (let tirages = 0; tirages < 40; tirages++) {
+    const f = ficheDe(cordesDuPalier('sans-cinq', palier, tirages, sansLeCinq)[rang]!)!
+    assert.equal(f.moule, 'devinette')
+    assert.equal(f.niveau, 4, 'la plus proche du niveau voulu')
+    assert.equal(sansLeCinq[f.id], undefined)
+  }
+  // Toutes trouvées : plus de corde à deviner, mais toujours trois cordes, de trois genres, toutes inventées.
+  const toutesFaites = Object.fromEntries([...FICHES_OUVERTES, ...FICHES_A_SECRET].map(f => [f.id, true]))
+  for (let tirages = 0; tirages < 40; tirages++) {
+    const trois = cordesDuPalier('tout-fait', palier, tirages, toutesFaites)
+    assert.equal(trois.length, 3)
+    assert.ok(trois.every(c => !('id' in c)), 'trois énigmes inventées')
+    assert.equal(new Set(trois.map(c => ficheDe(c)!.moule)).size, 3)
+    assert.deepEqual(trois.map(c => ficheDe(c)!.niveau), [...niveauxDuPalier(palier)])
+  }
 })
 
 test('par les routes : un pas soufflé révèle la forme, ce qui brûle ne coûte rien, la fin dit la réponse — et l’atelier range les familles', async () => {
@@ -318,11 +329,13 @@ test('autant d’essais qu’on veut : rien ne s’ensable sans la langue au cha
     ProfileStore.tirageEclat = () => false
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const poster = (chemin: string, corps: unknown = {}) => ecrire(banc.url, chemin, corps, lea).then(async x => ({ status: x.status, corps: (await x.json()) as any }))
-    const [d1, d2] = DEVINETTES
+    const [d1, d2, d3, d4] = DEVINETTES
     const enCorde = async (f: typeof d1) => {
       const p = (await poster('/api/puits/parties', { enigme: nomAuTelephone(f!) })).corps as PartieDuPuits
-      assert.deepEqual(p.secret?.compteur, { nombre: '1', mots: 'ᵉʳ essai' }, 'à l’atelier, l’essai où l’on en est')
-      enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = 0 WHERE id = ?").run(p.id))
+      // Jamais faite, elle ferait descendre à l'atelier aussi (le 5 décembre 2026) : ses essais s'y comptent de même.
+      assert.deepEqual([p.chute, p.secret?.compteur], [CHUTE_DE_L_ATELIER, { nombre: '3', mots: 'essais pour descendre' }])
+      const { profondeur } = enBase(banc, db => (db.prepare('SELECT profondeur FROM puits_profils WHERE profile_id = (SELECT profile_id FROM puits_parties WHERE id = ?)').get(p.id) as { profondeur: number } | undefined) ?? { profondeur: 0 })
+      enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = ? WHERE id = ?").run(profondeur, p.id))
       return p
     }
     const p = await enCorde(d1)
@@ -345,6 +358,29 @@ test('autant d’essais qu’on veut : rien ne s’ensable sans la langue au cha
     assert.equal(vite.corps.fin.issue, 'gagnee')
     assert.ok(vite.corps.fin.chute > 0, 'dans ses essais, elle descend')
     assert.equal(vite.corps.fin.horsDesEssais, undefined)
+
+    // À l'atelier, la même règle, pour un palier (« une devinette, un palier », le 5 décembre 2026) : ses essais se
+    // disent, et elle ne fait descendre que trouvée dans ses essais — sans avoir vu la réponse.
+    const profondeur = vite.corps.fin.profondeur as number
+    const aLAtelier = async (f: typeof d1) => (await poster('/api/puits/parties', { enigme: nomAuTelephone(f!) })).corps as PartieDuPuits
+    const a = await aLAtelier(d3)
+    const faux = (n: number) => Array.from({ length: n }, (_, i): Geste => ({ coup: { repond: `zzz ${i}` } }))
+    const rate = await poster(`/api/puits/parties/${a.id}/gestes`, { depuis: 0, gestes: faux(1) })
+    assert.match(rate.corps.perdu, /Encore \*deux\* essais pour descendre\.$/)
+    const tard = await poster(`/api/puits/parties/${a.id}/gestes`, { depuis: 1, gestes: [...faux(2), { coup: { repond: d3!.acceptees[0]! } }] })
+    assert.deepEqual([tard.corps.fin.issue, tard.corps.fin.chute, tard.corps.fin.profondeur, tard.corps.fin.horsDesEssais], ['gagnee', 0, profondeur, true])
+    // Trouvée dans ses essais : un palier, quel que soit son niveau.
+    const b = await aLAtelier(d4)
+    const trouveeLa = await poster(`/api/puits/parties/${b.id}/gestes`, { depuis: 0, gestes: [...faux(1), { coup: { repond: d4!.acceptees[0]! } }] })
+    assert.deepEqual([trouveeLa.corps.fin.issue, trouveeLa.corps.fin.chute, trouveeLa.corps.fin.profondeur, trouveeLa.corps.fin.horsDesEssais], ['gagnee', CHUTE_DE_L_ATELIER, profondeur + CHUTE_DE_L_ATELIER, undefined])
+    // Donnée au chat, puis retapée : apprise, elle ne fait pas descendre — et ne le promet plus.
+    const d5 = DEVINETTES[4]!
+    const c = await aLAtelier(d5)
+    assert.equal((await poster(`/api/puits/parties/${c.id}/abandon`)).corps.issue, 'ensablee')
+    const reprise = await aLAtelier(d5)
+    assert.deepEqual([reprise.chute, reprise.secret?.compteur], [0, { nombre: '1', mots: 'ᵉʳ essai' }])
+    const apprise = await poster(`/api/puits/parties/${reprise.id}/gestes`, { depuis: 0, gestes: [{ coup: { repond: d5.acceptees[0]! } }] })
+    assert.deepEqual([apprise.corps.fin.issue, apprise.corps.fin.chute, apprise.corps.fin.profondeur], ['gagnee', 0, profondeur + CHUTE_DE_L_ATELIER])
   } finally {
     await banc.close()
   }

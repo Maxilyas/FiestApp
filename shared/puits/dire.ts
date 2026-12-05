@@ -3,6 +3,28 @@
 // partagé : le téléphone le dit des énigmes qu'il joue lui-même, le serveur de
 // celles à secret, dont le téléphone n'a ni la règle ni l'état.
 import { mesureDe, pluriel, type Fiche, type MouleQuelconque, type Rejeu, type Verdict } from './socle'
+import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX } from './vues'
+
+/** Ce que le Sphinx dit d'un essai arrivé à sa borne (`GESTES_MAX`) : le serveur le refuse par ces mots, le téléphone avant lui. */
+export const TROP_DE_COUPS = 'Trop de coups pour un seul essai : reprends du début.'
+
+/**
+ * Les gestes que l'essai en cours peut encore recevoir, d'une liste et de son rejeu (`debut`, où l'essai commence) : le
+ * serveur garde au plus `GESTES_MAX` gestes d'une liste tassée, son report compris. Le téléphone tient cette borne avant
+ * lui : il refuse le geste de trop au lieu de laisser résoudre une énigme que le serveur ne prendrait pas — sauf le coup
+ * qui gagne, qu'une énigme résolue ne se refuse jamais pour sa longueur.
+ */
+export const resteAvantLaBorne = (gestes: readonly unknown[], r: { debut: number }): number => GESTES_MAX - 1 - (gestes.length - r.debut)
+/** L'essai est plein : plus un geste n'y entre, « Du début » seul le vide. */
+export const essaiPlein = (gestes: readonly unknown[], r: { debut: number }): boolean => resteAvantLaBorne(gestes, r) <= 0
+/**
+ * Ce que le Sphinx dit en approchant de la borne, une fois par essai — au geste qui laisse tout juste
+ * `GESTES_AVANT_DE_PREVENIR` gestes : prévenu à la borne même, le joueur n'avait plus de quoi finir. Deux lignes de sa
+ * boîte en 360 de large, pas trois : plus longue, la phrase la faisait grandir de 21 px sous le plateau (le rendu du
+ * 5 décembre 2026).
+ */
+export const ditAvantLaBorne = (gestes: readonly unknown[], r: { debut: number }): string | null =>
+  resteAvantLaBorne(gestes, r) === GESTES_AVANT_DE_PREVENIR ? `Encore *${GESTES_AVANT_DE_PREVENIR}* coups, puis il faudra reprendre du début.` : null
 
 /**
  * Ce que l'en-tête compte : la jauge du moule (« 12 min sur 18 »), ses essais, ou ses coups contre le mieux possible.
@@ -42,6 +64,23 @@ export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<
   if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(n)}.`
   return n <= verdict.coups ? `${u(n)} : on ne fait pas mieux.` : `${u(n)}. On peut le faire en ${verdict.coups}.`
 }
+
+/**
+ * Ce que le Sphinx dit d'un duel perdu, une fois le plateau reparti : à quel coup du joueur la partie a tourné
+ * (`tournantDe`, `shared/puits/socle.ts`) — où chercher, jamais quoi jouer. Jusqu'au 5 décembre 2026, une défaite ne
+ * disait rien de sa cause : « impossible à gagner », lisaient les joueurs, d'un duel perdu dès leur premier coup.
+ * Deux lignes de sa boîte en 360 de large.
+ */
+export const ditLeTournant = (coup: number): string =>
+  coup === 1 ? 'Tout s’est joué à ton *premier* coup.' : `Tout s’est joué à ton *${coup}ᵉ* coup : avant, tu pouvais gagner.`
+
+/**
+ * Ce que le Sphinx dit quand la dernière énigme écrite d'un genre vient d'être résolue (`FinDUnePartie.genreFini`) : le
+ * verrou de ses inventions s'ouvre à l'atelier, et sans cette phrase il s'ouvrait en silence. Dite en revenant au puits :
+ * deux lignes de sa boîte au plus sous le nom de genre le plus long (`REPLIQUE_D_UNE_STRATE_MAX`,
+ * `puits-ecran.test.ts`) — sur trois, la margelle défilerait.
+ */
+export const ditLeGenreFini = (nom: string): string => `*${nom}* : je t’en invente, désormais.`
 
 /**
  * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,

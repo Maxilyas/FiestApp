@@ -652,7 +652,7 @@ function GenreParGenre({ page }: { page: PuitsAuQg }) {
       </div>
       <p className="muted small">
         {espacesFines(
-          'Tirées : les parties d’une énigme que le programme invente, sur toutes celles du genre — les autres, d’une énigme écrite. Atelier : les parties jouées à l’atelier, sans descendre — les autres, une corde du puits. Les devinettes, toutes écrites, se détaillent par famille. Pouces : de tout temps, une voix par joueur et par énigme écrite, par genre pour les inventées — dites à part sous le nom, pour juger le programme qui les invente.',
+          'Tirées : les parties d’une énigme que le programme invente, sur toutes celles du genre — les autres, d’une énigme écrite. Atelier : les parties jouées à l’atelier, ou finies d’un palier quitté — les autres, une corde de son palier. Les devinettes, toutes écrites, se détaillent par famille. Pouces : de tout temps, une voix par joueur et par énigme écrite, par genre pour les inventées — dites à part sous le nom, pour juger le programme qui les invente.',
         )}
       </p>
     </section>

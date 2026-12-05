@@ -22,7 +22,7 @@ import {
   type MissionsDuJour,
 } from '../../shared/missions'
 import { MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, verifier, type Geste } from '../../shared/puits/socle'
 import type { Corde } from '../../shared/puits/catalogue'
 import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 import { faitesARetenir, THEMES_DES_DEFIS } from '../src/core/missions'
@@ -117,6 +117,10 @@ const missionsDe = async (banc: Banc, cookie: string): Promise<MissionsDuJour> =
   return r.corps
 }
 const duPuits = (m: MissionsDuJour) => m.missions.find(x => x.sorte === 'puits')
+const enBase = <T>(banc: Banc, faire: (db: Database.Database) => T): T => {
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try { return faire(db) } finally { db.close() }
+}
 const etat = async (banc: Banc, admin: string, etatDuPuits: 'ouverte' | 'bientot' | 'maintenance') =>
   assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/puits', { etat: etatDuPuits }, admin, 'PUT')).status, 200)
 const solutionDe = (corde: Corde): Geste[] => {
@@ -170,12 +174,20 @@ test('le puits scellé ou en maintenance ne donne jamais la mission — et ne se
     const vue = duPuits(await missionsDe(banc, lea))!
     assert.deepEqual([vue.titre, vue.lien.href, vue.famille, vue.cible, vue.avance, vue.faite], ['Résous une corde du puits', '/puits', 'decouverte', 1, 0, false])
 
-    // Une énigme de l'atelier, même résolue, ne la fait pas : elle ne fait pas descendre.
+    // Une énigme de l'atelier, même résolue, ne la fait pas — pas même celle qui fait descendre d'un palier, trouvée
+    // pour la première fois (le 5 décembre 2026) : la mission veut une vraie corde, le choix du propriétaire.
     const atelier = (await poster(banc, tom, '/api/puits/parties', { enigme: 'loup-chevre-chou' })).corps as PartieDuPuits
     const finAtelier = (await poster(banc, tom, `/api/puits/parties/${atelier.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'loup-chevre-chou' }) })).corps.fin
     assert.equal(finAtelier.issue, 'gagnee')
-    assert.equal(finAtelier.chute, 0)
+    assert.equal(finAtelier.chute, CHUTE_DE_L_ATELIER, 'elle fait descendre')
     assert.equal(duPuits(await missionsDe(banc, tom))!.avance, 0, 'l’atelier a fait la mission')
+    // Une corde prise à un palier qu'il a quitté se finit comme à l'atelier : elle non plus ne fait pas la mission.
+    const quittee = (await poster(banc, tom, '/api/puits/parties', { enigme: 'fontaine-5-3' })).corps as PartieDuPuits
+    enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = 0 WHERE id = ?").run(quittee.id))
+    const finQuittee = (await poster(banc, tom, `/api/puits/parties/${quittee.id}/gestes`, { depuis: 0, gestes: solutionDe({ id: 'fontaine-5-3' }) })).corps.fin
+    assert.deepEqual([finQuittee.issue, finQuittee.chute], ['gagnee', CHUTE_DE_L_ATELIER])
+    assert.equal(enBase(banc, db => (db.prepare('SELECT origine FROM puits_parties WHERE id = ?').get(quittee.id) as { origine: string }).origine), 'atelier', 'elle s’écrit telle')
+    assert.equal(duPuits(await missionsDe(banc, tom))!.avance, 0, 'une corde d’un palier quitté a fait la mission')
 
     // Une corde du palier résolue la fait, et le dit une fois.
     let page = (await lire(banc, lea, '/api/puits')).corps as PageDuPuits
@@ -259,11 +271,14 @@ test('la ligne des missions ne coûte pas un aller-retour de plus, puits ouvert 
     const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     try {
       const plan = db
-        .prepare(`EXPLAIN QUERY PLAN SELECT finie_le FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0 AND finie_le >= ?`)
+        .prepare(`EXPLAIN QUERY PLAN SELECT finie_le FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0 AND origine = 'puits' AND finie_le >= ?`)
         .all('x', 0)
         .map(r => String((r as { detail: string }).detail))
         .join(' ')
-      assert.match(plan, /COVERING INDEX idx_puits_parties_resolues/, plan)
+      // L'index des descentes, qui tient aussi l'origine (le 5 décembre 2026 : l'atelier fait descendre, sans faire la
+      // mission) ; celui d'avant, qui ne la tenait pas, est parti — deux au même début, SQLite choisit à l'aveugle.
+      assert.match(plan, /COVERING INDEX idx_puits_parties_descentes/, plan)
+      assert.deepEqual(db.prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_puits_parties_resolues'`).all(), [])
     } finally {
       db.close()
     }

@@ -232,11 +232,16 @@
 /* Sous les portes, à 4 px d'elles : une légende de la margelle, pas un bloc de plus. */
 .pz-descelle { margin: -4px 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: balance; }
 
-/* ── L'atelier : toutes les énigmes, rangées par socle ────────────────────── */
+/* ── L'atelier : Le Livre, rangé par socle, puis les inventions ───────────── */
 
 .pz-atelier { display: grid; gap: 10px; padding-bottom: 8px; }
 .pz-atelier-tete { display: flex; align-items: center; gap: 10px; }
 .pz-atelier h1 { margin: 0; font: 600 1.5rem/1.05 var(--sx-titre); color: var(--sx-or-clair); }
+/* Ses deux parties : un titre plus grand que celui d'un socle, sa règle dessous — ce qui fait descendre, ce qui ne le fait pas. */
+.pz-partie { margin: 8px 0 0; padding-top: 10px; border-top: 1px solid rgba(var(--sx-or-rgb), 0.28); }
+.pz-partie h2 { margin: 0; font: 600 1.1875rem/1.1 var(--sx-titre); color: var(--sx-or-clair); }
+.pz-partie p { margin: 3px 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: pretty; }
+.pz-partie + .pz-liste { margin-top: 8px; }
 .pz-socle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 6px; }
 .pz-socle span { font-size: 0.75rem; color: var(--sx-muted); }
 .pz-liste { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -257,9 +262,15 @@
 .pz-ligne .pz-glyphe { color: var(--sx-or); }
 .pz-ligne .pz-nom { display: block; font: 600 0.9375rem/1.15 var(--sx-titre); color: var(--sx-ink); font-variant-numeric: lining-nums; }
 .pz-detail { display: block; overflow: hidden; font-size: 0.6875rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-/* Résolue, son filet d'or ; ensablée, en pointillé — et les étoiles ou les losanges le disent aussi. */
+/* Trouvée, son filet d'or ; apprise — résolue après en avoir vu la solution —, un filet plus pâle et ses étoiles éteintes ;
+   ensablée, en pointillé — et les étoiles, les losanges et le mot de sa ligne le disent aussi. */
 .pz-ligne-or { border-color: var(--sx-or); }
+.pz-ligne-apprise { border-color: rgba(var(--sx-or-rgb), 0.55); }
+.pz-ligne-apprise .pz-etoiles .pz-plein { fill: var(--sx-muted); filter: none; }
 .pz-ligne-sable { border-style: dashed; }
+/* Une énigme à faire : son niveau, et dessous le palier qu'elle vaut la première fois qu'on la trouve. */
+.pz-vaut { display: grid; justify-items: end; gap: 4px; }
+.pz-palier { font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); white-space: nowrap; }
 .pz-infini { font-size: 1rem; color: var(--sx-muted); }
 /* Toutes, ou seulement celles à résoudre : deux pastilles, la choisie pleine d'or. */
 .pz-filtre { display: flex; gap: 6px; }
@@ -268,6 +279,13 @@
 /* Une catégorie repliée sur sa ligne ; dépliée, ses énigmes en retrait dessous, et l'invention au bout. */
 .pz-categorie .pz-chevron { width: 18px; height: 18px; color: var(--sx-or); transition: rotate 0.2s ease; }
 .pz-categorie .pz-ouvert { rotate: 180deg; }
+/* Un genre dont les inventions sont encore fermées (son Livre n'est pas fini) : sa pierre éteinte, son dessin pâli, un
+   cadenas à la place du chevron. Son nom garde sa couleur — il se lit, et son toucher mène à ses énigmes du Livre, dont
+   la ligne s'arrête un peu sous le bord du cadre. */
+.pz-ligne-fermee { background: rgba(0, 0, 0, 0.3); border-color: rgba(var(--sx-or-rgb), 0.16); }
+.pz-ligne-fermee .pz-glyphe { opacity: 0.55; }
+.pz-categorie .pz-verrou { width: 16px; height: 16px; color: var(--sx-muted); }
+.pz-liste > li[id] { scroll-margin-top: 10px; }
 .pz-sous-liste { margin: 5px 0 4px 14px; padding-left: 8px; border-left: 1px solid rgba(var(--sx-or-rgb), 0.28); }
 /* La famille d'une catégorie (les devinettes) : une ligne sans dessin, son nom et ce qu'elle rassemble. */
 .pz-famille { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1317,6 +1335,24 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-dv-champ { min-width: 0; height: 46px; padding: 0 12px; font: 600 1rem var(--sx-texte); color: var(--sx-ink); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(var(--sx-or-rgb), 0.5); border-radius: 10px; }
 .pz-dv-champ::placeholder { font-weight: 500; color: var(--sx-muted); }
 .pz-dv-champ[disabled] { opacity: 0.6; }
+
+/* « Montre-moi » — l'exemple joué d'un genre, à la place de son plateau : son titre, sa scène, de quoi le passer. Une
+   classe à lui, pas celle de la salle : ce qui attend une salle (un script de rendu, une règle de plateau) ne le prend
+   pas pour elle. */
+.pz-exemple { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.pz-exemple .pz-titre { font-size: 1.1875rem; }
+/* L'exemple des rayons : la chambre du jeu, où rien ne se touche et où les joyaux se voient. Le trajet du rayon se trace
+   dalle par dalle, en demi-rayons du centre vers un bord, l'un après l'autre : l'œil le suit de l'entrée à la sortie. */
+.pz-ex-ra .pz-ra-dalle { position: relative; }
+.pz-ex-brin { position: absolute; background: var(--sx-or-clair); box-shadow: 0 0 6px rgba(var(--sx-sable), 0.85); animation: pz-ex-trace 0.3s ease backwards; animation-delay: calc(var(--pz-ex-rang, 0) * 0.2s + 0.3s); }
+.pz-ex-n, .pz-ex-s { left: calc(50% - 1.5px); width: 3px; height: 50%; }
+.pz-ex-n { top: 0; }
+.pz-ex-s { bottom: 0; }
+.pz-ex-o, .pz-ex-e { top: calc(50% - 1.5px); width: 50%; height: 3px; }
+.pz-ex-o { left: 0; }
+.pz-ex-e { right: 0; }
+@keyframes pz-ex-trace { from { opacity: 0; } }
+.pz-ex-dit { margin: 0; font: 0.8125rem/1.35 var(--sx-texte); color: var(--sx-ink); text-align: center; }
 
 /* À la fin d'une énigme dont la récompense est ce qu'elle cache, le plateau figé prend la place du dessin de la catégorie. */
 .pz-fin-plateau { width: 100%; max-width: 20rem; pointer-events: none; }

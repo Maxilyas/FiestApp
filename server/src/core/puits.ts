@@ -15,9 +15,9 @@
 // lignes au plus.
 import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
-import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
-import { bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
-import { alea, chuteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
+import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
+import { CHUTE_DE_L_ATELIER, alea, chuteDe, chuteHorsDUneCorde, compteDe, entier, etoilesDe, genreFini, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -133,9 +133,13 @@ export const TABLES_DU_PUITS: readonly string[] = [
   // temps (`qg-charge.test.ts`) — la fiche d'un joueur lit ses trente jours par leur date, ceux de tous comptés.
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_journal ON puits_parties(commencee_le, profile_id, issue, finie_le)',
   // Les missions du jour (`campagne.activiteDepuis`) : ses cordes résolues qui l'ont fait descendre, par sa date de fin.
-  // Partiel et couvrant (`issue` et `chute` y sont aussi : sans eux, SQLite relit la table pour les tester) — il ne tient que les parties gagnées au puits —, pour que la ligne des missions ne lise jamais
-  // les gestes (des centaines de lignes pesantes) ; `chute > 0` : l'atelier ne fait pas descendre, et ne fait pas la mission.
-  `CREATE INDEX IF NOT EXISTS idx_puits_parties_resolues ON puits_parties(profile_id, finie_le, issue, chute) WHERE issue = 'gagnee' AND chute > 0`,
+  // Partiel et couvrant (`issue`, `chute` et `origine` y sont aussi : sans eux, SQLite relit la table pour les tester) — il
+  // ne tient que les parties gagnées qui ont fait descendre —, pour que la ligne des missions ne lise jamais les gestes
+  // (des centaines de lignes pesantes). `origine` y est depuis le 5 décembre 2026 : une énigme écrite de l'atelier fait
+  // descendre aussi, et la mission ne veut qu'une vraie corde (`origine = 'puits'`). Il remplace celui d'avant, qui ne
+  // la tenait pas — retiré ici même : deux index au même début, et SQLite sans statistiques choisit entre eux à l'aveugle.
+  `CREATE INDEX IF NOT EXISTS idx_puits_parties_descentes ON puits_parties(profile_id, finie_le, issue, chute, origine) WHERE issue = 'gagnee' AND chute > 0`,
+  'DROP INDEX IF EXISTS idx_puits_parties_resolues',
   // Ce qui se compte de son puits (`ComptesDuPuits`), une ligne courte par joueur : relue tout entière au réveil, dans le
   // lot de la campagne, pour que son solde, sa carte, ses trophées et le classement se lisent de mémoire. À part de
   // `puits_profils`, dont les énigmes faites pèsent cent fois plus — et née en table plutôt qu'en colonne : une colonne
@@ -238,6 +242,10 @@ const socleDuMoule = (moule: string) => (Object.hasOwn(MOULES, moule) ? MOULES[m
 const NOMBRE_DE_GENRES = Object.keys(MOULES).length
 /** Ce que le livre tient d'énigmes écrites, moule par moule : Le Livre refermé (`livreReferme`) les veut toutes, devinettes à part. */
 const LIVRE: Readonly<Record<string, number>> = FICHES.reduce<Record<string, number>>((n, f) => ({ ...n, [f.moule]: (n[f.moule] ?? 0) + 1 }), {})
+/** Les énigmes écrites de chaque genre, sous leur nom : celles qu'il faut avoir finies pour que le Sphinx y invente à l'atelier (`genreFini`). */
+const ECRITES_DU_GENRE: ReadonlyMap<string, readonly string[]> = FICHES.reduce((par, f) => par.set(f.moule, [...(par.get(f.moule) ?? []), f.id]), new Map<string, string[]>())
+/** Son Livre est-il fini dans ce genre ? Les énigmes écrites du genre, toutes résolues — trouvées ou apprises. */
+const aFiniLeGenre = (moule: string, faites: LigneDuProfil['faites']): boolean => genreFini(ECRITES_DU_GENRE.get(moule) ?? [], faites)
 
 /* ------------------------------------------------------------------ */
 /* Les noms d'une énigme                                               */
@@ -305,27 +313,67 @@ function faitesDuJour(faites: Record<string, EnigmeFaite>): Record<string, Enigm
 const faitesVues = (faites: Readonly<Record<string, EnigmeFaite>>): Record<string, EnigmeFaite> =>
   Object.fromEntries(Object.entries(faites).flatMap(([id, faite]) => { const f = ECRITES.get(id); return f ? [[nomAuTelephone(f), faite]] : [] }))
 
-/** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle. */
-const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f) } : corde)
+/** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle — et les règles de son départ, qu'il rejoue (`Corde.regles`). */
+const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f), ...(corde.regles && { regles: corde.regles }) } : corde)
 
-/** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
-const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
+/** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait — à l'atelier, ce qu'une énigme écrite y vaut la première fois qu'on la trouve. */
+const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? CHUTE_DE_L_ATELIER : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
 const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
   cle: m.cle,
   nom: m.nom,
   socle: m.socle,
+  sorte: sorteDeCorde(m),
   tire: !!m.tirer,
   ...(m.familles && { familles: Object.entries(m.familles).map(([cle, x]) => ({ cle, nom: x.nom, dit: x.dit })) }),
 }))
 const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null))
 
+/**
+ * Ce qu'une énigme demande de jouer : sa fiche sans son nom, ses mots, son niveau ni ce qu'elle accorde d'essais ou de
+ * coups — deux énigmes qui se jouent pareil ont la même, écrite ou tirée.
+ */
+const joueeDe = (f: Fiche): string =>
+  JSON.stringify({ ...f, id: undefined, titre: undefined, source: undefined, recit: undefined, regle: undefined, explication: undefined, tiree: undefined, niveau: undefined, essais: undefined, coupsMax: undefined })
+/** Une sonde tire son secret de son nom et du tour (`depart`), pas de sa fiche : deux salles aux mêmes mesures ne sont pas la même énigme. */
+const seReconnaitASaFiche = (m: MouleQuelconque | undefined): m is MouleQuelconque => !!m?.tirer && m.socle !== 'sonde'
+/** Les énigmes du Livre que leur tirage pourrait refaire, et à quels niveaux il le pourrait : là seulement, une graine se vérifie. */
+const DU_LIVRE: ReadonlySet<string> = new Set(FICHES.filter(f => seReconnaitASaFiche(MOULES[f.moule])).map(joueeDe))
+const ECRITES_A_CE_NIVEAU: ReadonlySet<string> = new Set(FICHES.filter(f => seReconnaitASaFiche(MOULES[f.moule])).map(f => `${f.moule}|${f.niveau}`))
+const GRAINES_SURES = new Map<string, number>()
+/** Combien de graines voisines on essaie : la deuxième suffit presque toujours, et la boucle doit finir. */
+const GRAINES_ESSAYEES = 20
+
+/**
+ * Une graine dont le tirage ne refait pas une énigme du Livre : celle qu'on propose, sinon la première de ses voisines
+ * qui en sort (le 5 décembre 2026, quand chaque genre a reçu ses énigmes écrites). Une invention identique à une énigme
+ * écrite en aurait montré la solution après la langue au chat — une étoile de plus et un palier pour qui la rejoue au
+ * Livre. Mesuré : une graine sur trois mille refaisait une salle écrite du scarabée, qui n'en a que deux cents et
+ * quelques au niveau 3. **La garde est ici, où le serveur choisit une graine** — une corde, celle du Sphinx, une
+ * invention de l'atelier —, jamais dans `tirer` : le tirage ne change pas, et une partie en route se rejoue telle
+ * quelle. Gardée en mémoire : les cordes d'un palier se retirent à chaque page.
+ */
+export function graineHorsDuLivre(moule: string, niveau: Niveau, graine: number): number {
+  const m = MOULES[moule]
+  if (!seReconnaitASaFiche(m) || !ECRITES_A_CE_NIVEAU.has(`${moule}|${niveau}`)) return graine
+  const cle = `${moule}|${niveau}|${graine}`
+  const deja = GRAINES_SURES.get(cle)
+  if (deja !== undefined) return deja
+  let sure = graine
+  for (let essai = 0; essai < GRAINES_ESSAYEES && DU_LIVRE.has(joueeDe(m.tirer!(sure, niveau) as Fiche)); essai++) sure = (sure % 1_000_000_000) + 1
+  if (GRAINES_SURES.size >= 4000) GRAINES_SURES.clear()
+  GRAINES_SURES.set(cle, sure)
+  return sure
+}
+
 /** Une corde lue de la base : sa forme, rien de plus — et une énigme écrite sous son nom d'aujourd'hui. */
 function lireUneCorde(brut: unknown): Corde | null {
   if (typeof brut !== 'object' || brut === null) return null
   const c = brut as Record<string, unknown>
-  if (typeof c.id === 'string' && c.id.length <= 80) return { id: nomDuJour(c.id) }
+  // Les règles de son départ, si elle en porte (`Corde.regles`) : sans elles, celles d'avant.
+  const regles = Number.isInteger(c.regles) && (c.regles as number) >= 2 ? { regles: c.regles as number } : {}
+  if (typeof c.id === 'string' && c.id.length <= 80) return { id: nomDuJour(c.id), ...regles }
   if (typeof c.moule === 'string' && Number.isInteger(c.graine) && Number.isInteger(c.niveau) && (c.niveau as number) >= 1 && (c.niveau as number) <= 5) {
-    return { moule: c.moule, graine: c.graine as number, niveau: c.niveau as Niveau }
+    return { moule: c.moule, graine: c.graine as number, niveau: c.niveau as Niveau, ...regles }
   }
   return null
 }
@@ -334,48 +382,67 @@ function lireUneCorde(brut: unknown): Corde | null {
  * Les trois cordes d'un palier : trois énigmes de moules différents, aux trois
  * niveaux que ce palier tend (`niveauxDuPalier`) — la plus sage, celle à sa
  * mesure, la plus dure, qui font descendre d'un, deux et trois paliers.
- * **Le genre d'abord, chacun la même chance** (le choix du propriétaire du
- * 1er décembre 2026), qu'il ait des centaines d'énigmes écrites, quelques-unes
- * ou aucune ; puis une énigme écrite de ce genre qu'il n'a pas faite, **au
- * niveau exact** — à un cran près, deux cordes voisines tombaient au même
- * niveau et la margelle promettait deux risques différents pour une même
- * difficulté —, sinon une énigme tirée, et c'est par elles que le puits n'a
- * pas de fond. Un genre qui ne s'invente pas (les devinettes) n'est en lice
- * qu'à un niveau où il lui reste une énigme. Les mêmes à chaque visite : le
- * hasard se tire du profil, de sa profondeur et du nombre de fois où il a
- * demandé d'autres cordes.
+ * **Une de chaque sorte** (le choix du propriétaire du 5 décembre 2026,
+ * `sorteDeCorde`) : une à deviner, une à déduire, une à manœuvrer, le risque
+ * tournant entre elles de palier en palier (`sortesDuPalier`). **Dans sa sorte,
+ * le genre d'abord, chacun la même chance** (son choix du 1er décembre), qu'il
+ * ait des énigmes écrites ou aucune ; puis une énigme écrite de ce genre qu'il
+ * n'a pas faite, **au niveau exact** — à un cran près, deux cordes voisines
+ * tombaient au même niveau et la margelle promettait deux risques différents
+ * pour une même difficulté —, sinon une énigme tirée, et c'est par elles que
+ * le puits n'a pas de fond. Les devinettes ne s'inventent pas : leur niveau
+ * épuisé, la corde à deviner tend la plus proche qui lui reste ; toutes
+ * trouvées, une énigme inventée d'une autre sorte la remplace. Les mêmes à
+ * chaque visite : le hasard se tire du profil, de sa profondeur et du nombre de
+ * fois où il a demandé d'autres cordes.
  */
 export function cordesDuPalier(profileId: string, profondeur: number, tirages: number, faites: Readonly<Record<string, unknown>>): Corde[] {
   const hasard = alea(graineDe(`${profileId}|${profondeur}|${tirages}`))
   const pris = new Set<string>()
   const cordes: Corde[] = []
-  const tireurs = Object.values(MOULES).filter(m => m.tirer)
-  for (const cible of niveauxDuPalier(profondeur)) {
-    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les devinettes — des centaines, contre
-    // deux à huit pour les autres catégories — auraient tenu presque chaque corde. Et tant qu'une énigme écrite restait
-    // à ce niveau, seuls les genres qui en avaient étaient en lice : comme on ne joue qu'une corde sur trois, il en
-    // restait longtemps, et les treize genres sans énigme écrite ne paraissaient qu'à la vingtième corde, trois à
-    // quatorze fois moins souvent que les autres (mesuré sur quarante joueurs et cent cinquante cordes chacun).
-    const aCeNiveau = FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible)
+  const niveaux = niveauxDuPalier(profondeur)
+  const sortes = sortesDuPalier(profondeur)
+  // Jamais une graine qui referait une énigme du Livre (`graineHorsDuLivre`) : la même à chaque visite, comme le reste.
+  const tiree = (moule: string, niveau: Niveau): Corde => ({ moule, graine: graineHorsDuLivre(moule, niveau, entier(hasard, 1, 1_000_000_000)), niveau })
+  for (const [rang, cible] of niveaux.entries()) {
+    const sorte = sortes[rang]!
+    const genres = Object.values(MOULES).filter(m => !pris.has(m.cle) && sorteDeCorde(m) === sorte)
+    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
+    // tenu presque chaque corde ; et tant qu'une écrite restait à ce niveau, les genres sans énigme écrite ne paraissaient
+    // qu'à la vingtième corde (mesuré le 1er décembre 2026). En lice : un genre qui invente, ou à qui il reste une écrite
+    // à ce niveau.
+    const aCeNiveau = FICHES.filter(f => !faites[f.id] && f.niveau === cible)
     const ecrites = new Set(aCeNiveau.map(f => f.moule))
-    const categories = Object.values(MOULES).filter(m => !pris.has(m.cle) && (m.tirer || ecrites.has(m.cle))).map(m => m.cle).sort()
-    if (categories.length) {
-      const categorie = parmi(hasard, categories)
-      pris.add(categorie)
-      const siennes = aCeNiveau.filter(f => f.moule === categorie)
-      if (siennes.length) cordes.push({ id: parmi(hasard, siennes).id })
-      else cordes.push({ moule: categorie, graine: entier(hasard, 1, 1_000_000_000), niveau: cible })
+    const enLice = genres.filter(m => m.tirer || ecrites.has(m.cle)).map(m => m.cle).sort()
+    if (enLice.length) {
+      const genre = parmi(hasard, enLice)
+      pris.add(genre)
+      const siennes = aCeNiveau.filter(f => f.moule === genre)
+      cordes.push(siennes.length ? { id: parmi(hasard, siennes).id } : tiree(genre, cible))
       continue
     }
-    const m = tireurs.length ? parmi(hasard, tireurs) : null
-    // Ni énigme écrite à sa mesure, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
-    if (!m) {
-      const reprise = [...FICHES].sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible)).find(f => !cordes.some(c => 'id' in c && c.id === f.id)) ?? FICHES[0]!
-      cordes.push({ id: reprise.id })
+    // Plus rien de cette sorte à ce niveau, et rien qui s'y invente — les devinettes : la plus proche qui lui reste, par
+    // son niveau (sa chute se lira à son rang le plus proche, `chuteDe`).
+    const restantes = FICHES.filter(f => !faites[f.id] && genres.some(m => m.cle === f.moule))
+    if (restantes.length) {
+      const ecart = Math.min(...restantes.map(f => Math.abs(f.niveau - cible)))
+      const proche = parmi(hasard, restantes.filter(f => Math.abs(f.niveau - cible) === ecart))
+      pris.add(proche.moule)
+      cordes.push({ id: proche.id })
       continue
     }
-    pris.add(m.cle)
-    cordes.push({ moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: cible })
+    // Toute la sorte faite — les quatre cents devinettes trouvées : une énigme inventée d'un autre genre tient sa corde.
+    const tireurs = Object.values(MOULES).filter(m => m.tirer && !pris.has(m.cle) && !sortes.slice(rang + 1).includes(sorteDeCorde(m)))
+    const autres = tireurs.length ? tireurs : Object.values(MOULES).filter(m => m.tirer && !pris.has(m.cle))
+    if (autres.length) {
+      const m = parmi(hasard, autres.map(x => x.cle).sort())
+      pris.add(m)
+      cordes.push(tiree(m, cible))
+      continue
+    }
+    // Ni énigme à faire, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
+    const reprise = [...FICHES].sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible)).find(f => !cordes.some(c => 'id' in c && c.id === f.id)) ?? FICHES[0]!
+    cordes.push({ id: reprise.id })
   }
   return cordes
 }
@@ -397,12 +464,15 @@ export function cordeDuSphinx(profileId: string, profondeur: number, tirages: nu
   const pris = new Set(cordes.map(c => ficheDe(c)?.moule))
   const libres = tireurs.filter(m => !pris.has(m.cle))
   const m = parmi(hasard, libres.length ? libres : tireurs)
-  return { moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: niveauxDuPalier(profondeur)[1] }
+  const niveau = niveauxDuPalier(profondeur)[1]
+  return { moule: m.cle, graine: graineHorsDuLivre(m.cle, niveau, entier(hasard, 1, 1_000_000_000)), niveau }
 }
 
 /**
  * Les gestes d'un envoi, lus d'un téléphone : une liste d'objets, chacun un coup (soufflé ou non), un « recommencer »
  * ou un « annuler ». Recopiés champ par champ : un champ de plus, venu d'ailleurs, n'entre pas dans le journal.
+ * **Jamais un report** : le serveur seul en écrit (`tasser`) — venu d'un téléphone, il effacerait ses défaites et ses
+ * pas soufflés, trois étoiles au bout.
  */
 function lireDesGestes(brut: unknown): Geste[] | null {
   if (!Array.isArray(brut) || brut.length > GESTES_MAX) return null
@@ -415,6 +485,25 @@ function lireDesGestes(brut: unknown): Geste[] | null {
     else return null
   }
   return gestes
+}
+
+/** Le report d'une liste tassée, relu de la base : des entiers, rien d'autre. */
+function reportLu(brut: unknown): Report | null {
+  const r = typeof brut === 'object' && brut !== null ? (brut as { report?: unknown }).report : undefined
+  if (typeof r !== 'object' || r === null) return null
+  const { avant, tours, defaites, indices } = r as Record<string, unknown>
+  const compte = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+  return compte(avant) && avant >= 1 && compte(tours) && compte(defaites) && compte(indices) ? { avant, tours, defaites, indices } : null
+}
+/**
+ * Les gestes d'une partie, relus de la base : ceux d'un envoi, sous le report que le serveur a pu mettre en tête en la
+ * tassant (`tasser`) — là seulement, et lu à part : `lireDesGestes`, qui lit aussi les téléphones, n'en laisse passer aucun.
+ */
+function gestesGardes(brut: unknown): Geste[] | null {
+  if (!Array.isArray(brut)) return null
+  const report = reportLu(brut[0])
+  const suite = lireDesGestes(report ? brut.slice(1) : brut)
+  return suite && report ? [{ report }, ...suite] : suite
 }
 
 interface LigneDuProfil { profondeur: number; tirages: number; faites: Record<string, EnigmeFaite> }
@@ -435,7 +524,7 @@ function partieLue(ligne: Row | undefined): LigneDePartie | null {
   if (!ligne) return null
   try {
     const corde = lireUneCorde(JSON.parse(String(ligne.corde)))
-    const gestes = lireDesGestes(JSON.parse(String(ligne.gestes)))
+    const gestes = gestesGardes(JSON.parse(String(ligne.gestes)))
     if (!corde || !gestes) return null
     return { id: String(ligne.id), corde, enigme: nomDuJour(String(ligne.enigme)), origine: ligne.origine === 'puits' ? 'puits' : 'atelier', graine: Number(ligne.graine), gestes, palier: Number(ligne.palier), commencee: Number(ligne.commencee_le) || 0 }
   } catch { return null }
@@ -470,8 +559,23 @@ function comptesLus(brut: unknown): ComptesDuPuits {
     ...(Object.keys(exploits).length > 0 && { exploits }),
     // Ses énigmes par compagnon ne se refont pas de ses énigmes : perdues ici, son compagnon aurait rapetissé au réveil.
     ...(Object.keys(parMoule(lu.compagnons)).length > 0 && { compagnons: parMoule(lu.compagnons) }),
+    // Le rattrapage de l'atelier ne passe qu'une fois : oublié ici, chaque réveil recréditerait ses énigmes déjà trouvées.
+    ...(lu.atelierCredite === true && { atelierCredite: true as const }),
   }
 }
+
+/**
+ * Ce qu'une partie ferait descendre, trouvée dans ses essais : la chute de sa corde, prise à son palier d'aujourd'hui ;
+ * sinon — à l'atelier, ou une corde d'un palier qu'il a quitté — ce qu'une énigme écrite jamais faite y vaut
+ * (`chuteHorsDUneCorde`, le 5 décembre 2026). Une seule règle pour la fin de la partie, le compteur de ses essais et
+ * la phrase d'une défaite : à trois endroits, l'un d'eux aurait promis une descente que la fin ne donne pas.
+ */
+function promesseDe(profil: LigneDuProfil, partie: Pick<LigneDePartie, 'origine' | 'palier'>, f: Pick<Fiche, 'id' | 'niveau' | 'tiree'>): number {
+  if (partie.origine === 'puits' && partie.palier === profil.profondeur) return chuteDe(f.niveau, partie.palier)
+  return chuteHorsDUneCorde(f, profil.faites[f.id])
+}
+/** Une énigme écrite qu'il a trouvée lui-même — sans en avoir vu la solution avant (`gel` à 0) — : ce que le rattrapage de l'atelier crédite. */
+const trouvee = (faite: EnigmeFaite | undefined): boolean => faite?.e === 'or' && faite.gel !== 0
 
 /**
  * Une énigme n'est « en route » qu'une fois un coup joué : ouverte puis quittée
@@ -707,21 +811,22 @@ export class PuitsStore {
 
   /**
    * Ce que le téléphone voit d'une énigme à secret, à ce point de la partie : sa fiche et son état passés par les deux
-   * vues du moule, et ce que son en-tête compte — pour une corde du puits (`corde`), les essais qu'il lui reste pour
-   * descendre. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
+   * vues du moule, et ce que son en-tête compte — pour une partie qui ferait descendre (`descend`, `promesseDe`), les
+   * essais qu'il lui reste pour descendre. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
    */
-  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>, corde: boolean): VueDuSecret | undefined {
+  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>, descend: boolean): VueDuSecret | undefined {
     const m = secretDe(f.moule)
     // Ce que le Sphinx a soufflé se lit du compte des pas de toute la partie : une réponse fausse fait repartir l'état, pas lui.
     // Sa fiche vue porte la clé que le téléphone lui connaît, jamais son nom (`nomAuTelephone`).
-    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r, corde), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
+    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r, descend), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
-  /** Une partie telle qu'elle part au téléphone : ses gestes, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
-  private partieVue(partie: LigneDePartie, f: Fiche): PartieDuPuits {
+  /** Une partie telle qu'elle part au téléphone : ses gestes, ce qu'elle ferait descendre, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
+  private partieVue(profil: LigneDuProfil, partie: LigneDePartie, f: Fiche): PartieDuPuits {
     const m = MOULES[f.moule]
     const jugee = this.jugee(f, partie.commencee)
-    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes), partie.origine === 'puits') : undefined
-    return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
+    const chute = promesseDe(profil, partie, f)
+    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes), chute > 0) : undefined
+    return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, chute, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
   }
 
   /** Son résumé et ses énigmes en route, d'un aller-retour. */
@@ -1083,14 +1188,28 @@ export class PuitsStore {
 
   /** La page : sa profondeur, ses cordes, l'atelier, et ses énigmes laissées en route. */
   async page(profileId: string, nomDe: (profileId: string) => Promise<string | null>): Promise<PageDuPuits> {
-    const [{ profil, parties }, ouverture] = await Promise.all([this.lire(profileId), this.ouvertPar()])
+    const [lu, ouverture] = await Promise.all([this.lire(profileId), this.ouvertPar()])
+    const { parties } = lu
+    let { profil } = lu
     // Son nom se lit de la mémoire des profils : supprimé depuis, le puits reste ouvert, sans nom.
     const descelleur = ouverture ? await nomDe(ouverture.profil).catch(() => null) : null
     this.retenir(profileId, profil, parties)
     // Un profil d'avant le barème : ses comptes, sa ligne d'expérience et ses trophées se refont une fois. Sous son verrou — une fin de partie en route passe d'abord.
     if (!this.comptes.has(profileId)) await this.unALaFois(profileId, () => this.rattraper(profileId, profil)).catch(e => console.error('[puits] le rattrapage des comptes n’a pas pu se faire :', e))
+    // Ses énigmes écrites trouvées avant que l'atelier ne fasse descendre : leur palier, une fois (le 5 décembre 2026).
+    // De la mémoire, sans rien lire : seul un profil qui en a et n'a pas été crédité va à la base, sous son verrou.
+    let rattrape = 0
+    if (this.comptes.get(profileId)?.comptes.atelierCredite !== true && Object.values(profil.faites).some(trouvee)) {
+      const credit = await this.unALaFois(profileId, () => this.crediterLAtelier(profileId)).catch(e => void console.error('[puits] le rattrapage de l’atelier n’a pas pu se faire :', e))
+      if (credit) {
+        rattrape = credit.paliers
+        profil = { ...profil, profondeur: credit.profondeur }
+        this.retenir(profileId, profil, parties)
+      }
+    }
     return {
       profondeur: profil.profondeur,
+      ...(rattrape > 0 && { rattrape }),
       ...this.cordesVues(profileId, profil),
       atelier: ATELIER,
       moules: MOULES_VUS,
@@ -1099,7 +1218,7 @@ export class PuitsStore {
         const f = ficheDe(p.corde)
         // « Une corde du puits » ne se dit que de celle qui ferait encore descendre : prise à un palier qu'il a quitté depuis, elle se finit comme à l'atelier.
         const origine: OrigineDUnePartie = p.origine === 'puits' && p.palier === profil.profondeur ? 'puits' : 'atelier'
-        return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: p.gestes.length }] : []
+        return f ? [{ partie: p.id, enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, origine, gestes: compteDe(p.gestes) }] : []
       }),
       ouvertPar: ouverture ? { nom: descelleur, le: ouverture.le } : null,
       // Ce que le palier suivant qui ouvre quelque chose lui garde : la margelle l'annonce, le Sphinx le détaille.
@@ -1128,7 +1247,7 @@ export class PuitsStore {
         const reprise = parties.find(p => p.id === demande.partie)
         const fiche = reprise && ficheDe(reprise.corde)
         if (!reprise || !fiche) return refus(409, 'Cette énigme n’est plus en route : reviens au puits')
-        return this.partieVue(reprise, fiche)
+        return this.partieVue(profil, reprise, fiche)
       }
       let corde: Corde | null = null
       let origine: OrigineDUnePartie = 'atelier'
@@ -1143,9 +1262,18 @@ export class PuitsStore {
         const nom = nomDuJour(demande.enigme)
         corde = ECRITES.has(nom) ? { id: nom } : null
       } else if (typeof demande.moule === 'string' && MOULES[demande.moule]?.tirer) {
-        const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
-        corde = { moule: demande.moule, graine: 1 + Math.floor(Math.random() * 1_000_000_000), niveau }
+        // Le verrou des inventions (le 5 décembre 2026, « que d'abord les gens finissent toutes les énigmes dans
+        // l'original avant de pouvoir inventer ») : à l'atelier, le Sphinx n'invente dans un genre qu'une fois son Livre
+        // fini. La page dessine le verrou de la même règle (`genreFini`) ; ce refus est pour celle d'avant la mise en
+        // ligne, qui offre encore ses cinq niveaux. Une invention déjà en route se rouvre par sa partie, plus haut.
+        if (!aFiniLeGenre(demande.moule, profil.faites)) return refus(409, 'Finis d’abord mes énigmes écrites de ce genre : elles sont au Livre')
+        const niveau =Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
+        corde = { moule: demande.moule, graine: graineHorsDuLivre(demande.moule, niveau, 1 + Math.floor(Math.random() * 1_000_000_000)), niveau }
       }
+      // Les règles que sa page sait jouer s'écrivent dans la corde d'une partie neuve (`REGLES_DU_PUITS`) : sans elles —
+      // une page ouverte avant la mise en ligne —, la partie se joue aux règles d'avant, des deux côtés.
+      const regles = Number.isInteger(demande.regles) && (demande.regles as number) >= 2 ? Math.min(demande.regles as number, REGLES_DU_PUITS) : null
+      if (corde && regles) corde = { ...corde, regles }
       const f = corde && ficheDe(corde)
       if (!corde || !f) return refus(404, 'Cette énigme n’existe pas : reviens au puits')
       const enRoute = parties.find(p => p.enigme === f.id)
@@ -1157,7 +1285,7 @@ export class PuitsStore {
           enRoute.palier = profil.profondeur
         }
         this.retenir(profileId, profil, parties)
-        return this.partieVue(enRoute, f)
+        return this.partieVue(profil, enRoute, f)
       }
       const t = this.deps.maintenant()
       const neuve: LigneDePartie = { id: randomUUID(), corde, enigme: f.id, origine, graine: 1 + Math.floor(Math.random() * 2_000_000_000), gestes: [], palier: profil.profondeur, commencee: t }
@@ -1169,7 +1297,7 @@ export class PuitsStore {
         { sql: 'INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, commencee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', args: [neuve.id, profileId, JSON.stringify(corde), f.id, origine, profil.profondeur, neuve.graine, t] },
       ], 'write')
       this.retenir(profileId, profil, [neuve, ...gardees])
-      return this.partieVue(neuve, f)
+      return this.partieVue(profil, neuve, f)
     })
   }
 
@@ -1179,6 +1307,15 @@ export class PuitsStore {
    * un geste refusé par la règle arrête la liste là, et la fin — gagnée, ou
    * ensablée quand les essais sont épuisés — ne vient que du rejeu. Renvoyer
    * des gestes déjà reçus ne change rien : le réseau peut bégayer.
+   *
+   * **La borne ne compte que l'essai en cours** (`GESTES_MAX`, le 5 décembre
+   * 2026) : une liste trop longue se tasse — ce qui précède son dernier départ
+   * devient un report —, et seul un essai trop long à lui seul est refusé. Les
+   * rangs que le téléphone et le serveur se disent se comptent depuis le départ
+   * de la partie (`compteDe`), jamais à la longueur d'une liste : le téléphone
+   * garde la sienne entière pendant que le serveur tasse. Et **une énigme
+   * résolue ne se refuse pas pour sa longueur** : elle finit, sa liste ne
+   * grandira plus.
    */
   jouer(profileId: string, partieId: string, brut: unknown): Promise<IssueDesGestes | RefusDuPuits> {
     return this.unALaFois(profileId, async () => {
@@ -1194,24 +1331,29 @@ export class PuitsStore {
       const f = brute && this.jugee(brute, partie.commencee)
       const m = f && MOULES[f.moule]
       if (!f || !m) return refus(409, 'Cette énigme n’existe plus : reviens au puits')
+      const tenus = compteDe(partie.gestes)
       // Le téléphone a pris de l'avance sur ce que le serveur tient : il renverra tout depuis là.
-      if ((depuis as number) > partie.gestes.length) return { gestes: partie.gestes.length }
-      const neufs = recus.slice(partie.gestes.length - (depuis as number))
-      if (partie.gestes.length + neufs.length > GESTES_MAX) return refus(400, 'Trop de coups pour une seule énigme : recommence-la')
+      if ((depuis as number) > tenus) return { gestes: tenus }
+      const neufs = recus.slice(tenus - (depuis as number))
       const tous = [...partie.gestes, ...neufs]
       const r = rejouer(m, f, partie.graine, tous)
-      const gardes = tous.slice(0, r.lus)
+      const lus = tous.slice(0, r.lus)
       const gagnee = !!r.fin && 'gagne' in r.fin
+      // Trop longue, la liste se tasse : l'essai en cours, sous le report de ceux d'avant. `r` s'est arrêté où `lus`
+      // s'arrête : son départ et son report sont ceux de cette liste-là.
+      const gardes = lus.length > GESTES_MAX ? tasser(lus, r) : lus
+      if (gardes.length > GESTES_MAX && !gagnee) return refus(400, TROP_DE_COUPS)
       // Une énigme à secret : sa vue d'après, et la phrase d'une défaite que ces gestes viennent de coûter — le téléphone
-      // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : à une
-      // corde, le Sphinx dit ce qu'il reste pour descendre, puis, une fois, qu'on peut chercher encore.
-      const corde = partie.origine === 'puits'
-      const secret = this.vueDuSecret(f, r, corde)
+      // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : là où elle
+      // ferait descendre — une corde, une énigme écrite jamais faite —, le Sphinx dit ce qu'il reste pour descendre,
+      // puis, une fois, qu'on peut chercher encore.
+      const descend = promesseDe(lu.profil, partie, f) > 0
+      const secret = this.vueDuSecret(f, r, descend)
       const defaite = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
-      const perdu = defaite && corde && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
-      const issue: IssueDesGestes = { gestes: gardes.length, ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
+      const perdu = defaite && descend && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
+      const issue: IssueDesGestes = { gestes: compteDe(gardes), ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
       if (!gagnee) {
-        if (gardes.length > partie.gestes.length) {
+        if (compteDe(gardes) > tenus) {
           await this.deps.client.execute({ sql: 'UPDATE puits_parties SET gestes = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gardes), partie.id, profileId] })
           this.retenirEnRoute(profileId, partie.id, f.titre)
         }
@@ -1274,12 +1416,16 @@ export class PuitsStore {
     comment?: { langueAuChat: true },
   ): Promise<FinDUnePartie> {
     const { profil } = lu
-    // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
-    // Et seulement trouvée dans ses essais (`peutDescendre`) : au-delà, elle se résout, mais on reste au palier — des essais
-    // sans fin auraient fait descendre à coup sûr.
-    const deSonPalier = !!gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur
-    const horsDesEssais = deSonPalier && !!r && !peutDescendre(f, r)
-    const chute = deSonPalier && !horsDesEssais ? chuteDe(f.niveau, partie.palier) : 0
+    // Une corde ne fait descendre de sa chute que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait
+    // descendre. Ailleurs — à l'atelier, ou reprise d'un palier quitté —, une énigme écrite fait descendre d'un palier la
+    // première fois qu'on la trouve (`promesseDe`, le 5 décembre 2026) ; une inventée, jamais. Et toujours trouvée dans
+    // ses essais (`peutDescendre`) : au-delà, elle se résout, mais on reste au palier — des essais sans fin auraient fait
+    // descendre à coup sûr.
+    const duPalier = partie.origine === 'puits' && partie.palier === profil.profondeur
+    const deSonPalier = !!gagnee && duPalier
+    const promise = gagnee ? promesseDe(profil, partie, f) : 0
+    const horsDesEssais = promise > 0 && !!r && !peutDescendre(f, r)
+    const chute = horsDesEssais ? 0 : promise
     const t = this.deps.maintenant()
     const jour = jourDe(t)
     const sous = cleDeLaPartie(partie.id)
@@ -1288,7 +1434,8 @@ export class PuitsStore {
     const avant = comptesRelus(lu.comptes, profil.faites, ecriteDe)
     let comptes: ComptesDuPuits = { ...avant, tirees: { ...avant.tirees } }
     // À sa première tentative : jamais faite — ni résolue, ni ensablée —, sans malheur ni « recommencer », ni pas soufflé.
-    const premiereTentative = !!r && r.defaites === 0 && r.indices === 0 && !gestes.some(g => 'recommence' in g) && (f.tiree || profil.faites[f.id] === undefined)
+    // Lu de ses tours, pas de ses gestes : une liste tassée ne garde plus ses « recommencer » (`tasser`).
+    const premiereTentative = !!r && r.defaites === 0 && r.indices === 0 && r.tours === 0 && (f.tiree || profil.faites[f.id] === undefined)
     if (!f.tiree) {
       // L'or d'une énigme ne se reprend pas ; sa note payée, elle, suit ce qu'il en a vu (`apresUnePartie`).
       faites[f.id] = apresUnePartie(faites[f.id], socleDuMoule(f.moule) ?? 'chemin', gagnee)
@@ -1307,8 +1454,11 @@ export class PuitsStore {
     comptes = comptesRelus(comptes, faites, ecriteDe)
     // Sans filet ne compte que les cordes de son palier — une énigme de l'atelier, ou d'un palier d'avant, n'y touche
     // pas — ; Le Chat du Sphinx, chaque langue au chat, où qu'elle soit donnée.
-    if (partie.origine === 'puits' && partie.palier === profil.profondeur) comptes.filet = filetApres(comptes.filet, chute)
+    if (duPalier) comptes.filet = filetApres(comptes.filet, chute)
     if (comment?.langueAuChat) comptes.chats = (comptes.chats ?? 0) + 1
+    // Rien à lui rattraper de l'atelier d'avant : aucune énigme écrite trouvée avant cette partie — celle-ci descend déjà
+    // à la règle du jour. Sinon le rattrapage attend sa prochaine visite de la page (`crediterLAtelier`), et le pose.
+    if (!comptes.atelierCredite && !Object.values(profil.faites).some(trouvee)) comptes.atelierCredite = true
     // Son compagnon grandit au puits comme ailleurs : ce qu'il trouve lui-même le nourrit, retenu sous celui de sa niche
     // dans le lot même de la fin — rejouée, elle ne nourrit pas deux fois.
     const nourrit = enigmesQuiNourrissent(avant, comptes, gagnee && f.tiree ? { origine: partie.origine } : null)
@@ -1329,14 +1479,21 @@ export class PuitsStore {
     // L'Éclat : une fois par jour de Paris, à la première corde du puits résolue — le jour se retient dans le lot même, le tirage vient après.
     const tireLEclat = !!gagnee && partie.origine === 'puits' && comptes.eclat !== jour
     if (tireLEclat) comptes.eclat = jour
+    // La dernière énigme écrite de son genre : son Livre y est fini, le Sphinx y invente désormais à l'atelier, et la fin
+    // le dit. Un genre qui n'invente pas — les devinettes — n'a rien à ouvrir.
+    const finitLeGenre = !!gagnee && !f.tiree && !!MOULES[f.moule]?.tirer && !aFiniLeGenre(f.moule, profil.faites) && aFiniLeGenre(f.moule, faites)
     const issue = gagnee ? 'gagnee' : 'ensablee'
     // Le joueur lit la même fin — l'énigme s'ensable —, mais le journal distingue la langue au chat des essais épuisés :
     // le QG y lit une énigme trop dure, ou une qu'on ne comprend pas (`issueLue`, `shared/qgPuits.ts`).
     const issueEcrite = gagnee ? 'gagnee' : comment?.langueAuChat ? 'chat' : 'ensablee'
     const siFinie = [partie.id, profileId, t, issueEcrite]
     const rangement = ouSeRangeLePouce(partie.corde, f)
+    // Une corde prise à un palier qu'il a quitté se finit comme à l'atelier, et s'écrit telle : `origine = 'puits'` avec une
+    // chute ne dit plus qu'une corde de son palier — ce que la mission du jour compte (`campagne.activiteDepuis`), et pas
+    // l'atelier, qui fait descendre aussi.
+    const origineEcrite: OrigineDUnePartie = duPalier ? 'puits' : 'atelier'
     const lot: InStatement[] = [
-      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, t, partie.id, profileId] },
+      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, origine = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, origineEcrite, t, partie.id, profileId] },
       {
         sql: `INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) SELECT ?, ?, ?, ? ${SI_ELLE_VIENT_DE_FINIR}
               ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, tirages = excluded.tirages, faites = excluded.faites`,
@@ -1367,7 +1524,8 @@ export class PuitsStore {
       if (du.xp > 0 || du.confettis > 0 || paye.recompenses?.length || paye.legendaires?.length || paye.eclat) gains = { xp: Math.max(0, du.xp), confettis: Math.max(0, du.confettis), ...paye }
       // Ce qu'une corde qui a fait descendre fait descendre à son tour : le puits apporte ses faits, `core/divins.ts` juge
       // (invariant 21) — jamais un seuil recopié ici. Rangé sous la partie, une seule fois ; sa fin l'annonce à part de ses trophées.
-      if (gagnee && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
+      // Une corde de son palier seulement : le palier de l'atelier ne se présente à aucun juge — on y choisit son énigme.
+      if (deSonPalier && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
       // Nourri, il grandit à la fin, jamais pendant l'énigme ; une panne le laisse grandir à la lecture suivante de sa niche.
       if (niche) {
         try {
@@ -1388,6 +1546,7 @@ export class PuitsStore {
       chute,
       profondeur: ecrite ? apres.profondeur : profil.profondeur,
       ...(horsDesEssais && { horsDesEssais: true as const }),
+      ...(finitLeGenre && ecrite && { genreFini: true as const }),
       ...(bilan && { bilan }),
       ...(revele && { revele }),
       ...(gains && { gains }),
@@ -1446,6 +1605,61 @@ export class PuitsStore {
     await this.payer(profileId, CLE_DU_RATTRAPAGE, { profondeur: profil.profondeur, comptes, stats: statsDuPuits(profil.profondeur, comptes, socleDuMoule) }, this.deps.maintenant(), null)
   }
 
+  /**
+   * Le rattrapage de l'atelier (le 5 décembre 2026, « les originaux déjà résolus à l'atelier sont crédités
+   * rétroactivement d'un palier chacun », validé par le propriétaire) : depuis ce jour, une énigme écrite fait
+   * descendre d'un palier la première fois qu'on la trouve hors d'une corde ; celles qu'il avait trouvées avant sans
+   * descendre — à l'atelier, ou d'un palier quitté — lui rendent ce palier, une fois. Trouvée, pas apprise (`trouvee`),
+   * et jamais une énigme dont une partie a déjà fait descendre : son palier est pris. Ce qu'il a trouvé après ses
+   * essais compte aussi — le journal ne le dit pas sans rejouer chaque partie, et le doute profite au joueur.
+   *
+   * Relu de la base, sous le verrou du profil : l'autre serveur d'une mise en ligne a pu le faire. Le drapeau
+   * (`ComptesDuPuits.atelierCredite`) et les paliers s'écrivent d'un lot, chacun gardé par le drapeau même : rejoué,
+   * rien ne se crédite deux fois. Puis sa ligne d'expérience et ses trophées de profondeur, par `payer` — aucun Divin :
+   * ce n'est pas une corde. Rend ce qu'il a crédité, ou rien.
+   */
+  private async crediterLAtelier(profileId: string): Promise<{ paliers: number; profondeur: number } | null> {
+    const [resume, ligne, descendues] = await this.deps.client.batch(
+      [
+        { sql: LIRE_LE_PROFIL, args: [profileId] },
+        { sql: 'SELECT profondeur, comptes FROM puits_comptes WHERE profile_id = ?', args: [profileId] },
+        // Par l'index des descentes, puis la ligne de chacune pour son énigme : une fois par profil, jamais sur un chemin de jeu.
+        { sql: `SELECT enigme FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0`, args: [profileId] },
+      ],
+      'read',
+    )
+    const profil = profilLu(resume!.rows[0])
+    const comptes = comptesLus(ligne!.rows[0]?.comptes)
+    // Déjà fait — ici à une visite d'avant, ou par l'autre serveur : la mémoire l'apprend, et ne reviendra plus.
+    if (comptes.atelierCredite) {
+      this.comptes.set(profileId, { profondeur: Number(ligne!.rows[0]?.profondeur) || 0, comptes })
+      return null
+    }
+    const prises = new Set(descendues!.rows.map(l => nomDuJour(String(l.enigme))))
+    const paliers = Object.entries(profil.faites).filter(([enigme, faite]) => ECRITES.has(enigme) && trouvee(faite) && !prises.has(enigme)).length * CHUTE_DE_L_ATELIER
+    const profondeur = profil.profondeur + paliers
+    const apres: ComptesDuPuits = { ...comptesRelus(comptes, profil.faites, ecriteDe), atelierCredite: true }
+    const pasEncore = `json_extract(comptes, '$.atelierCredite') IS NULL`
+    const ecrits = await this.deps.client.batch(
+      [
+        // D'abord le résumé, tant que le drapeau n'est pas posé ; puis le drapeau. Dans cet ordre : le second fermerait la porte du premier.
+        { sql: `UPDATE puits_profils SET profondeur = profondeur + ? WHERE profile_id = ? AND NOT EXISTS (SELECT 1 FROM puits_comptes WHERE profile_id = ? AND NOT (${pasEncore}))`, args: [paliers, profileId, profileId] },
+        {
+          sql: `INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, comptes = excluded.comptes WHERE json_extract(puits_comptes.comptes, '$.atelierCredite') IS NULL`,
+          args: [profileId, profondeur, JSON.stringify(apres)],
+        },
+      ],
+      'write',
+    )
+    // Crédité ailleurs entre la lecture et ce lot : rien ne s'est écrit ici, et la mémoire le saura à sa fin de partie suivante.
+    if ((ecrits[1]?.rowsAffected ?? 0) === 0) return null
+    this.comptes.set(profileId, { profondeur, comptes: apres })
+    if (paliers === 0) return null
+    await this.payer(profileId, CLE_DU_CREDIT_DE_L_ATELIER, { profondeur, comptes: apres, stats: statsDuPuits(profondeur, apres, socleDuMoule) }, this.deps.maintenant(), null)
+    return { paliers, profondeur }
+  }
+
   /** « D'autres cordes » : les trois se retirent, et celle du Sphinx avec elles, sans rien coûter. */
   autresCordes(profileId: string): Promise<{ cordes: EnigmeProposee[]; inventee: CordeDuSphinx | null }> {
     return this.unALaFois(profileId, async () => {
@@ -1484,6 +1698,8 @@ const cleDeLaPartie = (partieId: string) => `#puits:${partieId}`
 const cleDuJourAuPuits = (jour: string) => `#puits:${jour}`
 /** Ce qu'un profil d'avant le barème tenait déjà, donné une fois. */
 const CLE_DU_RATTRAPAGE = '#puits:rattrapage'
+/** Ce que les paliers rendus par l'atelier font tomber (`crediterLAtelier`), une fois. */
+const CLE_DU_CREDIT_DE_L_ATELIER = '#puits:atelier'
 
 /** La ligne de `meta` qui retient qui a descellé le puits, et quand : `{ profil, le }`. */
 export const DRAPEAU_DE_L_OUVERTURE = 'puits_ouvert_par'

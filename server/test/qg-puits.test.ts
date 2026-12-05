@@ -12,6 +12,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, cookieDe, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { tenirLeLivrePourFini } from './puits-banc'
 import { ProfileStore } from '../src/auth/profiles'
 import { normaliser } from '../src/core/sphinx'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
@@ -19,7 +20,7 @@ import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { BRANCHES } from '../../shared/branches'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { FAMILLES_DES_DEVINETTES } from '../../shared/puits/secrets/devinette'
-import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, chuteDe, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 import {
   AUCUN_POUCE,
@@ -199,9 +200,10 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
       return r.corps as PartieDuPuits
     }
 
-    // Léa, à l'atelier : une énigme écrite résolue à trois étoiles, une autre donnée au chat.
+    // Léa, à l'atelier : une énigme écrite résolue à trois étoiles — trouvée pour la première fois, elle la fait descendre
+    // d'un palier (depuis le 5 décembre 2026) —, une autre donnée au chat.
     const une = await commencer(lea, { enigme: 'loup-chevre-chou' })
-    assert.equal((await poster(banc, lea, `/api/puits/parties/${une.id}/gestes`, { depuis: 0, gestes: solutionDe(une.corde) })).corps.fin.etoiles, 3)
+    assert.deepEqual((({ etoiles, chute }) => [etoiles, chute])((await poster(banc, lea, `/api/puits/parties/${une.id}/gestes`, { depuis: 0, gestes: solutionDe(une.corde) })).corps.fin), [3, CHUTE_DE_L_ATELIER])
     jouees.push({ moule: 'traversee', issue: 'gagnee', etoiles: 3, tiree: false, atelier: true, ecrite: 'loup-chevre-chou' })
     const chat = await commencer(lea, { enigme: 'fontaine-5-3' })
     // Le joueur lit une énigme ensablée ; le journal, la langue au chat.
@@ -215,6 +217,8 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     const faux = ['zzz un', 'zzz deux', 'zzz trois'].map((repond): Geste => ({ coup: { repond } }))
     assert.equal((await poster(banc, tom, `/api/puits/parties/${devinette.id}/gestes`, { depuis: 0, gestes: faux })).corps.fin, undefined)
     jouees.push({ moule: 'devinette', issue: 'en-route', etoiles: 0, tiree: false, atelier: true, ecrite: d.id })
+    // Le Sphinx n'invente à l'atelier que dans un genre au Livre fini (le verrou du 5 décembre 2026).
+    tenirLeLivrePourFini(banc, 'tom', 'cruches')
     const tiree = await commencer(tom, { moule: 'cruches', niveau: 2 })
     assert.equal((await poster(banc, tom, `/api/puits/parties/${tiree.id}/gestes`, { depuis: 0, gestes: solutionDe(tiree.corde) })).corps.fin.etoiles, 3)
     jouees.push({ moule: 'cruches', issue: 'gagnee', etoiles: 3, tiree: true, atelier: true })
@@ -264,13 +268,16 @@ test('la page du puits compte juste ce que les vraies routes ont joué, et ne di
     const { etoiles: _etoiles, ...duJour } = parIssue(jouees)
     assert.deepEqual(page.jours.at(-1), { jour: page.aujourdhui, ...duJour })
     assert.ok(page.jours.slice(0, -1).every(j => partiesDe({ ...j, etoiles: 0 }) === 0), 'rien les jours d’avant')
-    // La profondeur de tous : Zoé seule est descendue.
+    // La profondeur de tous : Zoé par sa corde, Léa par son énigme de l'atelier — Tom, qui n'y a résolu qu'une inventée, non.
     assert.deepEqual(
       { descendus: page.profondeur.descendus, plusProfonde: page.profondeur.plusProfonde, mediane: page.profondeur.mediane },
-      { descendus: 1, plusProfonde: chute, mediane: chute },
+      { descendus: 2, plusProfonde: Math.max(chute, CHUTE_DE_L_ATELIER), mediane: (chute + CHUTE_DE_L_ATELIER) / 2 },
     )
-    assert.equal(page.profondeur.tranches.reduce((n, t) => n + t.joueurs, 0), 1)
-    assert.deepEqual(page.profondeur.profonds, [{ id: idDe(banc, 'zoe'), nom: 'Zoé', login: 'zoe', suspendu: false, profondeur: chute, rang: 1 }])
+    assert.equal(page.profondeur.tranches.reduce((n, t) => n + t.joueurs, 0), 2)
+    // Le rang est partagé (invariant 15) : à égalité, les deux premières.
+    const zoeDabord = { id: idDe(banc, 'zoe'), nom: 'Zoé', login: 'zoe', suspendu: false, profondeur: chute, rang: 1 }
+    const leaEnsuite = { id: idDe(banc, 'lea'), nom: 'Léa', login: 'lea', suspendu: false, profondeur: CHUTE_DE_L_ATELIER, rang: chute > CHUTE_DE_L_ATELIER ? 2 : 1 }
+    assert.deepEqual([...page.profondeur.profonds].sort((a, b) => b.profondeur - a.profondeur || a.login.localeCompare(b.login)), chute > CHUTE_DE_L_ATELIER ? [zoeDabord, leaEnsuite] : [leaEnsuite, zoeDabord])
 
     // Genre par genre : chacun dans l'ordre de l'atelier, le nom de sa catégorie, ses parties.
     const moules = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
