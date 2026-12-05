@@ -7,6 +7,15 @@
 // c'est le look de sa carte — l'avatar et ses calques, le fond —, pas le
 // palmarès — le titre et la vitrine le suivent. Les tenues sont des cartes :
 // on glisse la carte de la loge, le cintre ouvre la liste.
+//
+// Le 5 décembre 2026, le retour du propriétaire : « le sceau ça garde le
+// légendaire précédent […] par défaut il faudrait que ça sauvegarde
+// automatiquement sur la tenue que l'on a de base. Si vraiment on veut
+// sauvegarder avec une nouvelle tenue il faudrait cliquer […] là c'est pas du
+// tout intuitif ce truc de tenue ». Une tenue était une photo : porter autre
+// chose la quittait. Elle suit maintenant ce qu'il porte, « Nouvelle tenue »
+// en garde une à part — et le calque « Sceau » se pose sur l'avatar de la
+// carte, jamais sur le premier de ses scellés.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -15,7 +24,7 @@ import { demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { AVATARS } from '../../shared/avatars'
 import { meilleureFinition } from '../../shared/profil'
 import { NOM_D_UNE_TENUE_MAX, TENUES_MAX, laTenuePortee, lireLesTenues, lireUnLook, memeLook, type LookDUneTenue, type TenueGardee } from '../../shared/tenues'
-import { calqueDOuverture, calqueDeLEssai, calquesDe, calquesNeufs, essaiDeLaTenue, lookPorte, nomDUneTenue } from '../../shared/loge'
+import { calqueDOuverture, calqueDeLEssai, calquesDe, calquesNeufs, essaiDeLaTenue, lookPorte, nomDUneTenue, sceauARegler, tenuesQuiSuivent } from '../../shared/loge'
 
 Object.assign(globalThis, {
   React,
@@ -142,6 +151,44 @@ test('la tenue qu’il porte se reconnaît — sa version d’un Éclat comprise
   const jade = { ...LEA, matieresPortees: { 'lg:phenix': 'jade' } }
   assert.equal(laTenuePortee(tenues, jade), -1)
   assert.equal(laTenuePortee([...tenues, { id: 'c', nom: 'Jade', look: { ...LOOK, eclat: { cle: 'lg:phenix', brille: true, matiere: 'jade' } } }], jade), 2)
+  // Deux tenues au même look : la dernière. Une nouvelle tenue naît de ce qu'il porte, et c'est elle qu'il porte alors —
+  // la première ferait suivre celle qu'il voulait justement garder.
+  assert.equal(laTenuePortee([...tenues, { id: 'c', nom: 'Copie', look: LOOK }], LEA), 2)
+  assert.equal(laTenuePortee([{ id: 'c', nom: 'Copie', look: LOOK }, ...tenues], LEA), 2)
+})
+
+test('la tenue suit ce qu’il porte : son look, son nom d’office avec son avatar — jamais quand il porte déjà l’une des siennes', () => {
+  const tenues: TenueGardee[] = [
+    { id: 'a', nom: 'Le Phénix', look: LOOK },
+    { id: 'b', nom: 'Soirée', look: { ...LOOK, fond: null } },
+  ]
+  const avant = JSON.stringify(tenues)
+  // Il portait la première et passe au Dragon : elle prend ce qu'il porte, et son nom d'office suit son avatar — « Le
+  // Phénix » sur un Dragon mentirait. L'autre ne bouge pas.
+  const dragon = { ...LEA, legendaire: 'lg:dragon' }
+  const suivies = tenuesQuiSuivent(tenues, 'a', dragon)
+  assert.ok(suivies)
+  assert.deepEqual(suivies[0], { id: 'a', nom: nomDUneTenue(lookPorte(dragon)), look: lookPorte(dragon) })
+  assert.notEqual(suivies[0].nom, 'Le Phénix')
+  assert.equal(suivies[1], tenues[1])
+  assert.equal(laTenuePortee(suivies, dragon), 0, 'c’est elle qu’il porte, maintenant')
+  // Un nom qu'il lui a donné reste : seul son look suit.
+  const nommee = tenuesQuiSuivent(tenues, 'b', dragon)
+  assert.deepEqual(nommee?.[1], { id: 'b', nom: 'Soirée', look: lookPorte(dragon) })
+  assert.equal(nommee?.[0], tenues[0])
+  // Un calque seul — la version d'origine de son Phénix — : la tenue le garde, son nom n'a pas à changer.
+  const origine = { ...LEA, eclatsEteints: ['lg:phenix'] }
+  assert.deepEqual(tenuesQuiSuivent(tenues, 'a', origine)?.[0], { id: 'a', nom: 'Le Phénix', look: { ...LOOK, eclat: { cle: 'lg:phenix', brille: false, matiere: null } } })
+  // Ce qu'il porte est déjà l'une de ses tenues — celle-là, ou une autre qu'il vient de remettre — : rien à écrire, et
+  // jamais deux fois la même par mégarde.
+  assert.equal(tenuesQuiSuivent(tenues, 'a', LEA), null)
+  assert.equal(tenuesQuiSuivent(tenues, 'b', LEA), null)
+  assert.equal(tenuesQuiSuivent(tenues, 'a', { ...LEA, fond: null }), null)
+  // Une tenue qui n'est plus à lui — retirée dans un autre onglet —, ou aucune : rien ne suit.
+  assert.equal(tenuesQuiSuivent(tenues, 'partie', dragon), null)
+  assert.equal(tenuesQuiSuivent([], 'a', dragon), null)
+  // Rien n'est modifié sur place : le serveur écrit ce qui lui est rendu, ou rien.
+  assert.equal(JSON.stringify(tenues), avant)
 })
 
 test('une tenue s’essaie pièce par pièce, et ce qui n’est plus à lui se tait : elle se porte sans', () => {
@@ -161,7 +208,7 @@ test('une tenue s’essaie pièce par pièce, et ce qui n’est plus à lui se t
   assert.deepEqual(essaiDeLaTenue({ ...perdue, finition: 'argent' }, LEA), { finition: 'argent' })
 })
 
-test('les tenues au serveur : garder ce qu’il porte, renommer, retirer — six au plus, sans doublon, revues après un réveil', async () => {
+test('les tenues au serveur : une de plus, de ce qu’il porte, la renommer, la retirer — six au plus, revues après un réveil', async () => {
   const banc: Banc = await demarrer()
   try {
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
@@ -181,20 +228,26 @@ test('les tenues au serveur : garder ce qu’il porte, renommer, retirer — six
     assert.equal(premiere.tenues.length, 1)
     assert.deepEqual(premiere.tenues[0].look, { avatar: '🦊', legendaire: null, finition: 'auto', bordure: 'auto', motif: null, sceau: true, fond: null, eclat: null })
     assert.equal(premiere.tenues[0].nom, 'Ma tenue')
-    // La même encore : refusée, en la nommant.
-    const doublon = await garder()
-    assert.equal(doublon.status, 400)
-    assert.equal(doublon.erreur, 'Tu la gardes déjà : « Ma tenue »')
+    // La même encore : une tenue de plus, sa copie — « Tu la gardes déjà » la refusait jusqu'au 5 décembre 2026, et
+    // « Nouvelle tenue » n'avait rien à faire tant qu'on portait une tenue gardée. Sous son nom, ses espaces resserrés ;
+    // c'est elle qu'il porte, la dernière au même look.
+    const copie = await garder({ nom: '  La   grenouille  ' })
+    assert.equal(copie.status, 200)
+    assert.deepEqual(copie.tenues.map(t => t.nom), ['Ma tenue', 'La grenouille'])
+    assert.deepEqual(copie.tenues[1].look, premiere.tenues[0].look)
+    assert.notEqual(copie.tenues[1].id, premiere.tenues[0].id)
+    const copiee = await moi()
+    assert.equal(laTenuePortee(copiee.tenues, copiee), 1)
 
-    // Une autre tenue, sous son nom — ses espaces resserrés. Un nouveau venu n'a que le Mat : il l'épingle.
-    await porter({ avatar: '🐸', finition: 'mat' })
-    const deux = await garder({ nom: '  La   grenouille  ' })
-    assert.deepEqual(deux.tenues.map(t => t.nom), ['Ma tenue', 'La grenouille'])
-    assert.equal(deux.tenues[1].look.avatar, '🐸')
-    assert.equal(deux.tenues[1].look.finition, 'mat')
+    // Ce qu'il change ensuite s'y garde, celle d'avant reste. Un nouveau venu n'a que le Mat : il l'épingle.
+    await porter({ avatar: '🐸', finition: 'mat', tenue: true })
     // Il les voit avec son profil, et la tenue qu'il porte se reconnaît.
     const profil = await moi()
-    assert.deepEqual(profil.tenues, deux.tenues)
+    const deux = { tenues: profil.tenues as TenueGardee[] }
+    assert.deepEqual(deux.tenues.map(t => t.nom), ['Ma tenue', 'La grenouille'])
+    assert.deepEqual(deux.tenues[0], premiere.tenues[0])
+    assert.equal(deux.tenues[1].look.avatar, '🐸')
+    assert.equal(deux.tenues[1].look.finition, 'mat')
     assert.equal(laTenuePortee(profil.tenues, profil), 1)
 
     // Renommer : un nom vide se refuse, une tenue partie aussi.
@@ -204,7 +257,8 @@ test('les tenues au serveur : garder ce qu’il porte, renommer, retirer — six
     assert.equal((await renommer('inconnue', 'Soirée')).erreur, 'Cette tenue n’existe plus')
     assert.deepEqual((await renommer(id, 'Soirée')).tenues.map(t => t.nom), ['Soirée', 'La grenouille'])
 
-    // Six au plus : la septième se refuse.
+    // Six au plus : la septième se refuse. Porté sans dire de tenue — une page d'avant —, rien ne suit : chaque avatar
+    // fait sa tenue.
     const autres = AVATARS.filter(a => a !== '🦊' && a !== '🐸')
     for (let i = 3; i <= TENUES_MAX; i++) {
       await porter({ avatar: autres[i] })
@@ -225,6 +279,85 @@ test('les tenues au serveur : garder ce qu’il porte, renommer, retirer — six
     // Un réveil les relit de la base, telles quelles.
     await banc.redemarrer()
     assert.deepEqual((await moi()).tenues, apres.tenues)
+  } finally {
+    await banc.close()
+  }
+})
+
+test('« Porter » fait suivre la tenue qu’il réglait — celle qu’il portait, ou celle que la loge montrait —, et aucune sans qu’on le dise', async () => {
+  const banc: Banc = await demarrer()
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const garder = async (corps: object = {}) => ((await (await ecrire(banc.url, '/api/joueur/tenues', corps, lea)).json()) as { tenues: TenueGardee[] }).tenues
+    // La réponse de « Porter » rend ses tenues avec son profil : la page les fond dans celui qu'elle tient.
+    const porter = async (patch: object) => {
+      const r = await ecrire(banc.url, '/api/joueur/moi', patch, lea, 'PUT')
+      assert.equal(r.status, 200)
+      return (await r.json()) as { profile: { avatar: string }; tenues: TenueGardee[] }
+    }
+    const moi = async () => ((await (await fetch(`${banc.url}/api/joueur/moi`, { headers: { Cookie: lea } })).json()) as any).profile
+    const looks = (tenues: TenueGardee[]) => tenues.map(t => `${t.look.avatar} ${t.look.finition}`)
+    const [singe, panda] = AVATARS.filter(a => a !== '🦊' && a !== '🐸')
+
+    // Sans tenue, rien à faire suivre : porter autre chose n'en invente pas.
+    assert.deepEqual((await porter({ avatar: '🐸', tenue: true })).tenues, [])
+    await porter({ avatar: '🦊', tenue: true })
+
+    // Sa tenue de base, puis il change d'avatar, d'où que ce soit (`true` : celle qu'il portait) : elle suit — « par
+    // défaut il faudrait que ça sauvegarde automatiquement sur la tenue que l'on a de base » —, et c'est toujours elle
+    // qu'il porte.
+    const [base] = await garder()
+    let r = await porter({ avatar: '🐸', tenue: true })
+    assert.equal(r.profile.avatar, '🐸')
+    assert.deepEqual(looks(r.tenues), ['🐸 auto'])
+    assert.equal(r.tenues[0].id, base.id)
+    let profil = await moi()
+    assert.deepEqual(profil.tenues, r.tenues)
+    assert.equal(laTenuePortee(profil.tenues, profil), 0)
+    // Ce qui n'est pas du look — un thème — ne réécrit rien : la tenue qu'il porte reste la sienne.
+    assert.deepEqual((await porter({ theme: 'ivoire', tenue: true })).tenues, r.tenues)
+
+    // « Nouvelle tenue » : sa copie, qu'il porte ; ce qu'il change ensuite s'y garde, celle d'avant reste.
+    const neuve = (await garder())[1]
+    r = await porter({ finition: 'mat', tenue: true })
+    assert.deepEqual(looks(r.tenues), ['🐸 auto', '🐸 mat'])
+
+    // La loge montrait la première — glissée sur la carte — et il y change l'avatar : c'est elle qui suit, par son
+    // identifiant, pas celle qu'il portait.
+    r = await porter({ avatar: '🦊', finition: 'auto', tenue: base.id })
+    assert.deepEqual(looks(r.tenues), ['🦊 auto', '🐸 mat'])
+    assert.deepEqual(r.tenues.map(t => t.id), [base.id, neuve.id])
+    // Remettre une tenue telle quelle ne réécrit rien ; se retrouver à porter une autre des siennes non plus, quelle que
+    // soit celle qu'on nomme : pas deux fois la même par mégarde.
+    assert.deepEqual(looks((await porter({ avatar: '🐸', finition: 'mat', tenue: neuve.id })).tenues), ['🦊 auto', '🐸 mat'])
+    assert.deepEqual(looks((await porter({ avatar: '🦊', finition: 'auto', tenue: neuve.id })).tenues), ['🦊 auto', '🐸 mat'])
+    profil = await moi()
+    assert.equal(laTenuePortee(profil.tenues, profil), 0)
+
+    // Aucune (`null` : une nouvelle tenue va naître, à part), une page d'avant (pas de champ), une tenue partie, n'importe
+    // quoi : ce qu'il porte passe, ses tenues ne bougent pas.
+    for (const tenue of [null, undefined, 'partie', 12, {}, false]) {
+      r = await porter({ avatar: singe, ...(tenue !== undefined && { tenue }) })
+      assert.equal(r.profile.avatar, singe)
+      assert.deepEqual(looks(r.tenues), ['🦊 auto', '🐸 mat'], JSON.stringify(tenue))
+      await porter({ avatar: '🦊' })
+    }
+    // Il ne porte plus aucune des siennes : `true` n'a rien à faire suivre, et n'en écrase aucune.
+    await porter({ avatar: singe })
+    assert.deepEqual(looks((await porter({ avatar: panda, tenue: true })).tenues), ['🦊 auto', '🐸 mat'])
+
+    // Un refus n'écrit rien, tenue comprise : tout passe ou rien.
+    const refus = await ecrire(banc.url, '/api/joueur/moi', { legendaire: 'lg:kraken', finition: 'mat', tenue: base.id }, lea, 'PUT')
+    assert.equal(refus.status, 400)
+    assert.deepEqual(looks((await moi()).tenues), ['🦊 auto', '🐸 mat'])
+
+    // Un nom qu'il lui a donné reste quand elle suit ; relue après un réveil.
+    await ecrire(banc.url, `/api/joueur/tenues/${base.id}`, { nom: 'Soirée' }, lea, 'PUT')
+    await porter({ avatar: '🦊' })
+    r = await porter({ avatar: panda, tenue: true })
+    assert.deepEqual(r.tenues[0], { id: base.id, nom: 'Soirée', look: { ...base.look, avatar: panda } })
+    await banc.redemarrer()
+    assert.deepEqual((await moi()).tenues, r.tenues)
   } finally {
     await banc.close()
   }
@@ -258,13 +391,35 @@ test('sur la carte de la loge : la tranche des autres tenues, le cintre et un po
   assert.match(carte, /<i class="loge-point portee"><\/i><i class="loge-point montree"><\/i>/)
 
   // La loge : le doigt glisse la carte d'une tenue à l'autre, le cintre ouvre la liste ; une tenue montrée remplace le
-  // look de l'essai et garde le reste (un titre, un thème) ; toucher un calque la quitte.
+  // look de l'essai et garde le reste (un titre, un thème).
   const LOGE = source('components/Loge.tsx')
   assert.match(LOGE, /paquet=\{\{ noms: tenues\.map\(t => t\.nom\), portee, montree, onCintre: \(\) => setListeOuverte\(true\), onGlisser: glisser \}\}/)
   assert.match(LOGE, /setEssai\(e => \(\{ \.\.\.sansLeLook\(e\), \.\.\.essaiDeLaTenue\(t\.look, profil\) \}\)\)/)
-  assert.match(LOGE, /if \(Object\.keys\(morceau\)\.some\(k => \(DU_LOOK as readonly string\[\]\)\.includes\(k\)\)\) setTenueMontree\(null\)/)
-  // « Garder ce que je porte » porte d'abord l'essai en cours : on compose avec les calques, puis on garde.
-  assert.match(LOGE, /const garder = async \(\) => \{\s*if \(busy \|\| !\(await porter\(\)\)\) return\s*await tenir\(\(\) => api\.joueur\.garderUneTenue\(\)\)/)
+  // Toucher un calque ne la quitte plus (le 5 décembre 2026) : c'est elle qu'il règle. La carte montre la tenue glissée,
+  // sinon celle qu'il porte, et « Porter » la fait suivre — retenue par son identifiant : un rang glisserait sur la
+  // voisine quand une tenue s'en va, et c'est une autre que « Porter » réécrirait.
+  const essayer = LOGE.slice(LOGE.indexOf('const essayer = (morceau: Essai) => {'), LOGE.indexOf('// ── Ses tenues ──'))
+  assert.ok(essayer.length > 0)
+  assert.doesNotMatch(essayer, /setTenueMontree/)
+  assert.match(LOGE, /const \[tenueMontree, setTenueMontree\] = useState<string \| null>\(null\)/)
+  assert.match(LOGE, /const glissee = tenueMontree === null \? -1 : tenues\.findIndex\(t => t\.id === tenueMontree\)\s*const montree = glissee >= 0 \? glissee : portee/)
+  assert.match(LOGE, /setTenueMontree\(t\.id\)/)
+  assert.match(LOGE, /const porter = \(\): Promise<boolean> => porterAvec\(tenues\[montree\]\?\.id \?\? null\)/)
+  // D'où qu'il change ce qu'il porte — une fin de partie, la boutique —, sa tenue suit : la page le demande d'office
+  // (`true`, celle qu'il portait), sauf si la loge nomme la sienne, ou aucune.
+  assert.match(source('api.ts'), /JSON\.stringify\(\{ \.\.\.patch, tenue: patch\.tenue === undefined \? true : patch\.tenue \}\)/)
+  // Ses tenues reviennent avec le profil : la page les fond dans celui qu'elle tient, sans rien redemander.
+  assert.match(source('views/ProfilApp.tsx'), /const \{ profile, tenues \} = await api\.joueur\.enregistrer\(patch\)/)
+  assert.match(source('views/ProfilApp.tsx'), /\.\.\.\(tenues && \{ tenues \}\)/)
+  // « Nouvelle tenue » : l'essai en cours se porte d'abord, sans toucher à aucune de ses tenues (`null`) — c'est le geste
+  // de qui veut garder celle d'avant —, puis la nouvelle naît de ce qu'il porte. Un second toucher parti pendant
+  // l'aller-retour n'en fait pas deux : le serveur ne refuse plus un doublon.
+  assert.match(
+    LOGE,
+    /const nouvelleTenue = async \(\) => \{\s*if \(busy \|\| enCreation\.current\) return\s*enCreation\.current = true\s*try \{\s*if \(await porterAvec\(null\)\) await tenir\(\(\) => api\.joueur\.garderUneTenue\(\)\)\s*\} finally \{\s*enCreation\.current = false\s*\}\s*\}/,
+  )
+  assert.match(LOGE, /<Icon name="plus" \/>\s*Nouvelle tenue\s*<\/button>/)
+  assert.doesNotMatch(LOGE.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), /Garder ce que je porte/)
   // Le glissé : jamais à la souris, jamais hors de l'écran, et le clic qui le suit ne l'ouvre pas en grand.
   const TETE = source('components/LogeTete.tsx')
   assert.match(TETE, /e\.isPrimary && e\.pointerType !== 'mouse'/)
@@ -317,4 +472,66 @@ test('le rail dit ce que la carte porte : l’avatar dans sa version, la gemme p
     [undefined, 'à gagner'],
   ])
   assert.match(source('styles.css'), /\.calque-nom \.finition-teinte \{ display: inline-block;/)
+})
+
+test('le calque « Sceau » se pose sur l’avatar de la carte, jamais sur un autre — éteint sur un avatar sans sceau', async () => {
+  // Le retour du propriétaire du 5 décembre 2026 : « le sceau ça garde le légendaire précédent ». Le Phénix scellé, puis
+  // le Dragon — porté, essayé, ou venu d'une tenue glissée —, qui n'a pas son sceau : le calque et sa grille montraient
+  // encore le Phénix, le premier de ses scellés, à côté du Dragon de la carte.
+  const rail = (profil: object = {}, essai: object = {}, actif = 'avatar') =>
+    rendu('components/Apparence', 'RailDesCalques', { profil: { ...LEA, ...profil }, essai, calques: calquesDe({ ...LEA, ...profil }), actif, neufs: new Set(), onChoisir: () => {} })
+  const calque = (html: string, c: string) => html.split(`id="calque-${c}"`)[1].split('</button>')[0]
+  const grille = (profil: object = {}, essai: object = {}) => rendu('components/Apparence', 'MonSceau', { profil: { ...LEA, ...profil }, essai, essayer: () => {}, busy: false })
+
+  // La règle : un sceau à régler, c'est un légendaire scellé sur la carte — rien d'autre.
+  assert.ok(sceauARegler(LEA))
+  assert.ok(!sceauARegler({ ...LEA, legendaire: 'lg:dragon' }))
+  assert.ok(!sceauARegler({ ...LEA, legendaire: null }))
+  assert.ok(!sceauARegler({ legendaire: 'lg:phenix' }), 'un serveur d’avant ne dit pas ses scellés')
+
+  // Le Phénix scellé qu'il porte : le calque allumé, son étoile — masquée, le Phénix sans elle.
+  const phenix = calque(await rail(), 'sceau')
+  assert.match(phenix, /lg-phenix/)
+  assert.match(phenix, /av-scelle/)
+  assert.doesNotMatch(phenix, /eteint|aria-disabled/)
+  const masque = calque(await rail({ sceauMasque: true }), 'sceau')
+  assert.match(masque, /lg-phenix/)
+  assert.doesNotMatch(masque, /av-scelle|eteint/)
+
+  // Le Dragon sans sceau, porté ou seulement essayé : le calque montre le Dragon de la carte, éteint — plus de Phénix,
+  // plus d'étoile. Il ne disparaît pas : le rail ne saute pas sous le doigt.
+  for (const [profil, essai] of [
+    [{ legendaire: 'lg:dragon' }, {}],
+    [{}, { legendaire: 'lg:dragon' }],
+  ] as const) {
+    const dragon = calque(await rail(profil, essai), 'sceau')
+    assert.match(dragon, /^[^>]*aria-disabled="true"[^>]*class="loge-calque[^"]* eteint"/)
+    assert.match(dragon, /lg-dragon/)
+    assert.doesNotMatch(dragon, /lg-phenix|av-scelle/)
+    // Sa grille n'a rien à régler.
+    assert.equal(await grille(profil, essai), '')
+  }
+  // Son emoji : pas de légendaire du tout dans le calque.
+  const emoji = calque(await rail({}, { avatar: '🐸' }), 'sceau')
+  assert.match(emoji, /eteint/)
+  assert.match(emoji, /<span class="av-emoji">🐸<\/span>/)
+  assert.doesNotMatch(emoji, /lg-|av-scelle/)
+  assert.equal(await grille({}, { avatar: '🐸' }), '')
+  // Le Phénix revenu à l'essai sur un Dragon porté : le calque se rallume, sa grille revient — sur le Phénix.
+  assert.doesNotMatch(calque(await rail({ legendaire: 'lg:dragon' }, { legendaire: 'lg:phenix' }), 'sceau'), /eteint/)
+  const revenue = await grille({ legendaire: 'lg:dragon' }, { legendaire: 'lg:phenix' })
+  assert.equal([...revenue.matchAll(/lg-phenix /g)].length, 2, 'Montré et Masqué, le Phénix')
+  assert.doesNotMatch(revenue, /lg-dragon/)
+
+  // Le calque « Sceau » ouvert, puis un avatar sans sceau sur la carte : la pièce rend la grille des avatars, pas un
+  // panneau vide sous un onglet éteint.
+  const piece = (essai: object) =>
+    rendu('components/Apparence', 'PieceDeLAvatar', { profil: LEA, essai, essayer: () => {}, busy: false, calque: 'sceau', onCalque: () => {} })
+  const ouverte = await piece({})
+  assert.match(calque(ouverte, 'sceau'), /^[^>]*aria-selected="true"/)
+  assert.match(ouverte, /aria-label="Mon sceau"/)
+  const sansSceau = await piece({ legendaire: 'lg:dragon' })
+  assert.match(calque(sansSceau, 'avatar'), /^[^>]*aria-selected="true"/)
+  assert.match(calque(sansSceau, 'sceau'), /^[^>]*aria-selected="false"/)
+  assert.doesNotMatch(sansSceau, /aria-label="Mon sceau"/)
 })

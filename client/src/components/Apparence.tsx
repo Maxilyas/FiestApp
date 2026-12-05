@@ -24,7 +24,7 @@ import { brancheDe, deLaBranche, portrait as portraitDe, type CleDeBranche } fro
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { FONDS, FONDS_EN_BOUTIQUE, fondsMontres } from '../../../shared/fonds'
 import { AUCUNE_GERBE, GERBES, gerbesMontrees } from '../../../shared/gerbes'
-import { avatarMontre, avatarsNeufs, avecLEssai, bordureNeuve, calquesDe, calquesNeufs, cibleDeLEclat, type CalqueDeLAvatar, type Essai } from '../../../shared/loge'
+import { avatarMontre, avatarsNeufs, avecLEssai, bordureNeuve, calquesDe, calquesNeufs, cibleDeLEclat, sceauARegler, type CalqueDeLAvatar, type Essai } from '../../../shared/loge'
 import { ongletVise } from './Onglets'
 import { sonAvatar } from '../../../shared/sonAvatar'
 import { GerbeDeJuste } from './Gerbe'
@@ -32,7 +32,7 @@ import { brancheDuMaitre, cleDeMaitre, maitresDe, nomDuTitre } from '../../../sh
 import { moisDuChampion } from '../../../shared/jour'
 import { nomDuTitreDuDefi } from '../../../shared/cabinet/sceaux'
 import { FINITIONS, NOM_FINITION, brilleChez, clesQuiBrillent, eclatChez, finitionSur, meilleureFinition, type FinitionChoisie, type PublicProfileDetail } from '../../../shared/profil'
-import { NOM_DE_LA_MATIERE, enMatiere, matieresATailler, matieresOuvertes, peutSeTailler, type EclatPorte, type Matiere, type MatiereTaillee } from '../../../shared/matieres'
+import { NOM_DE_LA_MATIERE, enMatiere, matieresATailler, matieresOuvertes, peutSeTailler, type Matiere, type MatiereTaillee } from '../../../shared/matieres'
 import type { PropsDUnePiece } from './choix'
 import { MOTIFS, motif as leMotif } from '../../../shared/motifs'
 
@@ -740,25 +740,27 @@ export function MesMotifs({ profil, essai, essayer }: PropsDUnePiece) {
 
 /**
  * Le sceau de ses légendaires (le calque « Sceau ») : « Montré », d'office,
- * ou « Masqué » — chacun son avatar, l'étoile au sommet ou non. Le calque ne
- * paraît qu'à qui a déjà un légendaire scellé : rien à régler avant. Masqué,
- * le sceau reste à lui et compte partout ; seule la salle ne le voit plus,
- * comme la version d'origine d'un avatar éclaté.
+ * ou « Masqué » — chacun l'avatar que la carte montre, dans sa version,
+ * l'étoile au sommet ou non. Le calque ne paraît qu'à qui a déjà un
+ * légendaire scellé, et sa grille que sur un légendaire scellé : sur un autre
+ * avatar, rien à régler — elle montrait alors le premier de ses scellés, le
+ * Phénix sous une Comète portée (`sceauARegler`). Masqué, le sceau reste à
+ * lui et compte partout ; seule la salle ne le voit plus, comme la version
+ * d'origine d'un avatar éclaté.
  */
 export function MonSceau({ profil, essai, essayer }: PropsDUnePiece) {
-  const scelles = profil.scelles ?? []
-  if (scelles.length === 0) return null
   const vu = avecLEssai(profil, essai)
+  if (!sceauARegler(vu)) return null
   const montre = !vu.sceauMasque
   const porte = !profil.sceauMasque
-  const sur = scelleMontre(vu, scelles)
+  const lAvatar = sonAvatar(vu)
   const uneCase = (montrer: boolean, nom: string) => (
     <CaseDeCalque
       key={nom}
       etat={{ montre: montre === montrer, porte: porte === montrer }}
       label={`Sceau ${nom.toLowerCase()}`}
       nom={nom}
-      dessin={<Avatar avatar={vu.avatar} legendaire={sur} eclat={versionDe(vu, sur)} finition={vu.finition} sceau={montrer} />}
+      dessin={<Avatar {...lAvatar} finition={vu.finition} sceau={montrer} />}
       onClick={() => essayer({ sceau: montrer })}
     />
   )
@@ -768,22 +770,6 @@ export function MonSceau({ profil, essai, essayer }: PropsDUnePiece) {
       {uneCase(false, 'Masqué')}
     </div>
   )
-}
-
-/** Le légendaire que le sceau montre : celui qu'il porte s'il est scellé, sinon le premier des scellés — l'étoile ne se pose que sur eux. */
-function scelleMontre(vu: PublicProfileDetail, scelles: readonly string[]): string {
-  return vu.legendaire && scelles.includes(vu.legendaire) ? vu.legendaire : scelles[0]
-}
-
-/**
- * Un légendaire dans la version qu'il en montre — rare, sa matière, ou
- * d'origine —, essai compris : la carte le porte ainsi. Montré d'origine, le
- * Phénix orange d'un aperçu, sous un Phénix de glace sur la carte, se lisait
- * comme un autre avatar (le 26 novembre 2026).
- */
-function versionDe(vu: PublicProfileDetail, legendaire: string): false | EclatPorte {
-  const cible = cibleDeLEclat({ avatar: vu.avatar, legendaire }, vu.eclats)
-  return cible ? eclatChez(vu, cible) : false
 }
 
 /**
@@ -829,8 +815,8 @@ export function MaVersion({ profil, essai, essayer }: PropsDUnePiece) {
  * lui, le pointillé de l'essai, le point rouge du neuf. Le rail est le résumé
  * de la tenue autant que son sélecteur. Un seul arrêt de Tab, les flèches
  * passent au voisin, comme la rangée des pièces. « Version » s'éteint sur un
- * avatar qui n'a pas éclaté — il ne disparaît pas : le rail ne saute pas sous
- * le doigt.
+ * avatar qui n'a pas éclaté, « Sceau » sur un avatar qui n'est pas scellé —
+ * ils ne disparaissent pas : le rail ne saute pas sous le doigt.
  */
 export function RailDesCalques({
   profil,
@@ -854,7 +840,7 @@ export function RailDesCalques({
   const eclate = !!cible && profil.eclats.includes(cible)
   const lAvatar = sonAvatar(vu)
   const borduree = bordurePortee(vu.bordureChoisie ?? 'auto', profil.bordures, vu.motifChoisi)
-  const scelles = profil.scelles ?? []
+  const scelle = sceauARegler(vu)
   // Sa version : la gemme de l'Éclat, aux couleurs de la matière qu'il montre — grise, d'origine. L'avatar seul, d'origine,
   // y était, et la case « Avatar » aussi : le Phénix orange sous le Phénix de glace de la carte se lisait comme un autre.
   const version = eclate && cible ? eclatChez(vu, cible) : false
@@ -864,7 +850,9 @@ export function RailDesCalques({
     version: <i className={'loge-gemme-eclat' + (version === false ? ' d-origine' : typeof version === 'string' ? ` av-matiere-${version}` : '')} />,
     finition: <i className={`finition-teinte teinte-${divin(vu.legendaire) && vu.finitionChoisie === 'auto' ? 'divin' : vu.finition}`} />,
     bordure: borduree ? <Avatar {...lAvatar} finition={vu.finition} bordure={borduree} /> : <i className="bordure-sans" />,
-    sceau: scelles.length > 0 ? <Avatar avatar={vu.avatar} legendaire={scelleMontre(vu, scelles)} eclat={versionDe(vu, scelleMontre(vu, scelles))} sceau={!vu.sceauMasque} /> : null,
+    // L'avatar de la carte, son étoile s'il est scellé et qu'il la montre — jamais un autre légendaire : sur un avatar
+    // sans sceau, le calque s'éteint (`sceauARegler`).
+    sceau: <Avatar {...lAvatar} sceau={scelle && !vu.sceauMasque} />,
   }
   const essaye: Record<CalqueDeLAvatar, boolean> = {
     avatar: essai.avatar !== undefined || essai.legendaire !== undefined,
@@ -884,7 +872,7 @@ export function RailDesCalques({
   return (
     <div ref={liste} className="loge-calques" role="tablist" aria-label="Ce que je règle de mon avatar" style={{ '--calques': calques.length } as CSSProperties}>
       {calques.map((c, i) => {
-        const eteint = c === 'version' && !eclate
+        const eteint = (c === 'version' && !eclate) || (c === 'sceau' && !scelle)
         return (
           <button
             key={c}
@@ -921,12 +909,15 @@ export function RailDesCalques({
 
 /**
  * La pièce « Avatar » : le rail, puis le calque ouvert. La loge tient le
- * calque (`Loge.tsx`) : quitter la pièce et y revenir le retrouve.
+ * calque (`Loge.tsx`) : quitter la pièce et y revenir le retrouve. Le sceau
+ * ouvert, puis un avatar sans sceau sur la carte — une tenue glissée — : son
+ * calque éteint n'a rien à régler, la grille des avatars prend sa place, et
+ * la sienne revient avec un légendaire scellé.
  */
 export function PieceDeLAvatar(props: PropsDUnePiece & { calque: CalqueDeLAvatar; onCalque: (c: CalqueDeLAvatar) => void }) {
   const { profil, essai, neufs, calque, onCalque } = props
   const calques = calquesDe(profil)
-  const actif = calques.includes(calque) ? calque : 'avatar'
+  const actif = !calques.includes(calque) || (calque === 'sceau' && !sceauARegler(avecLEssai(profil, essai))) ? 'avatar' : calque
   return (
     <>
       <RailDesCalques profil={profil} essai={essai} calques={calques} actif={actif} neufs={calquesNeufs(neufs ?? [])} onChoisir={onCalque} />

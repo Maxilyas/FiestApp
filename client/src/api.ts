@@ -531,8 +531,13 @@ export const api = {
       eclatDeReserve?: string
       /** Le compagnon de sa niche, parmi ceux qu'il a adoptés ; null : la règle (`compagnonDeLaNiche`). */
       niche?: string | null
+      /** La tenue qui suit ce qu'il porte : celle que la loge montrait, ou null — aucune. Absente, celle qu'il portait. */
+      tenue?: string | null
     }) =>
-      req<{ profile: PublicProfile }>('/api/joueur/moi', { method: 'PUT', body: JSON.stringify(patch) }),
+      // Sa tenue suit ce qu'il porte, d'où qu'il le change — la loge, une fin de partie, la boutique (le 5 décembre
+      // 2026) : `tenue: true`, celle qu'il portait avant, sauf si la loge en nomme une, ou aucune. Le serveur ne touche
+      // à aucune tenue sans ce champ : une page d'avant ne l'envoie pas. Ses tenues reviennent avec le profil.
+      req<{ profile: PublicProfile; tenues?: TenueGardee[] }>('/api/joueur/moi', { method: 'PUT', body: JSON.stringify({ ...patch, tenue: patch.tenue === undefined ? true : patch.tenue }) }),
     /**
      * Acheter un thème en confettis, et le porter aussitôt — ou le garder pour
      * plus tard (`porter: false`). Pas de reprise au réveil du serveur :
@@ -562,7 +567,7 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ motif, porter }),
       }),
-    /** Ses tenues : garder ce qu'il porte (sous ce nom, ou celui de son avatar), renommer, retirer — la liste entière revient. */
+    /** Ses tenues : une de plus, de ce qu'il porte (sous ce nom, ou celui de son avatar), renommer, retirer — la liste entière revient. */
     garderUneTenue: (nom?: string) => req<{ tenues: TenueGardee[] }>('/api/joueur/tenues', { method: 'POST', body: JSON.stringify({ nom }) }),
     renommerUneTenue: (id: string, nom: string) =>
       req<{ tenues: TenueGardee[] }>(`/api/joueur/tenues/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ nom }) }),
