@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
-import { TROP_DE_COUPS } from '../../shared/puits/dire'
+import { TROP_DE_COUPS, ditLeTournant } from '../../shared/puits/dire'
 import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
@@ -164,6 +164,29 @@ test('le téléphone tient la borne avant le serveur : il prévient, refuse le g
   assert.equal(tassee.length, 1, 'un report, et un essai vide')
   assert.ok('gestes' in apresUnCoup(m, f, 7, tassee, unCoup))
   assert.ok('gestes' in apresUneAnnulation(m, f, 7, [...tassee, { coup: unCoup }]))
+})
+
+test('un duel perdu dit au téléphone à quel coup il a tourné, sans rien dire du coup qu’il fallait', async () => {
+  // Le 5 décembre 2026 : une défaite ne disait rien de sa cause, et des joueurs lisaient « impossible à gagner » d'un
+  // duel perdu dès leur premier coup.
+  const { apresUnCoup } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.dalles!
+  const f = FICHES_OUVERTES.find(x => x.moule === 'dalles')!
+  const depart = m.depart(f, 0)
+  // Un premier coup qui laisse la partie au Sphinx, trouvé par le programme — jamais écrit ici.
+  const faute = m.coups!(f, depart).find(c => { const e = m.jouer(f, depart, c).etat; return e && !m.fini(f, e) && m.peutGagner!(f, e) })
+  assert.ok(faute, 'une faute possible au premier coup')
+  let r = apresUnCoup(m, f, 7, [], faute)
+  for (let pas = 0; pas < 40 && !r.perdue; pas++) r = apresUnCoup(m, f, 7, r.gestes, m.coups!(f, r.rejeu.etat)[0])
+  assert.ok(r.perdue, 'contre un Sphinx sans faute, la partie est perdue')
+  assert.equal(r.perdue.tournant, ditLeTournant(1))
+  assert.equal(ditLeTournant(1), 'Tout s’est joué à ton *premier* coup.')
+  assert.equal(ditLeTournant(3), 'Tout s’est joué à ton *3ᵉ* coup : avant, tu pouvais gagner.')
+  // Deux lignes de la boîte du Sphinx au plus, comme les autres répliques d'une salle.
+  assert.ok(ditLeTournant(12).replace(/\*/g, '').length <= 58, ditLeTournant(12))
+  // Un chemin n'a pas de tournant : son malheur se dit seul.
+  const chemin = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
+  assert.equal(apresUnCoup(MOULES_OUVERTS.traversee!, chemin, 7, [], { traverse: ['homme', 'chou'] }).perdue.tournant, undefined)
 })
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {

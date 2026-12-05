@@ -9,7 +9,7 @@ import { espacesFines } from '../format'
 import { lesFeuillesDuPuits } from '../puits'
 import { retenirLeSon, sonVoulu } from '../sphinx'
 import { divin } from '../../../shared/divins'
-import { MOULES_OUVERTS, ficheOuverte } from '../../../shared/puits/catalogue'
+import { MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte } from '../../../shared/puits/catalogue'
 import { strateFranchie } from '../../../shared/puits/strates'
 import { SOCLES, compteDe, depuisLeRang, indiceDe, jusquAuRang, peutAnnuler, peutSouffler, pluriel, rejouer, verifier, type Fiche, type Geste, type MouleQuelconque, type Socle, type Verdict } from '../../../shared/puits/socle'
 import { phrasesDuProchain, type ClassementDuPuits, type FinDUnePartie, type IssueDesGestes, type PageDuPuits, type PartieDuPuits, type Pouce, type PuitsFerme, type VueDuSecret } from '../../../shared/puits/vues'
@@ -468,7 +468,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       setOccupe(true)
       let partie: PartieDuPuits
       try {
-        partie = await api.puits.commencer(demande)
+        // Les règles que cette page sait jouer : le serveur les écrit dans la corde d'une partie neuve, et la rejoue sous
+        // elles — une page d'avant, qui ne les dit pas, garde les siennes (`REGLES_DU_PUITS`).
+        partie = await api.puits.commencer({ ...demande, regles: REGLES_DU_PUITS })
       } finally {
         setOccupe(false)
       }
@@ -675,6 +677,11 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       const reste = sur.fiche.essais != null && sur.partie.origine === 'puits' && r.rejeu.defaites <= sur.fiche.essais ? resteDit(sur.fiche.essais - r.rejeu.defaites) : ''
       parler(reste ? `${malheur.phrase} ${reste}` : malheur.phrase)
       window.setTimeout(() => poserLeJeu(avant => (encoreLa(avant) && avant.montre ? { ...avant, montre: null, fige: false } : avant)), calme ? 600 : 1700)
+      // Un duel perdu : le plateau reparti, le Sphinx dit à quel coup la partie a tourné — sa défaite a eu le temps de se
+      // lire. Seulement s'il n'a ni rejoué ni rien demandé depuis : une réplique neuve couperait sa question.
+      const tournant = malheur.tournant
+      const scenario = jeton.current
+      if (tournant) window.setTimeout(() => scenario === jeton.current && encoreLa(jeuRef.current) && parler(tournant), calme ? 1400 : 3000)
       envoyerApresUnSilence()
     }
     // Un duel : son coup se voit d'abord, le plateau figé le temps que le Sphinx pose le sien — sa riposte est déjà dans la liste.
@@ -748,8 +755,10 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         return auServeur({ coup: { souffle: true }, indice: true }, mots.dits[Math.min(s.deja, mots.dits.length - 1)]!)
       }
       if (!sur.moule) return
+      // Dans un duel, c'est un coup qu'il souffle, pas un pas — et d'une position perdue, il n'a rien à souffler.
+      const duel = !!sur.moule.riposte
       if (!rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes).indices) {
-        const veut = await demander(j, 'Je te souffle le pas suivant ? Ta troisième étoile s’envolera.', [
+        const veut = await demander(j, duel ? 'Je te souffle ton coup ? Ta troisième étoile s’envolera.' : 'Je te souffle le pas suivant ? Ta troisième étoile s’envolera.', [
           ['non', 'Non, je cherche'],
           ['oui', 'Oui, souffle-moi'],
         ])
@@ -759,9 +768,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       const la = jeuRef.current
       if (!la?.moule || !la.verdict || la.fige || la.solution) return
       const coup = indiceDe(la.moule, la.fiche, la.verdict, rejouer(la.moule, la.fiche, la.partie.graine, la.gestes).etat)
-      if (coup == null) return ecrire(j, 'D’ici, je ne vois pas plus loin que toi. Annule quelques pas, ou recommence.')
+      if (coup == null) return ecrire(j, duel ? 'D’ici, plus aucun coup ne me bat. Reprends du début.' : 'D’ici, je ne vois pas plus loin que toi. Annule quelques pas, ou recommence.')
       agir(coup, true)
-      if (j === jeton.current) await ecrire(j, 'Ce pas-là. La suite est à toi.')
+      if (j === jeton.current) await ecrire(j, duel ? 'Ce coup-là. La suite est à toi.' : 'Ce pas-là. La suite est à toi.')
     })
 
   /** Quitter l'énigme : ce qui est joué part d'abord, puis on revient d'où l'on venait — elle attend, rien n'est perdu. */

@@ -21,7 +21,8 @@ export const SOCLES: Record<Socle, { nom: string; dit: string }> = {
   pose: { nom: 'La Pose', dit: 'Placer ou tracer, sous une contrainte.' },
   preuve: { nom: 'La Preuve', dit: 'Des indices, une seule conclusion.' },
   sonde: { nom: 'La Sonde', dit: 'Le Sphinx cache quelque chose : questionne-le.' },
-  duel: { nom: 'Le Duel', dit: 'Tu joues contre lui, et il ne se trompe jamais.' },
+  // « Et il ne se trompe jamais », jusqu'au 5 décembre 2026 : il se trompe désormais aux petits niveaux (`CHANCE_D_ERREUR_DU_SPHINX`).
+  duel: { nom: 'Le Duel', dit: 'Tu joues contre lui. Plus bas, il ne se trompe plus.' },
   lettre: { nom: 'La Lettre', dit: 'Des mots, des chiffres, des codes.' },
 }
 export const ORDRE_DES_SOCLES = Object.keys(SOCLES) as Socle[]
@@ -57,6 +58,12 @@ export interface Fiche {
   tiree?: boolean
   /** Sa famille dans son moule (`Moule.familles`), quand le moule en a : l'atelier les range par elle. */
   famille?: string
+  /**
+   * Un duel où le Sphinx peut se tromper (`riposteDuSphinx`) : jamais écrit sur une fiche — posé sur sa copie par les
+   * règles sous lesquelles la partie a commencé (`sousSesRegles`, `shared/puits/catalogue.ts`). Une partie d'avant garde
+   * son Sphinx sans faute : son rejeu ne change jamais.
+   */
+  faillible?: true
 }
 
 export type Fin = { gagne: true } | { perdu: string } | null
@@ -94,6 +101,11 @@ export interface Moule<F extends Fiche = Fiche, E = unknown, C = unknown> {
   signature?(e: E): string
   /** Dans un duel, le coup du Sphinx. Son hasard lui est donné : le serveur doit pouvoir le rejouer. */
   riposte?(f: F, e: E, hasard: () => number): C
+  /**
+   * Dans un duel : celui qui doit jouer d'ici peut-il gagner, quoi que fasse l'autre ? De quoi dire, après une défaite,
+   * à quel coup la partie a tourné (`tournantDe`) — jamais quel coup il fallait jouer.
+   */
+  peutGagner?(f: F, e: E): boolean
   verifier?(f: F): Verdict<C>
   /** Fabrique une énigme : même graine, même énigme. */
   tirer?(graine: number, niveau: Niveau): F
@@ -395,11 +407,68 @@ export function tasser<C>(gestes: readonly Geste<C>[], r: { debut: number; repor
   return [{ report: r.report }, ...gestes.slice(r.debut)]
 }
 
+/* ------------------------------------------------------------------ */
+/* Le Sphinx d'un duel                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * La chance que le Sphinx laisse passer une faute du joueur, niveau par niveau : quand il a un coup qui gagne, celle
+ * de jouer autre chose — un choix de produit (`docs/reference/baremes.md`), arrêté avec le propriétaire le 5 décembre
+ * 2026. Jusque-là il ne se trompait jamais, à aucun niveau : qui commence pouvait toujours gagner, mais une seule faute
+ * perdait la partie, et un joueur qui cherche gagnait une partie sur vingt au premier niveau de la tablette, trois sur
+ * mille au quatrième (« le seul moyen de gagner, c'est que l'adversaire fasse une erreur, et je crois bien qu'il est
+ * programmé pour ne pas en faire », un joueur). Au plus haut niveau, il ne se trompe toujours pas.
+ */
+export const CHANCE_D_ERREUR_DU_SPHINX: Readonly<Record<Niveau, number>> = { 1: 0.6, 2: 0.4, 3: 0.25, 4: 0.1, 5: 0 }
+
+/**
+ * La riposte du Sphinx, parmi ses coups permis (`tous`) : un de ceux qui gagnent (`bons`) s'il en a — sauf, dans une
+ * partie où il peut se tromper (`Fiche.faillible`), la fois où il en joue un autre —, sinon n'importe lequel. `bons`
+ * est fait des mêmes objets que `tous`. Une partie d'avant (sans `faillible`) tire son hasard comme avant, un seul
+ * appel : son rejeu ne change pas.
+ */
+export function riposteDuSphinx<C>(f: Pick<Fiche, 'niveau' | 'faillible'>, hasard: () => number, bons: readonly C[], tous: readonly C[]): C {
+  if (!bons.length) return parmi(hasard, tous)
+  if (f.faillible) {
+    const autres = tous.filter(c => !bons.includes(c))
+    // Le tirage se fait à chaque riposte, même là où il ne peut pas se tromper : la suite du hasard n'en dépend pas.
+    if (hasard() < CHANCE_D_ERREUR_DU_SPHINX[f.niveau] && autres.length) return parmi(hasard, autres)
+  }
+  return parmi(hasard, bons)
+}
+
+/**
+ * À quel coup du joueur une partie perdue a tourné : le dernier où il pouvait encore gagner et a laissé au Sphinx de
+ * quoi le battre — le dernier, parce qu'un Sphinx faillible a pu lui rendre la main entre-temps. `gestes` finit par le
+ * coup qui a perdu la partie. Rien de la solution : on apprend où chercher, pas quoi jouer. Null là où le moule ne sait
+ * pas le dire (`peutGagner`).
+ */
+export function tournantDe<F extends Fiche, E, C>(m: Moule<F, E, C>, f: F, graine: number, gestes: readonly Geste<C>[]): number | null {
+  if (!m.peutGagner || !m.riposte || !gestes.length) return null
+  const dernier = gestes.length - 1
+  // La partie perdue commence où commençait l'essai en cours avant son dernier coup : ce coup-là a déjà fait repartir l'énigme.
+  const debut = rejouer(m, f, graine, gestes.slice(0, dernier)).debut
+  let tournant: number | null = null
+  let coups = 0
+  for (let place = debut; place <= dernier; place++) {
+    const geste = gestes[place]!
+    if (!('coup' in geste)) continue
+    const avant = rejouer(m, f, graine, gestes.slice(0, place)).etat
+    const joue = m.jouer(f, avant, geste.coup)
+    if (!joue.etat) return null
+    coups++
+    const fin = m.fini(f, joue.etat)
+    const perdLa = fin ? 'perdu' in fin : m.peutGagner(f, joue.etat)
+    if (perdLa && m.peutGagner(f, avant)) tournant = coups
+  }
+  return tournant
+}
+
 /**
  * Le pas que le Sphinx souffle, de l'état où l'on est : celui du moule s'il sait le dire (`Moule.indice`) ; sinon,
  * pour un chemin, le pas suivant de sa solution si l'on est encore dessus, ou le premier pas du plus court chemin
- * d'ici. Null quand il n'en sait rien — une pose sans `indice`, un duel, ou un chemin trop vaste pour être parcouru sur
- * un téléphone : la page n'offre alors pas d'indice. Le damier et le trait n'en ont pas, et n'en auront pas sans le
+ * d'ici. Null quand il n'en sait rien — une pose sans `indice`, un chemin trop vaste pour être parcouru sur un
+ * téléphone : la page n'offre alors pas d'indice — ou, dans un duel, d'une position que plus aucun coup ne gagne. Le damier et le trait n'en ont pas, et n'en auront pas sans le
  * donner à toutes leurs fiches : ils ont des énigmes « C'est impossible », et un indice offert sur l'une et refusé
  * sur l'autre dirait laquelle l'est (« Une énigme sans solution se gagne en le disant », règle `puits.md`).
  */

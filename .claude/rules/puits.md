@@ -54,7 +54,7 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
 
 - `shared/puits/ouverture.ts` — sans rien importer, pour que l'accueil, la page servie et le serveur la lisent sans faire venir une énigme : les deux portes. `PUITS_EN_PRODUCTION` (vrai depuis le 1er décembre 2026 : il naît scellé en production aussi, et le premier qui y tient ses douze maîtres le descelle — Ben les tenait, et rien ne s'était passé tant qu'il était faux : ni rangée, ni route), `puitsIci` (partout ; faux seulement si le drapeau retombe, en production en ligne — `demarrer({ puits: false })` simule un serveur sans puits), `MAITRES_POUR_LE_PUITS` (douze, pour tous)
 - `shared/puits/socle.ts` — la fiche (`Fiche`), le moule (`Moule`), les six socles, le hasard d'une graine (`alea`, `hasardDuCoup`), la résolution (`plusCourt`, `plusCourtDepuis`, `verifier`), le rejeu (`rejouer`, `Geste`, `peutAnnuler`), la liste tassée et ses rangs (`tasser`, `Report`, `compteDe`, `depuisLeRang`, `jusquAuRang`), le pas soufflé (`indiceDe`, `peutSouffler`, et la borne d'une pose qui cherche ses façons de finir : `Visites`, `visiter`, `VISITES_POUR_UN_INDICE`), et ce qui se compte (`etoilesDe`, `chuteDe`, `niveauDuPalier`, `niveauxDuPalier`, `NIVEAUX_DES_CORDES`, `PALIERS_DU_PREMIER_SOUFFLE`, `PALIER_DES_CHANCES_DU_FOND`, `PALIER_DU_CINQ_GARANTI`, `PALIERS_PAR_NIVEAU`, `METRES_PAR_PALIER`). Tout y est pur
-- `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée) et `ficheOuverte`. Les moules à secret n'y sont pas : ils vivront au serveur seul
+- `shared/puits/catalogue.ts` — les énigmes à livre ouvert : `MOULES_OUVERTS`, `FICHES_OUVERTES`, la `Corde` (le nom d'une fiche écrite, ou la graine d'une énigme tirée — et les règles de son départ, `regles`, `REGLES_DU_PUITS`) et `ficheOuverte`, qui rend la fiche sous ces règles. Les moules à secret n'y sont pas : ils vivront au serveur seul
 - `shared/puits/moules/` — un fichier par moule, sa règle, ses fiches et son tirage ; vingt-trois le 1er décembre 2026, et **tous tirent** : douze chemins (`traversee`, `cruches`, `lampes`, `sabliers`, `grenouilles`, `glisser`, `blocs`, `minotaure`, `scarabee`, `jarres`, `compte`, `gardiens`), huit poses (`echiquier`, `damier`, `carre`, `trait`, `allumettes`, `dessins`, `astres`, `ariane`), trois duels (`dalles`, `cailloux`, `tablette`). `blocs`, `dessins`, `minotaure`, `scarabee` et les sept du 1er décembre 2026 n'ont aucune fiche écrite (`BLOCS = []`) : le programme les invente toutes. Leur en-tête dit d'où vient l'énigme, ou de quel genre elle est tirée. Six poses soufflent (`indice`) : `dessins`, depuis le 30 novembre 2026 `echiquier` (`faconsDeFinirLEchiquier`), `carre` (`grillesFiniesDuCarre`) et `allumettes`, depuis le 1er décembre `astres` et `ariane` (qui rembobine d'abord le fil jusqu'à sa dernière case juste) — pas `damier` ni `trait` (plus bas) ; des chemins, `jarres` et `compte` soufflent par leur solveur à eux. Une catégorie dont la récompense est ce que l'énigme cache garde son plateau figé à l'écran de fin (`MONTRES_A_LA_FIN`, `client/src/views/puits/plateaux/index.ts` : les dessins) 
 - `server/src/core/secretsDuPuits/` — **les douze moules à secret**, au serveur seul : quatre sondes (`code`, `sarcophage`, `rayons`, `pieges` — ces deux-là sans fiche écrite, le 30 novembre 2026), cinq preuves (`menteurs`, `sorite`, `grille`, et sans fiche écrite depuis le 1er décembre 2026 `cadenas` et `balance`), trois lettres (`chiffre`, `cryptarithme`, `devinette`) ; leur registre (`index.ts` : `MOULES_A_SECRET`, `FICHES_A_SECRET`). Leur fiche, ou l'état qu'elle tire, porte la réponse ; chacun écrit ses deux vues (`vue`, `voir`), ce qu'il révèle à la fin (`reveler`) et nomme ses champs secrets (`secrets`) — `MouleASecret`, `shared/puits/socle.ts`
 - `shared/puits/secrets/` — ce que le téléphone partage d'un moule à secret : les types de ses deux vues et de son coup, jamais une réponse ni une énigme
@@ -358,7 +358,8 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   route ne s'y rejouent plus (« Le puits ne compte pas comme toi »). Scellé, le
   puits n'a que les essais du propriétaire et de ses testeurs à perdre ; ouvert,
   un tirage se retouche en ajoutant un moule ou une version à la corde, jamais en
-  place. Le
+  place — la corde porte les règles de son départ depuis le 5 décembre 2026
+  (`Corde.regles`, plus bas : « Le Sphinx d'un duel peut se tromper »). Le
   barème de chaque tirage : `docs/reference/baremes.md` (`GESTES_DU_NIVEAU`…).
 - **Un tirage se juge, pas seulement se vérifie** (`puits-enigmes.test.ts`, « le
   juge des énigmes tirées », et le relevé du banc d'essai niveau par niveau) :
@@ -520,6 +521,33 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   rejouer : après la langue au chat, sa stratégie se dit en mots (`explication`).
   Une épreuve qui veut une corde à rejouer en demande d'autres jusqu'à en avoir
   une (`puits-routes.test.ts`).
+- **Le Sphinx d'un duel peut se tromper, et une partie garde les règles de son
+  départ** (le 5 décembre 2026, les premiers retours de la production : « le PC
+  est programmé pour ne pas faire d'erreur », « impossible à gagner » ; la
+  décision du même nom, `docs/architecture/decisions.md`). Quand il a un coup
+  qui gagne, il joue parfois autre chose (`riposteDuSphinx`,
+  `CHANCE_D_ERREUR_DU_SPHINX` : de six fois sur dix au niveau 1 à jamais au 5) ;
+  une défaite dit à quel coup elle a tourné, le plateau reparti (`tournantDe`,
+  `Moule.peutGagner`, `ditLeTournant` — où chercher, **jamais quoi jouer**, et
+  seulement si le joueur n'a ni rejoué ni rien demandé depuis : une réplique
+  neuve couperait sa question) ; et « Un indice » y souffle un coup qui gagne
+  (`Moule.indice` des trois duels), rien d'une position perdue. Ce qui le
+  tient : **une règle qui change ce qu'un rejeu conclut se lit de la corde de
+  la partie** (`Corde.regles`, `REGLES_DU_PUITS`, `shared/puits/catalogue.ts`) —
+  la page dit en commençant les règles qu'elle sait jouer
+  (`api.puits.commencer`, depuis `PuitsApp` : `api.ts` ne fait pas venir le
+  catalogue), le serveur les écrit dans la corde d'une partie neuve
+  (`commencer`, `lireUneCorde`, `cordeVue`), et les deux la rejouent sous elles
+  (`ficheOuverte` rend la fiche sous ses règles : pour un duel, **une copie**
+  marquée `faillible`, une seule par fiche — ses caches la retrouvent, la fiche
+  écrite ne change jamais). Datée plutôt que versionnée, la règle aurait fait
+  jouer à une page ouverte avant la mise en ligne un Sphinx sans faute contre un
+  serveur qui le rejoue faillible. Une riposte, un départ ou un tirage de plus
+  qui change prend **le numéro suivant** ; un duel de plus écrit sa `riposte`
+  par `riposteDuSphinx` — `bons` fait des mêmes objets que `tous`, et un seul
+  appel au hasard sans `faillible` : une partie d'avant se rejoue telle quelle
+  (`puits-enigmes.test.ts`). Une épreuve qui appelle le serveur sans `regles`
+  joue le Sphinx sans faute, comme une page d'avant.
 - **Une case de plateau peut descendre sous 44 px, pas sous 36** : neuf pierres en rang, ou un échiquier
   de huit cases n'en a pas 44 dans un téléphone de 360 (`rendu-puits.ts` le
   mesure). Tout autre bouton garde ses 44 px.

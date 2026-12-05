@@ -8,8 +8,8 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { BRANCHES } from '../../shared/branches'
-import { MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
-import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
+import { alea, chuteDe, etoilesDe, parmi, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import { TROP_DE_COUPS } from '../../shared/puits/dire'
 import { GESTES_MAX } from '../../shared/puits/vues'
 import { CONFETTIS_DES_ETOILES_DU_PUITS, XP_PAR_ETOILE_DU_PUITS, XP_PAR_PALIER_DU_PUITS } from '../../shared/puits/gains'
@@ -330,6 +330,53 @@ test('la borne des gestes ne compte que l’essai en cours : une énigme résolu
     // Un report ne vient jamais d'un téléphone : il effacerait ses « Du début » et ses pas soufflés.
     const c = (await poster(banc, lea, '/api/puits/parties', { moule: 'astres', niveau: 1 })).corps as PartieDuPuits
     assert.equal((await poster(banc, lea, `/api/puits/parties/${c.id}/gestes`, { depuis: 0, gestes: [{ report: { avant: 5, tours: 0, defaites: 0, indices: 0 } }] })).status, 400)
+  } finally { await banc.close() }
+})
+
+test('une partie garde les règles de son départ : sa page les dit, sa corde les porte, et le serveur rejoue un duel comme le téléphone l’a joué', async () => {
+  // Le 5 décembre 2026 : le Sphinx d'un duel peut se tromper. Une règle qui change ce qu'un rejeu conclut se lit de la
+  // corde de la partie — changée en place, une partie en route, ou celle d'une page ouverte avant la mise en ligne, ne
+  // se rejouait plus comme le téléphone l'avait jouée.
+  const banc = await demarrer()
+  try {
+    await ouvrir(banc)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const commencer = async (demande: object) => (await poster(banc, lea, '/api/puits/parties', demande)).corps as PartieDuPuits
+    // Une page d'avant ne dit pas ses règles : sa partie garde celles d'avant — et les garde, rouverte par une page d'aujourd'hui.
+    const avant = await commencer({ enigme: 'dalles-6' })
+    assert.deepEqual(avant.corde, { id: 'dalles-6' })
+    assert.equal(ficheOuverte(avant.corde)!.faillible, undefined)
+    const rouverte = await commencer({ enigme: 'dalles-6', regles: REGLES_DU_PUITS })
+    assert.equal(rouverte.id, avant.id)
+    assert.deepEqual(rouverte.corde, { id: 'dalles-6' })
+    // Une page d'aujourd'hui : ses règles dans la corde, écrite ou tirée, en base comme au téléphone — bornées à celles
+    // que le serveur sait jouer, et ignorées si elles ne se lisent pas.
+    const neuve = await commencer({ enigme: 'cailloux-7', regles: REGLES_DU_PUITS })
+    assert.deepEqual(neuve.corde, { id: 'cailloux-7', regles: REGLES_DU_PUITS })
+    assert.equal(enBase(banc, db => JSON.parse((db.prepare('SELECT corde FROM puits_parties WHERE id = ?').get(neuve.id) as { corde: string }).corde).regles), REGLES_DU_PUITS)
+    assert.deepEqual((await commencer({ partie: neuve.id })).corde, neuve.corde, 'reprise, elle les porte encore')
+    assert.equal((await commencer({ moule: 'tablette', niveau: 1, regles: 99 })).corde.regles, REGLES_DU_PUITS)
+    for (const regles of ['2', 1, 2.5]) assert.equal((await commencer({ moule: 'cruches', niveau: 1, regles })).corde.regles, undefined, JSON.stringify(regles))
+
+    // Le téléphone joue ce duel sous ses règles — un Sphinx qui peut se tromper —, au hasard, jusqu'à le battre ; le
+    // serveur, qui rejoue les mêmes gestes sous les règles de la corde, conclut pareil.
+    const f = ficheOuverte(neuve.corde)!
+    const m = MOULES_OUVERTS[f.moule]!
+    assert.equal(f.faillible, true)
+    const hasard = alea(2026)
+    let gestes: Geste[] = []
+    for (let n = 0; n < 500; n++) {
+      const r = rejouer(m, f, neuve.graine, gestes)
+      if (r.fin && 'gagne' in r.fin) break
+      gestes = [...gestes, { coup: parmi(hasard, m.coups!(f, r.etat)) }]
+    }
+    const auTelephone = rejouer(m, f, neuve.graine, gestes)
+    assert.deepEqual(auTelephone.fin, { gagne: true }, 'un joueur au hasard finit par battre un Sphinx faillible')
+    const fin = await poster(banc, lea, `/api/puits/parties/${neuve.id}/gestes`, { depuis: 0, gestes })
+    assert.equal(fin.corps.refus, undefined)
+    assert.equal(fin.corps.gestes, gestes.length)
+    assert.equal(fin.corps.fin?.issue, 'gagnee')
+    assert.equal(fin.corps.fin.etoiles, etoilesDe(m, f, verifier(m, f), auTelephone))
   } finally { await banc.close() }
 })
 

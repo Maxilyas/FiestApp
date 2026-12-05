@@ -751,8 +751,11 @@ export const api = {
   puits: {
     /** La page, ou ce qui la ferme pour lui : scellée (ses maîtres, et combien il en faut) ou en maintenance. */
     page: () => req<PageDuPuits | PuitsFerme>('/api/puits'),
-    /** Une corde de son palier (`{ corde }`), celle que le Sphinx invente (`{ invente }`), une énigme de l'atelier (`{ enigme }`), une énigme tirée (`{ moule, niveau }`) — ou une énigme laissée en route à rouvrir (`{ partie }`). */
-    commencer: (demande: { corde: number } | { invente: true } | { enigme: string } | { moule: string; niveau?: number } | { partie: string }) =>
+    /**
+     * Une corde de son palier (`{ corde }`), celle que le Sphinx invente (`{ invente }`), une énigme de l'atelier (`{ enigme }`), une énigme tirée (`{ moule, niveau }`) — ou une énigme laissée en route à rouvrir (`{ partie }`).
+     * `regles` : les règles que la page sait jouer (`REGLES_DU_PUITS`), que le serveur écrit dans la corde d'une partie neuve — la page les dit, ce module ne fait pas venir le catalogue.
+     */
+    commencer: (demande: ({ corde: number } | { invente: true } | { enigme: string } | { moule: string; niveau?: number } | { partie: string }) & { regles?: number }) =>
       req<PartieDuPuits>('/api/puits/parties', { method: 'POST', body: JSON.stringify(demande) }),
     /** Des gestes de plus, depuis le rang que le téléphone croit envoyé : le serveur dit combien il en tient, et la fin s'il y en a une. */
     jouer: (partie: string, depuis: number, gestes: readonly Geste[], enPartant = false) =>

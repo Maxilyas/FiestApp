@@ -15,7 +15,7 @@
 // ou déjà grignotée en haut à droite par une souris. Entamée, elle perd la preuve
 // du paradoxe — qui commence n'y gagne plus forcément — : le tirage ne garde que
 // celles où il le peut encore.
-import { alea, parmi, type Fiche, type Moule, type Niveau } from '../socle'
+import { alea, parmi, riposteDuSphinx, type Fiche, type Moule, type Niveau } from '../socle'
 
 export interface FicheDeTablette extends Fiche {
   moule: 'tablette'
@@ -82,9 +82,17 @@ export const tablette: Moule<FicheDeTablette, EtatDeTablette, CoupDeTablette> = 
     return { etat: { cols: apres(e.cols, m), avant: e.aMoi ? null : e.cols, aMoi: !e.aMoi } }
   },
   fini: (_f, e) => (mordables(e.cols).length ? null : e.aMoi ? { perdu: 'Il ne te reste que le carré empoisonné. Bon appétit.' } : { gagne: true }),
-  riposte(_f, e, hasard) {
-    const bons = gagnants(e.cols)
-    return { mange: parmi(hasard, bons.length ? bons : mordables(e.cols)) }
+  riposte(f, e, hasard) {
+    // Les bonnes bouchées sont prises parmi les permises, les mêmes objets : `riposteDuSphinx` les y reconnaît.
+    const permises = mordables(e.cols)
+    return { mange: riposteDuSphinx(f, hasard, permises.filter(m => !gagne(apres(e.cols, m))), permises) }
+  },
+  // Qui doit croquer peut-il laisser l'autre devant le seul carré empoisonné ?
+  peutGagner: (_f, e) => gagne(e.cols),
+  // Le Sphinx souffle une bouchée qui gagne, s'il en reste une : d'une position perdue, il n'a rien à dire.
+  indice(_f, e) {
+    const bonne = gagnants(e.cols)[0]
+    return bonne ? { mange: bonne } : null
   },
   // Le vol de stratégie promet que qui commence gagne une tablette entière ; le calcul le confirme, position par position
   // — et c'est lui seul qui le dit d'une tablette entamée.

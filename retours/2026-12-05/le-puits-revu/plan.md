@@ -81,10 +81,20 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    résolue ne se refuse jamais pour sa longueur, le téléphone prévient à cent
    gestes et refuse le geste de trop avant le serveur ; les parties bloquées se
    finissent d'où elles en étaient.
-1. **Des duels jouables, et des exemples** : un Sphinx faillible aux petits
-   niveaux, le coup où la partie a tourné dit après une défaite, un indice dans
-   les duels contre la troisième étoile, les niveaux réétiquetés ; « Montre-moi »,
-   un exemple joué par genre (pour les rayons, une chambre aux joyaux visibles).
+1. **Des duels jouables, et des exemples.**
+   - Les duels — faits le 5 décembre 2026 (« applique tes recommandations ») :
+     le Sphinx se trompe aux petits niveaux (six fois sur dix au niveau 1, quatre
+     au 2, une sur quatre au 3, une sur dix au 4, jamais au 5), une défaite dit à
+     quel coup elle a tourné, et « Un indice » souffle un coup qui gagne. Un
+     joueur au hasard gagne désormais 43 % des parties de « La petite tablette »
+     (5 % avant), 27 % des « Onze cailloux » (6 %), 10 % de « La grande
+     tablette » (0,3 %). Une partie garde les règles de son départ
+     (`REGLES_DU_PUITS`, dans sa corde).
+   - **Écarté : réétiqueter les niveaux des duels écrits.** Abaisser un niveau
+     reprendrait de l'expérience à qui l'a résolu ; les chances d'erreur font le
+     même travail sans rien reprendre.
+   - Reste : « Montre-moi », un exemple joué par genre (pour les rayons, une
+     chambre aux joyaux visibles).
 2. **Le Livre complet** : trois à cinq originaux par genre, chacun une idée
    neuve plutôt qu'une taille de plus, figés en données ; les originaux qui se
    gagnent par la même idée sont remplacés. De 72 à environ 150.
@@ -104,7 +114,6 @@ tablée après les phases 1 et 4.
 
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
-- Les chances d'erreur du Sphinx, niveau par niveau.
 - La quatrième corde : ouverte au premier genre fini, ou à un palier.
 - Seule une devinette **trouvée** fait descendre (pas une apprise, retapée après
   la langue au chat) : proposé, pas encore confirmé.

@@ -15,7 +15,7 @@
 // lignes au plus.
 import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
-import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
+import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
 import { alea, chuteDe, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
@@ -305,8 +305,8 @@ function faitesDuJour(faites: Record<string, EnigmeFaite>): Record<string, Enigm
 const faitesVues = (faites: Readonly<Record<string, EnigmeFaite>>): Record<string, EnigmeFaite> =>
   Object.fromEntries(Object.entries(faites).flatMap(([id, faite]) => { const f = ECRITES.get(id); return f ? [[nomAuTelephone(f), faite]] : [] }))
 
-/** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle. */
-const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f) } : corde)
+/** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle — et les règles de son départ, qu'il rejoue (`Corde.regles`). */
+const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f), ...(corde.regles && { regles: corde.regles }) } : corde)
 
 /** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
 const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
@@ -323,9 +323,11 @@ const ATELIER: EnigmeProposee[] = FICHES.map(f => proposee({ id: f.id }, f, null
 function lireUneCorde(brut: unknown): Corde | null {
   if (typeof brut !== 'object' || brut === null) return null
   const c = brut as Record<string, unknown>
-  if (typeof c.id === 'string' && c.id.length <= 80) return { id: nomDuJour(c.id) }
+  // Les règles de son départ, si elle en porte (`Corde.regles`) : sans elles, celles d'avant.
+  const regles = Number.isInteger(c.regles) && (c.regles as number) >= 2 ? { regles: c.regles as number } : {}
+  if (typeof c.id === 'string' && c.id.length <= 80) return { id: nomDuJour(c.id), ...regles }
   if (typeof c.moule === 'string' && Number.isInteger(c.graine) && Number.isInteger(c.niveau) && (c.niveau as number) >= 1 && (c.niveau as number) <= 5) {
-    return { moule: c.moule, graine: c.graine as number, niveau: c.niveau as Niveau }
+    return { moule: c.moule, graine: c.graine as number, niveau: c.niveau as Niveau, ...regles }
   }
   return null
 }
@@ -1167,6 +1169,10 @@ export class PuitsStore {
         const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
         corde = { moule: demande.moule, graine: 1 + Math.floor(Math.random() * 1_000_000_000), niveau }
       }
+      // Les règles que sa page sait jouer s'écrivent dans la corde d'une partie neuve (`REGLES_DU_PUITS`) : sans elles —
+      // une page ouverte avant la mise en ligne —, la partie se joue aux règles d'avant, des deux côtés.
+      const regles = Number.isInteger(demande.regles) && (demande.regles as number) >= 2 ? Math.min(demande.regles as number, REGLES_DU_PUITS) : null
+      if (corde && regles) corde = { ...corde, regles }
       const f = corde && ficheDe(corde)
       if (!corde || !f) return refus(404, 'Cette énigme n’existe pas : reviens au puits')
       const enRoute = parties.find(p => p.enigme === f.id)

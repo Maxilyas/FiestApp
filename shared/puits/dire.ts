@@ -66,6 +66,15 @@ export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<
 }
 
 /**
+ * Ce que le Sphinx dit d'un duel perdu, une fois le plateau reparti : à quel coup du joueur la partie a tourné
+ * (`tournantDe`, `shared/puits/socle.ts`) — où chercher, jamais quoi jouer. Jusqu'au 5 décembre 2026, une défaite ne
+ * disait rien de sa cause : « impossible à gagner », lisaient les joueurs, d'un duel perdu dès leur premier coup.
+ * Deux lignes de sa boîte en 360 de large.
+ */
+export const ditLeTournant = (coup: number): string =>
+  coup === 1 ? 'Tout s’est joué à ton *premier* coup.' : `Tout s’est joué à ton *${coup}ᵉ* coup : avant, tu pouvais gagner.`
+
+/**
  * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,
  * et, les essais passés, qu'on peut continuer — jamais qu'elle s'ensable : seule la langue au chat montre la réponse.
  */

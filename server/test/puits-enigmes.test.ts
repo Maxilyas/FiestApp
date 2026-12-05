@@ -5,8 +5,8 @@
 // si une énigme est belle, il dit qu'elle est juste.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, REGLES_DU_SPHINX_FAILLIBLE, ficheOuverte } from '../../shared/puits/catalogue'
+import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, riposteDuSphinx, tasser, tournantDe, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
@@ -249,8 +249,8 @@ test('un pas soufflé par le Sphinx est un coup permis, il mène au but, et coû
   const coup = indiceDe(m, f, v, ailleurs)
   assert.ok(coup != null && m.jouer(f, ailleurs, coup).etat, 'un pas permis, d’ailleurs aussi')
   // Le damier et le trait ne soufflent pas : un indice offert à leurs énigmes possibles et refusé aux impossibles dirait
-  // lesquelles le sont. Un duel non plus.
-  for (const cle of ['damier', 'trait', 'dalles']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
+  // lesquelles le sont. Un duel souffle depuis le 5 décembre 2026 (plus bas).
+  for (const cle of ['damier', 'trait']) assert.equal(peutSouffler(MOULES_OUVERTS[cle]!), false, cle)
 })
 
 /** Les poses qui soufflent depuis la tablée du 30 novembre 2026 (les dessins cachés soufflaient déjà). */
@@ -318,6 +318,146 @@ test('recommencer un duel commencé, c’est laisser la partie au Sphinx', () =>
   const r = rejouer(m, duel, 1, [{ coup }, { recommence: true }])
   assert.equal(r.defaites, 1)
   assert.equal(r.coups, 0)
+})
+
+/** Les trois duels, et leurs fiches écrites puis quelques tirées de chaque niveau. */
+const DUELS = ['cailloux', 'dalles', 'tablette'] as const
+const fichesDeDuel = (cle: string): Fiche[] => [...FICHES_OUVERTES.filter(f => f.moule === cle), ...NIVEAUX.flatMap(n => [1, 2, 3].map(k => MOULES_OUVERTS[cle]!.tirer!(k * 7919 + n, n) as Fiche))]
+
+test('le Sphinx d’un duel peut se tromper aux petits niveaux, jamais au plus haut — et une partie d’avant garde son Sphinx sans faute', () => {
+  // Le 5 décembre 2026 : « le seul moyen de gagner, c'est que l'adversaire fasse une erreur, et je crois bien qu'il est
+  // programmé pour ne pas en faire » (un joueur). Il en fait désormais, niveau par niveau, quand il a un coup qui gagne.
+  const bons = ['a', 'b']
+  const tous = ['a', 'b', 'c', 'd', 'e']
+  const fautes = (niveau: Niveau, faillible: boolean, n = 4000) => {
+    let hors = 0
+    for (let g = 1; g <= n; g++) if (!bons.includes(riposteDuSphinx({ niveau, ...(faillible && { faillible: true as const }) }, alea(g * 7919), bons, tous))) hors++
+    return hors / n
+  }
+  // Sans faute, comme avant : jamais un autre coup, et le hasard tiré d'un seul appel — le rejeu d'une partie d'avant ne change pas.
+  for (const niveau of NIVEAUX) {
+    assert.equal(fautes(niveau, false), 0)
+    for (let g = 1; g <= 50; g++) assert.equal(riposteDuSphinx({ niveau }, alea(g), bons, tous), parmi(alea(g), bons))
+  }
+  // Faillible : à sa chance près, de moins en moins bas, plus du tout au plus haut niveau.
+  for (const niveau of NIVEAUX) {
+    const chance = CHANCE_D_ERREUR_DU_SPHINX[niveau]
+    assert.ok(Math.abs(fautes(niveau, true) - chance) < 0.03, `niveau ${niveau} : ${fautes(niveau, true)} pour ${chance}`)
+    if (niveau > 1) assert.ok(chance < CHANCE_D_ERREUR_DU_SPHINX[(niveau - 1) as Niveau], 'il se trompe moins en descendant')
+  }
+  assert.equal(CHANCE_D_ERREUR_DU_SPHINX[5], 0)
+  // Rien qui gagne : n'importe quel coup, faillible ou non. Rien d'autre que ce qui gagne : il le joue.
+  assert.ok(tous.includes(riposteDuSphinx({ niveau: 1, faillible: true }, alea(3), [], tous)))
+  for (let g = 1; g <= 50; g++) assert.ok(bons.includes(riposteDuSphinx({ niveau: 1, faillible: true }, alea(g), bons, bons)))
+
+  // Les règles vivent dans la corde de la partie : sans elles, la fiche même, sans faute ; sous elles, sa copie —
+  // toujours la même, sous son nom —, et jamais celle d'une énigme qui n'est pas un duel.
+  assert.equal(REGLES_DU_SPHINX_FAILLIBLE <= REGLES_DU_PUITS, true)
+  for (const cle of DUELS) {
+    const ecrite = FICHES_OUVERTES.find(f => f.moule === cle)!
+    assert.equal(ficheOuverte({ id: ecrite.id }), ecrite)
+    assert.equal(ecrite.faillible, undefined, 'la fiche écrite ne change jamais')
+    const copie = ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS })!
+    assert.deepEqual(copie, { ...ecrite, faillible: true })
+    assert.equal(ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS }), copie, 'une seule copie par fiche : ses caches la retrouvent')
+    const tiree = { moule: cle, graine: 4242, niveau: 2 as Niveau }
+    assert.equal(ficheOuverte(tiree)!.faillible, undefined)
+    assert.equal(ficheOuverte({ ...tiree, regles: REGLES_DU_PUITS })!.faillible, true)
+    assert.equal(ficheOuverte({ ...tiree, regles: REGLES_DU_PUITS })!.id, ficheOuverte(tiree)!.id)
+  }
+  const chemin = FICHES_OUVERTES.find(f => f.moule === 'traversee')!
+  assert.equal(ficheOuverte({ id: chemin.id, regles: REGLES_DU_PUITS }), chemin)
+
+  // Sur les vrais duels : un joueur qui joue au hasard gagne plus souvent contre le Sphinx faillible, à chaque niveau où
+  // il peut se tromper — compté sur des parties aux mêmes graines, jamais chronométré.
+  const gagnees = (m: MouleQuelconque, f: Fiche, parties: number) => {
+    const hasard = alea(11)
+    let n = 0
+    for (let p = 0; p < parties; p++) {
+      const graine = 1 + Math.floor(hasard() * 1e9)
+      const gestes: Geste[] = []
+      for (;;) {
+        const r = rejouer(m, f, graine, gestes)
+        if (r.fin && 'gagne' in r.fin) { n++; break }
+        if (r.defaites > 0) break
+        gestes.push({ coup: parmi(hasard, m.coups!(f, r.etat)) })
+      }
+    }
+    return n
+  }
+  for (const cle of DUELS) {
+    const m = MOULES_OUVERTS[cle]!
+    for (const ecrite of FICHES_OUVERTES.filter(f => f.moule === cle && f.niveau < 5)) {
+      const [avant, apres] = [gagnees(m, ecrite, 600), gagnees(m, ficheOuverte({ id: ecrite.id, regles: REGLES_DU_PUITS })!, 600)]
+      assert.ok(apres > avant, `${ecrite.id} : ${avant} parties gagnées sur 600 sans faute, ${apres} faillible`)
+    }
+  }
+})
+
+test('un duel dit qui peut gagner, souffle un coup qui gagne — rien d’une position perdue —, et une défaite dit à quel coup elle a tourné', () => {
+  const auDeuxieme = new Set<string>()
+  for (const cle of DUELS) {
+    const m = MOULES_OUVERTS[cle]!
+    assert.ok(m.peutGagner && m.indice && peutSouffler(m), `${cle} : un duel souffle depuis le 5 décembre 2026`)
+    for (const f of fichesDeDuel(cle)) {
+      const depart = m.depart(f, 0)
+      // Qui commence peut gagner : c'est ce que le programme vérifie de chaque duel avant qu'il entre.
+      assert.equal(m.peutGagner(f, depart), true, `${f.id} : qui commence ne peut pas gagner`)
+      // Le coup soufflé laisse le Sphinx sans coup qui gagne — ou finit la partie.
+      const souffle = m.indice(f, depart)
+      assert.ok(souffle != null, `${f.id} : pas d’indice au départ`)
+      const apres = m.jouer(f, depart, souffle).etat
+      assert.ok(apres, `${f.id} : le coup soufflé est refusé`)
+      assert.ok(m.fini(f, apres) ? 'gagne' in m.fini(f, apres)! : !m.peutGagner(f, apres), `${f.id} : le coup soufflé laisse la partie au Sphinx`)
+
+      // De bout en bout sur ses indices, contre un Sphinx sans faute puis faillible : gagné sans une défaite, deux étoiles.
+      for (const sous of [f, { ...f, faillible: true as const }]) {
+        let gestes: Geste[] = []
+        for (let pas = 0; pas < 60; pas++) {
+          const r = rejouer(m, sous, 5, gestes)
+          if (r.fin && 'gagne' in r.fin) break
+          const coup = indiceDe(m, sous, verifier(m, sous), r.etat)
+          assert.ok(coup != null, `${f.id} : plus d’indice au coup ${pas + 1}, d’une position qui gagne`)
+          gestes = [...gestes, { coup, indice: true }]
+        }
+        const r = rejouer(m, sous, 5, gestes)
+        assert.deepEqual(r.fin, { gagne: true }, `${f.id} : ses indices ne battent pas le Sphinx`)
+        assert.equal(r.defaites, 0)
+        assert.equal(etoilesDe(m, sous, verifier(m, sous), r), 2)
+      }
+
+      // Un premier coup qui laisse au Sphinx de quoi gagner : d'ici, plus d'indice — et contre un Sphinx sans faute,
+      // quoi qu'on joue ensuite, la partie est perdue, et elle a tourné à ce premier coup.
+      const faute = m.coups!(f, depart).find(c => { const e = m.jouer(f, depart, c).etat; return e && !m.fini(f, e) && m.peutGagner!(f, e) })
+      if (!faute) continue
+      let gestes: Geste[] = [{ coup: faute }]
+      // (Si sa riposte n'a pas déjà fini la partie : un petit tas se vide en un échange, et l'énigme est alors repartie.)
+      const apresLaFaute = rejouer(m, f, 5, gestes)
+      if (apresLaFaute.defaites === 0) assert.equal(m.indice(f, apresLaFaute.etat), null, `${f.id} : un indice d’une position perdue`)
+      for (let pas = 0; pas < 60 && rejouer(m, f, 5, gestes).defaites === 0; pas++) gestes = [...gestes, { coup: m.coups!(f, rejouer(m, f, 5, gestes).etat)[0] }]
+      assert.equal(rejouer(m, f, 5, gestes).defaites, 1, `${f.id} : une faute au premier coup, et le Sphinx sans faute perd quand même`)
+      assert.equal(tournantDe(m, f, 5, gestes), 1, `${f.id} : la partie a tourné au premier coup`)
+      // Le bon premier coup, puis une faute : elle a tourné au deuxième. Une partie d'avant, recommencée, ne compte pas.
+      // La faute se cherche d'où la partie en est vraiment : la riposte du Sphinx se tire au rang du geste.
+      const apresLeBon: Geste[] = [{ coup: faute }, { recommence: true }, { coup: m.indice(f, depart) }]
+      const ici = rejouer(m, f, 5, apresLeBon)
+      if (ici.fin || ici.defaites !== 1) continue
+      const seconde = m.coups!(f, ici.etat).find(c => { const e = m.jouer(f, ici.etat, c).etat; return e && (m.fini(f, e) ? 'perdu' in m.fini(f, e)! : m.peutGagner!(f, e)) })
+      if (seconde === undefined) continue
+      let deux: Geste[] = [...apresLeBon, { coup: seconde }]
+      for (let pas = 0; pas < 60 && rejouer(m, f, 5, deux).defaites === 1; pas++) deux = [...deux, { coup: m.coups!(f, rejouer(m, f, 5, deux).etat)[0] }]
+      assert.equal(rejouer(m, f, 5, deux).defaites, 2)
+      assert.equal(tournantDe(m, f, 5, deux), 2, `${f.id} : la partie a tourné au deuxième coup`)
+      // Tassée, la liste dit la même chose : le tournant se cherche dans la partie perdue, où qu'elle commence.
+      const avantLeDernier = deux.slice(0, -1)
+      assert.equal(tournantDe(m, f, 5, [...tasser(avantLeDernier, rejouer(m, f, 5, avantLeDernier)), deux.at(-1)!]), 2)
+      auDeuxieme.add(cle)
+    }
+  }
+  assert.deepEqual([...auDeuxieme].sort(), [...DUELS].sort(), 'chaque duel a eu sa partie tournée au deuxième coup')
+  // Un chemin, une pose n'ont pas de tournant : rien à dire.
+  const chemin = FICHES_OUVERTES.find(f => f.moule === 'traversee')!
+  assert.equal(tournantDe(mouleDe(chemin), chemin, 1, [{ coup: verifier(mouleDe(chemin), chemin).solution![0] }]), null)
 })
 
 test('une liste tassée se rejoue comme la liste entière : le même état, les mêmes comptes, la même suite — ripostes et secrets compris', () => {
