@@ -19,7 +19,7 @@ import { Atelier, Margelle, cleDesInventions } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
-import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, ditLeGenreFini, resteDit } from './puits/partie'
+import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, ditLeGenreFerme, ditLeGenreFini, resteDit } from './puits/partie'
 import { EXEMPLES } from './puits/exemples'
 import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
 
@@ -1138,6 +1138,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             ouvrir={deplier}
             // Le niveau d'une énigme inventée est celui qu'on choisit : il tournait au gré des répliques du Sphinx.
             onTirer={(moule, niveau) => commencer({ moule, niveau })}
+            // Un genre fermé touché : l'atelier mène à ses énigmes du Livre, et le Sphinx dit pourquoi — sans un mot, on
+            // ne savait pas si c'était verrouillé ou cassé (la tablée du 5 décembre 2026).
+            onFerme={nom => parler(ditLeGenreFerme(nom))}
             onRetour={() => jouer(j => revenir(j, 'margelle'))}
           />
         )}

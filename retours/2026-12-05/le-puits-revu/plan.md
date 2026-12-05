@@ -139,11 +139,15 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    Sphinx l'annonce. **Reste** : les cordes — les trois, et la quatrième —,
    qui inventent encore comme avant (plus bas, à trancher).
 6. **Des inventions à variantes de règle**, genre par genre, à la place des
-   niveaux qui ne font que grandir.
+   niveaux qui ne font que grandir — **la proposition est écrite, à valider
+   avant de coder** : `phase-6.md`, à côté de ce fichier (l'état des lieux des
+   34 genres, le principe, les variantes en trois vagues, six points à
+   trancher).
 
 Deux garde-fous pour toutes les phases : une partie en route se juge aux règles
 de son départ, et rien n'est repris à personne (profondeur, étoiles, or). Une
-tablée après les phases 1 et 4.
+tablée après les phases 1 et 4 — jouée le soir du 5 décembre 2026, sur de plus
+petits modèles : `retours/2026-12-05/tablee-du-puits/synthese.md`.
 
 ## Ce qui reste à trancher
 

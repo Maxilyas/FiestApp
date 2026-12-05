@@ -36,7 +36,9 @@ qui dit si ton personnage trouve (« Jouer comme ton personnage »).
   classement. (Sauf si ta fiche dit que tu ne vois pas l'écran.)
 - **Le Sphinx parle dans une boîte en bas de l'écran** : il attend que tu la
   touches pour dire la suite (`toucher` sur sa boîte, ou le bouton qu'il
-  propose). S'il te pose une question, ses réponses sont des boutons.
+  propose). S'il te pose une question, ses réponses sont des boutons. Si
+  « Suite » te répond « Quelque chose recouvre ce bouton », ce n'est pas un
+  bug : le Sphinx écrit encore, ou n'attend rien — touche sa boîte, ou joue.
 - Tu ne connais pas l'application : découvre-la comme ton personnage. **Ne lis
   ni le code source, ni la documentation du dépôt**, ne lance aucune autre
   commande que le pilote.
