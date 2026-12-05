@@ -148,9 +148,14 @@ async function telephone(cookie: string, [w, h]: [number, number]) {
   return { ctx, page }
 }
 
-/** Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. */
-async function deplier(page: Page, nom: string) {
-  const categorie = page.locator('.pz-categorie, .pz-famille', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) }).first()
+/**
+ * Déplie une catégorie de l'atelier, si elle ne l'est pas déjà : l'atelier les range repliées, et s'en souvient. Une
+ * catégorie qui a des énigmes écrites et en invente y est deux fois depuis le 5 décembre 2026 — dans le Livre d'abord,
+ * parmi les inventions ensuite : `inventions` prend la seconde.
+ */
+async function deplier(page: Page, nom: string, inventions = false) {
+  const lignes = page.locator('.pz-categorie, .pz-famille', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
+  const categorie = inventions ? lignes.last() : lignes.first()
   if ((await categorie.getAttribute('aria-expanded')) !== 'true') await categorie.tap()
 }
 
@@ -267,10 +272,11 @@ try {
     await photo(page, '09-resolue')
     await passer(page, '.pz-atelier')
     await photo(page, '10-atelier-apres')
-    // Une catégorie qui invente : ses cinq niveaux, au bout de ses énigmes.
-    await deplier(page, 'Les cruches')
+    // Une catégorie qui invente : ses cinq niveaux, parmi les inventions, sous le Livre.
+    await deplier(page, 'Les cruches', true)
     await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
     await photo(page, '10-atelier-inventer')
+    await deplier(page, 'Les cruches')
 
     // Les cruches, et la langue au chat : la solution se rejoue sur le plateau.
     await page.getByRole('button', { name: /La fontaine et les deux cruches/ }).tap()
@@ -592,7 +598,7 @@ try {
       if (voulus ? !voulus.includes(m.cle) : m.cle === 'traversee' || m.cle === 'cruches') continue
       // Une catégorie sans énigme écrite — le Sphinx les invente toutes — se photographie d'une énigme inventée, au niveau 3.
       if (![...FICHES_OUVERTES, ...FICHES_A_SECRET].some(x => x.moule === m.cle)) {
-        await deplier(page, m.nom)
+        await deplier(page, m.nom, true)
         await page.locator(`.pz-niveaux[aria-label="M’en inventer une : ${m.nom}"] .pz-niveau`).nth(2).tap()
         await page.waitForSelector('.pz-recit')
         await versLaSalle(page, m.cle)

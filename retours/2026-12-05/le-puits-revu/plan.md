@@ -70,9 +70,15 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
 4. **Une devinette, un palier**, à l'atelier comme en corde (« c'est l'essence
    du Sphinx », « c'est mérité si on trouve »). Un original résolu à l'atelier
    fait descendre d'un palier, une seule fois ; une invention n'y fait jamais
-   descendre.
+   descendre. Confirmé le même jour (« D'accord ») : seule une énigme trouvée
+   sans en avoir vu la réponse fait descendre ; la mission du jour « Résous
+   une corde » continue d'exiger une vraie corde ; les originaux déjà résolus à
+   l'atelier sont crédités rétroactivement d'un palier chacun.
 5. **Le verrou des inventions se fait genre par genre** : le Sphinx n'invente
    dans un genre qu'une fois ses originaux finis.
+6. **Le Livre complet** (« D'accord ») : trois originaux figés pour chacun des
+   treize genres qui n'en ont aucun — trente-neuf de plus, qui paient comme les
+   soixante-douze d'aujourd'hui.
 
 ## Le plan
 
@@ -106,9 +112,15 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    trois, chaque genre la même chance dans sa sorte. La sorte ne s'écrit pas
    encore sur la corde (la margelle tient à 7 px) : elle se dit à l'oreille, et
    le Sphinx l'annonce à sa présentation — à maquetter si elle doit se voir.
-4. **L'atelier refondu** : « Le Livre », puis « Les inventions » (visibles,
-   verrouillées avec leur compte) ; les trois états ; les paliers de l'atelier,
-   avec un rattrapage pour ce qui est déjà résolu.
+4. **L'atelier refondu** — fait le 5 décembre 2026 (« D'accord » aux trois
+   points) : une énigme écrite y fait descendre d'un palier la première fois
+   qu'on la trouve — trouvée dans ses essais, jamais rejouée ni apprise, jamais
+   une invention — ; ce palier ne fait ni la mission du jour, ni l'Éclat, ni
+   Sans filet, et ne passe la porte d'aucun Divin ; les énigmes trouvées avant
+   ce jour ont rendu le leur, une fois, et le Sphinx le dit. L'atelier s'ouvre
+   en deux parties, « Le Livre » puis « Mes inventions », et une énigme écrite y
+   a trois états : trouvée, apprise, à retenter. Le verrou des inventions
+   (« visibles, verrouillées avec leur compte ») attend la phase 5.
 5. **Le verrou des inventions** par genre, et la quatrième corde.
 6. **Des inventions à variantes de règle**, genre par genre, à la place des
    niveaux qui ne font que grandir.
@@ -122,7 +134,10 @@ tablée après les phases 1 et 4.
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
 - La quatrième corde : ouverte au premier genre fini, ou à un palier.
-- Seule une devinette **trouvée** fait descendre (pas une apprise, retapée après
-  la langue au chat) : proposé, pas encore confirmé.
+- **Les essais à l'atelier** : une énigme à essais (une devinette en a trois)
+  n'y fait descendre que trouvée dans ses essais, comme en corde — sans quoi
+  accuser chaque suspect des menteurs l'un après l'autre serait un palier
+  gratuit. Pour les devinettes seules, où l'on ne peut pas tout essayer, la
+  règle pourrait se lever : à dire.
 - Les étoiles perdues d'une énigme apprise ou figée se rachètent-elles sur une
   « jumelle » inventée du même genre ?

@@ -232,11 +232,16 @@
 /* Sous les portes, à 4 px d'elles : une légende de la margelle, pas un bloc de plus. */
 .pz-descelle { margin: -4px 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: balance; }
 
-/* ── L'atelier : toutes les énigmes, rangées par socle ────────────────────── */
+/* ── L'atelier : Le Livre, rangé par socle, puis les inventions ───────────── */
 
 .pz-atelier { display: grid; gap: 10px; padding-bottom: 8px; }
 .pz-atelier-tete { display: flex; align-items: center; gap: 10px; }
 .pz-atelier h1 { margin: 0; font: 600 1.5rem/1.05 var(--sx-titre); color: var(--sx-or-clair); }
+/* Ses deux parties : un titre plus grand que celui d'un socle, sa règle dessous — ce qui fait descendre, ce qui ne le fait pas. */
+.pz-partie { margin: 8px 0 0; padding-top: 10px; border-top: 1px solid rgba(var(--sx-or-rgb), 0.28); }
+.pz-partie h2 { margin: 0; font: 600 1.1875rem/1.1 var(--sx-titre); color: var(--sx-or-clair); }
+.pz-partie p { margin: 3px 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--sx-muted); text-wrap: pretty; }
+.pz-partie + .pz-liste { margin-top: 8px; }
 .pz-socle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 6px; }
 .pz-socle span { font-size: 0.75rem; color: var(--sx-muted); }
 .pz-liste { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -257,9 +262,15 @@
 .pz-ligne .pz-glyphe { color: var(--sx-or); }
 .pz-ligne .pz-nom { display: block; font: 600 0.9375rem/1.15 var(--sx-titre); color: var(--sx-ink); font-variant-numeric: lining-nums; }
 .pz-detail { display: block; overflow: hidden; font-size: 0.6875rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-/* Résolue, son filet d'or ; ensablée, en pointillé — et les étoiles ou les losanges le disent aussi. */
+/* Trouvée, son filet d'or ; apprise — résolue après en avoir vu la solution —, un filet plus pâle et ses étoiles éteintes ;
+   ensablée, en pointillé — et les étoiles, les losanges et le mot de sa ligne le disent aussi. */
 .pz-ligne-or { border-color: var(--sx-or); }
+.pz-ligne-apprise { border-color: rgba(var(--sx-or-rgb), 0.55); }
+.pz-ligne-apprise .pz-etoiles .pz-plein { fill: var(--sx-muted); filter: none; }
 .pz-ligne-sable { border-style: dashed; }
+/* Une énigme à faire : son niveau, et dessous le palier qu'elle vaut la première fois qu'on la trouve. */
+.pz-vaut { display: grid; justify-items: end; gap: 4px; }
+.pz-palier { font: 600 0.6875rem/1.2 var(--sx-texte); color: var(--sx-or-clair); white-space: nowrap; }
 .pz-infini { font-size: 1rem; color: var(--sx-muted); }
 /* Toutes, ou seulement celles à résoudre : deux pastilles, la choisie pleine d'or. */
 .pz-filtre { display: flex; gap: 6px; }

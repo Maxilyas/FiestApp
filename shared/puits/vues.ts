@@ -20,7 +20,11 @@ export interface EnigmeProposee {
   titre: string
   niveau: Niveau
   source: string
-  /** De combien de paliers elle fait descendre, prise au puits. */
+  /**
+   * De combien de paliers elle fait descendre : prise au puits, la chute de sa corde ; dans la liste de l'atelier, ce
+   * qu'une énigme écrite y vaut la première fois qu'on la trouve (`CHUTE_DE_L_ATELIER`) — la page ne le montre qu'à
+   * celles qu'il n'a jamais faites (`PageDuPuits.faites`).
+   */
   chute: number
   /** Sa famille dans son moule, quand il en a (`MouleDuPuits.familles`). */
   famille?: string
@@ -40,7 +44,10 @@ export interface MouleDuPuits {
 
 export type { EnigmeFaite } from './gains'
 
-/** D'où vient une partie : une corde du puits fait descendre, l'atelier non. */
+/**
+ * D'où vient une partie : une corde du puits, ou l'atelier. Ce qu'elle ferait descendre ne se lit pas d'ici
+ * (`PartieDuPuits.chute`) : depuis le 5 décembre 2026, une énigme écrite de l'atelier fait descendre aussi, une fois.
+ */
 export type OrigineDUnePartie = 'puits' | 'atelier'
 
 /**
@@ -66,6 +73,12 @@ export interface PartieDuPuits {
   /** Le nom que la page connaît à son énigme (`EnigmeProposee.enigme`). */
   enigme: string
   origine: OrigineDUnePartie
+  /**
+   * De combien de paliers elle ferait descendre, trouvée dans ses essais : la chute d'une corde de son palier, un palier
+   * pour une énigme écrite jamais faite, rien sinon. La page y lit s'il faut compter « les essais pour descendre » ;
+   * absente d'un serveur d'avant le 5 décembre 2026, elle le lit de l'origine.
+   */
+  chute?: number
   graine: number
   /** Ses gestes, tels que le serveur les garde : l'essai en cours, sous un report en tête s'il a tassé les précédents (`tasser`). */
   gestes: Geste[]
@@ -86,7 +99,7 @@ export interface EnigmeEnRoute {
   moule: string
   titre: string
   niveau: Niveau
-  /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre ; sinon elle se finit comme à l'atelier. */
+  /** `puits` : une corde de son palier d'aujourd'hui, qui fera descendre de toute sa chute ; sinon elle se finit comme à l'atelier. */
   origine: OrigineDUnePartie
   /** Combien de gestes elle compte déjà, depuis son départ (`compteDe`). */
   gestes: number
@@ -101,8 +114,14 @@ export interface CordeDuSphinx {
 }
 
 export interface PageDuPuits {
-  /** Les paliers descendus : la somme des chutes de ses énigmes résolues au puits. */
+  /** Les paliers descendus : la somme des chutes de ses cordes résolues, et un palier par énigme écrite trouvée à l'atelier. */
   profondeur: number
+  /**
+   * Les paliers que ses énigmes écrites déjà trouvées viennent de lui rendre : celles d'avant le 5 décembre 2026, quand
+   * l'atelier ne faisait pas descendre, créditées une fois. Dit par la seule lecture qui les crédite — le Sphinx
+   * l'annonce.
+   */
+  rattrape?: number
   /** Les trois cordes de son palier. */
   cordes: EnigmeProposee[]
   /** La quatrième : « Le Sphinx en invente une ». Rien si aucun moule n'en tire. */
@@ -186,8 +205,9 @@ export interface FinDUnePartie {
   chute: number
   profondeur: number
   /**
-   * Une corde de son palier, trouvée au-delà de ses essais : elle est résolue, mais ne fait pas descendre — l'écran de fin
-   * le dit, au lieu de « Tu descends » (`peutDescendre`, le 30 novembre 2026).
+   * Une énigme qui aurait fait descendre — une corde de son palier, une énigme écrite jamais faite —, trouvée au-delà de
+   * ses essais : elle est résolue, mais on reste au palier — l'écran de fin le dit, au lieu de « Tu descends »
+   * (`peutDescendre`, le 30 novembre 2026).
    */
   horsDesEssais?: true
   /** Une énigme à secret : la phrase de sa victoire, que le téléphone ne sait pas compter. */

@@ -713,7 +713,8 @@ export function aideDeLaMission(m: Mission): string {
       return m.sujet
         ? 'Un duel classé sur ce thème, contre qui tu veux : il lui part à ta dernière réponse.'
         : 'Un duel classé, contre qui tu veux : il lui part à ta dernière réponse.'
-    // Une énigme de l'atelier, ou ensablée, ne fait pas descendre : la mission le dit.
+    // Une vraie corde seulement : une énigme de l'atelier, même celle qui fait descendre d'un palier (depuis le
+    // 5 décembre 2026), ne fait pas la mission — le choix du propriétaire. La mission le dit.
     case 'puits':
       return 'Une des cordes de ton palier, résolue : elle te fait descendre. L’atelier ne compte pas.'
   }

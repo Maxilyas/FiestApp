@@ -3732,11 +3732,12 @@ export class CampagneStore {
    */
   async activiteDepuis(profileId: string, depuis: number, { puits = false }: { puits?: boolean } = {}): Promise<Pick<JournauxDesJours, 'series' | 'reponses' | 'puits'>> {
     const commencees = depuis - MARGE_D_UNE_EPREUVE_MS
-    // Ses cordes du puits résolues qui l'ont fait descendre (`origine = 'puits'`, `chute > 0` : l'atelier ne fait pas
-    // descendre), lues avec ses parties dans le même lot — pas un aller-retour de plus (`missions-charge.test.ts`) — et
-    // seulement pour qui le puits est ouvert : ailleurs, la table n'existe pas. Par un index partiel qui les tient seules.
+    // Ses cordes du puits résolues qui l'ont fait descendre (`chute > 0`, et `origine = 'puits'` : une énigme écrite de
+    // l'atelier fait descendre aussi depuis le 5 décembre 2026, et ne fait pas la mission — le choix du propriétaire),
+    // lues avec ses parties dans le même lot — pas un aller-retour de plus (`missions-charge.test.ts`) — et seulement
+    // pour qui le puits est ouvert : ailleurs, la table n'existe pas. Par un index partiel qui tient tout ce qu'elle lit.
     const cordes: InStatement[] = puits
-      ? [{ sql: `SELECT finie_le FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0 AND finie_le >= ?`, args: [profileId, depuis] }]
+      ? [{ sql: `SELECT finie_le FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0 AND origine = 'puits' AND finie_le >= ?`, args: [profileId, depuis] }]
       : []
     const cordesLues = (lues: ResultSet | undefined) => (lues ? { puits: lues.rows.map(r => Number(r.finie_le)) } : {})
     const series: InStatement = {

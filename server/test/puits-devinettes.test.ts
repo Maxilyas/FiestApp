@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { readFileSync } from 'node:fs'
 import { bilanDe, compteurDe, resteDit } from '../../shared/puits/dire'
-import { etoilesDe, niveauxDuPalier, peutDescendre, rejouer, sortesDuPalier, verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, etoilesDe, niveauxDuPalier, peutDescendre, rejouer, sortesDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, FAUTES_PARDONNEES_DEPUIS, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES, telleQueLaPartieLaJuge } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
@@ -329,11 +329,13 @@ test('autant d’essais qu’on veut : rien ne s’ensable sans la langue au cha
     ProfileStore.tirageEclat = () => false
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const poster = (chemin: string, corps: unknown = {}) => ecrire(banc.url, chemin, corps, lea).then(async x => ({ status: x.status, corps: (await x.json()) as any }))
-    const [d1, d2] = DEVINETTES
+    const [d1, d2, d3, d4] = DEVINETTES
     const enCorde = async (f: typeof d1) => {
       const p = (await poster('/api/puits/parties', { enigme: nomAuTelephone(f!) })).corps as PartieDuPuits
-      assert.deepEqual(p.secret?.compteur, { nombre: '1', mots: 'ᵉʳ essai' }, 'à l’atelier, l’essai où l’on en est')
-      enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = 0 WHERE id = ?").run(p.id))
+      // Jamais faite, elle ferait descendre à l'atelier aussi (le 5 décembre 2026) : ses essais s'y comptent de même.
+      assert.deepEqual([p.chute, p.secret?.compteur], [CHUTE_DE_L_ATELIER, { nombre: '3', mots: 'essais pour descendre' }])
+      const { profondeur } = enBase(banc, db => (db.prepare('SELECT profondeur FROM puits_profils WHERE profile_id = (SELECT profile_id FROM puits_parties WHERE id = ?)').get(p.id) as { profondeur: number } | undefined) ?? { profondeur: 0 })
+      enBase(banc, db => db.prepare("UPDATE puits_parties SET origine = 'puits', palier = ? WHERE id = ?").run(profondeur, p.id))
       return p
     }
     const p = await enCorde(d1)
@@ -356,6 +358,29 @@ test('autant d’essais qu’on veut : rien ne s’ensable sans la langue au cha
     assert.equal(vite.corps.fin.issue, 'gagnee')
     assert.ok(vite.corps.fin.chute > 0, 'dans ses essais, elle descend')
     assert.equal(vite.corps.fin.horsDesEssais, undefined)
+
+    // À l'atelier, la même règle, pour un palier (« une devinette, un palier », le 5 décembre 2026) : ses essais se
+    // disent, et elle ne fait descendre que trouvée dans ses essais — sans avoir vu la réponse.
+    const profondeur = vite.corps.fin.profondeur as number
+    const aLAtelier = async (f: typeof d1) => (await poster('/api/puits/parties', { enigme: nomAuTelephone(f!) })).corps as PartieDuPuits
+    const a = await aLAtelier(d3)
+    const faux = (n: number) => Array.from({ length: n }, (_, i): Geste => ({ coup: { repond: `zzz ${i}` } }))
+    const rate = await poster(`/api/puits/parties/${a.id}/gestes`, { depuis: 0, gestes: faux(1) })
+    assert.match(rate.corps.perdu, /Encore \*deux\* essais pour descendre\.$/)
+    const tard = await poster(`/api/puits/parties/${a.id}/gestes`, { depuis: 1, gestes: [...faux(2), { coup: { repond: d3!.acceptees[0]! } }] })
+    assert.deepEqual([tard.corps.fin.issue, tard.corps.fin.chute, tard.corps.fin.profondeur, tard.corps.fin.horsDesEssais], ['gagnee', 0, profondeur, true])
+    // Trouvée dans ses essais : un palier, quel que soit son niveau.
+    const b = await aLAtelier(d4)
+    const trouveeLa = await poster(`/api/puits/parties/${b.id}/gestes`, { depuis: 0, gestes: [...faux(1), { coup: { repond: d4!.acceptees[0]! } }] })
+    assert.deepEqual([trouveeLa.corps.fin.issue, trouveeLa.corps.fin.chute, trouveeLa.corps.fin.profondeur, trouveeLa.corps.fin.horsDesEssais], ['gagnee', CHUTE_DE_L_ATELIER, profondeur + CHUTE_DE_L_ATELIER, undefined])
+    // Donnée au chat, puis retapée : apprise, elle ne fait pas descendre — et ne le promet plus.
+    const d5 = DEVINETTES[4]!
+    const c = await aLAtelier(d5)
+    assert.equal((await poster(`/api/puits/parties/${c.id}/abandon`)).corps.issue, 'ensablee')
+    const reprise = await aLAtelier(d5)
+    assert.deepEqual([reprise.chute, reprise.secret?.compteur], [0, { nombre: '1', mots: 'ᵉʳ essai' }])
+    const apprise = await poster(`/api/puits/parties/${reprise.id}/gestes`, { depuis: 0, gestes: [{ coup: { repond: d5.acceptees[0]! } }] })
+    assert.deepEqual([apprise.corps.fin.issue, apprise.corps.fin.chute, apprise.corps.fin.profondeur], ['gagnee', 0, profondeur + CHUTE_DE_L_ATELIER])
   } finally {
     await banc.close()
   }

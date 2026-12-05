@@ -42,7 +42,7 @@ import { ditLeProchain, phrasesDuProchain } from '../../shared/puits/vues'
 import { FONDS } from '../../shared/fonds'
 import { PALIERS_DES_THEMES_DU_PUITS, theme } from '../../shared/themes'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte } from '../../shared/puits/catalogue'
-import { verifier, type Geste, type Niveau } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, verifier, type Geste, type Niveau } from '../../shared/puits/socle'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { nomAuTelephone } from '../src/core/puits'
@@ -308,10 +308,12 @@ test('Sans filet : la dixième corde d’affilée prise à la plus dure ; une pl
     assert.equal(plusSage.fin.chute, 1)
     assert.ok(!tombes(plusSage.fin).includes(EXPLOIT_SANS_FILET))
     assert.equal(comptesEnBase(banc, idTom).filet ?? 0, 0, 'la plus sage casse la série')
-    // Une énigme de l'atelier n'y touche pas : ni elle ne compte, ni elle ne casse.
-    await tom.repondre(await tom.commencer(dure[1]!), [juste(dure[1]!)])
+    // Une énigme de l'atelier n'y touche pas : ni elle ne compte, ni elle ne casse — même celle qui fait descendre de
+    // son palier (une énigme écrite trouvée pour la première fois, depuis le 5 décembre 2026).
+    const aLAtelier = await tom.repondre(await tom.commencer(dure[1]!), [juste(dure[1]!)])
+    assert.equal(aLAtelier.fin.chute, CHUTE_DE_L_ATELIER)
     assert.equal(comptesEnBase(banc, idTom).filet ?? 0, 0)
-    const reprise = await tom.repondre(await tom.enCorde(dure[0]!, 1), [juste(dure[0]!)])
+    const reprise = await tom.repondre(await tom.enCorde(dure[0]!, 1 + CHUTE_DE_L_ATELIER), [juste(dure[0]!)])
     assert.equal(reprise.fin.chute, 3)
     assert.equal(comptesEnBase(banc, idTom).filet, 1)
   })

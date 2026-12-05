@@ -15,7 +15,7 @@ import { SOCLES, compteDe, depuisLeRang, indiceDe, jusquAuRang, peutAnnuler, peu
 import { phrasesDuProchain, type ClassementDuPuits, type FinDUnePartie, type IssueDesGestes, type PageDuPuits, type PartieDuPuits, type Pouce, type PuitsFerme, type VueDuSecret } from '../../../shared/puits/vues'
 import { MaintenanceApp } from './MaintenanceApp'
 import { MaReponseEtaitJuste, PoucesDeLaFin } from './puits/Avis'
-import { Atelier, Margelle } from './puits/Margelle'
+import { Atelier, Margelle, cleDesInventions } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
@@ -122,6 +122,21 @@ const SILENCE_AVANT_L_ENVOI_MS = 20_000
 
 /** La marque de l'entrée d'historique posée sous un écran du puits : le retour du téléphone la consomme. */
 const ENTREE_DU_PUITS = 'fiestappPuits'
+
+/**
+ * Cette partie ferait-elle descendre, trouvée dans ses essais ? Le serveur le dit (`PartieDuPuits.chute`) : une corde
+ * de son palier, ou une énigme écrite jamais faite, d'où qu'on la prenne — l'en-tête compte alors « les essais pour
+ * descendre », et une défaite dit ce qu'il en reste. Un serveur d'avant le 5 décembre 2026 ne le dit pas : seule une
+ * corde y faisait descendre.
+ */
+const feraitDescendre = (partie: Pick<PartieDuPuits, 'chute' | 'origine'>): boolean => (partie.chute != null ? partie.chute > 0 : partie.origine === 'puits')
+
+/**
+ * Ce que le Sphinx dit des paliers que ses énigmes écrites déjà trouvées viennent de lui rendre (`PageDuPuits.rattrape`,
+ * le rattrapage de l'atelier du 5 décembre 2026) : sans un mot, sa profondeur aurait changé derrière son dos. Deux
+ * lignes de sa boîte.
+ */
+const ditLeRattrapage = (paliers: number): string => `Mon atelier compte, désormais : *${pluriel(paliers, 'palier')}* de plus pour toi.`
 
 /**
  * La présentation du puits, dite une fois sur ce téléphone : `1` une fois finie, `0` commencée seulement. Commencée et
@@ -432,10 +447,13 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       // Fermé entre-temps : la page rechargée dira pourquoi.
       if (estFermee(lu)) return window.location.reload()
       setPage(lu)
-      // L'atelier rouvre la catégorie de l'énigme qu'on quitte : on y voit ses étoiles, ou son sable.
-      if (vers === 'atelier' && jeuRef.current) setDeplier([jeuRef.current.info.cle])
+      // L'atelier rouvre la catégorie de l'énigme qu'on quitte : on y voit ses étoiles, ou son sable — parmi les
+      // inventions pour une énigme inventée, de quoi en demander une autre.
+      if (vers === 'atelier' && jeuRef.current) setDeplier([jeuRef.current.fiche.tiree ? cleDesInventions(jeuRef.current.info.cle) : jeuRef.current.info.cle])
       poserLeJeu(null)
       setVue({ v: vers })
+      // Le rattrapage de l'atelier, s'il tombe à cette lecture : dit d'abord, la margelle ensuite.
+      if (lu.rattrape) await dire(j, ditLeRattrapage(lu.rattrape))
       await ecrire(
         j,
         phrase ??
@@ -446,7 +464,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
               : 'Trois cordes. Plus l’énigme est dure, plus tu descends.'),
       )
     },
-    [ecrire, poserLeJeu],
+    [dire, ecrire, poserLeJeu],
   )
 
   /** Le récit de l'énigme, phrase par phrase, puis son plateau. */
@@ -722,8 +740,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       setRefuse(n => n + 1)
       const malheur = r.perdue
       poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: { etat: malheur.etat }, fige: true } : avant))
-      // À une corde, ce qu'il reste d'essais pour descendre, puis, une fois, qu'on peut chercher encore — jamais le sable.
-      const reste = sur.fiche.essais != null && sur.partie.origine === 'puits' && r.rejeu.defaites <= sur.fiche.essais ? resteDit(sur.fiche.essais - r.rejeu.defaites) : ''
+      // Là où elle ferait descendre, ce qu'il reste d'essais pour descendre, puis, une fois, qu'on peut chercher encore — jamais le sable.
+      const reste = sur.fiche.essais != null && feraitDescendre(sur.partie) && r.rejeu.defaites <= sur.fiche.essais ? resteDit(sur.fiche.essais - r.rejeu.defaites) : ''
       parler(reste ? `${malheur.phrase} ${reste}` : malheur.phrase)
       window.setTimeout(() => poserLeJeu(avant => (encoreLa(avant) && avant.montre ? { ...avant, montre: null, fige: false } : avant)), calme ? 600 : 1700)
       // Un duel perdu : le plateau reparti, le Sphinx dit à quel coup la partie a tourné — sa défaite a eu le temps de se
@@ -986,6 +1004,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         retenirLeSeuil('1')
         setVue({ v: 'margelle' })
       }
+      // Ses énigmes d'avant, créditées à cette visite (`PageDuPuits.rattrape`) : le Sphinx le dit avant ses cordes.
+      if (depart.rattrape) await dire(j, ditLeRattrapage(depart.rattrape))
       await direLaMargelle(j)
     })
     // Une fois, à l'arrivée : la suite se joue par les gestes.
@@ -1050,7 +1070,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   // Ce que la salle montre : l'état rejoué ici — ou celui d'un malheur, le temps de le voir —, ou la vue d'un secret.
   const montre = !jeu ? null : jeu.secret ? { etat: jeu.secret.etat, compteur: jeu.secret.compteur } : jeu.moule && jeu.verdict && rejeu ? (() => {
     const etat = jeu.montre ? jeu.montre.etat : rejeu.etat
-    return { etat, compteur: compteurDe(jeu.moule, jeu.fiche, jeu.verdict, { ...rejeu, etat }, jeu.partie.origine === 'puits') }
+    return { etat, compteur: compteurDe(jeu.moule, jeu.fiche, jeu.verdict, { ...rejeu, etat }, feraitDescendre(jeu.partie)) }
   })() : null
 
   return (
@@ -1085,7 +1105,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             onAtelier={() =>
               jouer(async j => {
                 setVue({ v: 'atelier' })
-                await ecrire(j, 'Mon atelier : chaque énigme, à jouer dans l’ordre que tu veux.')
+                // Dit en entrant : l'atelier fait descendre depuis le 5 décembre 2026, et rien d'autre ne l'annonce avant d'y être.
+                await ecrire(j, 'Mon atelier. Chaque énigme du *Livre* trouvée vaut un palier.')
               })
             }
             onAutresCordes={autresCordes}

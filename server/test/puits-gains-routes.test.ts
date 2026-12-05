@@ -11,7 +11,7 @@ import { ProfileStore } from '../src/auth/profiles'
 import { MOULES_OUVERTS, FICHES_OUVERTES, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { CHANCE_ECLAT, CHANCE_ECLAT_DU_PUITS } from '../../shared/profil'
 import { CONFETTIS_DES_ETOILES_DU_PUITS, ENIGMES_TIREES_PAYEES_PAR_JOUR, XP_D_UNE_ENIGME_TIREE, XP_PAR_ETOILE_DU_PUITS, XP_PAR_PALIER_DU_PUITS } from '../../shared/puits/gains'
-import { chuteDe, verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, chuteDe, verifier, type Geste } from '../../shared/puits/socle'
 import { ENIGMES_EN_ROUTE_MAX, type EnigmeProposee, type PageDuPuits, type PartieDuPuits } from '../../shared/puits/vues'
 
 // Le hasard ne décide de rien ici, sauf dans l'épreuve qui espionne le tirage : l'Éclat tomberait une fois sur quarante.
@@ -102,18 +102,21 @@ test('une énigme écrite paie ses étoiles, puis la différence ; la rejouer à
     const avant = await moi(banc, lea)
 
     // Deux étoiles : l'expérience et les confettis de deux étoiles, qui montent d'autant — au profil et à sa ligne du puits.
+    // Et son palier : trouvée pour la première fois, une énigme écrite fait descendre d'un (le 5 décembre 2026).
     const premiere = await jouer(banc, lea, { enigme: LOUP.id }, () => [...DETOUR, ...solutionDe(LOUP)])
     assert.equal(premiere.fin.etoiles, 2, 'un aller-retour de trop : deux étoiles')
-    assert.equal(premiere.fin.gains.xp, XP_PAR_ETOILE_DU_PUITS * niveau * 2)
+    assert.equal(premiere.fin.chute, CHUTE_DE_L_ATELIER)
+    assert.equal(premiere.fin.gains.xp, XP_PAR_ETOILE_DU_PUITS * niveau * 2 + XP_PAR_PALIER_DU_PUITS * CHUTE_DE_L_ATELIER)
     assert.equal(premiere.fin.gains.confettis, CONFETTIS_DES_ETOILES_DU_PUITS[2])
     const apres2 = await moi(banc, lea)
     assert.ok(apres2.xp - avant.xp >= premiere.fin.gains.xp, 'son expérience a monté de ce que la fin dit (et de ses trophées, qui s’y ajoutent)')
     assert.equal(ligneDuPuits(banc, id), premiere.fin.gains.xp, 'sa ligne du puits dit ce que la fin dit')
     assert.equal(apres2.solde - avant.solde, premiere.fin.gains.confettis, 'son solde a monté de ses confettis')
 
-    // Trois étoiles : la différence, pas le total.
+    // Trois étoiles : la différence, pas le total — et pas un palier de plus : le sien est pris.
     const seconde = await jouer(banc, lea, { enigme: LOUP.id }, () => solutionDe(LOUP))
     assert.equal(seconde.fin.etoiles, 3)
+    assert.equal(seconde.fin.chute, 0)
     assert.equal(seconde.fin.gains.xp, XP_PAR_ETOILE_DU_PUITS * niveau, 'une étoile de plus')
     assert.equal(seconde.fin.gains.confettis, CONFETTIS_DES_ETOILES_DU_PUITS[3] - CONFETTIS_DES_ETOILES_DU_PUITS[2])
     const apres3 = await moi(banc, lea)
@@ -313,7 +316,7 @@ test('la solution vue : elle fige la note, et la résoudre à trois étoiles ne 
     assert.equal(trois.fin.etoiles, 3)
     assert.equal(trois.fin.gains, undefined)
     assert.deepEqual(await moi(banc, lea), payeAvant)
-    assert.equal(ligneDuPuits(banc, id), XP_PAR_ETOILE_DU_PUITS * niveau * 2)
+    assert.equal(ligneDuPuits(banc, id), XP_PAR_ETOILE_DU_PUITS * niveau * 2 + XP_PAR_PALIER_DU_PUITS * CHUTE_DE_L_ATELIER)
     assert.deepEqual((await page(banc, lea)).faites[LOUP.id], { e: 'or', etoiles: 3, gel: 2 })
 
     // « Langue au chat » puis résolution : l'expérience d'une étoile, aucun confetti.
@@ -325,6 +328,8 @@ test('la solution vue : elle fige la note, et la résoudre à trois étoiles ne 
     assert.equal(apres.fin.etoiles, 3)
     assert.equal(apres.fin.gains.xp, XP_PAR_ETOILE_DU_PUITS * n2, 'une étoile payée, quelle que soit la note')
     assert.equal(apres.fin.gains.confettis, 0)
+    // Apprise, pas trouvée : sa solution lui a été montrée, elle ne fait pas descendre.
+    assert.equal(apres.fin.chute, 0)
   })
 })
 
@@ -361,7 +366,7 @@ test('l’atelier ne paie que cinq énigmes tirées par jour : la sixième ne ra
     for (let n = 1; n <= ENIGMES_TIREES_PAYEES_PAR_JOUR; n++) {
       const { fin } = await tiree()
       assert.equal(fin.issue, 'gagnee')
-      assert.equal(fin.chute, 0, 'à l’atelier, rien ne fait descendre')
+      assert.equal(fin.chute, 0, 'une énigme inventée ne fait pas descendre à l’atelier')
       assert.equal(fin.gains.xp, XP_D_UNE_ENIGME_TIREE, `la ${n}ᵉ est payée`)
       assert.equal(fin.gains.confettis, 0)
     }
@@ -421,5 +426,51 @@ test('le rattrapage : sans sa ligne de comptes, un profil la retrouve à l’ouv
     assert.deepEqual(comptesEnBase(banc, id), refait)
     assert.equal(ligneDuPuits(banc, id), avant.ligne)
     assert.deepEqual(await moi(banc, lea), avant.moi)
+  })
+})
+
+test('le rattrapage de l’atelier : ses énigmes écrites trouvées avant qu’il ne fasse descendre rendent leur palier, une fois — ni une apprise, ni celle d’une corde', async () => {
+  await avecBanc(async banc => {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const id = idDe(banc, 'lea')
+    // Deux énigmes écrites trouvées à l'atelier, une troisième donnée au chat puis retapée, et une corde écrite résolue.
+    const FONTAINE = { id: 'fontaine-5-3' }
+    await jouer(banc, lea, { enigme: LOUP.id }, () => solutionDe(LOUP))
+    await jouer(banc, lea, { enigme: FONTAINE.id }, () => solutionDe(FONTAINE))
+    const retapee = FICHES_OUVERTES.find(f => !f.tiree && ![LOUP.id, FONTAINE.id].includes(f.id) && seRejoue({ id: f.id }))!
+    const abandon = (await poster(banc, lea, '/api/puits/parties', { enigme: retapee.id })).corps as PartieDuPuits
+    assert.equal((await poster(banc, lea, `/api/puits/parties/${abandon.id}/abandon`)).corps.issue, 'ensablee')
+    assert.equal((await jouer(banc, lea, { enigme: retapee.id }, () => solutionDe({ id: retapee.id }))).fin.chute, 0)
+    const corde = await uneCorde(banc, lea, c => !ficheOuverte(c.corde)!.tiree)
+    const chute = (await jouer(banc, lea, { corde: corde.rang }, p => solutionDe(p.corde))).fin.chute as number
+    assert.ok(chute > 0)
+    const aujourdhui = { profondeur: (await page(banc, lea)).profondeur, ligne: ligneDuPuits(banc, id), moi: await moi(banc, lea) }
+    assert.equal(aujourdhui.profondeur, 2 * CHUTE_DE_L_ATELIER + chute)
+    assert.equal(comptesEnBase(banc, id).atelierCredite, true, 'rien à rattraper pour qui commence aujourd’hui : sa première fin le note')
+
+    // Le même joueur, tel que la production le tenait avant le 5 décembre 2026 : ses énigmes de l'atelier n'ont pas fait
+    // descendre, sa ligne d'expérience n'en sait rien, et rien ne dit qu'on l'a crédité.
+    const rendus = 2 * CHUTE_DE_L_ATELIER
+    enBase(banc, db => {
+      db.prepare(`UPDATE puits_parties SET chute = 0 WHERE profile_id = ? AND origine = 'atelier'`).run(id)
+      db.prepare('UPDATE puits_profils SET profondeur = ? WHERE profile_id = ?').run(chute, id)
+      db.prepare(`UPDATE puits_comptes SET profondeur = ?, comptes = json_remove(comptes, '$.atelierCredite') WHERE profile_id = ?`).run(chute, id)
+      db.prepare(`UPDATE profile_xp SET xp = xp - ? WHERE profile_id = ? AND soiree_id = '#puits'`).run(XP_PAR_PALIER_DU_PUITS * rendus, id)
+    })
+    await banc.redemarrer()
+
+    // À sa première visite, ses deux énigmes trouvées lui rendent leur palier, et la page le dit — une fois.
+    const rattrapee = await page(banc, lea)
+    assert.deepEqual([rattrapee.rattrape, rattrapee.profondeur], [rendus, aujourdhui.profondeur])
+    assert.equal(comptesEnBase(banc, id).atelierCredite, true)
+    assert.equal(ligneDuPuits(banc, id), aujourdhui.ligne, 'sa ligne d’expérience compte ses paliers rendus')
+    assert.deepEqual(await moi(banc, lea), aujourdhui.moi)
+    const encore = await page(banc, lea)
+    assert.deepEqual([encore.rattrape, encore.profondeur], [undefined, aujourdhui.profondeur], 'une seconde visite ne recrédite rien')
+    // Au réveil non plus : le drapeau se relit avec ses comptes.
+    await banc.redemarrer()
+    const auReveil = await page(banc, lea)
+    assert.deepEqual([auReveil.rattrape, auReveil.profondeur], [undefined, aujourdhui.profondeur])
+    assert.equal(ligneDuPuits(banc, id), aujourdhui.ligne)
   })
 })

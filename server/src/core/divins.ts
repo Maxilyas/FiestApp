@@ -404,9 +404,12 @@ export interface CordeDuDivin {
  * passer une doit être une énigme du plus haut niveau, résolue de la plus
  * belle façon, à sa première tentative. Sa profondeur ne remonte jamais, une
  * porte passée autrement ne se repasse donc pas : mais il y en a une tous les
- * cent paliers, sans fin, et la suivante attend. Une corde seulement —
- * l'atelier se rejoue à volonté et ne fait pas descendre : le magasin du
- * puits n'appelle ce juge que pour une corde qui a fait descendre.
+ * cent paliers, sans fin, et la suivante attend. Une corde seulement : à
+ * l'atelier, on choisit son énigme — son palier (depuis le 5 décembre 2026,
+ * une énigme écrite y fait descendre d'un, une fois) passe une porte comme
+ * une corde qui ne la mérite pas, sans jamais se présenter ici. Le magasin
+ * du puits n'appelle ce juge que pour une corde de son palier qui a fait
+ * descendre.
  */
 export function divinsDuPuits(c: CordeDuDivin): string[] {
   // La dernière porte au-dessus de lui, après sa corde : il l'a passée si elle était encore sous lui avant.

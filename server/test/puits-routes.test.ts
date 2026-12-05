@@ -9,7 +9,7 @@ import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { BRANCHES } from '../../shared/branches'
 import { MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
-import { alea, chuteDe, etoilesDe, parmi, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, alea, chuteDe, etoilesDe, parmi, rejouer, verifier, type Geste } from '../../shared/puits/socle'
 import { TROP_DE_COUPS } from '../../shared/puits/dire'
 import { GESTES_MAX } from '../../shared/puits/vues'
 import { CONFETTIS_DES_ETOILES_DU_PUITS, XP_PAR_ETOILE_DU_PUITS, XP_PAR_PALIER_DU_PUITS } from '../../shared/puits/gains'
@@ -96,7 +96,7 @@ test('un testeur de la page y entre avant tout le monde, sans un seul maître', 
   } finally { await banc.close() }
 })
 
-test('une partie de l’atelier : les gestes rejoués par le serveur la disent gagnée, trois étoiles, sans faire descendre', async () => {
+test('une partie de l’atelier : les gestes rejoués par le serveur la disent gagnée, trois étoiles — et un palier, la première fois qu’on la trouve', async () => {
   const banc = await demarrer()
   try {
     await ouvrir(banc)
@@ -104,7 +104,8 @@ test('une partie de l’atelier : les gestes rejoués par le serveur la disent g
     const debut = await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })
     assert.equal(debut.status, 200)
     const partie = debut.corps as PartieDuPuits
-    assert.deepEqual([partie.enigme, partie.origine, partie.gestes], ['loup-chevre-chou', 'atelier', []])
+    // Jamais faite : la partie dit qu'elle ferait descendre d'un palier (le 5 décembre 2026).
+    assert.deepEqual([partie.enigme, partie.origine, partie.chute, partie.gestes], ['loup-chevre-chou', 'atelier', CHUTE_DE_L_ATELIER, []])
     const gestes = solutionDe({ id: 'loup-chevre-chou' })
     // En deux envois : le second repart de ce que le serveur tient.
     const un = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: gestes.slice(0, 3) })
@@ -121,14 +122,26 @@ test('une partie de l’atelier : les gestes rejoués par le serveur la disent g
     // Le réseau bégaie : les trois premiers reviennent avec les suivants, et rien ne se compte deux fois.
     const deux = await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })
     assert.equal(deux.corps.gestes, gestes.length)
-    // Une énigme écrite jamais faite paie ses trois étoiles : le barème du puits, pas un chiffre écrit ici.
+    // Une énigme écrite jamais faite paie ses trois étoiles, et son palier : le barème du puits, pas un chiffre écrit ici.
     const niveau = ficheOuverte({ id: 'loup-chevre-chou' })!.niveau
-    assert.deepEqual(deux.corps.fin, { issue: 'gagnee', etoiles: 3, chute: 0, profondeur: 0, gains: { xp: XP_PAR_ETOILE_DU_PUITS * niveau * 3, confettis: CONFETTIS_DES_ETOILES_DU_PUITS[3] } })
+    assert.deepEqual(deux.corps.fin, {
+      issue: 'gagnee',
+      etoiles: 3,
+      chute: CHUTE_DE_L_ATELIER,
+      profondeur: CHUTE_DE_L_ATELIER,
+      gains: { xp: XP_PAR_ETOILE_DU_PUITS * niveau * 3 + XP_PAR_PALIER_DU_PUITS * CHUTE_DE_L_ATELIER, confettis: CONFETTIS_DES_ETOILES_DU_PUITS[3] },
+    })
     const apres = (await lire(banc, lea)).corps as PageDuPuits
     assert.deepEqual(apres.faites['loup-chevre-chou'], { e: 'or', etoiles: 3 })
     assert.deepEqual(apres.enRoute, [])
+    assert.equal(apres.profondeur, CHUTE_DE_L_ATELIER)
     // Finie, elle ne prend plus de gestes.
     assert.equal((await poster(banc, lea, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes })).status, 409)
+    // Rejouée, elle ne promet plus rien et ne fait plus descendre : son palier est pris.
+    const encore = (await poster(banc, lea, '/api/puits/parties', { enigme: 'loup-chevre-chou' })).corps as PartieDuPuits
+    assert.equal(encore.chute, 0)
+    const rejouee = (await poster(banc, lea, `/api/puits/parties/${encore.id}/gestes`, { depuis: 0, gestes })).corps.fin
+    assert.deepEqual([rejouee.issue, rejouee.chute, rejouee.profondeur], ['gagnee', 0, CHUTE_DE_L_ATELIER])
   } finally { await banc.close() }
 })
 

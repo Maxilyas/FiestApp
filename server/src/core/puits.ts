@@ -17,7 +17,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
-import { alea, chuteDe, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { CHUTE_DE_L_ATELIER, alea, chuteDe, chuteHorsDUneCorde, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -133,9 +133,13 @@ export const TABLES_DU_PUITS: readonly string[] = [
   // temps (`qg-charge.test.ts`) — la fiche d'un joueur lit ses trente jours par leur date, ceux de tous comptés.
   'CREATE INDEX IF NOT EXISTS idx_puits_parties_journal ON puits_parties(commencee_le, profile_id, issue, finie_le)',
   // Les missions du jour (`campagne.activiteDepuis`) : ses cordes résolues qui l'ont fait descendre, par sa date de fin.
-  // Partiel et couvrant (`issue` et `chute` y sont aussi : sans eux, SQLite relit la table pour les tester) — il ne tient que les parties gagnées au puits —, pour que la ligne des missions ne lise jamais
-  // les gestes (des centaines de lignes pesantes) ; `chute > 0` : l'atelier ne fait pas descendre, et ne fait pas la mission.
-  `CREATE INDEX IF NOT EXISTS idx_puits_parties_resolues ON puits_parties(profile_id, finie_le, issue, chute) WHERE issue = 'gagnee' AND chute > 0`,
+  // Partiel et couvrant (`issue`, `chute` et `origine` y sont aussi : sans eux, SQLite relit la table pour les tester) — il
+  // ne tient que les parties gagnées qui ont fait descendre —, pour que la ligne des missions ne lise jamais les gestes
+  // (des centaines de lignes pesantes). `origine` y est depuis le 5 décembre 2026 : une énigme écrite de l'atelier fait
+  // descendre aussi, et la mission ne veut qu'une vraie corde (`origine = 'puits'`). Il remplace celui d'avant, qui ne
+  // la tenait pas — retiré ici même : deux index au même début, et SQLite sans statistiques choisit entre eux à l'aveugle.
+  `CREATE INDEX IF NOT EXISTS idx_puits_parties_descentes ON puits_parties(profile_id, finie_le, issue, chute, origine) WHERE issue = 'gagnee' AND chute > 0`,
+  'DROP INDEX IF EXISTS idx_puits_parties_resolues',
   // Ce qui se compte de son puits (`ComptesDuPuits`), une ligne courte par joueur : relue tout entière au réveil, dans le
   // lot de la campagne, pour que son solde, sa carte, ses trophées et le classement se lisent de mémoire. À part de
   // `puits_profils`, dont les énigmes faites pèsent cent fois plus — et née en table plutôt qu'en colonne : une colonne
@@ -308,8 +312,8 @@ const faitesVues = (faites: Readonly<Record<string, EnigmeFaite>>): Record<strin
 /** Une corde telle que le téléphone la reçoit : une énigme écrite sous le nom qu'il lui connaît, une tirée telle quelle — et les règles de son départ, qu'il rejoue (`Corde.regles`). */
 const cordeVue = (corde: Corde, f: Fiche): Corde => ('id' in corde ? { id: nomAuTelephone(f), ...(corde.regles && { regles: corde.regles }) } : corde)
 
-/** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait (à l'atelier, rien ne fait descendre : 0). */
-const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? 0 : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
+/** Une énigme telle que la page la propose ; sa chute se lit au palier où elle se prendrait — à l'atelier, ce qu'une énigme écrite y vaut la première fois qu'on la trouve. */
+const proposee = (corde: Corde, f: Fiche, palier: number | null): EnigmeProposee => ({ corde: cordeVue(corde, f), enigme: nomAuTelephone(f), moule: f.moule, titre: f.titre, niveau: f.niveau, source: f.source, chute: palier == null ? CHUTE_DE_L_ATELIER : chuteDe(f.niveau, palier), ...(f.famille && { famille: f.famille }) })
 const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
   cle: m.cle,
   nom: m.nom,
@@ -512,8 +516,23 @@ function comptesLus(brut: unknown): ComptesDuPuits {
     ...(Object.keys(exploits).length > 0 && { exploits }),
     // Ses énigmes par compagnon ne se refont pas de ses énigmes : perdues ici, son compagnon aurait rapetissé au réveil.
     ...(Object.keys(parMoule(lu.compagnons)).length > 0 && { compagnons: parMoule(lu.compagnons) }),
+    // Le rattrapage de l'atelier ne passe qu'une fois : oublié ici, chaque réveil recréditerait ses énigmes déjà trouvées.
+    ...(lu.atelierCredite === true && { atelierCredite: true as const }),
   }
 }
+
+/**
+ * Ce qu'une partie ferait descendre, trouvée dans ses essais : la chute de sa corde, prise à son palier d'aujourd'hui ;
+ * sinon — à l'atelier, ou une corde d'un palier qu'il a quitté — ce qu'une énigme écrite jamais faite y vaut
+ * (`chuteHorsDUneCorde`, le 5 décembre 2026). Une seule règle pour la fin de la partie, le compteur de ses essais et
+ * la phrase d'une défaite : à trois endroits, l'un d'eux aurait promis une descente que la fin ne donne pas.
+ */
+function promesseDe(profil: LigneDuProfil, partie: Pick<LigneDePartie, 'origine' | 'palier'>, f: Pick<Fiche, 'id' | 'niveau' | 'tiree'>): number {
+  if (partie.origine === 'puits' && partie.palier === profil.profondeur) return chuteDe(f.niveau, partie.palier)
+  return chuteHorsDUneCorde(f, profil.faites[f.id])
+}
+/** Une énigme écrite qu'il a trouvée lui-même — sans en avoir vu la solution avant (`gel` à 0) — : ce que le rattrapage de l'atelier crédite. */
+const trouvee = (faite: EnigmeFaite | undefined): boolean => faite?.e === 'or' && faite.gel !== 0
 
 /**
  * Une énigme n'est « en route » qu'une fois un coup joué : ouverte puis quittée
@@ -749,21 +768,22 @@ export class PuitsStore {
 
   /**
    * Ce que le téléphone voit d'une énigme à secret, à ce point de la partie : sa fiche et son état passés par les deux
-   * vues du moule, et ce que son en-tête compte — pour une corde du puits (`corde`), les essais qu'il lui reste pour
-   * descendre. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
+   * vues du moule, et ce que son en-tête compte — pour une partie qui ferait descendre (`descend`, `promesseDe`), les
+   * essais qu'il lui reste pour descendre. Rien pour une énigme à livre ouvert — le téléphone la rejoue lui-même.
    */
-  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>, corde: boolean): VueDuSecret | undefined {
+  private vueDuSecret(f: Fiche, r: Pick<Rejeu<unknown>, 'etat' | 'coups' | 'defaites' | 'indices'>, descend: boolean): VueDuSecret | undefined {
     const m = secretDe(f.moule)
     // Ce que le Sphinx a soufflé se lit du compte des pas de toute la partie : une réponse fausse fait repartir l'état, pas lui.
     // Sa fiche vue porte la clé que le téléphone lui connaît, jamais son nom (`nomAuTelephone`).
-    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r, corde), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
+    return m && { fiche: { ...m.vue(f), id: nomAuTelephone(f) }, etat: m.voir(f, r.etat, r.indices), compteur: compteurDe(m, f, this.verdictDe(m, f), r, descend), ...(m.souffle && { souffle: { max: m.souffle.max, deja: Math.min(r.indices, m.souffle.max) } }) }
   }
-  /** Une partie telle qu'elle part au téléphone : ses gestes, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
-  private partieVue(partie: LigneDePartie, f: Fiche): PartieDuPuits {
+  /** Une partie telle qu'elle part au téléphone : ses gestes, ce qu'elle ferait descendre, la vue de son secret quand elle en a un, et le nom qu'il lui connaît. */
+  private partieVue(profil: LigneDuProfil, partie: LigneDePartie, f: Fiche): PartieDuPuits {
     const m = MOULES[f.moule]
     const jugee = this.jugee(f, partie.commencee)
-    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes), partie.origine === 'puits') : undefined
-    return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
+    const chute = promesseDe(profil, partie, f)
+    const secret = m && secretDe(f.moule) ? this.vueDuSecret(jugee, rejouer(m, jugee, partie.graine, partie.gestes), chute > 0) : undefined
+    return { id: partie.id, corde: cordeVue(partie.corde, f), enigme: nomAuTelephone(f), origine: partie.origine, chute, graine: partie.graine, gestes: partie.gestes, ...(secret && { secret }) }
   }
 
   /** Son résumé et ses énigmes en route, d'un aller-retour. */
@@ -1125,14 +1145,28 @@ export class PuitsStore {
 
   /** La page : sa profondeur, ses cordes, l'atelier, et ses énigmes laissées en route. */
   async page(profileId: string, nomDe: (profileId: string) => Promise<string | null>): Promise<PageDuPuits> {
-    const [{ profil, parties }, ouverture] = await Promise.all([this.lire(profileId), this.ouvertPar()])
+    const [lu, ouverture] = await Promise.all([this.lire(profileId), this.ouvertPar()])
+    const { parties } = lu
+    let { profil } = lu
     // Son nom se lit de la mémoire des profils : supprimé depuis, le puits reste ouvert, sans nom.
     const descelleur = ouverture ? await nomDe(ouverture.profil).catch(() => null) : null
     this.retenir(profileId, profil, parties)
     // Un profil d'avant le barème : ses comptes, sa ligne d'expérience et ses trophées se refont une fois. Sous son verrou — une fin de partie en route passe d'abord.
     if (!this.comptes.has(profileId)) await this.unALaFois(profileId, () => this.rattraper(profileId, profil)).catch(e => console.error('[puits] le rattrapage des comptes n’a pas pu se faire :', e))
+    // Ses énigmes écrites trouvées avant que l'atelier ne fasse descendre : leur palier, une fois (le 5 décembre 2026).
+    // De la mémoire, sans rien lire : seul un profil qui en a et n'a pas été crédité va à la base, sous son verrou.
+    let rattrape = 0
+    if (this.comptes.get(profileId)?.comptes.atelierCredite !== true && Object.values(profil.faites).some(trouvee)) {
+      const credit = await this.unALaFois(profileId, () => this.crediterLAtelier(profileId)).catch(e => void console.error('[puits] le rattrapage de l’atelier n’a pas pu se faire :', e))
+      if (credit) {
+        rattrape = credit.paliers
+        profil = { ...profil, profondeur: credit.profondeur }
+        this.retenir(profileId, profil, parties)
+      }
+    }
     return {
       profondeur: profil.profondeur,
+      ...(rattrape > 0 && { rattrape }),
       ...this.cordesVues(profileId, profil),
       atelier: ATELIER,
       moules: MOULES_VUS,
@@ -1170,7 +1204,7 @@ export class PuitsStore {
         const reprise = parties.find(p => p.id === demande.partie)
         const fiche = reprise && ficheDe(reprise.corde)
         if (!reprise || !fiche) return refus(409, 'Cette énigme n’est plus en route : reviens au puits')
-        return this.partieVue(reprise, fiche)
+        return this.partieVue(profil, reprise, fiche)
       }
       let corde: Corde | null = null
       let origine: OrigineDUnePartie = 'atelier'
@@ -1203,7 +1237,7 @@ export class PuitsStore {
           enRoute.palier = profil.profondeur
         }
         this.retenir(profileId, profil, parties)
-        return this.partieVue(enRoute, f)
+        return this.partieVue(profil, enRoute, f)
       }
       const t = this.deps.maintenant()
       const neuve: LigneDePartie = { id: randomUUID(), corde, enigme: f.id, origine, graine: 1 + Math.floor(Math.random() * 2_000_000_000), gestes: [], palier: profil.profondeur, commencee: t }
@@ -1215,7 +1249,7 @@ export class PuitsStore {
         { sql: 'INSERT INTO puits_parties (id, profile_id, corde, enigme, origine, palier, graine, commencee_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', args: [neuve.id, profileId, JSON.stringify(corde), f.id, origine, profil.profondeur, neuve.graine, t] },
       ], 'write')
       this.retenir(profileId, profil, [neuve, ...gardees])
-      return this.partieVue(neuve, f)
+      return this.partieVue(profil, neuve, f)
     })
   }
 
@@ -1262,12 +1296,13 @@ export class PuitsStore {
       const gardes = lus.length > GESTES_MAX ? tasser(lus, r) : lus
       if (gardes.length > GESTES_MAX && !gagnee) return refus(400, TROP_DE_COUPS)
       // Une énigme à secret : sa vue d'après, et la phrase d'une défaite que ces gestes viennent de coûter — le téléphone
-      // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : à une
-      // corde, le Sphinx dit ce qu'il reste pour descendre, puis, une fois, qu'on peut chercher encore.
-      const corde = partie.origine === 'puits'
-      const secret = this.vueDuSecret(f, r, corde)
+      // ne peut ni l'une ni l'autre, il n'a pas la règle. Des essais épuisés ne l'ensablent plus (`rejouer`) : là où elle
+      // ferait descendre — une corde, une énigme écrite jamais faite —, le Sphinx dit ce qu'il reste pour descendre,
+      // puis, une fois, qu'on peut chercher encore.
+      const descend = promesseDe(lu.profil, partie, f) > 0
+      const secret = this.vueDuSecret(f, r, descend)
       const defaite = secret && r.fin && 'perdu' in r.fin ? r.fin.perdu : undefined
-      const perdu = defaite && corde && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
+      const perdu = defaite && descend && f.essais != null && r.defaites <= f.essais ? `${defaite} ${resteDit(f.essais - r.defaites)}` : defaite
       const issue: IssueDesGestes = { gestes: compteDe(gardes), ...(r.refus && { refus: r.refus }), ...(secret && { secret }), ...(perdu && { perdu }) }
       if (!gagnee) {
         if (compteDe(gardes) > tenus) {
@@ -1333,12 +1368,16 @@ export class PuitsStore {
     comment?: { langueAuChat: true },
   ): Promise<FinDUnePartie> {
     const { profil } = lu
-    // Une corde ne fait descendre que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait descendre.
-    // Et seulement trouvée dans ses essais (`peutDescendre`) : au-delà, elle se résout, mais on reste au palier — des essais
-    // sans fin auraient fait descendre à coup sûr.
-    const deSonPalier = !!gagnee && partie.origine === 'puits' && partie.palier === profil.profondeur
-    const horsDesEssais = deSonPalier && !!r && !peutDescendre(f, r)
-    const chute = deSonPalier && !horsDesEssais ? chuteDe(f.niveau, partie.palier) : 0
+    // Une corde ne fait descendre de sa chute que du palier où on l'a prise : une autre, résolue entre-temps, a déjà fait
+    // descendre. Ailleurs — à l'atelier, ou reprise d'un palier quitté —, une énigme écrite fait descendre d'un palier la
+    // première fois qu'on la trouve (`promesseDe`, le 5 décembre 2026) ; une inventée, jamais. Et toujours trouvée dans
+    // ses essais (`peutDescendre`) : au-delà, elle se résout, mais on reste au palier — des essais sans fin auraient fait
+    // descendre à coup sûr.
+    const duPalier = partie.origine === 'puits' && partie.palier === profil.profondeur
+    const deSonPalier = !!gagnee && duPalier
+    const promise = gagnee ? promesseDe(profil, partie, f) : 0
+    const horsDesEssais = promise > 0 && !!r && !peutDescendre(f, r)
+    const chute = horsDesEssais ? 0 : promise
     const t = this.deps.maintenant()
     const jour = jourDe(t)
     const sous = cleDeLaPartie(partie.id)
@@ -1367,8 +1406,11 @@ export class PuitsStore {
     comptes = comptesRelus(comptes, faites, ecriteDe)
     // Sans filet ne compte que les cordes de son palier — une énigme de l'atelier, ou d'un palier d'avant, n'y touche
     // pas — ; Le Chat du Sphinx, chaque langue au chat, où qu'elle soit donnée.
-    if (partie.origine === 'puits' && partie.palier === profil.profondeur) comptes.filet = filetApres(comptes.filet, chute)
+    if (duPalier) comptes.filet = filetApres(comptes.filet, chute)
     if (comment?.langueAuChat) comptes.chats = (comptes.chats ?? 0) + 1
+    // Rien à lui rattraper de l'atelier d'avant : aucune énigme écrite trouvée avant cette partie — celle-ci descend déjà
+    // à la règle du jour. Sinon le rattrapage attend sa prochaine visite de la page (`crediterLAtelier`), et le pose.
+    if (!comptes.atelierCredite && !Object.values(profil.faites).some(trouvee)) comptes.atelierCredite = true
     // Son compagnon grandit au puits comme ailleurs : ce qu'il trouve lui-même le nourrit, retenu sous celui de sa niche
     // dans le lot même de la fin — rejouée, elle ne nourrit pas deux fois.
     const nourrit = enigmesQuiNourrissent(avant, comptes, gagnee && f.tiree ? { origine: partie.origine } : null)
@@ -1395,8 +1437,12 @@ export class PuitsStore {
     const issueEcrite = gagnee ? 'gagnee' : comment?.langueAuChat ? 'chat' : 'ensablee'
     const siFinie = [partie.id, profileId, t, issueEcrite]
     const rangement = ouSeRangeLePouce(partie.corde, f)
+    // Une corde prise à un palier qu'il a quitté se finit comme à l'atelier, et s'écrit telle : `origine = 'puits'` avec une
+    // chute ne dit plus qu'une corde de son palier — ce que la mission du jour compte (`campagne.activiteDepuis`), et pas
+    // l'atelier, qui fait descendre aussi.
+    const origineEcrite: OrigineDUnePartie = duPalier ? 'puits' : 'atelier'
     const lot: InStatement[] = [
-      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, t, partie.id, profileId] },
+      { sql: 'UPDATE puits_parties SET gestes = ?, issue = ?, etoiles = ?, chute = ?, origine = ?, finie_le = ? WHERE id = ? AND profile_id = ? AND issue IS NULL', args: [JSON.stringify(gestes), issueEcrite, gagnee?.etoiles ?? null, chute, origineEcrite, t, partie.id, profileId] },
       {
         sql: `INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) SELECT ?, ?, ?, ? ${SI_ELLE_VIENT_DE_FINIR}
               ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, tirages = excluded.tirages, faites = excluded.faites`,
@@ -1427,7 +1473,8 @@ export class PuitsStore {
       if (du.xp > 0 || du.confettis > 0 || paye.recompenses?.length || paye.legendaires?.length || paye.eclat) gains = { xp: Math.max(0, du.xp), confettis: Math.max(0, du.confettis), ...paye }
       // Ce qu'une corde qui a fait descendre fait descendre à son tour : le puits apporte ses faits, `core/divins.ts` juge
       // (invariant 21) — jamais un seuil recopié ici. Rangé sous la partie, une seule fois ; sa fin l'annonce à part de ses trophées.
-      if (gagnee && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
+      // Une corde de son palier seulement : le palier de l'atelier ne se présente à aucun juge — on y choisit son énigme.
+      if (deSonPalier && chute > 0) divins = await this.divinsDeLaCorde(profileId, sous, { avant: profil.profondeur, apres: apres.profondeur, niveau: f.niveau, etoiles: gagnee.etoiles, premiereTentative }, t)
       // Nourri, il grandit à la fin, jamais pendant l'énigme ; une panne le laisse grandir à la lecture suivante de sa niche.
       if (niche) {
         try {
@@ -1506,6 +1553,61 @@ export class PuitsStore {
     await this.payer(profileId, CLE_DU_RATTRAPAGE, { profondeur: profil.profondeur, comptes, stats: statsDuPuits(profil.profondeur, comptes, socleDuMoule) }, this.deps.maintenant(), null)
   }
 
+  /**
+   * Le rattrapage de l'atelier (le 5 décembre 2026, « les originaux déjà résolus à l'atelier sont crédités
+   * rétroactivement d'un palier chacun », validé par le propriétaire) : depuis ce jour, une énigme écrite fait
+   * descendre d'un palier la première fois qu'on la trouve hors d'une corde ; celles qu'il avait trouvées avant sans
+   * descendre — à l'atelier, ou d'un palier quitté — lui rendent ce palier, une fois. Trouvée, pas apprise (`trouvee`),
+   * et jamais une énigme dont une partie a déjà fait descendre : son palier est pris. Ce qu'il a trouvé après ses
+   * essais compte aussi — le journal ne le dit pas sans rejouer chaque partie, et le doute profite au joueur.
+   *
+   * Relu de la base, sous le verrou du profil : l'autre serveur d'une mise en ligne a pu le faire. Le drapeau
+   * (`ComptesDuPuits.atelierCredite`) et les paliers s'écrivent d'un lot, chacun gardé par le drapeau même : rejoué,
+   * rien ne se crédite deux fois. Puis sa ligne d'expérience et ses trophées de profondeur, par `payer` — aucun Divin :
+   * ce n'est pas une corde. Rend ce qu'il a crédité, ou rien.
+   */
+  private async crediterLAtelier(profileId: string): Promise<{ paliers: number; profondeur: number } | null> {
+    const [resume, ligne, descendues] = await this.deps.client.batch(
+      [
+        { sql: LIRE_LE_PROFIL, args: [profileId] },
+        { sql: 'SELECT profondeur, comptes FROM puits_comptes WHERE profile_id = ?', args: [profileId] },
+        // Par l'index des descentes, puis la ligne de chacune pour son énigme : une fois par profil, jamais sur un chemin de jeu.
+        { sql: `SELECT enigme FROM puits_parties WHERE profile_id = ? AND issue = 'gagnee' AND chute > 0`, args: [profileId] },
+      ],
+      'read',
+    )
+    const profil = profilLu(resume!.rows[0])
+    const comptes = comptesLus(ligne!.rows[0]?.comptes)
+    // Déjà fait — ici à une visite d'avant, ou par l'autre serveur : la mémoire l'apprend, et ne reviendra plus.
+    if (comptes.atelierCredite) {
+      this.comptes.set(profileId, { profondeur: Number(ligne!.rows[0]?.profondeur) || 0, comptes })
+      return null
+    }
+    const prises = new Set(descendues!.rows.map(l => nomDuJour(String(l.enigme))))
+    const paliers = Object.entries(profil.faites).filter(([enigme, faite]) => ECRITES.has(enigme) && trouvee(faite) && !prises.has(enigme)).length * CHUTE_DE_L_ATELIER
+    const profondeur = profil.profondeur + paliers
+    const apres: ComptesDuPuits = { ...comptesRelus(comptes, profil.faites, ecriteDe), atelierCredite: true }
+    const pasEncore = `json_extract(comptes, '$.atelierCredite') IS NULL`
+    const ecrits = await this.deps.client.batch(
+      [
+        // D'abord le résumé, tant que le drapeau n'est pas posé ; puis le drapeau. Dans cet ordre : le second fermerait la porte du premier.
+        { sql: `UPDATE puits_profils SET profondeur = profondeur + ? WHERE profile_id = ? AND NOT EXISTS (SELECT 1 FROM puits_comptes WHERE profile_id = ? AND NOT (${pasEncore}))`, args: [paliers, profileId, profileId] },
+        {
+          sql: `INSERT INTO puits_comptes (profile_id, profondeur, comptes) VALUES (?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET profondeur = excluded.profondeur, comptes = excluded.comptes WHERE json_extract(puits_comptes.comptes, '$.atelierCredite') IS NULL`,
+          args: [profileId, profondeur, JSON.stringify(apres)],
+        },
+      ],
+      'write',
+    )
+    // Crédité ailleurs entre la lecture et ce lot : rien ne s'est écrit ici, et la mémoire le saura à sa fin de partie suivante.
+    if ((ecrits[1]?.rowsAffected ?? 0) === 0) return null
+    this.comptes.set(profileId, { profondeur, comptes: apres })
+    if (paliers === 0) return null
+    await this.payer(profileId, CLE_DU_CREDIT_DE_L_ATELIER, { profondeur, comptes: apres, stats: statsDuPuits(profondeur, apres, socleDuMoule) }, this.deps.maintenant(), null)
+    return { paliers, profondeur }
+  }
+
   /** « D'autres cordes » : les trois se retirent, et celle du Sphinx avec elles, sans rien coûter. */
   autresCordes(profileId: string): Promise<{ cordes: EnigmeProposee[]; inventee: CordeDuSphinx | null }> {
     return this.unALaFois(profileId, async () => {
@@ -1544,6 +1646,8 @@ const cleDeLaPartie = (partieId: string) => `#puits:${partieId}`
 const cleDuJourAuPuits = (jour: string) => `#puits:${jour}`
 /** Ce qu'un profil d'avant le barème tenait déjà, donné une fois. */
 const CLE_DU_RATTRAPAGE = '#puits:rattrapage'
+/** Ce que les paliers rendus par l'atelier font tomber (`crediterLAtelier`), une fois. */
+const CLE_DU_CREDIT_DE_L_ATELIER = '#puits:atelier'
 
 /** La ligne de `meta` qui retient qui a descellé le puits, et quand : `{ profil, le }`. */
 export const DRAPEAU_DE_L_OUVERTURE = 'puits_ouvert_par'

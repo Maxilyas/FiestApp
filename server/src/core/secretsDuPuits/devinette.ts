@@ -233,8 +233,8 @@ export function ficheDeDevinette(d: DevinetteDeLaReserve): FicheDeDevinette {
     niveau: d.niveau,
     titre: d.titre,
     source: d.source,
-    // Autant d'essais qu'on veut (le 30 novembre 2026) : le récit ne compte plus les essais — une corde dit au compteur ce
-    // qu'il lui reste pour descendre, et l'atelier ne descend pas.
+    // Autant d'essais qu'on veut (le 30 novembre 2026) : le récit ne compte plus les essais — le compteur dit ce qu'il
+    // reste pour descendre, là où elle ferait descendre : en corde, et à l'atelier la première fois (le 5 décembre 2026).
     recit: [d.presentation ?? RECITS[d.famille], 'Essaie autant que tu veux. Si tu sèches, je peux te souffler un peu du mot.'],
     regle: REGLES[d.famille],
     essais: 3,

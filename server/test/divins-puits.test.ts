@@ -189,7 +189,7 @@ test('Hadès descend dans la fin de la corde qui passe sa porte — avec son ré
   })
 })
 
-test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni à l’atelier — et la porte suivante attend qui a manqué la première', async () => {
+test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni par le palier de l’atelier — et la porte suivante attend qui a manqué la première', async () => {
   await avecBanc(async banc => {
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐼')
     const id = idDe(banc, 'tom')
@@ -209,20 +209,24 @@ test('Hadès ne descend ni entre deux portes, ni sur une corde recommencée, ni 
     assert.equal(recommencee.fin.divins, undefined)
     assert.deepEqual(rangesSous(banc, id), [])
 
-    // À l'atelier, une énigme du plus haut niveau ne fait pas descendre : elle ne passe aucune porte.
-    const atelierA = versLaPorte(500)
-    descendreA(banc, id, atelierA.depart)
+    // À l'atelier, une énigme du plus haut niveau, trouvée de la plus belle façon à sa première tentative, fait descendre
+    // d'un palier (depuis le 5 décembre 2026) — et passe la porte sans lui : on y choisit son énigme, ce n'est pas une corde.
+    const PORTE_DE_L_ATELIER = 500
+    descendreA(banc, id, PORTE_DE_L_ATELIER - 1)
     const p = await page(banc, tom)
-    const dure = p.atelier.find(e => e.niveau === 5 && seRejoue(e.corde) && !p.cordes.some(c => c.enigme === e.enigme))
-    assert.ok(dure, 'une énigme écrite du plus haut niveau à l’atelier')
+    const dure = p.atelier.find(e => e.niveau === 5 && seRejoue(e.corde) && p.faites[e.enigme] === undefined && !p.cordes.some(c => c.enigme === e.enigme))
+    assert.ok(dure, 'une énigme écrite du plus haut niveau, jamais faite, à l’atelier')
     const debut = await poster(banc, tom, '/api/puits/parties', { enigme: dure.enigme })
     const atelier = await poster(banc, tom, `/api/puits/parties/${debut.corps.id}/gestes`, { depuis: 0, gestes: solutionDe(dure.corde) })
-    assert.equal(atelier.corps.fin.chute, 0)
+    assert.deepEqual([atelier.corps.fin.etoiles, atelier.corps.fin.chute, atelier.corps.fin.profondeur], [3, 1, PORTE_DE_L_ATELIER], 'la porte est passée')
     assert.equal(atelier.corps.fin.divins, undefined)
+    assert.deepEqual(rangesSous(banc, id), [])
 
     // La porte suivante, par une corde : il descend enfin.
+    const suivante = versLaPorte(PORTE_DE_L_ATELIER + 100)
+    descendreA(banc, id, suivante.depart)
     const { fin } = await resoudre(banc, tom, 5)
-    assert.equal(fin.profondeur, atelierA.arrivee)
+    assert.equal(fin.profondeur, suivante.arrivee)
     assert.deepEqual(fin.divins?.map(d => d.key), ['dv:hades'])
   })
 })

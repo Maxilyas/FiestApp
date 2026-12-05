@@ -648,10 +648,25 @@ export function chuteDe(niveau: Niveau, palier: number): number {
 export const METRES_PAR_PALIER = 5
 
 /**
- * Une énigme à essais trouvée dans ses essais : une corde ne fait descendre qu'ainsi. Au-delà, elle se résout — son
- * étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient descendre à coup sûr
- * — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une énigme sans essais
- * (un chemin, une pose, un duel, une sonde) descend toujours.
+ * De combien de paliers une énigme **écrite** fait descendre hors d'une corde de son palier — à l'atelier, ou reprise
+ * d'un palier qu'on a quitté —, **la première fois qu'on la trouve** (le choix du propriétaire du 5 décembre 2026 :
+ * « j'aimerais que l'atelier compte dans les paliers », et « une devinette, un palier : c'est mérité si on trouve »).
+ * Un seul, quel que soit son niveau : prise en corde, la même énigme en vaut jusqu'à trois — le risque se paie au puits.
+ * Un choix de produit (`docs/reference/baremes.md`).
+ */
+export const CHUTE_DE_L_ATELIER = 1
+/**
+ * Ce qu'une énigme ferait descendre hors d'une corde de son palier : `CHUTE_DE_L_ATELIER` tant qu'elle n'a jamais été
+ * faite — ni trouvée, ni ensablée : la langue au chat montre sa solution, et la retaper ne prouve rien —, rien ensuite.
+ * Une énigme inventée, jamais : il y en a sans fin, et l'atelier en tire à volonté.
+ */
+export const chuteHorsDUneCorde = (f: Pick<Fiche, 'tiree'>, faite: unknown): number => (!f.tiree && faite === undefined ? CHUTE_DE_L_ATELIER : 0)
+
+/**
+ * Une énigme à essais trouvée dans ses essais : elle ne fait descendre qu'ainsi, en corde comme à l'atelier. Au-delà,
+ * elle se résout — son étoile, ce qu'elle rapporte —, mais on reste au palier : sans quoi des essais sans fin feraient
+ * descendre à coup sûr — accuser chaque suspect des menteurs l'un après l'autre, et c'était une descente gratuite. Une
+ * énigme sans essais (un chemin, une pose, un duel, une sonde) descend toujours.
  */
 export const peutDescendre = (f: Pick<Fiche, 'essais'>, r: Pick<Rejeu<unknown>, 'defaites'>): boolean => f.essais == null || r.defaites < f.essais
 
