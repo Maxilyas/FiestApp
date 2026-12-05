@@ -587,6 +587,51 @@ export function niveauxDuPalier(palier: number): NiveauxTendus {
   return [tires[0], tires[1], 5]
 }
 /**
+ * Ce qu'on fait dans une corde. Depuis le 5 décembre 2026, les trois cordes d'un palier en tendent une de chaque (le
+ * choix du propriétaire, après les premiers retours de la production : « que les trois cordes, ça soit à chaque fois
+ * un thème, dont une est à chaque fois une énigme » ; « dans deviner, que ça soit vraiment énigmes ») :
+ *   - à deviner : une énigme en mots, dont on tape la réponse — les devinettes, et elles seules ;
+ *   - à déduire : une seule bonne réponse, qu'on prouve en réfléchissant — les preuves, les sondes, les codes, et les
+ *     poses qui sont des grilles de logique ;
+ *   - à manœuvrer : une suite de gestes qui est la solution — les chemins, les duels, et les poses où l'on manipule.
+ * Jusque-là, chaque genre avait la même chance de tenir une corde : sur trente-cinq, les devinettes en tenaient une sur
+ * vingt, et un palier pouvait tendre trois grilles.
+ */
+export type SorteDeCorde = 'deviner' | 'deduire' | 'manoeuvrer'
+export const SORTES_DE_CORDES: Readonly<Record<SorteDeCorde, { nom: string; dit: string }>> = {
+  deviner: { nom: 'À deviner', dit: 'Une énigme en mots : on tape sa réponse.' },
+  deduire: { nom: 'À déduire', dit: 'Une seule bonne réponse, qu’on prouve.' },
+  manoeuvrer: { nom: 'À manœuvrer', dit: 'Une suite de gestes, jusqu’au but.' },
+}
+export const ORDRE_DES_SORTES = Object.keys(SORTES_DE_CORDES) as SorteDeCorde[]
+/** La seule catégorie qu'on devine : des énigmes en mots, écrites par des humains. */
+const SE_DEVINE = 'devinette'
+/** Les poses où l'on manipule — une allumette qu'on déplace, un trait qu'on trace — : les autres sont des grilles de logique. */
+const POSES_QUI_SE_MANOEUVRENT: ReadonlySet<string> = new Set(['allumettes', 'trait'])
+/**
+ * La sorte de corde d'un genre, de son socle — sauf la devinette, la seule lettre qu'on devine, et les deux poses qui
+ * se manœuvrent. Un genre de plus prend la sorte de son socle : une pose de plus est « à déduire » tant qu'elle n'entre
+ * pas dans `POSES_QUI_SE_MANOEUVRENT`, et `puits-enigmes.test.ts` tient la liste de chaque sorte, pour qu'il s'y range
+ * exprès.
+ */
+export function sorteDeCorde(m: Pick<Moule, 'cle' | 'socle'>): SorteDeCorde {
+  if (m.cle === SE_DEVINE) return 'deviner'
+  if (m.socle === 'chemin' || m.socle === 'duel') return 'manoeuvrer'
+  if (m.socle === 'pose') return POSES_QUI_SE_MANOEUVRENT.has(m.cle) ? 'manoeuvrer' : 'deduire'
+  return 'deduire'
+}
+/**
+ * La sorte de chacune des trois cordes d'un palier, de la plus sage à la plus dure : le risque tourne entre elles —
+ * à sorte fixe, la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite. Tiré de la graine du
+ * palier, comme ses niveaux (`niveauxDuPalier`) : le même pour tous et à chaque visite, « D'autres cordes » ne le
+ * change pas.
+ */
+export function sortesDuPalier(palier: number): readonly [SorteDeCorde, SorteDeCorde, SorteDeCorde] {
+  const [a, b, c] = melanger(alea(graineDe(`sortes des cordes|${palier}`)), ORDRE_DES_SORTES)
+  return [a!, b!, c!]
+}
+
+/**
  * De combien de paliers une énigme fait descendre : son rang parmi les trois
  * niveaux que tend le palier où on l'a prise — la plus sage d'un, celle à sa
  * mesure de deux, la plus dure de trois. Un niveau hors de ces trois (une énigme

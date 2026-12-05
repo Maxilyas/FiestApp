@@ -24,7 +24,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
-import { niveauxDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
+import { niveauxDuPalier, sortesDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { DEVINETTES } from '../src/core/secretsDuPuits/devinette'
 import { DRAPEAU_DE_L_OUVERTURE, cordesDuPalier, nomDuJour } from '../src/core/puits'
@@ -163,6 +163,27 @@ async function passer(page: Page, attendu: string) {
     await page.waitForTimeout(200)
   }
   throw new Error(`« ${attendu} » n’est jamais paru`)
+}
+
+/**
+ * Passe le récit, jusqu'à la salle. Un genre qui a son exemple (« Montre-moi », le 5 décembre 2026) le propose à sa
+ * première énigme sur ce téléphone : on le regarde, sa question puis chaque scène photographiée et mesurée.
+ */
+async function versLaSalle(page: Page, cle: string) {
+  await page.getByRole('button', { name: 'Passer le récit' }).tap()
+  await page.waitForSelector('.pz-salle, .sx-choix')
+  if (!(await page.locator('.sx-choix').count())) return
+  await photo(page, `32-${cle}-exemple-question`)
+  await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
+  for (let pas = 1; pas <= 12 && !(await page.locator('.pz-salle').count()); pas++) {
+    await page.waitForSelector('.pz-exemple')
+    // Le trajet se trace et la réplique s'écrit : la photo attend qu'ils soient finis.
+    await page.waitForTimeout(2600)
+    await photo(page, `32-${cle}-exemple-${pas}`)
+    await page.getByRole('button', { name: 'Suite' }).tap()
+    await page.waitForTimeout(700)
+  }
+  await page.waitForSelector('.pz-salle')
 }
 
 try {
@@ -391,7 +412,9 @@ try {
     // quelques-unes (le 29 novembre 2026). Les cordes sont celles de `cordesDuPalier` : le script cherche combien de fois
     // demander « D'autres cordes » pour voir la sienne tendue, et l'écrit en base, comme la profondeur.
     const PALIER = 24
-    const tendus: readonly number[] = niveauxDuPalier(PALIER)
+    // Une seule corde de ce palier est une devinette, à un seul niveau (les cordes à thème, le 5 décembre 2026) : celui
+    // que le palier donne à sa corde à deviner. Cherchée à un autre niveau, elle ne serait jamais tendue.
+    const tendus: readonly number[] = [niveauxDuPalier(PALIER)[sortesDuPalier(PALIER).indexOf('deviner')]!]
     type Devinette = (typeof DEVINETTES)[number]
     const laPlus = (mesures: (d: Devinette) => number[]) =>
       DEVINETTES.filter(d => tendus.includes(d.niveau)).sort((a, b) => mesures(b).reduce((r, x, i) => r || x - mesures(a)[i]!, 0) || a.id.localeCompare(b.id))[0]!
@@ -572,8 +595,7 @@ try {
         await deplier(page, m.nom)
         await page.locator(`.pz-niveaux[aria-label="M’en inventer une : ${m.nom}"] .pz-niveau`).nth(2).tap()
         await page.waitForSelector('.pz-recit')
-        await page.getByRole('button', { name: 'Passer le récit' }).tap()
-        await page.waitForSelector('.pz-salle')
+        await versLaSalle(page, m.cle)
         await photo(page, `30-${m.cle}-inventee-depart`)
         await page.getByRole('button', { name: 'Langue au chat' }).tap()
         await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()
@@ -596,8 +618,7 @@ try {
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()
         await page.waitForSelector('.pz-recit')
-        await page.getByRole('button', { name: 'Passer le récit' }).tap()
-        await page.waitForSelector('.pz-salle')
+        await versLaSalle(page, m.cle)
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
         // Une allumette en main : le pied dit qu'elle se repose, et elle-même se touche pour la reposer (la tablée du

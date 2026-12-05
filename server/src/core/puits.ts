@@ -17,7 +17,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { Client, InStatement, Row } from '@libsql/client'
 import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, ficheOuverte, type Corde } from '../../../shared/puits/catalogue'
 import { TROP_DE_COUPS, bilanDe, compteurDe, resteDit } from '../../../shared/puits/dire'
-import { alea, chuteDe, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
+import { alea, chuteDe, compteDe, entier, etoilesDe, graineDe, melanger, niveauDuPalier, peutDescendre, niveauxDuPalier, parmi, rejouer, sorteDeCorde, sortesDuPalier, tasser, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau, type Rejeu, type Report, type SecretQuelconque, type Verdict } from '../../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET, NOMS_QUITTES_DES_SECRETS, empreinteDuNom } from './secretsDuPuits'
 import { cleDUneReponse, estJuste, telleQueLaPartieLaJuge, type FicheDeDevinette } from './secretsDuPuits/devinette'
 import { tronquer } from '../../../shared/avatars'
@@ -314,6 +314,7 @@ const MOULES_VUS: MouleDuPuits[] = Object.values(MOULES).map(m => ({
   cle: m.cle,
   nom: m.nom,
   socle: m.socle,
+  sorte: sorteDeCorde(m),
   tire: !!m.tirer,
   ...(m.familles && { familles: Object.entries(m.familles).map(([cle, x]) => ({ cle, nom: x.nom, dit: x.dit })) }),
 }))
@@ -336,48 +337,66 @@ function lireUneCorde(brut: unknown): Corde | null {
  * Les trois cordes d'un palier : trois énigmes de moules différents, aux trois
  * niveaux que ce palier tend (`niveauxDuPalier`) — la plus sage, celle à sa
  * mesure, la plus dure, qui font descendre d'un, deux et trois paliers.
- * **Le genre d'abord, chacun la même chance** (le choix du propriétaire du
- * 1er décembre 2026), qu'il ait des centaines d'énigmes écrites, quelques-unes
- * ou aucune ; puis une énigme écrite de ce genre qu'il n'a pas faite, **au
- * niveau exact** — à un cran près, deux cordes voisines tombaient au même
- * niveau et la margelle promettait deux risques différents pour une même
- * difficulté —, sinon une énigme tirée, et c'est par elles que le puits n'a
- * pas de fond. Un genre qui ne s'invente pas (les devinettes) n'est en lice
- * qu'à un niveau où il lui reste une énigme. Les mêmes à chaque visite : le
- * hasard se tire du profil, de sa profondeur et du nombre de fois où il a
- * demandé d'autres cordes.
+ * **Une de chaque sorte** (le choix du propriétaire du 5 décembre 2026,
+ * `sorteDeCorde`) : une à deviner, une à déduire, une à manœuvrer, le risque
+ * tournant entre elles de palier en palier (`sortesDuPalier`). **Dans sa sorte,
+ * le genre d'abord, chacun la même chance** (son choix du 1er décembre), qu'il
+ * ait des énigmes écrites ou aucune ; puis une énigme écrite de ce genre qu'il
+ * n'a pas faite, **au niveau exact** — à un cran près, deux cordes voisines
+ * tombaient au même niveau et la margelle promettait deux risques différents
+ * pour une même difficulté —, sinon une énigme tirée, et c'est par elles que
+ * le puits n'a pas de fond. Les devinettes ne s'inventent pas : leur niveau
+ * épuisé, la corde à deviner tend la plus proche qui lui reste ; toutes
+ * trouvées, une énigme inventée d'une autre sorte la remplace. Les mêmes à
+ * chaque visite : le hasard se tire du profil, de sa profondeur et du nombre de
+ * fois où il a demandé d'autres cordes.
  */
 export function cordesDuPalier(profileId: string, profondeur: number, tirages: number, faites: Readonly<Record<string, unknown>>): Corde[] {
   const hasard = alea(graineDe(`${profileId}|${profondeur}|${tirages}`))
   const pris = new Set<string>()
   const cordes: Corde[] = []
-  const tireurs = Object.values(MOULES).filter(m => m.tirer)
-  for (const cible of niveauxDuPalier(profondeur)) {
-    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les devinettes — des centaines, contre
-    // deux à huit pour les autres catégories — auraient tenu presque chaque corde. Et tant qu'une énigme écrite restait
-    // à ce niveau, seuls les genres qui en avaient étaient en lice : comme on ne joue qu'une corde sur trois, il en
-    // restait longtemps, et les treize genres sans énigme écrite ne paraissaient qu'à la vingtième corde, trois à
-    // quatorze fois moins souvent que les autres (mesuré sur quarante joueurs et cent cinquante cordes chacun).
-    const aCeNiveau = FICHES.filter(f => !faites[f.id] && !pris.has(f.moule) && f.niveau === cible)
+  const niveaux = niveauxDuPalier(profondeur)
+  const sortes = sortesDuPalier(profondeur)
+  const tiree = (moule: string, niveau: Niveau): Corde => ({ moule, graine: entier(hasard, 1, 1_000_000_000), niveau })
+  for (const [rang, cible] of niveaux.entries()) {
+    const sorte = sortes[rang]!
+    const genres = Object.values(MOULES).filter(m => !pris.has(m.cle) && sorteDeCorde(m) === sorte)
+    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
+    // tenu presque chaque corde ; et tant qu'une écrite restait à ce niveau, les genres sans énigme écrite ne paraissaient
+    // qu'à la vingtième corde (mesuré le 1er décembre 2026). En lice : un genre qui invente, ou à qui il reste une écrite
+    // à ce niveau.
+    const aCeNiveau = FICHES.filter(f => !faites[f.id] && f.niveau === cible)
     const ecrites = new Set(aCeNiveau.map(f => f.moule))
-    const categories = Object.values(MOULES).filter(m => !pris.has(m.cle) && (m.tirer || ecrites.has(m.cle))).map(m => m.cle).sort()
-    if (categories.length) {
-      const categorie = parmi(hasard, categories)
-      pris.add(categorie)
-      const siennes = aCeNiveau.filter(f => f.moule === categorie)
-      if (siennes.length) cordes.push({ id: parmi(hasard, siennes).id })
-      else cordes.push({ moule: categorie, graine: entier(hasard, 1, 1_000_000_000), niveau: cible })
+    const enLice = genres.filter(m => m.tirer || ecrites.has(m.cle)).map(m => m.cle).sort()
+    if (enLice.length) {
+      const genre = parmi(hasard, enLice)
+      pris.add(genre)
+      const siennes = aCeNiveau.filter(f => f.moule === genre)
+      cordes.push(siennes.length ? { id: parmi(hasard, siennes).id } : tiree(genre, cible))
       continue
     }
-    const m = tireurs.length ? parmi(hasard, tireurs) : null
-    // Ni énigme écrite à sa mesure, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
-    if (!m) {
-      const reprise = [...FICHES].sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible)).find(f => !cordes.some(c => 'id' in c && c.id === f.id)) ?? FICHES[0]!
-      cordes.push({ id: reprise.id })
+    // Plus rien de cette sorte à ce niveau, et rien qui s'y invente — les devinettes : la plus proche qui lui reste, par
+    // son niveau (sa chute se lira à son rang le plus proche, `chuteDe`).
+    const restantes = FICHES.filter(f => !faites[f.id] && genres.some(m => m.cle === f.moule))
+    if (restantes.length) {
+      const ecart = Math.min(...restantes.map(f => Math.abs(f.niveau - cible)))
+      const proche = parmi(hasard, restantes.filter(f => Math.abs(f.niveau - cible) === ecart))
+      pris.add(proche.moule)
+      cordes.push({ id: proche.id })
       continue
     }
-    pris.add(m.cle)
-    cordes.push({ moule: m.cle, graine: entier(hasard, 1, 1_000_000_000), niveau: cible })
+    // Toute la sorte faite — les quatre cents devinettes trouvées : une énigme inventée d'un autre genre tient sa corde.
+    const tireurs = Object.values(MOULES).filter(m => m.tirer && !pris.has(m.cle) && !sortes.slice(rang + 1).includes(sorteDeCorde(m)))
+    const autres = tireurs.length ? tireurs : Object.values(MOULES).filter(m => m.tirer && !pris.has(m.cle))
+    if (autres.length) {
+      const m = parmi(hasard, autres.map(x => x.cle).sort())
+      pris.add(m)
+      cordes.push(tiree(m, cible))
+      continue
+    }
+    // Ni énigme à faire, ni moule qui en tire : on reprend une énigme écrite, la plus proche du niveau visé.
+    const reprise = [...FICHES].sort((a, b) => Math.abs(a.niveau - cible) - Math.abs(b.niveau - cible)).find(f => !cordes.some(c => 'id' in c && c.id === f.id)) ?? FICHES[0]!
+    cordes.push({ id: reprise.id })
   }
   return cordes
 }

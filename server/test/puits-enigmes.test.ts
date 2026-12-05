@@ -6,6 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, REGLES_DU_SPHINX_FAILLIBLE, ficheOuverte } from '../../shared/puits/catalogue'
+import { ORDRE_DES_SORTES, SORTES_DE_CORDES, sorteDeCorde, sortesDuPalier } from '../../shared/puits/socle'
 import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, riposteDuSphinx, tasser, tournantDe, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
@@ -602,25 +603,50 @@ test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois mo
   }
 })
 
-test('chaque genre tient une corde aussi souvent qu’un autre, qu’il ait des énigmes écrites ou non', () => {
-  // Le 1er décembre 2026 : les cordes prenaient une énigme écrite tant qu'il en restait une à ce niveau, et les treize
-  // genres sans énigme écrite (les jarres, les gardiens, le labyrinthe…) ne tenaient une corde que trois à quatorze fois
-  // moins souvent que les autres. Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs.
-  const genres = [...Object.keys(MOULES_OUVERTS), ...Object.keys(MOULES_A_SECRET)]
-  const vus = new Map<string, number>(genres.map(g => [g, 0]))
-  let cordes = 0
+test('les trois cordes d’un palier : une à deviner, une à déduire, une à manœuvrer — chaque genre a la même chance dans sa sorte, et le risque tourne', () => {
+  // Le 5 décembre 2026, le choix du propriétaire après les premiers retours de la production : « que les trois cordes,
+  // ça soit à chaque fois un thème, dont une est à chaque fois une énigme ». Jusque-là, chaque genre avait la même
+  // chance de tenir une corde (son choix du 1er décembre) : il la garde, dans sa sorte.
+  const tous: Record<string, MouleQuelconque> = { ...MOULES_OUVERTS, ...MOULES_A_SECRET }
+  // Chaque genre est rangé exprès : la liste qu'il a relue. Un genre de plus rougit ici tant qu'il n'y est pas.
+  const attendues = {
+    deviner: ['devinette'],
+    deduire: ['menteurs', 'sorite', 'grille', 'cadenas', 'balance', 'code', 'sarcophage', 'rayons', 'pieges', 'chiffre', 'cryptarithme', 'astres', 'dessins', 'carre', 'echiquier', 'damier', 'ariane'],
+    manoeuvrer: ['traversee', 'cruches', 'sabliers', 'lampes', 'grenouilles', 'glisser', 'blocs', 'minotaure', 'scarabee', 'jarres', 'compte', 'gardiens', 'cailloux', 'dalles', 'tablette', 'allumettes', 'trait'],
+  }
+  for (const sorte of ORDRE_DES_SORTES) {
+    assert.deepEqual(Object.values(tous).filter(m => sorteDeCorde(m) === sorte).map(m => m.cle).sort(), [...attendues[sorte]].sort(), SORTES_DE_CORDES[sorte].nom)
+  }
+
+  // Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs et à plusieurs tirages : une corde de chaque sorte, dans
+  // l'ordre que le palier tire — le même pour tous, « D'autres cordes » ne le change pas.
+  const vus = new Map<string, number>(Object.keys(tous).map(g => [g, 0]))
   for (let joueur = 0; joueur < 400; joueur++) {
     for (const palier of [0, 12, 30, 90]) {
-      for (const c of cordesDuPalier(`genres-${joueur}`, palier, 0, {})) {
-        const g = ficheDe(c)!.moule
-        vus.set(g, vus.get(g)! + 1)
-        cordes++
-      }
+      const cordes = cordesDuPalier(`genres-${joueur}`, palier, joueur % 4, {})
+      const genres = cordes.map(c => ficheDe(c)!.moule)
+      assert.deepEqual(genres.map(g => sorteDeCorde(tous[g]!)), [...sortesDuPalier(palier)], `palier ${palier} : une corde de chaque sorte`)
+      for (const g of genres) vus.set(g, vus.get(g)! + 1)
     }
   }
-  const attendu = cordes / genres.length
-  const ecarts = [...vus].filter(([, n]) => n < attendu / 2 || n > attendu * 1.5).map(([g, n]) => `${g} : ${n} cordes, ${Math.round(attendu)} attendues`)
-  assert.deepEqual(ecarts, [], 'un genre tient une corde bien plus ou bien moins souvent que les autres')
+  // Dans sa sorte, chaque genre tient sa corde aussi souvent qu'un autre, qu'il ait des énigmes écrites ou non.
+  for (const sorte of ['deduire', 'manoeuvrer'] as const) {
+    const attendu = (400 * 4) / attendues[sorte].length
+    const ecarts = attendues[sorte].filter(g => vus.get(g)! < attendu / 2 || vus.get(g)! > attendu * 1.5).map(g => `${g} : ${vus.get(g)} cordes, ${Math.round(attendu)} attendues`)
+    assert.deepEqual(ecarts, [], `${SORTES_DE_CORDES[sorte].nom} : un genre tient sa corde bien plus ou bien moins souvent que les autres`)
+  }
+  assert.equal(vus.get('devinette'), 400 * 4, 'une devinette à chaque palier, et une seule')
+
+  // Le risque tourne entre les trois : sur six cents paliers, chaque sorte tient chaque rang un palier sur trois à peu
+  // près — à sorte fixe, la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite.
+  const rangs = new Map<string, number>()
+  for (let palier = 0; palier < 600; palier++) {
+    const sortes = sortesDuPalier(palier)
+    assert.deepEqual([...sortes].sort(), [...ORDRE_DES_SORTES].sort(), `palier ${palier}`)
+    assert.deepEqual(sortesDuPalier(palier), sortes, 'le même tirage à chaque visite')
+    for (const [rang, sorte] of sortes.entries()) rangs.set(`${sorte} ${rang}`, (rangs.get(`${sorte} ${rang}`) ?? 0) + 1)
+  }
+  for (const [ou, n] of rangs) assert.ok(n > 600 / 3 / 1.4 && n < (600 / 3) * 1.4, `${ou} : ${n} paliers sur 600`)
 })
 
 /* ------------------------------------------------------------------ */

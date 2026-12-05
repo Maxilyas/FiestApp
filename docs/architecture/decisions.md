@@ -927,6 +927,18 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `client/src/views/puits/exemples/{index.ts,rayons.ts,Rayons.tsx}`, `client/src/views/PuitsApp.tsx`, `client/src/views/puits/puits.css`, `server/src/core/secretsDuPuits/rayons.ts` (`trajetDe`), `server/test/puits-ecran.test.ts`*
 
+### Trois cordes, trois sortes : à deviner, à déduire, à manœuvrer
+
+**Contexte** (le 5 décembre 2026) : « J'aimerais que les trois cordes, ça soit à chaque fois un thème, dont une est à chaque fois une énigme, les deux autres un concept. À toi de me dire comment on pourrait départager les deux » (le propriétaire). Depuis le 1er décembre, chaque genre avait la même chance de tenir une corde : sur trente-cinq, les devinettes — « l'essence du Sphinx » — en tenaient une sur vingt, et un palier pouvait tendre trois grilles ou trois chemins.
+
+**Décision** (« c'est bien, mais je veux que dans deviner ça soit vraiment énigmes », la liste de chaque sorte relue par lui) : les trois cordes d'un palier sont **une de chaque sorte**, départagées par ce qu'on y fait (`sorteDeCorde`, `shared/puits/socle.ts`). À deviner : une énigme en mots, dont on tape la réponse — les devinettes, et elles seules. À déduire : une seule bonne réponse, qu'on prouve — les preuves, les sondes, les codes, et les poses qui sont des grilles de logique (dix-sept genres). À manœuvrer : une suite de gestes qui est la solution — les chemins, les duels, les allumettes et le trait (dix-sept genres). **Le risque tourne entre les trois** (`sortesDuPalier`) : tiré de la graine du palier, comme ses niveaux, le même pour tous — « D'autres cordes » ne le change pas. Dans sa sorte, chaque genre garde la même chance.
+
+**Ce qu'on a écarté** : départager les deux « concepts » par la nouveauté (une énigme jamais vue, une à refaire) — il dépend de ce que le joueur a fait, pas de ce que la corde est, et se lit mal sur la margelle ; une sorte à risque fixe — la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite ; une ligne de plus sur chaque corde pour dire sa sorte — la margelle tient à 7 px en 360 × 640 : elle se dit à l'oreille, le Sphinx l'annonce à sa présentation, et le nom de la catégorie la laisse lire. Trois genres sont à cheval — le compte est bon, les allumettes, les lampes — et restent à manœuvrer tant qu'il n'en décide pas autrement.
+
+**Conséquence** : à la mise en ligne, les cordes de chacun changent d'un coup (leur tirage se lit à chaque page) ; une partie en route garde la sienne. Une devinette tient une corde de chaque palier : à ce rythme, les quatre cent vingt-neuf suffisent à des centaines de paliers, et leur niveau épuisé, la corde tend la plus proche qui reste. La quatrième corde, « Le Sphinx en invente une », ne change pas — son verrou vient avec celui des inventions (le plan de la refonte, `retours/2026-12-05/le-puits-revu/plan.md`).
+
+*Fichiers : `shared/puits/socle.ts`, `shared/puits/vues.ts`, `server/src/core/puits.ts`, `client/src/views/puits/Margelle.tsx`, `client/src/views/PuitsApp.tsx`, `server/test/{puits-enigmes,puits-devinettes,divins-puits}.test.ts`, `server/scripts/rendu-puits.ts`*
+
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
 **Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».

@@ -1318,8 +1318,10 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-dv-champ::placeholder { font-weight: 500; color: var(--sx-muted); }
 .pz-dv-champ[disabled] { opacity: 0.6; }
 
-/* « Montre-moi » — l'exemple joué d'un genre, à la place de son plateau : son titre, sa scène, de quoi le passer. */
-.pz-exemple { justify-items: center; text-align: center; }
+/* « Montre-moi » — l'exemple joué d'un genre, à la place de son plateau : son titre, sa scène, de quoi le passer. Une
+   classe à lui, pas celle de la salle : ce qui attend une salle (un script de rendu, une règle de plateau) ne le prend
+   pas pour elle. */
+.pz-exemple { display: grid; gap: 8px; justify-items: center; text-align: center; }
 .pz-exemple .pz-titre { font-size: 1.1875rem; }
 /* L'exemple des rayons : la chambre du jeu, où rien ne se touche et où les joyaux se voient. Le trajet du rayon se trace
    dalle par dalle, en demi-rayons du centre vers un bord, l'un après l'autre : l'œil le suit de l'entrée à la sortie. */

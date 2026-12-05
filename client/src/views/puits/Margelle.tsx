@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { strateDe } from '../../../../shared/puits/strates'
 import { Carotte } from '../../components/Carotte'
-import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, pluriel, type Niveau } from '../../../../shared/puits/socle'
+import { METRES_PAR_PALIER, ORDRE_DES_SOCLES, SOCLES, SORTES_DE_CORDES, pluriel, type Niveau } from '../../../../shared/puits/socle'
 import { ditLeProchain, type EnigmeProposee, type PageDuPuits } from '../../../../shared/puits/vues'
 import { Icon } from '../../components/Icon'
 import { espacesFines } from '../../format'
@@ -12,6 +12,7 @@ import { EtoilesDuPuits, Glyphe, Points } from './Pieces'
 // joue dans l'ordre qu'on veut, sans faire descendre.
 
 const nomDuMoule = (page: PageDuPuits, cle: string) => page.moules.find(m => m.cle === cle)?.nom ?? ''
+const sorteDuMoule = (page: PageDuPuits, cle: string) => page.moules.find(m => m.cle === cle)?.sorte
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5]
 
 /** Le puits : où il en est, trois cordes — trois énigmes de moules différents, de la plus sage à la plus dure — et celle que le Sphinx invente. */
@@ -107,6 +108,9 @@ export function Margelle({
           <button key={c.enigme} type="button" className={enRoute.has(c.enigme) ? 'pz-corde pz-en-route' : 'pz-corde'} disabled={occupe} onClick={() => onCorde(i)}>
             {/* 27 px, trois par case de sa grille de neuf : à 30, ses cases tombaient inégales, et la margelle n'avait pas ces trois pixels. */}
             <Glyphe moule={c.moule} taille={27} />
+            {/* Sa sorte — à deviner, à déduire, à manœuvrer —, dite à l'oreille : la margelle n'a pas une ligne de plus
+                à l'œil (7 px au pire cas), et le nom de sa catégorie la laisse deviner. */}
+            {sorteDuMoule(page, c.moule) && <span className="sr-only">{SORTES_DE_CORDES[sorteDuMoule(page, c.moule)!].nom} : </span>}
             <span className="pz-cat">{enRoute.has(c.enigme) ? 'En route' : nomDuMoule(page, c.moule)}</span>
             <span className="pz-nom">{espacesFines(c.titre)}</span>
             <Points niveau={c.niveau} />

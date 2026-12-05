@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
-import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
+import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, sorteDeCorde, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
 import { TROP_DE_COUPS, ditLeTournant } from '../../shared/puits/dire'
 import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
 import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
@@ -41,7 +41,7 @@ const PAGE: PageDuPuits = {
   profondeur: 3,
   cordes: [proposee('missionnaires'), proposee('fontaine-5-3'), proposee('pont-lanterne')],
   atelier: DE_LA_PAGE.map(f => proposee(f.id)),
-  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, tire: !!m.tirer })),
+  moules: [MOULES_OUVERTS.traversee!, MOULES_OUVERTS.cruches!].map(m => ({ cle: m.cle, nom: m.nom, socle: m.socle, sorte: sorteDeCorde(m), tire: !!m.tirer })),
   faites: { 'loup-chevre-chou': { e: 'or', etoiles: 3 }, 'couples-jaloux': { e: 'sable' } },
   inventee: { enigme: 'tiree-du-sphinx', niveau: 3, chute: 2 },
   enRoute: [],
@@ -329,7 +329,7 @@ test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range
 
   // Les devinettes en tête, sous « En route », hors de leur socle : sous La Lettre, le dernier, elles arrivaient après
   // vingt-trois catégories (Jeanne, la tablée du 30 novembre 2026).
-  const devinettes = { cle: 'devinette', nom: 'Les devinettes', socle: 'lettre' as const, tire: false, familles: [{ cle: 'populaire', nom: 'Populaires', dit: 'Des veillées.' }] }
+  const devinettes = { cle: 'devinette', nom: 'Les devinettes', socle: 'lettre' as const, sorte: 'deviner' as const, tire: false, familles: [{ cle: 'populaire', nom: 'Populaires', dit: 'Des veillées.' }] }
   const uneDevinette: EnigmeProposee = { corde: { id: 'essai-devinette' }, enigme: 'cle-opaque', moule: 'devinette', famille: 'populaire', titre: 'Une devinette d’essai', niveau: 1, source: 'essai', chute: 1 }
   const avecDevinettes = await rendre(Atelier, {
     page: { ...PAGE, moules: [...PAGE.moules, devinettes], atelier: [...PAGE.atelier, uneDevinette], enRoute: [enRoute('missionnaires', 'q', 4)] },

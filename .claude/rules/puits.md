@@ -17,9 +17,9 @@ paths:
 
 # Le puits du Sphinx
 
-Un mode solo d'énigmes qu'on **joue** : à chaque palier, trois cordes — trois
-énigmes de moules différents, de la plus sage à la plus dure —, une énigme facile
-fait descendre d'un palier, une dure de trois. Résolue : une à trois étoiles,
+Un mode solo d'énigmes qu'on **joue** : à chaque palier, trois cordes — une à
+deviner, une à déduire, une à manœuvrer, de la plus sage à la plus dure —, une
+énigme facile fait descendre d'un palier, une dure de trois. Résolue : une à trois étoiles,
 contre la meilleure façon possible que le programme connaît ; « langue au chat » :
 elle s'ensable, la solution se rejoue sous les yeux — rien d'autre ne l'ensable :
 on cherche autant qu'on veut (plus bas). L'atelier rejoue toutes les
@@ -334,23 +334,35 @@ public est repris, un texte protégé se raconte avec nos mots — la mécanique
   soufflée dit son indice (`bilanDe` : « Du premier coup, avec un indice. ») —
   seul, « Du premier coup » sous deux étoiles se lisait comme un faux compte.
 - **Une catégorie à familles** (`Moule.familles`, `Fiche.famille`) se range à
-  l'atelier en familles repliées sous sa ligne ; et **les cordes tirent la
-  catégorie avant l'énigme** (`cordesDuPalier`) : parmi toutes les énigmes
-  écrites, les devinettes — des centaines — auraient tenu presque chaque corde.
-  **Chaque genre a la même chance** (le choix du propriétaire du 1er décembre
-  2026) : tout moule qui tire, et un moule qui ne tire pas à un niveau où il lui
-  reste une énigme ; puis une écrite de ce genre à ce niveau s'il en reste, sinon
-  une tirée. Jusque-là, seuls les genres à énigmes écrites étaient en lice tant
-  qu'il en restait une à ce niveau — on ne joue qu'une corde sur trois, il en
-  restait longtemps —, et un nouveau venu ne voyait jamais un des treize genres
-  sans énigme écrite dans ses trois cordes, seulement dans la quatrième
-  (`puits-enigmes.test.ts`, « chaque genre tient une corde aussi souvent qu'un
-  autre »). **Une catégorie qui ne s'invente pas** (sans `tirer` : les
-  devinettes) n'est qu'un genre de plus : rangée d'office avec les écrites, elle
-  restait seule en lice une fois les autres faites et tenait une corde de chaque
-  palier, la plus sage, sans jamais laisser la plus dure à une énigme tirée
-  (`divins-puits.test.ts` a rougi sur `main` le 29 novembre 2026 ;
-  `puits-devinettes.test.ts` le garde).
+  l'atelier en familles repliées sous sa ligne.
+- **Les trois cordes d'un palier sont une de chaque sorte** (le choix du
+  propriétaire du 5 décembre 2026, « que les trois cordes, ça soit à chaque fois
+  un thème, dont une est à chaque fois une énigme » ; la décision « Trois cordes,
+  trois sortes », `docs/architecture/decisions.md`) : une **à deviner** — les
+  devinettes, et elles seules —, une **à déduire** — les preuves, les sondes,
+  les codes, et les poses qui sont des grilles de logique —, une **à
+  manœuvrer** — les chemins, les duels, les allumettes, le trait
+  (`sorteDeCorde`, `SORTES_DE_CORDES`, `shared/puits/socle.ts` ; la liste de
+  chaque sorte, qu'il a relue, se tient dans `puits-enigmes.test.ts` : un genre
+  de plus y entre exprès). **Le risque tourne entre les trois**
+  (`sortesDuPalier`) : tiré de la graine du palier, comme ses niveaux — jamais du
+  profil ni de `tirages`, « D'autres cordes » ne le change pas. **Dans sa
+  sorte, les cordes tirent le genre avant l'énigme** (`cordesDuPalier`), chacun
+  la même chance (son choix du 1er décembre 2026) : tout moule qui tire, puis
+  une écrite de ce genre à ce niveau s'il en reste, sinon une tirée — tirées
+  parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
+  tenu presque chaque corde, et les treize genres sans énigme écrite n'auraient
+  paru qu'à la quatrième. **Les devinettes ne s'inventent pas** : leur niveau
+  épuisé, la corde tend la plus proche qui reste ; toutes trouvées, une énigme
+  inventée d'un autre genre tient sa corde. La sorte ne s'écrit pas sur la
+  corde — la margelle tient à 7 px — : elle se dit à l'oreille (`.sr-only`), le
+  Sphinx l'annonce à sa présentation, et la page la reçoit avec chaque moule
+  (`MouleDuPuits.sorte`). Une épreuve qui veut une corde précise à un palier lit
+  d'abord la sorte de sa corde (`sortesDuPalier`) : près des portes d'Hadès, la
+  plus dure est souvent une devinette (`divins-puits.test.ts` les résout par la
+  réponse du serveur), et `rendu-puits.ts` cherche sa devinette au niveau de la
+  corde à deviner. `puits-devinettes.test.ts` tient qu'une corde de chaque
+  palier en est une, et une seule.
 - **Un tirage retouché change ce que ses graines refont.** Une partie ne retient
   d'une énigme tirée que sa corde (`{ moule, graine, niveau }`) : changer le
   `tirer` d'un moule — son barème, l'ordre de ses candidats, un appel au hasard de

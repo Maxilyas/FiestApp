@@ -4,7 +4,7 @@ import type { LigneDuDefi } from '../campagne'
 import type { DivinDescendu } from '../divins'
 import type { Corde } from './catalogue'
 import type { EnigmeFaite, GainsDuPuits } from './gains'
-import type { Fiche, Geste, Niveau, Socle } from './socle'
+import type { Fiche, Geste, Niveau, Socle, SorteDeCorde } from './socle'
 
 /** Une énigme telle que le puits ou l'atelier la propose : de quoi lire sa corde, pas de quoi la jouer. */
 export interface EnigmeProposee {
@@ -31,6 +31,8 @@ export interface MouleDuPuits {
   cle: string
   nom: string
   socle: Socle
+  /** Ce qu'on y fait, pour les cordes : à deviner, à déduire, à manœuvrer (`sorteDeCorde`). */
+  sorte: SorteDeCorde
   tire: boolean
   /** Ses familles, dans l'ordre de l'atelier : l'atelier range ses énigmes écrites sous elles. */
   familles?: readonly { cle: string; nom: string; dit: string }[]

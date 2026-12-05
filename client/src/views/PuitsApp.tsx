@@ -980,7 +980,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         retenirLeSeuil('0')
         await dire(j, 'Tu aimes les énigmes ? Alors approche.')
         await dire(j, 'Voici *mon puits*. Il n’a pas de fond.')
-        await dire(j, 'À chaque palier, trois cordes : trois énigmes. Tu choisis la tienne.')
+        // Une de chaque sorte, depuis le 5 décembre 2026 (`sorteDeCorde`) : le Sphinx le dit une fois, la margelle n'a pas la place de l'écrire.
+        await dire(j, 'À chaque palier, trois cordes : une à deviner, une à déduire, une à manœuvrer.')
         await dire(j, 'Ici, on ne répond pas : on *joue*. Et rien ne presse.')
         retenirLeSeuil('1')
         setVue({ v: 'margelle' })
@@ -1131,7 +1132,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
           </div>
         )}
         {vue.v === 'exemple' && jeu && EXEMPLES[jeu.info.cle] && (
-          <section className="pz-salle pz-exemple pz-vue">
+          <section className="pz-exemple pz-vue">
             <p className="pz-sourcil">Un exemple</p>
             <h2 className="pz-titre" tabIndex={-1}>
               {espacesFines(jeu.info.nom)}

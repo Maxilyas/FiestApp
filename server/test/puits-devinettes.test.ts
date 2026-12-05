@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { readFileSync } from 'node:fs'
 import { bilanDe, compteurDe, resteDit } from '../../shared/puits/dire'
-import { etoilesDe, peutDescendre, rejouer, verifier, type Geste } from '../../shared/puits/socle'
+import { etoilesDe, niveauxDuPalier, peutDescendre, rejouer, sortesDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import { devinette, DEVINETTES, DEVINETTES_RENOMMEES, empreinteDuNom, FAUTES_PARDONNEES_DEPUIS, ficheDeDevinette, formeDe, nomQuiTrahit, SOUFFLES_DES_DEVINETTES, telleQueLaPartieLaJuge } from '../src/core/secretsDuPuits/devinette'
 import { cordesDuPalier, ficheDe, nomAuTelephone, NOMS_QUITTES } from '../src/core/puits'
 import { FICHES_OUVERTES } from '../../shared/puits/catalogue'
@@ -177,43 +177,54 @@ test('aucune devinette n’a un nom de code qui dise sa réponse ; les noms quit
   assert.ok(!DEVINETTES.some(d => DEVINETTES_RENOMMEES.has(empreinteDuNom(d.id))), 'un nom d’aujourd’hui passe pour un nom quitté')
 })
 
-test('les cordes tirent la catégorie avant l’énigme : des centaines de devinettes ne tiennent pas chaque corde', () => {
-  let devinettes = 0
-  let cordes = 0
+test('une corde de chaque palier est une devinette, et une seule : à son niveau, là où le palier la range, et jamais la même pour tous', () => {
+  // Le 5 décembre 2026, le choix du propriétaire : « que les trois cordes, ça soit à chaque fois un thème, dont une est à
+  // chaque fois une énigme ». Jusque-là, les devinettes étaient un genre parmi trente-cinq : une corde sur vingt.
+  const tendues = new Set<string>()
   for (let tirages = 0; tirages < 120; tirages++) {
     for (const palier of [0, 12, 30]) {
-      for (const c of cordesDuPalier(`essai-${tirages}`, palier, tirages, {})) {
-        cordes++
-        if (ficheDe(c)?.moule === 'devinette') devinettes++
-      }
+      const cordes = cordesDuPalier(`essai-${tirages}`, palier, tirages, {})
+      const rang = sortesDuPalier(palier).indexOf('deviner')
+      assert.deepEqual(cordes.map(c => ficheDe(c)?.moule === 'devinette'), [0, 1, 2].map(r => r === rang), `palier ${palier} : la devinette à sa corde, et là seulement`)
+      const devinette = ficheDe(cordes[rang]!)!
+      assert.equal(devinette.niveau, niveauxDuPalier(palier)[rang], `palier ${palier} : au niveau de sa corde`)
+      tendues.add(devinette.id)
     }
   }
-  // Une catégorie parmi une vingtaine : à peu près une corde sur vingt, jamais la moitié comme au tirage parmi toutes les énigmes.
-  assert.ok(devinettes > 0, 'aucune devinette ne tombe jamais')
-  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
+  assert.ok(tendues.size > 100, `${tendues.size} devinettes différentes en 360 cordes`)
 })
 
-test('les autres énigmes écrites faites, les devinettes restent une catégorie parmi les tirées — pas une corde à chaque palier', () => {
-  // Un joueur qui a fait toutes les énigmes écrites des autres catégories : à chaque niveau, il ne reste d'écrites que
-  // des devinettes. Rangées d'office avec les écrites, elles tenaient une corde de chaque palier — la plus sage —, et
-  // la plus dure n'était plus jamais une énigme tirée tant qu'il en restait une de niveau 5.
-  const faites = Object.fromEntries(FICHES_OUVERTES.map(f => [f.id, true]).concat(FICHES_A_SECRET.filter(f => f.moule !== 'devinette').map(f => [f.id, true])))
-  let devinettes = 0
-  let cordes = 0
-  const plusDuresTirees = new Set<number>()
-  for (let tirages = 0; tirages < 120; tirages++) {
+test('les devinettes ne s’inventent pas : leur niveau épuisé, la corde tend la plus proche ; toutes trouvées, une énigme inventée la remplace', () => {
+  // Les autres énigmes écrites faites, il ne reste d'écrites que des devinettes : les deux autres cordes sont des tirées
+  // — jusqu'au 29 novembre 2026, les devinettes rangées avec les écrites tenaient alors la corde la plus sage de chaque
+  // palier, et la plus dure n'était plus jamais une tirée.
+  const sansLesAutres = Object.fromEntries(FICHES_OUVERTES.map(f => [f.id, true]).concat(FICHES_A_SECRET.filter(f => f.moule !== 'devinette').map(f => [f.id, true])))
+  for (let tirages = 0; tirages < 40; tirages++) {
     for (const palier of [12, 30, 300]) {
-      const trois = cordesDuPalier(`epuise-${tirages}`, palier, tirages, faites)
-      for (const c of trois) {
-        cordes++
-        if (ficheDe(c)?.moule === 'devinette') devinettes++
-      }
-      if (!('id' in trois[2]!)) plusDuresTirees.add(palier)
+      const trois = cordesDuPalier(`epuise-${tirages}`, palier, tirages, sansLesAutres)
+      const rang = sortesDuPalier(palier).indexOf('deviner')
+      assert.deepEqual(trois.map(c => 'id' in c), [0, 1, 2].map(r => r === rang), `palier ${palier} : une devinette écrite, deux énigmes tirées`)
     }
   }
-  assert.ok(devinettes > 0, 'les devinettes tombent encore')
-  assert.ok(devinettes / cordes < 0.12, `${devinettes} devinettes sur ${cordes} cordes`)
-  assert.deepEqual([...plusDuresTirees].sort((a, b) => a - b), [12, 30, 300], 'la plus dure des cordes est parfois une énigme tirée, à chaque profondeur')
+  // Un niveau de devinettes épuisé : la corde tend la plus proche qui reste — une devinette encore, jamais une faite.
+  const palier = Array.from({ length: 400 }, (_, p) => p).find(p => niveauxDuPalier(p)[sortesDuPalier(p).indexOf('deviner')] === 5)!
+  const rang = sortesDuPalier(palier).indexOf('deviner')
+  const sansLeCinq = Object.fromEntries(DEVINETTES.filter(d => d.niveau === 5).map(d => [d.id, true]))
+  for (let tirages = 0; tirages < 40; tirages++) {
+    const f = ficheDe(cordesDuPalier('sans-cinq', palier, tirages, sansLeCinq)[rang]!)!
+    assert.equal(f.moule, 'devinette')
+    assert.equal(f.niveau, 4, 'la plus proche du niveau voulu')
+    assert.equal(sansLeCinq[f.id], undefined)
+  }
+  // Toutes trouvées : plus de corde à deviner, mais toujours trois cordes, de trois genres, toutes inventées.
+  const toutesFaites = Object.fromEntries([...FICHES_OUVERTES, ...FICHES_A_SECRET].map(f => [f.id, true]))
+  for (let tirages = 0; tirages < 40; tirages++) {
+    const trois = cordesDuPalier('tout-fait', palier, tirages, toutesFaites)
+    assert.equal(trois.length, 3)
+    assert.ok(trois.every(c => !('id' in c)), 'trois énigmes inventées')
+    assert.equal(new Set(trois.map(c => ficheDe(c)!.moule)).size, 3)
+    assert.deepEqual(trois.map(c => ficheDe(c)!.niveau), [...niveauxDuPalier(palier)])
+  }
 })
 
 test('par les routes : un pas soufflé révèle la forme, ce qui brûle ne coûte rien, la fin dit la réponse — et l’atelier range les familles', async () => {

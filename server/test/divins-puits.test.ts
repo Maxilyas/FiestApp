@@ -11,6 +11,8 @@ import { divinsDuPuits, type CordeDuDivin } from '../src/core/divins'
 import { DIVINS } from '../../shared/divins'
 import { FICHES_OUVERTES, MOULES_OUVERTS, ficheOuverte, type Corde } from '../../shared/puits/catalogue'
 import { FICHES_A_SECRET } from '../src/core/secretsDuPuits'
+import type { FicheDeDevinette } from '../src/core/secretsDuPuits/devinette'
+import { nomDuJour } from '../src/core/puits'
 import { chuteDe, niveauxDuPalier, verifier, type Geste } from '../../shared/puits/socle'
 import type { EnigmeProposee, FinDUnePartie, PageDuPuits, PartieDuPuits } from '../../shared/puits/vues'
 
@@ -80,12 +82,21 @@ async function avecBanc(scenario: (banc: Banc) => Promise<void>) {
   }
 }
 
-/** Les gestes qui résolvent une énigme à livre ouvert, par le programme qui la vérifie — jamais imprimés. */
+/**
+ * La devinette qu'une corde désigne, s'il en est une — par la clé que le téléphone lui connaît (`nomDuJour`). Depuis le
+ * 5 décembre 2026, une corde de chaque palier est une devinette, et près des portes d'Hadès c'est souvent la plus dure :
+ * ce fichier doit savoir en résoudre une, par la réponse que le serveur accepte — jamais imprimée.
+ */
+const devinetteDe = (c: Corde) => ('id' in c ? FICHES_A_SECRET.find(f => f.moule === 'devinette' && f.id === nomDuJour(c.id)) as FicheDeDevinette | undefined : undefined)
+/** Les gestes qui résolvent une énigme à livre ouvert, par le programme qui la vérifie, ou une devinette, par sa réponse — jamais imprimés. */
 const solutionDe = (c: Corde): Geste[] => {
+  const devinette = devinetteDe(c)
+  if (devinette) return [{ coup: { repond: devinette.acceptees[0] } }]
   const f = ficheOuverte(c)!
   return verifier(MOULES_OUVERTS[f.moule]!, f).solution!.map(coup => ({ coup }))
 }
 const seRejoue = (c: Corde): boolean => {
+  if (devinetteDe(c)) return true
   const f = ficheOuverte(c)
   const m = f && MOULES_OUVERTS[f.moule]
   return !!m && !!verifier(m, f).solution
@@ -106,7 +117,8 @@ function descendreA(banc: Banc, id: string, profondeur: number) {
  * et la porte suivante manquait quatre fois sur dix sa corde en deux cents tirages (la CI du 29 novembre 2026).
  */
 function ensablerCeQuOnNeRejouePas(banc: Banc, id: string) {
-  const ids = [...FICHES_OUVERTES.filter(f => f.niveau === 5 && !seRejoue({ id: f.id })), ...FICHES_A_SECRET.filter(f => f.niveau === 5)].map(f => f.id)
+  // Les devinettes restent à faire : ce fichier sait les résoudre, et la corde à deviner d'un palier n'a qu'elles.
+  const ids = [...FICHES_OUVERTES.filter(f => f.niveau === 5 && !seRejoue({ id: f.id })), ...FICHES_A_SECRET.filter(f => f.niveau === 5 && f.moule !== 'devinette')].map(f => f.id)
   const faites = JSON.stringify(Object.fromEntries(ids.map(i => [i, { e: 'sable' }])))
   enBase(banc, db => db.prepare(`INSERT INTO puits_profils (profile_id, profondeur, tirages, faites) VALUES (?, 0, 0, ?) ON CONFLICT(profile_id) DO UPDATE SET faites = excluded.faites`).run(id, faites))
 }

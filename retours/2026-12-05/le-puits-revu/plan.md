@@ -101,7 +101,11 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
 2. **Le Livre complet** : trois à cinq originaux par genre, chacun une idée
    neuve plutôt qu'une taille de plus, figés en données ; les originaux qui se
    gagnent par la même idée sont remplacés. De 72 à environ 150.
-3. **Les cordes à thème**, servies d'abord par le Livre.
+3. **Les cordes à thème** — faites le 5 décembre 2026 : une à deviner, une à
+   déduire, une à manœuvrer à chaque palier, le risque tournant entre les
+   trois, chaque genre la même chance dans sa sorte. La sorte ne s'écrit pas
+   encore sur la corde (la margelle tient à 7 px) : elle se dit à l'oreille, et
+   le Sphinx l'annonce à sa présentation — à maquetter si elle doit se voir.
 4. **L'atelier refondu** : « Le Livre », puis « Les inventions » (visibles,
    verrouillées avec leur compte) ; les trois états ; les paliers de l'atelier,
    avec un rattrapage pour ce qui est déjà résolu.
