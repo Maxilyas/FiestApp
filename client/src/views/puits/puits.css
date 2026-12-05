@@ -1318,6 +1318,22 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-dv-champ::placeholder { font-weight: 500; color: var(--sx-muted); }
 .pz-dv-champ[disabled] { opacity: 0.6; }
 
+/* « Montre-moi » — l'exemple joué d'un genre, à la place de son plateau : son titre, sa scène, de quoi le passer. */
+.pz-exemple { justify-items: center; text-align: center; }
+.pz-exemple .pz-titre { font-size: 1.1875rem; }
+/* L'exemple des rayons : la chambre du jeu, où rien ne se touche et où les joyaux se voient. Le trajet du rayon se trace
+   dalle par dalle, en demi-rayons du centre vers un bord, l'un après l'autre : l'œil le suit de l'entrée à la sortie. */
+.pz-ex-ra .pz-ra-dalle { position: relative; }
+.pz-ex-brin { position: absolute; background: var(--sx-or-clair); box-shadow: 0 0 6px rgba(var(--sx-sable), 0.85); animation: pz-ex-trace 0.3s ease backwards; animation-delay: calc(var(--pz-ex-rang, 0) * 0.2s + 0.3s); }
+.pz-ex-n, .pz-ex-s { left: calc(50% - 1.5px); width: 3px; height: 50%; }
+.pz-ex-n { top: 0; }
+.pz-ex-s { bottom: 0; }
+.pz-ex-o, .pz-ex-e { top: calc(50% - 1.5px); width: 50%; height: 3px; }
+.pz-ex-o { left: 0; }
+.pz-ex-e { right: 0; }
+@keyframes pz-ex-trace { from { opacity: 0; } }
+.pz-ex-dit { margin: 0; font: 0.8125rem/1.35 var(--sx-texte); color: var(--sx-ink); text-align: center; }
+
 /* À la fin d'une énigme dont la récompense est ce qu'elle cache, le plateau figé prend la place du dessin de la catégorie. */
 .pz-fin-plateau { width: 100%; max-width: 20rem; pointer-events: none; }
 

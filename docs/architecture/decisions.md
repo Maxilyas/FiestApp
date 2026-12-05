@@ -915,6 +915,18 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `shared/puits/{socle,catalogue,dire}.ts`, `shared/puits/moules/{cailloux,dalles,tablette}.ts`, `server/src/core/puits.ts`, `client/src/views/puits/partie.ts`, `client/src/views/PuitsApp.tsx`, `server/test/puits-{enigmes,routes,ecran}.test.ts` ; le plan de la refonte : `retours/2026-12-05/le-puits-revu/plan.md`*
 
+### « Montre-moi » : l'exemple joué d'un genre, les rayons d'abord
+
+**Contexte** (le 5 décembre 2026, un retour de la production) : « J'ai pas compris comment fonctionnaient les gemmes, un exemple concret pourrait aider. » Aux rayons, la règle tient en une phrase du récit — un joyau de face boit le rayon, frôlé en biais il le détourne, deux le renvoient —, et rien ne la montre : les joyaux sont cachés, et l'on ne voit d'un rayon que son entrée et sa sortie.
+
+**Décision** : un genre peut avoir son **exemple** (`EXEMPLES`, `client/src/views/puits/exemples/`) — quelques scènes, une réplique du Sphinx chacune, un toucher pour la suivante. Il montre **la règle en action dans une situation fabriquée pour lui**, où se voit ce que le jeu cache ; jamais une énigme du puits, ni la solution d'une petite. Le Sphinx le propose à la première énigme du genre sur ce téléphone, puis à qui relit le récit, et il se passe d'un toucher. Les rayons d'abord : une chambre aux joyaux visibles, cinq scènes, le trajet tracé dalle par dalle sous les marques mêmes du plateau. Ses scènes sont **des données écrites à la main** ; la règle reste au serveur, qui sait dire un trajet (`trajetDe`), et une épreuve compare chaque scène à ce qu'il en dit — un exemple qui montrerait autre chose que le jeu rougit.
+
+**Ce qu'on a écarté** : faire jouer par le Sphinx une petite énigme du genre — dans un genre à astuce (une traversée, des cruches, un duel), l'exemple serait la solution, et le puits est fait pour qu'on la trouve ; un sixième outil sous le plateau — cinq y tiennent à peine en 360 de large, « Relire » le porte ; une copie de la règle des rayons dans le téléphone pour y tracer n'importe quel rayon — un moule à secret ne quitte pas le serveur, et cinq scènes écrites suffisent à dire la règle ; un exemple à chaque genre d'un coup — il se décide genre par genre, là où la règle ne se comprend pas (les pouces et les langues au chat du QG le diront).
+
+**Conséquence** : la question se pose une fois par genre et par téléphone (`quizz.puits.exemples`), même le récit passé ou la partie reprise. Un genre de plus entre au registre avec sa scène ; s'il est à secret, sa scène ne montre rien d'une vraie partie.
+
+*Fichiers : `client/src/views/puits/exemples/{index.ts,rayons.ts,Rayons.tsx}`, `client/src/views/PuitsApp.tsx`, `client/src/views/puits/puits.css`, `server/src/core/secretsDuPuits/rayons.ts` (`trajetDe`), `server/test/puits-ecran.test.ts`*
+
 ### Les strates du puits : la profondeur qu'on montre, sans rien payer de plus
 
 **Contexte** (le 29 novembre 2026 au soir) : le puits n'a pas de fond, mais toutes ses récompenses marquantes tombent avant le palier 150, et sa difficulté plafonne au palier 18 — au-delà, chaque palier ressemblait au précédent. Le propriétaire a retenu, parmi les idées proposées, les strates : « J'aime bien l'idée des strates ».

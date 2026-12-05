@@ -98,8 +98,8 @@ export function PlateauDeRayons({ f, e, agir, dire, fige }: PropsDuPlateau<Rayon
   )
 }
 
-/** La case d'une ouverture dans la grille de la chambre : la rangée du haut, la colonne de droite, et ainsi de suite. */
-function placeDe(n: number, i: number): CSSProperties {
+/** La case d'une ouverture dans la grille de la chambre : la rangée du haut, la colonne de droite, et ainsi de suite. L'exemple la dessine de même (`exemples/Rayons.tsx`). */
+export function placeDe(n: number, i: number): CSSProperties {
   const rang = i % n
   const bord = Math.floor(i / n)
   if (bord === 0) return { gridColumn: rang + 2, gridRow: 1 }

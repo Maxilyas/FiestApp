@@ -20,6 +20,7 @@ import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
 import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, resteDit } from './puits/partie'
+import { EXEMPLES } from './puits/exemples'
 import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
 
 // La page du puits du Sphinx (`/puits`, la maquette validée le 28 novembre
@@ -54,6 +55,8 @@ type Vue =
   | { v: 'atelier' }
   | { v: 'profonds' }
   | { v: 'recit' }
+  /** « Montre-moi » : l'exemple joué du genre, à son pas (`EXEMPLES`). */
+  | { v: 'exemple'; pas: number }
   | { v: 'salle' }
   | { v: 'fin'; fin: FinDUnePartie; bilan: string | null }
   | { v: 'etapes'; etapes: readonly string[]; vues: number }
@@ -140,6 +143,28 @@ function retenirLeSeuil(etape: '0' | '1'): void {
     if (etape === '1' || lireLeSeuil() !== '1') localStorage.setItem(CLE_DU_SEUIL, etape)
   } catch {
     // Refusé : le Sphinx se présentera encore à la prochaine visite, rien d'autre ne se perd.
+  }
+}
+
+/**
+ * Les genres dont l'exemple a déjà été proposé sur ce téléphone (« Montre-moi », `EXEMPLES`) : le Sphinx l'offre à la
+ * première énigme d'un genre, puis seulement à qui relit le récit — reposée à chaque énigme, sa question lassait.
+ */
+const CLE_DES_EXEMPLES = 'quizz.puits.exemples'
+function exemplesOfferts(): string[] {
+  try {
+    const lus: unknown = JSON.parse(localStorage.getItem(CLE_DES_EXEMPLES) ?? '[]')
+    return Array.isArray(lus) ? lus.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function retenirLExemple(cle: string): void {
+  try {
+    const offerts = exemplesOfferts()
+    if (!offerts.includes(cle)) localStorage.setItem(CLE_DES_EXEMPLES, JSON.stringify([...offerts, cle]))
+  } catch {
+    // Refusé : le Sphinx le proposera encore à la prochaine énigme du genre, rien d'autre ne se perd.
   }
 }
 
@@ -425,19 +450,43 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   )
 
   /** Le récit de l'énigme, phrase par phrase, puis son plateau. */
+  /**
+   * Le récit, puis le plateau. Entre les deux, « Montre-moi » : un genre qui a son exemple (`EXEMPLES`) le propose à sa
+   * première énigme sur ce téléphone — même le récit passé —, puis à qui le relit (`relu`). Les premiers retours de la
+   * production, le 5 décembre 2026 : « J'ai pas compris comment fonctionnaient les gemmes, un exemple concret pourrait aider. »
+   */
   const raconterPuisJouer = useCallback(
-    async (j: number, raconter: boolean) => {
+    async (j: number, raconter: boolean, relu = false) => {
       const sur = jeuRef.current
       if (!sur) return
       if (raconter) {
         setVue({ v: 'recit' })
         for (const phrase of sur.fiche.recit) await dire(j, phrase)
       }
+      const exemple = EXEMPLES[sur.info.cle]
+      let montre = false
+      if (exemple && (relu || !exemplesOfferts().includes(sur.info.cle))) {
+        // Proposé, il ne se repropose plus de lui-même : sa réponse est donnée, « Relire » le ramène.
+        retenirLExemple(sur.info.cle)
+        // Sous la carte de l'énigme, même le récit passé ou la partie reprise : la question ne se pose pas sur l'atelier.
+        setVue({ v: 'recit' })
+        const veut = await demander(j, 'Je te montre sur un exemple ?', [
+          ['oui', 'Oui, montre-moi'],
+          ['non', 'Non, je joue'],
+        ])
+        if (veut === 'oui') {
+          montre = true
+          for (const [pas, phrase] of exemple.pas.entries()) {
+            setVue({ v: 'exemple', pas })
+            await dire(j, phrase)
+          }
+        }
+      }
       setVue({ v: 'salle' })
       // La règle est écrite au-dessus du plateau : le Sphinx ne la redit pas.
-      await ecrire(j, sur.info.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
+      await ecrire(j, montre && exemple ? exemple.aToi : sur.info.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
     },
-    [dire, ecrire],
+    [demander, dire, ecrire],
   )
 
   /** Une partie posée sur la table : neuve, elle se raconte d'abord ; reprise, elle se rouvre où elle en était. */
@@ -994,7 +1043,8 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
   }
 
   // Trois allures, comme dans la maquette : le Sphinx raconte (grand), on se promène (moyen), on joue (petit, la boîte basse).
-  const allure = vue.v === 'seuil' || vue.v === 'recit' ? 'raconte' : vue.v === 'salle' ? 'joue' : 'promene'
+  // L'exemple d'un genre prend la place de son plateau : la même allure, la boîte basse.
+  const allure = vue.v === 'seuil' || vue.v === 'recit' ? 'raconte' : vue.v === 'salle' || vue.v === 'exemple' ? 'joue' : 'promene'
   const rejeu = useMemo(() => (jeu?.moule ? rejouer(jeu.moule, jeu.fiche, jeu.partie.graine, jeu.gestes) : null), [jeu])
   // Ce que la salle montre : l'état rejoué ici — ou celui d'un malheur, le temps de le voir —, ou la vue d'un secret.
   const montre = !jeu ? null : jeu.secret ? { etat: jeu.secret.etat, compteur: jeu.secret.compteur } : jeu.moule && jeu.verdict && rejeu ? (() => {
@@ -1080,6 +1130,22 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             </button>
           </div>
         )}
+        {vue.v === 'exemple' && jeu && EXEMPLES[jeu.info.cle] && (
+          <section className="pz-salle pz-exemple pz-vue">
+            <p className="pz-sourcil">Un exemple</p>
+            <h2 className="pz-titre" tabIndex={-1}>
+              {espacesFines(jeu.info.nom)}
+            </h2>
+            {(() => {
+              const Scene = EXEMPLES[jeu.info.cle]!.Scene
+              // Une scène par pas, remontée à chacun : ce qui s'y trace repart de rien.
+              return <Scene key={vue.pas} pas={vue.pas} />
+            })()}
+            <button type="button" className="pz-lien" onClick={() => jouer(j => raconterPuisJouer(j, false))}>
+              Passer l’exemple
+            </button>
+          </section>
+        )}
         {vue.v === 'salle' && jeu && montre && (
           <Salle
             fiche={jeu.fiche}
@@ -1097,7 +1163,7 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             onAnnuler={jeu.moule && peutAnnuler(jeu.moule) ? annuler : undefined}
             peutAnnuler={!!rejeu && rejeu.coups > 0}
             onIndice={jeu.secret?.souffle || (jeu.moule && jeu.verdict?.ok && peutSouffler(jeu.moule)) ? souffler : undefined}
-            onRelire={() => jouer(j => raconterPuisJouer(j, true))}
+            onRelire={() => jouer(j => raconterPuisJouer(j, true, true))}
             onLangueAuChat={langueAuChat}
             onPasser={passerLaSolution ?? undefined}
             // Juste après une réponse refusée : la dernière, celle que le Sphinx vient de dire fausse.

@@ -93,8 +93,11 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    - **Écarté : réétiqueter les niveaux des duels écrits.** Abaisser un niveau
      reprendrait de l'expérience à qui l'a résolu ; les chances d'erreur font le
      même travail sans rien reprendre.
-   - Reste : « Montre-moi », un exemple joué par genre (pour les rayons, une
-     chambre aux joyaux visibles).
+   - « Montre-moi » — fait pour les rayons le 5 décembre 2026 : une chambre aux
+     joyaux visibles, cinq scènes, le trajet du rayon tracé ; proposé à la
+     première énigme du genre, puis à « Relire ». Il montre la règle, jamais
+     une solution : les autres genres se décident un par un, là où la règle ne
+     se comprend pas (les pouces et les langues au chat du QG le diront).
 2. **Le Livre complet** : trois à cinq originaux par genre, chacun une idée
    neuve plutôt qu'une taille de plus, figés en données ; les originaux qui se
    gagnent par la même idée sont remplacés. De 72 à environ 150.

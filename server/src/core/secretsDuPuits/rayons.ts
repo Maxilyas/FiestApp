@@ -87,6 +87,45 @@ function sortieDe(n: number, joyaux: Uint8Array, entree: number): number {
   return ABSORBE
 }
 
+/**
+ * Les dalles qu'un rayon traverse, dans l'ordre — celle où il rebrousse chemin y revient une seconde fois. Le même
+ * trajet que `sortieDe`, pas à pas, pour qui doit le **montrer** : l'exemple du téléphone (« Montre-moi »,
+ * `client/src/views/puits/exemples/rayons.ts`) écrit les siens à la main, dans une chambre aux joyaux visibles qui n'est
+ * celle d'aucune partie, et `puits-ecran.test.ts` les compare à ceux-ci — la règle ne quitte pas le serveur pour autant.
+ * À part de `sortieDe`, que la table d'une chambre appelle des centaines de milliers de fois sans rien retenir.
+ */
+export function trajetDe(n: number, joyaux: Uint8Array, entree: number): number[] {
+  const rang = entree % n
+  const bord = (entree - rang) / n
+  let x = bord === 0 || bord === 2 ? rang : bord === 1 ? n : -1
+  let y = bord === 1 || bord === 3 ? rang : bord === 0 ? -1 : n
+  let dx = bord === 1 ? -1 : bord === 3 ? 1 : 0
+  let dy = bord === 0 ? 1 : bord === 2 ? -1 : 0
+  const dedans = (cx: number, cy: number) => cx >= 0 && cx < n && cy >= 0 && cy < n
+  const trajet: number[] = []
+  for (let k = 0; k < 8 * n * n; k++) {
+    const ax = x + dx
+    const ay = y + dy
+    if (dedans(ax, ay) && joyaux[ay * n + ax] === 1) return trajet
+    const px = -dy
+    const py = dx
+    const a = dedans(ax + px, ay + py) && joyaux[(ay + py) * n + ax + px] === 1
+    const b = dedans(ax - px, ay - py) && joyaux[(ay - py) * n + ax - px] === 1
+    if (a || b) {
+      if (!dedans(x, y)) return trajet
+      if (a && b) { dx = -dx; dy = -dy }
+      else if (a) { dx = -px; dy = -py }
+      else { dx = px; dy = py }
+      continue
+    }
+    x = ax
+    y = ay
+    if (!dedans(x, y)) return trajet
+    trajet.push(y * n + x)
+  }
+  return trajet
+}
+
 /* ------------------------------------------------------------------ */
 /* Toutes les cachettes d'une chambre                                  */
 /* ------------------------------------------------------------------ */

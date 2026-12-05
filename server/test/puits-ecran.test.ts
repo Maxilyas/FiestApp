@@ -11,6 +11,7 @@ import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { METRES_PAR_PALIER as METRES, chuteDe, peutAnnuler, peutSouffler, rejouer, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
 import { TROP_DE_COUPS, ditLeTournant } from '../../shared/puits/dire'
+import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
 import { GESTES_AVANT_DE_PREVENIR, GESTES_MAX, type EnigmeEnRoute, type EnigmeProposee, type PageDuPuits } from '../../shared/puits/vues'
 
 const memoire = new Map<string, string>()
@@ -187,6 +188,53 @@ test('un duel perdu dit au téléphone à quel coup il a tourné, sans rien dire
   // Un chemin n'a pas de tournant : son malheur se dit seul.
   const chemin = FICHES_OUVERTES.find(x => x.id === 'loup-chevre-chou')!
   assert.equal(apresUnCoup(MOULES_OUVERTS.traversee!, chemin, 7, [], { traverse: ['homme', 'chou'] }).perdue.tournant, undefined)
+})
+
+test('« Montre-moi » : l’exemple des rayons montre, joyaux visibles, ce que le serveur dit de chaque rayon — et la page le propose une fois par genre', async () => {
+  // Le 5 décembre 2026 : « J'ai pas compris comment fonctionnaient les gemmes, un exemple concret pourrait aider. »
+  const { EXEMPLES } = await import(client('views/puits/exemples/index.ts').href)
+  const { SCENES_DE_RAYONS, COTE_DE_L_EXEMPLE } = await import(client('views/puits/exemples/rayons.ts').href)
+  const { ExempleDeRayons, brinsDe, sceneEnMots } = await import(client('views/puits/exemples/Rayons.tsx').href)
+  const { PLATEAUX } = await import(client('views/puits/plateaux/index.ts').href)
+  // Un exemple est celui d'un genre qui se joue, en quelques pas ; chaque réplique tient sur deux lignes de la boîte.
+  for (const [cle, exemple] of Object.entries(EXEMPLES) as [string, { pas: string[]; aToi: string }][]) {
+    assert.ok(PLATEAUX[cle], `${cle} : un exemple sans plateau`)
+    assert.ok(exemple.pas.length >= 2, `${cle} : un exemple d’un seul pas`)
+    for (const dit of [...exemple.pas, exemple.aToi]) assert.ok(dit.replace(/\*/g, '').length <= 58, `${cle} : « ${dit} » passe deux lignes`)
+  }
+  assert.ok(EXEMPLES.rayons, 'les rayons ont leur exemple')
+
+  // Chaque scène dit vrai : le rayon y devient ce que la règle du serveur en dit, par les dalles qu'elle dit — des
+  // données écrites à la main, que rien d'autre ne tient. Et les trois issues du jeu y passent.
+  const n = COTE_DE_L_EXEMPLE as number
+  const issues = new Set<string>()
+  for (const s of SCENES_DE_RAYONS as { dit: string; joyaux: number[]; entree: number; issue: 'absorbe' | 'revenu' | number; trajet: number[] }[]) {
+    const joyaux = new Uint8Array(n * n)
+    for (const c of s.joyaux) joyaux[c] = 1
+    assert.equal(suivre(n, joyaux, s.entree), s.issue, s.dit)
+    assert.deepEqual(trajetDe(n, joyaux, s.entree), s.trajet, s.dit)
+    issues.add(typeof s.issue === 'number' ? 'ressorti' : s.issue)
+    // À l'écran : ses joyaux visibles, le trajet tracé sur les dalles traversées, la scène dite en mots — et rien à toucher.
+    const html = await rendre(ExempleDeRayons, { pas: SCENES_DE_RAYONS.indexOf(s) })
+    assert.equal((html.match(/pz-ra-pose/g) ?? []).length, s.joyaux.length, 'ses joyaux se voient')
+    assert.equal(brinsDe(n, s).size, new Set(s.trajet).size)
+    assert.equal((html.match(/pz-ex-brin/g) ?? []).length, [...brinsDe(n, s).values()].reduce((somme: number, b: { cotes: Set<string> }) => somme + b.cotes.size, 0))
+    assert.ok(html.includes(sceneEnMots(n, s)), sceneEnMots(n, s))
+    assert.equal(/<button/.test(html), false, 'rien ne s’y touche : le Sphinx fait avancer les scènes')
+  }
+  assert.deepEqual([...issues].sort(), ['absorbe', 'ressorti', 'revenu'])
+  // Là où il rebrousse chemin, un seul demi-rayon : il repart par où il est venu.
+  const demiTour = SCENES_DE_RAYONS.find((s: { issue: unknown; trajet: number[] }) => s.issue === 'revenu' && s.trajet.length > 1)
+  assert.deepEqual([...brinsDe(n, demiTour).get(demiTour.trajet[1]).cotes], ['o'])
+  // Le trajet du serveur dit bien ce que `suivre` conclut : dans une chambre vide, un rayon traverse tout droit.
+  assert.deepEqual(trajetDe(4, new Uint8Array(16), 13), [4, 5, 6, 7])
+  assert.equal(suivre(4, new Uint8Array(16), 13), 5)
+
+  // La page le propose à la première énigme du genre sur ce téléphone, puis à qui relit — retenu sous try/catch.
+  const page = lire('views/PuitsApp.tsx')
+  assert.match(page, /Je te montre sur un exemple \?/)
+  assert.match(page, /try \{\s*const offerts = exemplesOfferts\(\)/)
+  assert.match(page, /onRelire=\{\(\) => jouer\(j => raconterPuisJouer\(j, true, true\)\)\}/)
 })
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {
