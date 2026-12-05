@@ -51,6 +51,11 @@ export type ChoixDuProfil = {
   sceau?: boolean
   /** La plaque de son nom aux classements : `auto` — celle de son thème —, `aucune`, ou la clé d'un thème à lui. */
   plaque?: string
+  /**
+   * La tenue qui suit ce qu'il porte (`tenuesQuiSuivent`, `shared/loge.ts`) : celle que la loge montrait, par son
+   * identifiant ; null, aucune — une nouvelle tenue se garde à part. Absente, celle qu'il portait.
+   */
+  tenue?: string | null
 }
 
 /**

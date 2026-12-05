@@ -841,18 +841,21 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
         plaque: req.body?.plaque,
         camp: req.body?.camp,
         rotation: req.body?.rotation,
+        tenue: req.body?.tenue,
       })
       // Sa finition et son légendaire se lisent en mémoire à chaque
       // instantané, mais rien ne le renvoyait : c'était la veille suivante
       // de n'importe qui, et une veille ne repart plus aux téléphones.
       deps.profilChange(updated.id)
-      res.json({ profile: profiles.toPublic(updated) })
+      // Ses tenues avec : celle qu'il réglait a pu suivre ce qu'il porte (`tenue`), et la page les tient.
+      res.json({ profile: profiles.toPublic(updated), tenues: profiles.tenuesDe(updated) })
     }),
   )
 
-  // Ses tenues (`shared/tenues.ts`, le 26 novembre 2026) : garder ce qu'il
-  // porte, renommer, retirer. Chaque réponse rend la liste entière ; porter
-  // une tenue passe par `PUT /api/joueur/moi`, comme tout essai de la loge.
+  // Ses tenues (`shared/tenues.ts`, le 26 novembre 2026) : une tenue de plus,
+  // de ce qu'il porte, la renommer, la retirer. Chaque réponse rend la liste
+  // entière ; porter une tenue passe par `PUT /api/joueur/moi`, comme tout
+  // essai de la loge — et celle qu'il réglait suit ce qu'il porte (`tenue`).
   app.post(
     '/api/joueur/tenues',
     small,

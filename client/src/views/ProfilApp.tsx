@@ -422,8 +422,9 @@ export function ProfilApp() {
       // La route d'écriture rend le profil léger ; l'étagère et l'historique
       // n'ont pas bougé, on les garde plutôt que de tout redemander. Le fond
       // de carte n'y est pas : accepté, c'est celui qu'on vient d'envoyer.
-      const { profile } = await api.joueur.enregistrer(patch)
-      setProfil(p => (p ? { ...p, ...profile, ...(patch.fond !== undefined && { fond: patch.fond }) } : p))
+      // Ses tenues reviennent avec : celle qu'il réglait a pu suivre ce qu'il porte.
+      const { profile, tenues } = await api.joueur.enregistrer(patch)
+      setProfil(p => (p ? { ...p, ...profile, ...(patch.fond !== undefined && { fond: patch.fond }), ...(tenues && { tenues }) } : p))
       setAnnonce(annonceDuChoix(patch))
       return true
     } catch (e) {

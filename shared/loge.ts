@@ -10,7 +10,7 @@
 // carte en montre, ce que la barre en dit, et ce qui est nouveau depuis le
 // dernier passage. La page les lit (`Loge.tsx`), les tests aussi.
 
-import { AVATARS, COLLECTION } from './avatars'
+import { AVATARS, COLLECTION, tronquer } from './avatars'
 import { brancheDe, portrait, portraitsOuverts } from './branches'
 import { compagnonDe, formeDeCompagnon, formesOuvertes } from './compagnons'
 import { vitrineDeLaCarte, type CarteDeJoueur } from './carte'
@@ -28,7 +28,7 @@ import { AUCUNE_PLAQUE } from './plaques'
 import { AUCUNE_BORDURE, CRANS_D_UNE_BORDURE, NOM_DE_LA_BORDURE, bordurePortee, type ChoixDeBordure } from './duels'
 import { motif } from './motifs'
 import { PIECES_DE_LA_LOGE, type PieceDeLaLoge, type VusDeLaLoge } from './piecesDeLaLoge'
-import type { LookDUneTenue } from './tenues'
+import { NOM_D_UNE_TENUE_MAX, laTenuePortee, type LookDUneTenue, type TenueGardee } from './tenues'
 
 // Les six pièces vivent à part, sans catalogue : la page du profil montre
 // sa carte et sa rangée avant que ces règles n'arrivent.
@@ -543,6 +543,18 @@ export function calquesDe(profil: Pick<PublicProfileDetail, 'eclats'> & Partial<
   ]
 }
 
+/**
+ * Le sceau se règle-t-il sur l'avatar que la carte montre ? Seulement sur un
+ * légendaire scellé : l'étoile ne se pose que sur lui. Sinon son calque
+ * s'éteint, comme « Version » sur un avatar qui n'a pas éclaté — il montrait,
+ * à la place, le premier de ses légendaires scellés : le Phénix et son étoile
+ * sous une Comète portée, « le sceau garde le légendaire précédent » (le
+ * propriétaire, le 5 décembre 2026).
+ */
+export function sceauARegler(vu: Pick<PublicProfileDetail, 'legendaire'> & Partial<Pick<PublicProfileDetail, 'scelles'>>): boolean {
+  return !!vu.legendaire && (vu.scelles ?? []).includes(vu.legendaire)
+}
+
 /** Le calque d'une pièce de l'essai : où l'on règle ce qu'il change. */
 export function calqueDeLEssai(essai: Essai): CalqueDeLAvatar | null {
   if (essai.eclat) return 'version'
@@ -603,6 +615,32 @@ export function nomDUneTenue(look: LookDUneTenue): string {
   if (!k) return 'Ma tenue'
   const c = formeDeCompagnon(k)
   return legendaire(k)?.nom ?? divin(k)?.nom ?? portrait(k)?.nom ?? (c ? compagnonDe(c).nom : 'Ma tenue')
+}
+
+/** Son nom d'office tel qu'il se garde : coupé à la place qu'il a sur la carte. */
+const nomGarde = (look: LookDUneTenue): string => tronquer(nomDUneTenue(look), NOM_D_UNE_TENUE_MAX)
+
+/**
+ * La tenue suit ce qu'il porte (le 5 décembre 2026 ; le propriétaire : « par
+ * défaut il faudrait que ça sauvegarde automatiquement sur la tenue que l'on
+ * a de base […] Si vraiment on veut sauvegarder avec une nouvelle tenue il
+ * faudrait cliquer »). Jusque-là, une tenue était une photo : porter autre
+ * chose la quittait — plus un point allumé sur la carte —, et ce qu'on venait
+ * de régler n'était gardé nulle part tant qu'on n'allait pas le « garder ».
+ *
+ * `cible`, la tenue qu'il réglait : celle qu'il portait, ou celle que la
+ * carte montrait. Rend ses tenues à écrire, ou null quand rien ne bouge — la
+ * tenue n'est plus à lui, ou ce qu'il porte est déjà l'une de ses tenues,
+ * elle-même ou une autre qu'il vient de remettre : pas deux fois la même par
+ * mégarde. Son nom d'office suit son avatar (« Le Phénix » sur une Comète
+ * mentirait) ; un nom qu'il lui a donné reste.
+ */
+export function tenuesQuiSuivent(tenues: readonly TenueGardee[], cible: string, porte: Tenue & Pick<PublicProfileDetail, 'eclats'>): TenueGardee[] | null {
+  const t = tenues.find(x => x.id === cible)
+  if (!t || laTenuePortee(tenues, porte) >= 0) return null
+  const look = lookPorte(porte)
+  const nom = t.nom === nomGarde(t.look) ? nomGarde(look) : t.nom
+  return tenues.map(x => (x === t ? { ...x, nom, look } : x))
 }
 
 /**

@@ -184,9 +184,11 @@ export function Loge({
   }, [essai.theme, essai.rotation, essai.camp, profil.theme, profil.camp, profil.boutique?.jour])
   useEffect(() => () => finirLEssai(), [])
 
-  // La tenue gardée que la carte montre, si c'est une tenue qu'on essaie (le paquet de cartes). Toucher un calque la
-  // quitte : ce qu'on essaie n'est plus elle.
-  const [tenueMontree, setTenueMontree] = useState<number | null>(null)
+  // La tenue que la carte montre, s'il en a glissé une (le paquet de cartes), par son identifiant : un rang glisserait
+  // sur la voisine quand une tenue s'en va. Toucher un calque ne la quitte plus (le 5 décembre 2026) : c'est elle qu'il
+  // règle, et elle qui suivra ce qu'il porte (`porter`) — elle se quittait, et ce qu'on venait de régler sur une tenue
+  // n'était gardé nulle part.
+  const [tenueMontree, setTenueMontree] = useState<string | null>(null)
   // Le titre qu'il porte, touché dans la pièce « Titre » : le toucher ne l'essaie pas, et la barre ne disait rien de lui.
   // Elle dit maintenant d'où il vient (`dOuDuTitre`), jusqu'à ce qu'un autre titre soit touché, qu'il la ferme, change
   // de pièce, ou que l'essai change autrement — « Annuler », « Porter », une tenue glissée (`titreTouche`).
@@ -201,7 +203,6 @@ export function Loge({
   const essayer = (morceau: Essai) => {
     if (busy) return
     setEssai(e => avecUnePiece(e, morceau, profil))
-    if (Object.keys(morceau).some(k => (DU_LOOK as readonly string[]).includes(k))) setTenueMontree(null)
     const t = morceau.titre
     if (t !== undefined) {
       titreTouche.current = true
@@ -210,22 +211,32 @@ export function Loge({
       setPorteTouche(avant => lePorte && !(avant && essai.titre === undefined))
     }
   }
-  /** Porte tout l'essai d'un coup : vrai s'il est porté — ou s'il n'y avait rien à porter. */
-  const porter = async (): Promise<boolean> => {
+  // ── Ses tenues ──
+  const tenues = profil.tenues ?? []
+  const portee = laTenuePortee(tenues, profil)
+  // La tenue que la carte montre : celle qu'il a glissée, sinon celle qu'il porte — c'est elle que les calques règlent.
+  const glissee = tenueMontree === null ? -1 : tenues.findIndex(t => t.id === tenueMontree)
+  const montree = glissee >= 0 ? glissee : portee
+  /**
+   * Porte tout l'essai d'un coup : vrai s'il est porté — ou s'il n'y avait rien à porter. `tenue`, celle qui suit ce
+   * qu'il porte alors (`tenuesQuiSuivent`, que le serveur applique) ; null, aucune ne bouge.
+   */
+  const porterAvec = async (tenue: string | null): Promise<boolean> => {
     if (essaiVide(essai)) return true
-    if (busy || !(await enregistrer(essai))) return false
+    if (busy || !(await enregistrer({ ...essai, tenue }))) return false
     // Le thème essayé — ou son camp — devient le thème porté, sans repasser par l'ancien.
     if (essai.theme !== undefined || essai.rotation !== undefined || essai.camp !== undefined) finirLEssai(true)
     setEssai({})
     setTenueMontree(null)
     return true
   }
+  /**
+   * « Porter » : la tenue qu'il réglait suit — celle que la carte montrait, sinon celle qu'il portait (le 5 décembre
+   * 2026 ; le propriétaire : « par défaut il faudrait que ça sauvegarde automatiquement sur la tenue que l'on a de
+   * base »). Sans tenue portée ni montrée, rien ne suit : aucune des siennes n'est écrasée par mégarde.
+   */
+  const porter = (): Promise<boolean> => porterAvec(tenues[montree]?.id ?? null)
 
-  // ── Ses tenues ──
-  const tenues = profil.tenues ?? []
-  const portee = laTenuePortee(tenues, profil)
-  // La tenue que la carte montre : celle qu'on vient de glisser, sinon celle qu'il porte, tant que rien n'est à l'essai.
-  const montree = tenueMontree ?? (essaiVide(essai) ? portee : -1)
   const [listeOuverte, setListeOuverte] = useState(false)
   const [refusDesTenues, setRefusDesTenues] = useState<string | undefined>()
   /** Une tenue sur la carte, à l'essai : son look remplace celui de l'essai ; le reste — un titre, un thème — reste. */
@@ -233,7 +244,7 @@ export function Loge({
     const t = tenues[i]
     if (!t || busy) return
     setEssai(e => ({ ...sansLeLook(e), ...essaiDeLaTenue(t.look, profil) }))
-    setTenueMontree(i)
+    setTenueMontree(t.id)
   }
   const glisser = (pas: 1 | -1) => {
     const n = tenues.length
@@ -250,10 +261,20 @@ export function Loge({
       setRefusDesTenues(e instanceof Error ? e.message : 'Impossible pour l’instant — réessaie dans un instant')
     }
   }
-  // « Garder ce que je porte » : un essai en cours se porte d'abord — on compose avec les calques, puis on garde.
-  const garder = async () => {
-    if (busy || !(await porter())) return
-    await tenir(() => api.joueur.garderUneTenue())
+  // « Nouvelle tenue » (le propriétaire, le 5 décembre 2026 : « si vraiment on veut sauvegarder avec une nouvelle tenue
+  // il faudrait cliquer ») : un essai en cours se porte d'abord, sans toucher à aucune de ses tenues — c'est le geste de
+  // qui veut garder celle d'avant —, puis la nouvelle naît de ce qu'il porte. C'est elle qu'il porte alors
+  // (`laTenuePortee`, la dernière au même look), et elle qui suivra ce qu'il change. Le serveur ne refuse plus un
+  // doublon : un second toucher parti pendant l'aller-retour en ferait deux (`enCreation`).
+  const enCreation = useRef(false)
+  const nouvelleTenue = async () => {
+    if (busy || enCreation.current) return
+    enCreation.current = true
+    try {
+      if (await porterAvec(null)) await tenir(() => api.joueur.garderUneTenue())
+    } finally {
+      enCreation.current = false
+    }
   }
   const renommer = async (t: TenueGardee) => {
     const nom = await promptDialog({ title: 'Renommer la tenue', input: { value: t.nom, maxLength: NOM_D_UNE_TENUE_MAX }, confirmLabel: 'Renommer' })
@@ -376,7 +397,7 @@ export function Loge({
             montrerTenue(i)
             setListeOuverte(false)
           }}
-          onGarder={() => void garder()}
+          onNouvelle={() => void nouvelleTenue()}
           onRenommer={t => void renommer(t)}
           onRetirer={t => void retirer(t)}
           onFermer={() => {
@@ -650,8 +671,9 @@ function AvatarDUneTenue({ look, profil }: { look: LookDUneTenue; profil: Public
 /**
  * La liste de ses tenues, au cintre de la carte : chacune une petite carte, à
  * son fond — son avatar, son nom, « Portée » —, qu'un toucher met sur la
- * carte, à l'essai ; la renommer, la retirer. « Garder ce que je porte » au
- * pied, un essai en cours compris (il se porte d'abord). Six au plus.
+ * carte, à l'essai ; la renommer, la retirer. « Nouvelle tenue » au pied :
+ * ce qu'il porte — un essai en cours compris, qui se porte d'abord —, gardé
+ * à part de celle qu'il réglait. Six au plus.
  */
 function ListeDesTenues({
   profil,
@@ -661,7 +683,7 @@ function ListeDesTenues({
   busy,
   refus,
   onMontrer,
-  onGarder,
+  onNouvelle,
   onRenommer,
   onRetirer,
   onFermer,
@@ -673,7 +695,7 @@ function ListeDesTenues({
   busy: boolean
   refus?: string
   onMontrer: (i: number) => void
-  onGarder: () => void
+  onNouvelle: () => void
   onRenommer: (t: TenueGardee) => void
   onRetirer: (t: TenueGardee) => void
   onFermer: () => void
@@ -692,15 +714,15 @@ function ListeDesTenues({
           ) : (
             <span className="muted small">{`${tenues.length} sur ${TENUES_MAX}`}</span>
           )}
-          <button type="button" className="btn btn-primary" aria-disabled={busy || pleine || undefined} onClick={() => !busy && !pleine && onGarder()}>
+          <button type="button" className="btn btn-primary" aria-disabled={busy || pleine || undefined} onClick={() => !busy && !pleine && onNouvelle()}>
             <Icon name="plus" />
-            Garder ce que je porte
+            Nouvelle tenue
           </button>
         </div>
       }
     >
       {tenues.length === 0 ? (
-        <p className="muted small">Ce que tu portes se garde ici : remets-le d’un geste, en glissant ta carte.</p>
+        <p className="muted small">Une tenue garde ce que tu portes, et suit ce que tu y changes. Glisse ta carte pour passer de l’une à l’autre.</p>
       ) : (
         <ul className="tenues-liste">
           {tenues.map((t, i) => (

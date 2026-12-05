@@ -108,14 +108,22 @@ export type CeQueLaCartePorte = Pick<PublicProfileDetail, 'avatar' | 'legendaire
  * sinon aucune (-1). La version d'un Éclat se compare à celle qu'il montre de
  * cet avatar (`eclatChez`) — sans lire la cible de l'Éclat, que la tête de la
  * loge ne connaît pas.
+ *
+ * Deux tenues au même look : la dernière. Une nouvelle tenue part de ce qu'il
+ * porte (le 5 décembre 2026) — c'est elle qu'il porte alors, et elle qui suit
+ * ce qu'il change ensuite (`tenuesQuiSuivent`, `shared/loge.ts`) ; la
+ * première ferait suivre celle qu'il voulait justement garder.
  */
 export function laTenuePortee(tenues: readonly TenueGardee[], porte: CeQueLaCartePorte): number {
-  return tenues.findIndex(({ look: l }) => {
-    if (l.legendaire ? l.legendaire !== porte.legendaire : porte.legendaire || l.avatar !== porte.avatar) return false
-    if (l.finition !== porte.finitionChoisie || l.bordure !== (porte.bordureChoisie ?? 'auto') || l.motif !== (porte.motifChoisi ?? null)) return false
-    if (l.sceau !== !porte.sceauMasque || l.fond !== (porte.fond ?? null)) return false
-    if (!l.eclat) return true
-    const montre = eclatChez(porte, l.eclat.cle)
-    return l.eclat.brille ? montre === (l.eclat.matiere ?? true) : montre === false
-  })
+  for (let i = tenues.length - 1; i >= 0; i--) if (estPortee(tenues[i].look, porte)) return i
+  return -1
+}
+
+function estPortee(l: LookDUneTenue, porte: CeQueLaCartePorte): boolean {
+  if (l.legendaire ? l.legendaire !== porte.legendaire : porte.legendaire || l.avatar !== porte.avatar) return false
+  if (l.finition !== porte.finitionChoisie || l.bordure !== (porte.bordureChoisie ?? 'auto') || l.motif !== (porte.motifChoisi ?? null)) return false
+  if (l.sceau !== !porte.sceauMasque || l.fond !== (porte.fond ?? null)) return false
+  if (!l.eclat) return true
+  const montre = eclatChez(porte, l.eclat.cle)
+  return l.eclat.brille ? montre === (l.eclat.matiere ?? true) : montre === false
 }

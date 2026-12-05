@@ -766,12 +766,14 @@ test('la barre : « Annuler » rend la tenue sans rien envoyer, « Porter » env
   assert.ok(elements(refus).some(e => e.props?.role === 'alert' && texte(e) === 'Ce titre se gagne d’abord'))
 
   // « Porter » : l'essai entier, en un enregistrement ; pris, l'essai se vide et le thème essayé devient le sien — et
-  // la garde de la loge sait s'il a pris (vrai), pour partir ensuite.
+  // la garde de la loge sait s'il a pris (vrai), pour partir ensuite. Avec lui part la tenue qu'il réglait, qui suivra ce
+  // qu'il porte (le 5 décembre 2026, `tenues.test.ts`) : celle que la carte montrait, sinon celle qu'il portait.
   const LOGE = source('components/Loge.tsx')
   assert.match(
     LOGE,
-    /const porter = async \(\): Promise<boolean> => \{\s*if \(essaiVide\(essai\)\) return true\s*if \(busy \|\| !\(await enregistrer\(essai\)\)\) return false[\s\S]*?if \(essai\.theme !== undefined \|\| essai\.rotation !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*return true\s*\}/,
+    /const porterAvec = async \(tenue: string \| null\): Promise<boolean> => \{\s*if \(essaiVide\(essai\)\) return true\s*if \(busy \|\| !\(await enregistrer\(\{ \.\.\.essai, tenue \}\)\)\) return false[\s\S]*?if \(essai\.theme !== undefined \|\| essai\.rotation !== undefined \|\| essai\.camp !== undefined\) finirLEssai\(true\)\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*return true\s*\}/,
   )
+  assert.match(LOGE, /const porter = \(\): Promise<boolean> => porterAvec\(tenues\[montree\]\?\.id \?\? null\)/)
   // « Annuler » rend la tenue d'avant — et la carte quitte la tenue gardée qu'elle montrait.
   assert.match(LOGE, /onAnnuler=\{\(\) => \{\s*setEssai\(\{\}\)\s*setTenueMontree\(null\)\s*\}\}/)
   // La loge quittée — « ← », le retour du téléphone — rend la page à son thème.
@@ -1200,22 +1202,36 @@ test('la loge tient sur un écran, ou presque : rien n’y change de place, et c
   assert.match(sansDuel, /<p class="muted small">Ton premier duel classé ouvre la bordure de ta ligue ; chaque duel gagné dans la ligue, ou plus haut, y sertit un cran\. <a href="\/duels">Jouer un duel<\/a><\/p>/)
   assert.doesNotMatch(sansDuel, /loge-a-suite/)
 
-  // Le sceau : sa grille « Montré » / « Masqué » seule, quel que soit le légendaire montré ou le choix — le calque dit son nom.
+  // Le sceau : sa grille « Montré » / « Masqué » seule, sur un légendaire scellé — porté ou essayé, quel que soit le
+  // choix — : le calque dit son nom.
   const scellable = LEGENDAIRES.find(l => estScellable(l) && l.key !== 'lg:phenix')!
   const sansSceau = LEGENDAIRES.find(l => !estScellable(l))!
   for (const [profil, essai] of [
     [{}, {}],
-    [{ legendaire: scellable.key }, {}],
-    [{ legendaire: sansSceau.key }, {}],
     [{}, { sceau: false }],
-    [{ legendaire: null }, {}],
-    [{ legendaire: null, scelles: ['lg:phenix', 'lg:chouette'] }, {}],
+    [{ sceauMasque: true }, {}],
+    [{ legendaire: null }, { legendaire: 'lg:phenix' }],
+    [{ legendaire: scellable.key }, { legendaire: 'lg:phenix' }],
+    [{ legendaire: 'lg:chouette', scelles: ['lg:phenix', 'lg:chouette'] }, {}],
   ] as const) {
     const html = await sceau(profil, essai)
     sansPhrase(html)
     assert.match(html, /<div class="loge-grille calque-grille calque-grille-3" role="group" aria-label="Mon sceau">/)
     assert.match(html, /Montré/)
     assert.match(html, /Masqué/)
+  }
+  // Sur un avatar sans sceau — son emoji, un légendaire qu'il n'a pas scellé, porté ou essayé —, rien à régler : la grille
+  // se pose sur l'avatar de la carte, jamais sur un autre. Elle montrait le premier de ses scellés (« le sceau ça garde
+  // le légendaire précédent », le propriétaire, le 5 décembre 2026 : le Phénix sous une Comète portée).
+  for (const [profil, essai] of [
+    [{ legendaire: scellable.key }, {}],
+    [{ legendaire: sansSceau.key }, {}],
+    [{ legendaire: null }, {}],
+    [{ legendaire: null, scelles: ['lg:phenix', 'lg:chouette'] }, {}],
+    [{}, { legendaire: scellable.key }],
+    [{}, { avatar: '🦊' }],
+  ] as const) {
+    assert.equal(await sceau(profil, essai), '', JSON.stringify([profil, essai]))
   }
   // Sans légendaire scellé, pas de sceau à régler : rien ne s'ajoute à qui débute.
   assert.equal(await rendu('components/Apparence', 'MonSceau', { ...piece, profil: LEA }), '')

@@ -209,8 +209,8 @@ import type { ResumeDuCollectionneur } from '../../../shared/collectionneurs'
 import type { ArchiveStore } from '../core/archive'
 import type { CampagneDuProfil, CoteDesDuels } from '../core/campagne'
 import type { ProfileBadge } from '../core/party'
-import { lookPorte, nomDUneTenue, type CeQueLaLogeLit } from '../../../shared/loge'
-import { NOM_D_UNE_TENUE_MAX, TENUES_MAX, lireLesTenues, memeLook, type TenueGardee } from '../../../shared/tenues'
+import { lookPorte, nomDUneTenue, tenuesQuiSuivent, type CeQueLaLogeLit } from '../../../shared/loge'
+import { NOM_D_UNE_TENUE_MAX, TENUES_MAX, laTenuePortee, lireLesTenues, type TenueGardee } from '../../../shared/tenues'
 import {
   ANNONCES_MONTREES,
   MOTS_MONTRES,
@@ -5519,9 +5519,18 @@ export class ProfileStore {
       eclatDeReserve?: unknown
       /** La matière qu'il taille avec un Éclat en réserve dans un avatar déjà éclaté (`{ cle, matiere }`, `shared/matieres.ts`) : définitif. */
       matiereDeReserve?: unknown
+      /**
+       * La tenue qui suit ce qu'il porte (`tenuesQuiSuivent`) : `true`, celle qu'il portait avant d'écrire ; un
+       * identifiant, celle que la loge montrait. Absente — une page d'avant — ou null, ses tenues ne bougent pas.
+       */
+      tenue?: unknown
     },
   ): Promise<ProfileRec> {
     const rec = await this.require(id)
+    // Lue avant d'écrire : après, ce qu'il porte n'est plus elle. Une tenue qui n'est plus à lui — retirée dans un autre
+    // onglet — ne fait pas refuser ce qu'il porte : rien ne suit, c'est tout.
+    const sesTenues = patch.tenue === true || typeof patch.tenue === 'string' ? this.tenuesDe(rec) : []
+    const tenueQuiSuit = patch.tenue === true ? sesTenues[laTenuePortee(sesTenues, this.ceQuIlPorte(rec))]?.id : sesTenues.find(t => t.id === patch.tenue)?.id
     // Seules les colonnes demandées s'écrivent : la mémoire ne suit qu'après
     // coup, et un prénom changé sur le téléphone pendant que la tablette
     // change l'emoji ne doit pas revenir en arrière.
@@ -5764,6 +5773,11 @@ export class ProfileStore {
     }
     if (aEclater) await this.depenserUnEclat(id, aEclater)
     if (aTailler) await this.depenserUnEclat(id, cleDeMatiere(aTailler.matiere, aTailler.cle))
+    // Sa tenue suit ce qu'il porte maintenant, tout écrit : une écriture de plus, seulement quand elle change.
+    if (tenueQuiSuit) {
+      const suivies = tenuesQuiSuivent(this.tenuesDe(rec), tenueQuiSuit, this.ceQuIlPorte(rec))
+      if (suivies) await this.ecrireLesTenues(rec, suivies)
+    }
     return rec
   }
 
@@ -5772,19 +5786,25 @@ export class ProfileStore {
     return lireLesTenues(p.tenues)
   }
 
+  /** Ce qu'il porte, tel qu'une tenue le garde : sa fiche, déjà vérifiée quand il l'a porté, et le fond de sa carte. */
+  private ceQuIlPorte(rec: ProfileRec) {
+    return { ...this.toPublic(rec), fond: rec.fond }
+  }
+
   /**
-   * Garde ce qu'il porte en tenue (la loge, « Garder ce que je porte ») : le
-   * look de sa fiche, déjà vérifié quand il l'a porté — rien de ce que la page
-   * envoie, sauf son nom. Six au plus ; une tenue qu'il a déjà se refuse en
-   * la nommant.
+   * Une tenue de plus (la loge, « Nouvelle tenue ») : le look de sa fiche,
+   * déjà vérifié quand il l'a porté — rien de ce que la page envoie, sauf son
+   * nom. Six au plus. Elle part de ce qu'il porte, et c'est elle qu'il porte
+   * alors (`laTenuePortee`, la dernière au même look) : ce qu'il change
+   * ensuite s'y garde, celle d'avant reste (`tenuesQuiSuivent`). Jusqu'au
+   * 5 décembre 2026, une tenue qu'il avait déjà se refusait en la nommant :
+   * une tenue était une photo, et deux fois la même ne servait à rien.
    */
   async garderUneTenue(id: string, nom?: unknown): Promise<TenueGardee[]> {
     const rec = await this.require(id)
     const tenues = this.tenuesDe(rec)
     if (tenues.length >= TENUES_MAX) throw new Error(`${TENUES_MAX} tenues au plus : retires-en une d’abord`)
-    const look = lookPorte({ ...this.toPublic(rec), fond: rec.fond })
-    const deja = tenues.find(t => memeLook(t.look, look))
-    if (deja) throw new Error(`Tu la gardes déjà : « ${deja.nom} »`)
+    const look = lookPorte(this.ceQuIlPorte(rec))
     tenues.push({ id: randomUUID().slice(0, 8), nom: nomDeTenue(nom) ?? nomDUneTenue(look), look })
     return this.ecrireLesTenues(rec, tenues)
   }
