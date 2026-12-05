@@ -385,12 +385,13 @@ function lireUneCorde(brut: unknown): Corde | null {
  * **Une de chaque sorte** (le choix du propriétaire du 5 décembre 2026,
  * `sorteDeCorde`) : une à deviner, une à déduire, une à manœuvrer, le risque
  * tournant entre elles de palier en palier (`sortesDuPalier`). **Dans sa sorte,
- * le genre d'abord, chacun la même chance** (son choix du 1er décembre), qu'il
- * ait des énigmes écrites ou aucune ; puis une énigme écrite de ce genre qu'il
- * n'a pas faite, **au niveau exact** — à un cran près, deux cordes voisines
+ * le genre d'abord, chacun la même chance** (son choix du 1er décembre), **et
+ * les originaux d'abord** (celui du 5) : tant qu'il lui reste une énigme écrite
+ * de la sorte à ce niveau, la corde en tend une, d'un genre tiré parmi ceux qui
+ * en ont encore — **au niveau exact** : à un cran près, deux cordes voisines
  * tombaient au même niveau et la margelle promettait deux risques différents
- * pour une même difficulté —, sinon une énigme tirée, et c'est par elles que
- * le puits n'a pas de fond. Les devinettes ne s'inventent pas : leur niveau
+ * pour une même difficulté — ; quand il n'en reste aucune, une énigme tirée,
+ * d'un genre qui invente, et c'est par elles que le puits n'a pas de fond. Les devinettes ne s'inventent pas : leur niveau
  * épuisé, la corde à deviner tend la plus proche qui lui reste ; toutes
  * trouvées, une énigme inventée d'une autre sorte la remplace. Les mêmes à
  * chaque visite : le hasard se tire du profil, de sa profondeur et du nombre de
@@ -407,13 +408,17 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
   for (const [rang, cible] of niveaux.entries()) {
     const sorte = sortes[rang]!
     const genres = Object.values(MOULES).filter(m => !pris.has(m.cle) && sorteDeCorde(m) === sorte)
-    // Le genre d'abord, puis l'énigme. Tirées parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
-    // tenu presque chaque corde ; et tant qu'une écrite restait à ce niveau, les genres sans énigme écrite ne paraissaient
-    // qu'à la vingtième corde (mesuré le 1er décembre 2026). En lice : un genre qui invente, ou à qui il reste une écrite
-    // à ce niveau.
+    // Le genre d'abord, puis l'énigme : tirées parmi toutes les énigmes écrites, les genres à beaucoup d'énigmes auraient
+    // tenu presque chaque corde (mesuré le 1er décembre 2026). **Les originaux d'abord** (le choix du propriétaire du
+    // 5 décembre 2026, « je valide ta recommandation ») : tant qu'il lui reste une énigme écrite à ce niveau dans la
+    // sorte, la corde en tend une — en lice, les seuls genres qui en ont encore, chacun la même chance — ; elle
+    // n'invente que lorsqu'il n'en reste aucune, et alors dans tout genre qui invente. Aucun palier sans corde, aucun
+    // niveau fermé : verrouiller les inventions genre par genre, comme à l'atelier, tarissait les cordes du plus haut
+    // niveau — cinq genres seulement ont une énigme écrite de niveau 5.
     const aCeNiveau = FICHES.filter(f => !faites[f.id] && f.niveau === cible)
     const ecrites = new Set(aCeNiveau.map(f => f.moule))
-    const enLice = genres.filter(m => m.tirer || ecrites.has(m.cle)).map(m => m.cle).sort()
+    const auLivre = genres.filter(m => ecrites.has(m.cle)).map(m => m.cle).sort()
+    const enLice = auLivre.length ? auLivre : genres.filter(m => m.tirer).map(m => m.cle).sort()
     if (enLice.length) {
       const genre = parmi(hasard, enLice)
       pris.add(genre)
@@ -452,13 +457,19 @@ export function cordesDuPalier(profileId: string, profondeur: number, tirages: n
  * 29 novembre 2026 : « trois cordes mais aussi un bouton de génération
  * aléatoire », et elle fait descendre comme les autres) : une énigme tirée, au
  * niveau de la corde du milieu — à sa mesure, deux paliers —, d'un moule que
- * ses trois cordes n'ont pas pris. Par
- * elle, le puits n'a pas de fond dès le premier jour, sans attendre d'avoir
- * épuisé les énigmes écrites. La même à chaque visite, comme ses sœurs : elle
- * change quand il descend ou demande d'autres cordes.
+ * ses trois cordes n'ont pas pris. La même à chaque visite, comme ses sœurs :
+ * elle change quand il descend ou demande d'autres cordes.
+ *
+ * **Parmi les genres finis seulement** (le choix du propriétaire du 5 décembre
+ * 2026, « je valide ta recommandation ») : le verrou des inventions vaut pour
+ * elle comme pour l'atelier (`genreFini`). Tant qu'aucun genre n'est fini, elle
+ * n'existe pas — la margelle d'un nouveau venu a une ligne de moins —, puis
+ * elle invente dans ceux qu'il a finis : c'est, au puits même, ce qu'un genre
+ * fini lui ouvre. Jusque-là elle inventait dans tout genre dès le premier jour,
+ * avant qu'on ait ouvert une seule énigme écrite.
  */
-export function cordeDuSphinx(profileId: string, profondeur: number, tirages: number, cordes: readonly Corde[]): Corde | null {
-  const tireurs = Object.values(MOULES).filter(m => m.tirer)
+export function cordeDuSphinx(profileId: string, profondeur: number, tirages: number, cordes: readonly Corde[], faites: LigneDuProfil['faites']): Corde | null {
+  const tireurs = Object.values(MOULES).filter(m => m.tirer && aFiniLeGenre(m.cle, faites))
   if (!tireurs.length) return null
   const hasard = alea(graineDe(`${profileId}|${profondeur}|${tirages}|sphinx`))
   const pris = new Set(cordes.map(c => ficheDe(c)?.moule))
@@ -1177,7 +1188,7 @@ export class PuitsStore {
   /** Les cordes d'un palier telles que la page les montre : ses trois énigmes, et celle que le Sphinx inventerait. */
   private cordesVues(profileId: string, profil: LigneDuProfil): { cordes: EnigmeProposee[]; inventee: CordeDuSphinx | null } {
     const trois = cordesDuPalier(profileId, profil.profondeur, profil.tirages, profil.faites)
-    const quatrieme = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, trois)
+    const quatrieme = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, trois, profil.faites)
     const f = quatrieme && ficheDe(quatrieme)
     return {
       cordes: trois.flatMap(c => { const fiche = ficheDe(c); return fiche ? [proposee(c, fiche, profil.profondeur)] : [] }),
@@ -1255,7 +1266,10 @@ export class PuitsStore {
         corde = cordesDuPalier(profileId, profil.profondeur, profil.tirages, profil.faites)[demande.corde as number] ?? null
         origine = 'puits'
       } else if (demande.invente === true) {
-        corde = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, cordesDuPalier(profileId, profil.profondeur, profil.tirages, profil.faites))
+        corde = cordeDuSphinx(profileId, profil.profondeur, profil.tirages, cordesDuPalier(profileId, profil.profondeur, profil.tirages, profil.faites), profil.faites)
+        // Aucun genre fini : la quatrième corde n'existe pas encore. La margelle ne la montre pas ; ce refus est pour la
+        // page d'avant la mise en ligne, qui la tend toujours.
+        if (!corde) return refus(409, 'Finis d’abord un genre de mon Livre : j’inventerai dans celui-là')
         origine = 'puits'
       } else if (typeof demande.enigme === 'string') {
         // Le nom que la page lui connaît — la clé d'une énigme à secret —, et la partie l'écrit sous son vrai nom.
@@ -1267,7 +1281,7 @@ export class PuitsStore {
         // fini. La page dessine le verrou de la même règle (`genreFini`) ; ce refus est pour celle d'avant la mise en
         // ligne, qui offre encore ses cinq niveaux. Une invention déjà en route se rouvre par sa partie, plus haut.
         if (!aFiniLeGenre(demande.moule, profil.faites)) return refus(409, 'Finis d’abord mes énigmes écrites de ce genre : elles sont au Livre')
-        const niveau =Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
+        const niveau = Number.isInteger(demande.niveau) && (demande.niveau as number) >= 1 && (demande.niveau as number) <= 5 ? (demande.niveau as Niveau) : niveauDuPalier(profil.profondeur)
         corde = { moule: demande.moule, graine: graineHorsDuLivre(demande.moule, niveau, 1 + Math.floor(Math.random() * 1_000_000_000)), niveau }
       }
       // Les règles que sa page sait jouer s'écrivent dans la corde d'une partie neuve (`REGLES_DU_PUITS`) : sans elles —

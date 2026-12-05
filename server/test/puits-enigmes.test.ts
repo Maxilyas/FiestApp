@@ -188,10 +188,12 @@ test('chaque genre a ses énigmes écrites : trois au Livre pour ceux que le Sph
   assert.equal(graineHorsDuLivre('pieges', 2, 4242), 4242)
   assert.equal(graineHorsDuLivre('inconnu', 2, 4242), 4242)
   // Et les cordes passent par elle : aucune corde tirée d'un profil, sur les douze premiers paliers, ne refait une écrite.
+  // La quatrième corde n'invente que dans un genre fini : on la tire pour qui a tout fini, où elle invente partout.
+  const toutFini = Object.fromEntries([...FICHES_OUVERTES, ...FICHES_A_SECRET].map(f => [f.id, { e: 'or' as const, etoiles: 1 as const, gel: 0 as const }]))
   for (let palier = 0; palier < 12; palier++) {
     for (const profil of ['a', 'b', 'c', 'd']) {
       const cordes = cordesDuPalier(profil, palier, 0, {})
-      for (const c of [...cordes, cordeDuSphinx(profil, palier, 0, cordes)]) {
+      for (const c of [...cordes, ...cordesDuPalier(profil, palier, 0, toutFini), cordeDuSphinx(profil, palier, 0, cordes, toutFini)]) {
         if (!c || 'id' in c) continue
         const m = moules[c.moule]!
         if (m.socle !== 'sonde') assert.ok(!ecrites.has(jouee(ficheDe(c)!)), `la corde ${c.moule} ${c.graine} du palier ${palier} refait une énigme du Livre`)
@@ -686,7 +688,11 @@ test('plus bas, les niveaux se tirent : des énigmes faciles jusqu’au fond, de
   }
 })
 
-test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois moules, et « Le Sphinx en invente une » à celui du milieu', () => {
+/** Le Livre de ces genres appris — de tous, sans argument : ce qui les finit (`genreFini`), sans rien d'autre. */
+const appris = (...moules: string[]) =>
+  Object.fromEntries([...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(f => !moules.length || moules.includes(f.moule)).map(f => [f.id, { e: 'or' as const, etoiles: 1 as const, gel: 0 as const }]))
+
+test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois moules, et « Le Sphinx en invente une » à celui du milieu — dans un genre fini seulement', () => {
   const faites: Record<string, unknown> = {}
   for (const palier of [0, 7, 13, 20, 90]) {
     for (let tirages = 0; tirages < 6; tirages++) {
@@ -695,8 +701,19 @@ test('les trois cordes d’un palier tombent à ses trois niveaux, dans trois mo
       assert.ok(fiches.every(Boolean), `palier ${palier} : une corde qu’aucun moule ne refait`)
       assert.deepEqual(fiches.map(f => f!.niveau), [...niveauxDuPalier(palier)], `palier ${palier}, tirage ${tirages}`)
       assert.equal(new Set(fiches.map(f => f!.moule)).size, 3, `palier ${palier} : trois moules`)
-      const sphinx = cordeDuSphinx('lea', palier, tirages, cordes)!
-      assert.equal('niveau' in sphinx && sphinx.niveau, niveauxDuPalier(palier)[1])
+      // La quatrième corde (le choix du propriétaire du 5 décembre 2026) : aucune tant qu'aucun genre n'est fini — une
+      // énigme ensablée n'en finit aucun — ; puis elle invente dans les genres finis, et dans eux seuls.
+      assert.equal(cordeDuSphinx('lea', palier, tirages, cordes, {}), null, 'rien de fini : pas de quatrième corde')
+      assert.equal(cordeDuSphinx('lea', palier, tirages, cordes, Object.fromEntries(Object.keys(appris('lampes')).map(id => [id, { e: 'sable' as const }]))), null)
+      const pris = new Set(fiches.map(f => f!.moule))
+      // Deux genres finis que ses trois cordes n'ont pas pris, s'il en reste : elle invente dans l'un d'eux.
+      const finis = ['lampes', 'grenouilles', 'cadenas', 'trait'].filter(g => !pris.has(g)).slice(0, 2)
+      const sphinx = cordeDuSphinx('lea', palier, tirages, cordes, appris(...finis))!
+      assert.ok('moule' in sphinx && finis.includes(sphinx.moule), `palier ${palier} : elle invente hors des genres finis`)
+      assert.equal(sphinx.niveau, niveauxDuPalier(palier)[1])
+      // Tout fini : n'importe quel genre que ses cordes n'ont pas pris.
+      const partout = cordeDuSphinx('lea', palier, tirages, cordes, appris())!
+      assert.ok('moule' in partout && !pris.has(partout.moule))
     }
   }
 })
@@ -716,24 +733,71 @@ test('les trois cordes d’un palier : une à deviner, une à déduire, une à m
     assert.deepEqual(Object.values(tous).filter(m => sorteDeCorde(m) === sorte).map(m => m.cle).sort(), [...attendues[sorte]].sort(), SORTES_DE_CORDES[sorte].nom)
   }
 
-  // Un nouveau venu, qui n'a rien fait, à plusieurs profondeurs et à plusieurs tirages : une corde de chaque sorte, dans
-  // l'ordre que le palier tire — le même pour tous, « D'autres cordes » ne le change pas.
+  // Qui a fini tout le Livre hors des devinettes, à plusieurs profondeurs et à plusieurs tirages : une corde de chaque
+  // sorte, dans l'ordre que le palier tire — le même pour tous, « D'autres cordes » ne le change pas —, et plus rien
+  // d'écrit à tendre : chaque corde s'invente.
+  const livre = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
+  const saufLesDevinettes = Object.fromEntries(livre.filter(f => f.moule !== 'devinette').map(f => [f.id, { e: 'or' }]))
   const vus = new Map<string, number>(Object.keys(tous).map(g => [g, 0]))
   for (let joueur = 0; joueur < 400; joueur++) {
     for (const palier of [0, 12, 30, 90]) {
-      const cordes = cordesDuPalier(`genres-${joueur}`, palier, joueur % 4, {})
+      const cordes = cordesDuPalier(`genres-${joueur}`, palier, joueur % 4, saufLesDevinettes)
       const genres = cordes.map(c => ficheDe(c)!.moule)
       assert.deepEqual(genres.map(g => sorteDeCorde(tous[g]!)), [...sortesDuPalier(palier)], `palier ${palier} : une corde de chaque sorte`)
+      assert.ok(cordes.every(c => ('id' in c) === (ficheDe(c)!.moule === 'devinette')), 'le Livre fini, seule la devinette est écrite')
       for (const g of genres) vus.set(g, vus.get(g)! + 1)
     }
   }
-  // Dans sa sorte, chaque genre tient sa corde aussi souvent qu'un autre, qu'il ait des énigmes écrites ou non.
+  // Dans sa sorte, chaque genre qui invente tient sa corde aussi souvent qu'un autre.
   for (const sorte of ['deduire', 'manoeuvrer'] as const) {
     const attendu = (400 * 4) / attendues[sorte].length
     const ecarts = attendues[sorte].filter(g => vus.get(g)! < attendu / 2 || vus.get(g)! > attendu * 1.5).map(g => `${g} : ${vus.get(g)} cordes, ${Math.round(attendu)} attendues`)
     assert.deepEqual(ecarts, [], `${SORTES_DE_CORDES[sorte].nom} : un genre tient sa corde bien plus ou bien moins souvent que les autres`)
   }
   assert.equal(vus.get('devinette'), 400 * 4, 'une devinette à chaque palier, et une seule')
+
+  // **Les originaux d'abord** (le choix du propriétaire du 5 décembre 2026, « je valide ta recommandation ») : tant
+  // qu'il reste au joueur une énigme écrite de la sorte au niveau de la corde, la corde en tend une — d'un genre tiré
+  // parmi ceux qui en ont encore, chacun la même chance — ; elle n'invente que lorsqu'il n'en reste aucune. Un nouveau
+  // venu, d'abord : chaque case (un palier, un rang) a ses genres au Livre, et eux seuls.
+  // Mille deux cents nouveaux venus par palier : à quatre cents, un genre sur douze tenait sa corde 57 fois pour 33
+  // attendues — le hasard de l'échantillon, mesuré sur quatre mille (379 pour 333).
+  const VENUS = 1200
+  for (const palier of [0, 12, 30, 90]) {
+    const sortes = sortesDuPalier(palier)
+    const niveaux = niveauxDuPalier(palier)
+    const auLivre = niveaux.map((niveau, rang) => [...new Set(livre.filter(f => f.niveau === niveau && sorteDeCorde(tous[f.moule]!) === sortes[rang]).map(f => f.moule))].sort())
+    const tenus = niveaux.map(() => new Map<string, number>())
+    for (let joueur = 0; joueur < VENUS; joueur++) {
+      for (const [rang, corde] of cordesDuPalier(`originaux-${joueur}`, palier, joueur % 4, {}).entries()) {
+        if (sortes[rang] === 'deviner') continue
+        const genre = ficheDe(corde)!.moule
+        assert.equal('id' in corde, auLivre[rang]!.length > 0, `palier ${palier}, rang ${rang} : ${auLivre[rang]!.length ? 'une énigme écrite reste' : 'plus rien d’écrit'} à ce niveau`)
+        if (auLivre[rang]!.length) assert.ok(auLivre[rang]!.includes(genre), `${genre} n’a pas d’énigme écrite de niveau ${niveaux[rang]}`)
+        tenus[rang]!.set(genre, (tenus[rang]!.get(genre) ?? 0) + 1)
+      }
+    }
+    for (const [rang, sorte] of sortes.entries()) {
+      if (sorte === 'deviner') continue
+      const enLice = auLivre[rang]!.length ? auLivre[rang]! : attendues[sorte]
+      const attendu = VENUS / enLice.length
+      const ecarts = enLice.filter(g => (tenus[rang]!.get(g) ?? 0) < attendu / 2 || (tenus[rang]!.get(g) ?? 0) > attendu * 1.5)
+      assert.deepEqual(ecarts.map(g => `${g} : ${tenus[rang]!.get(g) ?? 0} sur ${Math.round(attendu)}`), [], `palier ${palier}, rang ${rang}, ${SORTES_DE_CORDES[sorte].nom}`)
+    }
+  }
+  // Puis un joueur à qui il ne reste, à déduire au niveau 2, que les deux énigmes d'un seul genre : sa corde les tend
+  // tant qu'il en reste une, et s'invente ensuite.
+  const palierAuDeux = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].find(p => sortesDuPalier(p)[niveauxDuPalier(p).indexOf(2)] === 'deduire')!
+  const rangDuDeux = niveauxDuPalier(palierAuDeux).indexOf(2)
+  const duCode = livre.filter(f => f.moule === 'code' && f.niveau === 2).map(f => f.id)
+  assert.ok(duCode.length >= 1)
+  const resteLeCode = Object.fromEntries(livre.filter(f => f.niveau === 2 && sorteDeCorde(tous[f.moule]!) === 'deduire' && f.moule !== 'code').map(f => [f.id, { e: 'or' }]))
+  for (let joueur = 0; joueur < 40; joueur++) {
+    const corde = cordesDuPalier(`reste-${joueur}`, palierAuDeux, 0, resteLeCode)[rangDuDeux]!
+    assert.ok('id' in corde && duCode.includes(corde.id), 'la seule énigme écrite qui lui reste à ce niveau')
+    const apres = cordesDuPalier(`reste-${joueur}`, palierAuDeux, 0, { ...resteLeCode, ...Object.fromEntries(duCode.map(id => [id, { e: 'sable' }])) })[rangDuDeux]!
+    assert.ok('graine' in apres, 'plus rien d’écrit à ce niveau : la corde s’invente')
+  }
 
   // Le risque tourne entre les trois : sur six cents paliers, chaque sorte tient chaque rang un palier sur trois à peu
   // près — à sorte fixe, la devinette serait toujours la sortie facile, ou toujours la corde qu'on évite.

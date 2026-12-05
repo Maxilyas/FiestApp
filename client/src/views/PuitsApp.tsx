@@ -636,6 +636,23 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             await montrerLaSolution(j)
           }
         }
+        // Un duel gagné par un coup soufflé : le coup est joué, pas compris — « l'indice m'a fait gagner, je n'ai rien
+        // appris » (la tablée du 5 décembre 2026, quatre retours ; le choix du propriétaire du même soir). Sa stratégie
+        // se dit à qui la veut, en mots, comme après la langue au chat ; une énigme écrite y fige sa note, et il le sait
+        // avant de choisir. Gagné sans indice, on ne propose rien : il a trouvé seul.
+        if (sur.info.socle === 'duel' && sur.moule && sur.fiche.explication?.length && rejouer(sur.moule, sur.fiche, sur.partie.graine, sur.gestes).indices > 0) {
+          const ecrite = !sur.fiche.tiree
+          const veut = await demander(j, ecrite ? 'Tu veux savoir pourquoi ? Tes gains s’arrêteront à cette note.' : 'Tu veux savoir pourquoi ?', [
+            ['oui', 'Dis-moi'],
+            ['non', ecrite ? 'Non, je la retenterai' : 'Pas la peine'],
+          ])
+          if (veut === 'oui') {
+            // Dit au serveur avant de montrer, comme pour la plus courte : un envoi perdu ne lui montre rien qu'il pourrait encore se faire payer.
+            if (ecrite) await api.puits.solutionVue(sur.fiche.id)
+            if (j !== jeton.current) return
+            await montrerLaSolution(j)
+          }
+        }
         // Une énigme à secret résolue : son pourquoi, que le serveur vient seulement de rendre, se dit à qui le veut.
         if (sur.secret && issue.revele?.length) {
           const veut = await demander(j, 'Tu veux savoir pourquoi ?', [

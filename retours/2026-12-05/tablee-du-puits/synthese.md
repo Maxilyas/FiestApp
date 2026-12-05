@@ -33,6 +33,11 @@ synthèse ne cite aucune solution.
    (Lucas), « je ne sais pas où je suis arrivé » (Hugo). Le Sphinx le dit
    désormais (« *Les sabliers* : finis d'abord mon Livre. »), et le lecteur
    d'écran l'entend en arrivant sur la ligne du Livre.
+2. **Les duels**, le premier axe plus bas, tranché le soir même par le
+   propriétaire (« je prends aussi ta recommandation ») : la phrase d'une
+   défaite commence par « Perdu : », et un duel gagné par un coup soufflé
+   propose « Tu veux savoir pourquoi ? », qui dit sa stratégie en mots — la
+   note d'une énigme écrite figée là, et la question le dit.
 
 ## Les axes, du plus important au moins important
 

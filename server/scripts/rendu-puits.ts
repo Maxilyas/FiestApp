@@ -23,6 +23,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
+import { tenirLeLivrePourFini } from '../test/puits-banc'
 import { MOULES_OUVERTS, FICHES_OUVERTES } from '../../shared/puits/catalogue'
 import { niveauxDuPalier, sortesDuPalier, verifier, type SecretQuelconque } from '../../shared/puits/socle'
 import { FICHES_A_SECRET, MOULES_A_SECRET } from '../src/core/secretsDuPuits'
@@ -567,6 +568,9 @@ try {
     const pas = verifier(MOULES_OUVERTS.traversee!, ogres).solution!.slice(0, 1).map(coup => ({ coup }))
     const joue = await ecrire(banc.url, `/api/puits/parties/${partie.id}/gestes`, { depuis: 0, gestes: pas }, noe)
     if (!joue.ok) throw new Error(`le premier pas des ogres est refusé (${joue.status})`)
+    // Un genre fini, pour que la quatrième corde y soit : elle n'invente que dans un genre fini (le 5 décembre 2026), et
+    // le pire cas de la margelle la compte.
+    tenirLeLivrePourFini(banc, 'noe', 'lampes')
     const { ctx, page } = await telephone(noe, [360, 640])
     for (const [profondeur, nom] of [
       [30, '26-pire-palier'],
@@ -613,6 +617,39 @@ try {
     await photo(page, '10-atelier-genre-fini')
     await page.locator('.pz-niveaux').first().scrollIntoViewIfNeeded()
     await photo(page, '10-atelier-inventer')
+    await ctx.close()
+  }
+
+  // ── Un duel gagné par des coups soufflés : la fin propose d'en dire la stratégie (le 5 décembre 2026, après la
+  //    tablée — « l'indice m'a fait gagner, je n'ai rien appris »). On photographie la question, jamais la stratégie.
+  {
+    const gil = await inscrireProfil(banc.url, 'gil', 'Gil', '🦊')
+    const { ctx, page } = await telephone(gil, [360, 640])
+    await page.goto(`${banc.url}/puits`)
+    await page.waitForSelector('.pz-scene')
+    await passer(page, '.pz-margelle')
+    await page.getByRole('button', { name: /L’atelier/ }).tap()
+    await page.waitForSelector('.pz-atelier')
+    await deplier(page, 'Les cailloux')
+    await page.getByRole('button', { name: /Les sept cailloux/ }).tap()
+    await page.waitForSelector('.pz-recit')
+    await versLaSalle(page, 'cailloux')
+    // À chaque tour, le coup que le Sphinx souffle : il gagne toujours, quoi que le Sphinx réponde.
+    // Sa question (« Je te souffle ton coup ? ») s'écrit lettre à lettre avant ses réponses, la première fois
+    // seulement : un pas de la boucle touche « Un indice », le suivant sa réponse si elle est là.
+    for (let pas = 0; pas < 16 && !(await page.locator('.pz-gain').count()); pas++) {
+      const oui = page.getByRole('button', { name: 'Oui, souffle-moi' })
+      const indice = page.getByRole('button', { name: 'Un indice' })
+      if (await oui.count()) await oui.tap()
+      else if (await indice.isEnabled().catch(() => false)) await indice.tap()
+      await page.waitForTimeout(2800)
+    }
+    await page.waitForSelector('.pz-gain')
+    await passer(page, '.sx-choix')
+    await page.waitForTimeout(1800)
+    await photo(page, '12-duel-pourquoi')
+    await page.getByRole('button', { name: 'Non, je la retenterai' }).tap()
+    await passer(page, '.pz-atelier')
     await ctx.close()
   }
 

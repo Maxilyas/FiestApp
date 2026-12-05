@@ -55,10 +55,11 @@ export function compteurDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pi
 export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<Rejeu<unknown>, 'coups' | 'defaites'> & Partial<Pick<Rejeu<unknown>, 'indices' | 'etat'>>): string {
   const u = (n: number) => pluriel(n, m.unite[0], m.unite[1])
   if (f.impossible) return 'Bien vu : elle n’a pas de solution.'
-  if (m.socle === 'duel') return r.defaites ? `Battu à la ${r.defaites + 1}ᵉ partie.` : 'Battu du premier coup.'
   // Un pas soufflé se dit avec l'essai : « Du premier coup. » seul, sous deux étoiles, se lisait comme une erreur de
-  // compte (la tablée du puits, le 30 novembre 2026 — une devinette soufflée, puis trouvée).
+  // compte (la tablée du puits, le 30 novembre 2026 — une devinette soufflée, puis trouvée). Un duel aussi, depuis que
+  // le Sphinx y souffle un coup (le 5 décembre 2026 : « Battu du premier coup. » sous deux étoiles, au rendu).
   const aide = r.indices ? `, avec ${r.indices > 1 ? `${r.indices} indices` : 'un indice'}` : ''
+  if (m.socle === 'duel') return r.defaites ? `Battu à la ${r.defaites + 1}ᵉ partie${aide}.` : `Battu du premier coup${aide}.`
   if (f.essais != null) return r.defaites === 0 ? `Du premier coup${aide}.` : `Au ${r.defaites + 1}ᵉ essai${aide}.`
   const n = mesureDe(m, f, r)
   if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(n)}.`

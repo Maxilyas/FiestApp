@@ -309,6 +309,9 @@ test('à l’atelier, le Sphinx n’invente dans un genre qu’une fois son Livr
     const ferme = await inventer('cruches')
     assert.equal(ferme.status, 409)
     assert.equal(ferme.corps.error, 'Finis d’abord mes énigmes écrites de ce genre : elles sont au Livre')
+    // La quatrième corde non plus : aucun genre fini, elle n'existe pas — ni sur la page, ni par sa route.
+    assert.equal(((await lire(banc, lea)).corps as PageDuPuits).inventee, null)
+    assert.equal((await poster(banc, lea, '/api/puits/parties', { invente: true })).status, 409)
     assert.equal(enBase(banc, db => (db.prepare('SELECT COUNT(*) AS n FROM puits_parties').get() as { n: number }).n), 0)
 
     // La première laissée à la langue au chat, les autres trouvées : une ensablée reste à retenter, le genre n'est pas fini.
@@ -329,9 +332,11 @@ test('à l’atelier, le Sphinx n’invente dans un genre qu’une fois son Livr
     assert.equal((await resoudre(premiere)).genreFini, undefined)
     // Genre par genre : un autre reste fermé.
     assert.equal((await inventer('lampes')).status, 409)
-    // Le verrou est celui de l'atelier : la quatrième corde invente toujours — les cordes attendent la décision du
-    // propriétaire (`retours/2026-12-05/le-puits-revu/plan.md`, « Le verrou et les cordes »).
-    assert.equal((await poster(banc, lea, '/api/puits/parties', { invente: true })).status, 200)
+    // La quatrième corde suit le même verrou (son choix du même soir) : elle n'invente que dans un genre fini — ici le
+    // seul, les cruches.
+    const quatrieme = await poster(banc, lea, '/api/puits/parties', { invente: true })
+    assert.equal(quatrieme.status, 200, JSON.stringify(quatrieme.corps))
+    assert.equal(((quatrieme.corps as PartieDuPuits).corde as { moule: string }).moule, 'cruches')
   } finally { await banc.close() }
 })
 

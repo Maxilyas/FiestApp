@@ -79,6 +79,17 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
 6. **Le Livre complet** (« D'accord ») : trois originaux figés pour chacun des
    treize genres qui n'en ont aucun — trente-neuf de plus, qui paient comme les
    soixante-douze d'aujourd'hui.
+7. **Le verrou et les cordes** (« je valide ta recommandation », le soir du
+   5 décembre) : sur les trois cordes, **les originaux d'abord** — une énigme
+   écrite de la sorte au niveau de la corde tant qu'il en reste une au joueur,
+   une invention ensuite, dans tout genre : les verrouiller genre par genre
+   aurait tari le plus haut niveau, où cinq genres seulement ont une énigme
+   écrite (dix-huit au niveau 4) — ; **la quatrième corde parmi les genres
+   finis seulement**, absente tant qu'aucun ne l'est.
+8. **Les duels** (« je prends aussi ta recommandation », après la tablée) : une
+   défaite se dit d'un mot (« Perdu : »), et un duel gagné par un coup soufflé
+   propose « Tu veux savoir pourquoi ? » — sa stratégie en mots, la note d'une
+   énigme écrite figée là.
 
 ## Le plan
 
@@ -136,8 +147,11 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    genre) ; fermé, il reste visible avec ce qu'il lui reste (« 1 sur 3 au
    Livre · à finir d'abord ») et son toucher mène à ses énigmes du Livre ; le
    serveur tient le même verrou ; la dernière énigme d'un genre résolue, le
-   Sphinx l'annonce. **Reste** : les cordes — les trois, et la quatrième —,
-   qui inventent encore comme avant (plus bas, à trancher).
+   Sphinx l'annonce. **Les cordes, faites le même soir** (« je valide ta
+   recommandation ») : les trois cordes tendent les originaux d'abord — une
+   énigme écrite de la sorte à ce niveau tant qu'il en reste une au joueur,
+   une invention ensuite — ; la quatrième n'invente que dans un genre fini, et
+   n'existe pas tant qu'aucun ne l'est.
 6. **Des inventions à variantes de règle**, genre par genre, à la place des
    niveaux qui ne font que grandir — **la proposition est écrite, à valider
    avant de coder** : `phase-6.md`, à côté de ce fichier (l'état des lieux des
@@ -153,36 +167,8 @@ petits modèles : `retours/2026-12-05/tablee-du-puits/synthese.md`.
 
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
-- **Le verrou et les cordes** (la phase 5, à décider avant de l'écrire). À
-  l'atelier, c'est acquis : un genre n'invente qu'une fois son Livre fini. Mais
-  les cordes inventent aussi, et deux règles s'y opposent :
-  - *la quatrième corde*, « Le Sphinx en invente une » : seulement parmi les
-    genres finis (elle disparaît de la margelle jusqu'au premier genre fini, et
-    n'invente d'abord que dans celui-là), ou ouverte à un palier donné ;
-  - *les trois cordes* : aujourd'hui, un genre sans énigme écrite à ce niveau
-    tend une invention. Les verrouiller aussi tarirait les cordes du plus haut
-    niveau tant qu'aucun genre n'est fini (peu de genres ont une écrite de
-    niveau 5) : moins de descentes de trois paliers, Sans filet et les portes
-    plus rares. Les laisser inventer garde le puits tel qu'il est, mais on y
-    rencontre des inventions avant d'avoir fini les originaux.
-
-  Mesuré sur le Livre du 5 décembre : cinq genres seulement ont une énigme
-  écrite de niveau 5 (les traversées, les cruches, l'échiquier, la tablette, les
-  sommes codées — plus trente devinettes), dix-huit une de niveau 4.
-
-  Ce qui est recommandé, à valider :
-  - *les trois cordes* : **les originaux d'abord, sans rien tarir** — dans sa
-    sorte, une corde tend une énigme écrite à son niveau tant qu'il en reste
-    une au joueur (le genre tiré parmi ceux qui en ont encore), et n'invente
-    que lorsqu'il n'en reste aucune. Aucun palier sans corde, aucun niveau
-    fermé ; on ne rencontre une invention en corde qu'une fois les originaux de
-    ce niveau épuisés dans la sorte. Ce que ça change : tant qu'il reste des
-    originaux, les genres qui en ont le plus reviennent plus souvent (son choix
-    du 1er décembre donnait à chaque genre la même chance) ;
-  - *la quatrième corde* : **parmi les genres finis seulement** — absente de
-    la margelle jusqu'au premier genre fini (une ligne de moins pour un nouveau
-    venu), puis elle invente dans ceux qu'on a finis : c'est la récompense
-    visible d'un genre fini, au puits même.
+- **La phase 6** : six points, dans `phase-6.md` (le niveau porte-t-il la
+  variante, l'ordre des vagues, le carnet des inventions…). Rien n'en est codé.
 - **Les essais à l'atelier** : une énigme à essais (une devinette en a trois)
   n'y fait descendre que trouvée dans ses essais, comme en corde — sans quoi
   accuser chaque suspect des menteurs l'un après l'autre serait un palier

@@ -113,7 +113,7 @@ export const dalles: Moule<FicheDeDalles, EtatDeDalles, CoupDeDalles> = {
     return { etat: { d, poses: [...e.poses, [i, qui]], aMoi: !e.aMoi } }
   },
   // Qui doit jouer et ne le peut plus a perdu.
-  fini: (_f, e) => (libres(e.d).length ? null : e.aMoi ? { perdu: 'Plus de place pour toi. Les dalles se relèvent.' } : { gagne: true }),
+  fini: (_f, e) => (libres(e.d).length ? null : e.aMoi ? { perdu: 'Perdu : plus de place pour toi. Les dalles se relèvent.' } : { gagne: true }),
   riposte(f, e, hasard) {
     const l = libres(e.d)
     return { pose: riposteDuSphinx(f, hasard, l.filter(i => valeurApres(e.d, i) === 0), l) }
