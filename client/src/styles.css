@@ -19174,7 +19174,6 @@ button.annonce-phrase-ligne { cursor: pointer; }
 .cl-divin-voile .cl-divin-nom { color: #9d93a8; font-style: italic; font-weight: 500; }
 .cl-divin-porteur { display: inline-flex; align-items: center; gap: 4px; color: #ddd2ea; font-size: 0.72rem; }
 .cl-divin-porteur .av { font-size: 0.95rem; }
-.cl-divin-autres { color: #b3a6c2; }
 .cl-divins-secret { margin: 10px 0 0; color: #b3a6c2; font-family: var(--serif); font-size: 1rem; font-style: italic; text-align: center; }
 .cl-divins-secret.cl-divins-secret-petit { margin-top: 8px; color: var(--muted); font-size: 0.9rem; }
 

@@ -342,10 +342,15 @@ export interface CategorieDuClassement {
   autour: PlaceDeCollectionneur[]
 }
 
-/** Un Divin descendu, et qui le garde parmi les classés : sa salle, sous sa place. */
+/**
+ * Un Divin descendu, et le premier sur qui il est descendu — rien que lui (le choix du propriétaire du 6 décembre 2026 :
+ * « que ce soit uniquement le premier joueur qui l'a eu qui soit affiché ») : sa salle, sous sa place. Sans `premier`, ce
+ * premier est masqué du classement : le Divin se montre, sans nom — nommer le suivant le ferait passer pour celui qui l'a
+ * débloqué.
+ */
 export interface DivinDescendu {
   cle: string
-  porteurs: string[]
+  premier?: string
 }
 
 export interface ClassementDesCollections {
@@ -353,12 +358,12 @@ export interface ClassementDesCollections {
   releve: number
   /** Lui : sa fiche est parmi les fiches, s'il en a une. */
   moi: string
-  /** Toutes les fiches que la page montre : les têtes, lui, ses voisins, ses amis, les porteurs des Divins. */
+  /** Toutes les fiches que la page montre : les têtes, lui, ses voisins, ses amis, le premier porteur de chaque Divin. */
   fiches: FicheDeCollectionneur[]
   categories: Record<CategorieDeCollection, CategorieDuClassement>
   /** Ses amis : la page les reclasse, lui compris (`classerLesCollectionneurs`). */
   amis: string[]
-  /** Les Divins descendus, dans l'ordre du catalogue, et qui les garde parmi les classés. */
+  /** Les Divins descendus, dans l'ordre du catalogue, et le premier sur qui chacun est descendu. */
   divins: DivinDescendu[]
   /** Le premier relevé de tous se fait encore, après un premier démarrage : la page le redemande dans un instant. */
   enPreparation?: true

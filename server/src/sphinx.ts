@@ -155,7 +155,7 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
   )
 
   // Les Divins descendus sur quelqu'un (le choix du propriétaire du 6 décembre 2026) : leur bijou se montre dans la
-  // collection de chacun, avec qui le garde, et leur légende se lit à la demande. Ni sous la porte du Sphinx ni sous sa
+  // collection de chacun, avec le premier sur qui il est descendu — lui seul —, et leur légende se lit à la demande. Ni sous la porte du Sphinx ni sous sa
   // page : un Divin descendu se voit dans l'album même là où le Sphinx est fermé. Jamais comment, ni où, ni quand.
   app.get(
     '/api/joueur/divins',

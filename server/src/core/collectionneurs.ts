@@ -52,6 +52,7 @@ import {
   type CategorieDeCollection,
   type CategorieDuClassement,
   type ClassementDesCollections,
+  type DivinDescendu,
   type FicheDeCollectionneur,
   type PieceDeVitrine,
   type PlaceDeCollectionneur,
@@ -337,7 +338,8 @@ interface Rangement {
 }
 
 export interface DepsDesCollectionneurs {
-  profiles: Pick<ProfileStore, 'byIds' | 'cached' | 'idsExistants' | 'collectionDe' | 'themesAchetes' | 'lireLaMeta' | 'ecrireLaMeta'> & Partial<Pick<ProfileStore, 'plaqueDe'>>
+  profiles: Pick<ProfileStore, 'byIds' | 'cached' | 'idsExistants' | 'collectionDe' | 'themesAchetes' | 'lireLaMeta' | 'ecrireLaMeta' | 'divinsDescendus'> &
+    Partial<Pick<ProfileStore, 'plaqueDe'>>
   campagne: Pick<CampagneStore, 'collectionneurDe' | 'paliersDeTous' | 'liguesDeTous'>
   jour: Pick<JourStore, 'resumeDe' | 'resumesDeTous' | 'estMasque' | 'versionDesExclus'>
 }
@@ -374,14 +376,22 @@ export class Collectionneurs {
 
   /**
    * Sa page : sa place et ses voisins dans chaque catégorie, les têtes, ses
-   * amis à reclasser, les Divins et qui les garde — de mémoire ; sa fiche
+   * amis à reclasser, les Divins et le premier qui les a eus — de mémoire ; sa fiche
    * refaite, d'un aller-retour par magasin. Un relevé vieilli se refait en
    * fond, derrière la réponse : il ne se fait jamais attendre.
    */
   async pour(profileId: string): Promise<ClassementDesCollections> {
     const releve = await this.releveGarde()
     this.rafraichirSiPerime(releve)
-    const amis = await this.saFiche(profileId, releve)
+    // Sa fiche, et de front les Divins descendus — de la mémoire des profils, rangés par descente : la salle des Divins
+    // nomme le premier qui l'a eu. Une base qui s'en tait ôte les Divins, pas la page.
+    const [amis, descentes] = await Promise.all([
+      this.saFiche(profileId, releve),
+      this.deps.profiles.divinsDescendus().catch(e => {
+        console.error('[collectionneurs] les Divins descendus ne se lisent pas :', e)
+        return new Map<string, readonly { id: string }[]>()
+      }),
+    ])
     const tenu = this.releveTenu
     if (!tenu) {
       // Le premier relevé se fait encore : sa fiche seule, et la page le redemande dans un instant.
@@ -409,12 +419,17 @@ export class Collectionneurs {
     }
     if (sienne) montrees.set(profileId, sienne)
     for (const id of amis) montrer(id)
-    // Les Divins descendus, dans l'ordre du catalogue, et qui les garde parmi les classés — dans l'ordre de la collection.
-    const parCollection = rangement.categories.collection.classes
-    const divins = DIVINS.flatMap(d => {
-      const porteurs = parCollection.filter(c => c.item.divins.includes(d.key)).map(c => c.item.id)
-      for (const id of porteurs) montrer(id)
-      return porteurs.length > 0 ? [{ cle: d.key, porteurs }] : []
+    // Les Divins descendus, dans l'ordre du catalogue, et le premier sur qui chacun est descendu — rien que lui (le choix
+    // du propriétaire du 6 décembre 2026 : « uniquement le premier joueur qui l'a eu »). Jusque-là, tous ceux qui le
+    // gardaient parmi les classés, dans l'ordre de la collection : le bandeau montrait le mieux classé, pas le premier.
+    // Masqué du classement, il ne se nomme pas, et le Divin se montre sans lui — nommer le suivant le ferait passer pour
+    // celui qui l'a débloqué ; à lui-même, sa page le dit. Un suspendu n'est plus porteur : le suivant devient le premier.
+    const divins = DIVINS.flatMap((d): DivinDescendu[] => {
+      const premier = descentes.get(d.key)?.[0]
+      if (!premier) return []
+      const nomme = premier.id === profileId ? !!sienne : rangement.fiches.has(premier.id)
+      if (nomme && premier.id !== profileId) montrer(premier.id)
+      return [{ cle: d.key, ...(nomme && { premier: premier.id }) }]
     })
     return { releve: tenu.le, moi: profileId, fiches: [...montrees.values()].map(this.avecSaPlaque), categories, amis: amis.filter(id => montrees.has(id)), divins }
   }

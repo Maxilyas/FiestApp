@@ -118,9 +118,13 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   (`divinsDescendus`, par `pret`) : en parallèle, elle ajoutait un
   aller-retour à la première lecture de la page du QG (`qg-charge.test.ts`). Hors de la porte du
   Sphinx, la collection et l'accueil : `GET /api/joueur/divins`
-  (`divinsDeTous` — chez qui, sans lui, `PORTEURS_MONTRES` nommés
-  (`nomsAffiches`), jamais un masqué, qui compte parmi les `autres` ; la
-  légende à qui le porte ou l'a lue), `POST /api/joueur/divins/legende`
+  (`divinsDeTous` — chez qui : **le premier sur qui il est descendu, lui
+  seul** (`premier`, le choix du propriétaire du même soir ; la décision
+  « Un Divin ne nomme que le premier sur qui il est descendu »), nommé par
+  `nomsAffiches`, ni lui (`premierCestLui`) ni un masqué — le Divin se
+  montre alors sans nom, jamais le suivant à sa place, qui en nommerait un
+  deuxième ; suspendu ou effacé, il n'est plus porteur et le suivant
+  devient le premier ; la légende à qui le porte ou l'a lue), `POST /api/joueur/divins/legende`
   (`lireLaLegende`, la même ligne `lue:<Divin>`) et la première descente de
   chacun sur l'accueil, une fois, jamais à son porteur, sa page ouverte ou
   non (`annoncesDesDescentes`, sorte `divin` ; retenue sous
@@ -265,7 +269,7 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   pas à lui (le sien raconte déjà sa légende). Descendu sur un autre, ce qu'en
   disent les Divins de tous arrive par un second contexte (`LesDivinsDeTous`,
   lu à l'ouverture de la page des Divins, le Sphinx fermé ou non) : peint,
-  chez qui, puis la phrase du Sphinx s'il est ouvert, sinon sa légende lue ou
+  le premier chez qui il est descendu, puis la phrase du Sphinx s'il est ouvert, sinon sa légende lue ou
   « Il est descendu : lire sa légende ». Ouverte par la visite, sa fiche
   reprend le focus sans l'anneau du clavier (`focusVisible: false`).
 - **Ses ailes partent en fondu par un masque sur sa toile, jamais repeintes**

@@ -110,6 +110,7 @@ async function classement(moi: string, amis: string[] = []): Promise<{ etat: Cla
       themesAchetes: async () => new Map(),
       lireLaMeta: async () => null,
       ecrireLaMeta: async () => {},
+      divinsDescendus: async () => new Map(),
     } as unknown as DepsDesCollectionneurs['profiles'],
     campagne: {
       collectionneurDe: async () => ({ paliers: {}, amis }),
@@ -196,10 +197,17 @@ test('la salle des Divins : chacun dit son nom sous son voile, et rien de son bi
   }
   assert.doesNotMatch(personne, /dv-peint|medaillons|badge|Pas encore descendu/)
   assert.match(personne, /Comment ils descendent ne se dit pas\./)
-  // Descendu chez Agathe, Hélios se montre peint, avec qui le garde ; les dix-sept autres gardent leur voile et leur nom.
-  const chezAgathe = await rendu('SalleDesDivins', { etat: { ...etat, divins: [{ cle: 'dv:helios', porteurs: [id(0)] }] }, fiches, ...gestes })
+  // Descendu d'abord chez Agathe, Hélios se montre peint, elle seule nommée (le 6 décembre 2026 : « uniquement le premier
+  // joueur qui l'a eu ») ; les dix-sept autres gardent leur voile et leur nom.
+  const chezAgathe = await rendu('SalleDesDivins', { etat: { ...etat, divins: [{ cle: 'dv:helios', premier: id(0) }] }, fiches, ...gestes })
   assert.equal(chezAgathe.split('<li class="cl-divin cl-divin-voile">').length - 1, DIVINS.length - 1)
-  assert.match(chezAgathe, /aria-label="Hélios : chez Agathe\. Sa vitrine"/)
+  assert.match(chezAgathe, /aria-label="Hélios : descendu d’abord chez Agathe\. Sa vitrine"/)
+  assert.doesNotMatch(chezAgathe, /cl-divin-autres/, 'ni « +N », ni les suivants')
+  // Son premier masqué du classement : peint quand même, sans nom — nommer le suivant le ferait passer pour celui qui l'a eu.
+  const surUnJoueur = await rendu('SalleDesDivins', { etat: { ...etat, divins: [{ cle: 'dv:helios' }] }, fiches, ...gestes })
+  assert.equal(surUnJoueur.split('<li class="cl-divin cl-divin-voile">').length - 1, DIVINS.length - 1)
+  assert.match(surUnJoueur, /<span class="cl-divin-nom">Hélios<\/span><span class="sr-only">, descendu sur un joueur<\/span>/)
+  assert.doesNotMatch(surUnJoueur, /Sa vitrine/)
 })
 
 test('sa place tient la même case dans chaque catégorie et chaque cercle : changer de puce ne déplace rien dessous', async () => {

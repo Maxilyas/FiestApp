@@ -60,6 +60,7 @@ function magasins(n: number, tour: () => number) {
       themesAchetes: async () => new Map(),
       lireLaMeta: async () => null,
       ecrireLaMeta: async () => {},
+      divinsDescendus: async () => new Map(),
     } as unknown as DepsDesCollectionneurs['profiles'],
     campagne: {
       collectionneurDe: async () => ({ paliers: {}, amis: [] }),

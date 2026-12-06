@@ -6,7 +6,7 @@ import type { CampagneStore } from './campagne'
 import type { JourStore } from './jour'
 import { legendeDe } from './divins'
 import { tronquer } from '../../../shared/avatars'
-import { DIVINS, PORTEURS_MONTRES, divin as leDivin, type DivinDeTous, type DivinsDeTous, type LegendeLue } from '../../../shared/divins'
+import { DIVINS, divin as leDivin, type DivinDeTous, type DivinsDeTous, type LegendeLue } from '../../../shared/divins'
 import { jourAvant, jourDe } from '../../../shared/jour'
 import { activiteDesJours, hasardDe, type ActiviteDuJour } from '../../../shared/missions'
 import { minuitDe } from '../../../shared/qg'
@@ -1608,17 +1608,19 @@ export class Sphinx {
   //
   // Le choix du propriétaire du 6 décembre 2026 : « Si quelqu'un obtient un
   // divin aléatoirement, ça affiche la phrase et l'image » — son bijou peint
-  // dans la collection de chacun, avec qui le garde, et sa légende à la
-  // demande ; la phrase seule retrouvée par l'énigme ne dévoile pas l'image.
+  // dans la collection de chacun, le premier qui l'a eu et lui seul, et sa
+  // légende à la demande ; la phrase seule retrouvée par l'énigme ne dévoile
+  // pas l'image.
   // Rien de sa règle, ni où, ni quand (invariant 21). Ces lectures ne passent
   // pas par la porte du Sphinx : un Divin descendu se voit dans l'album même
   // là où sa page est fermée.
 
   /**
    * `GET /api/joueur/divins` : les Divins descendus sur quelqu'un, dans
-   * l'ordre du catalogue — chez qui, et leur légende s'il l'a choisie ou les
-   * porte. De la mémoire des profils (`divinsDescendus`), ses lignes du Sphinx
-   * lues de front, ses porteurs d'un aller-retour au plus (`byIds`).
+   * l'ordre du catalogue — le premier sur qui chacun est descendu, et leur
+   * légende s'il l'a choisie ou les porte. De la mémoire des profils
+   * (`divinsDescendus`), ses lignes du Sphinx lues de front, leurs porteurs
+   * d'un aller-retour au plus (`byIds`).
    */
   async divinsDeTous(profileId: string): Promise<DivinsDeTous> {
     const [descentes, lignes] = await Promise.all([this.deps.profiles.divinsDescendus(), this.deps.profiles.visitesDuSphinx(profileId)])
@@ -1626,12 +1628,15 @@ export class Sphinx {
   }
 
   /**
-   * Les Divins descendus tels qu'il les voit : ses porteurs du premier au
-   * dernier, sans lui — `PORTEURS_MONTRES` nommés comme on les lit
-   * (`nomsAffiches`, invariant 17), jamais un masqué du classement, qui compte
-   * parmi les autres — et la légende entière à qui le porte ou l'a choisie.
-   * Un Divin dont plus aucun porteur n'existe — supprimé, suspendu — n'y est
-   * pas. `seul` : celui-là seulement.
+   * Les Divins descendus tels qu'il les voit : le premier sur qui chacun est
+   * descendu, rien que lui (le choix du propriétaire du 6 décembre 2026 :
+   * « que ce soit uniquement le premier joueur qui l'a eu qui soit affiché ») —
+   * nommé comme on le lit (`nomsAffiches`, invariant 17) ; lui-même
+   * (`premierCestLui`) ; ou personne, masqué du classement : nommer le suivant
+   * le ferait passer pour celui qui l'a débloqué. Un supprimé, un suspendu ne
+   * sont plus porteurs : le suivant devient le premier, et un Divin dont plus
+   * aucun porteur n'existe n'y est pas. La légende entière à qui le porte ou
+   * l'a choisie. `seul` : celui-là seulement.
    */
   private async divinsVus(
     profileId: string,
@@ -1643,23 +1648,28 @@ export class Sphinx {
     const ids = [...new Set(cles.flatMap(cle => descentes.get(cle)!.map(d => d.id)))]
     const fiches = new Map((await this.deps.profiles.byIds(ids)).flatMap(p => (p ? [[p.id, p] as const] : [])))
     const masque = this.deps.masque ?? (() => false)
+    // Ses porteurs qui existent encore, du premier au dernier : la liste est rangée par descente (`divinsDescendus`).
     const sesPorteurs = (cle: string) => descentes.get(cle)!.flatMap(d => fiches.get(d.id) ?? [])
-    const nommes = (cle: string) =>
-      sesPorteurs(cle)
-        .filter(p => p.id !== profileId && !masque(p.id))
-        .slice(0, PORTEURS_MONTRES)
-    const marques = nomsAffiches([...new Map(cles.flatMap(cle => nommes(cle)).map(p => [p.id, p])).values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire ?? null })))
+    const nomme = (cle: string) => {
+      const premier = sesPorteurs(cle)[0]
+      return premier && premier.id !== profileId && !masque(premier.id) ? premier : undefined
+    }
+    const marques = nomsAffiches(
+      [...new Map(cles.flatMap(cle => nomme(cle) ?? []).map(p => [p.id, p])).values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire ?? null })),
+    )
     return cles.flatMap((cle): DivinDeTous[] => {
       const porteurs = sesPorteurs(cle)
       if (porteurs.length === 0) return []
       const aLui = porteurs.some(p => p.id === profileId)
-      const chez = nommes(cle).map(p => ({ id: p.id, nom: marques.get(p.id) ?? p.name, avatar: this.deps.profiles.avatarPorte(p), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(p)) }))
+      const premier = nomme(cle)
       const legende = aLui || lues.has(cle) ? this.legende(cle) : null
       return [
         {
           key: cle,
-          chez,
-          autres: porteurs.length - chez.length - (aLui ? 1 : 0),
+          ...(premier && {
+            premier: { id: premier.id, nom: marques.get(premier.id) ?? premier.name, avatar: this.deps.profiles.avatarPorte(premier), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(premier)) },
+          }),
+          ...(porteurs[0].id === profileId && { premierCestLui: true as const }),
           ...(aLui && { aLui: true as const }),
           ...(legende && { legende }),
         },
@@ -1689,8 +1699,8 @@ export class Sphinx {
 
   /**
    * Ce que l'accueil annonce des Divins descendus ce dernier mois (`fenetre`)
-   * : la première descente de chacun — les suivantes rejoignent son « +N »
-   * dans l'album, sans une annonce par jour pour un Divin facile —, une fois,
+   * : la première descente de chacun — les suivantes ne s'annoncent ni ne se
+   * nomment, sans une annonce par jour pour un Divin facile —, une fois,
    * jamais à qui le porte, celles déjà annoncées écartées (`deja`, ses lignes
    * `annoncee` sous `descendu:<Divin>`, lues dans le lot de l'accueil). Chez
    * qui, sauf un masqué du classement ; jamais où, ni comment, ni l'heure : le

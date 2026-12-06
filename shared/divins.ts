@@ -68,24 +68,27 @@ export interface DivinDescendu {
   ton: 'eclat' | 'ombre'
 }
 
-/** Combien de ses porteurs un Divin descendu nomme dans la collection des autres, avant « +N ». */
-export const PORTEURS_MONTRES = 3
-
-/** Un porteur d'un Divin, tel que tous le voient : son prénom comme il se lit (invariant 17), et l'avatar qu'il porte. */
+/** Le premier porteur d'un Divin, tel que tous le voient : son prénom comme il se lit (invariant 17), et l'avatar qu'il porte. */
 export type PorteurDUnDivin = { id: string; nom: string; avatar: string } & ApparenceDeLAvatar
 
 /**
  * Un Divin descendu sur quelqu'un, tel que tout profil le voit dans sa
  * collection (le choix du propriétaire du 6 décembre 2026 : « il serait donc
- * visible par tous dans la collection ») : son bijou, chez qui — jamais
- * comment ni quand —, et sa légende s'il a choisi de la lire.
+ * visible par tous dans la collection ») : son bijou, le premier sur qui il
+ * est descendu — rien que lui, le même jour : « uniquement le premier joueur
+ * qui l'a eu » —, jamais comment ni quand, et sa légende s'il a choisi de la
+ * lire.
  */
 export interface DivinDeTous {
   key: string
-  /** Ses porteurs, du premier sur qui il est descendu au dernier, `PORTEURS_MONTRES` au plus — jamais un masqué. */
-  chez: PorteurDUnDivin[]
-  /** Combien d'autres le tiennent, au-delà de ceux nommés, un masqué compris. */
-  autres: number
+  /**
+   * Le premier sur qui il est descendu, s'il est un autre que lui et qu'il ne s'est pas masqué du classement — masqué,
+   * le Divin se montre sans nom : nommer le suivant le ferait passer pour celui qui l'a débloqué. Un suspendu ou un
+   * supprimé n'est plus porteur : le suivant devient le premier.
+   */
+  premier?: PorteurDUnDivin
+  /** C'est sur lui qu'il est descendu en premier. */
+  premierCestLui?: true
   /** Il le porte lui-même. */
   aLui?: true
   /** Sa légende entière : il le porte, ou il a choisi de la lire. Absente sinon : elle se lit à sa demande. */
