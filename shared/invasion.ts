@@ -1,0 +1,651 @@
+// L'Invasion : le mode où tout le serveur joue ensemble (le choix du
+// propriétaire du 6 décembre 2026, après qu'un joueur a tenu les douze
+// maîtres des sentiers : « un mode collaboratif où tout le serveur peut
+// participer […] une invasion d'extraterrestres […] une map monde où il y a
+// pleins de nodes avec des thèmes et des difficultés »). La maquette, les
+// décisions et le plan : `retours/2026-12-06/l-invasion/`.
+//
+// Les Amnésiens dévorent le savoir du monde ; chaque bonne réponse lui en
+// rend. La carte part de la France et gagne, territoire voisin après
+// territoire voisin, jusqu'au vaisseau-mère. Chacun mène trois assauts par
+// jour sur le front de son choix ; ce que la carte devient se relit des
+// assauts et de leurs réponses, dans l'ordre du temps (`etatDeLaSaison`) —
+// rien ne se compte à côté, et un barème changé se rejoue (invariant 14).
+//
+// Tout est pur : ni base, ni horloge. Le serveur l'applique, la page le
+// montre. Les nombres sont des choix de produit (`docs/reference/baremes.md`) ;
+// l'emprise des anneaux se règle au QG, sur le calibrage.
+
+import { jourAvant, jourDe } from './jour'
+import type { Niveau } from './campagne'
+import type { Melange, RegleDuPalier } from './sentiers'
+
+// ── La carte ──────────────────────────────────────────────────────────────
+
+/** De l'Europe proche (1) à l'Asie et l'Océanie (4) ; le vaisseau-mère au bout (5). */
+export type Anneau = 1 | 2 | 3 | 4 | 5
+export const ANNEAUX: readonly Anneau[] = [1, 2, 3, 4, 5]
+
+export interface Territoire {
+  /** La clé de son sujet de pays (`famille: 'pays'`, `shared/sujets.ts`) ; `vaisseau` pour le vaisseau-mère. */
+  cle: string
+  nom: string
+  /** Son nom sur la carte, où la place manque. */
+  court: string
+  anneau: Anneau
+  /**
+   * Ses trois fronts, des sujets de la campagne : le pays d'abord, puis deux
+   * thèmes qui lui vont. Mesurés le 6 décembre 2026 sur la base livrée :
+   * chacun a au moins vingt questions à chaque marche, et aucun ne sert deux
+   * fois (`retours/2026-12-06/l-invasion/plan.md`).
+   */
+  fronts: readonly [string, string, string]
+  /** Un bastion ne cède qu'à une escouade (`ESCOUADE`). */
+  bastion: boolean
+  /** Sa place sur la carte, en pourcentages de sa largeur et de sa hauteur. */
+  x: number
+  y: number
+}
+
+/** La base des résistants : déjà libre, jamais attaquée. */
+export const BASE = { cle: 'france', nom: 'La France', court: 'France', x: 34.6, y: 35.3 } as const
+
+export const VAISSEAU = 'vaisseau'
+
+const t = (cle: string, nom: string, court: string, anneau: Anneau, fronts: readonly [string, string, string], x: number, y: number, bastion = false): Territoire =>
+  ({ cle, nom, court, anneau, fronts, bastion, x, y })
+
+/**
+ * Les vingt-cinq territoires, puis le vaisseau-mère. Les places viennent de
+ * la maquette (358 × 300), en pourcentages : la carte se dessine à toutes
+ * les tailles, comme le panorama des sentiers. Les bastions — la Russie, les
+ * États-Unis, la Chine, l'Australie et le vaisseau — ne cèdent qu'à une
+ * escouade.
+ */
+export const TERRITOIRES: readonly Territoire[] = [
+  t('irlande', 'L’Irlande', 'Irlande', 1, ['irlande', 'halloween', 'annees-90'], 27.9, 18.7),
+  t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, ['royaume-uni', 'harry-potter', 'james-bond'], 38.5, 14.7),
+  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, ['pays-nordiques', 'noel', 'annees-70'], 53.1, 7.3),
+  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, ['pays-bas', 'grand-siecle', 'sante'], 45.3, 26.7),
+  t('allemagne', 'L’Allemagne', 'Allemagne', 1, ['allemagne', 'seconde-guerre-mondiale', 'marques'], 58.1, 29.3),
+  t('pologne', 'La Pologne', 'Pologne', 1, ['pologne', 'pionnieres', '1919-1938'], 68.2, 22),
+  t('autriche', 'L’Autriche', 'Autriche', 1, ['autriche', 'lumieres', 'xixe'], 59.8, 38.7),
+  t('espagne', 'L’Espagne', 'Espagne', 1, ['espagne', 'espagnol', 'monuments'], 29.1, 50),
+  t('portugal', 'Le Portugal', 'Portugal', 1, ['portugal', 'mer', 'premieres'], 17.9, 55.3),
+  t('italie', 'L’Italie', 'Italie', 1, ['italie', 'renaissance', 'moyen-age'], 49.2, 48),
+  t('grece', 'La Grèce', 'Grèce', 1, ['grece', 'mythes-legendes', 'grands-rendez-vous'], 62, 54),
+  t('russie', 'La Russie', 'Russie', 2, ['russie', 'danse', 'annees-50'], 79.9, 15.3, true),
+  t('turquie', 'La Turquie', 'Turquie', 2, ['turquie', 'antiquite', 'insolite'], 73.7, 44),
+  t('egypte', 'L’Égypte', 'Égypte', 2, ['egypte', 'mysteres', 'tintin'], 65.9, 68),
+  t('afrique', 'L’Afrique', 'Afrique', 2, ['afrique', 'animaux', 'francophonie'], 49.2, 80),
+  t('canada', 'Le Canada', 'Canada', 3, ['canada', 'anglais', 'annees-80'], 9.5, 20.7),
+  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, ['etats-unis', 'marvel', 'petit-ecran'], 10.1, 38.7, true),
+  t('mexique', 'Le Mexique', 'Mexique', 3, ['mexique', 'terre-espace', 'calcul-mental'], 8.4, 62),
+  t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, ['amerique-du-sud', 'dinosaures', 'aviation'], 19, 80),
+  t('chine', 'La Chine', 'Chine', 4, ['chine', 'inventions', 'annees-2010'], 88.8, 30.7, true),
+  t('coree', 'La Corée', 'Corée', 4, ['coree', 'jeux-video', 'depuis-2020'], 83.8, 42.7),
+  t('japon', 'Le Japon', 'Japon', 4, ['japon', 'pokemon', 'nintendo'], 95, 46.7),
+  t('inde', 'L’Inde', 'Inde', 4, ['inde', 'informatique', '1939-1949'], 80.4, 63.3),
+  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, ['asie-du-sud-est', 'plongee', 'annees-60'], 89.9, 75.3),
+  t('australie', 'L’Australie', 'Australie', 4, ['australie', 'records', 'disney'], 88.3, 89.3, true),
+  t(VAISSEAU, 'Le vaisseau-mère', 'Vaisseau-mère', 5, ['astronomie', 'star-wars', 'stargate'], 91.1, 6.7, true),
+]
+
+const PAR_CLE: ReadonlyMap<string, Territoire> = new Map(TERRITOIRES.map(x => [x.cle, x]))
+export const territoire = (cle: unknown): Territoire | null => (typeof cle === 'string' ? PAR_CLE.get(cle) ?? null : null)
+
+/**
+ * Les routes de la carte, dans les deux sens. La France touche l'Irlande, le
+ * Royaume-Uni, les Pays-Bas, l'Espagne et l'Italie ; l'Atlantique mène au
+ * Canada et à l'Amérique du Sud, la Méditerranée à l'Afrique et à l'Égypte.
+ * Le vaisseau-mère n'a pas de voisin : il s'ouvre au nombre (`VAISSEAU_A`).
+ */
+const LIENS: readonly (readonly [string, string])[] = [
+  ['france', 'irlande'], ['france', 'royaume-uni'], ['france', 'pays-bas'], ['france', 'espagne'], ['france', 'italie'],
+  ['irlande', 'royaume-uni'], ['irlande', 'canada'],
+  ['royaume-uni', 'pays-bas'], ['royaume-uni', 'pays-nordiques'],
+  ['pays-nordiques', 'allemagne'], ['pays-nordiques', 'russie'],
+  ['pays-bas', 'allemagne'], ['allemagne', 'pologne'], ['allemagne', 'autriche'],
+  ['espagne', 'portugal'], ['espagne', 'afrique'], ['portugal', 'amerique-du-sud'],
+  ['italie', 'autriche'], ['italie', 'grece'], ['pologne', 'russie'],
+  ['grece', 'turquie'], ['grece', 'egypte'], ['turquie', 'russie'], ['turquie', 'inde'],
+  ['egypte', 'afrique'], ['russie', 'chine'], ['chine', 'coree'], ['coree', 'japon'],
+  ['chine', 'inde'], ['inde', 'asie-du-sud-est'], ['asie-du-sud-est', 'australie'],
+  ['canada', 'etats-unis'], ['etats-unis', 'mexique'], ['mexique', 'amerique-du-sud'],
+]
+
+const VOISINS: ReadonlyMap<string, readonly string[]> = (() => {
+  const v = new Map<string, string[]>()
+  for (const [a, b] of LIENS) {
+    v.set(a, [...(v.get(a) ?? []), b])
+    v.set(b, [...(v.get(b) ?? []), a])
+  }
+  return v
+})()
+
+export const voisinsDe = (cle: string): readonly string[] => VOISINS.get(cle) ?? []
+/** Les routes, pour dessiner la carte : chacune une fois. */
+export const ROUTES_DE_LA_CARTE = LIENS
+
+// ── Les assauts ───────────────────────────────────────────────────────────
+
+/** Un assaut par repas, sans plus : assez pour revenir chaque jour, pas assez pour qu'un seul fasse tout. */
+export const ASSAUTS_PAR_JOUR = 3
+export const QUESTIONS_PAR_ASSAUT = 10
+/** Sept sur dix, comme une étape de parcours : la même exigence que dix sur seize. */
+export const SEUIL_D_UN_ASSAUT = 7
+
+/**
+ * Les mélanges des anneaux, dans la forme d'une règle de palier
+ * (`RegleDuPalier`, que le tirage des épreuves lit telle quelle) : plus on va
+ * loin, plus c'est dur — le souhait du propriétaire. Des faciles et des
+ * moyennes en Europe, des expertes en Asie, surtout des expertes au
+ * vaisseau.
+ */
+const MELANGES: Readonly<Record<Anneau, Melange>> = {
+  1: { facile: 5, moyen: 5 },
+  2: { facile: 2, moyen: 5, difficile: 3 },
+  3: { moyen: 4, difficile: 5, expert: 1 },
+  4: { moyen: 2, difficile: 5, expert: 3 },
+  5: { difficile: 4, expert: 6 },
+}
+
+export function regleDeLAnneau(anneau: Anneau): RegleDuPalier {
+  return {
+    n: anneau,
+    melange: MELANGES[anneau],
+    seuil: SEUIL_D_UN_ASSAUT,
+    avatar: null,
+    maitre: false,
+    // Une chance sur deux au hasard : laissée à l'Europe, comme aux premiers paliers.
+    sansVraiFaux: anneau >= 2,
+    // Un sujet traverse les catégories : chaque sous-thème a son tour.
+    touteLaCategorie: true,
+  }
+}
+
+/** Ce qu'une bonne réponse retire d'emprise : une experte pèse cinq faciles. */
+export const DEGATS: Readonly<Record<Niveau, number>> = { facile: 1, moyen: 2, difficile: 3, expert: 5 }
+/** Ce que rapporte de plus un assaut réussi, à sa septième bonne réponse. */
+export const ASSAUT_REUSSI = 5
+
+/**
+ * L'emprise d'un territoire de chaque anneau, d'office : le QG la règle
+ * avant la saison, ou pour un anneau que le front n'a pas encore atteint
+ * (`EmpriseDesAnneaux`). Le calibrage la fixe pour que le vaisseau tombe une
+ * saison sur cinq environ à l'activité de novembre 2026.
+ */
+export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 250, 2: 400, 3: 500, 4: 600, 5: 1500 }
+export type EmpriseDesAnneaux = Readonly<Partial<Record<Anneau, number>>>
+
+export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => reglee?.[x.anneau] ?? EMPRISE_PAR_ANNEAU[x.anneau]
+
+// ── Les bonus ─────────────────────────────────────────────────────────────
+
+/**
+ * Le bonus d'un front : la brèche d'un maître, l'appel d'un Général,
+ * l'escouade complète. Ils ne s'additionnent pas — le plus fort compte : un
+ * front n'a pas à empiler trois bonus pour rester juste. Le tir groupé, lui,
+ * s'y ajoute : il récompense d'être plusieurs, pas un geste. La réussite
+ * d'un assaut, elle, ne prend pas le bonus du front.
+ */
+export const BRECHE = 2
+export const APPEL = 1.5
+export const ESCOUADE_COMPLETE = 1.5
+export const TIR_GROUPE = 1.25
+
+/** La brèche dure un jour : ce qu'un maître ouvre, les autres ont le temps de s'y engouffrer. */
+export const BRECHE_MS = 24 * 3_600_000
+/** Trois résistants différents sur un territoire le même jour de Paris. */
+export const RESISTANTS_DU_TIR_GROUPE = 3
+
+/**
+ * Un bastion garde les dégâts en attente : trois résistants différents qui
+ * réussissent leur assaut en quarante-huit heures les font tomber d'un coup,
+ * au bonus de l'escouade ; sinon ils tombent à l'échéance, sans lui — une
+ * bonne réponse compte toujours.
+ */
+export const ESCOUADE = { resistants: 3, dureeMs: 48 * 3_600_000 } as const
+
+/** Les Généraux posent deux appels par jour, pour le lendemain : les deux premiers valent. */
+export const APPELS_PAR_JOUR = 2
+
+/**
+ * La riposte : à minuit (Paris), un territoire du front que personne n'a
+ * touché ni ce jour-là ni la veille regagne 5 % de son emprise. Un
+ * territoire libéré ne se perd jamais : une saison ne recule pas pendant
+ * les vacances.
+ */
+export const RIPOSTE = 0.05
+
+/** Le vaisseau-mère s'ouvre quand vingt territoires sont libérés. */
+export const VAISSEAU_A = 20
+
+// ── Le butin ──────────────────────────────────────────────────────────────
+
+export type ObjetDuButin = 'fond' | 'theme' | 'compagnon' | 'avatar'
+
+/**
+ * Le butin du serveur : plus le front va loin, plus il est grand (le choix
+ * du propriétaire du 6 décembre 2026 : un compagnon extraterrestre, un
+ * thème, un fond, et un avatar). Chaque palier revient à tous ceux qui ont
+ * aidé (`ASSAUTS_POUR_AVOIR_AIDE`) ; rien n'entre ailleurs dans la collection.
+ */
+export const PALIERS_DU_BUTIN: readonly { objet: ObjetDuButin; liberes: number | null }[] = [
+  { objet: 'fond', liberes: 7 },
+  { objet: 'theme', liberes: 13 },
+  { objet: 'compagnon', liberes: 19 },
+  // Le vaisseau tombé, pas un nombre : il faut l'avoir abattu.
+  { objet: 'avatar', liberes: null },
+]
+
+/** Assez pour avoir été de l'effort, pas assez pour qu'un retardataire s'en voie privé. */
+export const ASSAUTS_POUR_AVOIR_AIDE = 5
+
+// ── Ce que la dérivation lit ──────────────────────────────────────────────
+
+export interface ReponseDeLAssaut {
+  le: number
+  juste: boolean
+  /** La marche de la question, que sa série a gardée. */
+  niveau: Niveau
+}
+
+export interface AssautLu {
+  id: string
+  qui: string
+  territoire: string
+  front: string
+  debut: number
+  /** Ses réponses, dans l'ordre. */
+  reponses: readonly ReponseDeLAssaut[]
+  /** Réussi par un maître du sentier de sa catégorie : il ouvre une brèche à sa fin. */
+  breche: boolean
+  /** Sa fin, quand elle est venue. */
+  fin: number | null
+}
+
+export interface AppelLu {
+  /** Le jour de Paris où il vaut. */
+  jour: string
+  territoire: string
+  general: string
+  pose: number
+}
+
+export interface SaisonLue {
+  debut: number
+  fin: number
+  emprise?: EmpriseDesAnneaux
+}
+
+// ── Ce qu'elle rend ───────────────────────────────────────────────────────
+
+export interface EscouadeOuverte {
+  debut: number
+  echeance: number
+  /** Ceux qui y ont réussi leur assaut, une fois chacun. */
+  reussis: readonly string[]
+  /** Les dégâts qui attendent qu'elle tombe. */
+  enAttente: number
+}
+
+export interface Liberation {
+  le: number
+  /** Le dernier coup : celui qui l'a fait tomber. */
+  dernier: string
+  /** Tous ceux dont les dégâts y sont tombés, dans l'ordre de leur premier coup. */
+  par: readonly string[]
+}
+
+export interface EtatDUnTerritoire {
+  cle: string
+  max: number
+  emprise: number
+  auFront: boolean
+  libere: Liberation | null
+  escouade: EscouadeOuverte | null
+  /** Ceux qui y ont joué le jour de Paris de `maintenant`. */
+  resistantsDuJour: readonly string[]
+  /** Sa dernière réponse, pour dire qu'un front est délaissé avant la riposte. */
+  toucheLe: number | null
+}
+
+export interface DetailDUnAssaut {
+  /** Ses bonnes réponses au barème de leur marche. */
+  base: number
+  /** Ce que le plus fort bonus de son front y a ajouté, escouade comprise. */
+  bonus: number
+  /** `ASSAUT_REUSSI`, s'il l'a été. */
+  reussi: number
+  /** Ce que le tir groupé y a ajouté. */
+  tirGroupe: number
+  /** Ce qui attend encore dans une escouade. */
+  enAttente: number
+  /** L'emprise qu'il a vraiment reprise : ce qui est tombé sur un territoire encore envahi. */
+  tombe: number
+}
+
+export interface BrecheOuverte {
+  territoire: string
+  front: string
+  par: string
+  depuis: number
+  jusqua: number
+}
+
+export interface EtatDeLaSaison {
+  territoires: ReadonlyMap<string, EtatDUnTerritoire>
+  /** Les territoires libérés, sans le vaisseau-mère. */
+  liberes: number
+  vaisseauOuvert: boolean
+  vaisseauTombe: boolean
+  /** Les brèches ouvertes à `maintenant`. */
+  breches: readonly BrecheOuverte[]
+  /** Les paliers du butin atteints, et quand. */
+  butin: readonly { objet: ObjetDuButin; le: number }[]
+  /** Les assauts commencés par chacun, pour dire qui a aidé. */
+  assautsDe: ReadonlyMap<string, number>
+  parAssaut: ReadonlyMap<string, DetailDUnAssaut>
+}
+
+// ── La dérivation ─────────────────────────────────────────────────────────
+
+/** Une bonne réponse comptée : ce qu'elle retire, son bonus et sa réussite à part. */
+interface Contribution {
+  assaut: string
+  qui: string
+  territoire: string
+  /** Le jour de Paris de la réponse : celui de son tir groupé. */
+  jour: string
+  base: number
+  bonus: number
+  reussi: number
+}
+
+const valeurDe = (c: Contribution) => c.base + c.bonus + c.reussi
+
+interface JourDUnTerritoire {
+  resistants: string[]
+  groupe: boolean
+  /** Ce qui y est tombé ce jour-là avant le tir groupé, assaut par assaut : il s'y ajoute après coup. */
+  tombeAvant: Map<string, number>
+}
+
+interface EtatMutable {
+  cle: string
+  max: number
+  emprise: number
+  libere: Liberation | null
+  par: string[]
+  escouade: { debut: number; echeance: number; reussis: string[]; contributions: Contribution[] } | null
+  touches: Set<string>
+  toucheLe: number | null
+  jours: Map<string, JourDUnTerritoire>
+}
+
+type DetailMutable = { -readonly [K in keyof DetailDUnAssaut]: DetailDUnAssaut[K] }
+
+/**
+ * La carte telle que la saison l'a faite à `maintenant` : un pli sur toutes
+ * les réponses de ses assauts, dans l'ordre du temps. Une bonne réponse
+ * retire son emprise à l'instant où elle est donnée — la barre baisse
+ * pendant l'assaut —, sauf sur un bastion, où elle attend son escouade. Ce
+ * qui tombe sur un territoire déjà libre se perd. Quelques milliers de
+ * réponses par saison : le pli se refait entier quand quelque chose change.
+ */
+export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], appels: readonly AppelLu[], maintenant: number): EtatDeLaSaison {
+  const fin = Math.min(maintenant, saison.fin)
+  const etats = new Map<string, EtatMutable>()
+  for (const x of TERRITOIRES) {
+    const max = empriseDe(x, saison.emprise)
+    etats.set(x.cle, { cle: x.cle, max, emprise: max, libere: null, par: [], escouade: null, touches: new Set(), toucheLe: null, jours: new Map() })
+  }
+
+  // Deux appels par jour au plus : les deux premiers posés.
+  const appelsDuJour = new Map<string, Set<string>>()
+  for (const a of [...appels].sort((p, q) => p.pose - q.pose)) {
+    const s = appelsDuJour.get(a.jour) ?? new Set<string>()
+    if (s.size < APPELS_PAR_JOUR) s.add(a.territoire)
+    appelsDuJour.set(a.jour, s)
+  }
+
+  // Les réponses de tous, à la file : dans l'ordre du temps, puis de
+  // l'assaut et de leur rang — deux réponses au même instant se rangent
+  // toujours pareil.
+  const pas: { le: number; assaut: AssautLu; rang: number }[] = []
+  for (const a of assauts) {
+    a.reponses.forEach((r, rang) => {
+      if (r.le <= fin) pas.push({ le: r.le, assaut: a, rang })
+    })
+  }
+  pas.sort((p, q) => p.le - q.le || (p.assaut.id < q.assaut.id ? -1 : p.assaut.id > q.assaut.id ? 1 : 0) || p.rang - q.rang)
+
+  const breches: BrecheOuverte[] = []
+  const butin: { objet: ObjetDuButin; le: number }[] = []
+  const parAssaut = new Map<string, DetailMutable>()
+  const assautsDe = new Map<string, number>()
+  for (const a of assauts) if (a.debut <= fin) assautsDe.set(a.qui, (assautsDe.get(a.qui) ?? 0) + 1)
+  const justesDe = new Map<string, number>()
+  let liberes = 0
+  let vaisseauTombe = false
+
+  const detail = (id: string): DetailMutable => {
+    let d = parAssaut.get(id)
+    if (!d) parAssaut.set(id, (d = { base: 0, bonus: 0, reussi: 0, tirGroupe: 0, enAttente: 0, tombe: 0 }))
+    return d
+  }
+
+  const jourDu = (e: EtatMutable, jour: string): JourDUnTerritoire => {
+    let j = e.jours.get(jour)
+    if (!j) e.jours.set(jour, (j = { resistants: [], groupe: false, tombeAvant: new Map() }))
+    return j
+  }
+
+  const auFront = (cle: string): boolean => {
+    const e = etats.get(cle)
+    if (!e || e.libere) return false
+    if (cle === VAISSEAU) return liberes >= VAISSEAU_A
+    return voisinsDe(cle).some(v => v === BASE.cle || !!etats.get(v)?.libere)
+  }
+
+  const liberer = (e: EtatMutable, qui: string, le: number) => {
+    e.libere = { le, dernier: qui, par: [...e.par] }
+    e.escouade = null
+    if (e.cle === VAISSEAU) vaisseauTombe = true
+    else liberes += 1
+    for (const p of PALIERS_DU_BUTIN) {
+      if (butin.some(b => b.objet === p.objet)) continue
+      if (p.liberes === null ? vaisseauTombe : liberes >= p.liberes) butin.push({ objet: p.objet, le })
+    }
+  }
+
+  // L'emprise qu'on retire à un territoire encore envahi : à zéro, il tombe,
+  // et le surplus se perd.
+  const retirer = (e: EtatMutable, id: string, qui: string, valeur: number, le: number) => {
+    if (e.libere || valeur <= 0) return
+    const avant = e.emprise
+    e.emprise = Math.max(0, e.emprise - valeur)
+    detail(id).tombe += avant - e.emprise
+    if (!e.par.includes(qui)) e.par.push(qui)
+    if (e.emprise <= 0) liberer(e, qui, le)
+  }
+
+  // Ce qui tombe : le tir groupé du jour de la réponse s'y ajoute s'il est
+  // déjà là ; sinon on le note, il s'ajoutera quand le troisième viendra.
+  const tomber = (c: Contribution, le: number, enPlus = 0) => {
+    const e = etats.get(c.territoire)!
+    if (e.libere) return
+    const d = detail(c.assaut)
+    const jour = jourDu(e, c.jour)
+    const valeur = valeurDe(c) + enPlus
+    d.bonus += enPlus
+    const groupe = jour.groupe ? valeur * (TIR_GROUPE - 1) : 0
+    d.tirGroupe += groupe
+    if (!jour.groupe) jour.tombeAvant.set(c.assaut, (jour.tombeAvant.get(c.assaut) ?? 0) + valeur)
+    retirer(e, c.assaut, c.qui, valeur + groupe, le)
+  }
+
+  // Une escouade complète fait tomber ce qu'elle gardait, au bonus de
+  // l'escouade — qui remplace un bonus plus faible, jamais un plus fort.
+  const fairePasser = (e: EtatMutable, le: number, complete: boolean) => {
+    const s = e.escouade
+    if (!s) return
+    e.escouade = null
+    for (const c of s.contributions) {
+      detail(c.assaut).enAttente -= valeurDe(c)
+      const fort = 1 + c.bonus / c.base
+      tomber(c, le, complete ? c.base * Math.max(0, ESCOUADE_COMPLETE - fort) : 0)
+    }
+  }
+
+  // Une escouade échue fait tomber ce qu'elle gardait, sans son bonus.
+  const echoir = (jusqua: number) => {
+    for (const e of etats.values()) if (e.escouade && e.escouade.echeance <= jusqua) fairePasser(e, e.escouade.echeance, false)
+  }
+
+  // La riposte de la nuit qui suit `jour` : un front que personne n'a touché
+  // ni ce jour-là ni la veille regagne une part de son emprise. La première
+  // nuit de la saison n'a pas de veille : elle ne riposte pas.
+  const riposter = (jour: string) => {
+    if (jour <= jourDe(saison.debut)) return
+    const veille = jourAvant(jour)
+    for (const e of etats.values()) {
+      if (!auFront(e.cle) || e.touches.has(jour) || e.touches.has(veille)) continue
+      e.emprise = Math.min(e.max, e.emprise + e.max * RIPOSTE)
+    }
+  }
+
+  let jourEnCours = jourDe(saison.debut)
+  const passerLesNuits = (jusqua: number) => {
+    const cible = jourDe(jusqua)
+    while (jourEnCours < cible) {
+      riposter(jourEnCours)
+      jourEnCours = jourAvant(jourEnCours, -1)
+    }
+  }
+
+  for (const p of pas) {
+    echoir(p.le)
+    passerLesNuits(p.le)
+    const a = p.assaut
+    const r = a.reponses[p.rang]
+    const e = etats.get(a.territoire)
+    const x = territoire(a.territoire)
+    if (!e || !x) continue
+    const jour = jourDe(r.le)
+    e.touches.add(jour)
+    e.toucheLe = r.le
+    const duJour = jourDu(e, jour)
+
+    if (!duJour.resistants.includes(a.qui)) {
+      duJour.resistants.push(a.qui)
+      // Le troisième résistant du jour : le tir groupé vaut pour tout ce qui
+      // est déjà tombé ce jour-là ici, et pour ce qui suit.
+      if (duJour.resistants.length === RESISTANTS_DU_TIR_GROUPE) {
+        duJour.groupe = true
+        for (const [id, tombe] of duJour.tombeAvant) {
+          const extra = tombe * (TIR_GROUPE - 1)
+          detail(id).tirGroupe += extra
+          retirer(e, id, a.qui, extra, r.le)
+        }
+        duJour.tombeAvant.clear()
+      }
+    }
+
+    // Réussi par un maître : sa brèche s'ouvre à la fin de son assaut, quelle
+    // que soit sa dernière réponse.
+    if (a.breche && a.fin !== null && p.rang === a.reponses.length - 1) {
+      breches.push({ territoire: a.territoire, front: a.front, par: a.qui, depuis: a.fin, jusqua: a.fin + BRECHE_MS })
+    }
+
+    if (!r.juste || !auFront(a.territoire)) continue
+    const justes = (justesDe.get(a.id) ?? 0) + 1
+    justesDe.set(a.id, justes)
+    const base = DEGATS[r.niveau]
+    const fort = bonusDuFront(a, r.le, jour, breches, appelsDuJour)
+    const c: Contribution = { assaut: a.id, qui: a.qui, territoire: a.territoire, jour, base, bonus: base * (fort - 1), reussi: justes === SEUIL_D_UN_ASSAUT ? ASSAUT_REUSSI : 0 }
+    const d = detail(a.id)
+    d.base += c.base
+    d.bonus += c.bonus
+    d.reussi += c.reussi
+
+    if (!x.bastion) {
+      tomber(c, r.le)
+      continue
+    }
+    // L'escouade : elle s'ouvre au premier coup, garde les dégâts, et tombe
+    // quand trois résistants différents y ont réussi leur assaut.
+    const s = e.escouade ?? (e.escouade = { debut: r.le, echeance: r.le + ESCOUADE.dureeMs, reussis: [], contributions: [] })
+    s.contributions.push(c)
+    d.enAttente += valeurDe(c)
+    if (c.reussi && !s.reussis.includes(a.qui)) s.reussis.push(a.qui)
+    if (s.reussis.length >= ESCOUADE.resistants) fairePasser(e, r.le, true)
+  }
+  echoir(fin)
+  passerLesNuits(fin)
+
+  const jourDeMaintenant = jourDe(fin)
+  const territoires = new Map<string, EtatDUnTerritoire>()
+  for (const e of etats.values()) {
+    const s = e.escouade
+    territoires.set(e.cle, {
+      cle: e.cle,
+      max: e.max,
+      emprise: e.emprise,
+      auFront: auFront(e.cle),
+      libere: e.libere,
+      escouade: s ? { debut: s.debut, echeance: s.echeance, reussis: [...s.reussis], enAttente: s.contributions.reduce((n, c) => n + valeurDe(c), 0) } : null,
+      resistantsDuJour: [...(e.jours.get(jourDeMaintenant)?.resistants ?? [])],
+      toucheLe: e.toucheLe,
+    })
+  }
+  return {
+    territoires,
+    liberes,
+    vaisseauOuvert: liberes >= VAISSEAU_A,
+    vaisseauTombe,
+    breches: breches.filter(b => b.depuis <= fin && fin < b.jusqua),
+    butin,
+    assautsDe,
+    parAssaut,
+  }
+}
+
+/** Le plus fort bonus du front d'un assaut à cet instant : la brèche, l'appel du jour, ou rien. */
+function bonusDuFront(a: AssautLu, le: number, jour: string, breches: readonly BrecheOuverte[], appels: ReadonlyMap<string, ReadonlySet<string>>): number {
+  let fort = 1
+  if (appels.get(jour)?.has(a.territoire)) fort = Math.max(fort, APPEL)
+  if (breches.some(b => b.territoire === a.territoire && b.front === a.front && b.depuis <= le && le < b.jusqua)) fort = Math.max(fort, BRECHE)
+  return fort
+}
+
+// ── Ce que le serveur et la page en tirent ────────────────────────────────
+
+/** Les assauts qu'il a commencés ce jour de Paris : trois au plus (`ASSAUTS_PAR_JOUR`). */
+export const assautsDuJour = (assauts: readonly Pick<AssautLu, 'qui' | 'debut'>[], qui: string, jour: string): number =>
+  assauts.filter(a => a.qui === qui && jourDe(a.debut) === jour).length
+
+/** A-t-il aidé : assez d'assauts dans la saison pour recevoir le butin atteint. */
+export const aAide = (etat: Pick<EtatDeLaSaison, 'assautsDe'>, qui: string): boolean => (etat.assautsDe.get(qui) ?? 0) >= ASSAUTS_POUR_AVOIR_AIDE
+
+/** Ce qu'il reçoit : le butin atteint, s'il a aidé. */
+export const butinDe = (etat: Pick<EtatDeLaSaison, 'assautsDe' | 'butin'>, qui: string): readonly ObjetDuButin[] =>
+  aAide(etat, qui) ? etat.butin.map(b => b.objet) : []
+
+/** La saison tourne-t-elle à cet instant. */
+export const saisonOuverte = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): boolean => maintenant >= saison.debut && maintenant < saison.fin
+
+/** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */
+export function jourDeLaSaison(saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): { jour: number; sur: number } {
+  const premier = jourDe(saison.debut)
+  const dernier = jourDe(saison.fin - 1)
+  const aujourdhui = jourDe(Math.min(Math.max(maintenant, saison.debut), saison.fin - 1))
+  let sur = 1
+  let jour = 1
+  for (let j = premier; j < dernier; j = jourAvant(j, -1)) {
+    sur += 1
+    if (jourAvant(j, -1) <= aujourdhui) jour += 1
+  }
+  return { jour, sur }
+}

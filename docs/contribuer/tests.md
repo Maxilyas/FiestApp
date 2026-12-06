@@ -563,6 +563,10 @@ Plus de trois cents fichiers au 26 octobre 2026, quelque trois mille épreuves ;
 - `server/test/parcours.test.ts` — les parcours de thème, dans leur volet d'« Apprendre » : les deux volets et leurs adresses, la carte, les parcours proposés et leur raison, la recherche, la feuille en tuiles, la fiche, la fin d'une étape.
 - `server/test/sentiers-trophees.test.ts` — les trophées des sentiers : Le Randonneur, La Constellation, Le Cartographe, L'Impeccable et Contre toute attente ; les paliers repris des portraits d'avant n'y comptent qu'une fois rejoués ; le Divin qu'une épreuve de maître fait descendre, annoncé à sa fin, rattrapé par un rejeu, une seule fois.
 
+### L'Invasion
+
+- `server/test/invasion-regles.test.ts` — les règles pures : la carte (ses routes, ses fronts tirés du catalogue, assez de questions dans la base livrée pour chaque anneau), puis le pli de la saison, une règle à la fois — les dégâts, la réussite, le plus fort bonus d'un front, le tir groupé rétroactif, la libération et son surplus perdu, l'escouade complète et l'escouade échue, la riposte, le vaisseau à vingt, le butin à qui a aidé, l'ordre des assauts sans effet, les jours de Paris.
+
 ### Les duels et les amis
 
 - `server/test/duels.test.ts` — la cote relue du journal, les ligues du lundi, le dé contre Automate.
