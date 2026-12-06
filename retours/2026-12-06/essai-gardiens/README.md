@@ -8,7 +8,9 @@ ligne de code du puits.
   « tout est trop prévisible ».**
 - `maquette-2.html` — la deuxième, faite après avoir regardé comment les jeux du
   genre s'y prennent : on ne voit plus ce que les gardiens voient, et l'un d'eux
-  réagit au joueur. **À juger.**
+  réagit au joueur. **Jugée le même jour : « c'est plus sympa », « c'est plus
+  de la stratégie », « le curieux se comprend »** — avec deux retouches, faites
+  (plus bas : « Ce qu'il en a dit »).
 
 ## D'où il vient
 
@@ -58,8 +60,8 @@ ailleurs.
    demande que la logique du jeu soit transparente, pour ne pas tâtonner, et que
    l'échec coûte peu. Les jeux de tactique (Shadow Tactics, Desperados III) ne
    montrent le cône de vision qu'à la demande. D'où, ici : le rouge ne paraît
-   qu'**après** avoir été pris — ce qui t'a vu, jamais ce qui te verrait — et
-   on reprend le pas fautif au lieu de tout refaire.
+   qu'**après** avoir été pris — ce qui t'a vu, jamais ce qui te verrait —, et
+   chaque gardien s'explique en images, hors de la salle.
 
 Sources : la fiche de Hitman GO chez
 [Giant Bomb](https://www.giantbomb.com/wd/3030-46020), sa critique chez
@@ -85,8 +87,17 @@ le cône à la demande de Shadow Tactics
 
 Plus de rondes au sol, plus de cases rouges. Chaque gardien est dessiné vu de
 dessus, **son nez tourné vers où il regarde** : c'est tout ce qu'on sait de lui.
-Sa règle se relit en le touchant. Un « ! » paraît sur le curieux quand il a vu
-quelque chose.
+Un « ! » paraît sur le curieux quand il a vu quelque chose.
+
+**« Qui sont-ils ? »** — l'explication en images, toujours à portée : la
+légende sous la salle, un gardien qu'on touche, un bouton sur la liste. Une
+fiche par gardien de la salle, chacun **montré en train de faire ce qu'il
+fait** dans une petite salle fabriquée pour lui, en boucle : le rondier et la
+case devant lui, la girouette et sa rangée qui tourne, le curieux qui voit,
+vient, regarde et rentre, et « l'un cache l'autre ». C'est le seul endroit où
+se voient le rouge (pris) et le mauve (le curieux vient voir). Ses images
+sortent de la règle même, pas d'un dessin à part ; la partie attend où elle en
+est.
 
 ### Trois gardiens, une règle chacun
 
@@ -114,10 +125,11 @@ ronde : il faut le prévoir.
 ### Être pris
 
 Le plateau se fige sur ce qui a vu le joueur, en rouge, et le Sphinx dit qui et
-comment. Deux gestes : **« Reprendre ce pas »** (on revient juste avant) ou
-« Du début ». Être pris ne coûte rien, comme aujourd'hui : les étoiles d'un
-chemin ne comptent que les pas de la fois réussie, contre le plus court.
-Observer, c'est attendre et regarder, puis repartir du début.
+comment ; puis **on repart de l'entrée**. La maquette proposait d'abord
+« Reprendre ce pas » (revenir juste avant) : retiré à sa demande — « je veux
+que les gens y arrivent d'un coup ». Les étoiles restent celles d'un chemin du
+puits : les pas de la fois réussie, contre le plus court. Observer, c'est
+attendre et regarder, puis repartir du début.
 
 ### Les six salles
 
@@ -157,23 +169,33 @@ ne disent pas qu'elle est **agréable** : seule une partie le dit.
 
 Jouée au navigateur en 360 × 640 : les six salles se gagnent à trois étoiles
 par le chemin du solveur, « au mieux » dit ce que le solveur dit, être pris fige
-le plateau et « Reprendre ce pas » repart, rien ne déborde, aucune erreur de
+le plateau puis renvoie à l'entrée, l'explication s'ouvre des trois endroits,
+s'anime et rend la partie où elle en était, rien ne déborde, aucune erreur de
 page. Les scripts de recherche sont restés hors du dépôt : ils calculent les
 solutions.
 
-## Ce qu'il faut dire après avoir joué
+## Ce qu'il en a dit
 
-1. **Est-ce que c'est encore prévisible ?** Et si non : est-ce plus dur *et*
-   plus plaisant, ou seulement plus dur ?
-2. **Ne rien voir** : le nez des gardiens suffit-il, ou faut-il un geste pour
-   regarder (toucher un gardien montrerait ce qu'il voit, au prix de la
-   troisième étoile) ?
-3. **Le curieux** : se comprend-il en jouant ? C'est lui qui porte l'essai.
-4. **« Reprendre ce pas »** : sans lui, chaque erreur renvoie à l'entrée — plus
-   dur, et plus long. Le garder, l'ôter, ou le faire payer ?
-5. **Les rondes cachées** : en regarder une de douze pas avant de jouer, est-ce
+Le 6 décembre 2026, après avoir joué la dernière salle :
+
+- « C'est plus sympa. » « C'est plus de la stratégie. »
+- « Le curieux se comprend. »
+- « Il faudrait juste une explication disponible sur les différents types, que
+  ce soit visuel. » — **fait** : « Qui sont-ils ? » (plus haut).
+- « Il faut enlever "reprendre ce pas", je veux que les gens y arrivent d'un
+  coup. » — **fait** : pris, on repart de l'entrée.
+
+## Ce qui reste à dire
+
+1. **Être pris doit-il coûter une étoile ?** « Y arriver d'un coup » peut
+   s'entendre jusque-là : trois étoiles seulement sans s'être fait prendre.
+   Aujourd'hui, un chemin du puits ne compte que les pas de la fois réussie ;
+   le changer est un choix de barème, pour ce genre ou pour tous.
+2. **Les rondes cachées** : en regarder une de douze pas avant de jouer, est-ce
    du jeu ou de l'attente ?
-6. **On code ?** Et alors : ces six salles au Livre, ou d'abord d'autres ?
+3. **Les trois énigmes écrites d'aujourd'hui** gardent-elles leur rouge et
+   leurs pointillés, ou passent-elles « dans le noir » avec les nouvelles ?
+4. **On code ?** Et alors : ces six salles au Livre, ou d'abord d'autres ?
 
 ## Si c'est validé : ce que coder demande
 
@@ -187,12 +209,14 @@ Plus que la première maquette, parce que le curieux a une mémoire.
   trois énigmes écrites, les inventions et les parties en route ne changent
   pas.
 - **Le plateau** (`plateaux/Gardiens.tsx`, `puits.css`) : le regard dessiné sur
-  chaque gardien à la place du rouge, le « ! », la règle au toucher, et leurs
-  mots pour le lecteur d'écran. À décider : les trois énigmes écrites
-  d'aujourd'hui gardent-elles leur rouge et leurs pointillés ?
-- **« Reprendre ce pas »** : aujourd'hui, une défaite fait repartir l'énigme et
-  vide ce qui s'annule (`rejouer`). Le permettre est un changement du socle des
-  chemins, à dater comme une règle du puits (`REGLES_DU_PUITS`).
+  chaque gardien à la place du rouge, le « ! », et leurs mots pour le lecteur
+  d'écran. Pris, le plateau reste figé sur ce qui a vu le joueur avant de
+  repartir — la règle du rejeu ne change pas : une défaite fait déjà repartir
+  l'énigme.
+- **« Qui sont-ils ? »** : c'est le « Montre-moi » du genre (`EXEMPLES`,
+  `client/src/views/puits/exemples/`), une scène par gardien, proposé à la
+  première salle qui le montre puis à la demande. Ses scènes peuvent ici sortir
+  de la règle même : elle est à livre ouvert, dans `shared/`.
 - **Les fiches, les épreuves, la doc** : comme prévu pour la première — et ce
   que six énigmes écrites de plus déplacent reste vrai (elles paient comme le
   Livre, les inventions des gardiens se referment à qui avait fini le genre,

@@ -50,11 +50,26 @@
   .cote { display: grid; grid-template-rows: 44px 44px; gap: 4px; } .large { padding: 0 14px; font-size: 0.9375rem; }
   .outils { display: flex; gap: 4px; } .outils button { flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 10px; font-size: 0.8125rem; color: var(--pale); }
   .outils button:disabled { opacity: 0.35; }
-  .pris { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pris .suite { grid-column: 1 / -1; }
+  .pris { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sphinx { margin-top: auto; border: 3px double var(--or); border-radius: 4px; padding: 6px 10px; min-height: 4.6em; background: #0c0906; font-family: 'Courier New', monospace; font-size: 0.875rem; line-height: 1.3; }
   .sphinx b { color: var(--or-clair); font-weight: 600; } .sphinx .qui { display: block; font-size: 0.6875rem; letter-spacing: 0.2em; color: var(--or); margin-bottom: 2px; }
-  .legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.6875rem; color: var(--pale); align-items: center; }
+  /* La légende est le bouton de l'explication : sa cible de doigt déborde d'elle (un halo), sans une ligne de plus. */
+  .legende { position: relative; width: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.6875rem; color: var(--pale); align-items: center; background: none; border: 0; padding: 0; text-align: left; }
+  .legende::before { content: ''; position: absolute; inset: -13px 0; }
   .legende span { display: inline-flex; align-items: center; gap: 4px; } .legende svg { position: static; width: 16px; height: 16px; }
+  .legende u { margin-left: auto; color: var(--or); text-decoration: underline; text-underline-offset: 2px; font-size: 0.75rem; }
+  /* « Qui sont-ils ? » : chaque gardien montré en train de faire ce qu'il fait. Le rouge et le mauve n'existent que là. */
+  .case.intrigue { background: #3d2a5c; }
+  .case.ronde::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--or); opacity: 0.55; }
+  .fiches { display: grid; gap: 8px; }
+  .fiche { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 8px; background: linear-gradient(180deg, var(--pierre), var(--pierre-sombre)); border: 1px solid rgba(217, 181, 106, 0.28); border-radius: 8px; }
+  .fiche.premiere { border-color: var(--or); }
+  .fiche h3 { margin: 0 0 2px; font: 600 1rem Georgia, 'Times New Roman', serif; color: var(--encre); display: flex; align-items: center; gap: 6px; } .fiche h3 svg { position: static; width: 20px; height: 20px; }
+  .fiche p { font-size: 0.8125rem; line-height: 1.3; color: var(--pale); } .fiche p b { color: var(--encre); }
+  .mini { --c: 24px; display: grid; grid-template-columns: repeat(5, 24px); gap: 1px; padding: 4px; background: var(--pierre-sombre); border-radius: 6px; }
+  .mini .case { border-radius: 2px; } .mini .joueur { border-width: 2px; }
+  .mini .alerte { top: -3px; right: -3px; width: 12px; height: 12px; font-size: 0.5625rem; }
+  .teintes { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.75rem; color: var(--pale); } .teintes span { display: inline-flex; align-items: center; gap: 5px; } .teintes i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
   .fin { text-align: center; display: grid; gap: 8px; } .fin .etoiles { font-size: 1.5rem; vertical-align: middle; }
   .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .deux button { min-height: 48px; }
   .suite { min-height: 48px; border-radius: 10px; border: 1px solid var(--or); background: rgba(217, 181, 106, 0.16); font-weight: 600; }
@@ -66,6 +81,8 @@
 // Deuxième maquette de l'essai des gardiens (retours/2026-12-06/essai-gardiens) : rien de ceci n'est dans l'application.
 // Ce qui change depuis la première, jugée « trop prévisible » : on ne voit plus ni les rondes ni ce que les gardiens
 // voient — seulement vers où chacun regarde —, et ils sont trois, une règle chacun, dont un qui réagit au joueur.
+// Après son premier essai (« c'est plus sympa », « c'est plus de la stratégie ») : une explication en images de chaque
+// gardien, toujours à portée (« Qui sont-ils ? »), et plus de « Reprendre ce pas » — pris, on repart de l'entrée.
 // Aucune solution n'est écrite ici : le « au mieux » de chaque salle se calcule à l'ouverture.
 const SALLES = [
   { id: 'noir-1', titre: 'Dans le noir', niveau: 2, quoi: 'Deux rondes, qu’on ne voit plus',
@@ -222,10 +239,30 @@ function auMieux(f, borne = 400000) {
 
 // ── Ce qui se dit ────────────────────────────────────────────────────────────
 const NOMS = { rondier: ['Le rondier', 'le rondier'], girouette: ['La girouette', 'la girouette'], curieux: ['Le curieux', 'le curieux'] }
-const REGLES = {
-  rondier: '<b>Le rondier</b> fait sa ronde, toujours la même. Il t’attrape sur la case devant lui.',
-  girouette: '<b>La girouette</b> ne bouge pas : un quart de tour à chaque tour, vers sa droite. Elle voit toute sa rangée.',
-  curieux: '<b>Le curieux</b> garde son poste. S’il te voit de loin, il vient voir, puis il rentre. De près, il attrape.',
+// « Qui sont-ils ? » : chaque gardien montré en train de faire ce qu'il fait, dans une salle fabriquée pour lui — jamais
+// une salle du jeu. Ses images sortent de la règle même (`jouer`) : ce que l'explication montre est ce que le jeu fait.
+const attendre = n => Array(n).fill('reste')
+const DEMOS = {
+  rondier: { nom: 'Le rondier', dit: 'Il fait sa ronde, toujours la même. Il attrape sur <b>la case devant lui</b>, rien de plus.', sansJoueur: true, gestes: attendre(6),
+    f: { large: 5, haut: 3, piliers: [], entree: 14, sortie: 4, cle: null, gardes: [{ sorte: 'rondier', ronde: [0, 1, 2, 7, 6, 5] }] } },
+  girouette: { nom: 'La girouette', dit: 'Sur place : un quart de tour à chaque tour, vers sa droite. Elle voit <b>toute sa rangée</b>, jusqu’au pilier : pris.', sansJoueur: true, gestes: attendre(4),
+    f: { large: 5, haut: 3, piliers: [9], entree: 14, sortie: 4, cle: null, gardes: [{ sorte: 'girouette', poste: 7, regard: 0 }] } },
+  curieux: { nom: 'Le curieux', dit: 'S’il te voit de loin, il <b>vient voir</b> là où tu étais, puis rentre à son poste. De près, il attrape.', gestes: ['b', 'h', ...attendre(10)],
+    f: { large: 5, haut: 3, piliers: [], entree: 0, sortie: 14, cle: null, gardes: [{ sorte: 'curieux', poste: 9, regard: 3 }] } },
+  ecran: { nom: 'L’un cache l’autre', dit: 'Un regard s’arrête à un pilier — et à <b>un autre gardien</b>. Derrière lui, tu es caché.', gestes: attendre(4),
+    f: { large: 5, haut: 3, piliers: [], entree: 9, sortie: 14, cle: null, gardes: [{ sorte: 'girouette', poste: 5, regard: 0 }, { sorte: 'rondier', ronde: [2, 7, 12, 7] }] } },
+}
+for (const d of Object.values(DEMOS)) { d.images = [depart(d.f)]; for (const va of d.gestes) d.images.push(jouer(d.f, d.images[d.images.length - 1], va).etat) }
+/** Ce que chacun regarde, pour l'explication seulement : en rouge ce qui fait prendre, en mauve ce qui fait venir le curieux. */
+function regards(f, e) {
+  const la = gardesDe(f, e), occupees = la.map(g => g.c), rouges = [], mauves = []
+  for (const g of la) {
+    const devant = voisine(f, g.c, g.d)
+    if (devant >= 0) rouges.push(devant)
+    if (g.sorte === 'girouette') rouges.push(...ligne(f, g.c, g.d, occupees))
+    if (g.sorte === 'curieux') mauves.push(...ligne(f, g.c, g.d, occupees).filter(c => c !== devant))
+  }
+  return { rouges, mauves }
 }
 function pourquoi(f, e) {
   const g = gardesDe(f, e)[e.pris.par], [Le, le] = NOMS[g.sorte]
@@ -259,13 +296,45 @@ function glyphe(sorte, d, alerte) {
     + (alerte ? '<span class="alerte" aria-label="il a vu quelque chose">!</span>' : '')
 }
 
+let horloge = 0
+/** Une image de l'explication : la petite salle, ses regards en couleur, et la ronde en pointillés — ici seulement. */
+function mini(d, n) {
+  const f = d.f, e = d.images[n % d.images.length], la = gardesDe(f, e), { rouges, mauves } = regards(f, e)
+  let cases = ''
+  for (let c = 0; c < f.large * f.haut; c++) {
+    const g = la.find(q => q.c === c)
+    const classes = ['case', f.piliers.includes(c) ? 'pilier' : '', rouges.includes(c) ? 'vue' : mauves.includes(c) ? 'intrigue' : '', !g && f.gardes.some(q => q.ronde && q.ronde.includes(c)) ? 'ronde' : ''].filter(Boolean).join(' ')
+    cases += '<div class="' + classes + '">' + (!d.sansJoueur && c === e.ici ? '<span class="jeton joueur"></span>' : '') + (g ? glyphe(g.sorte, g.d, g.alerte) : '') + '</div>'
+  }
+  return cases
+}
+/** L'explication : une fiche par gardien de la salle (tous, depuis la liste), celle qu'on a touchée en tête. */
+function quiSontIls(sortes, premiere) {
+  clearInterval(horloge)
+  const ordre = [...sortes].sort((a, b) => (b === premiere) - (a === premiere))
+  app.innerHTML = '<div class="tete"><button class="rond" id="retour" aria-label="Revenir">←</button><div><p class="sourcil" style="letter-spacing:.12em">Les gardiens</p><h2>Qui sont-ils ?</h2></div><span></span></div>'
+    + '<div class="fiches">' + ordre.map(s => '<div class="fiche' + (s === premiere ? ' premiere' : '') + '"><div class="mini" data-demo="' + s + '" aria-hidden="true"></div><div><h3>' + (s === 'ecran' ? '' : glyphe(s, 0, false)) + DEMOS[s].nom + '</h3><p>' + DEMOS[s].dit + '</p></div></div>').join('') + '</div>'
+    + '<div class="teintes"><span><i style="background:#6b2c20"></i>pris</span><span><i style="background:#3d2a5c"></i>le curieux vient voir</span></div>'
+    + '<p class="pale">Dans une salle, rien de cela ne se voit : seulement leur nez. Pris, tu repars de l’entrée.</p>'
+  let n = 0
+  const peindre = () => app.querySelectorAll('.mini').forEach(m => { m.innerHTML = mini(DEMOS[m.dataset.demo], n) })
+  peindre()
+  horloge = setInterval(() => { n++; peindre() }, 850)
+  document.getElementById('retour').addEventListener('click', () => (jeu ? salle() : liste()))
+}
+/** Les fiches d'une salle : ses gardiens, et « l'un cache l'autre » dès qu'ils sont deux et que l'un voit loin. */
+const fichesDe = f => { const s = [...new Set(f.gardes.map(g => g.sorte))]; return f.gardes.length > 1 && s.some(x => x !== 'rondier') ? [...s, 'ecran'] : s }
+
 function liste() {
+  clearInterval(horloge)
   jeu = null
   app.innerHTML = '<p class="sourcil">Le puits du Sphinx · maquette 2</p><h1>Les gardiens, dans le noir</h1>'
     + '<p class="bandeau">Tu ne vois plus leurs rondes ni ce qu’ils voient : seulement <b>vers où ils regardent</b>. Ils sont trois, une règle chacun — et l’un d’eux <b>vient voir</b> quand il t’aperçoit. Rien de ceci n’est encore dans l’application.</p>'
+    + '<button class="large" id="regles">Qui sont les gardiens ?</button>'
     + '<ul class="liste">' + SALLES.map((s, i) => '<li><button class="ligne' + (faites[s.id] ? ' faite' : '') + '" data-i="' + i + '"><span><b>' + s.titre + '</b><span>' + s.quoi + ' · ' + losanges(s.niveau) + '</span></span>' + (faites[s.id] ? etoiles(faites[s.id]) : '<span>›</span>') + '</button></li>').join('') + '</ul>'
-    + '<p class="pale">Être pris ne coûte rien : on observe, on essaie, on recommence. Les étoiles ne comptent que les pas de la fois réussie. Dans une salle, touche un gardien : le Sphinx te redit sa règle.</p>'
+    + '<p class="pale">Pris, tu repars de l’entrée : il faut y arriver d’une traite. Les étoiles comptent les pas de la fois réussie.</p>'
   app.querySelectorAll('.ligne').forEach(b => b.addEventListener('click', () => ouvrir(Number(b.dataset.i))))
+  document.getElementById('regles').addEventListener('click', () => quiSontIls(['rondier', 'girouette', 'curieux', 'ecran']))
 }
 
 function ouvrir(i) {
@@ -279,7 +348,8 @@ function agir(va) {
   const { f } = jeu
   const r = jouer(f, jeu.e, va)
   if (r.refus) { jeu.dit = r.refus; return salle() }
-  // Pris : le plateau se fige sur ce qui t'a vu ; l'état d'avant reste là, pour reprendre ce pas.
+  // Pris : le plateau se fige sur ce qui t'a vu, le temps de le lire — puis on repart de l'entrée, jamais d'un pas en
+  // arrière (« je veux que les gens y arrivent d'un coup », le propriétaire, le 6 décembre 2026).
   if (r.etat.pris) { jeu.pris = r.etat; jeu.prises++; jeu.dit = pourquoi(f, r.etat); return salle() }
   const avaitLaCle = jeu.e.cle
   jeu.passe.push({ e: jeu.e, pas: jeu.pas })
@@ -299,6 +369,7 @@ function agir(va) {
 function duDebut(mot) { jeu.e = depart(jeu.f); jeu.pas = 0; jeu.passe = []; jeu.pris = null; jeu.dit = mot; salle() }
 
 function salle() {
+  clearInterval(horloge)
   const { f, e } = jeu
   const montre = jeu.pris || e
   // La case : aussi grande que l'écran le permet, en largeur comme en hauteur — la salle, ses flèches et le Sphinx tiennent sans défiler.
@@ -324,26 +395,28 @@ function salle() {
     + '<div class="compte"><b>' + jeu.pas + '</b><span>pas · ' + jeu.mieux + ' au mieux</span></div></div>'
     + '<p class="pale">' + f.regle + '</p>'
     + '<div class="plateau" style="--c:' + cote + 'px;grid-template-columns:repeat(' + f.large + ',' + cote + 'px)">' + cases + '</div>'
-    + '<div class="legende">' + sortes.map(s => '<span>' + glyphe(s, 0, false) + NOMS[s][1].slice(3) + '</span>').join('') + '</div>'
+    + '<button class="legende" id="regles">' + sortes.map(s => '<span>' + glyphe(s, 0, false) + NOMS[s][1].slice(3) + '</span>').join('') + '<u>qui sont-ils ?</u></button>'
     + (jeu.gagne
       ? '<div class="fin"><p>' + etoiles(n) + ' <span class="pale">' + jeu.pas + ' pas' + (jeu.prises ? ' · pris ' + jeu.prises + ' fois en chemin' : '') + '</span></p><div class="deux"><button class="suite" id="suite">' + (jeu.i + 1 < SALLES.length ? 'La suivante' : 'La liste') + '</button><button class="large" id="encore">La rejouer</button></div></div>'
       : jeu.pris
-        ? '<div class="pris"><button class="suite" id="reprendre">Reprendre ce pas</button><button class="large" id="debut">Du début</button><button class="large" id="retour2">La liste</button></div>'
+        ? '<div class="pris"><button class="suite" id="debut">Du début</button><button class="large" id="retour2">La liste</button></div>'
         : '<div class="commandes"><div class="croix"><button class="h" data-va="h" aria-label="En haut">↑</button><button class="g" data-va="g" aria-label="À gauche">←</button><button class="b" data-va="b" aria-label="En bas">↓</button><button class="d" data-va="d" aria-label="À droite">→</button></div>'
           + '<div class="cote"><button class="large" data-va="reste">Attendre</button><div class="outils"><button id="annuler"' + (jeu.passe.length ? '' : ' disabled') + '>Annuler</button><button id="debut">Du début</button></div></div></div>')
     + '<div class="sphinx" aria-live="polite"><span class="qui">LE SPHINX</span>' + (jeu.dit || 'À toi.') + '</div>'
   document.getElementById('retour').addEventListener('click', liste)
   app.querySelectorAll('[data-va]').forEach(b => b.addEventListener('click', () => agir(b.dataset.va)))
-  app.querySelectorAll('[data-garde]').forEach(b => b.addEventListener('click', () => { jeu.dit = REGLES[b.dataset.garde]; salle() }))
+  // Toucher un gardien, ou la légende : l'explication, sa fiche en tête. La partie attend où elle en est.
+  app.querySelectorAll('[data-garde]').forEach(b => b.addEventListener('click', () => quiSontIls(fichesDe(f), b.dataset.garde)))
   const sur = (id, fait) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fait) }
+  sur('regles', () => quiSontIls(fichesDe(f)))
   sur('annuler', () => { const p = jeu.passe.pop(); if (p) { jeu.e = p.e; jeu.pas = p.pas; jeu.dit = 'Je reprends ton pas.'; salle() } })
   sur('debut', () => duDebut('Du début.'))
-  sur('reprendre', () => { jeu.pris = null; jeu.dit = 'Je reprends ce pas. Autrement, cette fois.'; salle() })
   sur('retour2', liste)
   sur('suite', () => (jeu.i + 1 < SALLES.length ? ouvrir(jeu.i + 1) : liste()))
   sur('encore', () => ouvrir(jeu.i))
 }
-document.addEventListener('keydown', ev => { const va = { ArrowUp: 'h', ArrowDown: 'b', ArrowLeft: 'g', ArrowRight: 'd', ' ': 'reste' }[ev.key]; if (va && jeu) { ev.preventDefault(); agir(va) } })
+// Pas pendant l'explication : une flèche y rejouerait la salle par-dessous.
+document.addEventListener('keydown', ev => { const va = { ArrowUp: 'h', ArrowDown: 'b', ArrowLeft: 'g', ArrowRight: 'd', ' ': 'reste' }[ev.key]; if (va && jeu && !document.querySelector('.fiches')) { ev.preventDefault(); agir(va) } })
 liste()
 </script>
 </body>
