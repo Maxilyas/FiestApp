@@ -1,0 +1,49 @@
+# L'Invasion
+
+> Une saison où **tout le serveur joue ensemble** : les Amnésiens, des envahisseurs qui dévorent le savoir du monde, ont pris la Terre. Sur une carte de vingt-cinq pays autour de la France, chacun mène ses **trois assauts par jour** — dix questions chacun —, et chaque bonne réponse leur reprend un peu d'**emprise**. Plus on s'éloigne, plus les questions sont dures ; au bout, le vaisseau-mère. Le serveur gagne un **butin** à mesure qu'il reprend la carte.
+
+Née le 6 décembre 2026 : le propriétaire voulait « un mode collaboratif où tout le serveur peut participer […] une invasion d'extraterrestres […] une map monde où il y a pleins de nodes avec des thèmes et des difficultés à faire », des essais limités, et choisir où porter l'effort. La saison 1 : les vacances de Noël, du samedi 19 décembre 2026 au dimanche 3 janvier 2027. La maquette, le plan et ses décisions : `retours/2026-12-06/l-invasion/`.
+
+## La carte
+
+- **Dans l'onglet des sentiers de la campagne** (`/campagne#invasion`), aux profils seulement : une barre fine sous les onglets, « Les sentiers » et « L'Invasion ».
+- **Vingt-cinq pays et le vaisseau-mère**, en anneaux autour de la France, la base : des questions faciles près d'elle, expertes au cinquième anneau. On n'attaque qu'un territoire voisin d'un territoire libéré — **le front**.
+- **Trois fronts par territoire** : son pays et deux thèmes de la base de la campagne qui lui vont ; chacun sa couleur de piste.
+- **L'emprise** : la jauge des Amnésiens sur un territoire. À zéro, il est libéré, son nom et ceux qui l'ont libéré restent sur la carte — jamais dans la collection.
+- **Le vaisseau-mère** s'ouvre à vingt territoires libérés.
+
+## Un assaut
+
+- **Dix questions**, sept bonnes pour le réussir. Chaque bonne réponse retire de l'emprise à l'instant même, la barre fond pendant l'assaut : 1 si elle est facile, 2 moyenne, 3 difficile, 5 experte — même dans un assaut raté —, et un assaut réussi en retire 5 de plus.
+- **Trois par jour**, sans cumul ni achat.
+- **Les bonus ne s'additionnent pas, le plus fort compte** : la brèche qu'un maître de sentier ouvre en réussissant un assaut (×2, un jour), l'appel du Général (+50 %), l'escouade complète d'un bastion (×1,5). Le **tir groupé** s'y ajoute : trois résistants le même jour sur un territoire, +25 % pour tout ce qui y tombe ce jour-là.
+- **Les bastions** gardent ce qui tombe tant que trois résistants n'y ont pas réussi leur assaut, en 48 heures : leur escouade.
+- **La riposte** : un front que personne n'a touché ni la veille ni le jour même regagne un peu d'emprise la nuit.
+- **Le Général** : qui tient les douze maîtres des sentiers appelle chaque jour deux territoires pour le lendemain.
+- Un assaut paie comme une série de la campagne : un confetti et l'expérience d'une bonne réponse, le carnet.
+
+## Le butin
+
+Ce que le serveur reprend ensemble, chacun le reçoit **s'il a mené cinq assauts dans la saison** — tout ce qui est déjà atteint, et ce qui vient ensuite :
+
+- **La Terre rallumée**, un fond de carte, à sept territoires ;
+- **Le Signal**, un thème, à treize ;
+- **Le Transfuge**, un compagnon — un petit Amnésien passé de notre côté —, à dix-neuf ;
+- **La Mémoire du monde**, un avatar légendaire — une raie de lumière au-dessus de la Terre —, à la chute du vaisseau-mère.
+
+Rien de plus dans la collection (« Je ne veux pas rajouter de drapeaux ou choses comme ça dans la collection », le propriétaire) : **qui ne les a pas ne les voit nulle part** — ni case, ni silhouette, ni compte, ni boutique. Qui les a les trouve « Dans l'Invasion ». Rien ne se reprend, jamais.
+
+## La fin de saison
+
+La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la carte telle qu'elle est restée, ce que chacun a reçu.
+
+## Au QG
+
+`/admin#invasion`, sous « Animer » : programmer une saison — sa date, sa durée, l'emprise de chaque anneau et le calcul qui la règle sur les joueurs actifs —, la suivre, l'arrêter ; « Commencer maintenant » pour l'essayer en préproduction ([administrer](../guides/administrer.md#linvasion)). Le barème et sa mesure : [les barèmes](../reference/baremes.md#linvasion).
+
+## Comment c'est construit
+
+- `shared/invasion.ts` — les règles pures : la carte, un assaut, les bonus, le butin, et le pli (`etatDeLaSaison`) qui refait toute la saison de ses assauts et de ses appels — rien de la carte n'est écrit.
+- `server/src/core/invasion.ts` — le magasin (`InvasionStore`) : les saisons, la carte gardée tant que le journal ne bouge pas, les assauts — des parties de la campagne au mode `invasion` —, les appels, la plaque, et la distribution du butin, une voie rangée par objet (`invasion:<objet>`, sous `#invasion:<saison>`). Les tables : `invasion_saisons`, `invasion_appels` ([la base](../reference/base-de-donnees.md#invasion_saisons)). Les routes : [l'API](../reference/api-http.md#linvasion).
+- `client/src/views/Invasion.tsx` — le volet, la carte, un territoire, l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx` au QG.
+- `server/test/invasion.test.ts`, `invasion-regles.test.ts` ; `server/scripts/rendu-invasion.ts` photographie chaque écran, `calibrage-invasion.ts` joue des saisons de joueurs inventés.
