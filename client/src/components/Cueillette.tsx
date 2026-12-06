@@ -34,6 +34,8 @@ export const FRIANDISES: Readonly<Record<CleDeCompagnon, Friandise>> = {
   luciole: { unite: 'gouttes de miel', un: 'sa goutte de miel', des: 'ses gouttes de miel', feminin: true },
   // Le panda roux croque des pousses de bambou.
   panda: { unite: 'pousses de bambou', un: 'sa pousse de bambou', des: 'ses pousses de bambou', feminin: true },
+  // Le Transfuge croque de petits cristaux d'ambre, comme celui de son front — pas d'étoiles : la cueillette en fait tomber.
+  transfuge: { unite: 'cristaux d’ambre', un: 'son cristal d’ambre', des: 'ses cristaux d’ambre', feminin: false },
 }
 
 /** Sa friandise, dessinée : ce qui s'envole jusqu'à lui au goûter, ce qui tombe à la cueillette. */
@@ -69,6 +71,14 @@ export function DessinDeFriandise({ cle }: { cle: CleDeCompagnon }) {
         <path d="M16 20h8M16 31h8" stroke="#5f9f45" strokeWidth="2" />
         <path d="M24 12c6-1 11-5 12-10-6 0-11 3-12 10z" fill="#6fbf55" />
         <path d="M16 15C10 14 5 11 4 6c6 0 11 3 12 9z" fill="#7fcf63" />
+      </svg>
+    )
+  if (cle === 'transfuge')
+    return (
+      <svg viewBox="0 0 40 44" aria-hidden="true">
+        <path d="M20 3 33 15 28 39H12L7 15z" fill="#f2a93b" />
+        <path d="M20 3 26 15 20 39 14 15z" fill="#ffcf6b" />
+        <path d="M7 15h26" stroke="#c9781f" strokeWidth="1.6" />
       </svg>
     )
   if (cle === 'luciole')

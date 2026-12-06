@@ -61,10 +61,12 @@ ProfileStore.tirageEclat = () => false
 
 // ── Le catalogue, pur ─────────────────────────────────────────────────────
 
-test('cinq compagnons, tous en boutique, quatre formes chacun, la rareté qui monte avec eux', () => {
+test('six compagnons, cinq en boutique, quatre formes chacun, la rareté qui monte avec eux', () => {
+  // Le sixième, le Transfuge (le 6 décembre 2026), ne vient que de l'Invasion (`Compagnon.invasion`) : hors de la
+  // boutique, du coffre et d'« À la une », et sa voie est dans l'album (`invasion-regles.test.ts`).
   assert.deepEqual(
     COMPAGNONS.map(c => c.key),
-    ['loup', 'chat', 'tortue', 'luciole', 'panda'],
+    ['loup', 'chat', 'tortue', 'luciole', 'panda', 'transfuge'],
   )
   // La luciole ne se vendait pas (le 20 octobre 2026) : la Première traversée de l'Expédition l'amenait. L'Expédition
   // effacée, elle s'achète à la boutique comme les autres depuis le 31 octobre 2026 (le choix du propriétaire) : la
@@ -79,8 +81,8 @@ test('cinq compagnons, tous en boutique, quatre formes chacun, la rareté qui mo
   // chercher au bout d'une expédition mènerait à une page qui n'existe plus.
   assert.equal(pourLAvoir(compagnon('loup')!), 'Le Loup s’achète d’abord, à la boutique')
   assert.equal(pourLAvoir(compagnon('luciole')!), 'La Luciole s’achète d’abord, à la boutique')
-  assert.equal(FORMES_DES_COMPAGNONS.length, 20)
-  assert.equal(new Set(FORMES_DES_COMPAGNONS.map(f => f.key)).size, 20, 'une clé par forme')
+  assert.equal(FORMES_DES_COMPAGNONS.length, 24)
+  assert.equal(new Set(FORMES_DES_COMPAGNONS.map(f => f.key)).size, 24, 'une clé par forme')
   for (const c of COMPAGNONS) {
     assert.deepEqual(
       c.formes.map(f => f.rarete),
@@ -110,10 +112,12 @@ test('chacun a sa métamorphose de lumière : une forme de plus, légendaire, qu
     METAMORPHOSES.map(f => f.key),
     ['cp:loup-tempete', 'cp:chat-soleil', 'cp:tortue-fleurs', 'cp:luciole-aurore', 'cp:panda-sakura'],
   )
+  // Le Transfuge n'en a pas encore : `lumiere` reste facultative, et sans elle l'Éclat ne lui ouvre rien.
   assert.deepEqual(
     COMPAGNONS.map(c => c.lumiere?.nom),
-    ['Le loup-tempête', 'Le chat-soleil', 'L’île en fleurs', 'La luciole-aurore', 'Le panda des cerisiers'],
+    ['Le loup-tempête', 'Le chat-soleil', 'L’île en fleurs', 'La luciole-aurore', 'Le panda des cerisiers', undefined],
   )
+  assert.equal(metamorphoseOuverte({ compagnon: 'transfuge', rang: 3, eclat: true }), false)
   // La luciole, qui ne s'achète pas, s'ouvre la sienne comme les autres : sa forme ultime et l'Éclat.
   assert.equal(metamorphoseOuverte({ compagnon: 'luciole', rang: 3, eclat: true }), true)
   assert.equal(metamorphoseOuverte({ compagnon: 'luciole', rang: 2, eclat: true }), false)
@@ -122,7 +126,7 @@ test('chacun a sa métamorphose de lumière : une forme de plus, légendaire, qu
   assert.equal(formeDansLaNiche({ compagnon: 'luciole', rang: 3, montree: MONTREE_DE_LA_METAMORPHOSE })?.key, 'cp:luciole-constellation', 'sans l’Éclat, sa forme ultime')
   // Un compagnon sans elle n'en promet aucune : rien ne s'ouvre pour ce que le catalogue ne connaît pas.
   assert.equal(metamorphoseOuverte({ compagnon: 'inconnu' as CleDeCompagnon, rang: 3, eclat: true }), false)
-  for (const c of COMPAGNONS) {
+  for (const c of COMPAGNONS.filter(x => x.lumiere)) {
     const m = c.lumiere!
     assert.equal(formeDeCompagnon(m.key), m)
     assert.deepEqual([m.compagnon, m.rang, m.rarete, m.metamorphose], [c.key, 3, 'legendaire', true], m.key)

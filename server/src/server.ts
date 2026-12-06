@@ -81,6 +81,7 @@ import { SERVEUR } from './racine'
 import type { IoServer } from './core/types'
 import type { ArchiveList, DerniereSoiree, PartyArchive } from '../../shared/archive'
 import { MAX_PLAYERS_CEILING } from '../../shared/space'
+import { COMPAGNON_DE_L_INVASION } from '../../shared/compagnons'
 
 /**
  * Ce que la page d'une soirée archivée attend la base permanente pour dire
@@ -627,6 +628,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
     butin: {
       ranger: (id, sous, cles, quand) => profiles.ranger(id, sous, cles, quand),
       deja: (id, cle) => (profiles.recompensesOf(id).get(cle) ?? 0) > 0,
+      // Le Transfuge rejoint sa ligne rangée : une niche vide l'accueille, jamais à la place de celui qui y vit.
+      offrirLeCompagnon: (id, quand) => profiles.offrirUnCompagnon(id, COMPAGNON_DE_L_INVASION, quand),
     },
   })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus

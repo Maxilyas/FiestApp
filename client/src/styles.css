@@ -14538,6 +14538,17 @@ body:has(.loge-collante, .sentier-tete, .cab-tete-partie) .niche.repliee { opaci
     radial-gradient(140% 50% at 50% 118%, #2c4a2e 0 46%, rgba(44, 74, 46, 0) 47%),
     linear-gradient(#2f5a4a 0%, #5a8a67 55%, #8aa86e 100%);
 }
+/* Le Transfuge (le 6 décembre 2026) : la nuit d'où il est tombé, une étoile d'or qui s'allume et l'horizon de la Terre
+   en bas, bleu — le vert d'eau de sa peau ressort sur ce bleu, et la coque sombre de sa capsule sur l'or. */
+.niche-ciel-transfuge {
+  background:
+    radial-gradient(circle at 74% 20%, #ffe7a8 0 2.6px, rgba(255, 231, 168, 0.4) 4px, rgba(255, 231, 168, 0) 11px),
+    radial-gradient(circle at 20% 14%, #fff 0 0.6px, rgba(255, 255, 255, 0) 1.2px),
+    radial-gradient(circle at 46% 30%, #fff 0 0.6px, rgba(255, 255, 255, 0) 1.2px),
+    radial-gradient(circle at 14% 44%, rgba(255, 210, 122, 0.8) 0 1px, rgba(255, 210, 122, 0) 3px),
+    radial-gradient(150% 50% at 50% 122%, #2a5a8a 0 44%, rgba(120, 190, 255, 0.5) 45%, rgba(42, 90, 138, 0) 48%),
+    linear-gradient(#0a0f2a 0%, #1a2350 60%, #26306a 100%);
+}
 /* Lui, en buste : son dessin livré, cadré forme par forme (`CADRAGES`),
    retourné pour regarder la page. Ses humeurs, repeintes sur la même
    découpe, se posent sur l'expression neutre : une seule se voit, échangée

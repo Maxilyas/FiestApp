@@ -189,10 +189,14 @@ function lAlbum(cabinet: boolean): readonly AvatarDeLAlbum[] {
   return [
     ...LEGENDAIRES.map(l => avatar(l.key, 'legendaire', 'legendaire', lieuxDuLegendaire(l, cabinet))),
     ...PORTRAITS.map(p => avatar(p.key, 'portrait', RARETE_DU_RANG[p.rang], ['sentiers'])),
-    ...COMPAGNONS.flatMap(c => [
-      ...c.formes.map(f => avatar(f.key, 'compagnon', f.rarete, f.rang === 0 ? SA_VENUE : [...SA_VENUE, 'niche'])),
-      ...(c.lumiere ? [avatar(c.lumiere.key, 'compagnon', c.lumiere.rarete, [...SA_VENUE, 'niche', 'eclat'])] : []),
-    ]),
+    ...COMPAGNONS.flatMap(c => {
+      // Le Transfuge ne vient que de l'Invasion (`Compagnon.invasion`) : sa venue est là, pas en boutique.
+      const venue: readonly LieuDAvatar[] = c.invasion ? ['invasion'] : SA_VENUE
+      return [
+        ...c.formes.map(f => avatar(f.key, 'compagnon', f.rarete, f.rang === 0 ? venue : [...venue, 'niche'])),
+        ...(c.lumiere ? [avatar(c.lumiere.key, 'compagnon', c.lumiere.rarete, [...venue, 'niche', 'eclat'])] : []),
+      ]
+    }),
     ...COLLECTION.map(c => avatar(c.emoji, 'emoji', rareteDeLEmoji(c.niveau), ['niveau'])),
     ...DIVINS.map(d => avatar(d.key, 'divin', 'divin', [])),
   ]
@@ -299,7 +303,15 @@ export function avatarsALui(p: ProfilDeLAlbum): Set<string> {
  * lieu « au puits », son compte et sa page n'existent pas pour lui.
  */
 function taitA(a: AvatarDeLAlbum, siens: ReadonlySet<string>, puitsMontre?: boolean): boolean {
-  if (a.sorte !== 'legendaire' || siens.has(a.cle)) return false
+  if (siens.has(a.cle)) return false
+  // Le compagnon de l'Invasion (`Compagnon.invasion`) : toutes ses formes se taisent à qui ne l'a pas — à qui l'a, sa
+  // première forme est à lui, et les suivantes se montrent à gagner, comme celles de tout compagnon.
+  if (a.sorte === 'compagnon') {
+    const f = formeDeCompagnon(a.cle)
+    const c = f && compagnonDe(f)
+    return !!c?.invasion && !siens.has(c.formes[0].key)
+  }
+  if (a.sorte !== 'legendaire') return false
   const l = legendaire(a.cle)
   return !!l?.secret || (!!l?.puits && !puitsMontre)
 }
@@ -549,13 +561,22 @@ export function voiesDeLAvatar(cle: string, p: ProfilDesVoies, cabinet: boolean 
     const c = compagnonDe(f)
     const sien = (p.compagnons ?? []).find(x => x.compagnon === c.key)
     // Sans jauge, et tenue dès qu'il est à lui, par où qu'il soit venu — un coffre, un cadeau : une fois suffit.
-    const venue: EtapeDUneVoie = {
-      lieu: 'boutique',
-      titre: `En boutique : ${formatNumber(PRIX_D_UN_COMPAGNON)} confettis`,
-      regle: `${c.nom} s’achète à sa première forme, puis grandit avec toi`,
-      tenue: !!sien,
-      progres: null,
-    }
+    // Le Transfuge vient de l'Invasion (`Compagnon.invasion`), au troisième palier de son butin — seul qui l'a lit sa fiche.
+    const venue: EtapeDUneVoie = c.invasion
+      ? {
+          lieu: 'invasion',
+          titre: `${OU.invasion} : dix-neuf territoires repris`,
+          regle: `${c.nom} rejoint qui a mené cinq assauts dans la saison, puis grandit avec toi`,
+          tenue: !!sien,
+          progres: null,
+        }
+      : {
+          lieu: 'boutique',
+          titre: `En boutique : ${formatNumber(PRIX_D_UN_COMPAGNON)} confettis`,
+          regle: `${c.nom} s’achète à sa première forme, puis grandit avec toi`,
+          tenue: !!sien,
+          progres: null,
+        }
     if (f.rang === 0) return [[venue]]
     const requis = JUSTES_DES_FORMES[f.rang]
     const tenue = !!sien && sien.rang >= f.rang

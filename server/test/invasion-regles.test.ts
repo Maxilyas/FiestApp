@@ -9,6 +9,8 @@ import { lireLaBase } from '../src/core/baseCampagne'
 import { niveauDeQuestion, type Niveau } from '../../shared/campagne'
 import { SUJETS, sujetsDe } from '../../shared/sujets'
 import { jourDe } from '../../shared/jour'
+import { COMPAGNONS_DE_LA_BOUTIQUE, COMPAGNON_DE_L_INVASION, compagnon, compagnonMontre, pourLAvoir } from '../../shared/compagnons'
+import { avatarDeLAlbum, pagesDeLAlbum } from '../../shared/album'
 import { CLE_DE_LA_TERRE, FONDS, fondsMontres, fondsOuverts } from '../../shared/fonds'
 import { CLE_DE_LA_MEMOIRE, LEGENDAIRE_DE_L_INVASION, PRIX_DES_GRANDS_PRIX, estUneVoieRangee, legendaire, legendairesVisibles } from '../../shared/legendaires'
 import {
@@ -330,4 +332,28 @@ test('le fond du butin : la Terre rallumée, ouverte par sa ligne rangée, tue �
     assert.ok(!fondsMontres([], puits).some(x => x.invasion), `tu, le puits ${puits ? 'ouvert' : 'scellé'}`)
     assert.ok(fondsMontres(['terre-rallumee'], puits).some(x => x.invasion), `montré à qui l’a, le puits ${puits ? 'ouvert' : 'scellé'}`)
   }
+})
+
+// Le compagnon du butin : hors de la boutique (et donc du coffre et d'« À la une »), refusé à l'achat comme s'il
+// n'existait pas, et tu à qui ne l'a pas — la galerie, « Tes compagnons », l'album.
+test('le compagnon du butin : le Transfuge, hors de la boutique, tu à qui ne l’a pas', () => {
+  const t = compagnon(COMPAGNON_DE_L_INVASION)!
+  assert.equal(t.nom, NOMS_DU_BUTIN.compagnon)
+  assert.ok(t.invasion)
+  assert.ok(!COMPAGNONS_DE_LA_BOUTIQUE.includes(t), 'jamais en boutique')
+  assert.equal(pourLAvoir(t), 'Ce compagnon n’existe pas')
+  assert.ok(!compagnonMontre(t, []) && compagnonMontre(t, ['transfuge']))
+  assert.ok(COMPAGNONS_DE_LA_BOUTIQUE.every(c => compagnonMontre(c, [])), 'les autres se montrent à tous')
+  const sans = { legendaires: [], niveau: 1, compagnons: [] } as never
+  const avec = { legendaires: [], niveau: 1, compagnons: [{ compagnon: 'transfuge', rang: 0 }] } as never
+  const dans = (p: never) => pagesDeLAlbum(p).flatMap(page => page.avatars.map(a => a.avatar.cle))
+  assert.ok(!dans(sans).some(c => c.startsWith('cp:transfuge-')), 'aucune de ses formes à qui ne l’a pas')
+  assert.deepEqual(dans(avec).filter(c => c.startsWith('cp:transfuge-')).sort(), t.formes.map(f => f.key).sort(), 'ses quatre formes à qui l’a')
+  assert.deepEqual(avatarDeLAlbum(t.formes[0].key)!.lieux, ['invasion'])
+})
+
+// Les paliers du butin, que les textes du fond, du thème et du compagnon disent en toutes lettres : « sept », « treize »,
+// « dix-neuf territoires repris ». Un calibrage qui les bouge réécrit ces phrases (`shared/style.ts`, `shared/album.ts`).
+test('les paliers du butin, tels que les phrases les disent', () => {
+  assert.deepEqual(PALIERS_DU_BUTIN.map(p => [p.objet, p.liberes]), [['fond', 7], ['theme', 13], ['compagnon', 19], ['avatar', null]])
 })

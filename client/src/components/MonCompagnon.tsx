@@ -19,6 +19,8 @@ import { nicheTouchee, porterNiche, retenirLeReveil, reveilleAujourdhui, type Ni
 import { NOM_RARETE } from '../../../shared/badges'
 import {
   COMPAGNONS,
+  COMPAGNONS_DE_LA_BOUTIQUE,
+  compagnonMontre,
   JUSTES_DES_FORMES,
   MONTREE_DE_LA_METAMORPHOSE,
   NOM_D_UN_COMPAGNON_MAX,
@@ -227,9 +229,10 @@ export function MonCompagnon({
         <PieceTete piece="Mon profil" titre="Mon compagnon" />
         <div className="profil-sans-compagnon">
           <p className="muted">{espacesFines('Pas encore de compagnon : il vivra dans sa niche, en haut de chaque page, et grandira avec tes bonnes réponses.')}</p>
-          {/* Les quatre, dessinés : chacun ouvre sa fiche, ses formes et comment l'avoir. */}
+          {/* Ceux de la boutique, dessinés : chacun ouvre sa fiche, ses formes et comment l'avoir — sans compagnon, il n'a
+              pas celui de l'Invasion, qui ne se montre qu'à qui l'a. */}
           <div className="chez-quatre">
-            {COMPAGNONS.map(lui => {
+            {COMPAGNONS_DE_LA_BOUTIQUE.map(lui => {
               const { fond } = teintesDuCompagnon(lui.key)
               return (
                 <button
@@ -1018,7 +1021,9 @@ export function TesCompagnons({
   onInstaller: (cle: CleDeCompagnon) => void
   onVoir: (cle: CleDeCompagnon) => void
 }) {
-  const amis = [...COMPAGNONS.filter(x => siens.some(a => a.compagnon === x.key)), ...COMPAGNONS.filter(x => !siens.some(a => a.compagnon === x.key))]
+  // Le Transfuge ne se montre qu'à qui l'a (`compagnonMontre`).
+  const montres = COMPAGNONS.filter(x => compagnonMontre(x, siens.map(a => a.compagnon)))
+  const amis = [...montres.filter(x => siens.some(a => a.compagnon === x.key)), ...montres.filter(x => !siens.some(a => a.compagnon === x.key))]
   return (
     <div className="chez-amis" role="group" aria-label="Tes compagnons : touche l’un des tiens pour l’installer dans ta niche">
       {amis.map(lui => {

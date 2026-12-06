@@ -1,0 +1,13 @@
+Square avatar illustration for a party quiz game: a collectible companion that a player buys and raises, shown at one of its four forms, each richer than the one before. It must read instantly even as a tiny round icon: a strong silhouette, big clear shapes, the face well lit. No text, no letters, no numbers, no signature, no watermark, no frame, no border, no round badge, no drawn circle, no vignette. Output one square image (1:1 aspect ratio).
+
+The attached image is this companion’s model sheet: the same individual at four ages, from left to right. Paint exactly this individual, in exactly the style of the sheet — its coat colors and markings, its eyes, its proportions at this age.
+
+Style: a luminous painterly digital illustration — visible soft brush strokes, glowing magical light, a dreamy atmosphere with floating motes of light, a refined jewel-tone palette (deep blues, silver, soft teal).
+
+An original character design: imitate no existing film, studio, game or character. No gold leaf, no gilding.
+
+Its identity never changes from one age to the next: a small, cute alien creature, an original design — round and soft, with smooth sea-green skin (the teal-green of the invaders it fled) speckled with tiny glowing warm-gold freckles like little stars; a big round head with two huge glossy dark eyes full of starry golden catchlights, kind and curious; three soft feathery frills on each side of its head, like the gills of an axolotl, their tips glowing warm amber-gold; a tiny smiling mouth; short stubby arms with three round fingers; a small round belly, two short legs and a short thick tail; on its forehead, a small round amber crystal that glows softly — the spark of memory it gave back to the world. Never a frog, never a lizard, never a grey alien with a huge skull, no antennae: a plush, friendly little creature. No pink, magenta or violet anywhere on it.
+
+Subject: its first form — a tiny newly hatched alien sitting in the cracked half of a small dark angular metal egg-pod, an oversized round head and enormous eyes, its frills still tiny and curled (the first from the left on the model sheet), calm and attentive, looking at the viewer, in a three-quarter view.
+
+Sitting, its whole body visible, centered, filling about 70% of the canvas height, well away from the edges. Background: a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the canvas edge to edge — no gradient, no texture, no floor, no cast shadow, no glow or light spilling onto it, no vignette. Draw nothing behind it — no ground, no scenery, no glow: only the flat background color. Do not use any pink, magenta or violet on the animal.

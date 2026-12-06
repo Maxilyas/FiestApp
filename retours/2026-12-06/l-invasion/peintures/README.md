@@ -24,3 +24,20 @@ rallume ville après ville, le vaisseau-mère en morceaux au loin, l'espace
 calme en haut, où s'écrit le prénom. Regardé sur la carte de l'habituée,
 recto et dos (`FONDS_A_L_ESSAI=../export/decors/app rendu-carte.ts … essai`).
 Recopier `fond/` dans `export/decors/originaux/` avant de le repeindre.
+
+## Le compagnon, « Le Transfuge » (`transfuge`) — 3,37 $
+
+`server/scripts/anime/compagnons.ts transfuge --style=lumineux` (le style de la
+luciole), en direct, le 6 décembre 2026, en trois temps pour juger avant de
+payer : la planche de modèle seule (`--seulement=feuille-lumineux
+--exactement`), puis les quatre formes (`--seulement=eclos,jeune,adulte,etoiles
+--exactement`), puis le reste — décors, découpes, trois humeurs par forme — et
+le monde vivant de la forme ultime, ses petites lunes (24 images, rien de
+repeint). Un petit Amnésien passé de notre côté : le vert d'eau des
+envahisseurs, l'or de la mémoire rendue, des branchies d'axolotl ; découpé sur
+le magenta (sa peau est verte), ses branchies de nébuleuse rendues opaques.
+Livré par `livrer-compagnons.ts transfuge` ; regardé dans sa niche sur chaque
+page (`COMPAGNON=transfuge rendu-niche.ts`). Ni métamorphose de l'Éclat ni
+bond pour l'instant. `compagnon/` est ce que la chaîne attend dans
+`export/compagnons/transfuge/` (son dossier `app` et les cinq illustrations,
+les consignes et le journal) : recopié là, elle reprend sans rien repayer.

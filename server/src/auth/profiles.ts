@@ -3815,7 +3815,8 @@ export class ProfileStore {
     return this.unAchatALaFois(id, async () => {
       const rec = await this.require(id)
       const c = compagnonDuCatalogue(cle)
-      if (!c) throw new Error('Ce compagnon n’existe pas')
+      // Le Transfuge ne s'achète pas, et ne se nomme pas à qui ne l'a pas (`Compagnon.invasion`) : il vient de l'Invasion.
+      if (!c || c.invasion) throw new Error('Ce compagnon n’existe pas')
       if (this.compagnons.get(id)?.has(c.key)) throw new Error(`${c.nom} est déjà à toi`)
       const manque = PRIX_D_UN_COMPAGNON - (await this.boutiqueDe(rec, jour)).confettis.solde
       if (manque > 0) throw new Error(`Il te manque ${nConfettis(manque)} pour ${nomDansLaPhrase(c.nom)}`)
