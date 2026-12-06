@@ -833,6 +833,31 @@ Le jour d'un joueur, programmé au QG : chacun court dix obstacles contre son fa
 | `TITRE_DU_GRAND_PRIX_MAX`, `MOT_DU_GRAND_PRIX_MAX` | 48, 140 | `shared/grandPrix.ts` | Le titre d'un Grand Prix et le mot pour la personne fêtée, en caractères (`tronquer`) | Le titre tient sur deux lignes du bandeau de l'accueil en 360 de large |
 | `RUBANS` | bleu nuit, bordeaux, vert sapin, violet, rose — l'or pour le flot d'honneur | `shared/grandPrix.ts` | La couleur d'un flot | Un flot rangé garde sa couleur : elle se lit sur le Grand Prix |
 
+## L'Invasion
+
+Tout le serveur repousse ensemble une invasion sur une carte du monde, une saison à la fois — la première pendant les vacances de Noël 2026. La maquette, les décisions du propriétaire et le plan : `retours/2026-12-06/l-invasion/plan.md`. **Tout se relit du pli à chaque lecture** (`etatDeLaSaison`) : un nombre changé pendant une saison change toute sa carte, passé compris — jusqu'à défaire une libération, quand « un territoire libéré ne se perd jamais ». Ils se changent entre deux saisons ; pendant, seule l'emprise d'un anneau que le front n'a pas atteint se règle au QG.
+
+| Constante | Valeur | Fichier | Ce qu'elle règle | Ce que la changer implique |
+|---|---|---|---|---|
+| `ASSAUTS_PAR_JOUR` | 3 | `shared/invasion.ts` | Les assauts qu'un profil commence par jour de Paris, sans cumul ni achat | Toute la saison se règle sur ce que les joueurs reprennent chaque jour : recalibrer l'emprise. Un choix de produit, à dire |
+| `QUESTIONS_PAR_ASSAUT` | 10 | `shared/invasion.ts` | Les questions d'un assaut, tirées sur le front choisi au mélange de son anneau (`regleDeLAnneau`) | Un assaut commencé garde les siennes |
+| `SEUIL_D_UN_ASSAUT` | 7 | `shared/invasion.ts` | Les bonnes réponses qui réussissent un assaut : sa réussite paie de plus, ouvre la brèche d'un maître et compte pour une escouade | Relu dans le pli : change d'un coup les réussites, les brèches et les escouades de la saison |
+| `DEGATS` | 1, 2, 3, 5 | `shared/invasion.ts` | L'emprise qu'une bonne réponse retire, d'une facile à une experte | Relu dans le pli : change la carte de toute la saison, passé compris. Un choix de produit, à dire |
+| `ASSAUT_REUSSI` | 5 | `shared/invasion.ts` | L'emprise de plus à la septième bonne réponse, sans le bonus du front | Relu dans le pli, comme les dégâts |
+| `EMPRISE_PAR_ANNEAU` | 200, 320, 400, 480 ; 1 200 au vaisseau | `shared/invasion.ts` | L'emprise d'un territoire de chaque anneau, d'office — une saison garde celle de sa programmation, et ce que le QG y règle | Fixée par le calibrage du 6 décembre 2026 (`calibrage-invasion.ts`) pour que le vaisseau tombe une saison sur cinq à dix joueurs par jour ; très sensible à l'activité (à sept, personne n'atteint le compagnon ; à treize, le vaisseau tombe presque toujours) : se règle au QG en cours de saison, sur les anneaux pas encore atteints. La changer ici ne touche pas une saison programmée |
+| `BRECHE` | 2 | `shared/invasion.ts` | Le bonus du front qu'un maître de sentier ouvre en y réussissant un assaut, sur la catégorie de son sentier | Les bonus d'un front ne s'additionnent pas : le plus fort compte. Relu dans le pli |
+| `BRECHE_MS` | 24 h | `shared/invasion.ts` | La durée d'une brèche, de la fin de l'assaut du maître | Relue dans le pli |
+| `APPEL` | 1,5 | `shared/invasion.ts` | Le bonus d'un territoire qu'un Général — un joueur aux douze maîtres — appelle, le jour dit | Relu dans le pli |
+| `APPELS_PAR_JOUR` | 2 | `shared/invasion.ts` | Les appels d'un jour, tous Généraux ensemble : les deux premiers posés valent | Relu dans le pli |
+| `ESCOUADE_COMPLETE` | 1,5 | `shared/invasion.ts` | Le bonus des dégâts qu'une escouade complète fait tomber sur un bastion — à la place d'un bonus plus faible, jamais d'un plus fort | Relu dans le pli |
+| `ESCOUADE` | trois résistants en 48 h | `shared/invasion.ts` | Ce qui fait tomber un bastion : trois résistants différents qui y réussissent leur assaut avant l'échéance ; sinon ses dégâts tombent à l'échéance, sans bonus | Relue dans le pli : les bastions de la saison tombent autrement |
+| `TIR_GROUPE` | 1,25 | `shared/invasion.ts` | Ce que gagne tout ce qui tombe sur un territoire le jour où trois résistants y ont joué, même avant le troisième — en plus du bonus du front | Relu dans le pli |
+| `RESISTANTS_DU_TIR_GROUPE` | 3 | `shared/invasion.ts` | Les résistants différents d'un jour de Paris qui font le tir groupé | Relu dans le pli |
+| `RIPOSTE` | 0,05 | `shared/invasion.ts` | La part de son emprise qu'un front regagne à minuit, quand personne ne l'a touché ni ce jour-là ni la veille ; jamais la première nuit, jamais un territoire libéré | Relue dans le pli |
+| `VAISSEAU_A` | 20 | `shared/invasion.ts` | Les territoires libérés qui ouvrent le vaisseau-mère | Relu dans le pli |
+| `PALIERS_DU_BUTIN` | le fond à 7 territoires, le thème à 13, le compagnon à 19, l'avatar au vaisseau tombé | `shared/invasion.ts` | Le butin du serveur, palier par palier | Relu dans le pli pour dire ce qui est atteint ; un objet rangé ne se reprend pas. Un choix de produit, à dire |
+| `ASSAUTS_POUR_AVOIR_AIDE` | 5 | `shared/invasion.ts` | Les assauts d'une saison qui donnent le butin atteint | Un choix de produit, à dire |
+
 ## Les duels
 
 La cote, le placement, la montée, les ligues, Automate : [les duels](../produit/les-duels.md). Chacun a deux cotes depuis le 14 octobre 2026 : la cachée, l'ELO seul, dit son niveau et règle Automate ; celle qu'on voit — la cote des ligues, du classement, des bordures et des confettis — suit la montée. Depuis le 16 octobre 2026, au dé, celle qu'on voit se joue à chances égales — contre sa propre cote, pas contre le score d'Automate (`forceQuOnVoit`, `enjeuDuDe`) : une règle, pas une constante, qui ne se change qu'en le disant. Et depuis le 17, l'ELO ne commence qu'à la Platine, qui se garde (`LIGUE_DE_L_ELO`, `LIGUES_GARDEES`), et un adversaire plus bas que les ligues qu'on garde compte à son plancher (`apresLeDuel`) — une règle aussi. Depuis le 10 novembre 2026, une victoire sertit un cran de la bordure de sa ligue et de chaque ligue d'en dessous (`releverLesDuels`) — une règle encore, relue pour tous et pour le passé, qui ne fait qu'ajouter.

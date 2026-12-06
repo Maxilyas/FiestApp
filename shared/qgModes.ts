@@ -81,6 +81,8 @@ const SE_JOUE_EN_QCM: Record<ModeDeSerie, boolean> = {
   sujet: true,
   expedition: false,
   cabinet: false,
+  // Un assaut de l'Invasion : dix QCM d'un front, comme une étape de parcours.
+  invasion: true,
 }
 
 /**

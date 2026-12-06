@@ -99,7 +99,9 @@ paths:
 - **Une voie rangée n'est pas un trophée, et se filtre par une seule liste**
   (`PREFIXES_DES_VOIES_RANGEES` — `saison:`, `expedition:`, `cabinet:`,
   `timbre:` depuis le 1er novembre 2026, `puits:` depuis le 29 novembre 2026 : Dédale et
-  Œdipe, règle `puits.md` —, `estUneVoieRangee`,
+  Œdipe, règle `puits.md` —, `invasion:` depuis le 6 décembre 2026 : le butin d'une saison de
+  l'Invasion, rangé sous `#invasion:<saison>` à qui a mené cinq assauts (`CLES_DU_BUTIN`,
+  `InvasionStore.distribuer`) —, `estUneVoieRangee`,
   `sqlHorsDesVoiesRangees`, le 25 octobre 2026) :
   l'étagère, le compte des badges, les pistes et « le plus proche » la
   lisent. Chacun recopiait `saison:` et `expedition:` : la voie du Cabinet

@@ -24,6 +24,9 @@
 // nom. Le client construit d'abord (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-niche.ts [dossier]        (ECRAN=390x844, ENCOCHE=47, THEME=ivoire, PALIERS=2, SEULEMENT=solo)
+//
+// `COMPAGNON=transfuge` met un autre compagnon que le loup dans la niche de Léa — un compagnon livré de plus se
+// regarde ainsi sur chaque page, son cadrage compris (`CADRAGES`, `Niche.tsx`).
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -50,6 +53,8 @@ import { PALIERS_DE_LA_NICHE } from '../../shared/ornements'
 import { SOUS_LA_NICHE } from './a-l-ecran'
 import { attenteDesImages } from './tablee/gestes'
 
+/** Le compagnon de Léa, dans sa niche : le loup, ou celui que `COMPAGNON` nomme. */
+const SON_COMPAGNON = process.env.COMPAGNON ?? 'loup'
 const sortie = path.resolve(process.argv[2] ?? 'rendu-niche')
 mkdirSync(sortie, { recursive: true })
 const [largeur, hauteur] = (process.env.ECRAN ?? '360x640').split('x').map(Number)
@@ -81,17 +86,17 @@ async function lea(login: string): Promise<string> {
     xpDuNiveau(14),
     JSON.stringify({ v: VERSION_BAREME }),
   )
-  db.prepare('UPDATE profiles SET xp = ?, niche = ? WHERE id = ?').run(xpDuNiveau(14), 'loup', id)
+  db.prepare('UPDATE profiles SET xp = ?, niche = ? WHERE id = ?').run(xpDuNiveau(14), SON_COMPAGNON, id)
   const compagnon = db.prepare('INSERT INTO profile_compagnons (profile_id, compagnon, prix, rang, created_at) VALUES (?, ?, 1000, ?, 1)')
-  compagnon.run(id, 'loup', paliers > 0 ? 3 : 2)
+  compagnon.run(id, SON_COMPAGNON, paliers > 0 ? 3 : 2)
   compagnon.run(id, 'tortue', 1)
   if (paliers > 0) {
-    db.prepare(`UPDATE profile_compagnons SET paliers = ? WHERE profile_id = ? AND compagnon = 'loup'`).run(paliers, id)
+    db.prepare(`UPDATE profile_compagnons SET paliers = ? WHERE profile_id = ? AND compagnon = ?`).run(paliers, id, SON_COMPAGNON)
     // Ses bonnes réponses avec lui, d'une série de campagne d'avant : ce palier
     // passé de 600, la jauge du suivant en route — les 350 du quiz du jour comptent aussi.
     const n = PALIERS_DE_LA_NICHE[paliers - 1] + 600 - 350
     db.prepare(`INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le) VALUES ('rendu-paliers', ?, '[]', ?, 3, ?, 1, 2)`).run(id, n, n)
-    const reponse = db.prepare(`INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, compagnon) VALUES ('rendu-paliers', ?, ?, 0, 1, 2, 'loup')`)
+    const reponse = db.prepare(`INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, compagnon) VALUES ('rendu-paliers', ?, ?, 0, 1, 2, '${SON_COMPAGNON}')`)
     db.transaction(() => {
       for (let i = 0; i < n; i++) reponse.run(i, `rendu-paliers-${i}`)
     })()
@@ -102,7 +107,7 @@ async function lea(login: string): Promise<string> {
   // tirages avec, que le compte des bonnes réponses lit : sa jauge vers sa forme ultime en part.
   const questions = Array.from({ length: 10 }, (_, i) => ({ reserveId: `rendu-niche-${i}`, texte: `Question ${i + 1}`, reponses: ['A', 'B', 'C', 'D'], bonne: 0, categorie: null, duree: 20, lectureMs: 3000, anecdote: null }))
   const tirage = db.prepare(`INSERT OR IGNORE INTO jour_tirages (jour, questions, annulees, tire_le) VALUES (?, ?, '[]', 1)`)
-  const juste = db.prepare(`INSERT INTO jour_reponses (profile_id, jour, question, choix, ms, juste, points, repondue_le, compagnon) VALUES (?, ?, ?, 0, 1000, 1, 100, 1, 'loup')`)
+  const juste = db.prepare(`INSERT INTO jour_reponses (profile_id, jour, question, choix, ms, juste, points, repondue_le, compagnon) VALUES (?, ?, ?, 0, 1000, 1, 100, 1, '${SON_COMPAGNON}')`)
   for (let j = 0; j < 35; j++) {
     const jour = new Date(Date.UTC(2026, 6, 1 + j)).toISOString().slice(0, 10)
     tirage.run(jour, JSON.stringify(questions))

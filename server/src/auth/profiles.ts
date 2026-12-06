@@ -93,6 +93,7 @@ import { ecrireEnvie, envieTenue, lireEnvie, refusDeLEnvie, type CeQuIlADeLaBout
 import { cleDeSaison, saison, type Saison } from '../../../shared/saisons'
 import { etiquetteDuTimbre, timbreDe, timbresDe } from '../../../shared/timbres'
 import { PREFIXE_D_UN_PRIX, flotDe, flotsDe } from '../../../shared/grandPrix'
+import { CLES_DU_BUTIN, NOMS_DU_BUTIN, type ObjetDuButin } from '../../../shared/invasion'
 import { lireLOrigine, type OrigineLue } from '../../../shared/origines'
 import type { SegmentDesAnnonces } from '../../../shared/qgAnimateurs'
 import { NOMS_DES_DEFIS, PREFIXE_DES_DEFIS, RANGS_DITS, confettisDesDefis, defisAuMoins, defisTenus, nomDuTitreDuDefi, rangDeLaCle, titresDesDefis, type DefisTenus } from '../../../shared/cabinet/sceaux'
@@ -1128,6 +1129,9 @@ function etiquetteDe(cle: string): { emoji: string; title: string } {
   // Un légendaire du puits du Sphinx (`Legendaire.puits`), rangé sous `#puits:…` : hors de l'étagère, mais sa ligne garde un nom qui se lit.
   const duPuits = cle.startsWith(PREFIXE_DU_PUITS) ? legendaire(`lg:${cle.slice(PREFIXE_DU_PUITS.length)}`) : undefined
   if (duPuits) return { emoji: '🕳️', title: `Le puits : ${duPuits.nom}` }
+  // Le butin d'une saison de l'Invasion (`CLES_DU_BUTIN`), rangé sous `#invasion:<saison>` : une voie, pas un trophée.
+  const butin = (Object.entries(CLES_DU_BUTIN) as [ObjetDuButin, string][]).find(([, c]) => c === cle)
+  if (butin) return { emoji: '🛸', title: `L’Invasion : ${NOMS_DU_BUTIN[butin[0]]}` }
   return { emoji: '✨', title: cle }
 }
 
@@ -3816,7 +3820,8 @@ export class ProfileStore {
     return this.unAchatALaFois(id, async () => {
       const rec = await this.require(id)
       const c = compagnonDuCatalogue(cle)
-      if (!c) throw new Error('Ce compagnon n’existe pas')
+      // Le Transfuge ne s'achète pas, et ne se nomme pas à qui ne l'a pas (`Compagnon.invasion`) : il vient de l'Invasion.
+      if (!c || c.invasion) throw new Error('Ce compagnon n’existe pas')
       if (this.compagnons.get(id)?.has(c.key)) throw new Error(`${c.nom} est déjà à toi`)
       const manque = PRIX_D_UN_COMPAGNON - (await this.boutiqueDe(rec, jour)).confettis.solde
       if (manque > 0) throw new Error(`Il te manque ${nConfettis(manque)} pour ${nomDansLaPhrase(c.nom)}`)
@@ -4164,6 +4169,8 @@ export class ProfileStore {
       if (!t) throw new Error('Ce thème n’existe pas')
       const boutique = await this.boutiqueDe(rec, jour)
       if (boutique.possedes.includes(t.key)) throw new Error('Ce thème est déjà à toi')
+      // Le butin de l'Invasion ne se nomme qu'à qui l'a : même à l'achat, il n'existe pas.
+      if (t.invasion) throw new Error('Ce thème n’existe pas')
       if (t.gagne) throw new Error(`Le thème ${t.nom} ne se vend pas : il se gagne avec ${t.gagne.regle}`)
       if (t.saison && !enBoutique(t, jour)) throw new Error(`Le thème ${t.nom} revient en boutique ${t.saison.periode}`)
       const prix = prixDe(t)
@@ -5504,6 +5511,8 @@ export class ProfileStore {
       if (!themeGagne(choisi, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) {
         // Un thème du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
         if ('puits' in choisi.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
+        // Le butin de l'Invasion ne se nomme qu'à qui l'a (`themesMontres`) : sa règle dirait ce qu'il ne doit pas voir.
+        if (choisi.invasion) throw new Error('Ce thème n’existe pas')
         throw new Error(`Le thème ${choisi.nom} se gagne avec ${choisi.gagne.regle}`)
       }
     } else if (choisi.rarete !== 'offert' && !(await this.achatsDe(id)).themes.has(choisi.key)) {
@@ -5526,6 +5535,7 @@ export class ProfileStore {
       if (t.gagne) {
         if (themeGagne(t, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) continue
         if ('puits' in t.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
+        if (t.invasion) throw new Error('Ce thème n’existe pas')
         throw new Error(`Le thème ${t.nom} se gagne avec ${t.gagne.regle}`)
       }
       if (t.rarete !== 'offert' && !achats!.themes.has(t.key)) throw new Error(`Le thème ${t.nom} s’achète d’abord, en confettis`)
@@ -5666,6 +5676,8 @@ export class ProfileStore {
         if (!this.fondsOuvertsDe(rec, jour, maitresDe(paliers).length).includes(choisi.key)) {
           // Un fond du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
           if (choisi.puits !== undefined && !this.puitsMontreA(id)) throw new Error('Ce fond de carte n’existe pas')
+          // Le butin de l'Invasion ne se nomme qu'à qui l'a (`fondsMontres`) : sa règle dirait ce qu'il ne doit pas voir.
+          if (choisi.invasion) throw new Error('Ce fond de carte n’existe pas')
           throw new Error(`Ce fond se gagne d’abord : ${choisi.regle}`)
         }
         champs.fond = choisi.key

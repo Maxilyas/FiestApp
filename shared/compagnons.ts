@@ -62,7 +62,7 @@ export const MONTREE_DE_LA_METAMORPHOSE = 4
 /** Le nom qu'on lui donne (« Nox ») : court, il tient sous sa niche et sur une ligne de sa fiche. */
 export const NOM_D_UN_COMPAGNON_MAX = 16
 
-export type CleDeCompagnon = 'loup' | 'chat' | 'tortue' | 'luciole' | 'panda'
+export type CleDeCompagnon = 'loup' | 'chat' | 'tortue' | 'luciole' | 'panda' | 'transfuge'
 
 // Aucun compagnon ne se gagne : tous s'achètent. La luciole se gagnait au bout
 // d'une expédition jusqu'au 31 octobre 2026 (« que certains hauts faits
@@ -118,6 +118,13 @@ export interface Compagnon {
    * sa gemme — la luciole, jusqu'à sa luciole-aurore (le 20 octobre 2026).
    */
   lumiere?: FormeDeCompagnon
+  /**
+   * Le compagnon du butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`) : il ne s'achète pas, il rejoint qui
+   * a mené cinq assauts quand le serveur reprend son dix-neuvième territoire (`offrirUnCompagnon`). Hors de la
+   * boutique, du coffre et d'« À la une » (`COMPAGNONS_DE_LA_BOUTIQUE`), et tu à qui ne l'a pas — l'album, la galerie,
+   * « Tes compagnons », les refus (`pourLAvoir`) : rien de plus dans la collection.
+   */
+  invasion?: true
 }
 
 /**
@@ -206,9 +213,32 @@ const CATALOGUE: [CleDeCompagnon, string, 'le' | 'la', string, string, [string, 
     ],
     ['sakura', 'Le panda des cerisiers', 'Poil rose nacré, pétales qui tourbillonnent, une longue queue de fleurs.'],
   ],
+  // Le Transfuge (le 6 décembre 2026), le butin de l'Invasion : un petit Amnésien passé de notre côté — le vert d'eau
+  // des envahisseurs, l'or de la mémoire rendue. Le dernier du catalogue : rien de ce qui s'y compte par rang ne bouge.
+  // Pas encore de métamorphose : `lumiere` reste facultative.
+  [
+    'transfuge',
+    'Le Transfuge',
+    'le',
+    '👽',
+    'Un petit Amnésien passé de notre côté : la peau vert d’eau semée d’or, des branchies qui luisent, un cristal d’ambre au front.',
+    [
+      ['eclos', 'Le petit transfuge', 'À peine éclos, dans la coque de sa capsule de fuite.'],
+      ['jeune', 'Le jeune transfuge', 'Curieux de tout, dans un pré de la Terre, près de sa capsule échouée.'],
+      ['adulte', 'Le transfuge', 'Sur un toit, sous la pleine lune, au-dessus d’une ville qui se rallume.'],
+      ['etoiles', 'Le transfuge des étoiles', 'Ses branchies de nébuleuse grandes ouvertes, au-dessus de la Terre rallumée.'],
+    ],
+    null,
+  ],
 ]
 
-/** Les cinq compagnons, tous en boutique, dans l'ordre de ses rayons : la luciole, venue de l'Expédition, puis le panda roux. */
+/** Le compagnon du butin de l'Invasion (`Compagnon.invasion`). */
+export const COMPAGNON_DE_L_INVASION: CleDeCompagnon = 'transfuge'
+
+/**
+ * Les six compagnons, dans l'ordre de ses rayons : la luciole, venue de l'Expédition, puis le panda roux — tous en
+ * boutique, sauf le dernier, le Transfuge, qui ne vient que de l'Invasion.
+ */
 export const COMPAGNONS: readonly Compagnon[] = CATALOGUE.map(([key, nom, le, emoji, phrase, formes, lumiere]) => {
   const c: Compagnon = {
     key,
@@ -226,6 +256,7 @@ export const COMPAGNONS: readonly Compagnon[] = CATALOGUE.map(([key, nom, le, em
     })),
   }
   if (lumiere) c.lumiere = { key: `cp:${key}-${lumiere[0]}`, compagnon: key, rang: 3, nom: lumiere[1], legende: lumiere[2], rarete: 'legendaire', metamorphose: true }
+  if (key === COMPAGNON_DE_L_INVASION) c.invasion = true
   return c
 })
 
@@ -236,7 +267,13 @@ export const COMPAGNONS: readonly Compagnon[] = CATALOGUE.map(([key, nom, le, em
  * un compagnon qui se gagnerait ailleurs — la luciole l'était, au bout d'une
  * expédition — ne s'y montrerait même pas en silhouette.
  */
-export const COMPAGNONS_DE_LA_BOUTIQUE: readonly Compagnon[] = COMPAGNONS
+export const COMPAGNONS_DE_LA_BOUTIQUE: readonly Compagnon[] = COMPAGNONS.filter(c => !c.invasion)
+
+/**
+ * Ce compagnon se montre-t-il à qui a ceux-là ? Tous, sauf celui de l'Invasion à qui ne l'a pas : ni case, ni
+ * silhouette, ni compte (la galerie, « Tes compagnons », l'album).
+ */
+export const compagnonMontre = (c: Compagnon, siens: Iterable<CleDeCompagnon>): boolean => !c.invasion || [...siens].includes(c.key)
 
 /** Le compagnon qu'offre la première salle complète du Cabinet (et qu'amenait la Première traversée de l'Expédition) : la luciole. */
 export const COMPAGNON_DE_L_EXPEDITION: CleDeCompagnon = 'luciole'
@@ -276,7 +313,7 @@ export const avecLui = (c: Compagnon) => (c.le === 'la' ? 'avec elle' : 'avec lu
  * compagnon ne se gagne, et ce chemin est parti avec l'Expédition, le 16
  * novembre 2026.
  */
-export const pourLAvoir = (c: Compagnon): string => `${c.nom} s’achète d’abord, à la boutique`
+export const pourLAvoir = (c: Compagnon): string => (c.invasion ? 'Ce compagnon n’existe pas' : `${c.nom} s’achète d’abord, à la boutique`)
 
 /** Le rang de la plus haute forme que ces bonnes réponses, données avec lui, font atteindre. */
 export function rangAtteint(justes: number): number {

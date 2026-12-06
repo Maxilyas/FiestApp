@@ -8,7 +8,8 @@
 // de `gabarit-marche.ts`, plus belle à mesure que son thème est dur à obtenir.
 // Et les Deux Bannières (le groupe `bannieres`) : les emblèmes de ses deux
 // camps, la frontière repeinte à leurs couleurs sur l'esquisse de la maquette
-// validée, et une marche par camp.
+// validée, et une marche par camp. Et l'Invasion (le groupe `invasion`, le
+// 6 décembre 2026) : le fond de carte de son butin, La Terre rallumée.
 //
 //   NODE_USE_ENV_PROXY=1 npx tsx scripts/anime/decors.ts --groupe=calendrier,horloge [--lot]
 //   … --seulement=horloge-cadran            # un essai, une image
@@ -68,8 +69,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres' | 'invasion'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres', 'invasion']
 
 interface Travail {
   nom: string
@@ -686,6 +687,21 @@ export const FONDS_DU_PUITS_PEINTS: { cle: string; sujet: string }[] = [
 ]
 
 /**
+ * Le fond du butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`) : La Terre rallumée, à qui a mené cinq
+ * assauts quand le serveur reprend son septième territoire. Ce que la saison raconte — les Amnésiens repoussés, le
+ * savoir du monde qui revient : la face nocturne de la Terre qui se rallume ville après ville, le vaisseau-mère en
+ * morceaux qui s'éloigne. La Terre en bas, sous la carte ; le haut, l'espace calme où s'écrit le prénom. Ni la raie
+ * de la Mémoire du monde, qui la survole sur son avatar : chacun son image. Le nom est la clé de `shared/fonds.ts`.
+ */
+export const FONDS_DE_L_INVASION: { cle: string; sujet: string }[] = [
+  {
+    cle: 'terre-rallumee',
+    sujet:
+      'The Earth Relit, after an alien invasion has been pushed back: the night side of planet Earth seen from orbit, filling the bottom of the image with its great curve, its continents lighting up again city by city — a wave of warm golden city lights spreading across them like a sunrise of lights, threads of light linking the cities like a web of knowledge; the thin glowing blue line of the atmosphere along its curve, and on its far edge the first sliver of a real sunrise; a faint green aurora near the pole; high in the dark sky, small and far away, the shattered pieces of a vanquished dark angular alien mothership drifting off among the stars; the middle and the top are calm, deep, starry space. Palette: deep navy and black space, teal atmosphere, warm gold city lights.',
+  },
+]
+
+/**
  * Les fonds des savoirs, que la boutique vend (le souhait du propriétaire du
  * 15 octobre 2026 : « de la variété par rapport à ce que l'on a déjà », « en
  * rapport avec les thèmes des catégories ») : un par catégorie
@@ -1145,6 +1161,16 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
     sujet:
       'Theme — the Night of the Sphinx, earned by descending to depth eighty in the Sphinx’s well: the front face of the step is one flat block of deep midnight-blue basalt inlaid with fine gold lines and tiny gold stars, filling the rectangle edge to edge, with a gilded moulding along its top; the medallion is a round gold plaque, exactly the circle of the sketch; on its top corners, one small object each: a small gold sphinx lying down, seen from the side, on one side, a small lit oil lamp with a tiny steady flame on the other. Palette: night blue-black (#0a0f20), warm gold (#d9b56a), pale gold (#f3dea6).',
   },
+  {
+    cle: 'lesignal',
+    fond: 'magenta',
+    // Le butin de l'Invasion (le 6 décembre 2026) : la console de nuit qui a rallié la résistance. Sa face se dit pleine
+    // et son médaillon petit, la leçon du Grand Bleu et de l'Almanach ; ses ondes gravées à plat, jamais en rayons qui
+    // déborderaient sur le fond. Au premier tirage, la balise était un pylône en treillis deux fois plus haut que sa
+    // case, ses jours roses du magenta du fond : elle se dit basse et pleine, pas plus haute que le micro.
+    sujet:
+      'Theme — the Signal, the night radio console that rallied the resistance against an alien invasion, earned only together by the players of an Invasion season: the front face of the step is one flat panel of dark navy-black brushed metal, as wide as the whole rectangle of the sketch — its left and right edges exactly on the sides of the rectangle —, filling it edge to edge, with fine concentric arcs of radio waves engraved flat across it in glowing phosphor teal, a thin glowing teal oscilloscope waveform line running across its lower half, a row of tiny round amber indicator lights along its gilded top moulding; no dashed line, no seam of the sketch anywhere; the medallion is a SMALL round dial of glass ringed in gold and brushed steel, a calm dark teal glow inside, exactly the circle of the sketch — the same place and the same size, about a quarter of the width of the face, not bigger —; the top surface of the step is exactly the thin band of the sketch, at the same height, never higher; on its top corners, one small, low object each, both no taller than the small dashed boxes: a small vintage brass radio microphone on one side, and on the other a small squat signal beacon — a round amber lamp inside a little brass cage on a short solid brass base, no taller than the microphone, no tower, no mast, no lattice, no openwork. Palette: navy black (#050b14), phosphor teal (#2fe0c4), warm amber (#ffc15e), brushed steel, gold.',
+  },
 ]
 
 // Une marche par plaque du catalogue — par camp pour les Deux Bannières —,
@@ -1272,6 +1298,7 @@ const TRAVAUX: Travail[] = [
   ...FONDS_DU_TRESOR.map(f => ({ nom: `fond-${f.cle}`, groupe: 'tresor' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DES_SAVOIRS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'savoirs' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
+  ...FONDS_DE_L_INVASION.map(f => ({ nom: `fond-${f.cle}`, groupe: 'invasion' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...COFFRES_A_PEINDRE.flatMap(c => [
     { nom: `coffre-${c.rang}-ferme`, groupe: 'tresor' as const, format: '1:1' as const, taille: '1K' as const, consigne: COFFRE_FERME(c.matiere) },
     {
@@ -1754,6 +1781,7 @@ try {
     ...FONDS_DU_TRESOR.map(f => `fond-${f.cle}`),
     ...FONDS_DES_SAVOIRS.map(f => `fond-${f.cle}`),
     ...FONDS_DU_PUITS_PEINTS.map(f => `fond-${f.cle}`),
+    ...FONDS_DE_L_INVASION.map(f => `fond-${f.cle}`),
   ]) {
     const f = existant(nom)
     if (!f) continue
@@ -2012,7 +2040,7 @@ function livrer() {
     })()
     const avant = new Map([...dedans.matchAll(/\.carte-fond\.fond-([\w-]+) \{ --fond-peint: url\(\/decors\/([^)]+)\); \}/g)].map(m => [m[1], m[2]]))
     const lignes: string[] = []
-    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle), ...FONDS_DU_PUITS_PEINTS.map(f => f.cle)]) {
+    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle), ...FONDS_DU_PUITS_PEINTS.map(f => f.cle), ...FONDS_DE_L_INVASION.map(f => f.cle)]) {
       if (complet(`fond-${cle}-720`)) lignes.push(`.carte-fond.fond-${cle} { --fond-peint: url(${adresse(`fond-${cle}-720`)}); }`)
       else if (avant.has(cle)) {
         garder.add(avant.get(cle)!)

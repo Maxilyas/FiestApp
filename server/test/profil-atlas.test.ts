@@ -92,7 +92,8 @@ test('le savoir dans l’album : chaque portrait sur la page de sa rareté — t
   // Les autres portraits de sa branche attendent sur leurs pages, en silhouette, et disent où se gagner —
   // à côté de la troisième forme de chaque compagnon, et des emojis de collection du 41 au 49 (le 1er novembre 2026).
   const epique = casesDeLAlbum(await album('epique'))
-  assert.equal(epique.length, BRANCHES.length + COMPAGNONS.length + COLLECTION.filter(c => c.niveau >= 40).length)
+  // Le compagnon de l'Invasion se tait à qui ne l'a pas (`compagnonMontre`) : ceux de la boutique seulement.
+  assert.equal(epique.length, BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + COLLECTION.filter(c => c.niveau >= 40).length)
   assert.equal(epique.filter(c => !c.aLui && c.nom.endsWith(', épique, à gagner sur les sentiers')).length, BRANCHES.length)
   // Chacun à son genre : « avec elle », pour la tortue.
   for (const c of COMPAGNONS_DE_LA_BOUTIQUE) {
@@ -108,15 +109,15 @@ test('le savoir dans l’album : chaque portrait sur la page de sa rareté — t
   const html = await album('commune')
   assert.match(html, /aria-label="Rare, 1 sur 37"/)
   // Les légendaires secrets d'un Grand Prix ne se comptent qu'à qui les a (`legendairesVisibles`) : il n'en a aucun.
-  assert.match(html, new RegExp(`aria-label="Légendaire, 1 sur ${legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS.length + METAMORPHOSES.length}"`))
+  assert.match(html, new RegExp(`aria-label="Légendaire, 1 sur ${legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.length}"`))
   assert.equal(ouvertsDansLaBranche(avancee, paliers), 3)
 })
 
 test('les légendaires et les Divins dans l’album, le compte en tête — un Divin voilé ne dit que son nom', async () => {
   const html = await album('legendaire')
   // Ses légendaires, la forme ultime de chaque sentier et de chaque compagnon, et la métamorphose de chacun.
-  // Les secrets d'un Grand Prix se taisent à qui ne les a pas (`legendairesVisibles`).
-  const legendaires = legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS.length + METAMORPHOSES.length
+  // Les secrets d'un Grand Prix se taisent à qui ne les a pas (`legendairesVisibles`), comme le compagnon de l'Invasion.
+  const legendaires = legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.length
   assert.match(html, new RegExp(`<b>Légendaire · 1 sur ${legendaires}\\.</b>`))
   const cases = casesDeLAlbum(html)
   assert.equal(cases.length, legendaires)

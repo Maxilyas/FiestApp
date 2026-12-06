@@ -11,6 +11,7 @@
 // lignes qu'une soirée aurait écrites.
 import { test } from 'node:test'
 import { cleDuPrix } from '../../shared/grandPrix'
+import { CLES_DU_BUTIN } from '../../shared/invasion'
 import assert from 'node:assert/strict'
 import type { AnswerRow } from '../src/core/answers'
 import type { ScoreEntry } from '../src/core/scores'
@@ -360,10 +361,11 @@ test('chaque légendaire a sa légende, et se gagne par un haut fait qui existe'
   // Vingt-six, puis les cinq des fêtes du 1er novembre 2026, et le Djinn des défis du Cabinet, le même jour ; puis les
   // deux avatars en plus du premier Grand Prix, le 19 novembre 2026, secrets ; puis le premier légendaire offert, le
   // 26 novembre 2026, secret aussi, et les deux autres du même jour ; puis Dédale et Œdipe, ceux du puits du Sphinx, le
-  // 29 novembre 2026, rangés sous `puits:` (`cleDuPuits`) et tus à qui le puits est une surprise, et Le Minotaure, le 30.
-  assert.equal(LEGENDAIRES.length, 40)
+  // 29 novembre 2026, rangés sous `puits:` (`cleDuPuits`) et tus à qui le puits est une surprise, et Le Minotaure, le 30 ;
+  // puis la Mémoire du monde, le butin de l'Invasion, le 6 décembre 2026, secrète.
+  assert.equal(LEGENDAIRES.length, 41)
   assert.deepEqual(LEGENDAIRES.filter(l => l.puits).map(l => l.key), ['lg:dedale', 'lg:oedipe', 'lg:minotaure'])
-  assert.deepEqual(LEGENDAIRES.filter(l => l.secret).map(l => l.key), ['lg:pegase', 'lg:pegase-couronne', 'lg:jormungandr', 'lg:baleine', 'lg:drakkar'])
+  assert.deepEqual(LEGENDAIRES.filter(l => l.secret).map(l => l.key), ['lg:pegase', 'lg:pegase-couronne', 'lg:jormungandr', 'lg:baleine', 'lg:drakkar', 'lg:memoire'])
   for (const l of LEGENDAIRES) {
     assert.ok(l.nom && l.legende, `${l.key} a un nom et une légende`)
     // Un légendaire de saison se gagne par sa saison, et par elle seule : sa récompense de saison, ou l'expédition
@@ -385,6 +387,8 @@ test('chaque légendaire a sa légende, et se gagne par un haut fait qui existe'
     // Un légendaire offert, la ligne que le QG range en l'offrant (`cleDuCadeau`).
     if (l.secret) {
       if (l.offert) assert.deepEqual(voiesDe(l), [{ hautFait: cleDuCadeau(l.key), fois: 1 }], `${l.key} : sa seule voie, le cadeau`)
+      // L'avatar du butin de l'Invasion : la ligne que l'Invasion range à la chute du vaisseau-mère.
+      else if (l.invasion) assert.deepEqual(voiesDe(l), [{ hautFait: CLES_DU_BUTIN.avatar, fois: 1 }], `${l.key} : sa seule voie, l’Invasion`)
       else assert.deepEqual(voiesDe(l), [{ hautFait: cleDuPrix(l.key), fois: 1 }], `${l.key} : sa seule voie, le Grand Prix`)
       continue
     }

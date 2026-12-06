@@ -70,6 +70,7 @@ function reponse(id: string, le: number, juste: boolean, aidee = false): Reponse
     epreuve: null,
     choisie: null,
     composee: null,
+    invasion: null,
   }
 }
 const lire = (journal: JournalDesReponses, reponses: ReponseDuJournal[]) => journal.appliquer({ reponses, jusqua: rowid, aSuivre: false })

@@ -563,6 +563,11 @@ Plus de trois cents fichiers au 26 octobre 2026, quelque trois mille épreuves ;
 - `server/test/parcours.test.ts` — les parcours de thème, dans leur volet d'« Apprendre » : les deux volets et leurs adresses, la carte, les parcours proposés et leur raison, la recherche, la feuille en tuiles, la fiche, la fin d'une étape.
 - `server/test/sentiers-trophees.test.ts` — les trophées des sentiers : Le Randonneur, La Constellation, Le Cartographe, L'Impeccable et Contre toute attente ; les paliers repris des portraits d'avant n'y comptent qu'une fois rejoués ; le Divin qu'une épreuve de maître fait descendre, annoncé à sa fin, rattrapé par un rejeu, une seule fois.
 
+### L'Invasion
+
+- `server/test/invasion.test.ts` — une saison sur un vrai serveur, l'horloge à la main, par ses routes : programmée au QG (et ses refus : une saison qui en chevauche une autre, un jour passé, un joueur), la carte avant et pendant, un assaut joué — la bonne réponse jamais avant la sienne, l'emprise qui baisse —, l'assaut laissé qui en refuse un autre et se reprend, trois par jour de Paris, un territoire libéré et ses voisins au front, un Général et ses appels, la brèche d'un maître, le QG, la plaque de la saison close ; et le thème du butin, Le Signal, au magasin des profils : il n'existe pas pour qui ne l'a pas — à porter, pour sa plaque, au fil des jours, à l'achat, au compte de sa collection —, et se porte une fois sa ligne rangée.
+- `server/test/invasion-regles.test.ts` — les règles pures : la carte (ses routes, ses fronts tirés du catalogue, assez de questions dans la base livrée pour chaque anneau), puis le pli de la saison, une règle à la fois — les dégâts, la réussite, le plus fort bonus d'un front, le tir groupé rétroactif, la libération et son surplus perdu, l'escouade complète et l'escouade échue, la riposte, le vaisseau à vingt, le butin à qui a aidé, l'ordre des assauts sans effet, les jours de Paris ; puis les objets du butin, chacun ouvert par sa seule ligne rangée et tu à qui ne l'a pas — l'avatar, le fond, le thème (jamais en boutique ni sur une piste).
+
 ### Les duels et les amis
 
 - `server/test/duels.test.ts` — la cote relue du journal, les ligues du lundi, le dé contre Automate.

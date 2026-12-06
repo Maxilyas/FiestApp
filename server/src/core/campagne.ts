@@ -243,6 +243,7 @@ import {
   epreuveFinie,
   etoilesDe,
   issueDe,
+  maitresDe,
   melangePropre,
   memeMelange,
   refusDuMelange,
@@ -284,6 +285,7 @@ import {
   type ReponseDuSujet,
   type SentierDeSujet,
 } from '../../../shared/sentiersDeSujets'
+import { territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
 import { JOURS_DU_QG, jourDeLInstant, joursDesMinuits, minuitsDeParis } from '../../../shared/qg'
 import { DUELS_EN_ATTENTE_MONTRES, LIGNES_DU_CLASSEMENT_AU_QG, joueursParLigue, type JoueurDuDuel, type SuiviDesDuels } from '../../../shared/qgDuels'
 import { carteDeLaBaseEnTranches, questionsDeLaCampagneEnTranches, type BaseDeLaCampagneAuQg, type QuestionAuQg } from '../../../shared/qgContenu'
@@ -530,6 +532,25 @@ interface Serie {
   duel?: string | null
   /** Une rencontre : qui elle affronte (`AdversaireGarde`). */
   adversaire?: AdversaireGarde | null
+  /** Un assaut de l'Invasion (`shared/invasion.ts`) : sa saison et son territoire ; son front dans `sujet`, son anneau dans `palier`. */
+  saison?: string | null
+  territoire?: string | null
+  /** Réussi par un maître du sentier de la catégorie de son front : il ouvre une brèche à sa fin. Écrit une fois, à sa fin. */
+  breche?: boolean
+}
+
+/**
+ * Un assaut à commencer, tel que le magasin de l'Invasion l'a jugé ouvert :
+ * sa saison, un territoire du front, l'un de ses fronts, la règle de son
+ * anneau ; et ce qu'un jour permet, depuis le minuit de Paris.
+ */
+export interface DemandeDAssaut {
+  saison: string
+  territoire: string
+  front: string
+  regle: RegleDuPalier
+  depuisMinuit: number
+  parJour: number
 }
 
 /**
@@ -1011,6 +1032,8 @@ export class CampagneStore {
    * échec — écrite ou non, on ne le sait pas, et la base fait alors foi.
    */
   private enCours = new Map<string, Serie>()
+  /** La catégorie de chaque front de l'Invasion, sur la liste de jouables qui l'a donnée (`categorieDuSujet`). */
+  private readonly categoriesDesSujets = new Map<string, { jouables: readonly QuestionDeLaBase[]; categorie: string | null }>()
   /**
    * La partie que le dé ou un duel lancé a promise à chaque profil sans
    * pouvoir l'écrire (`commencerUneRencontre`, `creerUnDuel` répondent avant
@@ -1536,6 +1559,11 @@ export class CampagneStore {
       // (`chanceAuDepart`). Ce qu'elle dit au joueur ne se reconstruit pas
       // après coup : le modèle se refait, ses réponses changent sa force.
       ['chance', 'REAL'],
+      // Un assaut de l'Invasion : sa saison, son territoire, et la brèche qu'il ouvre s'il est réussi par un maître
+      // (`shared/invasion.ts`) — le journal des réponses les lit pour refaire la carte (`LECTURE_DU_JOURNAL`).
+      ['saison', 'TEXT'],
+      ['territoire', 'TEXT'],
+      ['breche', 'INTEGER NOT NULL DEFAULT 0'],
       // Celles du Cabinet de curiosités (le départ figé d'une partie) : le schéma de la table, déjà lu pour les
       // nôtres, se garde (`schemaDe`) — un réveil ordinaire n'en paie rien, le premier son seul `ALTER`.
       ...(enPlus.colonnesEnPlus ?? []),
@@ -7498,6 +7526,190 @@ export class CampagneStore {
     })
   }
 
+  // ── Les assauts de l'Invasion (`shared/invasion.ts`) ──────────────────
+  // Un assaut est une série d'un autre mode (`mode = 'invasion'`) : sa saison,
+  // son territoire, son front dans `sujet`, son anneau dans `palier`. Comme
+  // une étape de parcours, il tire ses dix questions sur un seul sujet, et
+  // l'expérience, les confettis, la mesure et le carnet le comptent sans rien
+  // en savoir. Ce que la saison est et ce qu'un territoire permet, le magasin
+  // de l'Invasion le juge avant (`core/invasion.ts`) ; ici, la partie.
+
+  /** L'assaut qu'il a laissé en route, de n'importe quelle saison. */
+  private async lAssautOuvert(profileId: string): Promise<Serie | null> {
+    const gardee = this.enCours.get(profileId)
+    if (gardee?.mode === 'invasion' && gardee.finieLe === null) return gardee
+    const r = await this.client.execute({ sql: `SELECT * FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND finie_le IS NULL ${LA_PLUS_RECENTE}`, args: [profileId] })
+    return r.rows[0] ? versSerie(r.rows[0]) : null
+  }
+
+  /** L'assaut qu'il a laissé en route dans cette saison, à reprendre ; null sinon. */
+  async assautEnCours(profileId: string, saison: string): Promise<AssautVu | null> {
+    const ouvert = await this.lAssautOuvert(profileId)
+    return ouvert && ouvert.saison === saison ? vueDAssaut(ouvert) : null
+  }
+
+  /** L'assaut laissé en route dans la saison, et ceux commencés depuis minuit — la page de l'Invasion, d'un aller-retour. */
+  async sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<{ enCours: AssautVu | null; duJour: number }> {
+    const [ouvert, compte] = await this.client.batch(
+      [
+        { sql: `SELECT * FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND finie_le IS NULL ${LA_PLUS_RECENTE}`, args: [profileId] },
+        { sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?", args: [profileId, depuisMinuit] },
+      ],
+      'read',
+    )
+    const e = ouvert.rows[0] ? versSerie(ouvert.rows[0]) : null
+    return { enCours: e && e.saison === saison ? vueDAssaut(e) : null, duJour: Number(compte.rows[0]?.n ?? 0) }
+  }
+
+  /**
+   * Un assaut, sur un front que le magasin de l'Invasion vient de juger
+   * ouvert. Celui qu'il a laissé sur ce front reprend tel quel ; un autre
+   * laissé dans la saison l'attend — chaque bonne réponse compte, rien ne
+   * s'abandonne. Trois par jour de Paris (`ASSAUTS_PAR_JOUR`), comptés sous
+   * son verrou : deux touchers ne font pas un quatrième.
+   */
+  commencerUnAssaut(profileId: string, demande: DemandeDAssaut): Promise<AssautVu> {
+    return this.avecVerrou(profileId, async () => {
+      const ouvert = await this.lAssautOuvert(profileId)
+      if (ouvert && ouvert.saison === demande.saison) {
+        if (ouvert.territoire === demande.territoire && ouvert.sujet === demande.front) {
+          this.garderEnCours(ouvert)
+          return vueDAssaut(ouvert)
+        }
+        const la = territoireDeLInvasion(ouvert.territoire)
+        throw new Error(`Un assaut t’attend${la ? ` sur ${la.court}` : ''} : finis-le d’abord`)
+      }
+      // Laissé dans une saison close : il se referme, ce qu'il a fait reste.
+      if (ouvert) {
+        await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [this.maintenant(), ouvert.id] })
+        this.enCours.delete(profileId)
+      }
+      const duJour = await this.client.execute({
+        sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?",
+        args: [profileId, demande.depuisMinuit],
+      })
+      if (Number(duJour.rows[0]?.n ?? 0) >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
+      const [jouables, mesure, vues] = await Promise.all([this.jouablesDuSujet(demande.front), this.mesures(), this.vuesPar(profileId)])
+      const tirees = await enTranches(tirerUneEpreuveEnTranches(jouables, demande.regle, vues, mesure, this.maintenant()))
+      const questions = tirees.map(x => versQuestionDeSerie(x.question, x.niveau))
+      const e: Serie = {
+        id: randomUUID(),
+        profileId,
+        questions,
+        index: 0,
+        vies: 0,
+        justes: 0,
+        finieLe: null,
+        mode: 'invasion',
+        branche: null,
+        palier: demande.regle.n,
+        seuil: demande.regle.seuil,
+        rejeu: false,
+        issue: null,
+        categories: null,
+        sujet: demande.front,
+        saison: demande.saison,
+        territoire: demande.territoire,
+        breche: false,
+      }
+      await this.client.execute({
+        sql: `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, palier, seuil, rejeu, issue, sujet, saison, territoire)
+              VALUES (?, ?, ?, 0, 0, 0, ?, NULL, 'invasion', ?, ?, 0, NULL, ?, ?, ?)`,
+        args: [e.id, profileId, JSON.stringify(questions), this.maintenant(), demande.regle.n, demande.regle.seuil, demande.front, demande.saison, demande.territoire],
+      })
+      this.garderEnCours(e)
+      return vueDAssaut(e)
+    })
+  }
+
+  /**
+   * Une réponse d'assaut : juste ou non, la bonne et l'anecdote, comme dans
+   * la série. L'assaut va toujours à sa dixième question — chaque bonne
+   * réponse retire de l'emprise —, réussi dès la septième. Fini et réussi
+   * par un maître du sentier de la catégorie de son front, il ouvre une
+   * brèche, écrite avec sa fin. Une bonne réponse paie comme en série.
+   */
+  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut> {
+    return this.avecVerrou(profileId, async () => {
+      const gardee = this.enCours.get(profileId)
+      const e = gardee?.id === id ? gardee : await this.serie(profileId, id)
+      // Le voisin n'en sait pas plus (invariant 3) : l'assaut d'un autre est introuvable.
+      if (!e || e.mode !== 'invasion' || !e.sujet || !e.territoire) throw new Error('Cet assaut est introuvable')
+      if (e.finieLe !== null) throw new Error('Cet assaut est fini')
+      if (index !== e.index) throw new Error('Cette question est passée : l’assaut a continué sans elle')
+      const q = e.questions[e.index]
+      const c = typeof choix === 'number' && Number.isInteger(choix) && choix >= 0 && choix < q.reponses.length ? choix : null
+      const juste = c === q.bonne
+      const justes = e.justes + (juste ? 1 : 0)
+      const position = e.index + 1
+      const seuil = e.seuil ?? e.questions.length
+      const finie = position >= e.questions.length
+      const issue: IssueDEpreuve | null = justes >= seuil ? 'validee' : finie ? 'ratee' : null
+      const breche = finie && issue === 'validee' && (await this.estMaitreDuFront(profileId, e.sujet))
+      const maintenant = this.maintenant()
+      const lot: InStatement[] = [
+        {
+          sql: 'INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, compagnon) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          args: [e.id, e.index, q.id, c, juste ? 1 : 0, maintenant, this.compagnonDeLaNiche(profileId)],
+        },
+        {
+          sql: 'UPDATE campagne_series SET position = ?, justes = ?, issue = ?, finie_le = ?, breche = ? WHERE id = ?',
+          args: [position, justes, issue, finie ? maintenant : null, breche ? 1 : 0, e.id],
+        },
+      ]
+      const experience = juste ? this.lecturesDeLExperience(profileId) : null
+      if (experience) lot.push(...experience.lectures)
+      let res: ResultSet[]
+      try {
+        res = await this.client.batch(lot, 'write')
+        this.reponseEcrite()
+      } catch (err) {
+        this.enCours.delete(profileId)
+        throw err
+      }
+      const apres: Serie = { ...e, index: position, justes, issue, finieLe: finie ? maintenant : null, breche }
+      if (finie) this.enCours.delete(profileId)
+      else this.garderEnCours(apres)
+      const xp = experience ? await this.crediter(profileId, res.slice(-2), experience) : 0
+      const reponse: ReponseDAssaut = { juste, bonne: q.bonne, anecdote: q.anecdote, xp, assaut: vueDAssaut(apres) }
+      // Ses bonnes réponses comptent pour Le Marathonien, comme celles d'une
+      // étape de parcours. Une étagère qui se tait n'y change rien.
+      if (finie) {
+        try {
+          await this.recompenser(profileId, e.id, [], this.maintenant(), {})
+        } catch (err) {
+          console.error('[campagne] récompenses de l’assaut non rangées :', err)
+        }
+        await this.faireGrandir(profileId)
+      }
+      return reponse
+    })
+  }
+
+  /**
+   * Est-il maître du sentier de la catégorie d'un front : celle qui tient le
+   * plus de ses questions — un pays traverse les catégories, sa catégorie
+   * est celle où il pèse le plus. Lue à la fin d'un assaut réussi seulement.
+   */
+  private async estMaitreDuFront(profileId: string, front: string): Promise<boolean> {
+    const categorie = await this.categorieDuSujet(front)
+    if (!categorie) return false
+    return maitresDe(await this.paliersDe(profileId)).some(cle => brancheParCle(cle)?.categorie === categorie)
+  }
+
+  /** La catégorie qui tient le plus de questions d'un sujet, gardée tant que la base ne change pas. */
+  private async categorieDuSujet(cle: string): Promise<string | null> {
+    const jouables = await this.jouables()
+    const gardee = this.categoriesDesSujets.get(cle)
+    if (gardee && gardee.jouables === jouables) return gardee.categorie
+    const parCategorie = new Map<string, number>()
+    for (const q of this.duSujet(jouables, cle)) parCategorie.set(q.meta.categorie, (parCategorie.get(q.meta.categorie) ?? 0) + 1)
+    let categorie: string | null = null
+    for (const [c, n] of parCategorie) if (categorie === null || n > (parCategorie.get(categorie) ?? 0)) categorie = c
+    this.categoriesDesSujets.set(cle, { jouables, categorie })
+    return categorie
+  }
+
   /**
    * Les paliers que chacun tenait de ses portraits d'avant les sentiers
    * (`core/repriseDesPortraits.ts`) : écrits une fois, en lots ; un acquis
@@ -9384,6 +9596,9 @@ function versSerie(r: Record<string, unknown>): Serie {
     semaine: typeof r.semaine === 'string' ? r.semaine : null,
     duel: typeof r.duel === 'string' ? r.duel : null,
     adversaire: lireAdversaire(r.adversaire),
+    saison: typeof r.saison === 'string' ? r.saison : null,
+    territoire: typeof r.territoire === 'string' ? r.territoire : null,
+    breche: Number(r.breche ?? 0) === 1,
   }
 }
 
@@ -10010,6 +10225,26 @@ function vueDEpreuveDeSujet(e: Serie): EpreuveDeSujet {
     fausses: e.index - e.justes,
     total: e.questions.length,
     issue: e.issue,
+    finie,
+    ...(!finie && e.questions[e.index] && { question: questionMontree(e.questions[e.index], e.index) }),
+  }
+}
+
+/** Un assaut tel que sa page le reprend : jamais la bonne réponse de la question en cours (invariant 1). */
+function vueDAssaut(e: Serie): AssautVu {
+  const finie = e.finieLe !== null
+  const seuil = e.seuil ?? e.questions.length
+  return {
+    id: e.id,
+    saison: e.saison ?? '',
+    territoire: e.territoire ?? '',
+    front: e.sujet ?? '',
+    anneau: (e.palier ?? 1) as Anneau,
+    seuil,
+    justes: e.justes,
+    fausses: e.index - e.justes,
+    total: e.questions.length,
+    reussi: e.justes >= seuil,
     finie,
     ...(!finie && e.questions[e.index] && { question: questionMontree(e.questions[e.index], e.index) }),
   }

@@ -55,6 +55,8 @@ import type { Soins } from './core/soins'
 import type { JourStore } from './core/jour'
 import type { GrandPrixStore } from './core/grandPrix'
 import { mountGrandPrix } from './grandPrix'
+import type { InvasionStore } from './core/invasion'
+import { mountInvasion } from './invasion'
 import type { RappelStore } from './core/rappels'
 import { lireModeles } from './core/seed'
 import { lirePourQui, personnaliser } from '../../shared/modeles'
@@ -104,6 +106,8 @@ interface ApiDeps {
   /** Le quiz du jour : sa réserve, ses parties, ses classements. */
   jour: JourStore
   grandPrix: GrandPrixStore
+  /** L'Invasion : la saison qui tourne, ses assauts, ses appels (`core/invasion.ts`). */
+  invasion: InvasionStore
   /** Le rappel du soir du quiz du jour : les téléphones abonnés. */
   rappels: RappelStore
   /** La campagne solo : ses séries, pour les profils. */
@@ -232,9 +236,11 @@ export function mountApi(app: Express, deps: ApiDeps) {
   // Le quiz du jour se joue avec son profil, lui aussi, sans compte d'animateur.
   mountJour(app, { jour: deps.jour, profiles: deps.profiles, maintenant: deps.maintenant, rappels: deps.rappels })
   // La campagne aussi : seul, avec son profil.
-  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, ...(deps.puits.ici && { puits: duPuits }) })
+  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, invasion: deps.invasion, ...(deps.puits.ici && { puits: duPuits }) })
   // Le Grand Prix d'un jour, avec son profil ; et son réglage au QG, derrière la porte de l'administration, posée plus haut.
   mountGrandPrix(app, { grandPrix: deps.grandPrix, profiles: deps.profiles })
+  // L'Invasion, dans l'onglet des sentiers : tout le serveur contre une invasion ; sa saison au QG, derrière la même porte.
+  mountInvasion(app, { invasion: deps.invasion, profiles: deps.profiles })
   // Le classement des collectionneurs, avec son profil aussi : la mémoire du relevé, et sa fiche de l'instant.
   mountCollectionneurs(app, { collectionneurs: deps.collectionneurs, profiles: deps.profiles })
   // L'Expédition, un mode d'avant (remplacée par le Cabinet le 31 octobre 2026, retirée du dépôt le 16 novembre) : ses

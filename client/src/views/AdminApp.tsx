@@ -28,6 +28,7 @@ import { QgAnnonces } from '../components/QgAnnonces'
 import { QgJoueurs } from '../components/QgJoueurs'
 import { QgAffiches } from '../components/QgAffiches'
 import { QgGrandPrix } from '../components/QgGrandPrix'
+import { QgInvasion } from '../components/QgInvasion'
 import { QgQuestions } from '../components/QgQuestions'
 import { QgReserves } from '../components/QgReserves'
 import { FicheDuJoueurAuQg } from '../components/QgFicheJoueur'
@@ -101,6 +102,7 @@ type Ecran =
   | 'annonces'
   | 'affiches'
   | 'grand-prix'
+  | 'invasion'
   | 'base'
   | 'direct'
   | 'alertes'
@@ -108,7 +110,7 @@ type Ecran =
   | 'telephones'
   | 'questions'
   | 'reserves'
-const ECRANS: readonly Ecran[] = ['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'grand-prix', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves']
+const ECRANS: readonly Ecran[] = ['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'grand-prix', 'invasion', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves']
 /** Les ancres de la page d'avant, qu'un favori garde encore. */
 const ANCIENNES: Record<string, Ecran> = { 'les-profils': 'profils', 'quiz-du-jour': 'jour' }
 /** Une page d'avant devenue l'onglet d'une autre : « Les salons », l'onglet des animateurs depuis le 4 novembre 2026, s'y ouvre. */
@@ -152,6 +154,7 @@ const TITRE: Record<Ecran, string> = {
   annonces: 'Les annonces',
   affiches: 'Les nouveautés',
   'grand-prix': 'Le Grand Prix',
+  invasion: 'L’Invasion',
   base: 'La base et le miroir',
   direct: 'En direct',
   alertes: 'Les alertes et les incidents',
@@ -255,6 +258,8 @@ const PAGES_DU_QG: { groupe: string; pages: PageDuRail[] }[] = [
       { ecran: 'affiches', nom: 'Nouveautés', icone: 'sparkles', description: 'Une affiche, « Nouveau » sur un bouton', mots: 'affiche' },
       // Le jour d'un joueur : on court contre son fantôme (`shared/grandPrix.ts`).
       { ecran: 'grand-prix', nom: 'Grand Prix', icone: 'award', description: 'Le jour d’un joueur : courir contre son fantôme', mots: 'anniversaire fête fantôme flot cheval' },
+      // Tout le serveur contre les Amnésiens, une saison programmée (`shared/invasion.ts`).
+      { ecran: 'invasion', nom: 'Invasion', icone: 'shield', description: 'Une saison : tout le serveur contre les Amnésiens', mots: 'saison carte monde territoire emprise noël' },
     ],
   },
 ]
@@ -816,6 +821,7 @@ export function AdminApp() {
         {/* L'état de la maintenance : une page fermée, l'affiche le dit avant de la poser. */}
         {ecran === 'affiches' && <QgAffiches maintenance={maintenance} />}
         {ecran === 'grand-prix' && <QgGrandPrix />}
+        {ecran === 'invasion' && <QgInvasion />}
         {/* Les modes côte à côte, et le gabarit de chaque page de mode : la période de la barre, la vue d'ensemble déjà lue. */}
         {ecran === 'activite' && <QgActivite periode={periodeDeLaPage} />}
         {/* Le direct de la page des soirées est celui du QG, relu toutes les dix secondes ; relu aussitôt après un geste. */}
@@ -1002,6 +1008,7 @@ const GESTES_DE_LA_PALETTE: { nom: string; icone: IconName; ecran: Ecran; mots: 
   { nom: 'Écrire une annonce à tous…', icone: 'megaphone', ecran: 'annonces', mots: 'message confettis' },
   { nom: 'Poser une affiche…', icone: 'sparkles', ecran: 'affiches', mots: 'nouveauté nouveau' },
   { nom: 'Programmer un Grand Prix…', icone: 'award', ecran: 'grand-prix', mots: 'anniversaire fête fantôme' },
+  { nom: 'Programmer une saison de l’Invasion…', icone: 'shield', ecran: 'invasion', mots: 'saison carte emprise' },
   { nom: 'Offrir des confettis à un joueur…', icone: 'search', ecran: 'profils', mots: 'don cadeau profil' },
   { nom: 'Régler le seuil d’une alerte…', icone: 'bell', ecran: 'alertes', mots: 'seuil téléphone règle' },
   { nom: 'Verser des questions dans la réserve…', icone: 'book', ecran: 'reserves', mots: 'réserve quiz du jour stock' },
