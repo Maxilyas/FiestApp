@@ -144,13 +144,14 @@ const ALLURES: Record<CleDeCompagnon, Allure> = {
     lumiere: '#ffb7cf',
   },
   // Le Transfuge (le 6 décembre 2026) : le disque d'une nuit qui s'éclaire d'or, l'or de la mémoire qu'il a rendue ;
-  // sa forme ultime sort du disque tout entière, ses petites lunes tournent autour d'elle. Pas encore de
-  // métamorphose : `lumiere` absente.
+  // sa forme ultime sort du disque tout entière, ses petites lunes tournent autour d'elle. Sa métamorphose, la
+  // nébuleuse, a l'anneau orchidée de ses branchies : ni le rose du panda des cerisiers, ni le turquoise du loup-tempête.
   transfuge: {
     fond: ['#ffd98a', '#2a3f7a', '#0a0f2a'],
     aura: '#ffd27a',
     entiere: true,
     vivant: [{ cle: 'lunes', mouvement: 'tourne', taille: 172, devant: true }],
+    lumiere: '#e48cff',
   },
 }
 

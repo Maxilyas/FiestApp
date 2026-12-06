@@ -215,7 +215,8 @@ const CATALOGUE: [CleDeCompagnon, string, 'le' | 'la', string, string, [string, 
   ],
   // Le Transfuge (le 6 décembre 2026), le butin de l'Invasion : un petit Amnésien passé de notre côté — le vert d'eau
   // des envahisseurs, l'or de la mémoire rendue. Le dernier du catalogue : rien de ce qui s'y compte par rang ne bouge.
-  // Pas encore de métamorphose : `lumiere` reste facultative.
+  // Sa métamorphose, la nébuleuse, choisie par le propriétaire parmi trois le même jour (« J'aime bien la nébuleuse
+  // pour l'éclat ») : elle ne remplace rien, comme celles des autres.
   [
     'transfuge',
     'Le Transfuge',
@@ -228,7 +229,7 @@ const CATALOGUE: [CleDeCompagnon, string, 'le' | 'la', string, string, [string, 
       ['adulte', 'Le transfuge', 'Sur un toit, sous la pleine lune, au-dessus d’une ville qui se rallume.'],
       ['etoiles', 'Le transfuge des étoiles', 'Ses branchies de nébuleuse grandes ouvertes, au-dessus de la Terre rallumée.'],
     ],
-    null,
+    ['nebuleuse', 'Le transfuge-nébuleuse', 'Des galaxies sous la peau, des branchies de nuages roses et cyan, ses petites planètes autour de lui.'],
   ],
 ]
 

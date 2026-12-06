@@ -82,8 +82,8 @@ test('l’album : tous les avatars qui se gagnent, une fois chacun, rangés en s
   // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même ; et Dédale et
   // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), et Le Minotaure (le 30), qu'une surprise tait à qui le puits
   // ne se montre pas ; et la Mémoire du monde, l'avatar du butin de l'Invasion (le 6 décembre 2026), secrète, et les
-  // quatre formes du Transfuge, son compagnon, une par page, qu'on ne voit qu'à qui l'a.
-  assert.deepEqual(parPage, { commune: 24, peucommune: 28, rare: 38, epique: 26, legendaire: 64, divin: 19 })
+  // quatre formes du Transfuge, son compagnon, une par page, et sa métamorphose, légendaire, qu'on ne voit qu'à qui l'a.
+  assert.deepEqual(parPage, { commune: 24, peucommune: 28, rare: 38, epique: 26, legendaire: 65, divin: 19 })
 })
 
 test('la rareté dit ce qu’un avatar demande : plus haut sur le sentier, plus rare ; sa forme ultime, légendaire', () => {
@@ -177,7 +177,8 @@ test('chaque avatar dit où il se gagne — voie après voie ; un Divin, nulle p
     assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, f.rang === 0 ? [venue] : [venue, 'niche'], f.key)
   }
   for (const f of METAMORPHOSES) {
-    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, ['boutique', 'niche', 'eclat'], f.key)
+    const venue = f.compagnon === 'transfuge' ? 'invasion' : 'boutique'
+    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, [venue, 'niche', 'eclat'], f.key)
   }
   // D'une phrase, à l'oreille : ses voies sont l'une ou l'autre, les étapes d'une voie toutes à la fois.
   const dit = (cle: string) => ouIlSeGagne(avatarDeLAlbum(cle, FERME)!, FERME)
