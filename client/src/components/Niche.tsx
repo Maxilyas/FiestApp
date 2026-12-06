@@ -100,6 +100,16 @@ const CADRAGES: Readonly<Record<string, { taille: number; gauche: number; haut: 
   'cp:panda-adulte': { taille: 1.62, gauche: -0.36, haut: -0.036, miroir: false },
   'cp:panda-erable': { taille: 1.5, gauche: -0.055, haut: 0.045, miroir: false },
   'cp:panda-sakura': { taille: 1.62, gauche: -0.36, haut: 0.045, miroir: false },
+  // Le Transfuge (le 6 décembre 2026), le compagnon de l'Invasion : sa tête et ses branchies mesurées sur ses dessins
+  // livrés — les branchies à 85 % de la largeur de la niche, la tête un peu au-dessus du milieu ; il regarde déjà la
+  // page, de face. Posé sur une maquette de la niche (54 × 62, son arche) avant d'être écrit ici.
+  'cp:transfuge-eclos': { taille: 1.182, gauche: -0.073, haut: 0.181, miroir: false },
+  'cp:transfuge-jeune': { taille: 1.995, gauche: -0.424, haut: -0.192, miroir: false },
+  'cp:transfuge-adulte': { taille: 1.523, gauche: -0.295, haut: 0.028, miroir: false },
+  'cp:transfuge-etoiles': { taille: 1.398, gauche: -0.217, haut: 0.132, miroir: false },
+  // Sa métamorphose, la nébuleuse : ses branchies sont si larges qu'à les faire tenir, son visage ne faisait plus
+  // qu'un tiers de la niche. Cadrée sur le visage, comme la luciole-aurore : les branchies débordent de l'arche.
+  'cp:transfuge-nebuleuse': { taille: 1.7, gauche: -0.37, haut: -0.05, miroir: false },
 }
 
 /** Sans cadrage : le dessin entier, au fond de la niche. */
@@ -138,6 +148,11 @@ const SILHOUETTES: Readonly<Record<string, readonly [number, number, number, num
   'cp:panda-adulte': [0.068, 0.102, 0.828, 0.909],
   'cp:panda-erable': [0.028, 0.1, 0.889, 0.97],
   'cp:panda-sakura': [0.06, 0.068, 0.79, 0.95],
+  'cp:transfuge-eclos': [0.068, 0.025, 0.85, 0.957],
+  'cp:transfuge-jeune': [0.223, 0.178, 0.703, 0.895],
+  'cp:transfuge-adulte': [0.226, 0.116, 0.855, 0.943],
+  'cp:transfuge-etoiles': [0.191, 0.065, 0.847, 0.872],
+  'cp:transfuge-nebuleuse': [0.099, 0.057, 0.935, 0.872],
 }
 
 /** Ce qui s'envole quand on le caresse : des cœurs et des étincelles, comme à la boutique — des emojis d'avant Unicode 13. */
@@ -151,6 +166,7 @@ export const PROPOSITIONS: Readonly<Record<CleDeCompagnon, string>> = {
   // Lumi, son nom de la maquette (le 18 octobre 2026), comme Nox celui du loup de Léa.
   luciole: 'Lumi, Lueur, Pollen…',
   panda: 'Roux, Noisette, Caramel…',
+  transfuge: 'Mémo, Zorg, Nébule…',
 }
 
 /** La forme que la niche montre : celle qu'il a choisie, sinon sa plus haute (`formeDansLaNiche`). */

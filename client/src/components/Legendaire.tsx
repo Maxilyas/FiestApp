@@ -107,6 +107,8 @@ const FONDS: Record<string, [string, string, string]> = {
   'lg:oedipe': ['#e8c9a0', '#8a2a4a', '#1a1442'],
   // Le Minotaure, bronze et or sur la braise du Magma.
   'lg:minotaure': ['#e0a050', '#8a2a10', '#1e0604'],
+  // L'Invasion (`Legendaire.invasion`) : une raie de lumière, ses glyphes d'or, au-dessus de la Terre rallumée.
+  'lg:memoire': ['#e8c46a', '#1d4a6e', '#040c1c'],
 }
 
 /**
@@ -160,6 +162,8 @@ const FONDS_ECLAT: Record<string, [string, string, string]> = {
   'lg:oedipe': ['#cfdcf0', '#2a4f9e', '#060c2c'],
   // Le Minotaure d'obsidienne et d'or blanc, sous une lueur froide.
   'lg:minotaure': ['#d8e4f4', '#3a4a7a', '#06081a'],
+  // La Mémoire de marbre et d'argent, ses glyphes roses, dans une nébuleuse violette.
+  'lg:memoire': ['#f0d8ff', '#7a3fa8', '#16062a'],
 }
 
 /**

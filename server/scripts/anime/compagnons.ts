@@ -797,7 +797,150 @@ const PANDA: Compagnon = {
   ],
 }
 
-const COMPAGNONS: Compagnon[] = [LOUP, CHAT, TORTUE, LUCIOLE, PANDA]
+/**
+ * Le Transfuge, le compagnon du butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`) : « Compagnon
+ * extraterrestre » (le propriétaire). Un petit Amnésien passé de notre côté — il a le vert d'eau des envahisseurs
+ * sur la carte (`--inv-ennemi`), et l'or de la mémoire qu'il a rendue : ses taches, le bout de ses branchies, le
+ * cristal de son front. Ni antennes, la luciole les a ; ni crâne de « petit gris » : une créature ronde et douce.
+ * Dans le style de la luciole (`--style=lumineux`). Son vert interdit le fond vert : magenta pour toutes ses
+ * découpes. Sa métamorphose de l'Éclat, la nébuleuse, choisie par le propriétaire parmi trois ; pas de bond.
+ */
+const TRANSFUGE: Compagnon = {
+  id: 'transfuge',
+  identite:
+    'Its identity never changes from one age to the next: a small, cute alien creature, an original design — round and soft, with smooth ' +
+    'sea-green skin (the teal-green of the invaders it fled) speckled with tiny glowing warm-gold freckles like little stars; a big round head ' +
+    'with two huge glossy dark eyes full of starry golden catchlights, kind and curious; three soft feathery frills on each side of its head, ' +
+    'like the gills of an axolotl, their tips glowing warm amber-gold; a tiny smiling mouth; short stubby arms with three round fingers; a small ' +
+    'round belly, two short legs and a short thick tail; on its forehead, a small round amber crystal that glows softly — the spark of memory it ' +
+    'gave back to the world. Never a frog, never a lizard, never a grey alien with a huge skull, no antennae: a plush, friendly little creature. ' +
+    'No pink, magenta or violet anywhere on it.',
+  ages: [
+    'a tiny newly hatched alien sitting in the cracked half of a small dark angular metal egg-pod, an oversized round head and enormous eyes, its frills still tiny and curled',
+    'a half-grown young alien, visibly younger and smaller than the adult — lanky and curious, longer arms and legs, bigger frills, standing on tiptoe',
+    'the grown alien, calm and confident, standing tall, its frills full and glowing',
+    'its ultimate form — larger and luminous, floating in the air, its frills spread wide like glowing nebula fins, tiny relit stars and little moons orbiting around it, the amber crystal on its forehead blazing',
+  ],
+  formes: [
+    { id: 'eclos', garde: 'the baby alien and the cracked half of its pod', chroma: 'magenta' },
+    {
+      id: 'jeune',
+      decor:
+        'a quiet meadow on Earth at night, beside a small crashed alien escape pod half-sunk in the grass with a thin wisp of smoke, glowing ' +
+        'dandelion seeds drifting in the air, the Milky Way above',
+      taille: 'It is still small: it fills only about 55% of the canvas height, with plenty of setting around it.',
+      garde: 'the young alien — its head, frills, eyes, forehead crystal, body, arms, legs and tail',
+      retirer: 'the meadow, the escape pod, the smoke, the drifting seeds and the sky',
+      chroma: 'magenta',
+    },
+    {
+      id: 'adulte',
+      decor: 'on a rooftop at night above a sleeping city whose windows are lighting up again one by one, a huge full moon behind it',
+      deborde: 'its raised head and its glowing frills',
+      garde: 'the alien — its head, frills, eyes, forehead crystal, body, arms, legs and tail',
+      retirer: 'the rooftop, the city, the windows, the moon and the sky',
+      chroma: 'magenta',
+    },
+    {
+      id: 'etoiles',
+      entier: true,
+      decor:
+        'high above the night side of the Earth, its cities glowing gold, under an immense starry sky, a few shards of a broken dark alien ' +
+        'mothership drifting far away',
+      garde: 'the great luminous alien with the little glowing stars and moons orbiting right around it',
+      retirer: 'the Earth, the sky, the distant stars and the shards of the mothership',
+      // Ses branchies de nébuleuse sont translucides : sur le magenta, elles en sortiraient teintées (la luciole adulte).
+      opaque: 'its six great frills (translucent teal, pale blue and gold light)',
+      chroma: 'magenta',
+    },
+  ],
+  // Ni oreilles ni queue qui remue : ses branchies et le cristal de son front disent son humeur.
+  expressions: {
+    ravi: 'JOYFUL — huge bright smiling eyes, mouth open in a happy little smile, its frills fluffed up and glowing brighter, its forehead crystal sparkling',
+    depite:
+      'DISAPPOINTED, in a cute and gentle way, never tragic — its frills drooping, big sad eyes looking up, mouth closed in a small pout, its forehead crystal dimmer',
+    triomphe: 'TRIUMPHANT — head held high, eyes shining, mouth open in a joyful cheer, its frills spread wide and blazing with golden light',
+  },
+  // Ses métamorphoses de l'Éclat (le 6 décembre 2026 : « Je veux bien la métamorphose de l'éclat », le propriétaire) :
+  // trois essayées d'après sa forme ultime, au choix, comme pour le panda — la nébuleuse retenue (« J'aime bien la
+  // nébuleuse pour l'éclat »), le cristal et l'éclipse gardés de côté (`ecartee`). Pas féroces — il s'envole vers nous,
+  // émerveillé, et reste rond : la nébuleuse (le ciel d'où il vient, rendu au violet et au rose), le cristal (la mémoire
+  // du monde, qu'il porte en signes de lumière dans un corps taillé comme une gemme), l'éclipse (sa nuit et sa
+  // couronne d'or). Aucune ne garde le vert d'eau des envahisseurs : c'est sa version rare.
+  eclats: {
+    nebuleuse: {
+      nom: 'Le transfuge-nébuleuse',
+      voie: 'lumiere',
+      consigne: METAMORPHOSE(
+        'its round sea-green body speckled with glowing gold freckles, its big round head with two huge glossy dark eyes full of starry ' +
+        'catchlights, its six feathery axolotl-like frills, the small amber crystal on its forehead, its short arms, short legs and short thick tail',
+        'It becomes a living nebula: its skin turns translucent deep indigo and violet, full of swirling galaxies, tiny stars and drifting ' +
+          'cosmic dust glowing inside its body; its six frills become great billowing clouds of rose, magenta and cyan nebula gas, edged with ' +
+          'starlight; its forehead crystal becomes a newborn star; little planets and moons orbit around it. Its scene: deep space, a vast ' +
+          'colorful nebula behind it, the small blue Earth far below.',
+        'It floats straight toward the viewer, seen from the front, its frills spread wide open, eyes wide and shining with wonder, a small ' +
+          'serene smile — majestic and radiant, yet still round and cute.',
+        'vert',
+      ),
+      garde: 'the nebula alien — its head, eyes, frills of nebula clouds, forehead star, round body, arms, legs and tail, and the little planets and moons right around it',
+      retirer: 'the deep space, the distant stars, the big nebula behind it and the Earth',
+      opaque: 'its six frills (clouds of rose, magenta and cyan nebula gas)',
+      chroma: 'vert',
+      entier: true,
+    },
+    cristal: {
+      nom: 'Le transfuge de cristal',
+      voie: 'ecartee',
+      consigne: METAMORPHOSE(
+        'its round sea-green body speckled with glowing gold freckles, its big round head with two huge glossy dark eyes full of starry ' +
+        'catchlights, its six feathery axolotl-like frills, the small amber crystal on its forehead, its short arms, short legs and short thick tail',
+        'It becomes the crystal keeper of the world\'s memory: its whole body turns into clear, faceted crystal like a living gemstone, ' +
+          'catching the light and splitting it into small rainbows; inside it, tiny glowing golden signs of every human script — hieroglyphs, ' +
+          'runes, musical notes, star charts, never readable words — drift like a memory; its six frills become long prisms of crystal; its ' +
+          'forehead crystal blazes like a golden sun. Its scene: the top of a great crystal tower above the clouds at dawn, rays of golden light.',
+        'It rises straight toward the viewer, seen from the front, its prism frills spread wide open, eyes shining with joy, a small serene ' +
+          'smile — majestic and radiant, yet still round and cute.',
+        'magenta',
+      ),
+      garde: 'the crystal alien — its head, eyes, prism frills, forehead crystal, round faceted body with the golden signs inside, arms, legs and tail',
+      retirer: 'the crystal tower, the clouds, the sky, the rays of light and the background',
+      opaque: 'its whole crystal body and its prism frills (clear crystal with rainbow glints and golden signs inside)',
+      chroma: 'magenta',
+      entier: true,
+    },
+    eclipse: {
+      nom: 'Le transfuge-éclipse',
+      voie: 'ecartee',
+      consigne: METAMORPHOSE(
+        'its round sea-green body speckled with glowing gold freckles, its big round head with two huge glossy dark eyes full of starry ' +
+        'catchlights, its six feathery axolotl-like frills, the small amber crystal on its forehead, its short arms, short legs and short thick tail',
+        'It becomes the spirit of a total solar eclipse: its skin turns deep midnight blue, almost black, speckled with tiny white-gold stars; ' +
+          'behind its head blazes a perfect ring of white-gold light like the corona of an eclipse, with long delicate streamers of light; its ' +
+          'six frills become flares of molten gold and pale fire; its eyes and its forehead crystal shine white-gold. Its scene: a dark sky at ' +
+          'the moment of an eclipse above a calm sea of clouds, a few bright stars visible.',
+        'It floats straight toward the viewer, seen from the front, its frills spread wide like a crown of flames, eyes shining, a small proud ' +
+          'smile — majestic and radiant, yet still round and cute.',
+        'magenta',
+      ),
+      garde: 'the eclipse alien — its head, eyes, frills of golden flares, forehead crystal, the ring of corona light behind its head, round body, arms, legs and tail',
+      retirer: 'the dark sky, the stars, the sea of clouds and the background',
+      chroma: 'magenta',
+      entier: true,
+    },
+  },
+  // Son monde vivant : les petites lunes et les étoiles rallumées qui tournent autour de sa forme ultime.
+  vivant: [
+    {
+      cle: 'lunes',
+      mode: 'lumiere',
+      consigne:
+        'a loose ring of tiny glowing golden stars and small golden crescent moons, soft points of warm gold and pale teal light of different ' +
+        'sizes, spread around the frame in a wide circle, the center left empty',
+    },
+  ],
+}
+
+const COMPAGNONS: Compagnon[] = [LOUP, CHAT, TORTUE, LUCIOLE, PANDA, TRANSFUGE]
 
 const FEUILLE = (c: Compagnon, style: string) =>
   [

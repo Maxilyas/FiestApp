@@ -488,6 +488,11 @@ export interface EtatDesSentiers {
   epreuve: EpreuveDeSentier | null
   /** Son solde de confettis, pour racheter des vies ; absent si la base s'est tue. */
   confettis?: number
+  /**
+   * La saison de l'Invasion tourne et un assaut l'attend — un du jour, ou un
+   * laissé en route : le point d'or de son volet (`PageDesSentiers`).
+   */
+  invasion?: true
   /** Les mélanges réglés depuis le QG : la difficulté d'un palier se lit dessus. Absent : ceux du code. */
   melanges?: MelangesRegles
   /**

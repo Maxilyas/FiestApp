@@ -25,6 +25,7 @@ import type { DemandeLue } from '../../shared/cabinet/musee'
 import type { GesteDuCabinet } from '../../shared/cabinet/partie'
 import type { CleDeJeu } from '../../shared/cabinet/jeux/regle'
 import type { EpreuveDeSujet, EtatDesSujets, ReponseDuSujet } from '../../shared/sentiersDeSujets'
+import type { AssautVu, DemandeDeSaison, PageDeLInvasionAuQg, ReponseDAssautALaCarte, VueDeLInvasion } from '../../shared/invasion'
 import type { MemoireDuQuiz, QuizDef, QuizQuestionDef, QuizSummary } from '../../shared/library'
 import type { ArchiveSummary } from '../../shared/archive'
 import type { ModeleResume, PourQui } from '../../shared/modeles'
@@ -717,6 +718,18 @@ export const api = {
         req<EtatDesSentiers & { fin?: FinDEpreuve }>(`/api/campagne/epreuve/${encodeURIComponent(epreuve)}/abandon`, { method: 'POST' }),
       acheterVies: (nombre: number) => req<EtatDesSentiers>('/api/campagne/vies', { method: 'POST', body: JSON.stringify({ nombre }) }),
     },
+    /**
+     * L'Invasion (`shared/invasion.ts`), le second volet des sentiers : un
+     * assaut est une série d'un autre mode — sa correction et ses signalements
+     * passent par celles de la série.
+     */
+    invasion: {
+      etat: () => req<VueDeLInvasion>(DEPART.invasion),
+      commencer: (territoire: string, front: string) => req<AssautVu>('/api/campagne/invasion/assaut', { method: 'POST', body: JSON.stringify({ territoire, front }) }),
+      repondre: (assaut: string, index: number, choix: number) =>
+        req<ReponseDAssautALaCarte>(`/api/campagne/invasion/assaut/${encodeURIComponent(assaut)}/reponse`, { method: 'POST', body: JSON.stringify({ index, choix }) }),
+      appeler: (territoires: readonly string[]) => req<VueDeLInvasion>('/api/campagne/invasion/appel', { method: 'POST', body: JSON.stringify({ territoires }) }),
+    },
   },
   /**
    * Le Cabinet de curiosités (`shared/cabinet/vues.ts`) : sa traversée,
@@ -960,6 +973,12 @@ export const api = {
     programmer: (demande: { id?: string; fantome: string; jour: string; titre: string; ruban: string; mot: string; prix: string | null; prixFete: string | null; terrain?: string[] }) =>
       req<PageDesGrandsPrix>('/api/admin/grand-prix', { method: 'POST', body: JSON.stringify(demande) }),
     retirerLeGrandPrix: (id: string) => req<PageDesGrandsPrix>(`/api/admin/grand-prix/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    /** Les saisons de l'Invasion ; en programmer une, la régler, la retirer avant son début. Rend la page d'après. */
+    invasion: () => req<PageDeLInvasionAuQg>('/api/admin/invasion'),
+    programmerLInvasion: (demande: DemandeDeSaison) => req<PageDeLInvasionAuQg>('/api/admin/invasion', { method: 'POST', body: JSON.stringify(demande) }),
+    retirerLaSaison: (id: string) => req<PageDeLInvasionAuQg>(`/api/admin/invasion/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    /** Une saison en cours, fermée à l'instant. */
+    arreterLaSaison: (id: string) => req<PageDeLInvasionAuQg>(`/api/admin/invasion/${encodeURIComponent(id)}/arret`, { method: 'POST' }),
     /** Les affiches des nouveautés posées, chacune avec ce qu'elle a fait. */
     affiches: () => req<PageDesAffiches>('/api/admin/affiches'),
     /** Poser une affiche ; `id`, celui de l'envoi : refait, elle ne se pose pas deux fois. Rend la page d'après. */

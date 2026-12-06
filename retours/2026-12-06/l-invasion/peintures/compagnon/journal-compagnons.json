@@ -1,0 +1,990 @@
+[
+  {
+    "compagnon": "transfuge",
+    "nom": "feuille-lumineux",
+    "date": "2026-12-06T21:02:14.956Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 526,
+      "candidatesTokenCount": 1525,
+      "totalTokenCount": 2517,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 526
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 466,
+      "serviceTier": "standard"
+    },
+    "cout": 0.145904
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune",
+    "date": "2026-12-06T21:02:37.265Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 860,
+      "candidatesTokenCount": 1325,
+      "totalTokenCount": 2446,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 602
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 261,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141712
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles",
+    "date": "2026-12-06T21:02:37.426Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 860,
+      "candidatesTokenCount": 1348,
+      "totalTokenCount": 2452,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 602
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 244,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141784
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte",
+    "date": "2026-12-06T21:02:37.530Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 827,
+      "candidatesTokenCount": 1343,
+      "totalTokenCount": 2424,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 569
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 254,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141778
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclos",
+    "date": "2026-12-06T21:02:37.572Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 856,
+      "candidatesTokenCount": 1327,
+      "totalTokenCount": 2427,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 598
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 244,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141524
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte-decoupe",
+    "date": "2026-12-06T21:02:59.297Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 411,
+      "candidatesTokenCount": 1272,
+      "totalTokenCount": 1857,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 153
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 174,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139134
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte-decor",
+    "date": "2026-12-06T21:02:59.478Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 371,
+      "candidatesTokenCount": 1277,
+      "totalTokenCount": 1828,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 113
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 180,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139186
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune-decoupe",
+    "date": "2026-12-06T21:02:59.582Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 414,
+      "candidatesTokenCount": 1273,
+      "totalTokenCount": 1859,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 156
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 172,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139128
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune-decor",
+    "date": "2026-12-06T21:02:59.974Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 372,
+      "candidatesTokenCount": 1255,
+      "totalTokenCount": 1823,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 114
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 196,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139116
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-decor",
+    "date": "2026-12-06T21:03:10.235Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 365,
+      "candidatesTokenCount": 1266,
+      "totalTokenCount": 1828,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 107
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 197,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139246
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-decoupe",
+    "date": "2026-12-06T21:03:10.596Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 451,
+      "candidatesTokenCount": 1315,
+      "totalTokenCount": 2035,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 193
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 269,
+      "serviceTier": "standard"
+    },
+    "cout": 0.14087
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclos-depite",
+    "date": "2026-12-06T21:03:11.058Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 442,
+      "candidatesTokenCount": 1297,
+      "totalTokenCount": 1955,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 184
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 216,
+      "serviceTier": "standard"
+    },
+    "cout": 0.14
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclos-ravi",
+    "date": "2026-12-06T21:03:11.366Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 435,
+      "candidatesTokenCount": 1314,
+      "totalTokenCount": 1956,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 177
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 207,
+      "serviceTier": "standard"
+    },
+    "cout": 0.140082
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclos-triomphe",
+    "date": "2026-12-06T21:03:20.567Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 434,
+      "candidatesTokenCount": 1300,
+      "totalTokenCount": 1932,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 176
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 198,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139804
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte-ravi",
+    "date": "2026-12-06T21:03:31.554Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 435,
+      "candidatesTokenCount": 1295,
+      "totalTokenCount": 1914,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 177
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 184,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139578
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune-ravi",
+    "date": "2026-12-06T21:03:31.685Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 435,
+      "candidatesTokenCount": 1320,
+      "totalTokenCount": 2015,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 177
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 260,
+      "serviceTier": "standard"
+    },
+    "cout": 0.14079
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune-triomphe",
+    "date": "2026-12-06T21:03:31.801Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 434,
+      "candidatesTokenCount": 1302,
+      "totalTokenCount": 1969,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 176
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 233,
+      "serviceTier": "standard"
+    },
+    "cout": 0.140248
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "jeune-depite",
+    "date": "2026-12-06T21:03:33.035Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 442,
+      "candidatesTokenCount": 1310,
+      "totalTokenCount": 1959,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 184
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 207,
+      "serviceTier": "standard"
+    },
+    "cout": 0.140048
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte-depite",
+    "date": "2026-12-06T21:03:42.102Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 442,
+      "candidatesTokenCount": 1294,
+      "totalTokenCount": 1903,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 184
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 167,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139376
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "adulte-triomphe",
+    "date": "2026-12-06T21:03:42.272Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 434,
+      "candidatesTokenCount": 1320,
+      "totalTokenCount": 1918,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 176
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 164,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139636
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-ravi",
+    "date": "2026-12-06T21:03:42.856Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 435,
+      "candidatesTokenCount": 1317,
+      "totalTokenCount": 1959,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 177
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 207,
+      "serviceTier": "standard"
+    },
+    "cout": 0.140118
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-depite",
+    "date": "2026-12-06T21:03:43.696Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 442,
+      "candidatesTokenCount": 1304,
+      "totalTokenCount": 1951,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 184
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 205,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139952
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-triomphe",
+    "date": "2026-12-06T21:03:52.591Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 434,
+      "candidatesTokenCount": 1320,
+      "totalTokenCount": 1970,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 176
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 216,
+      "serviceTier": "standard"
+    },
+    "cout": 0.14026
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "etoiles-vivant-lunes",
+    "date": "2026-12-06T21:12:14.528Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 388,
+      "candidatesTokenCount": 1276,
+      "totalTokenCount": 1860,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 130
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 196,
+      "serviceTier": "standard"
+    },
+    "cout": 0.1394
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-eclipse",
+    "date": "2026-12-06T21:35:42.013Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 594,
+      "candidatesTokenCount": 1334,
+      "totalTokenCount": 2165,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 336
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 237,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse",
+    "date": "2026-12-06T21:35:42.548Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 575,
+      "candidatesTokenCount": 1345,
+      "totalTokenCount": 2189,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 317
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 269,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141478
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-cristal",
+    "date": "2026-12-06T21:35:43.344Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 599,
+      "candidatesTokenCount": 1410,
+      "totalTokenCount": 2252,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 341
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 243,
+      "serviceTier": "standard"
+    },
+    "cout": 0.141994
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse-decor",
+    "date": "2026-12-06T21:45:52.928Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 386,
+      "candidatesTokenCount": 1271,
+      "totalTokenCount": 1880,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 128
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 223,
+      "serviceTier": "standard"
+    },
+    "cout": 0.13966
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse-decoupe",
+    "date": "2026-12-06T21:45:53.984Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 472,
+      "candidatesTokenCount": 1316,
+      "totalTokenCount": 2030,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 214
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 242,
+      "serviceTier": "standard"
+    },
+    "cout": 0.1406
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse-triomphe",
+    "date": "2026-12-06T21:46:04.465Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 431,
+      "candidatesTokenCount": 1278,
+      "totalTokenCount": 1911,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 173
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 202,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139582
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse-depite",
+    "date": "2026-12-06T21:46:05.000Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 439,
+      "candidatesTokenCount": 1300,
+      "totalTokenCount": 1919,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 181
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 180,
+      "serviceTier": "standard"
+    },
+    "cout": 0.139598
+  },
+  {
+    "compagnon": "transfuge",
+    "nom": "eclat-nebuleuse-ravi",
+    "date": "2026-12-06T21:46:05.024Z",
+    "modele": "gemini-3-pro-image",
+    "taille": "1K",
+    "jetons": {
+      "promptTokenCount": 432,
+      "candidatesTokenCount": 1325,
+      "totalTokenCount": 1964,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 174
+        },
+        {
+          "modality": "IMAGE",
+          "tokenCount": 258
+        }
+      ],
+      "candidatesTokensDetails": [
+        {
+          "modality": "IMAGE",
+          "tokenCount": 1120
+        }
+      ],
+      "thoughtsTokenCount": 207,
+      "serviceTier": "standard"
+    },
+    "cout": 0.140208
+  }
+]

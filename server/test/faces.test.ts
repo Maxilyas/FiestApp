@@ -395,6 +395,7 @@ const reponse = (r: Pick<ReponseDuJournal, 'n' | 'qui' | 'question' | 'juste' | 
   epreuve: null,
   choisie: null,
   composee: null,
+  invasion: null,
   ...r,
 })
 

@@ -42,6 +42,7 @@ import {
   LEGENDAIRES,
   LEGENDAIRE_DES_DEFIS,
   PREFIXE_D_UN_CADEAU,
+  PREFIXE_DE_L_INVASION,
   PREFIXE_DU_PUITS,
   cleDuCabinet,
   cleDuPuits,
@@ -90,7 +91,7 @@ export type SorteDAvatar = 'legendaire' | 'divin' | 'portrait' | 'compagnon' | '
  * au Cabinet de curiosités. La pastille de sa case, et l'icône de chacune de
  * ses voies.
  */
-export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau' | 'puits'
+export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau' | 'puits' | 'invasion'
 
 export interface AvatarDeLAlbum {
   /** `lg:phenix`, `dv:seraphin`, `br:cerf`, `cp:loup-jeune`, ou l'emoji de collection lui-même. */
@@ -127,6 +128,8 @@ function lieuDuHautFait(cle: string): LieuDAvatar {
   // Un légendaire du puits du Sphinx (`Legendaire.puits`, le 29 novembre 2026) : rangé quand il y descend. Son lieu
   // ne paraît nulle part pour qui le puits est une surprise (`taitA`).
   if (cle.startsWith(PREFIXE_DU_PUITS)) return 'puits'
+  // L'avatar du butin de l'Invasion (`Legendaire.invasion`, le 6 décembre 2026) : rangé à la chute du vaisseau-mère.
+  if (cle.startsWith(PREFIXE_DE_L_INVASION)) return 'invasion'
   const h = hautFait(cle)
   const origine = h && origineDe(h)
   return origine ?? 'soiree'
@@ -186,10 +189,14 @@ function lAlbum(cabinet: boolean): readonly AvatarDeLAlbum[] {
   return [
     ...LEGENDAIRES.map(l => avatar(l.key, 'legendaire', 'legendaire', lieuxDuLegendaire(l, cabinet))),
     ...PORTRAITS.map(p => avatar(p.key, 'portrait', RARETE_DU_RANG[p.rang], ['sentiers'])),
-    ...COMPAGNONS.flatMap(c => [
-      ...c.formes.map(f => avatar(f.key, 'compagnon', f.rarete, f.rang === 0 ? SA_VENUE : [...SA_VENUE, 'niche'])),
-      ...(c.lumiere ? [avatar(c.lumiere.key, 'compagnon', c.lumiere.rarete, [...SA_VENUE, 'niche', 'eclat'])] : []),
-    ]),
+    ...COMPAGNONS.flatMap(c => {
+      // Le Transfuge ne vient que de l'Invasion (`Compagnon.invasion`) : sa venue est là, pas en boutique.
+      const venue: readonly LieuDAvatar[] = c.invasion ? ['invasion'] : SA_VENUE
+      return [
+        ...c.formes.map(f => avatar(f.key, 'compagnon', f.rarete, f.rang === 0 ? venue : [...venue, 'niche'])),
+        ...(c.lumiere ? [avatar(c.lumiere.key, 'compagnon', c.lumiere.rarete, [...venue, 'niche', 'eclat'])] : []),
+      ]
+    }),
     ...COLLECTION.map(c => avatar(c.emoji, 'emoji', rareteDeLEmoji(c.niveau), ['niveau'])),
     ...DIVINS.map(d => avatar(d.key, 'divin', 'divin', [])),
   ]
@@ -228,6 +235,7 @@ const DANS: Record<LieuDAvatar, string> = {
   'grand-prix': 'au Grand Prix',
   cadeau: 'en cadeau',
   puits: 'au puits',
+  invasion: 'dans l’Invasion',
 }
 
 /** « a, b et c », « a ou b » : une liste dite, son dernier lien devant le dernier. */
@@ -295,7 +303,15 @@ export function avatarsALui(p: ProfilDeLAlbum): Set<string> {
  * lieu « au puits », son compte et sa page n'existent pas pour lui.
  */
 function taitA(a: AvatarDeLAlbum, siens: ReadonlySet<string>, puitsMontre?: boolean): boolean {
-  if (a.sorte !== 'legendaire' || siens.has(a.cle)) return false
+  if (siens.has(a.cle)) return false
+  // Le compagnon de l'Invasion (`Compagnon.invasion`) : toutes ses formes se taisent à qui ne l'a pas — à qui l'a, sa
+  // première forme est à lui, et les suivantes se montrent à gagner, comme celles de tout compagnon.
+  if (a.sorte === 'compagnon') {
+    const f = formeDeCompagnon(a.cle)
+    const c = f && compagnonDe(f)
+    return !!c?.invasion && !siens.has(c.formes[0].key)
+  }
+  if (a.sorte !== 'legendaire') return false
   const l = legendaire(a.cle)
   return !!l?.secret || (!!l?.puits && !puitsMontre)
 }
@@ -405,6 +421,7 @@ const OU: Record<LieuDAvatar, string> = {
   'grand-prix': 'Au Grand Prix',
   cadeau: 'En cadeau',
   puits: 'Au puits',
+  invasion: 'Dans l’Invasion',
 }
 
 const compte = (acquis: number, requis: number, avant = '') => ({ acquis, requis, dit: `${avant}${formatNumber(acquis)} sur ${formatNumber(requis)}` })
@@ -452,6 +469,10 @@ function etapeDuHautFait(c: SimpleCondition, recompenses: ReadonlyMap<string, nu
   if (lieu === 'cadeau') {
     // Il ne se gagne pas : seul celui qui l'a reçu voit sa fiche, et sa voie se dit tenue.
     return { lieu, titre: `${OU.cadeau} : offert par l’administrateur`, regle: 'Il ne se gagne pas, il s’offre', tenue: tenu, progres: null }
+  }
+  if (lieu === 'invasion') {
+    // Secret : seul celui qui l'a voit sa fiche, et sa voie se dit tenue. Sans jauge — une saison se gagne ensemble.
+    return { lieu, titre: `${OU.invasion} : faire tomber le vaisseau-mère`, regle: 'Mener cinq assauts dans la saison où il tombe', tenue: tenu, progres: null }
   }
   if (lieu === 'puits') {
     // Sans jauge : l'album ne reçoit pas les statistiques du puits (`StatsDuPuits`, tenues en mémoire par le serveur),
@@ -540,13 +561,22 @@ export function voiesDeLAvatar(cle: string, p: ProfilDesVoies, cabinet: boolean 
     const c = compagnonDe(f)
     const sien = (p.compagnons ?? []).find(x => x.compagnon === c.key)
     // Sans jauge, et tenue dès qu'il est à lui, par où qu'il soit venu — un coffre, un cadeau : une fois suffit.
-    const venue: EtapeDUneVoie = {
-      lieu: 'boutique',
-      titre: `En boutique : ${formatNumber(PRIX_D_UN_COMPAGNON)} confettis`,
-      regle: `${c.nom} s’achète à sa première forme, puis grandit avec toi`,
-      tenue: !!sien,
-      progres: null,
-    }
+    // Le Transfuge vient de l'Invasion (`Compagnon.invasion`), au troisième palier de son butin — seul qui l'a lit sa fiche.
+    const venue: EtapeDUneVoie = c.invasion
+      ? {
+          lieu: 'invasion',
+          titre: `${OU.invasion} : dix-neuf territoires repris`,
+          regle: `${c.nom} rejoint qui a mené cinq assauts dans la saison, puis grandit avec toi`,
+          tenue: !!sien,
+          progres: null,
+        }
+      : {
+          lieu: 'boutique',
+          titre: `En boutique : ${formatNumber(PRIX_D_UN_COMPAGNON)} confettis`,
+          regle: `${c.nom} s’achète à sa première forme, puis grandit avec toi`,
+          tenue: !!sien,
+          progres: null,
+        }
     if (f.rang === 0) return [[venue]]
     const requis = JUSTES_DES_FORMES[f.rang]
     const tenue = !!sien && sien.rang >= f.rang

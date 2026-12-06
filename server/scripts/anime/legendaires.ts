@@ -748,6 +748,33 @@ export const LEGENDAIRES_PEINTS: LegendairePeint[] = [
     garde: 'the bull-headed giant — his head and both horns, his torso and golden collar, both arms and hands, the torch and the ball of thread',
     retirer: 'the labyrinth and its walls, the small torches on the walls, the lava, the thread winding away behind him, the embers, the sparks and the background',
   },
+  // L'avatar du butin de l'Invasion (le 6 décembre 2026, `Legendaire.invasion`) : à la chute du vaisseau-mère, tout ce
+  // que les Amnésiens avaient dévoré revient au monde. Une créature, pas une déesse — Mnémosyne, la mémoire, est déjà
+  // un Divin : une raie manta de lumière, que rien du catalogue ne dessine, ses ailes couvertes des signes de toutes les
+  // écritures, au-dessus de la Terre qui se rallume (le fond du même butin). Des signes, jamais des mots : la consigne
+  // de la carte refuse le texte. Ses ailes passent le bord du disque : elle sort tout entière du cercle. Sa version rare
+  // quitte l'or et le bleu de la nuit pour le marbre, l'argent et une nébuleuse violette.
+  {
+    id: 'memoire',
+    sujet:
+      'the Memory of the World, returning after an alien invasion — a colossal, majestic manta ray made of deep blue light, an original ' +
+      'creature, gliding toward the viewer through space just above the curve of the Earth, its whole body visible inside the image, its ' +
+      'two immense wings spread wide and gently curved like a great cloak, its two head fins curled forward, calm glowing golden eyes; its ' +
+      'wings and back are covered all over with glowing patterns made of the signs of every human script and knowledge — hieroglyphs, ' +
+      'cuneiform wedges, runes, star charts, musical notes, geometric diagrams — inlaid in gold leaf like an illuminated map, never ' +
+      'readable words; from its long thin tail a stream of tiny golden signs and sparks pours down toward the Earth like falling stars; ' +
+      'below it, the night side of the Earth is lighting up again, its cities glowing gold in a wave spreading across the continents; far ' +
+      'behind it, small and broken in two, a dark angular alien mothership tumbles away into the black, trailing debris. Palette: deep ' +
+      'blue, teal light and gold leaf against the black of space.',
+    rare:
+      'the Memory of the World becomes a manta of white marble and polished silver — its body pale and luminous like carved moonstone, its ' +
+      'patterns of signs glowing rose and violet instead of gold, its eyes pale violet; the stream from its tail turns to silver and rose ' +
+      'sparks; space becomes a deep violet nebula with silver stars, and the Earth below glows with a rose and violet dawn.',
+    garde: 'the manta ray — its whole body, both of its wide wings, its two head fins, its eyes and its long thin tail, with the glowing signs on it',
+    retirer: 'the Earth and its lights, the broken mothership and its debris, the stream of signs and sparks below its tail, the stars and the background',
+    fond: 'magenta',
+    entier: true,
+  },
 ]
 
 /** Les dix-neuf Divins : chacun sa silhouette de bijou. Rien de leurs règles, qui ne quittent jamais le serveur. */

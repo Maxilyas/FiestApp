@@ -63,9 +63,10 @@ test('/admin : le QG — la vue d’ensemble d’abord, son journal et son serve
   // salons en sont l'onglet (`qg-animateurs.test.ts`) ; les ancres d'avant y mènent encore, `#salons` compris. Le Grand
   // Prix, après les nouveautés, le 19 novembre 2026 (`grand-prix.test.ts`, `journal.test.ts`). Le Sphinx de l'accueil, après
   // le Cabinet, le 24 novembre 2026 (`qg-sphinx.test.ts`) ; le puits du Sphinx, juste après lui, le 29 (`qg-puits.test.ts`).
+  // L'Invasion, après le Grand Prix, sous « Animer », le 6 décembre 2026 (`invasion.test.ts`, `journal.test.ts`).
   assert.match(
     page,
-    /const ECRANS: readonly Ecran\[\] = \['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'grand-prix', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves'\]/,
+    /const ECRANS: readonly Ecran\[\] = \['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'grand-prix', 'invasion', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves'\]/,
   )
   assert.match(page, /const ANCIENNES: Record<string, Ecran> = \{ 'les-profils': 'profils', 'quiz-du-jour': 'jour' \}/)
   // « Les salons » est devenu l'onglet des animateurs : son adresse d'avant ouvre cet onglet, pas le carnet.
@@ -76,7 +77,7 @@ test('/admin : le QG — la vue d’ensemble d’abord, son journal et son serve
   // À l'ordinateur, le rail mène à chaque écran ; au téléphone, la feuille « Pages », tirée du même rail — mêmes groupes,
   // mêmes noms, même ordre, ses pastilles — : écrite à la main à côté, elle ne lui ressemblait plus (la revue
   // d'ergonomie du 4 novembre 2026). Chaque page dit ce qu'on y trouve, que la palette cherche aussi.
-  for (const e of ['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves']) {
+  for (const e of ['journal', 'erreurs', 'serveur', 'maintenance', 'activite', 'soirees', 'profils', 'animateurs', 'catalogue', 'jour', 'campagne', 'cabinet', 'sphinx', 'puits', 'duels', 'economie', 'signalements', 'annonces', 'affiches', 'invasion', 'base', 'direct', 'alertes', 'joueurs', 'telephones', 'questions', 'reserves']) {
     assert.match(page, new RegExp(`\\{ ecran: '${e}', nom: '[^']+', icone: '[a-z-]+', description: '[^']+'`), e)
   }
   assert.doesNotMatch(page, /<Ligne\s/, 'plus de liste des pages écrite à la main')
@@ -92,7 +93,7 @@ test('/admin : le QG — la vue d’ensemble d’abord, son journal et son serve
     ['null', "'direct'", "'alertes'", "'erreurs'", "'maintenance'", "'journal'"],
   )
   assert.deepEqual([...groupe('Technique').matchAll(/ecran: '([a-z]+)'/g)].map(m => m[1]), ['serveur', 'base', 'telephones'])
-  assert.deepEqual([...groupe('Animer').matchAll(/ecran: '([a-z]+)'/g)].map(m => m[1]), ['annonces', 'affiches'])
+  assert.deepEqual([...groupe('Animer').matchAll(/ecran: '([a-z]+)'/g)].map(m => m[1]), ['annonces', 'affiches', 'invasion'])
   // L'économie vit des modes ; « Profils » ressemblait à « Joueurs » : on y cherche quelqu'un.
   assert.match(groupe('Modes'), /\{ ecran: 'duels'[^}]*\},\s*(\/\/[^\n]*\n\s*)*\{ ecran: 'economie'/)
   assert.match(groupe('Audience'), /\{ ecran: 'profils', nom: 'Chercher un joueur'/)

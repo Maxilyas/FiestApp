@@ -42,11 +42,12 @@ export const QUESTIONS_POUR_JOUER = 10
  * s'y lisait en série, que les routes de la série acceptaient. Une série, une
  * épreuve d'un sentier, le défi de la semaine, un défi entre amis ou un duel
  * classé, une révision du carnet, une rencontre contre Automate, un parcours
- * de thème (`sujet`), une expédition, une partie du Cabinet de curiosités. Un
- * mode de plus s'écrit ici avant sa première partie (`campagne-modes.test.ts`
- * relit chaque insertion du serveur).
+ * de thème (`sujet`), une expédition, une partie du Cabinet de curiosités, un
+ * assaut de l'Invasion (`shared/invasion.ts`). Un mode de plus s'écrit ici,
+ * au bout — son bit en dépend (`bitDuMode`) —, avant sa première partie
+ * (`campagne-modes.test.ts` relit chaque insertion du serveur).
  */
-export const MODES_DE_SERIE = ['serie', 'sentier', 'defi', 'duel', 'revision', 'rencontre', 'sujet', 'expedition', 'cabinet'] as const
+export const MODES_DE_SERIE = ['serie', 'sentier', 'defi', 'duel', 'revision', 'rencontre', 'sujet', 'expedition', 'cabinet', 'invasion'] as const
 export type ModeDeSerie = (typeof MODES_DE_SERIE)[number]
 
 /**

@@ -1,5 +1,6 @@
 import express, { type Express, type Request, type Response } from 'express'
 import type { CampagneStore } from './core/campagne'
+import type { InvasionStore } from './core/invasion'
 import type { ProfileStore } from './auth/profiles'
 import { wrap } from './core/http'
 import { extrait, noterLeGeste } from './core/journalDesGestes'
@@ -16,6 +17,8 @@ interface CampagneDeps {
   profiles: ProfileStore
   /** Le puits du Sphinx, là où il existe : un palier de maître validé peut le desceller (`descellerLePuits`). */
   puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'>
+  /** L'Invasion, pour le point d'or de son volet sur la page des sentiers (`EtatDesSentiers.invasion`). */
+  invasion?: Pick<InvasionStore, 'aDesAssauts'>
 }
 
 /**
@@ -341,15 +344,20 @@ export function mountCampagne(app: Express, deps: CampagneDeps) {
 
   /** La page des sentiers : ses vies, ses paliers, son épreuve laissée — et son solde, pour racheter des vies. */
   const etatDesSentiers = async (profil: NonNullable<Awaited<ReturnType<typeof profilDe>>>): Promise<EtatDesSentiers> => {
-    const [etat, boutique] = await Promise.all([
+    const [etat, boutique, invasion] = await Promise.all([
       deps.campagne.etatDesSentiers(profil.id),
       // Une base qui se tait ôte le solde, pas les sentiers.
       deps.profiles.boutiqueDe(profil, jourDe(Date.now())).catch(e => {
         console.error('[sentiers] solde illisible :', e)
         return null
       }),
+      // Le point d'or du volet de l'Invasion : sans lui, la page n'a rien perdu.
+      deps.invasion?.aDesAssauts(profil.id).catch(e => {
+        console.error('[sentiers] assauts de l’Invasion illisibles :', e)
+        return false
+      }),
     ])
-    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }) }
+    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }), ...(invasion && { invasion: true as const }) }
   }
 
   app.get(

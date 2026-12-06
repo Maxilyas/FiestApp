@@ -9,6 +9,7 @@ import { gemme } from '../gemmes'
 import { NOM_RARETE } from '../../../shared/badges'
 import {
   COMPAGNONS,
+  compagnonMontre,
   JUSTES_DES_FORMES,
   NOM_D_UN_COMPAGNON_MAX,
   PRIX_D_UN_COMPAGNON,
@@ -76,7 +77,9 @@ export function GalerieDesCompagnons({
   const [erreur, setErreur] = useState('')
   const [bienvenue, setBienvenue] = useState<{ c: Compagnon; installe: boolean } | null>(null)
   const [brouillon, setBrouillon] = useState('')
-  const ordre = [...COMPAGNONS.filter(c => siens.some(a => a.compagnon === c.key)), ...COMPAGNONS.filter(c => !siens.some(a => a.compagnon === c.key))]
+  // Le Transfuge ne se montre qu'à qui l'a (`compagnonMontre`) : à rencontrer, il ne l'est pas — il vient de l'Invasion.
+  const montres = COMPAGNONS.filter(x => compagnonMontre(x, siens.map(a => a.compagnon)))
+  const ordre = [...montres.filter(c => siens.some(a => a.compagnon === c.key)), ...montres.filter(c => !siens.some(a => a.compagnon === c.key))]
   const c = fiche ? COMPAGNONS.find(x => x.key === fiche) ?? null : null
 
   const ouvrir = (cle: CleDeCompagnon) => {
@@ -191,7 +194,7 @@ export function GalerieDesCompagnons({
           ) : !c ? (
             <>
               <p className="galerie-sous">
-                <span className="muted small">{`${possedes} chez toi · ${COMPAGNONS.length - possedes} à rencontrer`}</span>
+                <span className="muted small">{`${possedes} chez toi · ${montres.length - possedes} à rencontrer`}</span>
                 <span className="galerie-solde" aria-label={`${formatNumber(solde)} confettis`}>
                   {enConfettis(solde)}
                 </span>

@@ -129,6 +129,9 @@ export const EMBLEMES: Record<string, string> = {
   papyrus: `<ellipse f cx="12" cy="5.2" rx="8" ry="2.6"/><ellipse f cx="12" cy="18.8" rx="8" ry="2.6"/><path s="1.7" d="M5 5.4v13.2M19 5.4v13.2"/><path s="1.5" d="M9 10.2h6M9 13.4h6"/>`,
   // La pyramide sous son croissant de lune, la nuit du Sphinx.
   nuitdusphinx: `<path f d="M2.5 21.5 11 9l8.5 12.5z"/><path f d="M17.4 2.6A5 5 0 1 0 21.4 9 4.2 4.2 0 0 1 17.4 2.6z"/>`,
+  // La balise du Signal (le butin de l'Invasion, le 6 décembre 2026) : son pylône, son voyant, et ses deux ondes de
+  // chaque côté — des traits, que leur cerne sombre détache du pylône.
+  lesignal: `<path f d="M12 10.8 8 21.6h8z"/><circle f cx="12" cy="8" r="2.2"/><path s="1.7" d="M8.6 4.6a5 5 0 0 0 0 6.8M15.4 4.6a5 5 0 0 1 0 6.8"/><path s="1.7" d="M5.6 2.4a8.6 8.6 0 0 0 0 11.2M18.4 2.4a8.6 8.6 0 0 1 0 11.2"/>`,
   // La montagne et son drapeau.
   sommet: `<path f d="M2 20.5 9.2 8l4 6.6 2.6-3.8 6.2 9.7z"/><path s="1.3" d="M9.2 8V2.8"/><path f d="M9.6 2.8h4.4l-1.3 1.5 1.3 1.5H9.6z"/>`,
 }

@@ -143,6 +143,16 @@ const ALLURES: Record<CleDeCompagnon, Allure> = {
     vivant: [{ cle: 'feuilles', mouvement: 'derive', taille: 172, devant: true }],
     lumiere: '#ffb7cf',
   },
+  // Le Transfuge (le 6 décembre 2026) : le disque d'une nuit qui s'éclaire d'or, l'or de la mémoire qu'il a rendue ;
+  // sa forme ultime sort du disque tout entière, ses petites lunes tournent autour d'elle. Sa métamorphose, la
+  // nébuleuse, a l'anneau orchidée de ses branchies : ni le rose du panda des cerisiers, ni le turquoise du loup-tempête.
+  transfuge: {
+    fond: ['#ffd98a', '#2a3f7a', '#0a0f2a'],
+    aura: '#ffd27a',
+    entiere: true,
+    vivant: [{ cle: 'lunes', mouvement: 'tourne', taille: 172, devant: true }],
+    lumiere: '#e48cff',
+  },
 }
 
 /**
@@ -161,6 +171,8 @@ const CIELS_RARES: Record<CleDeCompagnon, [string, string, string]> = {
   tortue: ['#fff0b3', '#b8892a', '#2a1c06'],
   luciole: ['#f0b8ff', '#7a2fa8', '#1e0833'],
   panda: ['#a8f0ff', '#1f7aa8', '#06223a'],
+  // La nuit d'or et de bleu du Transfuge : l'aube rose qu'aucune de ses scènes n'a.
+  transfuge: ['#ffc2e0', '#a8306f', '#2a0820'],
 }
 
 /** Une composante d'une couleur `#rrggbb`, de 0 à 1 : les tables d'un filtre. */

@@ -3,7 +3,8 @@ import type { InStatement } from '@libsql/client'
 import { lancerDeLaComposee } from '../../../shared/cabinet/jeux/filetEnDeuxTemps'
 import { deplier, estDuCabinet, idDuTableau } from '../../../shared/cabinet/pieces'
 import { deplieePourLeCabinet, vuesDuCabinet } from '../../../shared/cabinet/vues'
-import { bitDuMode } from '../../../shared/campagne'
+import { NIVEAUX, bitDuMode, type Niveau } from '../../../shared/campagne'
+import type { AssautLu, ReponseDeLAssaut } from '../../../shared/invasion'
 import { horsDeLaBase } from '../../../shared/horsDeLaBase'
 import { jourDe } from '../../../shared/jour'
 import { apresUnPassage, type SuiviDeRevision } from '../../../shared/revision'
@@ -99,6 +100,12 @@ export interface ReponseDuJournal {
    * à celui d'avant —, et rien d'autre : ses repères à soi la lisent (`placesAuFiletDe`).
    */
   composee: string | null
+  /**
+   * Son assaut de l'Invasion (`mode = 'invasion'`) : sa saison, son territoire, son front, et, lus avec sa série telle
+   * qu'elle est quand la réponse se lit, la brèche et la fin qu'il a — la dernière réponse d'un assaut se lit toujours
+   * après sa fin, écrite dans le même lot. Null hors de l'Invasion.
+   */
+  invasion: { saison: string; territoire: string; front: string; breche: boolean; fin: number | null } | null
 }
 
 /**
@@ -125,7 +132,7 @@ export function lectureDuJournal(depuis: number, limite = REPONSES_PAR_LECTURE):
 }
 
 const LECTURE_DU_JOURNAL = `SELECT COUNT(*) AS lues, MAX(n) AS jusqua,
-                 json_group_array(json_array(n, qui, serie, question, juste, le, repondue, joker, forme, mode, commencee, semaine, duel, ferme, json(detail), compagnon, json(epreuve), choisie, composee)) AS lignes
+                 json_group_array(json_array(n, qui, serie, question, juste, le, repondue, joker, forme, mode, commencee, semaine, duel, ferme, json(detail), compagnon, json(epreuve), choisie, composee, json(invasion))) AS lignes
           FROM (SELECT r.rowid AS n, s.profile_id AS qui, r.serie_id AS serie, r.reserve_id AS question, r.juste AS juste, r.repondue_le AS le,
                        r.choix IS NOT NULL AS repondue, r.joker AS joker, r.forme AS forme, r.compagnon AS compagnon, s.mode AS mode, s.commencee_le AS commencee,
                        CASE WHEN r.forme = 'filet' AND r.juste = 1 THEN r.composee END AS composee,
@@ -134,6 +141,7 @@ const LECTURE_DU_JOURNAL = `SELECT COUNT(*) AS lues, MAX(n) AS jusqua,
                             THEN json_extract(s.questions, '$[' || r.position || '].carnet', '$[' || r.position || '].categorie', '$[' || r.position || '].niveau', '$[' || r.position || '].cabinet.montre')
                        END AS detail,
                        CASE WHEN s.mode = 'sentier' THEN json_array(s.palier, s.branche, s.rejeu) END AS epreuve,
+                       CASE WHEN s.mode = 'invasion' THEN json_array(s.saison, s.territoire, s.sujet, s.breche, s.finie_le) END AS invasion,
                        CASE WHEN r.juste = 0 AND r.choix >= 0 AND json_valid(s.questions)
                             THEN json_extract(s.questions, '$[' || r.position || '].reponses[' || r.choix || ']')
                        END AS choisie
@@ -221,12 +229,18 @@ export interface LectureDuJournal {
 const texteOuNull = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const nombreOuNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v))
 
+/** Ce qu'une réponse d'assaut dit de son assaut ; null hors de l'Invasion, ou illisible. */
+function lireLAssaut(brut: unknown): ReponseDuJournal['invasion'] {
+  if (!Array.isArray(brut) || typeof brut[0] !== 'string' || typeof brut[1] !== 'string' || typeof brut[2] !== 'string') return null
+  return { saison: brut[0], territoire: brut[1], front: brut[2], breche: Number(brut[3]) === 1, fin: nombreOuNull(brut[4]) }
+}
+
 /** La ligne que rend `lectureDuJournal`, décodée. */
 export function lireLeJournal(ligne: Record<string, unknown> | undefined, limite = REPONSES_PAR_LECTURE): LectureDuJournal {
   const lues = Number(ligne?.lues ?? 0)
   const texte = ligne?.lignes
   const brutes = typeof texte === 'string' ? (JSON.parse(texte) as unknown[][]) : []
-  const reponses = brutes.map(([n, qui, serie, question, juste, le, repondue, joker, forme, mode, commencee, semaine, duel, ferme, detail, compagnon, epreuve, choisie, composee]): ReponseDuJournal => {
+  const reponses = brutes.map(([n, qui, serie, question, juste, le, repondue, joker, forme, mode, commencee, semaine, duel, ferme, detail, compagnon, epreuve, choisie, composee, invasion]): ReponseDuJournal => {
     const [carnet, categorie, niveau, montre] = Array.isArray(detail) ? detail : [null, null, null, null]
     const montrees = Array.isArray(montre) ? montre.filter((id): id is string => typeof id === 'string') : []
     const sonJoker = texteOuNull(joker)
@@ -256,6 +270,7 @@ export function lireLeJournal(ligne: Record<string, unknown> | undefined, limite
       // Un texte seulement : un chemin qui tombe sur un objet ou un nombre — une série d'une forme à elle — ne dit pas de leurre.
       choisie: typeof choisie === 'string' ? choisie : null,
       composee: typeof composee === 'string' ? composee : null,
+      invasion: lireLAssaut(invasion),
     }
   })
   return { reponses, jusqua: ligne?.jusqua === null || ligne?.jusqua === undefined ? 0 : Number(ligne.jusqua), aSuivre: lues >= limite }
@@ -471,6 +486,12 @@ function compter(comptes: Map<string, Compte>, question: string, juste: boolean)
   } else comptes.set(question, { justes: juste ? 1 : 0, total: 1 })
 }
 
+/** Un assaut tel que le journal le tient : ce que le pli de l'Invasion relit, ses réponses ajoutées une à une. */
+type AssautTenu = Omit<AssautLu, 'reponses' | 'breche' | 'fin'> & { reponses: ReponseDeLAssaut[]; breche: boolean; fin: number | null }
+
+/** La marche qu'une série a gardée pour sa question ; une moyenne pour ce qui ne se lit pas — une série d'avant les marches. */
+const niveauLu = (brut: string | null): Niveau => ((NIVEAUX as readonly string[]).includes(brut ?? '') ? (brut as Niveau) : 'moyen')
+
 export class JournalDesReponses {
   /** Le plus grand `rowid` lu : la lecture suivante part de là. */
   jusqua = 0
@@ -501,8 +522,21 @@ export class JournalDesReponses {
   private readonly justesDeTousParHeure = new Map<number, number>()
   /** Chaque question de la base qu'une partie a posée : sa dernière fois, ses modes (`questionsJouees`). */
   private readonly jouees = new Map<string, QuestionJouee>()
+  /**
+   * Les assauts de l'Invasion, saison par saison, chacun ses réponses dans
+   * l'ordre où elles sont venues : la carte se refait de là
+   * (`assautsDeLaSaison`, `etatDeLaSaison`), sans rien relire.
+   */
+  private readonly assauts = new Map<string, Map<string, AssautTenu>>()
+  /** Monte à chaque réponse d'assaut lue : la carte gardée d'une saison sait qu'elle est à refaire. */
+  versionDesAssauts = 0
 
   constructor(private readonly maintenant: () => number = Date.now) {}
+
+  /** Les assauts d'une saison de l'Invasion, chacun ses réponses dans l'ordre : ce que relit son pli (`etatDeLaSaison`). */
+  assautsDeLaSaison(saison: string): readonly AssautLu[] {
+    return [...(this.assauts.get(saison)?.values() ?? [])]
+  }
 
   /**
    * Les réponses d'une lecture : celles au-delà du plus grand `rowid` déjà
@@ -549,6 +583,23 @@ export class JournalDesReponses {
         if (r.le > j.derniere) j.derniere = r.le
         j.modes |= bit
       }
+    }
+    // L'Invasion : chaque assaut de chaque saison, ses réponses dans l'ordre. Sa fin et sa brèche viennent avec la
+    // réponse qui les lit écrites — sa dernière, lue dans le lot qui les écrit ou après lui.
+    if (r.invasion !== null && r.qui !== null) {
+      let saison = this.assauts.get(r.invasion.saison)
+      if (!saison) this.assauts.set(r.invasion.saison, (saison = new Map()))
+      let a = saison.get(r.serie)
+      if (!a) {
+        a = { id: r.serie, qui: r.qui, territoire: r.invasion.territoire, front: r.invasion.front, debut: r.commencee ?? r.le, reponses: [], breche: false, fin: null }
+        saison.set(r.serie, a)
+      }
+      a.reponses.push({ le: r.le, juste: r.juste, niveau: niveauLu(r.niveau) })
+      if (r.invasion.fin !== null) {
+        a.fin = r.invasion.fin
+        a.breche = r.invasion.breche
+      }
+      this.versionDesAssauts++
     }
     // L'administration des sentiers : chaque épreuve jouée pour de bon, ses réponses à chaque marche.
     if (r.epreuve !== null && !r.epreuve.rejeu && r.niveau !== null && r.commencee !== null) {

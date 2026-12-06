@@ -160,7 +160,8 @@ for (const t of THEMES) {
   const par = t.gagne?.par
   if (!par) continue
   // Ceux du puits s'ouvrent à la profondeur, que nulle étape d'une piste ne dit : rien ne les nomme (`themesMontres`).
-  if ('puits' in par) continue
+  // Celui de l'Invasion, à sa ligne rangée : une piste le nommerait à qui ne l'a pas.
+  if ('puits' in par || t.invasion) continue
   const r: Recompense = { sorte: 'theme', cle: t.key, nom: t.nom }
   if ('maitres' in par) etapeDe('maitres', par.maitres).recompenses.push(r)
   else if ('pages' in par) etapeDe('pages', par.pages).recompenses.push(r)

@@ -225,6 +225,16 @@ test('chaque route de l’administration qui change quelque chose se note avec s
     const sonProfil = await inscrireProfil(banc.url, 'essayeur', 'Sam', '🐎')
     ok(await faire(banc, `${admin}; ${sonProfil}`, `/api/admin/grand-prix/${grandPrix}/essai`), 'essayer un Grand Prix')
     ok(await faire(banc, admin, `/api/admin/grand-prix/${grandPrix}`, undefined, 'DELETE'), 'retirer un Grand Prix')
+    // Une saison de l'Invasion dans trois jours, retirée avant son début.
+    const jourDeLInvasion = jourDe(Date.now() + horloge.decalage + 3 * 24 * H)
+    const saison = await faire(banc, admin, '/api/admin/invasion', { jour: jourDeLInvasion, jours: 16 })
+    ok(saison, 'programmer une saison de l’Invasion')
+    ok(await faire(banc, admin, `/api/admin/invasion/${saison.corps.saisons[0].id}`, undefined, 'DELETE'), 'retirer une saison de l’Invasion')
+    // Puis une saison lancée tout de suite — l'essai de la préproduction —, arrêtée aussitôt.
+    const jourDeLEssai = jourDe(Date.now() + horloge.decalage)
+    const essai = await faire(banc, admin, '/api/admin/invasion', { jour: jourDeLEssai, jours: 1, maintenant: true })
+    ok(essai, 'lancer une saison de l’Invasion maintenant')
+    ok(await faire(banc, admin, `/api/admin/invasion/${essai.corps.saisons[0].id}/arret`), 'arrêter une saison de l’Invasion')
     // Le Sphinx de l'accueil : le compte d'administration tient le profil de Sam, où se range l'énigme dont il lit la
     // réponse — une des trois de la maquette, que le propriétaire a vues.
     ok(await faire(banc, admin, '/api/space/profil', { login: 'essayeur', password: 'motdepasse1' }), 'rattacher son profil')
@@ -345,6 +355,10 @@ test('chaque route de l’administration qui change quelque chose se note avec s
       `Grand Prix programmé : « Le Grand Prix de Léa », le ${jourEnToutesLettres(jourDuGrandPrix)}, contre le fantôme de Léa B.`,
       'Essai du Grand Prix « Le Grand Prix de Léa »',
       `Grand Prix retiré : « Le Grand Prix de Léa », le ${jourEnToutesLettres(jourDuGrandPrix)}`,
+      `Saison de l’Invasion programmée : 16 jours à partir du ${jourEnToutesLettres(jourDeLInvasion)}`,
+      `Saison de l’Invasion retirée : celle du ${jourEnToutesLettres(jourDeLInvasion)}`,
+      'Saison de l’Invasion lancée tout de suite : 1 jour',
+      `Saison de l’Invasion arrêtée : celle du ${jourEnToutesLettres(jourDeLEssai)}, après 1 jour`,
       // Son numéro et le profil où elle se range : jamais sa réponse.
       'Réponse d’une énigme du Sphinx lue au QG : n° 32 — comptée pour vue sur le profil de Sam (@essayeur)',
       // Le titre de la devinette : jamais une réponse, proposée ou juste.

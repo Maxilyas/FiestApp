@@ -6,7 +6,8 @@
 //
 // Deux sont offerts à tous ; les autres s'achètent en confettis, rangés à
 // l'échelle de rareté de l'étagère (`shared/badges.ts`), du Commun au
-// Légendaire — sauf sept, qu'aucune boutique ne vend : les deux du puits du
+// Légendaire — sauf huit, qu'aucune boutique ne vend : Le Signal, le butin de
+// l'Invasion (`CLE_DU_SIGNAL`) ; les deux du puits du
 // Sphinx, à ses paliers (plus bas, `PALIERS_DES_THEMES_DU_PUITS`) ; Babel, au douzième
 // palier de maître des sentiers du savoir ; L'Horloge astronomique, à la
 // cinquantième victoire au quiz du jour ; Le Ciel du jour, à trente jours
@@ -85,6 +86,12 @@ export interface Theme {
    * (`PLAQUES`, `shared/plaques.ts`).
    */
   camps?: readonly CampDuTheme[]
+  /**
+   * Le thème du butin de l'Invasion : il ne se gagne que par sa ligne rangée (`CLE_DU_SIGNAL`), et rien ne le nomme à
+   * qui ne l'a pas (`themesMontres`) — ni règle, ni vignette grise, ni place sur une piste : « Je ne veux pas rajouter
+   * de drapeaux ou choses comme ça dans la collection », le propriétaire. Une saison se gagne ensemble, ou est passée.
+   */
+  invasion?: true
 }
 
 /** Un camp d'un thème qui en a deux. */
@@ -110,6 +117,14 @@ const AUX_SENTIERS: OuSeGagne = { nom: 'Les sentiers', lien: '/campagne#sentiers
 const AU_QUIZ_DU_JOUR: OuSeGagne = { nom: 'Le quiz du jour', lien: '/jour' }
 const DANS_LA_SERIE: OuSeGagne = { nom: 'La série', lien: '/campagne' }
 const AU_PUITS: OuSeGagne = { nom: 'Le puits du Sphinx', lien: '/puits' }
+const DANS_L_INVASION: OuSeGagne = { nom: 'L’Invasion', lien: '/campagne#invasion' }
+
+/**
+ * La ligne que l'Invasion range au deuxième palier de son butin (`CLES_DU_BUTIN.theme`, `shared/invasion.ts`) :
+ * recopiée ici pour ne rien importer de la carte — ce module part dans la page d'entrée —, et comparée par
+ * `invasion-regles.test.ts`. Rangée, elle ne se reprend jamais : le thème reste à lui.
+ */
+export const CLE_DU_SIGNAL = 'invasion:signal'
 
 /**
  * Les paliers du puits qui ouvrent un thème — un choix de produit (le propriétaire, le 29 novembre 2026), dans
@@ -334,6 +349,17 @@ export const THEMES: readonly Theme[] = [
     humeur: 'Le désert sous les étoiles : le bleu-noir de la nuit et l’or chaud de la scène du Sphinx.',
     gagne: { regle: `le palier ${PALIERS_DES_THEMES_DU_PUITS.nuitdusphinx} du puits du Sphinx`, par: { puits: PALIERS_DES_THEMES_DU_PUITS.nuitdusphinx }, ou: AU_PUITS },
   },
+  // Le deuxième butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`), à treize territoires repris : le signal
+  // qui a rallié la résistance. Dessiné en CSS, comme ceux du puits — tu à qui ne l'a pas (`themesMontres`).
+  {
+    key: 'lesignal',
+    nom: 'Le Signal',
+    rarete: 'legendaire',
+    clair: false,
+    humeur: 'La console de nuit qui a rallié la résistance : la balise bat ses ondes, l’écran luit au phosphore, la ligne du signal court.',
+    gagne: { regle: 'le deuxième butin de l’Invasion, pour qui a mené cinq assauts', par: { cle: CLE_DU_SIGNAL }, ou: DANS_L_INVASION },
+    invasion: true,
+  },
 ]
 
 const PAR_CLE = new Map(THEMES.map(t => [t.key, t]))
@@ -343,13 +369,14 @@ export const THEMES_DU_PUITS: readonly Theme[] = THEMES.filter(t => t.gagne && '
 
 /**
  * Les thèmes qu'un joueur peut voir nommés ou comptés : tout le catalogue, moins ceux du puits tant que le puits reste
- * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production). Un thème du puits
- * qu'il possède se montre toujours. Une seule porte pour la collection, la loge, la boutique, les pistes et les
- * collectionneurs : la surprise ne tient que si personne n'énumère `THEMES` de son côté.
+ * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production), et moins celui de
+ * l'Invasion, qu'il n'a pas, le puits ouvert ou non (`Theme.invasion` : rien de plus dans la collection). Un thème du
+ * puits ou de l'Invasion qu'il possède se montre toujours. Une seule porte pour la collection, la loge, la boutique,
+ * les pistes et les collectionneurs : la surprise ne tient que si personne n'énumère `THEMES` de son côté.
  */
 export function themesMontres(possedes: readonly string[] | undefined, puitsMontre: boolean | undefined): readonly Theme[] {
-  if (puitsMontre) return THEMES
-  return THEMES.filter(t => !THEMES_DU_PUITS.includes(t) || (possedes?.includes(t.key) ?? false))
+  const aLui = (t: Theme) => possedes?.includes(t.key) ?? false
+  return THEMES.filter(t => (!t.invasion || aLui(t)) && (puitsMontre || !THEMES_DU_PUITS.includes(t) || aLui(t)))
 }
 
 export function theme(key: unknown): Theme | undefined {

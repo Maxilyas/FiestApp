@@ -2557,6 +2557,26 @@ Le prix, que le propriétaire peut trancher autrement : la découverte. Le bon n
 
 *Fichiers : `shared/cabinet/{bareme,partie,lecture,pouvoirs}.ts`, `shared/cabinet/jeux/{filetEnDeuxTemps,filets,regle}.ts`, `client/src/views/cabinet/jeux/FiletEnDeuxTemps.tsx`, `client/src/styles.css`, `server/scripts/calibrage-cabinet.ts`, `server/test/{cabinet-filet-en-deux-etapes,cabinet-filet-en-deux-temps,cabinet-ecran-filet,cabinet-secret}.test.ts`, `retours/2026-11-17/`*
 
+## L'Invasion
+
+### Une saison commune, dérivée des réponses de chacun
+**Contexte** : le 6 décembre 2026, le propriétaire voulait un mode où « tout le serveur peut participer », contre une invasion, sur une carte du monde à thèmes et à difficultés, avec des essais limités. Tout ce qui se joue seul avait déjà ses journaux ; rien ne se jouait à plusieurs hors d'une soirée.
+
+**Décision** : un assaut est une partie de la campagne (`mode = 'invasion'`), ses réponses vont au journal des réponses comme les autres, et la carte n'est jamais écrite : un pli pur (`etatDeLaSaison`) la refait de tous les assauts et appels de la saison, triés par l'instant de chaque réponse (invariant 14). Les bonus ne s'additionnent pas — le plus fort compte —, pour qu'aucune combinaison n'écrase la carte. L'emprise de chaque anneau se règle au QG sur les joueurs actifs, mesurée par un calibrage qui joue des saisons inventées ; elle s'écrit entière à la programmation.
+
+**Conséquence** : rien ne se désaccorde — un assaut effacé, une réponse retirée, et la carte suit ; quelques milliers de réponses par saison se replient à chaque changement du journal, la carte gardée entre deux. Deux réponses au même instant se départagent par l'identifiant de leur assaut : un banc à horloge figée le voit changer d'une fois à l'autre. À dix joueurs par jour, le vaisseau-mère tombe une saison sur cinq ; à sept, personne n'atteint le compagnon ; à treize, il tombe presque toujours.
+
+*Fichiers : `shared/invasion.ts`, `server/src/core/invasion.ts`, `server/scripts/calibrage-invasion.ts`, `server/test/{invasion,invasion-regles}.test.ts`*
+
+### Le butin se range, et se tait à qui ne l'a pas
+**Contexte** : « Compagnon extraterrestre, thème et fond me plaise bien et peut être un avatar aussi », puis « Je ne veux pas rajouter de drapeaux ou choses comme ça dans la collection » (le propriétaire). Quatre objets gagnés ensemble, pour qui a aidé, sans rien montrer de plus aux autres.
+
+**Décision** : chaque objet se gagne par une voie rangée (`invasion:<objet>`, sous `#invasion:<saison>`), rangée en fond chez qui a mené cinq assauts dès qu'un palier est atteint — jamais un trophée, jamais repris (invariant 22). Chaque catalogue lit sa clé (le fond, le thème par `gagne.par`, l'avatar par sa condition) ; le compagnon se donne en plus. Les quatre se taisent à qui ne les a pas — un drapeau dans chaque catalogue, filtré par la seule porte qui énumère le catalogue pour un joueur (`fondsMontres`, `themesMontres`, `compagnonMontre`, l'avatar secret) —, et leurs refus disent qu'ils n'existent pas, jamais leur règle. Écarté : les montrer à gagner, en silhouette — c'était ajouter à la collection ce que le propriétaire refusait.
+
+**Conséquence** : une nouvelle saison redonne le même butin sans rien dédoubler (la base écrit sans doublon). Peints par leurs chaînes, pour 4,22 $ en tout : l'avatar 0,42, le fond 0,14, la marche du thème 0,29, le compagnon 3,37 ; leurs originaux sont gardés sous `retours/2026-12-06/l-invasion/peintures/`.
+
+*Fichiers : `server/src/core/invasion.ts`, `shared/{fonds,themes,compagnons,legendaires,album,style}.ts`, `server/src/auth/profiles.ts`, `retours/2026-12-06/l-invasion/peintures/README.md`*
+
 ## L'outillage
 
 Le détail : [les tests](../contribuer/tests.md).

@@ -73,6 +73,8 @@ const ICONE_DU_LIEU: Record<LieuDuStyle, IconName> = {
   fete: 'calendar',
   cabinet: 'landmark',
   puits: 'help',
+  // Le bouclier de l'Invasion, celui de l'avatar de son butin dans l'album.
+  invasion: 'shield',
 }
 
 /**

@@ -251,6 +251,53 @@ export const DESSINS: Record<string, DessinDeCompagnon> = {
       triomphe: ['/compagnons/panda-eclat-sakura-triomphe-512.6d35ebd87b.webp', '/compagnons/panda-eclat-sakura-triomphe-256.20082c446c.webp'],
     },
   },
+  'cp:transfuge-eclos': {
+    perso: ['/compagnons/transfuge-eclos-perso-512.109284d620.webp', '/compagnons/transfuge-eclos-perso-256.d8f3e9d15a.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-eclos-ravi-512.fccad1bb91.webp', '/compagnons/transfuge-eclos-ravi-256.588d379f09.webp'],
+      depite: ['/compagnons/transfuge-eclos-depite-512.d702f7d3c1.webp', '/compagnons/transfuge-eclos-depite-256.3b978805a4.webp'],
+      triomphe: ['/compagnons/transfuge-eclos-triomphe-512.534bfa0834.webp', '/compagnons/transfuge-eclos-triomphe-256.5894fe201c.webp'],
+    },
+  },
+  'cp:transfuge-jeune': {
+    disque: ['/compagnons/transfuge-jeune-disque-512.2ea1c164fb.webp', '/compagnons/transfuge-jeune-disque-256.af431f3556.webp'],
+    perso: ['/compagnons/transfuge-jeune-perso-512.4e8fd1811d.webp', '/compagnons/transfuge-jeune-perso-256.fb6c70ac79.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-jeune-ravi-512.46d491ffbf.webp', '/compagnons/transfuge-jeune-ravi-256.b3b4eb22ef.webp'],
+      depite: ['/compagnons/transfuge-jeune-depite-512.fd96d47004.webp', '/compagnons/transfuge-jeune-depite-256.cff5fa16d0.webp'],
+      triomphe: ['/compagnons/transfuge-jeune-triomphe-512.b72044e7ad.webp', '/compagnons/transfuge-jeune-triomphe-256.0d6d2d3008.webp'],
+    },
+  },
+  'cp:transfuge-adulte': {
+    disque: ['/compagnons/transfuge-adulte-disque-512.5ad8e65f4d.webp', '/compagnons/transfuge-adulte-disque-256.2f43db5c61.webp'],
+    perso: ['/compagnons/transfuge-adulte-perso-512.893f306285.webp', '/compagnons/transfuge-adulte-perso-256.2a8e533ccb.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-adulte-ravi-512.bda22f6f41.webp', '/compagnons/transfuge-adulte-ravi-256.a32ec97140.webp'],
+      depite: ['/compagnons/transfuge-adulte-depite-512.abe96040b4.webp', '/compagnons/transfuge-adulte-depite-256.6aff3c1573.webp'],
+      triomphe: ['/compagnons/transfuge-adulte-triomphe-512.18cf976409.webp', '/compagnons/transfuge-adulte-triomphe-256.18e2a201ce.webp'],
+    },
+  },
+  'cp:transfuge-etoiles': {
+    disque: ['/compagnons/transfuge-etoiles-disque-512.3489ed7e87.webp', '/compagnons/transfuge-etoiles-disque-256.7c5428a1ef.webp'],
+    perso: ['/compagnons/transfuge-etoiles-perso-512.bbf20a74f9.webp', '/compagnons/transfuge-etoiles-perso-256.9ad8753c9c.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-etoiles-ravi-512.91940ddda9.webp', '/compagnons/transfuge-etoiles-ravi-256.1e4aa08af9.webp'],
+      depite: ['/compagnons/transfuge-etoiles-depite-512.ac58b5c9d2.webp', '/compagnons/transfuge-etoiles-depite-256.3a322858a3.webp'],
+      triomphe: ['/compagnons/transfuge-etoiles-triomphe-512.074a774f25.webp', '/compagnons/transfuge-etoiles-triomphe-256.41492fc37a.webp'],
+    },
+    vivant: {
+      lunes: ['/compagnons/transfuge-etoiles-vivant-lunes-512.52cd6c2dba.webp', '/compagnons/transfuge-etoiles-vivant-lunes-256.92c325c537.webp'],
+    },
+  },
+  'cp:transfuge-nebuleuse': {
+    disque: ['/compagnons/transfuge-eclat-nebuleuse-disque-512.75fc45b1a5.webp', '/compagnons/transfuge-eclat-nebuleuse-disque-256.16221edf03.webp'],
+    perso: ['/compagnons/transfuge-eclat-nebuleuse-perso-512.0d8a3822d4.webp', '/compagnons/transfuge-eclat-nebuleuse-perso-256.fe21eef601.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-eclat-nebuleuse-ravi-512.e41dd95efa.webp', '/compagnons/transfuge-eclat-nebuleuse-ravi-256.f49c42e984.webp'],
+      depite: ['/compagnons/transfuge-eclat-nebuleuse-depite-512.b9603be978.webp', '/compagnons/transfuge-eclat-nebuleuse-depite-256.450d529176.webp'],
+      triomphe: ['/compagnons/transfuge-eclat-nebuleuse-triomphe-512.1671a9881d.webp', '/compagnons/transfuge-eclat-nebuleuse-triomphe-256.2e1bacde2f.webp'],
+    },
+  },
 }
 
 // Évalué, le dessin est là pour tout `Avatar` de la page (voir `medaillons.ts`).

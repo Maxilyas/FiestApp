@@ -81,8 +81,9 @@ test('l’album : tous les avatars qui se gagnent, une fois chacun, rangés en s
   // lit —, que les pages ne montrent qu'à qui les a (`pagesDeLAlbum`, plus bas) ; et le premier légendaire offert,
   // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même ; et Dédale et
   // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), et Le Minotaure (le 30), qu'une surprise tait à qui le puits
-  // ne se montre pas.
-  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 62, divin: 19 })
+  // ne se montre pas ; et la Mémoire du monde, l'avatar du butin de l'Invasion (le 6 décembre 2026), secrète, et les
+  // quatre formes du Transfuge, son compagnon, une par page, et sa métamorphose, légendaire, qu'on ne voit qu'à qui l'a.
+  assert.deepEqual(parPage, { commune: 24, peucommune: 28, rare: 38, epique: 26, legendaire: 65, divin: 19 })
 })
 
 test('la rareté dit ce qu’un avatar demande : plus haut sur le sentier, plus rare ; sa forme ultime, légendaire', () => {
@@ -163,16 +164,21 @@ test('chaque avatar dit où il se gagne — voie après voie ; un Divin, nulle p
     dedale: 'puits',
     oedipe: 'puits',
     minotaure: 'puits',
+    // Elle tombe avec le vaisseau-mère, dans l'Invasion (`Legendaire.invasion`).
+    memoire: 'invasion',
   })
   for (const p of PORTRAITS) assert.deepEqual(avatarDeLAlbum(p.key, FERME)!.lieux, ['sentiers'], p.key)
   for (const c of COLLECTION) assert.deepEqual(avatarDeLAlbum(c.emoji, FERME)!.lieux, ['niveau'], c.emoji)
   for (const d of DIVINS) assert.deepEqual(avatarDeLAlbum(d.key, FERME)!.lieux, [], d.key)
   // Un compagnon s'achète — la luciole aussi, depuis le 31 octobre 2026 — ; ses formes suivantes, dans sa niche ; sa métamorphose, par l'Éclat.
+  // Le Transfuge, lui, vient de l'Invasion (`Compagnon.invasion`), puis grandit dans sa niche comme les autres.
   for (const f of FORMES_DES_COMPAGNONS) {
-    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, f.rang === 0 ? ['boutique'] : ['boutique', 'niche'], f.key)
+    const venue = f.compagnon === 'transfuge' ? 'invasion' : 'boutique'
+    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, f.rang === 0 ? [venue] : [venue, 'niche'], f.key)
   }
   for (const f of METAMORPHOSES) {
-    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, ['boutique', 'niche', 'eclat'], f.key)
+    const venue = f.compagnon === 'transfuge' ? 'invasion' : 'boutique'
+    assert.deepEqual(avatarDeLAlbum(f.key, FERME)!.lieux, [venue, 'niche', 'eclat'], f.key)
   }
   // D'une phrase, à l'oreille : ses voies sont l'une ou l'autre, les étapes d'une voie toutes à la fois.
   const dit = (cle: string) => ouIlSeGagne(avatarDeLAlbum(cle, FERME)!, FERME)
@@ -241,7 +247,8 @@ test('une page par rareté : ce qu’on a d’abord, puis ce qui reste, chacun d
     'cp:panda-erable',
     'cp:panda-sakura',
   ])
-  assert.deepEqual(legendaires.slice(44), COMPAGNONS.flatMap(c => [c.formes[3].key, ...(c.lumiere ? [c.lumiere.key] : [])]))
+  // Le Transfuge se tait à qui ne l'a pas : ceux de la boutique seulement.
+  assert.deepEqual(legendaires.slice(44), COMPAGNONS_DE_LA_BOUTIQUE.flatMap(c => [c.formes[3].key, ...(c.lumiere ? [c.lumiere.key] : [])]))
   // Une seule règle compte l'album, sa ligne de « Ma collection » et son total.
   assert.deepEqual(compteDeLAlbum(LEA), { acquis: 9, total: 186 })
   assert.deepEqual(compteDeLAlbum(LEA), { acquis: pages.reduce((s, p) => s + p.acquis, 0), total: pages.reduce((s, p) => s + p.total, 0) })
@@ -599,7 +606,9 @@ test('la luciole, le Cabinet ouvert ou fermé : en boutique, comme les autres �
   // Elle est partie le 10 novembre 2026, et ce qui disait un compagnon gagné (`Compagnon.gagne`) le 16, avec
   // l'Expédition : tous se vendent, et un compagnon qui se gagnerait écrirait d'abord sa voie dans l'album
   // (`shared/album.ts`), sans quoi sa fiche dirait « En boutique ».
-  assert.deepEqual(COMPAGNONS_DE_LA_BOUTIQUE, COMPAGNONS, 'un compagnon hors de la boutique : sa voie est à écrire dans l’album')
+  // Le seul hors de la boutique, le Transfuge (le 6 décembre 2026), a la sienne : l'Invasion (`Compagnon.invasion`).
+  assert.deepEqual(COMPAGNONS.filter(c => !COMPAGNONS_DE_LA_BOUTIQUE.includes(c)).map(c => c.key), ['transfuge'], 'un compagnon hors de la boutique : sa voie est à écrire dans l’album')
+  assert.deepEqual(voiesDeLAvatar('cp:transfuge-eclos', LEA, true).map(v => v.map(e => e.lieu)), [['invasion']])
   const album = readFileSync(new URL('../../shared/album.ts', import.meta.url), 'utf8')
   assert.doesNotMatch(album, /Complète une salle de ton musée|compléter une salle`|la Première traversée'/, 'une voie du musée ou de l’Expédition, que rien n’atteint')
 })

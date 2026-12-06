@@ -33,6 +33,8 @@ after(() => {
 
 const AUX_PALIERS = ['margelle', 'calcaire', 'descente', 'nappe', 'labyrinthe', 'obsidienne', 'magma', 'sans-fond', 'profondeurs'] as const
 const CLES = [...AUX_PALIERS, 'sanctuaire'] as const
+// Le catalogue que montre un puits ouvert : tous les fonds, moins celui de l'Invasion, qu'aucun profil de ces épreuves n'a.
+const TOUS = FONDS.filter(f => !f.invasion).length
 const DU_PUITS = new Set<string>(CLES)
 const stats = (profondeur: number): StatsDuPuits => ({ ...RIEN_DU_PUITS, profondeur })
 const rien: CeQuOuvreUnFond = { niveau: 1, jour: { joues: 0, victoires: 0 }, recompenses: new Map() }
@@ -151,9 +153,9 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     // Pas de puits (la production) : rien du puits.
     let d = await detail()
     assert.equal(d.puitsMontre, false)
-    assert.equal(fondsMontres(d.fonds, d.puitsMontre).length, FONDS.length - CLES.length)
+    assert.equal(fondsMontres(d.fonds, d.puitsMontre).length, TOUS - CLES.length)
     assert.deepEqual(objetsDuStyle('fonds', d as never).map(o => o.cle).filter(c => DU_PUITS.has(c)), [])
-    assert.equal((await compte()).total, FONDS.length - CLES.length)
+    assert.equal((await compte()).total, TOUS - CLES.length)
     // Le refus ne dit pas la règle d'un fond que personne ne devrait connaître.
     await assert.rejects(profils.update(id, { fond: 'sans-fond' }), /Ce fond de carte n’existe pas/)
     await assert.rejects(profils.update(id, { fond: 'sanctuaire' }), /Ce fond de carte n’existe pas/)
@@ -163,7 +165,7 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     profils.puitsDuProfil = () => null
     d = await detail()
     assert.equal(d.puitsMontre, false)
-    assert.equal((await compte()).total, FONDS.length - CLES.length)
+    assert.equal((await compte()).total, TOUS - CLES.length)
     await assert.rejects(profils.update(id, { fond: 'margelle' }), /n’existe pas/)
 
     // Le puits ouvert : tous se montrent et se comptent, à gagner.
@@ -171,7 +173,7 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     d = await detail()
     assert.equal(d.puitsMontre, true)
     assert.deepEqual(d.fonds, [])
-    assert.equal((await compte()).total, FONDS.length)
+    assert.equal((await compte()).total, TOUS)
     const objets = objetsDuStyle('fonds', d as never)
     assert.deepEqual(objets.filter(o => DU_PUITS.has(o.cle)).map(o => [o.cle, o.aLui, o.etape.lieu, o.court]), [
       ['margelle', false, 'puits', 'palier 10'],
@@ -196,16 +198,16 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     d = await detail()
     assert.equal(d.puitsMontre, true)
     assert.deepEqual(d.fonds, ['margelle'])
-    assert.deepEqual(await compte(), { partie: 'fonds', acquis: 1, total: FONDS.length })
+    assert.deepEqual(await compte(), { partie: 'fonds', acquis: 1, total: TOUS })
   } finally {
     profils.close()
   }
 })
 
 test('le catalogue montré : un fond du puits qu’il possède se montre toujours', () => {
-  assert.equal(fondsMontres([], false).length, FONDS.length - CLES.length)
-  assert.equal(fondsMontres(undefined, undefined).length, FONDS.length - CLES.length)
-  assert.equal(fondsMontres([], true).length, FONDS.length)
+  assert.equal(fondsMontres([], false).length, TOUS - CLES.length)
+  assert.equal(fondsMontres(undefined, undefined).length, TOUS - CLES.length)
+  assert.equal(fondsMontres([], true).length, TOUS)
   assert.deepEqual(fondsMontres(['descente', 'sanctuaire'], false).filter(f => f.puits !== undefined).map(f => f.key), ['descente', 'sanctuaire'])
   // Les autres fonds ne dépendent jamais du puits.
   assert.ok(fondsMontres([], false).every(f => f.puits === undefined))

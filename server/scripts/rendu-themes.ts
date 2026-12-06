@@ -83,6 +83,12 @@ try {
     const badge = base.prepare(`INSERT INTO profile_badges (profile_id, badge, soiree_id, space_id, emoji, title, created_at) VALUES (?, ?, ?, '', '🏅', ?, 1)`)
     for (let i = 0; i < 50; i++) badge.run(id, 'hf:laurier', `#jour:2026-01-${i}`, 'Laurier')
     for (const cle of ['hf:infatigable:2', 'hf:alpiniste:3', 'hf:elite:2', 'mois:2026-09']) badge.run(id, cle, '#jour:2026-09-30', cle)
+    // Les lignes rangées qui ouvrent un thème (`gagne.par.cle` — le butin de l'Invasion compris), lues dans le catalogue
+    // plutôt que recopiées : un thème de plus qui se gagne ainsi s'y range de lui-même. Une fois chacune.
+    for (const t of THEMES) {
+      const par = t.gagne?.par
+      if (par && 'cle' in par && !['hf:infatigable:2', 'hf:alpiniste:3'].includes(par.cle)) badge.run(id, par.cle, '#jour:2026-09-29', t.nom)
+    }
     for (const p of PAGES) badge.run(id, cleDeLaPage(p.mois), `#jour:2026-${p.mois}-24`, p.nom)
     base.close()
   }

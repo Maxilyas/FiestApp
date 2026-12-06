@@ -156,7 +156,9 @@ test('la surprise : scellé et rien fait, rien ne les nomme ni ne les compte ; o
     assert.ok(!dansLAlbum(d).includes(DEDALE) && !dansLAlbum(d).includes(OEDIPE))
     assert.ok(!lieux(d).includes('puits'), 'le lieu « au puits » ne paraît dans aucune liste')
     const compteScelle = compteDeLAlbum(d)
-    assert.equal(compteScelle.total, AVATARS_DE_L_ALBUM.length - LEGENDAIRES_DU_PUITS.length - LEGENDAIRES.filter(l => l.secret).length, 'ni dans le total de l’album')
+    // Ni le compagnon de l'Invasion, que ce profil n'a pas : ses formes se taisent (`compagnonMontre`).
+    const transfuge = AVATARS_DE_L_ALBUM.filter(a => a.cle.startsWith('cp:transfuge-')).length
+    assert.equal(compteScelle.total, AVATARS_DE_L_ALBUM.length - LEGENDAIRES_DU_PUITS.length - LEGENDAIRES.filter(l => l.secret).length - transfuge, 'ni dans le total de l’album')
     assert.equal(compteDeLaCollection(d as never).familles.find(f => f.famille === 'avatars')!.parties[0].total, compteScelle.total, 'ni dans « Ma collection »')
     assert.ok(!legendairesVisibles(d.legendaires, d.puitsMontre).some(l => l.puits))
     assert.ok(!lesPlusProches(d.hautsFaits, d.legendaires, 100).some(p => p.key === DEDALE || p.key === OEDIPE), 'ni « le plus proche »')

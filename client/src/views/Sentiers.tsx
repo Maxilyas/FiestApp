@@ -151,7 +151,16 @@ export function lesSentiers(): Promise<EtatDesSentiers> {
  * « La série · Les sentiers » de la campagne, ne paraît que sur la carte :
  * on ne change pas de mode au milieu d'un chemin.
  */
-export function Sentiers({ onglets, onSerie }: { onglets: ReactNode; onSerie: () => void }) {
+export function Sentiers({
+  onglets,
+  onSerie,
+  onLu,
+}: {
+  onglets: ReactNode
+  onSerie: () => void
+  /** Chaque état lu : la page des sentiers en tire le point d'or du volet de l'Invasion (`EtatDesSentiers.invasion`). */
+  onLu?: (etat: EtatDesSentiers) => void
+}) {
   const [etat, setEtat] = useState<EtatDesSentiers | null>(null)
   const [ecran, setEcranBrut] = useState<Ecran>({ e: 'chargement' })
   const [ouvert, setOuvert] = useState<CleDeBranche | null>(() => sentierDeLAdresse(window.location.hash))
@@ -168,6 +177,7 @@ export function Sentiers({ onglets, onSerie }: { onglets: ReactNode; onSerie: ()
   const relire = async () => {
     const lu = await lesSentiers()
     setEtat(lu)
+    onLu?.(lu)
     return lu
   }
 
