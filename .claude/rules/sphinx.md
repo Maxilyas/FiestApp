@@ -7,7 +7,7 @@ paths:
   - "server/test/{sphinx-pur,sphinx-accueil,sphinx-ecran,sphinx-annonce,qg-sphinx,voile-des-divins}.test.ts"
   - "server/test/passeur.ts"
   - "client/src/sphinx.ts"
-  - "client/src/components/{Sphinx,PhraseDuDivin,QgSphinx}.tsx"
+  - "client/src/components/{Sphinx,PhraseDuDivin,QuiADesMots,QgSphinx}.tsx"
   - "client/src/components/sphinx.css"
   - "server/scripts/{rendu-sphinx,rendu-sphinx-qg}.ts"
 ---
@@ -43,6 +43,7 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
 - `client/src/sphinx.ts` — ce que l'accueil en sait sans le faire venir, léger (l'accueil anonyme l'importe) : s'il surgit ou s'épingle (`ceQueMontreLeSphinx`, sur `MissionsDuJour.sphinx` et les soirées où revenir), son chargement (`leSphinx`, `aLaDemande` : son code **et** sa feuille, `import('./components/sphinx.css')`), et ce qu'il retient sous try/catch — le son (`quizz.sphinx.son`, muet sans lui), sa présentation jouée ce jour-là (`quizz.sphinx.presente`), ce qu'il laisse à l'album en y menant (`quizz.sphinx.album`, la session : la fiche à ouvrir, le mot à retourner)
 - `client/src/components/Sphinx.tsx` · `sphinx.css` — la visite (`VisiteDuSphinx` : elle lit `GET /api/joueur/sphinx`, attend une seconde et demie que l'accueil soit à lui — rien d'ouvert par-dessus —, puis la scène, `SceneDuSphinx`, un scénario qui attend chaque toucher, choix et issue, et dit chaque geste au serveur), la boîte (`BoiteDuSphinx`, `Frappe`), l'énigme (`ParcheminDeLEnigme`), l'épingle (`EpingleDuSphinx`), le sable et la mosaïque sur deux toiles, les sons en WebAudio. Ses répliques sont celles de la maquette (`DIT`), le prénom à la place de Léa ; ses classes commencent par `sx-`, et sa feuille porte la police pixel — Pixelify Sans, OFL, hébergée dans `client/public/fonts/` (le latin, le latin étendu, sa licence)
 - `client/src/components/PhraseDuDivin.tsx` — la phrase d'un Divin mot à mot (un trait par lettre, les petits mots offerts, ses mots en or), ce que tous en ont trouvé et sa jauge, le mot du Sphinx dans l'album (`ConseilDuSphinx` : à qui n'est pas habitué, `JOURS_DE_L_HABITUE` sur `FENETRE_DE_L_HABITUE`) ; ses règles dans `styles.css`, aux jetons du thème — la visite les repose à ses couleurs de nuit. La visite et l'album la partagent : l'album l'importe sans faire venir la visite
+- `client/src/components/QuiADesMots.tsx` — à qui demander ses mots, dans l'album seul (la maquette validée le 6 décembre 2026, `retours/2026-12-06/qui-a-des-mots/`) : la ligne sous la phrase (`QuiADesMotsDeLaPhrase`, `ceQueDitLaLigne`), la feuille « À qui demander » (`FeuilleDeQuiADesMots`, qui lit la liste à son ouverture) et sa liste sans état (`ListeDeQuiADesMots`, que `sphinx-ecran.test.ts` rend dans Node) ; ses règles `.qui-*` dans `styles.css`, ses lignes celles de la feuille des amis (`.ligne-joueur`, `.joueurs-trouves`)
 - L'accueil (`ProfilApp.tsx`) : ses missions lues par `useMissionsDuJour`, ce que la visite devient gardé à côté (`sphinxIci` : un geste ne relit pas les missions), l'épingle passée à `AccueilJouer` (`epingle`, posée à côté du nom d'« Entre amis »), la visite rendue après la barre du menu. L'album (`AlbumDesAvatars.tsx`) : sa page des Divins lit le Sphinx en s'ouvrant, allume la case du Divin du moment (`album-moment`) et passe la phrase à ses fiches par un contexte (`LeSphinxDeLAlbum`, `SaPhrase`)
 - `server/scripts/rendu-sphinx.ts` — la visite pas à pas et ses cas, mesurée à chaque photo (règle de la skill `regarder-le-rendu`) ; `server/test/sphinx-ecran.test.ts`, ce qui ne se voit qu'en lisant le code
 - Le QG (`/admin#sphinx`, « Sphinx » sous « Modes », après le Cabinet ; règle `qg.md`) : `shared/qgSphinx.ts` — ce que la page reçoit, des comptes (`PageDuSphinxAuQg`, `EnigmeAuQg`, `ReponseDuSphinxAuQg`, `ISSUES_DES_VISITES`, `visitesParJour`, `reussiteDe`) — ; `server/src/sphinxDuQg.ts` — `GET /api/admin/sphinx` et « Voir la réponse », `POST /api/admin/sphinx/enigmes/:numero/reponse`, noté au journal des gestes (sorte `profil`, sa cible le profil de l'administrateur) — ; dans `Sphinx` (`core/sphinx.ts`), `auQg` (la page, d'un lot, `ProfileStore.lecturesDuSphinxAuQg`), `reponseAuQg` (`compterUneEnigmePourVue`, une ligne `vue:<numéro>`) et les habitués du jour en mémoire (`noterLHabitue`, que `decider` et la ligne des missions appellent, sa page ouverte ou non) ; `client/src/components/QgSphinx.tsx` — le Divin du moment, les phrases reconstituées, l'audience, jour par jour (`GrapheDuTemps`, aux couleurs d'état des traversées du Cabinet, `.qg-sphinx-*`), énigme par énigme (la table des questions, `qg-jouees-table`), la feuille d'une énigme et « Voir la réponse », la porte de la maintenance ; `server/test/qg-sphinx.test.ts` ; `server/scripts/rendu-sphinx-qg.ts` la photographie, l'énigme n° 32 seule ouverte
@@ -325,15 +326,31 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   (`sphinx-accueil.test.ts`, `phraseInventeeDuSphinx`) : une vraie légende
   dans un test, c'est un mot de plus dans le dépôt.
 - **À qui demander, de mémoire** (`quiADesMotsPour`) : les trouveurs de la
-  mémoire du Sphinx (`trouveurs`, leur compte `mots` — `COUNT(DISTINCT mot)`
-  dans `motsDuSphinx`, tenu à chaque mot gagné), sans lui, sans un masqué
+  mémoire du Sphinx (`trouveurs`, leurs places — `GROUP_CONCAT(DISTINCT mot)`
+  dans `motsDuSphinx`, tenues à chaque mot gagné), sans lui, sans un masqué
   (`masque`, branché par `server.ts` sur `JourStore.estMasque`), les
   suspendus jamais lus ; ses amis d'abord (`CampagneStore.amisDe`, lu de front
-  dans `lire` — une lecture qui tombe ne coûte que leur ordre). Seule la page
-  du Sphinx le dit (`vue` avec `amis`) ; un verdict, non. Dans l'album, un nom
-  ouvre sa carte par un crochet à lui (`useCarteDeQuiADesMots`) :
+  dans `lire` — une lecture qui tombe ne coûte que leur ordre). **Les places
+  restent au serveur** : elles comptent ce qui lui manque de chacun
+  (`pourToi` — les places d'un trouveur moins ce qu'il lit sur sa phrase,
+  `quiLus` : trouvé, appris, ou toute la phrase à qui la connaît), et seuls
+  des nombres partent (invariant 21) ; `sphinx-accueil.test.ts` cherche les
+  mots cachés et `places` dans la liste. **La page du Sphinx n'en porte
+  qu'un aperçu** (`apercuDeQui` : combien, combien pour lui, trois visages —
+  `visagesDe`, `pourToiDAbord`, `shared/sphinx.ts`, la même règle à la
+  page), ses visages d'un `byIds` pour toutes ses phrases ; **la liste
+  entière vient à l'ouverture de la fenêtre** (`GET /api/joueur/sphinx/qui`,
+  `Sphinx.quiADesMots`, ses fiches d'un `byIds`, nommés sur toute la liste
+  par `nomsAffiches`) — dans la page, elle grossirait avec le nombre
+  d'habitués. Une inscription juste rend l'aperçu refait (ce qui lui manque
+  a changé), un verdict non ; la liste lue refait la ligne de sa fiche
+  (`apercuDe`). L'aperçu a pris un nom neuf : une page d'avant lisait
+  `quiADesMots`, une liste, et se serait arrêtée sur un objet. Dans l'album,
+  un nom ouvre sa carte par un crochet à lui (`useCarteDeQuiADesMots`) :
   `useCarteDUnProfil` importe `state.ts`, qui lit sa fenêtre au chargement,
-  et l'album se rend dans Node (`grille-avatars.test.ts`).
+  et l'album se rend dans Node (`grille-avatars.test.ts`). **La feuille se
+  rend avant la carte** (`AlbumDesAvatars`, `quiOuvert`) : deux voiles fixes
+  au même étage, la carte doit venir après pour passer devant.
 - **L'annonce d'une phrase retrouvée est une carte de l'administrateur**
   (sorte `phrase` d'`AnnonceDeLAdministrateur`), couchée en bandeau à la place
   d'« À la une » (`AnnonceDeLaPhrase`, `.annonce-phrase`) : en carte, l'accueil

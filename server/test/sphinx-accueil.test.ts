@@ -474,9 +474,11 @@ test('un mot qu’on t’a dit s’inscrit sur ton trait : juste et déjà trouv
     await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐼')
     const inscrire = (cookie: string, corps: unknown) =>
       ecrire(banc.url, '/api/joueur/sphinx/inscrire', corps, cookie).then(async r => ({ status: r.status, corps: (await r.json()) as any }))
+    const qui = (cookie: string, divin: string = DIVIN_DU_MOMENT) => lire(banc, cookie, `/api/joueur/sphinx/qui?divin=${encodeURIComponent(divin)}`)
     const descend = { divin: DIVIN_DU_MOMENT, place: placeDe('descend'), mot: 'DESCEND' }
-    // Sa page fermée, sa porte aussi.
+    // Sa page fermée, sa porte aussi — et la liste ne se lit pas.
     assert.equal((await inscrire(tom, descend)).status, 423)
+    assert.deepEqual([(await qui(tom)).status, (await qui(tom)).corps.bientot], [423, 'sphinx'])
     await ouvrir(banc, admin)
 
     // Léa a trouvé deux mots, Zoé un ; les mots de tous se relisent au démarrage.
@@ -484,16 +486,33 @@ test('un mot qu’on t’a dit s’inscrit sur ton trait : juste et déjà trouv
     aTrouve(banc, 'zoe', ['défie'])
     await banc.redemarrer()
 
-    // Tom n'en a aucun : il voit qui en a, et combien — jamais lesquels, ni lui-même.
+    // Tom n'en a aucun : la fiche lui dit combien en ont, combien en ont qu'il n'a pas, et leurs visages — jamais lesquels,
+    // ni lui-même. La liste entière vient à la demande (la fenêtre « À qui demander », le 6 décembre 2026).
     const avant = (await leSphinx(banc, tom)).phrase
+    assert.equal(avant.quiADesMots, undefined, 'la liste d’avant ne part plus')
+    assert.deepEqual(avant.apercuDeQui, {
+      combien: 2,
+      pourToi: 2,
+      visages: [
+        { id: idDe(banc, 'lea'), avatar: '🦊' },
+        { id: idDe(banc, 'zoe'), avatar: '🐼' },
+      ],
+    })
+    for (const cache of ['descend', 'temps', 'défie']) assert.ok(!JSON.stringify(avant).includes(cache), `${cache} ne part pas vers Tom`)
+    const tous = await qui(tom)
+    assert.equal(tous.status, 200, tous.corps.error)
     assert.deepEqual(
-      avant.quiADesMots.map((q: any) => [q.nom, q.mots]),
+      tous.corps.qui.map((q: any) => [q.nom, q.avatar, q.mots, q.pourToi]),
       [
-        ['Léa', 2],
-        ['Zoé', 1],
+        ['Léa', '🦊', 2, 2],
+        ['Zoé', '🐼', 1, 1],
       ],
     )
-    for (const cache of ['descend', 'temps', 'défie']) assert.ok(!JSON.stringify(avant).includes(cache), `${cache} ne part pas vers Tom`)
+    for (const q of tous.corps.qui) assert.ok(!('places' in q), 'des nombres, jamais leurs places')
+    for (const cache of ['descend', 'temps', 'défie']) assert.ok(!JSON.stringify(tous.corps).includes(cache), `${cache} ne part pas dans la liste`)
+    // Un Divin inconnu, un Divin dont le Sphinx ne parle pas encore : rien.
+    assert.equal((await qui(tom, 'dv:inconnu')).status, 400)
+    assert.equal((await qui(tom, ORDRE_DU_SPHINX[1])).status, 409)
 
     // Un mot juste que personne n'a trouvé : la même réponse qu'un faux, et une erreur de moins.
     const personne = await inscrire(tom, { divin: DIVIN_DU_MOMENT, place: placeDe('jamais'), mot: 'jamais' })
@@ -504,6 +523,15 @@ test('un mot qu’on t’a dit s’inscrit sur ton trait : juste et déjà trouv
     assert.deepEqual([juste.status, juste.corps.juste, juste.corps.erreursRestantes], [200, true, 4])
     assert.deepEqual(juste.corps.phrase.mots[placeDe('descend')], { forme: '_______', texte: 'descend', appris: true })
     assert.deepEqual([juste.corps.phrase.siens, juste.corps.phrase.appris], [0, 1])
+    // Ce qui lui manque de Léa a changé : l'aperçu revient avec la phrase, et la liste le dit — un de moins chez elle.
+    assert.deepEqual([juste.corps.phrase.apercuDeQui.combien, juste.corps.phrase.apercuDeQui.pourToi], [2, 2])
+    assert.deepEqual(
+      (await qui(tom)).corps.qui.map((q: any) => [q.nom, q.pourToi]),
+      [
+        ['Léa', 1],
+        ['Zoé', 1],
+      ],
+    )
     // Il le garde, sur tous ses appareils, après un redémarrage ; il ne s'inscrit pas deux fois.
     await banc.redemarrer()
     assert.equal((await leSphinx(banc, tom)).phrase.mots[placeDe('descend')].appris, true)
@@ -511,11 +539,23 @@ test('un mot qu’on t’a dit s’inscrit sur ton trait : juste et déjà trouv
     // Un petit mot offert ne s'inscrit pas, un Divin inconnu non plus.
     assert.equal((await inscrire(tom, { divin: DIVIN_DU_MOMENT, place: placeDe('sur'), mot: 'sur' })).status, 400)
     assert.equal((await inscrire(tom, { divin: 'dv:inconnu', place: 1, mot: 'x' })).status, 400)
-    // Appris n'est pas trouvé : il ne rejoint pas ceux à qui demander, et Léa ne voit que Zoé.
+    // Appris n'est pas trouvé : il ne rejoint pas ceux à qui demander, et Léa ne voit que Zoé, qui a un mot pour elle.
     assert.deepEqual(
-      (await leSphinx(banc, lea)).phrase.quiADesMots.map((q: any) => q.nom),
-      ['Zoé'],
+      (await qui(lea)).corps.qui.map((q: any) => [q.nom, q.mots, q.pourToi]),
+      [['Zoé', 1, 1]],
     )
+    // Deux Léa au même visage se marquent à l'affichage, sur toute la liste (invariant 17) — jamais en base.
+    const autreLea = await inscrireProfil(banc.url, 'lea2', 'Léa', '🦊')
+    aTrouve(banc, 'lea2', ['jamais'])
+    await banc.redemarrer()
+    const avecDeuxLea = (await qui(tom)).corps.qui.map((q: any) => [q.nom, q.pourToi])
+    assert.deepEqual(avecDeuxLea[0], ['Léa', 1], 'la plus riche en mots d’abord')
+    // Un mot chacune, arrivées le même jour : leur ordre est celui de leur identifiant, tiré à chaque banc.
+    assert.deepEqual(avecDeuxLea.slice(1).sort(), [
+      ['Léa (2)', 1],
+      ['Zoé', 1],
+    ])
+    assert.deepEqual((await qui(autreLea)).corps.qui.map((q: any) => q.nom), ['Léa', 'Zoé'], 'sans elle-même, elle n’a pas d’homonyme')
 
     // Cinq erreurs par jour : au-delà, il demande, il ne devine plus — même juste.
     for (const restantes of [3, 2, 1, 0]) {

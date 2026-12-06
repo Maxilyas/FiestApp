@@ -6,9 +6,10 @@ import type { Sphinx } from './core/sphinx'
 import { wrap } from './core/http'
 import { readPlayerToken } from './auth/http'
 import { quiEstCe } from './maintenance'
+import { PAGES_FERMABLES } from '../../shared/maintenance'
 
 export interface DepsDesRoutesDuSphinx {
-  sphinx: Pick<Sphinx, 'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire' | 'divinsDeTous' | 'lireLaLegende' | 'annoncerLaDescente'>
+  sphinx: Pick<Sphinx, 'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire' | 'quiADesMots' | 'divinsDeTous' | 'lireLaLegende' | 'annoncerLaDescente'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -113,6 +114,27 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
       const profil = await profilDe(req, res)
       if (!profil) return
       const issue = await deps.sphinx.inscrire(profil.id, req.body)
+      if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
+      else res.json(issue)
+    }),
+  )
+
+  // « À qui demander » (`?divin=`, la fenêtre de la fiche du Divin dans l'album — la maquette validée le 6 décembre 2026) :
+  // tous ceux qui ont des mots de cette phrase, combien, et combien lui en manquent — jamais lesquels. Lue à l'ouverture de
+  // la fenêtre, pas avec l'album : elle grossit avec le nombre d'habitués. Sa page fermée pour lui, rien ne se lit : 423,
+  // comme ses portes.
+  app.get(
+    '/api/joueur/sphinx/qui',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const fermee = sphinxFermePour(deps, req)
+      if (fermee) {
+        const page = PAGES_FERMABLES.sphinx
+        res.status(423).json({ error: fermee === 'bientot' ? `${page.bientot} : reviens dans quelques jours` : `${page.titre} : reviens un peu plus tard`, [fermee]: 'sphinx' })
+        return
+      }
+      const issue = await deps.sphinx.quiADesMots(profil.id, req.query.divin)
       if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
       else res.json(issue)
     }),

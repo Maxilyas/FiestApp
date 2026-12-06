@@ -665,7 +665,8 @@ const A_PART = `(${LIGNES_A_PART_DU_SPHINX.map(e => `'${e}'`).join(', ')})`
 
 /**
  * Un profil qui a trouvé un mot de la phrase d'un Divin : son prénom et son visage (les homonymes, invariant 17), quand
- * d'abord, et combien de ses mots — à qui les demander (`quiADesMotsPour`), jamais lesquels.
+ * d'abord, et les places de ses mots — à qui les demander (`quiADesMotsPour`). Les places restent au serveur : elles
+ * comptent ce qui manque à chacun (`pourToi`), et la page n'en reçoit que des nombres, jamais lesquelles (invariant 21).
  */
 export interface TrouveurDuSphinx {
   id: string
@@ -673,7 +674,7 @@ export interface TrouveurDuSphinx {
   avatar: string
   legendaire: string | null
   le: number
-  mots: number
+  places: number[]
 }
 
 /** Ce que ses missions du jour lisent de son profil, d'un lot (`lecturesDesMissions`). */
@@ -3013,7 +3014,7 @@ export class ProfileStore {
     const [lus, qui, recentes, descentes] = await this.client.batch(
       [
         'SELECT divin, mot, MIN(COALESCE(close_le, proposee_le)) AS le FROM profile_sphinx WHERE mot IS NOT NULL GROUP BY divin, mot',
-        `SELECT s.divin, s.profile_id, MIN(COALESCE(s.close_le, s.proposee_le)) AS le, COUNT(DISTINCT s.mot) AS n, p.name, p.avatar, p.legendaire
+        `SELECT s.divin, s.profile_id, MIN(COALESCE(s.close_le, s.proposee_le)) AS le, GROUP_CONCAT(DISTINCT s.mot) AS places, p.name, p.avatar, p.legendaire
            FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id AND p.disabled_at IS NULL
           WHERE s.mot IS NOT NULL GROUP BY s.divin, s.profile_id`,
         { sql: 'SELECT divin, COALESCE(close_le, proposee_le) AS le FROM profile_sphinx WHERE mot IS NOT NULL AND COALESCE(close_le, proposee_le) >= ?', args: [depuis] },
@@ -3040,7 +3041,11 @@ export class ProfileStore {
         avatar: String(r.avatar),
         legendaire: r.legendaire == null ? null : String(r.legendaire),
         le: Number(r.le),
-        mots: Number(r.n ?? 0),
+        // Ses places, une fois chacune (`DISTINCT`) : « 3,7,12 ». Le compte de ses mots en vient.
+        places: String(r.places ?? '')
+          .split(',')
+          .filter(Boolean)
+          .map(Number),
       })
     }
     for (const t of trouveurs.values()) t.sort((a, b) => a.le - b.le || a.id.localeCompare(b.id))

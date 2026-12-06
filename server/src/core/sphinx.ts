@@ -20,14 +20,17 @@ import {
   FENETRE_DE_L_HABITUE,
   GESTES_DU_SPHINX,
   JOURS_DE_L_HABITUE,
-  QUI_A_DES_MOTS_MONTRES,
   VISITE_CLOSE,
+  pourToiDAbord,
+  visagesDe,
+  type ApercuDeQuiADesMots,
   type EnigmeDuSphinx,
   type EtapeDeLaSolution,
   type EtatDeLaVisite,
   type GesteDuSphinx,
   type InscriptionDuSphinx,
   type QuiADesMots,
+  type QuiADesMotsDUnePhrase,
   type SphinxOuvert,
   type MotDeLaPhrase,
   type PhraseAFinir,
@@ -566,29 +569,49 @@ export function motsEgaux(tape: string, texte: string): boolean {
   return lu === lettresDuMot(texte) || lu === lettresDuMot(texte.replace(ELISION, ''))
 }
 
+/** La fiche d'un profil telle que `byIds` la rend : l'avatar qu'il porte se lit d'elle. */
+type FicheDUnTrouveur = NonNullable<Awaited<ReturnType<ProfileStore['byIds']>>[number]>
+
+/** Un de ceux qui ont des mots d'une phrase, tel que la mémoire du Sphinx le lit : sans son avatar porté ni son nom marqué. */
+export interface QuiADesMotsLu {
+  id: string
+  name: string
+  avatar: string
+  legendaire: string | null
+  mots: number
+  pourToi: number
+  ami?: true
+}
+
 /**
- * À qui demander : ceux qui ont trouvé des mots d'une phrase, et combien —
- * jamais lesquels (invariant 21). Ses amis d'abord, puis les plus riches en
- * mots, puis les premiers venus ; jamais lui-même, ni un masqué du
- * classement (`masque`), et les suspendus ne sont jamais lus
- * (`motsDuSphinx`). Les `QUI_A_DES_MOTS_MONTRES` premiers, nommés comme on
- * les lit (`nomsAffiches`, invariant 17), et combien d'autres.
+ * À qui demander : ceux qui ont trouvé des mots d'une phrase, combien, et
+ * combien lui en manquent — jamais lesquels (invariant 21) : `connus`, les
+ * places qu'il lit sur sa phrase, restent ici, et seuls des nombres partent.
+ * Dans l'ordre de « Tous » : ses amis d'abord, puis les plus riches en mots,
+ * puis les premiers venus ; jamais lui-même, ni un masqué du classement
+ * (`masque`), et les suspendus ne sont jamais lus (`motsDuSphinx`). Tous :
+ * huit noms et « et 15 autres », qu'on ne pouvait pas ouvrir, jusqu'au
+ * 6 décembre 2026 (la fenêtre « À qui demander », `GET /api/joueur/sphinx/qui`).
  */
 export function quiADesMotsPour(
   trouveurs: readonly TrouveurDuSphinx[],
   moi: string,
   amis: ReadonlySet<string>,
   masque: (id: string) => boolean,
-): { liste: QuiADesMots[]; autres: number } {
-  const qui = trouveurs
-    .filter(t => t.id !== moi && !masque(t.id) && t.mots > 0)
-    .sort((a, b) => Number(amis.has(b.id)) - Number(amis.has(a.id)) || b.mots - a.mots || a.le - b.le || a.id.localeCompare(b.id))
-  const montres = qui.slice(0, QUI_A_DES_MOTS_MONTRES)
-  const marques = nomsAffiches(montres.map(t => ({ id: t.id, name: t.name, avatar: t.avatar, legendaire: t.legendaire })))
-  return {
-    liste: montres.map(t => ({ id: t.id, nom: marques.get(t.id) ?? t.name, mots: t.mots, ...(amis.has(t.id) && { ami: true as const }) })),
-    autres: qui.length - montres.length,
-  }
+  connus: ReadonlySet<number>,
+): QuiADesMotsLu[] {
+  return trouveurs
+    .filter(t => t.id !== moi && !masque(t.id) && t.places.length > 0)
+    .sort((a, b) => Number(amis.has(b.id)) - Number(amis.has(a.id)) || b.places.length - a.places.length || a.le - b.le || a.id.localeCompare(b.id))
+    .map(t => ({
+      id: t.id,
+      name: t.name,
+      avatar: t.avatar,
+      legendaire: t.legendaire,
+      mots: t.places.length,
+      pourToi: t.places.filter(p => !connus.has(p)).length,
+      ...(amis.has(t.id) && { ami: true as const }),
+    }))
 }
 
 /**
@@ -1213,43 +1236,129 @@ export class Sphinx {
       const decision = this.decider(profileId, aujourdhui, activites, lignes)
       const siennes = decision.aPoser ? await this.poser(profileId, decision.aPoser) : lignes
       const jours = joursJoues(activites, aujourdhui)
+      const vue = this.vue(profileId, aujourdhui, siennes)
+      // Chaque phrase dit à qui demander ses mots, en aperçu : la page du Sphinx, que l'album lit — un verdict ne le redit pas.
+      const [phrase, ...reconstituees] = await this.avecQui([vue.phrase, ...vue.reconstituees], profileId, new Set(amis))
       return {
         habitue: estHabitue(jours),
         joursJoues: jours,
         ...(dejaApparu(siennes) && { dejaApparu: true as const }),
-        ...this.vue(profileId, aujourdhui, siennes, new Set(amis)),
+        ...vue,
+        phrase,
+        reconstituees: reconstituees.flatMap(r => r ?? []),
       }
     })
   }
 
-  /**
-   * La visite du jour et les phrases, telles qu'il les voit. `amis` donné — la
-   * page du Sphinx, que l'album lit —, chaque phrase dit aussi à qui demander
-   * ses mots (`quiADesMotsPour`) ; un verdict ne le redit pas.
-   */
-  private vue(
-    profileId: string,
-    aujourdhui: string,
-    lignes: readonly LigneDuSphinx[],
-    amis?: ReadonlySet<string>,
-  ): Pick<SphinxOuvert, 'visite' | 'phrase' | 'reconstituees' | 'aFinir'> {
+  /** La visite du jour et les phrases, telles qu'il les voit. */
+  private vue(profileId: string, aujourdhui: string, lignes: readonly LigneDuSphinx[]): Pick<SphinxOuvert, 'visite' | 'phrase' | 'reconstituees' | 'aFinir'> {
     const mots = this.motsDeTous()
     const porte = new Set(this.deps.profiles.divinsOf(profileId))
     const moment = this.moment()
     const ligne = visiteEnCours(lignes, aujourdhui)
-    const avecQui = (phrase: PhraseDuSphinx | null): PhraseDuSphinx | null => {
-      if (!phrase || !amis) return phrase
-      const { liste, autres } = quiADesMotsPour(this.trouveurs.get(phrase.divin.key) ?? [], profileId, amis, this.deps.masque ?? (() => false))
-      return { ...phrase, quiADesMots: liste, ...(autres > 0 && { autresQuiEnOnt: autres }) }
-    }
     const aFinir = this.aFinir(lignes, porte)
     return {
       visite: ligne ? this.visiteDe(ligne, lignes, porte) : null,
-      phrase: moment ? avecQui(this.phraseDe(moment, lignes, porte)) : null,
+      phrase: moment ? this.phraseDe(moment, lignes, porte) : null,
       // Chacune telle qu'il la voit (`phraseVue`) : entière seulement s'il l'a choisie — la légende ne part plus à tous. Un
       // Divin descendu y est, sa phrase dévoilée comme une phrase reconstituée (le 6 décembre 2026).
-      reconstituees: phrasesDevoilees(mots, undefined, this.legende, this.descendus()).flatMap(r => avecQui(this.phraseDe(r.divin.key, lignes, porte)) ?? []),
+      reconstituees: phrasesDevoilees(mots, undefined, this.legende, this.descendus()).flatMap(r => this.phraseDe(r.divin.key, lignes, porte) ?? []),
       ...(aFinir && { aFinir }),
+    }
+  }
+
+  // ── À qui demander ses mots ──────────────────────────────────────────────
+  //
+  // La fiche du Divin, dans l'album, ne dit d'eux qu'un aperçu — combien en
+  // ont, combien en ont qu'il n'a pas, trois visages —, et la liste entière
+  // vient quand il ouvre la fenêtre « À qui demander » (la maquette validée
+  // le 6 décembre 2026, `retours/2026-12-06/qui-a-des-mots/`). Huit noms en
+  // pastilles et « et 15 autres », qu'on ne pouvait pas ouvrir, prenaient
+  // 188 px en 360 × 640 jusque-là. Des nombres seulement, jamais lesquels de
+  // leurs mots (invariant 21) : les places restent ici.
+
+  /**
+   * Ceux qui ont des mots de cette phrase, sans lui ni un masqué, et ce qui
+   * lui manque de chacun : un mot qu'il lit sur sa phrase — trouvé, appris,
+   * ou toute la phrase à qui la connaît — ne lui manque pas.
+   */
+  private quiLus(phrase: PhraseDuSphinx, profileId: string, amis: ReadonlySet<string>): QuiADesMotsLu[] {
+    const connus = new Set(phrase.mots.flatMap((m, i) => (m.texte !== undefined ? [i] : [])))
+    return quiADesMotsPour(this.trouveurs.get(phrase.divin.key) ?? [], profileId, amis, this.deps.masque ?? (() => false), connus)
+  }
+
+  /** Leurs fiches, d'un aller-retour au plus (`byIds`) : l'avatar qu'ils portent, et leur prénom du moment. */
+  private async fichesDe(ids: readonly string[]): Promise<Map<string, FicheDUnTrouveur>> {
+    const uniques = [...new Set(ids)]
+    if (uniques.length === 0) return new Map()
+    return new Map((await this.deps.profiles.byIds(uniques)).flatMap(p => (p ? [[p.id, p] as const] : [])))
+  }
+
+  /**
+   * Son visage, tel qu'on le voit partout : l'avatar qu'il porte, sa finition,
+   * son Éclat (la convention « un seul avatar ») — de sa fiche ; sans elle, ce
+   * que la mémoire des mots en sait.
+   */
+  private visageDe(q: QuiADesMotsLu, fiche: FicheDUnTrouveur | undefined): ApercuDeQuiADesMots['visages'][number] {
+    const apparence = fiche ? apparenceDeLAvatar(this.deps.profiles.apparenceDe(fiche)) : q.legendaire ? { legendaire: q.legendaire } : {}
+    return { id: q.id, avatar: fiche ? this.deps.profiles.avatarPorte(fiche) : q.avatar, ...(q.ami && { ami: true as const }), ...apparence }
+  }
+
+  /**
+   * Ses phrases avec l'aperçu de ceux à qui demander leurs mots
+   * (`apercuDeQui`) — absent quand personne n'en a. Les visages de toutes ses
+   * phrases d'un seul aller-retour au plus.
+   */
+  private async avecQui(phrases: readonly (PhraseDuSphinx | null)[], profileId: string, amis: ReadonlySet<string>): Promise<(PhraseDuSphinx | null)[]> {
+    const lus = phrases.map(p => (p ? this.quiLus(p, profileId, amis) : []))
+    const fiches = await this.fichesDe(lus.flatMap(l => visagesDe(l).map(q => q.id)))
+    return phrases.map((p, i) => {
+      if (!p || lus[i].length === 0) return p
+      const apercuDeQui: ApercuDeQuiADesMots = {
+        combien: lus[i].length,
+        pourToi: pourToiDAbord(lus[i]).length,
+        visages: visagesDe(lus[i]).map(q => this.visageDe(q, fiches.get(q.id))),
+      }
+      return { ...p, apercuDeQui }
+    })
+  }
+
+  /**
+   * `GET /api/joueur/sphinx/qui?divin=` : tous ceux qui ont des mots d'une
+   * phrase qu'il voit — le Divin du moment, ou une phrase dévoilée —, dans
+   * l'ordre de « Tous », chacun nommé comme on le lit sur toute la liste
+   * (`nomsAffiches`, invariant 17), l'avatar qu'il porte, combien de mots et
+   * combien lui en manquent. Ses lignes et ses amis de front, leurs fiches
+   * d'un aller-retour au plus.
+   */
+  async quiADesMots(profileId: string, divin: unknown): Promise<QuiADesMotsDUnePhrase | RefusDuSphinx> {
+    await this.pret()
+    const cle = typeof divin === 'string' ? divin : ''
+    if (!ORDRE_DU_SPHINX.includes(cle) || !CATALOGUE.has(cle)) return { refus: 400, error: 'Le Sphinx ne connaît pas ce Divin : recharge la page.' }
+    if (cle !== this.moment() && !devoile(cle, this.motsDeTous(), this.legende, this.descendus())) {
+      return { refus: 409, error: 'Le Sphinx ne parle pas encore de ce Divin : recharge la page.' }
+    }
+    const [lignes, amis] = await Promise.all([this.deps.profiles.visitesDuSphinx(profileId), this.deps.campagne.amisDe(profileId).catch((): string[] => [])])
+    const phrase = this.phraseDe(cle, lignes, new Set(this.deps.profiles.divinsOf(profileId)))
+    if (!phrase) return { refus: 409, error: 'Cette phrase ne se lit pas : recharge la page.' }
+    const lus = this.quiLus(phrase, profileId, new Set(amis))
+    const fiches = await this.fichesDe(lus.map(q => q.id))
+    const marques = nomsAffiches(
+      lus.map(q => {
+        const f = fiches.get(q.id)
+        return f ? { id: q.id, name: f.name, avatar: f.avatar, legendaire: f.legendaire ?? null } : { id: q.id, name: q.name, avatar: q.avatar, legendaire: q.legendaire }
+      }),
+    )
+    return {
+      divin: cle,
+      qui: lus.map(
+        (q): QuiADesMots => ({
+          ...this.visageDe(q, fiches.get(q.id)),
+          nom: marques.get(q.id) ?? fiches.get(q.id)?.name ?? q.name,
+          mots: q.mots,
+          pourToi: q.pourToi,
+        }),
+      ),
     }
   }
 
@@ -1374,13 +1483,15 @@ export class Sphinx {
         // Une énigme de plus au rythme du mot neuf — celles d'une phrase déjà retrouvée n'y comptent pas.
         if (surLeMoment) this.resolues = [...this.resolues.filter(t => t > maintenant - (JOURS_DU_RYTHME + 1) * JOUR_MS), maintenant]
         // Son premier mot de ce Divin : il rejoint ceux que l'annonce de la phrase retrouvée remerciera, et ceux à qui
-        // demander. Un mot de plus : un de plus à son compte (un mot qu'il n'avait pas, `choisirLeMot`).
+        // demander. Un mot de plus : une place de plus à lui (un mot qu'il n'avait pas, `choisirLeMot`) — ce qu'il
+        // apporte à chacun se compte sur elles (`quiADesMotsPour`).
         const deCeDivin = this.trouveurs.get(divin) ?? []
         const lui = deCeDivin.find(t => t.id === profileId)
-        if (lui) lui.mots++
-        else {
+        if (lui) {
+          if (!lui.places.includes(mot)) lui.places = [...lui.places, mot]
+        } else {
           const p = await this.deps.profiles.byId(profileId).catch(() => null)
-          if (p) this.trouveurs.set(divin, [...deCeDivin, { id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire ?? null, le: maintenant, mots: 1 }])
+          if (p) this.trouveurs.set(divin, [...deCeDivin, { id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire ?? null, le: maintenant, places: [mot] }])
         }
       }
       const apres = lignes.map(l =>
@@ -1661,16 +1772,22 @@ export class Sphinx {
         return { refus: 429, error: `Tu as fait tes ${ERREURS_D_INSCRIPTION_PAR_JOUR} erreurs du jour : demande le mot à qui l’a trouvé, et reviens demain.` }
       }
       const juste = motsEgaux(tape, leMot.texte) && (deTous.get(cle)?.has(place as number) ?? false)
-      const apres = await this.deps.profiles.inscrireUnMotDuSphinx(profileId, {
-        divin: cle,
-        place: place as number,
-        juste,
-        jourDesErreurs: jourDesErreurs(aujourdhui),
-        erreursMax: ERREURS_D_INSCRIPTION_PAR_JOUR,
-        quand: maintenant,
-      })
-      const phrase = this.phraseDe(cle, apres, porte)
-      if (!phrase) return { refus: 409, error: 'Cette phrase ne se lit pas : recharge la page.' }
+      // Juste, ce qui lui manque de chacun change : l'aperçu de ceux à qui demander se refait — ses amis lus de front avec
+      // l'écriture, pour l'ordre des visages.
+      const [apres, amis] = await Promise.all([
+        this.deps.profiles.inscrireUnMotDuSphinx(profileId, {
+          divin: cle,
+          place: place as number,
+          juste,
+          jourDesErreurs: jourDesErreurs(aujourdhui),
+          erreursMax: ERREURS_D_INSCRIPTION_PAR_JOUR,
+          quand: maintenant,
+        }),
+        juste ? this.deps.campagne.amisDe(profileId).catch((): string[] => []) : Promise.resolve([] as string[]),
+      ])
+      const lue = this.phraseDe(cle, apres, porte)
+      if (!lue) return { refus: 409, error: 'Cette phrase ne se lit pas : recharge la page.' }
+      const phrase = juste ? ((await this.avecQui([lue], profileId, new Set(amis)))[0] ?? lue) : lue
       return { accuse: true, juste, erreursRestantes: Math.max(0, ERREURS_D_INSCRIPTION_PAR_JOUR - erreurs(apres)), phrase }
     })
   }

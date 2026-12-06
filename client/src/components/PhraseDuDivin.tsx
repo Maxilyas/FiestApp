@@ -178,47 +178,6 @@ export function InscrireUnMot({
   )
 }
 
-/**
- * À qui demander ses mots : ceux qui en ont trouvé, et combien — jamais
- * lesquels (invariant 21), ses amis d'abord. Un nom se touche : sa carte
- * s'ouvre, d'où l'on peut l'ajouter à ses amis ou le défier.
- */
-export function QuiADesMotsDeLaPhrase({ phrase, onOuvrir }: { phrase: PhraseDuSphinx; onOuvrir?: (profileId: string) => void }) {
-  const qui = phrase.quiADesMots ?? []
-  if (qui.length === 0) return null
-  const autres = phrase.autresQuiEnOnt ?? 0
-  return (
-    <div className="phrase-qui">
-      <p className="phrase-qui-titre">{espacesFines('Ils ont des mots : demande-leur, puis touche un trait pour les inscrire.')}</p>
-      <ul className="phrase-qui-liste">
-        {qui.map(q => {
-          const dit = `${q.nom}, ${q.mots} mot${q.mots > 1 ? 's' : ''}${q.ami ? ', ton ami' : ''}`
-          const contenu = (
-            <>
-              {q.nom}
-              <b>{` · ${q.mots}`}</b>
-            </>
-          )
-          return (
-            <li key={q.id} className={q.ami ? 'phrase-qui-ami' : undefined}>
-              {onOuvrir ? (
-                <button type="button" className="phrase-qui-nom" aria-label={`${dit} : ouvrir sa carte`} onClick={() => onOuvrir(q.id)}>
-                  {contenu}
-                </button>
-              ) : (
-                <span className="phrase-qui-nom" aria-label={dit}>
-                  {contenu}
-                </span>
-              )}
-            </li>
-          )
-        })}
-        {autres > 0 && <li className="phrase-qui-autres">{`et ${autres} autre${autres > 1 ? 's' : ''}`}</li>}
-      </ul>
-    </div>
-  )
-}
-
 /** Les places d'une phrase que la suivante dévoile : ce qui s'y retourne quand il choisit de la lire. */
 export const placesDevoilees = (avant: PhraseDuSphinx, apres: PhraseDuSphinx): number[] =>
   apres.mots.flatMap((m, i) => (m.texte !== undefined && avant.mots[i]?.texte === undefined ? [i] : []))

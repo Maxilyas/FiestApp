@@ -29,7 +29,7 @@ import { estScellable, legendaire } from '../../../shared/legendaires'
 import { divin, type DivinDeTous } from '../../../shared/divins'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { aLEclat, brilleChez, eclatChez, type PublicProfileDetail } from '../../../shared/profil'
-import type { PhraseDuSphinx, SphinxOuvert } from '../../../shared/sphinx'
+import type { ApercuDeQuiADesMots, PhraseDuSphinx, SphinxOuvert } from '../../../shared/sphinx'
 import { api, motifDe } from '../api'
 import { lirePourLAlbum, type PourLAlbum } from '../sphinx'
 import {
@@ -37,14 +37,14 @@ import {
   ConseilDuSphinx,
   InscrireUnMot,
   PhraseDuDivin,
-  QuiADesMotsDeLaPhrase,
   placesDevoilees,
   type IssueDUneInscription,
 } from './PhraseDuDivin'
+import { FeuilleDeQuiADesMots, QuiADesMotsDeLaPhrase } from './QuiADesMots'
 import { confirmDialog } from './Dialog'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
 
-/** La carte d'un joueur, au toucher de son nom dans « Ils ont des mots » : rien ne la télécharge avant. */
+/** La carte d'un joueur, au toucher de son nom dans « À qui demander » : rien ne la télécharge avant. */
 const laCarteDUnJoueur = aLaDemande(() => import('./CarteJoueur'))
 
 /**
@@ -254,8 +254,8 @@ const LeSphinxDeLAlbum = createContext<{
   inscrire: (cle: string, place: number, mot: string) => Promise<IssueDUneInscription>
   /** Le dernier mot qu'il a inscrit juste, qui se retourne dans sa phrase. */
   inscrit: { cle: string; place: number } | null
-  /** La carte d'un de ceux qui ont des mots, touché dans la liste. */
-  ouvrirLaCarte: (profileId: string) => void
+  /** « À qui demander » : la feuille de ceux qui ont des mots de cette phrase. */
+  ouvrirQui: (cle: string) => void
 } | null>(null)
 
 /**
@@ -294,7 +294,7 @@ function SaPhrase({
   refus,
   inscrire,
   inscrit,
-  ouvrirLaCarte,
+  ouvrirQui,
 }: {
   cle: string
   sphinx: SphinxOuvert
@@ -305,7 +305,7 @@ function SaPhrase({
   refus?: { cle: string; motif: string } | null
   inscrire?: (cle: string, place: number, mot: string) => Promise<IssueDUneInscription>
   inscrit?: { cle: string; place: number } | null
-  ouvrirLaCarte?: (profileId: string) => void
+  ouvrirQui?: (cle: string) => void
 }) {
   // Le trait qu'il a touché pour y inscrire un mot qu'on lui a dit ; juste, le champ s'en va et le mot se retourne.
   const [choisie, setChoisie] = useState<number | null>(null)
@@ -330,7 +330,7 @@ function SaPhrase({
           />
         )}
         <CompteDeLaPhrase phrase={phrase} />
-        <QuiADesMotsDeLaPhrase phrase={phrase} onOuvrir={ouvrirLaCarte} />
+        {ouvrirQui && <QuiADesMotsDeLaPhrase phrase={phrase} onOuvrir={() => ouvrirQui(cle)} />}
       </>
     )
   }
@@ -519,7 +519,7 @@ export function FicheDeLAvatar({
               refus={duSphinx?.refus}
               inscrire={duSphinx?.inscrire}
               inscrit={duSphinx?.inscrit}
-              ouvrirLaCarte={duSphinx?.ouvrirLaCarte}
+              ouvrirQui={duSphinx?.ouvrirQui}
             />
           ) : descente.legende ? (
             <div className="album-phrase">
@@ -555,7 +555,7 @@ export function FicheDeLAvatar({
           refus={duSphinx?.refus}
           inscrire={duSphinx?.inscrire}
           inscrit={duSphinx?.inscrit}
-          ouvrirLaCarte={duSphinx?.ouvrirLaCarte}
+          ouvrirQui={duSphinx?.ouvrirQui}
         />
       )}
       {aLui && (
@@ -750,7 +750,9 @@ export function AlbumDesAvatars({
   const inscrire = async (cle: string, place: number, mot: string): Promise<IssueDUneInscription> => {
     try {
       const { juste, erreursRestantes, phrase } = await api.joueur.inscrireUnMotDuSphinx(cle, place, mot)
-      const remplace = (p: PhraseDuSphinx): PhraseDuSphinx => (p.divin.key === cle ? { ...phrase, quiADesMots: p.quiADesMots, autresQuiEnOnt: p.autresQuiEnOnt } : p)
+      // Juste, ce qui lui manque de chacun a changé : l'aperçu de ceux à qui demander revient avec la phrase. Faux, rien n'a
+      // bougé — le serveur ne le redit pas, la page garde le sien.
+      const remplace = (p: PhraseDuSphinx): PhraseDuSphinx => (p.divin.key === cle ? (juste ? phrase : { ...phrase, apercuDeQui: p.apercuDeQui }) : p)
       setSphinx(s => (s ? { ...s, phrase: s.phrase && remplace(s.phrase), reconstituees: s.reconstituees.map(remplace) } : s))
       if (juste) setInscrit({ cle, place })
       return { juste, erreursRestantes }
@@ -760,6 +762,19 @@ export function AlbumDesAvatars({
   }
   // La carte de qui a des mots, touché dans la liste : d'où l'ajouter à ses amis, ou le défier.
   const { ouvrir: ouvrirLaCarte, carte } = useCarteDeQuiADesMots()
+  // « À qui demander » : la feuille de la phrase dont il a touché la ligne. Rendue avant la carte, qui s'ouvre par-dessus
+  // elle : deux voiles fixes au même étage, le dernier venu dans la page passe devant.
+  const [quiOuvert, setQuiOuvert] = useState<string | null>(null)
+  const phraseDeQui = quiOuvert && sphinx ? (sphinx.phrase?.divin.key === quiOuvert ? sphinx.phrase : (sphinx.reconstituees.find(r => r.divin.key === quiOuvert) ?? null)) : null
+  // La liste lue refait la ligne de sa fiche : l'aperçu de l'album a pu vieillir depuis.
+  const apercuLu = (cle: string, apercu: ApercuDeQuiADesMots) => {
+    const avecLui = (p: PhraseDuSphinx): PhraseDuSphinx => {
+      if (p.divin.key !== cle) return p
+      const { apercuDeQui: _avant, ...reste } = p
+      return apercu.combien > 0 ? { ...reste, apercuDeQui: apercu } : reste
+    }
+    setSphinx(s => (s ? { ...s, phrase: s.phrase && avecLui(s.phrase), reconstituees: s.reconstituees.map(avecLui) } : s))
+  }
   // Venu de la visite : la fiche du Divin s'ouvre, le mot qu'il vient de gagner s'y retourne.
   const [venuDuSphinx] = useState(() => (page === 'divin' ? lirePourLAlbum() : null))
   useEffect(() => {
@@ -813,9 +828,12 @@ export function AlbumDesAvatars({
         <b>{`${NOM_DE_RARETE_D_AVATAR[choisie.rarete]} · ${choisie.acquis} sur ${choisie.total}.`}</b> {CE_QU_ELLE_RANGE[choisie.rarete]}
       </p>
       {/* Ce que le Sphinx dit des Divins, et ceux qui sont descendus, jusqu'à leurs fiches. */}
+      {phraseDeQui && quiOuvert && (
+        <FeuilleDeQuiADesMots phrase={phraseDeQui} onFermer={() => setQuiOuvert(null)} onOuvrirLaCarte={ouvrirLaCarte} onLue={apercu => apercuLu(quiOuvert, apercu)} />
+      )}
       {carte}
       <LesDivinsDeTous.Provider value={deTous ? { deTous, lire: lireLaLegende, refus: refusDeLaLegende } : null}>
-      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirLaCarte } : null}>
+      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirQui: setQuiOuvert } : null}>
         <div
           className={'album-avatars' + (choisie.rarete === 'divin' ? ' album-divins' : '')}
           role="tabpanel"

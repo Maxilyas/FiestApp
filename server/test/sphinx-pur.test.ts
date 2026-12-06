@@ -46,7 +46,7 @@ import type { LigneDuSphinx } from '../src/auth/profiles'
 import { legendeDe } from '../src/core/divins'
 import { DIVINS } from '../../shared/divins'
 import { AUCUNE_ACTIVITE, type ActiviteDuJour } from '../../shared/missions'
-import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, QUI_A_DES_MOTS_MONTRES, essaisDe } from '../../shared/sphinx'
+import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, essaisDe, pourToiDAbord, visagesDe } from '../../shared/sphinx'
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
 import { jourAvant } from '../../shared/jour'
 import { hasardDe } from '../../shared/missions'
@@ -314,29 +314,43 @@ test('un mot inscrit se lit comme on le tape : sans casse, sans accents, l’él
   }
 })
 
-test('à qui demander : ceux qui ont des mots, ses amis d’abord puis les plus riches — jamais lui, ni un masqué', () => {
-  const t = (id: string, name: string, mots: number, le: number) => ({ id, name, avatar: '🦊', legendaire: null, le, mots })
-  const trouveurs = [t('lea', 'Léa', 3, 1), t('tom', 'Tom', 1, 2), t('moi', 'Moi', 2, 3), t('zoe', 'Zoé', 2, 4), t('cache', 'Caché', 5, 5)]
-  const { liste, autres } = quiADesMotsPour(trouveurs, 'moi', new Set(['tom']), id => id === 'cache')
+test('à qui demander : tous ceux qui ont des mots, ses amis d’abord puis les plus riches — jamais lui, ni un masqué', () => {
+  const t = (id: string, name: string, places: number[], le: number) => ({ id, name, avatar: '🦊', legendaire: null, le, places })
+  const trouveurs = [t('lea', 'Léa', [1, 4, 9], 1), t('tom', 'Tom', [6], 2), t('moi', 'Moi', [1, 6], 3), t('zoe', 'Zoé', [4, 13], 4), t('cache', 'Caché', [1, 4, 6, 9, 13], 5)]
+  // Il lit les places 1 et 6 (trouvées) et 8 (apprise) : ce qui lui manque de chacun se compte sur les autres.
+  const liste = quiADesMotsPour(trouveurs, 'moi', new Set(['tom']), id => id === 'cache', new Set([1, 6, 8]))
   assert.deepEqual(
-    liste.map(q => [q.nom, q.mots, q.ami ?? false]),
+    liste.map(q => [q.name, q.mots, q.pourToi, q.ami ?? false]),
     [
-      ['Tom', 1, true],
-      ['Léa', 3, false],
-      ['Zoé', 2, false],
+      ['Tom', 1, 0, true],
+      ['Léa', 3, 2, false],
+      ['Zoé', 2, 2, false],
     ],
   )
-  assert.equal(autres, 0)
-  // Au-delà de la liste, combien d'autres.
-  const nombreux = Array.from({ length: QUI_A_DES_MOTS_MONTRES + 3 }, (_, i) => t(`p${i}`, `P${i}`, 1, i))
-  const grande = quiADesMotsPour(nombreux, 'moi', new Set(), () => false)
-  assert.deepEqual([grande.liste.length, grande.autres], [QUI_A_DES_MOTS_MONTRES, 3])
-  // Deux homonymes au même visage se marquent à l'affichage (invariant 17).
-  const deux = quiADesMotsPour([t('a', 'Léa', 1, 1), t('b', 'Léa', 1, 2)], 'moi', new Set(), () => false)
+  // Ses places ne sortent pas d'ici : des nombres seulement (invariant 21).
+  for (const q of liste) assert.ok(!('places' in q), `${q.name} : pas de places`)
+  // Tous, sans « et N autres » (le 6 décembre 2026) : la fenêtre les montre tous.
+  const nombreux = Array.from({ length: 23 }, (_, i) => t(`p${i}`, `P${i}`, [i % 14], i))
+  assert.equal(quiADesMotsPour(nombreux, 'moi', new Set(), () => false, new Set()).length, 23)
+})
+
+test('« pour toi » : ceux qui ont des mots qu’il n’a pas, ses amis d’abord, puis qui en a le plus ; trois visages', () => {
+  const q = (id: string, pourToi: number, ami = false) => ({ id, avatar: '🦊', pourToi, ...(ami && { ami: true as const }) })
+  // Dans l'ordre de « Tous » : Tom (ami, rien pour lui), Hugo, Léa, Zoé, Inès.
+  const tous = [q('tom', 0, true), q('hugo', 3), q('lea', 2, true), q('zoe', 0), q('ines', 2)]
   assert.deepEqual(
-    deux.liste.map(q => q.nom),
-    ['Léa', 'Léa (2)'],
+    pourToiDAbord(tous).map(x => x.id),
+    ['lea', 'hugo', 'ines'],
   )
+  // L'aperçu : combien en ont, combien en ont pour lui, et ses trois visages — ceux qui en ont pour lui d'abord.
+  const apercu = apercuDe(tous)
+  assert.deepEqual([apercu.combien, apercu.pourToi, apercu.visages.map(v => v.id)], [5, 3, ['lea', 'hugo', 'ines']])
+  // Rien de neuf pour lui chez personne : les visages de tous, dans l'ordre de « Tous ».
+  assert.deepEqual(
+    visagesDe(tous.map(x => ({ ...x, pourToi: 0 }))).map(x => x.id),
+    ['tom', 'hugo', 'lea'],
+  )
+  assert.equal(VISAGES_DE_L_APERCU, 3)
 })
 
 test('le mot soufflé : d’abord un que personne n’a encore, sinon un qu’il n’a pas, au hasard de sa graine', () => {
