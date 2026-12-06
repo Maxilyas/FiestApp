@@ -75,7 +75,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - **Ses peintures** passent par leurs chaînes (skill `peindre`) : la
   Mémoire du monde par `legendaires.ts`, la Terre rallumée et la marche du
   Signal par `decors.ts` (son groupe `invasion`), le Transfuge par
-  `compagnons.ts transfuge --style=lumineux` ; leurs originaux, gardés sous
+  `compagnons.ts transfuge --style=lumineux` — sa métamorphose de l'Éclat,
+  le transfuge-nébuleuse, par `--eclat=nebuleuse`, son cristal et son
+  éclipse essayés et gardés de côté (`ecartee`) — ; leurs originaux, gardés sous
   `retours/2026-12-06/l-invasion/peintures/`, se recopient dans `export/`
   avant de rien repeindre.
 - `server/scripts/rendu-invasion.ts` photographie chaque écran, le QG

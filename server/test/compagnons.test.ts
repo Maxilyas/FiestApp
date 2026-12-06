@@ -107,17 +107,18 @@ test('six compagnons, cinq en boutique, quatre formes chacun, la rareté qui mon
 test('chacun a sa métamorphose de lumière : une forme de plus, légendaire, qui ne se gagne pas en grandissant', () => {
   // Peintes le 13 octobre 2026, livrées le 19 : l'Éclat les ouvre, et elles ne
   // remplacent rien (le propriétaire : « je veux que ce soit un choix ») ; la
-  // luciole-aurore, peinte et livrée le 20.
+  // luciole-aurore, peinte et livrée le 20 ; le transfuge-nébuleuse, le 6 décembre 2026, choisi parmi trois.
   assert.deepEqual(
     METAMORPHOSES.map(f => f.key),
-    ['cp:loup-tempete', 'cp:chat-soleil', 'cp:tortue-fleurs', 'cp:luciole-aurore', 'cp:panda-sakura'],
+    ['cp:loup-tempete', 'cp:chat-soleil', 'cp:tortue-fleurs', 'cp:luciole-aurore', 'cp:panda-sakura', 'cp:transfuge-nebuleuse'],
   )
-  // Le Transfuge n'en a pas encore : `lumiere` reste facultative, et sans elle l'Éclat ne lui ouvre rien.
   assert.deepEqual(
     COMPAGNONS.map(c => c.lumiere?.nom),
-    ['Le loup-tempête', 'Le chat-soleil', 'L’île en fleurs', 'La luciole-aurore', 'Le panda des cerisiers', undefined],
+    ['Le loup-tempête', 'Le chat-soleil', 'L’île en fleurs', 'La luciole-aurore', 'Le panda des cerisiers', 'Le transfuge-nébuleuse'],
   )
-  assert.equal(metamorphoseOuverte({ compagnon: 'transfuge', rang: 3, eclat: true }), false)
+  // Celle du Transfuge s'ouvre comme les autres : sa forme ultime et l'Éclat — il ne s'achète pas, il s'éclate pareil.
+  assert.equal(metamorphoseOuverte({ compagnon: 'transfuge', rang: 3, eclat: true }), true)
+  assert.equal(metamorphoseOuverte({ compagnon: 'transfuge', rang: 2, eclat: true }), false)
   // La luciole, qui ne s'achète pas, s'ouvre la sienne comme les autres : sa forme ultime et l'Éclat.
   assert.equal(metamorphoseOuverte({ compagnon: 'luciole', rang: 3, eclat: true }), true)
   assert.equal(metamorphoseOuverte({ compagnon: 'luciole', rang: 2, eclat: true }), false)

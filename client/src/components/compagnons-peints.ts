@@ -289,6 +289,15 @@ export const DESSINS: Record<string, DessinDeCompagnon> = {
       lunes: ['/compagnons/transfuge-etoiles-vivant-lunes-512.52cd6c2dba.webp', '/compagnons/transfuge-etoiles-vivant-lunes-256.92c325c537.webp'],
     },
   },
+  'cp:transfuge-nebuleuse': {
+    disque: ['/compagnons/transfuge-eclat-nebuleuse-disque-512.75fc45b1a5.webp', '/compagnons/transfuge-eclat-nebuleuse-disque-256.16221edf03.webp'],
+    perso: ['/compagnons/transfuge-eclat-nebuleuse-perso-512.0d8a3822d4.webp', '/compagnons/transfuge-eclat-nebuleuse-perso-256.fe21eef601.webp'],
+    humeurs: {
+      ravi: ['/compagnons/transfuge-eclat-nebuleuse-ravi-512.e41dd95efa.webp', '/compagnons/transfuge-eclat-nebuleuse-ravi-256.f49c42e984.webp'],
+      depite: ['/compagnons/transfuge-eclat-nebuleuse-depite-512.b9603be978.webp', '/compagnons/transfuge-eclat-nebuleuse-depite-256.450d529176.webp'],
+      triomphe: ['/compagnons/transfuge-eclat-nebuleuse-triomphe-512.1671a9881d.webp', '/compagnons/transfuge-eclat-nebuleuse-triomphe-256.2e1bacde2f.webp'],
+    },
+  },
 }
 
 // Évalué, le dessin est là pour tout `Avatar` de la page (voir `medaillons.ts`).

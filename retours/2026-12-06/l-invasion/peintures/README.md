@@ -47,7 +47,19 @@ repeint). Un petit Amnésien passé de notre côté : le vert d'eau des
 envahisseurs, l'or de la mémoire rendue, des branchies d'axolotl ; découpé sur
 le magenta (sa peau est verte), ses branchies de nébuleuse rendues opaques.
 Livré par `livrer-compagnons.ts transfuge` ; regardé dans sa niche sur chaque
-page (`COMPAGNON=transfuge rendu-niche.ts`). Ni métamorphose de l'Éclat ni
-bond pour l'instant. `compagnon/` est ce que la chaîne attend dans
-`export/compagnons/transfuge/` (son dossier `app` et les cinq illustrations,
-les consignes et le journal) : recopié là, elle reprend sans rien repayer.
+page (`COMPAGNON=transfuge rendu-niche.ts`). Pas de bond. `compagnon/` est ce
+que la chaîne attend dans `export/compagnons/transfuge/` (son dossier `app`,
+les illustrations, les consignes et le journal) : recopié là, elle reprend
+sans rien repayer.
+
+## Sa métamorphose de l'Éclat, « Le transfuge-nébuleuse » — 1,12 $
+
+Le même jour, à la demande du propriétaire (« Je veux bien la métamorphose de
+l'éclat ») : trois essayées d'après la forme ultime (0,42 $) — la nébuleuse,
+le cristal, l'éclipse (`eclat-*.jpg`) —, la nébuleuse choisie (« J'aime bien la
+nébuleuse pour l'éclat »), puis achevée par `--eclat=nebuleuse` : son décor
+seul, sa découpe sur le vert (elle n'a plus rien de vert), ses trois humeurs
+(0,70 $). Son décor garde la forme des branchies en nuages : l'animal les
+recouvre exactement. Le cristal et l'éclipse sont gardés de côté (`ecartee`
+dans la chaîne) : le propriétaire voudrait en faire des matières, sa question
+est ouverte. Les peintures de l'Invasion font 5,34 $ en tout.

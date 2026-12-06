@@ -109,7 +109,7 @@ test('le savoir dans l’album : chaque portrait sur la page de sa rareté — t
   const html = await album('commune')
   assert.match(html, /aria-label="Rare, 1 sur 37"/)
   // Les légendaires secrets d'un Grand Prix ne se comptent qu'à qui les a (`legendairesVisibles`) : il n'en a aucun.
-  assert.match(html, new RegExp(`aria-label="Légendaire, 1 sur ${legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.length}"`))
+  assert.match(html, new RegExp(`aria-label="Légendaire, 1 sur ${legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.filter(m => m.compagnon !== 'transfuge').length}"`))
   assert.equal(ouvertsDansLaBranche(avancee, paliers), 3)
 })
 
@@ -117,7 +117,7 @@ test('les légendaires et les Divins dans l’album, le compte en tête — un D
   const html = await album('legendaire')
   // Ses légendaires, la forme ultime de chaque sentier et de chaque compagnon, et la métamorphose de chacun.
   // Les secrets d'un Grand Prix se taisent à qui ne les a pas (`legendairesVisibles`), comme le compagnon de l'Invasion.
-  const legendaires = legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.length
+  const legendaires = legendairesVisibles([LEGENDAIRES[0].key]).length + BRANCHES.length + COMPAGNONS_DE_LA_BOUTIQUE.length + METAMORPHOSES.filter(m => m.compagnon !== 'transfuge').length
   assert.match(html, new RegExp(`<b>Légendaire · 1 sur ${legendaires}\\.</b>`))
   const cases = casesDeLAlbum(html)
   assert.equal(cases.length, legendaires)

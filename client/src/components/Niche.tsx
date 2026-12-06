@@ -107,6 +107,9 @@ const CADRAGES: Readonly<Record<string, { taille: number; gauche: number; haut: 
   'cp:transfuge-jeune': { taille: 1.995, gauche: -0.424, haut: -0.192, miroir: false },
   'cp:transfuge-adulte': { taille: 1.523, gauche: -0.295, haut: 0.028, miroir: false },
   'cp:transfuge-etoiles': { taille: 1.398, gauche: -0.217, haut: 0.132, miroir: false },
+  // Sa métamorphose, la nébuleuse : ses branchies sont si larges qu'à les faire tenir, son visage ne faisait plus
+  // qu'un tiers de la niche. Cadrée sur le visage, comme la luciole-aurore : les branchies débordent de l'arche.
+  'cp:transfuge-nebuleuse': { taille: 1.7, gauche: -0.37, haut: -0.05, miroir: false },
 }
 
 /** Sans cadrage : le dessin entier, au fond de la niche. */
@@ -149,6 +152,7 @@ const SILHOUETTES: Readonly<Record<string, readonly [number, number, number, num
   'cp:transfuge-jeune': [0.223, 0.178, 0.703, 0.895],
   'cp:transfuge-adulte': [0.226, 0.116, 0.855, 0.943],
   'cp:transfuge-etoiles': [0.191, 0.065, 0.847, 0.872],
+  'cp:transfuge-nebuleuse': [0.099, 0.057, 0.935, 0.872],
 }
 
 /** Ce qui s'envole quand on le caresse : des cœurs et des étincelles, comme à la boutique — des emojis d'avant Unicode 13. */

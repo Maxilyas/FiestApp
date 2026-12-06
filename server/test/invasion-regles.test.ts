@@ -351,7 +351,7 @@ test('le compagnon du butin : le Transfuge, hors de la boutique, tu à qui ne l�
   const avec = { legendaires: [], niveau: 1, compagnons: [{ compagnon: 'transfuge', rang: 0 }] } as never
   const dans = (p: never) => pagesDeLAlbum(p).flatMap(page => page.avatars.map(a => a.avatar.cle))
   assert.ok(!dans(sans).some(c => c.startsWith('cp:transfuge-')), 'aucune de ses formes à qui ne l’a pas')
-  assert.deepEqual(dans(avec).filter(c => c.startsWith('cp:transfuge-')).sort(), t.formes.map(f => f.key).sort(), 'ses quatre formes à qui l’a')
+  assert.deepEqual(dans(avec).filter(c => c.startsWith('cp:transfuge-')).sort(), [...t.formes, t.lumiere!].map(f => f.key).sort(), 'ses quatre formes et sa métamorphose à qui l’a')
   assert.deepEqual(avatarDeLAlbum(t.formes[0].key)!.lieux, ['invasion'])
 })
 
