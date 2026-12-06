@@ -420,9 +420,10 @@ export class InvasionStore {
     if (!jourValide(demande.jour)) throw new Error('Choisis le premier jour de la saison')
     const jours = Number(demande.jours)
     if (!Number.isInteger(jours) || jours < 1 || jours > JOURS_D_UNE_SAISON_MAX) throw new Error(`Une saison dure de 1 à ${JOURS_D_UNE_SAISON_MAX} jours`)
-    const emprise = lireLEmprise(demande.emprise)
     const avant = demande.id !== undefined ? this.saisons.get(String(demande.id)) : undefined
     if (demande.id !== undefined && (!avant || avant.retireLe !== null)) throw new Error('Cette saison est introuvable')
+    // Ce que le QG n'envoie pas garde ce que la saison avait : réglée, elle ne retombe pas sur l'emprise d'office.
+    const emprise = lireLEmprise(demande.emprise, avant?.emprise)
     if (avant && avant.fin <= maintenant) throw new Error('Cette saison est close : elle ne se règle plus')
     const commencee = !!avant && avant.debut <= maintenant
     // Commencée, elle garde son départ — à minuit, ou à l'instant où on l'a lancée ; lancée maintenant, elle part à l'instant.
@@ -523,16 +524,22 @@ function minuitDuJour(jour: string): number {
   return minuitDe(Date.UTC(a, m - 1, j, 12))
 }
 
-/** L'emprise que le QG envoie : un entier de 1 à 100 000 par anneau, ou rien — celle d'office. */
-function lireLEmprise(brut: unknown): EmpriseDesAnneaux {
-  const lue: Partial<Record<Anneau, number>> = {}
+/**
+ * L'emprise que le QG envoie : un entier de 1 à 100 000 par anneau, ou rien —
+ * celle d'office. Rendue entière, chaque anneau écrit : une saison garde
+ * l'emprise de sa programmation, et un `EMPRISE_PAR_ANNEAU` recalibré dans le
+ * code ne change pas celle qui tourne — relue dans le pli, plus haute, elle
+ * défaisait des libérations.
+ */
+function lireLEmprise(brut: unknown, avant?: EmpriseDesAnneaux): Record<Anneau, number> {
+  const lue = empriseComplete(avant ?? {})
   if (!brut || typeof brut !== 'object') return lue
   for (const anneau of ANNEAUX) {
     const v = (brut as Record<string, unknown>)[anneau]
     if (v === undefined || v === null || v === '') continue
     const n = Number(v)
     if (!Number.isInteger(n) || n < 1 || n > 100_000) throw new Error(`L’emprise de l’anneau ${anneau} va de 1 à 100 000`)
-    if (n !== EMPRISE_PAR_ANNEAU[anneau]) lue[anneau] = n
+    lue[anneau] = n
   }
   return lue
 }

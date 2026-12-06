@@ -182,10 +182,16 @@ export const ASSAUT_REUSSI = 5
 /**
  * L'emprise d'un territoire de chaque anneau, d'office : le QG la règle
  * avant la saison, ou pour un anneau que le front n'a pas encore atteint
- * (`EmpriseDesAnneaux`). Le calibrage la fixe pour que le vaisseau tombe une
- * saison sur cinq environ à l'activité de novembre 2026.
+ * (`EmpriseDesAnneaux`), et une saison garde celle de sa programmation. Le
+ * calibrage du 6 décembre 2026 (`server/scripts/calibrage-invasion.ts`) la
+ * fixe pour que le vaisseau tombe une saison sur cinq à dix joueurs par jour,
+ * l'activité de la campagne en novembre 2026 : le fond vers le quatrième
+ * jour, le thème vers le neuvième, le compagnon vers le treizième. Elle est
+ * très sensible à l'activité — à sept joueurs par jour, personne n'atteint le
+ * compagnon ; à treize, le vaisseau tombe presque toujours : le QG la règle
+ * en cours de saison sur les anneaux que le front n'a pas encore atteints.
  */
-export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 250, 2: 400, 3: 500, 4: 600, 5: 1500 }
+export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 200, 2: 320, 3: 400, 4: 480, 5: 1200 }
 export type EmpriseDesAnneaux = Readonly<Partial<Record<Anneau, number>>>
 
 export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => reglee?.[x.anneau] ?? EMPRISE_PAR_ANNEAU[x.anneau]

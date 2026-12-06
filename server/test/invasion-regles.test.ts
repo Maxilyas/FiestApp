@@ -40,7 +40,9 @@ const FIN = Date.UTC(2027, 0, 3, 23, 0)
 /** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
 const a = (n: number, h: number, m = 0) => DEBUT + (n - 1) * JOUR + h * HEURE + m * MINUTE
 
-const saison = (emprise?: EmpriseDesAnneaux): SaisonLue => ({ debut: DEBUT, fin: FIN, emprise })
+// L'Europe à 250 : les comptes des épreuves sont écrits pour elle, quel que soit l'office que le calibrage règle
+// (`EMPRISE_PAR_ANNEAU`, 200 depuis le 6 décembre 2026).
+const saison = (emprise?: EmpriseDesAnneaux): SaisonLue => ({ debut: DEBUT, fin: FIN, emprise: { 1: 250, ...emprise } })
 
 let numero = 0
 /** Un assaut : ses réponses une minute l'une après l'autre, fini à sa dixième. */
