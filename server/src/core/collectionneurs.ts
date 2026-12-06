@@ -606,6 +606,20 @@ export class Collectionneurs {
     }
   }
 
+  /**
+   * Un Divin vient de descendre sur lui (`ProfileStore.divinDescendu`) : sa
+   * fiche se refait dans le relevé tenu, en fond — la salle des Divins le
+   * montre à tous dès la visite suivante, comme l'album, sans attendre le
+   * relevé d'après (six heures au plus). Rien ne l'attend ; ce qui tomberait
+   * se dit au journal, et le relevé suivant le rattrapera.
+   */
+  refaireLaFiche(profileId: string): void {
+    this.siennes.delete(profileId)
+    void this.releveGarde()
+      .then(releve => this.saFiche(profileId, releve))
+      .catch(e => console.error('[collectionneurs] la fiche d’un Divin descendu ne se refait pas :', e))
+  }
+
   /** Sa fiche dans le relevé tenu — s'il n'y en a pas encore, dans celui de demain : rangée, elle ne compte que si elle a changé. */
   private retenir(e: Entree, releve: Releve | null): void {
     const tenu = this.releveTenu ?? releve

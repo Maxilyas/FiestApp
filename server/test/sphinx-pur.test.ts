@@ -35,6 +35,7 @@ import {
   motsEgaux,
   normaliser,
   phraseVue,
+  phrasesDevoilees,
   phrasesReconstituees,
   quiADesMotsPour,
   tirageDeLaVisite,
@@ -414,25 +415,24 @@ test('la chance du mot neuf : un par jour en moyenne, sur le rythme des derniers
   assert.ok(Math.min(...parRang) / Math.max(...parRang) > 0.7, `la part de chacun, de 7 h à 22 h : ${parRang.join(', ')}`)
 })
 
-test('le souffle : la phrase qu’il finit, sinon le Divin du moment, sinon la plus ancienne des retrouvées qui lui manque', () => {
+test('le souffle : la phrase dévoilée qu’il a choisi de finir, sinon le Divin du moment — jamais une phrase dévoilée de lui-même', () => {
   const rien = () => false
   // D'office, le Divin du moment.
-  assert.deepEqual(divinDuSouffle({ moment: 'm', retrouvees: ['a', 'b'], fil: null, connait: rien }), { divin: 'm', pourquoi: 'moment' })
-  // Il a choisi de finir une phrase retrouvée : elle passe devant.
-  assert.deepEqual(divinDuSouffle({ moment: 'm', retrouvees: ['a', 'b'], fil: 'b', connait: rien }), { divin: 'b', pourquoi: 'choisie' })
+  assert.deepEqual(divinDuSouffle({ moment: 'm', devoilees: ['a', 'b'], fil: null, connait: rien }), { divin: 'm', pourquoi: 'moment' })
+  // Il a choisi de finir une phrase dévoilée : elle passe devant.
+  assert.deepEqual(divinDuSouffle({ moment: 'm', devoilees: ['a', 'b'], fil: 'b', connait: rien }), { divin: 'b', pourquoi: 'choisie' })
   // Finie — ou lue, ou son Divin porté (`connait`) — : le Sphinx revient de lui-même au Divin du moment.
-  assert.deepEqual(divinDuSouffle({ moment: 'm', retrouvees: ['a', 'b'], fil: 'b', connait: c => c === 'b' }), { divin: 'm', pourquoi: 'moment' })
-  // Un fil vers une phrase pas encore retrouvée — le Divin du moment, ou un suivant — ne vaut rien.
-  assert.deepEqual(divinDuSouffle({ moment: 'm', retrouvees: ['a'], fil: 'z', connait: rien }), { divin: 'm', pourquoi: 'moment' })
-  // Il porte le Divin du moment : la plus ancienne des retrouvées qu'il ne connaît pas, dans l'ordre du Sphinx.
-  assert.deepEqual(divinDuSouffle({ moment: 'm', retrouvees: ['a', 'b'], fil: null, connait: c => c === 'm' || c === 'a' }), {
-    divin: 'b',
-    pourquoi: 'plus-ancienne',
-  })
-  // Toutes retrouvées : de même.
-  assert.deepEqual(divinDuSouffle({ moment: null, retrouvees: ['a', 'b'], fil: null, connait: rien }), { divin: 'a', pourquoi: 'plus-ancienne' })
+  assert.deepEqual(divinDuSouffle({ moment: 'm', devoilees: ['a', 'b'], fil: 'b', connait: c => c === 'b' }), { divin: 'm', pourquoi: 'moment' })
+  // Un fil vers une phrase pas encore dévoilée — le Divin du moment, ou un suivant — ne vaut rien.
+  assert.deepEqual(divinDuSouffle({ moment: 'm', devoilees: ['a'], fil: 'z', connait: rien }), { divin: 'm', pourquoi: 'moment' })
+  // Rien à lui souffler du Divin du moment : plus de repli sur la plus ancienne des dévoilées (le 6 décembre 2026 : « il
+  // ne faut pas avoir une énigme sur un divin déjà dévoilé », le propriétaire) — pas de visite.
+  assert.equal(divinDuSouffle({ moment: 'm', devoilees: ['a', 'b'], fil: null, connait: c => c === 'm' || c === 'a' }), null)
+  // Toutes dévoilées : de même, sauf celle qu'il a choisi de finir.
+  assert.equal(divinDuSouffle({ moment: null, devoilees: ['a', 'b'], fil: null, connait: rien }), null)
+  assert.deepEqual(divinDuSouffle({ moment: null, devoilees: ['a', 'b'], fil: 'a', connait: rien }), { divin: 'a', pourquoi: 'choisie' })
   // Il les connaît toutes : plus rien à lui souffler.
-  assert.equal(divinDuSouffle({ moment: null, retrouvees: ['a', 'b'], fil: 'a', connait: () => true }), null)
+  assert.equal(divinDuSouffle({ moment: null, devoilees: ['a', 'b'], fil: 'a', connait: () => true }), null)
 })
 
 test('le Divin du moment : le premier de l’ordre dont tous n’ont pas trouvé chaque mot caché ; reconstituée, sa phrase passe au suivant', () => {
@@ -454,6 +454,36 @@ test('le Divin du moment : le premier de l’ordre dont tous n’ont pas trouvé
   assert.equal(divinDuMoment(mots, new Set([...catalogue].filter(c => c !== second))), troisieme)
   // Tous reconstitués : plus de Divin du moment.
   assert.equal(divinDuMoment(new Map(ORDRE_DU_SPHINX.map(c => [c, tous(c)])), catalogue), null)
+})
+
+test('un Divin descendu est dévoilé : le Sphinx ne le cherche plus, et sa phrase se lit à la demande, comme une reconstituée', () => {
+  const catalogue = new Set(DIVINS.map(d => d.key))
+  const [premier, second, troisieme] = ORDRE_DU_SPHINX
+  // Le Divin du moment descend sur quelqu'un, quelques mots trouvés : le suivant prend sa place.
+  const quelques = new Map([[premier, new Set([0])]])
+  assert.equal(divinDuMoment(quelques, catalogue, legendeDe, new Set([premier])), second)
+  // Un Divin plus loin dans l'ordre aussi : le Sphinx le saute le moment venu.
+  assert.equal(divinDuMoment(quelques, catalogue, legendeDe, new Set([premier, second])), troisieme)
+  // Ses phrases dévoilées : la descendue, marquée, sans être reconstituée — ni annoncée comme telle.
+  assert.deepEqual(
+    phrasesDevoilees(quelques, catalogue, legendeDe, new Set([premier])).map(p => [p.divin.key, p.descendu]),
+    [[premier, true]],
+  )
+  assert.deepEqual(phrasesReconstituees(quelques, catalogue), [])
+  // Vue par un profil qui n'a rien trouvé : la forme, à dévoiler à sa demande — rien de plus avant qu'il la lise.
+  const legende = legendeDe(premier)!
+  const voilee = phraseVue({ key: premier, nom: 'P' }, legende, { siens: new Set(), deTous: new Set([0]), descendu: true })
+  assert.equal(voilee.descendu, true)
+  assert.equal(voilee.reconstituee, false)
+  assert.equal(voilee.aDevoiler, true)
+  assert.equal(voilee.legende, undefined)
+  assert.ok(voilee.mots.every(m => m.offert || m.texte === undefined || m.sien), 'aucun mot caché ne part avant qu’il la lise')
+  // Lue : entière.
+  const lue = phraseVue({ key: premier, nom: 'P' }, legende, { siens: new Set(), deTous: new Set([0]), descendu: true, lue: true })
+  assert.equal(lue.legende, legende)
+  assert.equal(lue.aDevoiler, undefined)
+  // Pas descendu, la même ligne `lue` ne dévoile rien d'une phrase que tous n'ont pas retrouvée.
+  assert.equal(phraseVue({ key: premier, nom: 'P' }, legende, { siens: new Set(), deTous: new Set([0]), lue: true }).legende, undefined)
 })
 
 // ── Le verdict ────────────────────────────────────────────────────────────

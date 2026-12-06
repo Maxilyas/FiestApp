@@ -6,7 +6,7 @@ import { phraseDeLaProposition, phraseDuMerci, type AnnonceDeLAdministrateur } f
 import { MOT_MAX, NOTE_MAX, type QuestionDAnnonce } from '../../../shared/annonces'
 import { api, motifDe } from '../api'
 import { legendaire } from '../../../shared/legendaires'
-import { Dessin } from './Avatar'
+import { AvatarEnLigne, Dessin } from './Avatar'
 
 const ICONE: Record<AnnonceDeLAdministrateur['sorte'], IconName> = {
   confettis: 'sparkles',
@@ -17,6 +17,7 @@ const ICONE: Record<AnnonceDeLAdministrateur['sorte'], IconName> = {
   phrase: 'help',
   puits: 'arrow-down',
   legendaire: 'heart',
+  divin: 'sparkles',
 }
 
 /**
@@ -160,6 +161,52 @@ function AnnonceDuPuits({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdm
   )
 }
 
+/**
+ * Un Divin descendu pour la première fois sur quelqu'un (le choix du propriétaire du 6 décembre 2026 : « une annonce sur
+ * l'accueil »), dans le même bandeau que la phrase retrouvée et le puits — il prend la place d'« À la une »
+ * (`.annonce-phrase`). Chez qui, son avatar tel qu'il le porte ; un masqué du classement ne se nomme pas. Jamais où, ni
+ * comment, ni quand. Toute la ligne mène à sa fiche de l'album : son bijou peint, et sa légende à lire s'il le veut.
+ */
+function AnnonceDuDivin({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdministrateur, { sorte: 'divin' }>; onVoir?: () => void }) {
+  const titre = espacesFines(`${a.divin.nom} est descendu`)
+  const chez = a.chez ? espacesFines(`chez ${a.chez.nom}`) : 'sur un joueur'
+  const contenu = (
+    <>
+      <span className="annonce-phrase-icone" aria-hidden="true">
+        <Icon name="sparkles" />
+      </span>
+      <span className="annonce-phrase-texte">
+        <b>{titre}</b>
+        <span>
+          {a.chez ? (
+            <>
+              {'chez '}
+              <AvatarEnLigne de={a.chez} /> {a.chez.nom}
+            </>
+          ) : (
+            chez
+          )}
+        </span>
+      </span>
+      <span className="annonce-phrase-voir" aria-hidden="true">
+        <span className="annonce-phrase-voir-mot">Le voir</span>
+        <Icon name="chevron-right" />
+      </span>
+    </>
+  )
+  return (
+    <li className="annonce-phrase annonce-divin">
+      {onVoir ? (
+        <button type="button" className="annonce-phrase-ligne" aria-label={`${titre} ${chez}. Le voir dans ton album`} onClick={onVoir}>
+          {contenu}
+        </button>
+      ) : (
+        <span className="annonce-phrase-ligne">{contenu}</span>
+      )}
+    </li>
+  )
+}
+
 /** « grâce à Léa, Tom et 4 autres » : les trois premiers à y avoir trouvé un mot, puis combien d'autres — jamais un mot. */
 export function graceA(grace: readonly string[], autres: number): string {
   if (grace.length === 0) return 'grâce à tous les habitués'
@@ -287,6 +334,7 @@ export function CarteDeLAdministrateur({
   const [merci, setMerci] = useState<number | null>(null)
   if (a.sorte === 'phrase') return <AnnonceDeLaPhrase annonce={a} onVoir={onRanger} />
   if (a.sorte === 'puits') return <AnnonceDuPuits annonce={a} onVoir={onRanger} />
+  if (a.sorte === 'divin') return <AnnonceDuDivin annonce={a} onVoir={onRanger} />
   if (a.sorte === 'legendaire') return <AnnonceDuCadeau annonce={a} onRanger={onRanger} />
   // Une question qui attend sa réponse se range en « Plus tard » : elle reviendra à la prochaine visite.
   const libelle =

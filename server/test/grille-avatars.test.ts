@@ -312,7 +312,8 @@ test('touché dans l’album, un légendaire ou un Divin se montre en grand en t
   // Le drapeau du Cabinet suit l'album jusqu'à elle (`cabinet`, le 25 octobre 2026).
   assert.match(album, /<FicheDeLAvatar a=\{a\} aLui=\{aLui\} porte=\{lePorte\} profil=\{profil\} dessin=\{dessin\(a, aLui, true\)\} cabinet=\{cabinet\} \/>/)
   assert.match(album, /<Legendaire cle=\{a\.cle\} verrouille=\{!aLui\} eclat=\{aLui && brille\(a\.cle\)\} grand=\{grand\} \/>/)
-  assert.match(album, /<Divin cle=\{a\.cle\} verrouille=\{!aLui\} grand=\{grand\} \/>/)
+  // Un Divin descendu sur un autre se montre peint à tous (le 6 décembre 2026) : voilé seulement s'il n'est descendu sur personne.
+  assert.match(album, /<Divin cle=\{a\.cle\} verrouille=\{!aLui && !deTous\?\.has\(a\.cle\)\} grand=\{grand\} \/>/)
 
   // La fiche le pose en tête, muet : son nom et son état se lisent juste dessous.
   const { Legendaire } = await import(url('components/Legendaire.tsx'))

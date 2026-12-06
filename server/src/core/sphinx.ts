@@ -1,18 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { SERVEUR } from '../racine'
-import { LIGNES_A_PART_DU_SPHINX, type LigneDuSphinx, type ProfileStore, type TrouveurDuSphinx } from '../auth/profiles'
+import { LIGNES_A_PART_DU_SPHINX, type DescenteDUnDivin, type LigneDuSphinx, type ProfileStore, type TrouveurDuSphinx } from '../auth/profiles'
 import type { CampagneStore } from './campagne'
 import type { JourStore } from './jour'
 import { legendeDe } from './divins'
 import { tronquer } from '../../../shared/avatars'
-import { DIVINS, divin as leDivin } from '../../../shared/divins'
+import { DIVINS, PORTEURS_MONTRES, divin as leDivin, type DivinDeTous, type DivinsDeTous, type LegendeLue } from '../../../shared/divins'
 import { jourAvant, jourDe } from '../../../shared/jour'
 import { activiteDesJours, hasardDe, type ActiviteDuJour } from '../../../shared/missions'
 import { minuitDe } from '../../../shared/qg'
 import { JOURS_DU_SPHINX_AU_QG, visitesParJour, type PageDuSphinxAuQg, type ReponseDuSphinxAuQg } from '../../../shared/qgSphinx'
 import { nomsAffiches } from '../../../shared/homonymes'
-import type { AnnonceDeLAdministrateur } from '../../../shared/profil'
+import { apparenceDeLAvatar, type AnnonceDeLAdministrateur } from '../../../shared/profil'
 import { lireNombre } from '../../../shared/nombres'
 import {
   ERREURS_D_INSCRIPTION_PAR_JOUR,
@@ -495,13 +495,15 @@ const cachesDe = (legende: string) => motsDeLaLegende(legende).flatMap((m, i) =>
  * le texte des petits mots offerts et de ceux qu'il a gagnés ; combien tous en
  * ont trouvé, jamais lesquels. Entière — chaque mot, et la légende même — à
  * son porteur, qui la connaît, à qui en a trouvé chaque mot caché, et, une
- * fois reconstituée par tous, à qui a choisi de la lire (`lue`). Retrouvée et
- * pas encore lue, elle ne s'impose pas (la décision du 24 novembre 2026 :
- * chacun avance à son rythme) : elle dit seulement qu'elle se dévoile à sa
- * demande (`aDevoiler`), et rien de plus ne part vers lui. Un mot qu'il a
- * inscrit lui-même, juste (`appris`, `Sphinx.inscrire`), il le connaît : il se
- * montre à lui, à part des siens, et compte pour la lire entière — trouvés ou
- * appris, tous ses mots cachés, il l'a gagnée en coopérant.
+ * fois dévoilée — reconstituée par tous, ou son Divin descendu sur quelqu'un
+ * (`descendu`, le choix du propriétaire du 6 décembre 2026) —, à qui a choisi
+ * de la lire (`lue`). Dévoilée et pas encore lue, elle ne s'impose pas (la
+ * décision du 24 novembre 2026 : chacun avance à son rythme) : elle dit
+ * seulement qu'elle se dévoile à sa demande (`aDevoiler`), et rien de plus ne
+ * part vers lui. Un mot qu'il a inscrit lui-même, juste (`appris`,
+ * `Sphinx.inscrire`), il le connaît : il se montre à lui, à part des siens, et
+ * compte pour la lire entière — trouvés ou appris, tous ses mots cachés, il
+ * l'a gagnée en coopérant.
  */
 export function phraseVue(
   divin: { key: string; nom: string },
@@ -512,13 +514,15 @@ export function phraseVue(
     deTous,
     porteur = false,
     lue = false,
-  }: { siens: ReadonlySet<number>; appris?: ReadonlySet<number>; deTous: ReadonlySet<number>; porteur?: boolean; lue?: boolean },
+    descendu = false,
+  }: { siens: ReadonlySet<number>; appris?: ReadonlySet<number>; deTous: ReadonlySet<number>; porteur?: boolean; lue?: boolean; descendu?: boolean },
 ): PhraseDuSphinx {
   const mots = motsDeLaLegende(legende)
   const caches = mots.flatMap((m, i) => (m.cache ? [i] : []))
   const parTous = caches.filter(i => siens.has(i) || deTous.has(i)).length
   const reconstituee = caches.length > 0 && parTous === caches.length
-  const entiere = porteur || caches.every(i => siens.has(i) || appris.has(i)) || (reconstituee && lue)
+  const devoilee = reconstituee || descendu
+  const entiere = porteur || caches.every(i => siens.has(i) || appris.has(i)) || (devoilee && lue)
   return {
     divin,
     mots: mots.map((m, i): MotDeLaPhrase => {
@@ -532,7 +536,8 @@ export function phraseVue(
     appris: caches.filter(i => appris.has(i) && !siens.has(i)).length,
     parTous,
     reconstituee,
-    ...(reconstituee && !entiere && { aDevoiler: true as const }),
+    ...(descendu && { descendu: true as const }),
+    ...(devoilee && !entiere && { aDevoiler: true as const }),
     ...(entiere && { legende }),
     ...(porteur && { porteur: true as const }),
   }
@@ -656,20 +661,33 @@ function reconstituee(cle: string, mots: ReadonlyMap<string, ReadonlySet<number>
 }
 
 /**
+ * Un Divin dévoilé : sa phrase reconstituée par tous, ou lui-même descendu sur
+ * quelqu'un (le choix du propriétaire du 6 décembre 2026) — sa légende se lit
+ * alors à la demande de chacun, et le Sphinx ne la cherche plus avec tous.
+ */
+function devoile(cle: string, mots: ReadonlyMap<string, ReadonlySet<number>>, legendeDuDivin: LireLaLegende, descendus: ReadonlySet<string>): boolean {
+  return descendus.has(cle) || reconstituee(cle, mots, legendeDuDivin)
+}
+
+/**
  * Le Divin du moment, le même pour tout le serveur : le premier de l'ordre
- * (`ORDRE_DU_SPHINX`), au catalogue, dont tous les profils ensemble n'ont pas
- * encore trouvé chaque mot caché — une dérivation de leurs visites, rien
- * d'écrit à côté. Tous reconstitués : null.
+ * (`ORDRE_DU_SPHINX`), au catalogue, qui n'est pas encore dévoilé — tous les
+ * profils ensemble n'ont pas trouvé chaque mot caché de sa phrase, et il n'est
+ * descendu sur personne (`descendus` : « il ne faut pas avoir une énigme sur un
+ * divin déjà dévoilé », le propriétaire, le 6 décembre 2026 ; sa phrase, Léa
+ * qui le porte la connaissait déjà entière). Une dérivation de leurs visites
+ * et de leurs récompenses, rien d'écrit à côté. Tous dévoilés : null.
  */
 export function divinDuMoment(
   mots: ReadonlyMap<string, ReadonlySet<number>>,
   catalogue: ReadonlySet<string> = CATALOGUE,
   legendeDuDivin: LireLaLegende = legendeDe,
+  descendus: ReadonlySet<string> = new Set(),
 ): string | null {
-  return ORDRE_DU_SPHINX.find(cle => catalogue.has(cle) && legendeDuDivin(cle) !== null && !reconstituee(cle, mots, legendeDuDivin)) ?? null
+  return ORDRE_DU_SPHINX.find(cle => catalogue.has(cle) && legendeDuDivin(cle) !== null && !devoile(cle, mots, legendeDuDivin, descendus)) ?? null
 }
 
-/** Les phrases que tous ont reconstituées, dans l'ordre du Sphinx : elles se montrent entières à chacun. */
+/** Les phrases que tous ont reconstituées, dans l'ordre du Sphinx : ce que l'accueil annonce, et la page du QG. */
 export function phrasesReconstituees(
   mots: ReadonlyMap<string, ReadonlySet<number>>,
   catalogue: ReadonlySet<string> = CATALOGUE,
@@ -681,40 +699,59 @@ export function phrasesReconstituees(
   }))
 }
 
-/** D'où le Sphinx lui souffle ses mots : la phrase du Divin du moment, ou une phrase retrouvée qu'il finit. */
+/**
+ * Les phrases dévoilées, dans l'ordre du Sphinx : reconstituées par tous, ou
+ * d'un Divin descendu (`descendu`) — chacun les lit à sa demande, ou les finit
+ * avec le Sphinx s'il le choisit.
+ */
+export function phrasesDevoilees(
+  mots: ReadonlyMap<string, ReadonlySet<number>>,
+  catalogue: ReadonlySet<string> = CATALOGUE,
+  legendeDuDivin: LireLaLegende = legendeDe,
+  descendus: ReadonlySet<string> = new Set(),
+): { divin: { key: string; nom: string }; legende: string; descendu: boolean }[] {
+  return ORDRE_DU_SPHINX.filter(cle => catalogue.has(cle) && legendeDuDivin(cle) !== null && devoile(cle, mots, legendeDuDivin, descendus)).map(cle => ({
+    divin: { key: cle, nom: leDivin(cle)?.nom ?? '' },
+    legende: legendeDuDivin(cle)!,
+    descendu: descendus.has(cle),
+  }))
+}
+
+/** D'où le Sphinx lui souffle ses mots : la phrase du Divin du moment, ou une phrase dévoilée qu'il a choisi de finir. */
 export interface Souffle {
   divin: string
-  pourquoi: 'moment' | 'choisie' | 'plus-ancienne'
+  pourquoi: 'moment' | 'choisie'
 }
 
 /**
- * La phrase dont le Sphinx lui soufflera le prochain mot (le choix du
- * propriétaire du 26 novembre 2026 : « que les gens puissent finir tout seuls
- * […] avoir le choix de continuer à avoir des mots sur un Divin même si ceux-ci
- * ont déjà été découverts »). D'abord celle qu'il a choisi de finir (`fil`),
- * retrouvée par tous et pas encore connue de lui ; sinon celle du Divin du
- * moment, la chasse commune ; et s'il n'y a rien à lui en souffler — il porte
- * le Divin du moment, ou toutes les phrases sont retrouvées —, la plus
- * ancienne des retrouvées qu'il ne connaît pas encore, dans l'ordre du Sphinx :
- * il ne reste jamais muet tant qu'une phrase lui manque. Connaître une phrase :
- * en porter le Divin, l'avoir choisie entière (`lue`), ou en savoir chaque mot
- * caché — trouvé ou appris (`connait`). Rien à souffler : null.
+ * La phrase dont le Sphinx lui soufflera le prochain mot. D'abord celle qu'il
+ * a choisi de finir (`fil` ; le choix du propriétaire du 26 novembre 2026 :
+ * « que les gens puissent finir tout seuls […] avoir le choix de continuer à
+ * avoir des mots sur un Divin même si ceux-ci ont déjà été découverts »),
+ * dévoilée et pas encore connue de lui ; sinon celle du Divin du moment, la
+ * chasse commune. Rien d'autre : jusqu'au 6 décembre 2026, quand le Divin du
+ * moment n'avait rien à lui souffler, le Sphinx lui finissait de lui-même la
+ * plus ancienne des phrases retrouvées — une énigme sur un Divin déjà
+ * dévoilé, que le propriétaire ne veut plus (« il ne faut pas avoir une
+ * énigme sur un divin déjà dévoilé ») : il ne la finit que choisie. Connaître
+ * une phrase : en porter le Divin, l'avoir choisie entière (`lue`), ou en
+ * savoir chaque mot caché — trouvé ou appris (`connait`). Rien à souffler :
+ * null, et pas de visite.
  */
 export function divinDuSouffle({
   moment,
-  retrouvees,
+  devoilees,
   fil,
   connait,
 }: {
   moment: string | null
-  retrouvees: readonly string[]
+  devoilees: readonly string[]
   fil: string | null
   connait: (cle: string) => boolean
 }): Souffle | null {
-  if (fil && retrouvees.includes(fil) && !connait(fil)) return { divin: fil, pourquoi: 'choisie' }
+  if (fil && devoilees.includes(fil) && !connait(fil)) return { divin: fil, pourquoi: 'choisie' }
   if (moment && !connait(moment)) return { divin: moment, pourquoi: 'moment' }
-  const ancienne = retrouvees.find(cle => !connait(cle))
-  return ancienne ? { divin: ancienne, pourquoi: 'plus-ancienne' } : null
+  return null
 }
 
 // ── Le verdict ──────────────────────────────────────────────────────────────
@@ -780,6 +817,11 @@ export interface DepsDuSphinx {
     | 'choisirLaPhraseAFinir'
     | 'inscrireUnMotDuSphinx'
     | 'byId'
+    | 'byIds'
+    | 'divinsDescendus'
+    | 'descentesEnMemoire'
+    | 'avatarPorte'
+    | 'apparenceDe'
   >
   jour: Pick<JourStore, 'activiteDepuis'>
   campagne: Pick<CampagneStore, 'activiteDepuis' | 'amisDe'>
@@ -899,6 +941,12 @@ const sonFil = (lignes: readonly LigneDuSphinx[]): string | null => lignes.find(
 /** Le jour des erreurs d'inscription d'un jour de Paris : une ligne à part, ses erreurs dans `essais`. */
 const jourDesErreurs = (aujourdhui: string) => `inscrits:${aujourdhui}`
 
+/**
+ * La descente d'un Divin annoncée sur l'accueil se retient comme une phrase annoncée (`annoncee`), sous sa propre clé : la
+ * phrase du même Divin, retrouvée par l'énigme, s'annonce à part.
+ */
+export const cleDeLaDescente = (cle: string) => `descendu:${cle}`
+
 export class Sphinx {
   /**
    * Les mots trouvés par tous, Divin par Divin : lus une fois par processus
@@ -979,8 +1027,33 @@ export class Sphinx {
     return this.enigmes.find(e => e.numero === numero)
   }
 
-  /** Les mots de tous, lus s'ils ne le sont pas : une lecture à la fois, partagée. */
+  /**
+   * Les Divins descendus sur quelqu'un, de la mémoire des profils
+   * (`ProfileStore.divinsDescendus`, que `pret` fait lire) : dévoilés, le
+   * Sphinx ne les cherche plus avec tous. Jamais lus, aucun.
+   */
+  private descendus(): ReadonlySet<string> {
+    return new Set(this.deps.profiles.descentesEnMemoire()?.keys() ?? [])
+  }
+
+  /** Le Divin du moment, à cet instant : ni reconstitué, ni descendu. */
+  private moment(): string | null {
+    return divinDuMoment(this.motsDeTous(), undefined, this.legende, this.descendus())
+  }
+
+  /**
+   * Les mots de tous et les Divins descendus, lus s'ils ne le sont pas : une lecture à la fois, partagée. Les Divins
+   * descendus viennent du même lot que les mots de tous (`ProfileStore.motsDuSphinx`) ; lus, leur liste se relit seule à
+   * son heure (au plus toutes les dix minutes, `divinsDescendus`) — jamais un aller-retour de plus à la première lecture.
+   */
   pret(): Promise<void> {
+    return this.motsPrets()
+      .then(() => this.deps.profiles.divinsDescendus())
+      .then(() => {})
+  }
+
+  /** Les mots de tous, lus s'ils ne le sont pas : une lecture à la fois, partagée. */
+  private motsPrets(): Promise<void> {
     if (this.mots) return Promise.resolve()
     if (!this.enLecture) {
       const tour = this.tour
@@ -1048,15 +1121,14 @@ export class Sphinx {
 
   /**
    * D'où le Sphinx lui souffle ses mots (`divinDuSouffle`), sur ses lignes :
-   * la phrase qu'il a choisi de finir, sinon celle du Divin du moment, sinon la
-   * plus ancienne des retrouvées qu'il ne connaît pas.
+   * la phrase dévoilée qu'il a choisi de finir, sinon celle du Divin du moment.
    */
   private souffle(lignes: readonly LigneDuSphinx[], porte: ReadonlySet<string>): Souffle | null {
     const mots = this.motsDeTous()
     const lues = sesPhrasesLues(lignes)
     return divinDuSouffle({
-      moment: divinDuMoment(mots, undefined, this.legende),
-      retrouvees: phrasesReconstituees(mots, undefined, this.legende).map(r => r.divin.key),
+      moment: this.moment(),
+      devoilees: phrasesDevoilees(mots, undefined, this.legende, this.descendus()).map(r => r.divin.key),
       fil: sonFil(lignes),
       connait: cle => porte.has(cle) || lues.has(cle) || cachesDe(this.legende(cle) ?? '').every(i => cequIlSait(lignes, cle).has(i)),
     })
@@ -1067,8 +1139,8 @@ export class Sphinx {
    * visites et ses jours (les mots de tous déjà lus, `pret`). Une visite en
    * cours dit ce qu'elle est, de quelque jour qu'elle date (`visiteEnCours`) ;
    * sinon, il en faut une, tirée ce jour : un habitué, sa chance, une phrase
-   * dont un mot lui manque (`souffle` : celle qu'il finit, le Divin du moment,
-   * ou la plus ancienne des retrouvées), une énigme qu'il n'a pas vue. Elle
+   * dont un mot lui manque (`souffle` : celle qu'il finit, ou le Divin du
+   * moment), une énigme qu'il n'a pas vue. Elle
    * surgit s'il a joué celle d'avant, sinon elle s'épingle
    * (`laSuivanteSurgit`) — rien ne l'écrit : chaque lecture le relit.
    */
@@ -1163,7 +1235,7 @@ export class Sphinx {
   ): Pick<SphinxOuvert, 'visite' | 'phrase' | 'reconstituees' | 'aFinir'> {
     const mots = this.motsDeTous()
     const porte = new Set(this.deps.profiles.divinsOf(profileId))
-    const moment = divinDuMoment(mots, undefined, this.legende)
+    const moment = this.moment()
     const ligne = visiteEnCours(lignes, aujourdhui)
     const avecQui = (phrase: PhraseDuSphinx | null): PhraseDuSphinx | null => {
       if (!phrase || !amis) return phrase
@@ -1174,8 +1246,9 @@ export class Sphinx {
     return {
       visite: ligne ? this.visiteDe(ligne, lignes, porte) : null,
       phrase: moment ? avecQui(this.phraseDe(moment, lignes, porte)) : null,
-      // Chacune telle qu'il la voit (`phraseVue`) : entière seulement s'il l'a choisie — la légende ne part plus à tous.
-      reconstituees: phrasesReconstituees(mots, undefined, this.legende).flatMap(r => avecQui(this.phraseDe(r.divin.key, lignes, porte)) ?? []),
+      // Chacune telle qu'il la voit (`phraseVue`) : entière seulement s'il l'a choisie — la légende ne part plus à tous. Un
+      // Divin descendu y est, sa phrase dévoilée comme une phrase reconstituée (le 6 décembre 2026).
+      reconstituees: phrasesDevoilees(mots, undefined, this.legende, this.descendus()).flatMap(r => avecQui(this.phraseDe(r.divin.key, lignes, porte)) ?? []),
       ...(aFinir && { aFinir }),
     }
   }
@@ -1196,6 +1269,7 @@ export class Sphinx {
       deTous: this.motsDeTous().get(cle) ?? new Set(),
       porteur: porte.has(cle),
       lue: sesPhrasesLues(lignes).has(cle),
+      descendu: this.descendus().has(cle),
     })
   }
 
@@ -1263,7 +1337,7 @@ export class Sphinx {
       // Le Divin du mot : celui d'où le Sphinx souffle à cet instant — pour une énigme qui a attendu, sa phrase a pu être
       // retrouvée entre-temps, ou il a choisi d'en finir une autre.
       const divin = issue.apres.etat === 'resolue' ? this.divinVise(ligne, lignes, new Set(this.deps.profiles.divinsOf(profileId))) : ligne.divin
-      const surLeMoment = divin === divinDuMoment(this.motsDeTous(), undefined, this.legende)
+      const surLeMoment = divin === this.moment()
       if (issue.apres.etat === 'resolue') {
         const deTous = this.motsDeTous().get(divin) ?? new Set<number>()
         const legende = this.legende(divin)
@@ -1350,19 +1424,27 @@ export class Sphinx {
     return reconstituee(cle, this.motsDeTous(), this.legende) ? cle : null
   }
 
+  /** Un Divin dévoilé — sa phrase retrouvée par tous, ou lui descendu sur quelqu'un —, ou null. */
+  private devoile(brut: unknown): string | null {
+    const cle = typeof brut === 'string' ? brut : ''
+    if (!ORDRE_DU_SPHINX.includes(cle) || !CATALOGUE.has(cle)) return null
+    return devoile(cle, this.motsDeTous(), this.legende, this.descendus()) ? cle : null
+  }
+
   /**
    * « La phrase est retrouvée : la lire » (`POST /api/joueur/sphinx/phrase`) :
-   * il choisit de voir entière la phrase d'un Divin que tous ont retrouvée —
-   * retenu par le serveur, pour tous ses appareils et pour de bon ; on ne
-   * « dé-voit » pas. Rend la phrase entière. Une phrase qui attend encore des
-   * mots se refuse : il la verrait avant les autres.
+   * il choisit de voir entière la phrase d'un Divin dévoilé — que tous ont
+   * retrouvée, ou descendu sur quelqu'un —, retenu par le serveur, pour tous
+   * ses appareils et pour de bon ; on ne « dé-voit » pas. Rend la phrase
+   * entière. Une phrase qui attend encore des mots se refuse : il la verrait
+   * avant les autres.
    */
   lirePhrase(profileId: string, brut: unknown): Promise<PhraseLueDuSphinx | RefusDuSphinx> {
     const divin = (brut ?? {}) as { divin?: unknown }
     return this.unALaFois(profileId, async (): Promise<PhraseLueDuSphinx | RefusDuSphinx> => {
       await this.pret()
       if (typeof divin.divin !== 'string' || !ORDRE_DU_SPHINX.includes(divin.divin)) return { refus: 400, error: 'Le Sphinx ne connaît pas ce Divin : recharge la page.' }
-      const cle = this.retrouvee(divin.divin)
+      const cle = this.devoile(divin.divin)
       if (!cle) return { refus: 409, error: 'Cette phrase n’est pas encore retrouvée par tous : le Sphinx en souffle encore les mots.' }
       const lignes = await this.deps.profiles.retenirUnePhraseDuSphinx(profileId, cle, 'lue', this.deps.maintenant())
       const phrase = this.phraseDe(cle, lignes, new Set(this.deps.profiles.divinsOf(profileId)))
@@ -1392,7 +1474,7 @@ export class Sphinx {
         return { accuse: true, aFinir: this.aFinir(lignes, porte) }
       }
       if (typeof corps.divin !== 'string' || !ORDRE_DU_SPHINX.includes(corps.divin)) return { refus: 400, error: 'Le Sphinx ne connaît pas ce Divin : recharge la page.' }
-      const cle = this.retrouvee(corps.divin)
+      const cle = this.devoile(corps.divin)
       if (!cle) return { refus: 409, error: 'Cette phrase n’est pas encore retrouvée par tous : le Sphinx en souffle déjà les mots.' }
       // Entière pour lui — son Divin porté, choisie, ou chaque mot à lui (`phraseVue`) : rien à finir.
       const avant = await this.deps.profiles.visitesDuSphinx(profileId)
@@ -1408,6 +1490,131 @@ export class Sphinx {
     const cle = this.retrouvee(((brut ?? {}) as { divin?: unknown }).divin)
     if (!cle) return { refus: 400, error: 'Cette phrase n’est pas retrouvée : recharge la page.' }
     await this.deps.profiles.retenirUnePhraseDuSphinx(profileId, cle, 'annoncee', this.deps.maintenant())
+    return { accuse: true }
+  }
+
+  // ── Les Divins descendus, dévoilés à tous ─────────────────────────────────
+  //
+  // Le choix du propriétaire du 6 décembre 2026 : « Si quelqu'un obtient un
+  // divin aléatoirement, ça affiche la phrase et l'image » — son bijou peint
+  // dans la collection de chacun, avec qui le garde, et sa légende à la
+  // demande ; la phrase seule retrouvée par l'énigme ne dévoile pas l'image.
+  // Rien de sa règle, ni où, ni quand (invariant 21). Ces lectures ne passent
+  // pas par la porte du Sphinx : un Divin descendu se voit dans l'album même
+  // là où sa page est fermée.
+
+  /**
+   * `GET /api/joueur/divins` : les Divins descendus sur quelqu'un, dans
+   * l'ordre du catalogue — chez qui, et leur légende s'il l'a choisie ou les
+   * porte. De la mémoire des profils (`divinsDescendus`), ses lignes du Sphinx
+   * lues de front, ses porteurs d'un aller-retour au plus (`byIds`).
+   */
+  async divinsDeTous(profileId: string): Promise<DivinsDeTous> {
+    const [descentes, lignes] = await Promise.all([this.deps.profiles.divinsDescendus(), this.deps.profiles.visitesDuSphinx(profileId)])
+    return { divins: await this.divinsVus(profileId, descentes, sesPhrasesLues(lignes)) }
+  }
+
+  /**
+   * Les Divins descendus tels qu'il les voit : ses porteurs du premier au
+   * dernier, sans lui — `PORTEURS_MONTRES` nommés comme on les lit
+   * (`nomsAffiches`, invariant 17), jamais un masqué du classement, qui compte
+   * parmi les autres — et la légende entière à qui le porte ou l'a choisie.
+   * Un Divin dont plus aucun porteur n'existe — supprimé, suspendu — n'y est
+   * pas. `seul` : celui-là seulement.
+   */
+  private async divinsVus(
+    profileId: string,
+    descentes: ReadonlyMap<string, readonly DescenteDUnDivin[]>,
+    lues: ReadonlySet<string>,
+    seul?: string,
+  ): Promise<DivinDeTous[]> {
+    const cles = DIVINS.map(d => d.key).filter(cle => (!seul || cle === seul) && (descentes.get(cle)?.length ?? 0) > 0)
+    const ids = [...new Set(cles.flatMap(cle => descentes.get(cle)!.map(d => d.id)))]
+    const fiches = new Map((await this.deps.profiles.byIds(ids)).flatMap(p => (p ? [[p.id, p] as const] : [])))
+    const masque = this.deps.masque ?? (() => false)
+    const sesPorteurs = (cle: string) => descentes.get(cle)!.flatMap(d => fiches.get(d.id) ?? [])
+    const nommes = (cle: string) =>
+      sesPorteurs(cle)
+        .filter(p => p.id !== profileId && !masque(p.id))
+        .slice(0, PORTEURS_MONTRES)
+    const marques = nomsAffiches([...new Map(cles.flatMap(cle => nommes(cle)).map(p => [p.id, p])).values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, legendaire: p.legendaire ?? null })))
+    return cles.flatMap((cle): DivinDeTous[] => {
+      const porteurs = sesPorteurs(cle)
+      if (porteurs.length === 0) return []
+      const aLui = porteurs.some(p => p.id === profileId)
+      const chez = nommes(cle).map(p => ({ id: p.id, nom: marques.get(p.id) ?? p.name, avatar: this.deps.profiles.avatarPorte(p), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(p)) }))
+      const legende = aLui || lues.has(cle) ? this.legende(cle) : null
+      return [
+        {
+          key: cle,
+          chez,
+          autres: porteurs.length - chez.length - (aLui ? 1 : 0),
+          ...(aLui && { aLui: true as const }),
+          ...(legende && { legende }),
+        },
+      ]
+    })
+  }
+
+  /**
+   * « Il est descendu : lire sa légende » (`POST /api/joueur/divins/legende`,
+   * `{ divin }`) : retenu comme une phrase lue (`lue`, la même ligne que la
+   * phrase dévoilée du Sphinx — l'une vaut l'autre), pour de bon, sur tous ses
+   * appareils. Un Divin descendu sur personne se refuse : sa légende reste
+   * aux mots du Sphinx.
+   */
+  lireLaLegende(profileId: string, brut: unknown): Promise<LegendeLue | RefusDuSphinx> {
+    const corps = (brut ?? {}) as { divin?: unknown }
+    return this.unALaFois(profileId, async (): Promise<LegendeLue | RefusDuSphinx> => {
+      const cle = typeof corps.divin === 'string' && leDivin(corps.divin) ? corps.divin : null
+      if (!cle) return { refus: 400, error: 'Ce Divin est inconnu : recharge la page.' }
+      const descentes = await this.deps.profiles.divinsDescendus()
+      if (!descentes.get(cle)?.length) return { refus: 409, error: 'Ce Divin n’est encore descendu sur personne : sa légende reste voilée.' }
+      const lignes = await this.deps.profiles.retenirUnePhraseDuSphinx(profileId, cle, 'lue', this.deps.maintenant())
+      const [divin] = await this.divinsVus(profileId, descentes, sesPhrasesLues(lignes), cle)
+      return divin?.legende ? { accuse: true, divin } : { refus: 409, error: 'Ce Divin n’est encore descendu sur personne : sa légende reste voilée.' }
+    })
+  }
+
+  /**
+   * Ce que l'accueil annonce des Divins descendus ce dernier mois (`fenetre`)
+   * : la première descente de chacun — les suivantes rejoignent son « +N »
+   * dans l'album, sans une annonce par jour pour un Divin facile —, une fois,
+   * jamais à qui le porte, celles déjà annoncées écartées (`deja`, ses lignes
+   * `annoncee` sous `descendu:<Divin>`, lues dans le lot de l'accueil). Chez
+   * qui, sauf un masqué du classement ; jamais où, ni comment, ni l'heure : le
+   * jour seul, à minuit. De la mémoire des profils, ses porteurs d'un
+   * aller-retour au plus — seulement s'il y a quelque chose à annoncer.
+   */
+  async annoncesDesDescentes(profileId: string, deja: ReadonlySet<string>, maintenant: number, fenetre: number): Promise<Extract<AnnonceDeLAdministrateur, { sorte: 'divin' }>[]> {
+    const descentes = await this.deps.profiles.divinsDescendus()
+    // Une à la fois, la plus récente d'abord : deux bandeaux l'un sur l'autre faisaient défiler l'accueil de 48 px en
+    // 360 × 640 (le rendu du 6 décembre 2026). Montrée, elle est retenue : la suivante vient à l'accueil d'après.
+    const aDire = DIVINS.flatMap(d => {
+      const liste = descentes.get(d.key) ?? []
+      const premiere = liste[0]
+      if (!premiere || maintenant - premiere.le >= fenetre) return []
+      if (liste.some(x => x.id === profileId) || deja.has(cleDeLaDescente(d.key))) return []
+      return [{ divin: { key: d.key, nom: d.nom }, premiere }]
+    })
+      .sort((a, b) => b.premiere.le - a.premiere.le)
+      .slice(0, 1)
+    if (aDire.length === 0) return []
+    const fiches = new Map((await this.deps.profiles.byIds(aDire.map(a => a.premiere.id))).flatMap(p => (p ? [[p.id, p] as const] : [])))
+    const masque = this.deps.masque ?? (() => false)
+    return aDire.flatMap(({ divin, premiere }) => {
+      const p = fiches.get(premiere.id)
+      const chez = p && !masque(p.id) ? { nom: p.name, avatar: this.deps.profiles.avatarPorte(p), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(p)) } : null
+      return [{ id: `divin:${divin.key}`, sorte: 'divin' as const, divin, chez, le: minuitDe(premiere.le) }]
+    })
+  }
+
+  /** L'accueil a annoncé la descente d'un Divin (`POST /api/joueur/divins/annonce`) : elle ne s'y redira plus, sur aucun de ses appareils. */
+  async annoncerLaDescente(profileId: string, brut: unknown): Promise<{ accuse: true } | RefusDuSphinx> {
+    const brutDuDivin = ((brut ?? {}) as { divin?: unknown }).divin
+    const cle = typeof brutDuDivin === 'string' && leDivin(brutDuDivin) ? brutDuDivin : null
+    if (!cle || !(await this.deps.profiles.divinsDescendus()).get(cle)?.length) return { refus: 400, error: 'Ce Divin n’est pas descendu : recharge la page.' }
+    await this.deps.profiles.retenirUnePhraseDuSphinx(profileId, cleDeLaDescente(cle), 'annoncee', this.deps.maintenant())
     return { accuse: true }
   }
 
@@ -1434,7 +1641,7 @@ export class Sphinx {
       const cle = typeof corps.divin === 'string' ? corps.divin : ''
       if (!ORDRE_DU_SPHINX.includes(cle) || !CATALOGUE.has(cle)) return { refus: 400, error: 'Le Sphinx ne connaît pas ce Divin : recharge la page.' }
       const deTous = this.motsDeTous()
-      if (cle !== divinDuMoment(deTous, undefined, this.legende) && !reconstituee(cle, deTous, this.legende)) {
+      if (cle !== this.moment() && !devoile(cle, deTous, this.legende, this.descendus())) {
         return { refus: 409, error: 'Le Sphinx ne parle pas encore de ce Divin : recharge la page.' }
       }
       const legende = this.legende(cle)
@@ -1510,7 +1717,8 @@ export class Sphinx {
       this.pret(),
     ])
     const mots = this.motsDeTous()
-    const moment = divinDuMoment(mots, undefined, this.legende)
+    // Le même que celui des joueurs : un Divin descendu n'est plus cherché (le 6 décembre 2026).
+    const moment = this.moment()
     const nomme = (cle: string) => ({ key: cle, nom: leDivin(cle)?.nom ?? '' })
     // Le premier instant de chaque mot trouvé : une phrase est reconstituée le jour où son dernier mot l'a été.
     const premier = new Map(lu.premiersMots.map(p => [`${p.divin}|${p.mot}`, p.le]))

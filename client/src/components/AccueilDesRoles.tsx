@@ -617,6 +617,8 @@ export function AnnoncesDeLAdministrateur({
     retenirCommeVues(profileId, annonces)
     // Une phrase retrouvée par tous ne s'annonce qu'une fois, sur tous ses appareils : le serveur retient qu'elle a paru.
     for (const a of lues.montrees) if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
+    // La descente d'un Divin de même : une fois, sur tous ses appareils.
+    for (const a of lues.montrees) if (a.sorte === 'divin') api.joueur.descenteAnnoncee(a.divin.key).catch(() => {})
     // Le descellement du puits de même : une fois, sur tous ses appareils.
     if (lues.montrees.some(a => a.sorte === 'puits')) api.joueur.puitsAnnonce().catch(() => {})
     // Une fois par liste lue, pas à chaque annonce rangée.
@@ -631,7 +633,8 @@ export function AnnoncesDeLAdministrateur({
           annonce={a}
           prenom={prenom}
           onRanger={
-            a.sorte === 'phrase'
+            // « La voir », « Le voir » : la fiche du Divin s'ouvre dans l'album — sa phrase à lire, ou son bijou et chez qui.
+            a.sorte === 'phrase' || a.sorte === 'divin'
               ? () => {
                   // « La voir » : la fiche du Divin s'ouvre dans l'album, où il choisit de la lire — ou pas.
                   retenirPourLAlbum({ divin: a.divin.key })

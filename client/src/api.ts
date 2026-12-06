@@ -45,6 +45,7 @@ import type { NouveautesDeLaLoge, VusDeLaLoge } from '../../shared/piecesDeLaLog
 import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
 import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
+import type { DivinsDeTous, LegendeLue } from '../../shared/divins'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
 import type { PageDuPuitsAuQg, ReponsesContesteesAuQg, ReponseTrancheeAuQg } from '../../shared/qgPuits'
 import type { ClassementDuPuits, CordeDuSphinx, EnigmeProposee, FinDUnePartie, IssueDesGestes, PageDuPuits, PartieDuPuits, Pouce, PuitsFerme, ReponseContestee } from '../../shared/puits/vues'
@@ -504,10 +505,19 @@ export const api = {
     /** « La finir avec le Sphinx » : ses prochains mots viendront de cette phrase retrouvée ; `null`, du Divin du moment. */
     finirLaPhraseDuSphinx: (divin: string | null) =>
       req<PhraseAFinirDuSphinx>('/api/joueur/sphinx/finir', { method: 'POST', body: JSON.stringify({ divin }) }),
-    /** L'accueil a montré la carte d'une phrase retrouvée : le serveur ne la redira plus, sur aucun de ses appareils. */
     /** Le descellement du puits a été annoncé à ce profil : il ne se redira plus (`POST /api/puits/annonce`). */
     puitsAnnonce: () => req<{ accuse: true }>('/api/puits/annonce', { method: 'POST', body: '{}' }),
+    /** L'accueil a montré la carte d'une phrase retrouvée : le serveur ne la redira plus, sur aucun de ses appareils. */
     phraseAnnoncee: (divin: string) => req<{ accuse: true }>('/api/joueur/sphinx/annonce', { method: 'POST', body: JSON.stringify({ divin }) }),
+    /**
+     * Les Divins descendus sur quelqu'un (le 6 décembre 2026) : chez qui, et leur légende s'il l'a choisie. Hors de la porte
+     * du Sphinx : demandé par l'album quand sa page des Divins s'ouvre, le Sphinx fermé ou non.
+     */
+    divinsDeTous: () => req<DivinsDeTous>('/api/joueur/divins'),
+    /** « Il est descendu : lire sa légende » : à lui pour de bon, sur tous ses appareils. */
+    lireLaLegende: (divin: string) => req<LegendeLue>('/api/joueur/divins/legende', { method: 'POST', body: JSON.stringify({ divin }) }),
+    /** L'accueil a montré la descente d'un Divin : le serveur ne la redira plus, sur aucun de ses appareils. */
+    descenteAnnoncee: (divin: string) => req<{ accuse: true }>('/api/joueur/divins/annonce', { method: 'POST', body: JSON.stringify({ divin }) }),
     /**
      * Un mot qu'on lui a dit, inscrit sur un trait de sa phrase : juste et déjà trouvé par quelqu'un, il se retourne ;
      * sinon une erreur de moins pour la journée. Pas de reprise au réveil : rejouée, une erreur compterait deux fois.

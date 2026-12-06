@@ -874,6 +874,38 @@ const ANNUAIRE_GARDE_MS = 60_000
 const POPULATION_GARDEE_MS = 10 * 60_000
 
 /**
+ * Les Divins descendus et sur qui (`divinsDescendus`), relus au plus toutes
+ * les dix minutes : ce serveur tient sa liste à chaque Divin qu'il range, mais
+ * l'autre serveur d'une mise en ligne range aussi — relue, elle les rattrape.
+ */
+export const DESCENTES_GARDEES_MS = 10 * 60_000
+
+/** Un Divin descendu sur un profil : sur qui, et quand — le serveur seul le sait ; aucune page n'en reçoit l'heure (invariant 21). */
+export interface DescenteDUnDivin {
+  id: string
+  le: number
+}
+
+/**
+ * Les Divins descendus, sur qui et quand : les seules lignes `dv:` de l'étagère, par l'index des badges — une vingtaine,
+ * jamais l'étagère de tous —, sans les suspendus, qui ont disparu de tout ce qu'on lit.
+ */
+const LECTURE_DES_DESCENTES = `SELECT b.profile_id, b.badge, MIN(b.created_at) AS le FROM profile_badges b JOIN profiles p ON p.id = b.profile_id
+  WHERE b.badge >= 'dv:' AND b.badge < 'dv;' AND p.disabled_at IS NULL GROUP BY b.profile_id, b.badge`
+
+/** Ses lignes rangées Divin par Divin, du premier porteur au dernier ; un Divin que le catalogue ne nomme pas se tait. */
+function descentesLues(lignes: readonly Record<string, unknown>[]): Map<string, DescenteDUnDivin[]> {
+  const parDivin = new Map<string, DescenteDUnDivin[]>()
+  for (const r of lignes) {
+    const cle = String(r.badge)
+    if (!ProfileStore.divinAuCatalogue(cle)) continue
+    parDivin.set(cle, [...(parDivin.get(cle) ?? []), { id: String(r.profile_id), le: Number(r.le) }])
+  }
+  for (const liste of parDivin.values()) liste.sort((a, b) => a.le - b.le || (a.id < b.id ? -1 : 1))
+  return parDivin
+}
+
+/**
  * La moyenne des joueurs (`moyennesDuSavoir`), recomptée au plus une fois
  * par jour : elle bouge lentement, et la compter parcourt toutes les soirées
  * et tout le quiz du jour de tout le monde. Gardée dans `meta` aussi, pour
@@ -1574,6 +1606,14 @@ export class ProfileStore {
    * jamais un relevé sur le chemin d'une requête. Branché par `server.ts`.
    */
   resumeDuCollectionneur?: (profileId: string) => ResumeDuCollectionneur | undefined
+
+  /**
+   * Un Divin vient de descendre sur lui (`ranger`) : le classement des
+   * collections refait sa fiche, et sa salle des Divins le montre à tous sans
+   * attendre le relevé suivant (`Collectionneurs.refaireLaFiche`). Branché par
+   * `server.ts`.
+   */
+  divinDescendu?: (profileId: string, cle: string) => void
 
   /**
    * Ses bordures de ligue, de mémoire (`CampagneStore.borduresEnMemoire`) :
@@ -2967,16 +3007,21 @@ export class ProfileStore {
     trouveurs: Map<string, TrouveurDuSphinx[]>
     resolues: { divin: string; le: number }[]
   }> {
-    const [lus, qui, recentes] = await this.client.batch(
+    // Les Divins descendus partent dans le même lot (le 6 décembre 2026) : le Sphinx les lit avec les mots de tous, et la
+    // page du QG garde ses deux allers-retours à sa première lecture (`qg-charge.test.ts`).
+    const tour = this.tourDesDescentes
+    const [lus, qui, recentes, descentes] = await this.client.batch(
       [
         'SELECT divin, mot, MIN(COALESCE(close_le, proposee_le)) AS le FROM profile_sphinx WHERE mot IS NOT NULL GROUP BY divin, mot',
         `SELECT s.divin, s.profile_id, MIN(COALESCE(s.close_le, s.proposee_le)) AS le, COUNT(DISTINCT s.mot) AS n, p.name, p.avatar, p.legendaire
            FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id AND p.disabled_at IS NULL
           WHERE s.mot IS NOT NULL GROUP BY s.divin, s.profile_id`,
         { sql: 'SELECT divin, COALESCE(close_le, proposee_le) AS le FROM profile_sphinx WHERE mot IS NOT NULL AND COALESCE(close_le, proposee_le) >= ?', args: [depuis] },
+        LECTURE_DES_DESCENTES,
       ],
       'read',
     )
+    if (tour === this.tourDesDescentes) this.descentes = { lu: Date.now(), parDivin: descentesLues(descentes.rows) }
     const mots = new Map<string, Set<number>>()
     const premiers = new Map<string, number>()
     for (const r of lus.rows) {
@@ -6235,6 +6280,7 @@ export class ProfileStore {
       if (rec) rec.xp = Number(r.xp)
     }
     this.porteurs = null
+    this.oublierLesDescentes()
     await this.recompterRecompenses(profileIds)
   }
 
@@ -6286,6 +6332,7 @@ export class ProfileStore {
     }
     for (const r of eclats.rows) this.oublierUneLigneDEclat(profileId, String(r.avatar))
     this.porteurs = null
+    this.oublierLesDescentes()
     await this.ecrireXpDesPaliers(profileId)
     await this.recompterRecompenses([profileId])
     return this.recalculerTotal(profileId)
@@ -6365,6 +6412,7 @@ export class ProfileStore {
     }
     for (const r of eclats.rows) this.oublierUneLigneDEclat(String(r.profile_id), String(r.avatar))
     this.porteurs = null
+    this.oublierLesDescentes()
     await this.recompterRecompenses(touches)
     if (touches.length > 0) {
       const totaux = await this.client.execute({
@@ -6711,6 +6759,7 @@ export class ProfileStore {
       'write',
     )
     this.porteurs = null
+    this.oublierLesDescentes()
     await this.recompterRecompenses([...new Set([...avant.rows.map(r => String(r.profile_id)), ...laureats.map(l => l.profileId)])])
   }
 
@@ -6859,6 +6908,16 @@ export class ProfileStore {
     if (neuves.length > 0 || rattrapees.length > 0) {
       this.porteurs = null
       await this.recompterRecompenses([profileId])
+    }
+    // Un Divin qui descend se dévoile à tous : la liste en mémoire le tient tout de suite, sans se relire — une liste
+    // pas encore lue le lira avec les autres —, et le classement des collections refait sa fiche.
+    for (const cle of neuves.filter(estUnDivin)) {
+      const liste = this.descentes?.parDivin
+      if (liste && !(liste.get(cle) ?? []).some(d => d.id === profileId)) liste.set(cle, [...(liste.get(cle) ?? []), { id: profileId, le: now }])
+      // Une lecture partie avant ce rangement ne posera pas une liste sans lui : la suivante relira.
+      this.tourDesDescentes++
+      this.descentesEnLecture = null
+      this.divinDescendu?.(profileId, cle)
     }
     // Une rattrapée paie aussi : la ligne des paliers se dérive de la base, et le lot perdu ne l'avait pas refaite.
     if ([...neuves, ...rattrapees].some(cle => xpDe(cle) > 0)) {
@@ -7135,6 +7194,57 @@ export class ProfileStore {
     for (const r of parBadge.rows) porteurs.set(String(r.badge), Number(r.n))
     this.porteurs = { at: Date.now(), porteurs, profils: Number(compte.rows[0]?.n ?? 0) }
     return this.porteurs
+  }
+
+  /**
+   * Les Divins descendus sur quelqu'un, et sur qui, du premier au dernier (le
+   * choix du propriétaire du 6 décembre 2026 : un Divin descendu se dévoile à
+   * tous — dans l'album, au Sphinx, sur l'accueil). Un suspendu n'y est pas :
+   * il a disparu de tout ce qu'on lit (`byIds`). Tenue à chaque Divin que ce
+   * serveur range (`ranger`), oubliée quand un profil s'en va, se suspend ou
+   * revient, relue au plus toutes les dix minutes (`DESCENTES_GARDEES_MS`).
+   */
+  private descentes: { lu: number; parDivin: Map<string, DescenteDUnDivin[]> } | null = null
+  private descentesEnLecture: Promise<ReadonlyMap<string, readonly DescenteDUnDivin[]>> | null = null
+  /** Monte à chaque Divin rangé et à chaque oubli : une lecture partie avant ne pose pas une liste d'avant eux. */
+  private tourDesDescentes = 0
+
+  /**
+   * Les Divins descendus, lus s'ils ne le sont pas ou plus : une lecture à la
+   * fois, partagée, par l'index des badges (`idx_profile_badges_badge`) — ses
+   * seules lignes `dv:`, une vingtaine, jamais l'étagère de tous. Les mots de
+   * tous du Sphinx les lisent aussi, du même lot (`motsDuSphinx`).
+   */
+  divinsDescendus(): Promise<ReadonlyMap<string, readonly DescenteDUnDivin[]>> {
+    if (this.descentes && Date.now() - this.descentes.lu < DESCENTES_GARDEES_MS) return Promise.resolve(this.descentes.parDivin)
+    if (!this.descentesEnLecture) {
+      const tour = this.tourDesDescentes
+      const lecture = this.client
+        .execute(LECTURE_DES_DESCENTES)
+        .then(res => {
+          const parDivin = descentesLues(res.rows)
+          // Une lecture partie avant un Divin rangé ou un oubli ne pose pas une liste d'avant eux.
+          if (tour === this.tourDesDescentes) this.descentes = { lu: Date.now(), parDivin }
+          return parDivin
+        })
+        .finally(() => {
+          if (this.descentesEnLecture === lecture) this.descentesEnLecture = null
+        })
+      this.descentesEnLecture = lecture
+    }
+    return this.descentesEnLecture
+  }
+
+  /** Les Divins descendus tels que la mémoire les tient — vieillis compris —, sans attendre : null tant qu'ils n'ont jamais été lus. */
+  descentesEnMemoire(): ReadonlyMap<string, readonly DescenteDUnDivin[]> | null {
+    return this.descentes?.parDivin ?? null
+  }
+
+  /** Un profil s'en va, se suspend ou revient, une soirée se retire : la liste se relira. */
+  private oublierLesDescentes(): void {
+    this.tourDesDescentes++
+    this.descentes = null
+    this.descentesEnLecture = null
   }
 
   // ── L'administration ────────────────────────────────────────────────────
@@ -7738,6 +7848,7 @@ export class ProfileStore {
     await this.revokeAll(id)
     this.annuaire = null
     this.porteurs = null
+    this.oublierLesDescentes()
   }
 
   async reactiver(id: string): Promise<void> {
@@ -7748,6 +7859,7 @@ export class ProfileStore {
     this.suspensionChangee?.()
     this.annuaire = null
     this.porteurs = null
+    this.oublierLesDescentes()
   }
 
   /** Tous les profils qui existent encore : le recalcul ne recrédite pas un profil supprimé. */
@@ -7827,6 +7939,7 @@ export class ProfileStore {
     }
     // La rareté des hauts faits se compte sur la population : elle a changé.
     this.porteurs = null
+    this.oublierLesDescentes()
   }
 
   // ── Carrière et historique ──────────────────────────────────────────────
