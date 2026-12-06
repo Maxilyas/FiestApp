@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À qui demander ses mots — la maquette</title>
+<style>
+/* Les polices de l'application, lues dans le dépôt quand la maquette s'ouvre de lui ; ailleurs, Georgia et la police du système. */
+@font-face { font-family: Figtree; src: url('../../../client/public/fonts/figtree-variable.woff2') format('woff2'); font-weight: 300 900; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../../../client/public/fonts/cormorant-garamond-600.woff2') format('woff2'); font-weight: 600; }
+
+/* Les jetons du Velours (`client/src/styles.css`, `:root`) : la maquette parle la langue de l'album. */
+:root {
+  --bg: #1a1412; --bg-halo: #2b211b; --bg-raised: #241c18;
+  --ink: #f3ece2; --muted: #a89b8a;
+  --accent: #d9b56a; --accent-rgb: 217, 181, 106; --accent-hover: #e8cb8a; --accent-text: #d9b56a; --on-accent: #1a1412;
+  --surface: rgba(255, 255, 255, 0.035); --surface-strong: rgba(255, 255, 255, 0.06); --track: rgba(255, 255, 255, 0.1);
+  --edge: rgba(217, 181, 106, 0.22); --edge-strong: rgba(217, 181, 106, 0.55); --accent-soft: rgba(217, 181, 106, 0.12);
+  --argent-text: #b9c3cf;
+  --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans: Figtree, 'Segoe UI', system-ui, sans-serif;
+  --t-label: 0.6875rem;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #0d0908; color: var(--ink); font: 400 15px/1.45 var(--sans); }
+button { font: inherit; color: inherit; }
+:where(button, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── La page de la maquette ─────────────────────────────────────────── */
+.page { max-width: 1280px; margin: 0 auto; padding: 28px 20px 64px; }
+.page > h1 { margin: 0 0 6px; font: 600 2.1rem/1.1 var(--serif); }
+.chapo { max-width: 70ch; margin: 0 0 20px; color: var(--muted); }
+.chapo q { color: var(--ink); font-style: italic; }
+.reglages { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 26px; }
+.reglage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reglage > span { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.puce { min-height: 36px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-weight: 500; font-size: 0.875rem; cursor: pointer; }
+.puce[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
+.scene { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.colonne { display: flex; flex-direction: column; gap: 10px; width: 360px; max-width: 100%; }
+.colonne > h2 { margin: 0; font: 600 1.35rem var(--serif); }
+.colonne > h2 small { font: 500 0.75rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
+.colonne > p { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.mesure { font-size: 0.8125rem; color: var(--muted); }
+.mesure b { color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.col-propose { order: 1; }
+.col-avant { order: 2; }
+.notes { order: 3; flex: 1 1 360px; min-width: 300px; max-width: 520px; font-size: 0.9rem; }
+@media (max-width: 820px) { .scene { justify-content: center; } }
+.notes h2 { margin: 0 0 6px; font: 600 1.35rem var(--serif); }
+.notes h3 { margin: 22px 0 6px; font: 600 1.1rem var(--serif); color: var(--accent-hover); }
+.notes p, .notes li { color: #d8cfc3; }
+.notes ul { margin: 0; padding-left: 1.1em; }
+.notes li { margin: 4px 0; }
+.notes code { font-size: 0.82em; padding: 1px 4px; border-radius: 4px; background: var(--surface-strong); color: var(--ink); }
+.notes .question { padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; margin: 8px 0; }
+
+/* ── Le téléphone : 360 × 640, la barre du menu de 72 px ───────────── */
+.tel { position: relative; width: 360px; height: 640px; max-width: 100%; overflow: hidden; border-radius: 28px; background: radial-gradient(120% 55% at 50% 0, var(--bg-halo), var(--bg) 70%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 0 9px #050303, 0 0 0 10px rgba(255, 255, 255, 0.07), 0 30px 60px rgba(0, 0, 0, 0.55); }
+.ecran { position: absolute; inset: 0 0 72px; overflow-y: auto; padding: 14px 16px 24px; scrollbar-width: none; overscroll-behavior: contain; }
+.ecran::-webkit-scrollbar { display: none; }
+.menu { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--edge); background: rgba(26, 20, 18, 0.97); font-size: 0.6875rem; color: var(--muted); }
+.menu span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.menu i { width: 20px; height: 20px; border: 1.5px solid currentColor; border-radius: 6px; opacity: 0.75; }
+.menu .actif { color: var(--accent); }
+
+/* Le haut de l'album : « Ma collection », les gemmes, une rangée de Divins. */
+.retour { display: inline-flex; align-items: center; min-height: 36px; color: var(--accent-text); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.label { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.gemmes { display: flex; justify-content: space-between; margin: 8px 0 14px; }
+.gemme { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 50px; padding-bottom: 6px; font-size: var(--t-label); color: var(--muted); border-bottom: 2px solid transparent; }
+.gemme i { width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.gemme.choisie { color: var(--accent-hover); border-bottom-color: var(--accent); }
+.divins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.case-divin { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--t-label); color: var(--muted); }
+.voile-divin { position: relative; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #3a2f27, #120d0b 72%); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.25); display: grid; place-items: center; font: 600 1.4rem var(--serif); color: rgba(var(--accent-rgb), 0.55); }
+.case-divin.moment .voile-divin { box-shadow: inset 0 0 0 2px var(--accent), 0 0 14px rgba(var(--accent-rgb), 0.35); }
+.case-divin.moment { color: var(--ink); }
+.fiche { position: relative; margin-top: 14px; padding: 16px 14px 18px; border: 1px solid var(--edge); border-radius: 16px; background: rgba(255, 255, 255, 0.025); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.fiche::before { content: ''; position: absolute; top: -7px; left: calc(62.5% + 3px); width: 12px; height: 12px; transform: rotate(45deg); border-top: 1px solid var(--edge); border-left: 1px solid var(--edge); background: #221a16; }
+.fiche .voile-divin { width: 84px; height: 84px; font-size: 2rem; }
+.fiche h3 { margin: 8px 0 0; font: 600 1.45rem var(--serif); }
+.fiche-sous { margin: 2px 0 14px; font-size: 0.8125rem; color: var(--muted); }
+
+/* La phrase (`PhraseDuDivin`, les règles de `styles.css`) : un trait par lettre, ses mots en or, ses appris en argent. */
+.album-phrase { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.album-phrase > .label { margin-bottom: 12px; }
+.phrase-divin { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 1.375rem 0.75rem; max-width: 21rem; margin: 0 auto; font: 600 1.125rem/1.25rem var(--serif); }
+.phrase-mot { display: inline-flex; align-items: flex-end; gap: 2px; }
+.phrase-trait { display: block; width: 0.8125rem; height: 1.375rem; border-bottom: 2px solid rgba(var(--accent-rgb), 0.45); }
+.phrase-ponct { display: block; width: 0.375rem; color: var(--muted); text-align: center; }
+.phrase-offert { color: var(--muted); padding-bottom: 2px; }
+.phrase-trouve { padding: 0 1px 1px; border-bottom: 2px solid rgba(var(--accent-rgb), 0.45); }
+.phrase-sien { color: var(--accent-text); border-bottom-color: var(--accent); text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45); }
+.phrase-appris { color: var(--argent-text); border-bottom-color: var(--argent-text); }
+.phrase-compte { margin: 1rem 0 0; font-size: 0.75rem; color: var(--muted); }
+.phrase-compte b { color: var(--accent-text); font-weight: 600; }
+.phrase-jauge { display: block; width: 10.5rem; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--track); overflow: hidden; }
+.phrase-jauge i { display: block; height: 100%; background: var(--accent); }
+.phrase-conseil { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(var(--accent-rgb), 0.08); font-size: 0.8125rem; line-height: 1.45; text-align: left; }
+.sphinx-medaillon { flex: none; width: 40px; height: 40px; border: 1px solid var(--accent); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #c9a66b, #6b4e2a 70%); display: grid; place-items: center; font: italic 600 1.2rem var(--serif); color: #2a1d10; }
+.phrase-conseil b { color: var(--accent-text); }
+
+/* AUJOURD'HUI — `QuiADesMotsDeLaPhrase` tel quel : huit pastilles de 44 px, puis « et N autres ». */
+.phrase-qui { width: 100%; max-width: 21rem; margin: 12px auto 0; text-align: left; }
+.phrase-qui-titre { margin: 0 0 6px; font-size: 0.8125rem; color: var(--muted); }
+.phrase-qui-liste { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.phrase-qui-liste li { display: flex; }
+.phrase-qui-nom { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 999px; background: var(--bg-raised); font: 500 0.875rem var(--sans); }
+.phrase-qui-nom b { color: var(--accent-text); font-weight: 600; }
+.phrase-qui-ami .phrase-qui-nom { border-color: var(--accent); }
+.phrase-qui-autres { align-items: center; padding: 0 4px; font-size: 0.8125rem; color: var(--muted); }
+
+/* PROPOSÉ (A) — une seule ligne : trois visages, combien en ont, combien en ont que tu n'as pas. */
+.qui-ligne { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 21rem; min-height: 60px; margin: 14px auto 0; padding: 8px 10px 8px 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--bg-raised); text-align: left; cursor: pointer; }
+.qui-ligne:hover { border-color: var(--edge-strong); }
+.qui-visages { flex: none; display: inline-flex; }
+.qui-visages i { width: 32px; height: 32px; margin-left: -10px; display: grid; place-items: center; border-radius: 50%; background: #33281f; box-shadow: 0 0 0 2px var(--bg-raised); font-style: normal; font-size: 18px; }
+.qui-visages i:first-child { margin-left: 0; }
+.qui-visages i.ami { box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 3.5px var(--accent); }
+.qui-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.qui-texte b { font-weight: 600; font-size: 0.9rem; }
+.qui-texte span { font-size: 0.8125rem; color: var(--accent-text); }
+.qui-texte span.rien { color: var(--muted); }
+.qui-chevron { flex: none; font-size: 1.4rem; line-height: 1; color: var(--accent-text); }
+
+/* PROPOSÉ (B) — dans le mot du Sphinx, sous sa phrase. */
+.conseil-voir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 10px; padding: 4px 10px 4px 8px; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--bg-raised); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.conseil-voir .qui-visages i { width: 26px; height: 26px; font-size: 15px; margin-left: -8px; }
+.conseil-voir .qui-visages i:first-child { margin-left: 0; }
+.conseil-voir span.t { flex: 1; text-align: left; }
+
+/* La fenêtre : la feuille de l'application (`Feuille`, `.carte-voile`, `.carte-feuille`), à hauteur fixe — son contenu change sous le doigt. */
+.voile { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgba(8, 5, 4, 0.72); animation: voile-tombe 0.22s ease-out both; }
+.voile[hidden] { display: none; }
+@keyframes voile-tombe { from { background-color: rgba(8, 5, 4, 0); } }
+.feuille { display: flex; flex-direction: column; width: 100%; height: 88%; border: 1px solid var(--edge-strong); border-bottom: 0; border-radius: 22px 22px 0 0; background: var(--bg); animation: monte 0.22s ease-out; }
+@keyframes monte { from { transform: translateY(24px); } }
+.carte-barre { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 10px 18px; border-bottom: 1px solid var(--edge); }
+.feuille-titre { font: 600 1.35rem var(--serif); }
+.carte-fermer { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--surface); font-weight: 600; cursor: pointer; }
+.carte-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 18px; scrollbar-width: none; }
+.carte-corps::-webkit-scrollbar { display: none; }
+.feuille-chapo { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.onglets { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); }
+.onglet { min-height: 38px; border: 0; border-radius: 999px; background: none; font-weight: 600; font-size: 0.875rem; color: var(--muted); cursor: pointer; }
+.onglet b { margin-left: 4px; font-variant-numeric: lining-nums tabular-nums; }
+.onglet[aria-selected='true'] { background: var(--accent-soft); color: var(--accent-hover); box-shadow: inset 0 0 0 1px var(--accent); }
+.cherche { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--bg-raised); }
+.cherche svg { flex: none; width: 16px; height: 16px; stroke: var(--muted); }
+.cherche input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: 500 max(16px, 1rem) var(--sans); outline: none; }
+.cherche input::placeholder { color: var(--muted); opacity: 0.8; }
+.cherche input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.section-qui { display: flex; flex-direction: column; }
+.section-qui > .label { margin: 6px 0 2px; }
+.qui-rang { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 2px; border: 0; border-bottom: 1px solid rgba(var(--accent-rgb), 0.12); background: none; text-align: left; cursor: pointer; }
+.qui-rang:last-child { border-bottom: 0; }
+.qui-rang:hover .qui-av { box-shadow: inset 0 0 0 1px var(--edge-strong); }
+.qui-av { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #33281f; font-size: 22px; }
+.qui-av.ami { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+.qui-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qui-nom b { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qui-nom small { font-size: 0.78rem; color: var(--muted); }
+.qui-neuf { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover); font-size: 0.8rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.qui-deja { flex: none; font-size: 0.78rem; color: var(--muted); }
+.qui-rang .qui-chevron { font-size: 1.25rem; color: var(--muted); }
+.vide { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 10px; text-align: center; font-size: 0.875rem; color: var(--muted); }
+.vide .sphinx-medaillon { width: 52px; height: 52px; font-size: 1.5rem; }
+.lien { min-height: 44px; border: 0; background: none; color: var(--accent-text); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.feuille-fin { margin: 6px 0 0; text-align: center; font-size: 0.75rem; color: var(--muted); }
+
+/* La carte d'un joueur, en raccourci : la vraie (`CarteJoueur`) s'ouvre comme aujourd'hui. */
+.voile-carte { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(8, 5, 4, 0.7); }
+.voile-carte[hidden] { display: none; }
+.carte-mini { width: 100%; max-width: 280px; padding: 22px 18px 16px; border: 2px solid #9aa3ad; border-radius: 18px; background: linear-gradient(160deg, #2a211c, #191311); text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
+.carte-mini .qui-av { width: 76px; height: 76px; margin: 0 auto; font-size: 44px; }
+.carte-mini h4 { margin: 10px 0 2px; font: 600 1.5rem var(--serif); }
+.carte-mini p { margin: 0 0 12px; font-size: 0.8125rem; color: var(--muted); }
+.carte-mini .gestes { display: flex; flex-direction: column; gap: 8px; }
+.btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--surface); font-weight: 600; cursor: pointer; }
+.btn-or { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+@media (prefers-reduced-motion: reduce) { .voile, .feuille { animation: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>À qui demander ses mots</h1>
+  <p class="chapo">
+    Le 6 décembre 2026. Le souhait : <q>dans la collection, on voit les noms des personnes qui ont des mots mais quand y’en a trop c’est pas du tout pratique, ça serait pas possible de faire plutôt une fenêtre qui s’ouvre pour voir les personnes et aussi en profiter pour ajouter un moyen de voir les personnes qui ont des mots que l’on a pas ?</q>
+    À gauche, la proposition, à toucher ; à côté, la fiche telle qu’elle est aujourd’hui. La phrase est celle, inventée, de la maquette du Sphinx.
+  </p>
+
+  <div class="reglages">
+    <div class="reglage" role="group" aria-label="Le cas">
+      <span>Le cas</span>
+      <button class="puce" data-scenario="beaucoup" aria-pressed="true">23 habitués ont des mots</button>
+      <button class="puce" data-scenario="peu" aria-pressed="false">Trois seulement</button>
+      <button class="puce" data-scenario="tout" aria-pressed="false">Tu as déjà tous leurs mots</button>
+    </div>
+    <div class="reglage" role="group" aria-label="L'entrée">
+      <span>L’entrée</span>
+      <button class="puce" data-entree="A" aria-pressed="true">A · une ligne sous le compte</button>
+      <button class="puce" data-entree="B" aria-pressed="false">B · dans le mot du Sphinx</button>
+    </div>
+  </div>
+
+  <div class="scene">
+    <section class="colonne col-propose">
+      <h2>Proposé <small>à toucher</small></h2>
+      <div class="tel" id="tel-propose">
+        <div class="ecran"></div>
+        <nav class="menu" aria-hidden="true"><span><i></i>Accueil</span><span><i></i>Mes quiz</span><span class="actif"><i></i>Profil</span><span><i></i>Boutique</span><span><i></i>Compte</span></nav>
+        <div class="voile" hidden></div>
+        <div class="voile-carte" hidden></div>
+      </div>
+      <p class="mesure" id="mesure-propose"></p>
+    </section>
+
+    <section class="colonne col-avant">
+      <h2>Aujourd’hui</h2>
+      <div class="tel" id="tel-avant">
+        <div class="ecran"></div>
+        <nav class="menu" aria-hidden="true"><span><i></i>Accueil</span><span><i></i>Mes quiz</span><span class="actif"><i></i>Profil</span><span><i></i>Boutique</span><span><i></i>Compte</span></nav>
+      </div>
+      <p class="mesure" id="mesure-avant"></p>
+    </section>
+
+    <aside class="notes">
+      <h2>Ce que la maquette propose</h2>
+      <ul>
+        <li><b>Dans la fiche, une seule ligne</b> à la place des pastilles : trois visages — tes amis d’abord —, combien ont des mots, et en or combien en ont <em>que tu n’as pas</em>. Elle a la même hauteur qu’il y ait trois personnes ou cent.</li>
+        <li><b>Touchée, une fenêtre monte du bas</b> (la feuille de l’application, « Fermer » en haut) : <b>tout le monde</b>, sans le « et 15 autres » qu’on ne pouvait pas ouvrir.</li>
+        <li><b>Deux onglets</b> : « Pour toi », ceux qui ont au moins un mot que tu n’as ni trouvé ni inscrit — ouvert d’office s’il y en a —, et « Tous ». Chacun dit combien il a de mots, et combien sont neufs pour toi (« 2 pour toi »).</li>
+        <li><b>Tes amis en tête</b>, puis ceux qui ont le plus de mots pour toi. Un prénom à chercher dès dix noms (jamais de focus d’office : le clavier cacherait la liste).</li>
+        <li><b>Un nom touché ouvre sa carte</b>, comme aujourd’hui : l’ajouter à tes amis, le défier.</li>
+        <li>Chacun avec <b>l’avatar qu’il porte</b> (légendaire, portrait…), comme partout ailleurs. Les homonymes restent marqués (« Camille (2) »).</li>
+      </ul>
+
+      <h3>Ce que « pour toi » dit — et ce qu’il tait</h3>
+      <p>Un nombre par personne, <b>jamais lesquels</b> : la fenêtre ne dit aucune place de la phrase, aucun mot, rien qu’on ne sache déjà de la forme. C’est la règle des Divins (invariant 21) : « combien, jamais lesquels ». Ce qu’on peut en déduire : qu’Hugo a cinq mots dont trois neufs pour toi, donc deux des tiens — rien de plus. Les mots que tu as inscrits comptent pour à toi : un ami qui te les a dits ne te les propose plus.</p>
+
+      <h3>Ce qu’il faudrait au serveur</h3>
+      <ul>
+        <li>Le Sphinx garde en mémoire <b>les places</b> de chacun (aujourd’hui, leur compte seul, <code>trouveurs</code>) pour compter les mots neufs pour toi : ses places, moins tes mots et tes appris.</li>
+        <li>L’album ne reçoit plus que l’aperçu — trois visages et deux nombres. <b>La liste entière arrive à l’ouverture de la fenêtre</b>, par sa route (<code>GET /api/joueur/sphinx/qui</code>, derrière la porte du Sphinx) : la page de l’album ne grossit pas avec le nombre d’habitués.</li>
+        <li>Sans changement : jamais toi, jamais un joueur masqué ou suspendu, les prénoms tels qu’on les lit.</li>
+        <li>La même ligne sous une phrase dévoilée qu’on finit avec le Sphinx.</li>
+      </ul>
+
+      <h3>À trancher</h3>
+      <div class="question"><b>L’entrée</b> : A, une ligne sous le compte (elle se voit toujours), ou B, un bouton dans le mot du Sphinx (un bloc de moins, mais elle se lit après sa phrase) ? Je recommande <b>A</b>.</div>
+      <div class="question"><b>« Pour toi » ouvert d’office</b> quand il y a quelqu’un, sinon « Tous » ? Je recommande <b>oui</b> : c’est ce qu’on vient chercher.</div>
+      <div class="question"><b>Dans « Tous »</b>, ceux qui n’ont rien de neuf pour toi restent, avec « déjà à toi » ? (On peut leur demander de l’aide quand même : ils connaissent la phrase.)</div>
+      <div class="question"><b>La recherche</b> dès dix noms, ou jamais ?</div>
+    </aside>
+  </div>
+</main>
+
+<script>
+// Les mots de la phrase inventée de la maquette du Sphinx (`motsDeLaLegende`) : rien de vrai ne s'écrit ici.
+const MOTS = [
+  { texte: 'Il', cache: false }, { texte: 'descend', cache: true, forme: '_______' }, { texte: 'sur', cache: false },
+  { texte: 'qui', cache: false }, { texte: 'défie', cache: true, forme: '_____' }, { texte: 'le', cache: false },
+  { texte: 'temps', cache: true, forme: '_____' }, { texte: 'sans', cache: true, forme: '____' },
+  { texte: 'jamais', cache: true, forme: '______' }, { texte: 'perdre', cache: true, forme: '______' },
+  { texte: 'l’heure', cache: true, forme: '_’_____' }, { texte: 'de', cache: false }, { texte: 'son', cache: false },
+  { texte: 'rendez-vous', cache: true, forme: '______-____' },
+]
+const A_TROUVER = MOTS.filter(m => m.cache).length
+
+// Ceux qui ont trouvé des mots, chacun ses places dans la phrase (le serveur seul les sait : la page ne reçoit que des nombres).
+// Deux Camille au même avatar : la marque d'homonymie, telle que `nomsAffiches` la pose.
+const TOUS = [
+  { nom: 'Léa', av: '🦊', ami: true, places: [1, 4, 9] },
+  { nom: 'Mamie Jo', av: '👵', ami: true, places: [1, 13] },
+  { nom: 'Tom', av: '🐯', ami: true, places: [6] },
+  { nom: 'Hugo', av: '🐻', places: [1, 4, 6, 9, 13] },
+  { nom: 'Sofia', av: '🦉', places: [1, 6, 8, 9] },
+  { nom: 'Emma', av: '🌙', places: [1, 6, 9, 13] },
+  { nom: 'Lina', av: '🦋', places: [4, 6, 9] },
+  { nom: 'Rayan', av: '🚀', places: [1, 6, 8] },
+  { nom: 'Inès', av: '🐙', places: [4, 13] },
+  { nom: 'Camille', av: '🐼', places: [4] },
+  { nom: 'Camille (2)', av: '🐼', places: [6, 8] },
+  { nom: 'Nora', av: '🦄', places: [8, 9] },
+  { nom: 'Paul', av: '🐧', places: [1, 6] },
+  { nom: 'Yanis', av: '🐺', places: [1, 8] },
+  { nom: 'Manon', av: '🍓', places: [4, 8] },
+  { nom: 'Lucas', av: '🎸', places: [1, 6] },
+  { nom: 'Malik', av: '🦁', places: [1] },
+  { nom: 'Jules', av: '🐸', places: [6] },
+  { nom: 'Chloé', av: '🐝', places: [13] },
+  { nom: 'Théo', av: '🐨', places: [1] },
+  { nom: 'Ambre', av: '🌻', places: [9] },
+  { nom: 'Gabin', av: '🐢', places: [8] },
+  { nom: 'Zoé', av: '🐰', places: [1] },
+].map((p, i) => ({ ...p, le: i }))
+
+const SCENARIOS = {
+  beaucoup: { gens: TOUS, siens: [1, 6], appris: [8] },
+  peu: {
+    gens: [
+      { nom: 'Léa', av: '🦊', ami: true, places: [1, 4, 9], le: 0 },
+      { nom: 'Tom', av: '🐯', ami: true, places: [6], le: 1 },
+      { nom: 'Hugo', av: '🐻', places: [1, 13], le: 2 },
+    ],
+    siens: [1, 6],
+    appris: [],
+  },
+  tout: { gens: TOUS, siens: [1, 6, 9], appris: [4, 8, 13] },
+}
+
+const etat = { scenario: 'beaucoup', entree: 'A', onglet: null, cherche: '' }
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`
+const sansAccents = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/** Ce que la page saurait : pour chacun, combien de mots, combien neufs pour lui — jamais lesquels. */
+function lire(nom) {
+  const s = SCENARIOS[nom]
+  const siens = new Set(s.siens)
+  const appris = new Set(s.appris)
+  const gens = s.gens.map(p => ({ ...p, mots: p.places.length, pourToi: p.places.filter(x => !siens.has(x) && !appris.has(x)).length }))
+  const parTous = new Set([...s.siens, ...s.appris, ...gens.flatMap(p => p.places)]).size
+  const manquent = Math.max(0, parTous - siens.size - appris.size)
+  return { gens, siens, appris, parTous, manquent }
+}
+const commeAujourdhui = gens => [...gens].sort((a, b) => Number(!!b.ami) - Number(!!a.ami) || b.mots - a.mots || a.le - b.le)
+const pourToi = gens => gens.filter(p => p.pourToi > 0).sort((a, b) => Number(!!b.ami) - Number(!!a.ami) || b.pourToi - a.pourToi || b.mots - a.mots || a.le - b.le)
+
+function phrase(l) {
+  const mots = MOTS.map((m, i) => {
+    if (!m.cache) return `<span class="phrase-mot phrase-offert">${m.texte}</span>`
+    if (l.siens.has(i)) return `<span class="phrase-mot phrase-trouve phrase-sien">${m.texte}</span>`
+    if (l.appris.has(i)) return `<span class="phrase-mot phrase-trouve phrase-appris">${m.texte}</span>`
+    const traits = [...m.forme].map(c => (c === '_' ? '<span class="phrase-trait"></span>' : `<span class="phrase-ponct">${c}</span>`)).join('')
+    return `<span class="phrase-mot phrase-cache">${traits}</span>`
+  })
+  return `<p class="phrase-divin">${mots.join('')}</p>`
+}
+
+function compte(l) {
+  const sesMots = l.siens.size ? pluriel(l.siens.size, 'mot') : ''
+  const sesAppris = l.appris.size ? `${l.appris.size} appris` : ''
+  const part = Math.round((100 * l.parTous) / A_TROUVER)
+  return `<p class="phrase-compte"><b>Toi : ${[sesMots, sesAppris].filter(Boolean).join(', ')}</b> · Tous les habitués : ${l.parTous} sur ${A_TROUVER}<span class="phrase-jauge"><i style="width:${part}%"></i></span></p>`
+}
+
+function conseil(l, bouton = '') {
+  const dit = l.manquent > 0
+    ? `Les autres habitués ont trouvé <b>${pluriel(l.manquent, 'mot')}</b> que tu n’as pas. Demande-les-leur, et inscris-les sur ta phrase : à plusieurs, vous la lirez entière.`
+    : 'Tu as tous les mots trouvés jusqu’ici : le Sphinx en soufflera d’autres.'
+  return `<div class="phrase-conseil"><span class="sphinx-medaillon" aria-hidden="true">?</span><span>${dit}${bouton}</span></div>`
+}
+
+/** Le haut de l'album, la rangée des Divins et la fiche de celui du moment. */
+function album(l, milieu) {
+  const gemmes = [['Commune', '#9aa6b2'], ['Peu c.', '#6fbf73'], ['Rare', '#5a9bd8'], ['Épique', '#a56cd6'], ['Légend.', '#e0a43a'], ['Divin', '#f3e3b5']]
+    .map(([nom, c], i) => `<span class="gemme${i === 5 ? ' choisie' : ''}" style="--c:${c}"><i></i>${nom}</span>`).join('')
+  const divins = ['Hélios', 'Athéna', 'Chronos', 'Ariane']
+    .map(n => `<span class="case-divin${n === 'Chronos' ? ' moment' : ''}"><span class="voile-divin">?</span>${n}</span>`).join('')
+  return `
+    <a class="retour">‹ Ma collection</a>
+    <div class="label">Mes avatars</div>
+    <div class="gemmes">${gemmes}</div>
+    <div class="divins">${divins}</div>
+    <div class="fiche">
+      <span class="voile-divin">?</span>
+      <h3>Chronos</h3>
+      <p class="fiche-sous">Pas encore descendu. Comment il descend ne se dit pas.</p>
+      <div class="album-phrase">
+        <span class="label">Le Divin du moment · sa phrase</span>
+        ${phrase(l)}
+        ${compte(l)}
+        ${milieu}
+      </div>
+    </div>`
+}
+
+function visages(liste, n = 3) {
+  return `<span class="qui-visages" aria-hidden="true">${liste.slice(0, n).map(p => `<i class="${p.ami ? 'ami' : ''}">${p.av}</i>`).join('')}</span>`
+}
+
+// ── Aujourd'hui ────────────────────────────────────────────────────────
+function rendreAvant() {
+  const l = lire(etat.scenario)
+  const tries = commeAujourdhui(l.gens)
+  const montres = tries.slice(0, 8)
+  const autres = tries.length - montres.length
+  const liste = `
+    <div class="phrase-qui">
+      <p class="phrase-qui-titre">Ils ont des mots : demande-leur, puis touche un trait pour les inscrire.</p>
+      <ul class="phrase-qui-liste">
+        ${montres.map(p => `<li class="${p.ami ? 'phrase-qui-ami' : ''}"><span class="phrase-qui-nom">${p.nom}<b> · ${p.mots}</b></span></li>`).join('')}
+        ${autres > 0 ? `<li class="phrase-qui-autres">et ${pluriel(autres, 'autre')}</li>` : ''}
+      </ul>
+    </div>`
+  const ecran = document.querySelector('#tel-avant .ecran')
+  ecran.innerHTML = album(l, liste + conseil(l))
+  ecran.scrollTop = ecran.querySelector('.fiche').offsetTop + ecran.querySelector('.fiche h3').offsetTop - 8
+  const h = Math.round(ecran.querySelector('.phrase-qui').getBoundingClientRect().height)
+  document.getElementById('mesure-avant').innerHTML = `La liste prend <b>${h} px</b>${autres > 0 ? `, et ${pluriel(autres, 'joueur')} n’y ${autres > 1 ? 'sont' : 'est'} jamais nommé${autres > 1 ? 's' : ''}` : ''}.`
+}
+
+// ── Proposé ────────────────────────────────────────────────────────────
+function rendrePropose() {
+  const l = lire(etat.scenario)
+  const pt = pourToi(l.gens)
+  const tous = commeAujourdhui(l.gens)
+  const apercu = pt.length ? pt : tous
+  let milieu
+  if (etat.entree === 'A') {
+    const sous = pt.length
+      ? `<span>${pt.length} en ${pt.length > 1 ? 'ont' : 'a'} que tu n’as pas</span>`
+      : '<span class="rien">Tu as déjà tous leurs mots</span>'
+    milieu = `
+      <button type="button" class="qui-ligne" data-ouvrir aria-haspopup="dialog">
+        ${visages(apercu)}
+        <span class="qui-texte"><b>${l.gens.length > 1 ? `${l.gens.length} habitués ont des mots` : 'Un habitué a des mots'}</b>${sous}</span>
+        <span class="qui-chevron" aria-hidden="true">›</span>
+      </button>` + conseil(l)
+  } else {
+    const t = pt.length ? `Voir qui les a · ${pt.length}` : `Voir qui en a · ${l.gens.length}`
+    milieu = conseil(l, `<button type="button" class="conseil-voir" data-ouvrir aria-haspopup="dialog">${visages(apercu)}<span class="t">${t}</span><span class="qui-chevron" aria-hidden="true">›</span></button>`)
+  }
+  const ecran = document.querySelector('#tel-propose .ecran')
+  ecran.innerHTML = album(l, milieu)
+  ecran.scrollTop = ecran.querySelector('.fiche').offsetTop + ecran.querySelector('.fiche h3').offsetTop - 8
+  ecran.querySelector('[data-ouvrir]').addEventListener('click', ouvrir)
+  const bloc = etat.entree === 'A' ? ecran.querySelector('.qui-ligne') : ecran.querySelector('.conseil-voir')
+  const h = Math.round(bloc.getBoundingClientRect().height)
+  document.getElementById('mesure-propose').innerHTML = etat.entree === 'A'
+    ? `La ligne prend <b>${h} px</b>, quel que soit le nombre d’habitués.`
+    : `Le bouton ajoute <b>${h} px</b> au mot du Sphinx.`
+  if (!document.querySelector('#tel-propose .voile').hidden) rendreFeuille()
+}
+
+function ouvrir() {
+  const l = lire(etat.scenario)
+  etat.onglet = pourToi(l.gens).length ? 'pour-toi' : 'tous'
+  etat.cherche = ''
+  const voile = document.querySelector('#tel-propose .voile')
+  voile.hidden = false
+  rendreFeuille()
+  voile.querySelector('.feuille').focus({ preventScroll: true })
+}
+function fermer() {
+  document.querySelector('#tel-propose .voile').hidden = true
+  document.querySelector('#tel-propose [data-ouvrir]')?.focus({ preventScroll: true })
+}
+
+function rang(p, onglet) {
+  const droite = p.pourToi > 0
+    ? `<span class="qui-neuf">${p.pourToi} pour toi</span>`
+    : '<span class="qui-deja">déjà à toi</span>'
+  const dit = `${p.nom}, ${pluriel(p.mots, 'mot')}${p.pourToi ? `, ${p.pourToi} que tu n’as pas` : ''}${p.ami ? ', ton ami' : ''} : ouvrir sa carte`
+  return `
+    <button type="button" class="qui-rang" data-carte="${p.le}" aria-label="${dit}">
+      <span class="qui-av${p.ami ? ' ami' : ''}" aria-hidden="true">${p.av}</span>
+      <span class="qui-nom"><b>${p.nom}</b><small>${pluriel(p.mots, 'mot')} trouvé${p.mots > 1 ? 's' : ''}</small></span>
+      ${onglet === 'tous' || p.pourToi ? droite : ''}
+      <span class="qui-chevron" aria-hidden="true">›</span>
+    </button>`
+}
+
+function rendreFeuille() {
+  const l = lire(etat.scenario)
+  const pt = pourToi(l.gens)
+  const tous = commeAujourdhui(l.gens)
+  const voile = document.querySelector('#tel-propose .voile')
+  const avecRecherche = l.gens.length >= 10
+  let liste = etat.onglet === 'pour-toi' ? pt : tous
+  if (etat.cherche.trim()) liste = liste.filter(p => sansAccents(p.nom).includes(sansAccents(etat.cherche.trim())))
+  const amis = liste.filter(p => p.ami)
+  const autres = liste.filter(p => !p.ami)
+  let corps
+  if (etat.onglet === 'pour-toi' && pt.length === 0) {
+    corps = `<div class="vide"><span class="sphinx-medaillon" aria-hidden="true">?</span>Tu as déjà tous les mots qu’ils ont trouvés. Le Sphinx en soufflera d’autres.<button type="button" class="lien" data-onglet="tous">Voir tous ceux qui en ont</button></div>`
+  } else if (liste.length === 0) {
+    corps = `<div class="vide">Personne de ce nom parmi eux.</div>`
+  } else {
+    corps = [
+      amis.length ? `<div class="section-qui"><span class="label">${amis.length > 1 ? 'Tes amis' : 'Ton ami'}</span>${amis.map(p => rang(p, etat.onglet)).join('')}</div>` : '',
+      autres.length ? `<div class="section-qui"><span class="label">${amis.length ? 'Les autres habitués' : 'Les habitués'}</span>${autres.map(p => rang(p, etat.onglet)).join('')}</div>` : '',
+    ].join('')
+  }
+  const garde = voile.querySelector('.cherche input')
+  const avaitLeFocus = garde && document.activeElement === garde
+  voile.innerHTML = `
+    <div class="feuille" role="dialog" aria-modal="true" aria-label="À qui demander tes mots" tabindex="-1">
+      <header class="carte-barre"><b class="feuille-titre">À qui demander</b><button type="button" class="carte-fermer" data-fermer>✕ Fermer</button></header>
+      <div class="carte-corps">
+        <p class="feuille-chapo">Demande-leur, puis touche un trait de ta phrase pour y inscrire le mot.</p>
+        <div class="onglets" role="tablist">
+          <button type="button" class="onglet" role="tab" data-onglet="pour-toi" aria-selected="${etat.onglet === 'pour-toi'}">Pour toi<b>${pt.length}</b></button>
+          <button type="button" class="onglet" role="tab" data-onglet="tous" aria-selected="${etat.onglet === 'tous'}">Tous<b>${l.gens.length}</b></button>
+        </div>
+        ${avecRecherche ? `<label class="cherche"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Chercher un prénom" aria-label="Chercher un prénom" value="${etat.cherche.replace(/"/g, '&quot;')}" autocomplete="off" enterkeyhint="search"></label>` : ''}
+        ${corps}
+        <p class="feuille-fin">Combien, jamais lesquels : la phrase entière se lit en se parlant.</p>
+      </div>
+    </div>`
+  voile.querySelector('[data-fermer]').addEventListener('click', fermer)
+  voile.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => { etat.onglet = b.dataset.onglet; rendreFeuille() }))
+  voile.querySelectorAll('[data-carte]').forEach(b => b.addEventListener('click', () => carte(l.gens.find(p => String(p.le) === b.dataset.carte))))
+  const champ = voile.querySelector('.cherche input')
+  if (champ) {
+    champ.addEventListener('input', () => {
+      etat.cherche = champ.value
+      const pos = champ.selectionStart
+      rendreFeuille()
+      const neuf = voile.querySelector('.cherche input')
+      neuf.focus({ preventScroll: true })
+      neuf.setSelectionRange(pos, pos)
+    })
+    if (avaitLeFocus) champ.focus({ preventScroll: true })
+  }
+}
+
+function carte(p) {
+  const v = document.querySelector('#tel-propose .voile-carte')
+  v.innerHTML = `
+    <div class="carte-mini" role="dialog" aria-modal="true" aria-label="La carte de ${p.nom}">
+      <span class="qui-av" aria-hidden="true">${p.av}</span>
+      <h4>${p.nom}</h4>
+      <p>Sa carte de joueur s’ouvre ici, comme aujourd’hui.</p>
+      <div class="gestes">
+        ${p.ami ? '<button type="button" class="btn btn-or">Le défier</button>' : '<button type="button" class="btn btn-or">Ajouter à mes amis</button><button type="button" class="btn">Le défier</button>'}
+        <button type="button" class="btn" data-fermer>Fermer</button>
+      </div>
+    </div>`
+  v.hidden = false
+  const fermerLaCarte = () => { v.hidden = true }
+  v.querySelector('[data-fermer]').addEventListener('click', fermerLaCarte)
+  v.addEventListener('click', e => { if (e.target === v) fermerLaCarte() }, { once: true })
+  v.querySelector('[data-fermer]').focus({ preventScroll: true })
+}
+
+document.querySelector('#tel-propose .voile').addEventListener('click', e => { if (e.target === e.currentTarget) fermer() })
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  const c = document.querySelector('#tel-propose .voile-carte')
+  if (!c.hidden) c.hidden = true
+  else if (!document.querySelector('#tel-propose .voile').hidden) fermer()
+})
+document.querySelectorAll('[data-scenario]').forEach(b => b.addEventListener('click', () => {
+  etat.scenario = b.dataset.scenario
+  document.querySelectorAll('[data-scenario]').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+  document.querySelector('#tel-propose .voile-carte').hidden = true
+  if (!document.querySelector('#tel-propose .voile').hidden) { const l = lire(etat.scenario); etat.onglet = pourToi(l.gens).length ? 'pour-toi' : 'tous' }
+  rendreAvant(); rendrePropose()
+}))
+document.querySelectorAll('[data-entree]').forEach(b => b.addEventListener('click', () => {
+  etat.entree = b.dataset.entree
+  document.querySelectorAll('[data-entree]').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+  rendrePropose()
+}))
+
+/** `espacesFines`, en raccourci : une fine insécable devant ? ! ; :, une insécable dans « ». */
+function espacesFines(racine) {
+  const marche = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT)
+  for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+    const avant = n.nodeValue
+    const apres = avant.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»').replace(/ ([?!;:])/g, '\u202f$1')
+    if (apres !== avant) n.nodeValue = apres
+  }
+}
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && espacesFines(n)))).observe(document.body, { childList: true, subtree: true })
+espacesFines(document.body)
+
+// `?ouvert` (et `&onglet=tous`, `&cas=tout`, `&entree=B`) : la maquette photographiée fenêtre ouverte.
+const q = new URLSearchParams(location.search)
+if (q.get('cas') && SCENARIOS[q.get('cas')]) document.querySelector(`[data-scenario="${q.get('cas')}"]`).click()
+if (q.get('entree') === 'B') document.querySelector('[data-entree="B"]').click()
+rendreAvant()
+rendrePropose()
+if (q.has('ouvert')) { ouvrir(); if (q.get('onglet') === 'tous') { etat.onglet = 'tous'; rendreFeuille() } }
+if (document.fonts) document.fonts.ready.then(() => { rendreAvant(); rendrePropose(); if (q.has('ouvert')) rendreFeuille() })
+</script>
+</body>
+</html>
