@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les gardiens — deuxième maquette</title>
+<style>
+  :root { --nuit: #120d08; --pierre: #2a2118; --pierre-sombre: #1c1610; --or: #d9b56a; --or-clair: #f2dfa8; --encre: #f6ecd2; --pale: #b9a98a; --rouge: #b5432f; --sarcelle: #5fd0c0; --mauve: #c79bff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--nuit); color: var(--encre); font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { min-height: 100vh; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 420px; min-height: 100vh; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; margin: 0; color: var(--or-clair); }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.125rem; line-height: 1.15; }
+  p { margin: 0; }
+  .sourcil { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--or); }
+  .pale { color: var(--pale); font-size: 0.8125rem; line-height: 1.3; }
+  .bandeau { border: 1px dashed rgba(217, 181, 106, 0.5); border-radius: 8px; padding: 8px 10px; font-size: 0.8125rem; color: var(--pale); }
+  .bandeau b { color: var(--encre); }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ligne { width: 100%; min-height: 56px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; background: linear-gradient(180deg, var(--pierre), var(--pierre-sombre)); border: 1px solid rgba(217, 181, 106, 0.28); border-radius: 8px; }
+  .ligne.faite { border-color: var(--or); }
+  .ligne b { display: block; font-family: Georgia, serif; font-size: 1.0625rem; color: var(--encre); }
+  .ligne span { font-size: 0.8125rem; color: var(--pale); }
+  .etoiles { letter-spacing: 2px; color: var(--or-clair); white-space: nowrap; }
+  .etoiles i { font-style: normal; opacity: 0.25; }
+  .tete { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  .rond { width: 44px; height: 44px; border-radius: 50%; background: none; border: 1px solid rgba(217, 181, 106, 0.5); font-size: 1.1rem; }
+  .compte { text-align: right; } .compte b { font-size: 1.5rem; display: block; line-height: 1; } .compte span { font-size: 0.8125rem; color: var(--pale); }
+  .plateau { display: grid; gap: 2px; padding: 8px; margin: 0 auto; background: var(--pierre-sombre); border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 10px; touch-action: manipulation; }
+  .case { position: relative; width: var(--c); height: var(--c); background: #3b3024; border-radius: 3px; display: grid; place-items: center; }
+  .case.pilier { background: #0d0a07; box-shadow: inset 0 -5px 0 #000; }
+  /* Le rouge ne paraît qu'une fois pris : ce qui t'a vu, jamais ce qui te verrait. */
+  .case.vue { background: #6b2c20; }
+  .case.vue::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 3px, transparent 3px 8px); }
+  .case.voisine { outline: 2px solid var(--or); outline-offset: -2px; }
+  .case.escalier { background: repeating-linear-gradient(180deg, #d9b56a 0 22%, #7a5e2c 22% 33%); }
+  .case.escalier.scelle { filter: grayscale(0.9) brightness(0.55); }
+  .jeton { position: absolute; inset: 12%; z-index: 2; display: grid; place-items: center; }
+  .joueur { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8e0, #d9b56a 70%); border: 3px solid #5c4520; }
+  .joueur.a-la-cle::after { content: ''; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--or-clair); border: 2px solid #5c4520; }
+  svg.garde { position: absolute; inset: 2%; z-index: 2; width: 96%; height: 96%; }
+  svg.cle { position: relative; z-index: 1; width: 62%; height: 62%; }
+  .alerte { position: absolute; top: -4px; right: -4px; z-index: 3; width: 17px; height: 17px; border-radius: 50%; background: var(--mauve); color: #17110b; font-size: 0.75rem; font-weight: 700; line-height: 1; display: grid; place-items: center; }
+  .commandes { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: stretch; }
+  .croix { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+  .croix button, .large { min-height: 44px; background: linear-gradient(180deg, var(--pierre), var(--pierre-sombre)); border: 1px solid rgba(217, 181, 106, 0.45); border-radius: 10px; font-size: 1.15rem; }
+  .croix .h { grid-column: 2; grid-row: 1; } .croix .g { grid-column: 1; grid-row: 2; } .croix .b { grid-column: 2; grid-row: 2; } .croix .d { grid-column: 3; grid-row: 2; }
+  .cote { display: grid; grid-template-rows: 44px 44px; gap: 4px; } .large { padding: 0 14px; font-size: 0.9375rem; }
+  .outils { display: flex; gap: 4px; } .outils button { flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 10px; font-size: 0.8125rem; color: var(--pale); }
+  .outils button:disabled { opacity: 0.35; }
+  .pris { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pris .suite { grid-column: 1 / -1; }
+  .sphinx { margin-top: auto; border: 3px double var(--or); border-radius: 4px; padding: 6px 10px; min-height: 4.6em; background: #0c0906; font-family: 'Courier New', monospace; font-size: 0.875rem; line-height: 1.3; }
+  .sphinx b { color: var(--or-clair); font-weight: 600; } .sphinx .qui { display: block; font-size: 0.6875rem; letter-spacing: 0.2em; color: var(--or); margin-bottom: 2px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.6875rem; color: var(--pale); align-items: center; }
+  .legende span { display: inline-flex; align-items: center; gap: 4px; } .legende svg { position: static; width: 16px; height: 16px; }
+  .fin { text-align: center; display: grid; gap: 8px; } .fin .etoiles { font-size: 1.5rem; vertical-align: middle; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .deux button { min-height: 48px; }
+  .suite { min-height: 48px; border-radius: 10px; border: 1px solid var(--or); background: rgba(217, 181, 106, 0.16); font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// Deuxième maquette de l'essai des gardiens (retours/2026-12-06/essai-gardiens) : rien de ceci n'est dans l'application.
+// Ce qui change depuis la première, jugée « trop prévisible » : on ne voit plus ni les rondes ni ce que les gardiens
+// voient — seulement vers où chacun regarde —, et ils sont trois, une règle chacun, dont un qui réagit au joueur.
+// Aucune solution n'est écrite ici : le « au mieux » de chaque salle se calcule à l'ouverture.
+const SALLES = [
+  { id: 'noir-1', titre: 'Dans le noir', niveau: 2, quoi: 'Deux rondes, qu’on ne voit plus',
+    regle: 'Tu ne vois plus leurs rondes : seulement vers où ils regardent. Chacun attrape sur la case devant lui.',
+    recit: ['Plus de traces au sol, plus de rouge : ils ne te montrent que leur nez.', 'Regarde-les faire, puis repars du début : seule la fois réussie compte.'],
+    large: 5, haut: 6, piliers: [0, 8, 17], entree: 14, sortie: 15, cle: null, gardes: [{ sorte: 'rondier', ronde: [11, 12, 7, 6] }, { sorte: 'rondier', ronde: [23, 18, 13, 18, 23, 22, 21, 20, 21, 22] }] },
+  { id: 'girouette-1', titre: 'La girouette', niveau: 3, quoi: 'Elle tourne sur place, et voit loin',
+    regle: 'La girouette fait un quart de tour à chaque tour, vers sa droite. Elle voit toute sa rangée.',
+    recit: ['Elle ne quitte pas son poste, mais rien ne lui échappe sur sa rangée.', 'Passe quand elle regarde ailleurs — un pilier fait aussi l’affaire.'],
+    large: 6, haut: 5, piliers: [2, 16, 19, 22], entree: 5, sortie: 0, cle: null, gardes: [{ sorte: 'girouette', poste: 8, regard: 0 }, { sorte: 'rondier', ronde: [26, 25, 26, 27, 21, 15, 9, 3, 9, 15, 21, 27] }] },
+  { id: 'curieux-1', titre: 'Le curieux', niveau: 3, quoi: 'Il vient voir ce qu’il aperçoit',
+    regle: 'S’il te voit de loin, le curieux vient voir là où tu étais, puis il rentre. De près, il attrape.',
+    recit: ['Celui-là ne bougera pas de son poste… sauf si quelque chose l’intrigue.', 'Te montrer n’est pas toujours une faute.'],
+    large: 5, haut: 5, piliers: [8, 17, 22], entree: 0, sortie: 23, cle: null, gardes: [{ sorte: 'curieux', poste: 14, regard: 3 }] },
+  { id: 'curieux-2', titre: 'La clé sous son nez', niveau: 4, quoi: 'Le curieux garde la clé',
+    regle: 'Prends la clé. Le curieux vient voir ce qu’il aperçoit ; le rondier fait sa ronde.',
+    recit: ['La clé est juste devant lui.', 'Il faudra lui donner une bonne raison de s’éloigner.'],
+    large: 6, haut: 6, piliers: [2, 29, 32], entree: 33, sortie: 5, cle: 21, gardes: [{ sorte: 'curieux', poste: 27, regard: 0 }, { sorte: 'rondier', ronde: [17, 16, 15, 16] }] },
+  { id: 'ecran-1', titre: 'L’un cache l’autre', niveau: 4, quoi: 'Un gardien ne voit pas à travers un autre',
+    regle: 'Un gardien ne voit pas à travers un autre : la rangée de la girouette s’arrête au curieux.',
+    recit: ['La girouette voit toute sa rangée — sauf ce qu’un autre gardien lui cache.', 'Le curieux se déplace volontiers, si on sait le lui demander.'],
+    large: 6, haut: 6, piliers: [7, 10, 19, 26, 31], entree: 35, sortie: 6, cle: null, gardes: [{ sorte: 'girouette', poste: 23, regard: 1 }, { sorte: 'curieux', poste: 14, regard: 1 }] },
+  { id: 'tout-1', titre: 'Le grand jeu', niveau: 5, quoi: 'Les trois gardiens, et la clé',
+    regle: 'Prends la clé. Chacun sa règle : touche un gardien pour la relire.',
+    recit: ['Un rondier au long cours, une girouette, un curieux — et la clé derrière eux.', 'Tout ce que tu as appris sert ici.'],
+    large: 7, haut: 6, piliers: [17, 20, 37], entree: 27, sortie: 28, cle: 5, gardes: [{ sorte: 'girouette', poste: 24, regard: 0 }, { sorte: 'curieux', poste: 4, regard: 2 }, { sorte: 'rondier', ronde: [38, 39, 40, 33, 26, 19, 12, 19, 26, 33, 40, 39] }] },
+]
+
+// <regle> ── La règle. Le solveur qui a choisi les salles lit ce bloc même : une seule source. ──────────────────────
+// Directions dans le sens des aiguilles : 0 haut, 1 droite, 2 bas, 3 gauche.
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]
+const VA = { h: 0, d: 1, b: 2, g: 3 }
+function voisine(f, c, d) {
+  const x = (c % f.large) + DX[d], y = Math.floor(c / f.large) + DY[d]
+  if (x < 0 || x >= f.large || y < 0 || y >= f.haut) return -1
+  const v = y * f.large + x
+  return f.piliers.includes(v) ? -1 : v
+}
+/** La direction de `a` vers `b`, sur une même rangée ou une même colonne ; -1 sinon. */
+function vers(f, a, b) {
+  const dx = Math.sign((b % f.large) - (a % f.large)), dy = Math.sign(Math.floor(b / f.large) - Math.floor(a / f.large))
+  if ((dx !== 0) === (dy !== 0)) return -1
+  return DX.findIndex((x, d) => x === dx && DY[d] === dy)
+}
+const pgcd = (a, b) => (b ? pgcd(b, a % b) : a)
+function cycleDe(f) {
+  if (f.cycle) return f.cycle
+  let m = 1
+  for (const g of f.gardes) { const n = g.sorte === 'rondier' ? g.ronde.length : g.sorte === 'girouette' ? 4 : 1; m = (m * n) / pgcd(m, n) }
+  return (f.cycle = m)
+}
+/** Où est chaque gardien, et vers où il regarde : le rondier et la girouette se lisent du tour, le curieux de l'état. */
+function gardesDe(f, e) {
+  let j = 0
+  return f.gardes.map(g => {
+    if (g.sorte === 'rondier') {
+      const n = g.ronde.length, c = g.ronde[e.t % n]
+      // Il regarde la case où il va : la prochaine de sa ronde qui n'est pas la sienne (une pause ne le fait pas tourner).
+      let d = -1
+      for (let i = 1; i <= n && d < 0; i++) d = vers(f, c, g.ronde[(e.t + i) % n])
+      return { sorte: g.sorte, c, d }
+    }
+    if (g.sorte === 'girouette') return { sorte: g.sorte, c: g.poste, d: (g.regard + e.t) % 4 }
+    const s = e.cur[j++]
+    return { sorte: g.sorte, c: s.c, d: s.d, alerte: s.m === 1 }
+  })
+}
+/** Ce qu'un gardien voit au loin : sa rangée devant lui, jusqu'à un pilier, au mur ou à un autre gardien. */
+function ligne(f, c, d, occupees) {
+  const r = []
+  for (let v = voisine(f, c, d); v >= 0 && (f.sansEcran || !occupees.includes(v)); v = voisine(f, v, d)) r.push(v)
+  return r
+}
+function depart(f) {
+  return { ici: f.entree, avant: f.entree, cle: f.cle == null, t: 0, cur: f.gardes.filter(g => g.sorte === 'curieux').map(g => ({ c: g.poste, d: g.regard, m: 0, k: -1 })) }
+}
+/**
+ * Un tour : toi d'abord, puis chaque gardien bouge selon ce qu'il savait, puis chacun regarde.
+ * Rend `{ refus }` (rien n'est joué), ou `{ etat }` — gagné (`gagne`), pris (`pris` : qui, et comment), ou la suite.
+ * `sansEcran`, `sansAppat` et `inerte` ne sont posés que par la recherche des salles, pour mesurer ce que chaque
+ * règle y rend nécessaire ; aucune salle ne les porte.
+ */
+function jouer(f, e, va) {
+  const ici = va === 'reste' ? e.ici : voisine(f, e.ici, VA[va])
+  if (ici < 0) return { refus: 'Un pilier, ou le mur : on ne passe pas.' }
+  if (ici === f.sortie && !e.cle) return { refus: 'L’escalier est scellé : il te faut la clé.' }
+  const cle = e.cle || ici === f.cle
+  if (ici === f.sortie) return { etat: { ...e, ici, avant: e.ici, cle, gagne: true } }
+  const avant = gardesDe(f, e)
+  // 1. Les gardiens bougent. Le curieux va où il a vu quelque chose, y regarde un tour, puis rentre à son poste.
+  const postes = f.gardes.filter(g => g.sorte === 'curieux')
+  const cur = e.cur.map((s, j) => {
+    let { c, d, m, k } = s
+    const g = postes[j]
+    if (m === 1) {
+      if (c !== k) return { c: voisine(f, c, d), d, m, k }
+      m = 2
+    }
+    if (m === 2) {
+      if (c !== g.poste) { d = vers(f, c, g.poste); c = voisine(f, c, d) }
+      if (c === g.poste) return { c, d: g.regard, m: 0, k: -1 }
+    }
+    return { c, d, m, k }
+  })
+  const s = { ici, avant: e.ici, cle, t: (e.t + 1) % cycleDe(f), cur }
+  const la = gardesDe(f, s)
+  // 2. Le contact : un gardien sur ta case, ou vous échangez vos places.
+  for (let i = 0; i < la.length; i++) {
+    if (la[i].c === ici || (ici !== e.ici && la[i].c === e.ici && avant[i].c === ici)) return { etat: { ...s, pris: { par: i, comment: 'contact' } } }
+  }
+  // 3. Les regards. De près — la case devant lui —, tout gardien attrape. De loin : la girouette attrape, le curieux vient voir.
+  const occupees = la.map(g => g.c)
+  let j = 0
+  for (let i = 0; i < la.length; i++) {
+    const g = la[i]
+    const rang = g.sorte === 'curieux' ? j++ : -1
+    if (voisine(f, g.c, g.d) === ici) return { etat: { ...s, pris: { par: i, comment: 'devant' } } }
+    if (g.sorte === 'rondier') continue
+    if (!ligne(f, g.c, g.d, occupees).includes(ici)) continue
+    if (g.sorte === 'girouette') return { etat: { ...s, pris: { par: i, comment: 'loin' } } }
+    if (f.sansAppat) return { etat: { ...s, pris: { par: i, comment: 'loin' } } }
+    if (f.inerte) continue
+    s.cur = s.cur.map((x, n) => (n === rang ? { ...x, m: 1, k: ici } : x))
+    s.vu = (s.vu ?? 0) + 1
+  }
+  return { etat: s }
+}
+/** L'état, en un nombre : ce qui décide de l'avenir (ni la case d'où l'on vient, ni qui vient de voir). */
+function signature(f, e) {
+  const cases = f.large * f.haut
+  let n = (e.ici * 2 + (e.cle ? 1 : 0)) * cycleDe(f) + e.t
+  for (const s of e.cur) n = ((n * cases + s.c) * 4 + s.d) * 3 * (cases + 1) + s.m * (cases + 1) + (s.k + 1)
+  return n
+}
+/** Le plus court, en pas — ce que le compteur appelle « au mieux ». Calculé, jamais écrit. */
+function auMieux(f, borne = 400000) {
+  let front = [depart(f)]
+  const vus = new Set([signature(f, front[0])])
+  for (let n = 1; front.length && vus.size < borne; n++) {
+    const suite = []
+    for (const e of front) for (const va of ['h', 'd', 'b', 'g', 'reste']) {
+      const s = jouer(f, e, va).etat
+      if (!s || s.pris) continue
+      if (s.gagne) return n
+      const k = signature(f, s)
+      if (vus.has(k)) continue
+      vus.add(k); suite.push(s)
+    }
+    front = suite
+  }
+  return null
+}
+// </regle>
+
+// ── Ce qui se dit ────────────────────────────────────────────────────────────
+const NOMS = { rondier: ['Le rondier', 'le rondier'], girouette: ['La girouette', 'la girouette'], curieux: ['Le curieux', 'le curieux'] }
+const REGLES = {
+  rondier: '<b>Le rondier</b> fait sa ronde, toujours la même. Il t’attrape sur la case devant lui.',
+  girouette: '<b>La girouette</b> ne bouge pas : un quart de tour à chaque tour, vers sa droite. Elle voit toute sa rangée.',
+  curieux: '<b>Le curieux</b> garde son poste. S’il te voit de loin, il vient voir, puis il rentre. De près, il attrape.',
+}
+function pourquoi(f, e) {
+  const g = gardesDe(f, e)[e.pris.par], [Le, le] = NOMS[g.sorte]
+  if (e.pris.comment === 'contact') return '<b>Pris.</b> ' + Le + ' est sur ta case.'
+  if (e.pris.comment === 'devant') return '<b>Pris.</b> Tu étais juste devant ' + le + '.'
+  return '<b>Pris.</b> ' + Le + ' t’a vu, au bout de sa rangée.'
+}
+/** Ce qui t'a vu, montré une fois pris — jamais avant. */
+function casesFatales(f, e) {
+  const la = gardesDe(f, e), g = la[e.pris.par]
+  return e.pris.comment === 'loin' ? ligne(f, g.c, g.d, la.map(x => x.c)) : [e.ici]
+}
+
+// ── L'écran ──────────────────────────────────────────────────────────────────
+const app = document.getElementById('app')
+const memoire = { lire() { try { return JSON.parse(localStorage.getItem('essai-gardiens-2') || '{}') } catch { return {} } }, ecrire(v) { try { localStorage.setItem('essai-gardiens-2', JSON.stringify(v)) } catch {} } }
+let faites = memoire.lire()
+let jeu = null
+// Les étoiles d'un chemin du puits : ses pas contre le plus court. Être pris ne coûte rien — on repart.
+const etoilesDe = (pas, mieux) => (pas <= mieux ? 3 : pas <= mieux * 1.5 ? 2 : 1)
+const etoiles = n => '<span class="etoiles" aria-label="' + n + ' étoiles sur 3">' + '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i></span>'
+const losanges = n => '◆'.repeat(n) + '<span style="opacity:.3">' + '◆'.repeat(5 - n) + '</span>'
+const CLE = '<svg class="cle" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="#f2dfa8" stroke-width="3"/><path d="M12 12l9 9m-4-4l3-3m-6 0l3-3" fill="none" stroke="#f2dfa8" stroke-width="3" stroke-linecap="round"/></svg>'
+/** Un gardien vu de dessus : son nez et ses yeux disent vers où il regarde. C'est tout ce qu'on sait de lui. */
+function glyphe(sorte, d, alerte) {
+  const tourne = '<g transform="rotate(' + d * 90 + ' 20 20)">'
+  if (sorte === 'rondier') return '<svg class="garde" viewBox="0 0 40 40" aria-hidden="true">' + tourne + '<path d="M20 0l7 9H13z" fill="#d9b56a"/><rect x="7" y="8" width="26" height="25" rx="8" fill="#17110b" stroke="#d9b56a" stroke-width="2.5"/><circle cx="15" cy="16" r="2.6" fill="#f2dfa8"/><circle cx="25" cy="16" r="2.6" fill="#f2dfa8"/></g></svg>'
+  if (sorte === 'girouette') return '<svg class="garde" viewBox="0 0 40 40" aria-hidden="true">' + tourne + '<path d="M20 0l7 9H13z" fill="#5fd0c0"/><circle cx="20" cy="21" r="13" fill="#0f1716" stroke="#5fd0c0" stroke-width="2.5"/><ellipse cx="20" cy="17" rx="8" ry="4.5" fill="#e9fbf7"/><circle cx="20" cy="17" r="2.4" fill="#0f1716"/></g></svg>'
+  return '<svg class="garde" viewBox="0 0 40 40" aria-hidden="true">' + tourne + '<path d="M20 0l7 9H13z" fill="#c79bff"/><rect x="7" y="8" width="26" height="25" rx="12" fill="' + (alerte ? '#3a2356' : '#17110b') + '" stroke="#c79bff" stroke-width="2.5"/><circle cx="15" cy="16" r="2.6" fill="#f1e6ff"/><circle cx="25" cy="16" r="2.6" fill="#f1e6ff"/></g></svg>'
+    // Ce qu'on sait de lui en plus : qu'il a vu quelque chose. Jamais ce qu'il verrait.
+    + (alerte ? '<span class="alerte" aria-label="il a vu quelque chose">!</span>' : '')
+}
+
+function liste() {
+  jeu = null
+  app.innerHTML = '<p class="sourcil">Le puits du Sphinx · maquette 2</p><h1>Les gardiens, dans le noir</h1>'
+    + '<p class="bandeau">Tu ne vois plus leurs rondes ni ce qu’ils voient : seulement <b>vers où ils regardent</b>. Ils sont trois, une règle chacun — et l’un d’eux <b>vient voir</b> quand il t’aperçoit. Rien de ceci n’est encore dans l’application.</p>'
+    + '<ul class="liste">' + SALLES.map((s, i) => '<li><button class="ligne' + (faites[s.id] ? ' faite' : '') + '" data-i="' + i + '"><span><b>' + s.titre + '</b><span>' + s.quoi + ' · ' + losanges(s.niveau) + '</span></span>' + (faites[s.id] ? etoiles(faites[s.id]) : '<span>›</span>') + '</button></li>').join('') + '</ul>'
+    + '<p class="pale">Être pris ne coûte rien : on observe, on essaie, on recommence. Les étoiles ne comptent que les pas de la fois réussie. Dans une salle, touche un gardien : le Sphinx te redit sa règle.</p>'
+  app.querySelectorAll('.ligne').forEach(b => b.addEventListener('click', () => ouvrir(Number(b.dataset.i))))
+}
+
+function ouvrir(i) {
+  const f = SALLES[i]
+  jeu = { i, f, e: depart(f), pas: 0, prises: 0, passe: [], mieux: auMieux(f), dit: f.recit.join(' ') + ' <b>À toi.</b>', gagne: false, pris: null }
+  salle()
+}
+
+function agir(va) {
+  if (!jeu || jeu.gagne || jeu.pris) return
+  const { f } = jeu
+  const r = jouer(f, jeu.e, va)
+  if (r.refus) { jeu.dit = r.refus; return salle() }
+  // Pris : le plateau se fige sur ce qui t'a vu ; l'état d'avant reste là, pour reprendre ce pas.
+  if (r.etat.pris) { jeu.pris = r.etat; jeu.prises++; jeu.dit = pourquoi(f, r.etat); return salle() }
+  const avaitLaCle = jeu.e.cle
+  jeu.passe.push({ e: jeu.e, pas: jeu.pas })
+  jeu.e = r.etat
+  jeu.pas++
+  if (jeu.e.gagne) {
+    jeu.gagne = true
+    const n = etoilesDe(jeu.pas, jeu.mieux)
+    faites[f.id] = Math.max(faites[f.id] || 0, n)
+    memoire.ecrire(faites)
+    jeu.dit = n === 3 ? '<b>Résolue</b>, et de la plus belle façon.' : '<b>Résolue.</b> On peut faire plus court.'
+  } else if (jeu.e.vu) jeu.dit = '<b>Le curieux t’a vu.</b> Il vient voir.'
+  else if (!avaitLaCle && jeu.e.cle && f.cle != null) jeu.dit = '<b>La clé.</b> L’escalier s’ouvre.'
+  else jeu.dit = va === 'reste' ? 'Tu attends.' : ''
+  salle()
+}
+function duDebut(mot) { jeu.e = depart(jeu.f); jeu.pas = 0; jeu.passe = []; jeu.pris = null; jeu.dit = mot; salle() }
+
+function salle() {
+  const { f, e } = jeu
+  const montre = jeu.pris || e
+  // La case : aussi grande que l'écran le permet, en largeur comme en hauteur — la salle, ses flèches et le Sphinx tiennent sans défiler.
+  const cote = Math.max(30, Math.floor(Math.min(46, (Math.min(window.innerWidth, 420) - 32 - 16 - (f.large - 1) * 2) / f.large, (window.innerHeight - 388 - 16 - (f.haut - 1) * 2) / f.haut)))
+  const la = gardesDe(f, montre)
+  const rouges = jeu.pris ? casesFatales(f, jeu.pris) : []
+  const voisines = jeu.gagne || jeu.pris ? [] : ['h', 'b', 'g', 'd'].map(d => [voisine(f, e.ici, VA[d]), d]).filter(([v]) => v >= 0)
+  let cases = ''
+  for (let c = 0; c < f.large * f.haut; c++) {
+    const i = la.findIndex(q => q.c === c)
+    const voisin = i < 0 && voisines.find(([v]) => v === c)
+    const classes = ['case', f.piliers.includes(c) ? 'pilier' : '', rouges.includes(c) ? 'vue' : '', c === f.sortie ? 'escalier' + (montre.cle ? '' : ' scelle') : '', voisin ? 'voisine' : ''].filter(Boolean).join(' ')
+    cases += '<div class="' + classes + '"' + (voisin ? ' data-va="' + voisin[1] + '"' : '') + (i >= 0 ? ' data-garde="' + la[i].sorte + '"' : '') + '>'
+      + (c === f.cle && !montre.cle ? CLE : '')
+      + (c === montre.ici && !montre.gagne ? '<span class="jeton joueur' + (montre.cle && f.cle != null ? ' a-la-cle' : '') + '"></span>' : '')
+      + (i >= 0 ? glyphe(la[i].sorte, la[i].d, la[i].alerte) : '')
+      + (c === montre.ici && montre.gagne ? '<span class="jeton joueur"></span>' : '')
+      + '</div>'
+  }
+  const n = jeu.gagne ? etoilesDe(jeu.pas, jeu.mieux) : 0
+  const sortes = [...new Set(f.gardes.map(g => g.sorte))]
+  app.innerHTML = '<div class="tete"><button class="rond" id="retour" aria-label="Revenir à la liste">←</button><div><p class="sourcil" style="letter-spacing:.12em">Les gardiens ' + losanges(f.niveau) + '</p><h2>' + f.titre + '</h2></div>'
+    + '<div class="compte"><b>' + jeu.pas + '</b><span>pas · ' + jeu.mieux + ' au mieux</span></div></div>'
+    + '<p class="pale">' + f.regle + '</p>'
+    + '<div class="plateau" style="--c:' + cote + 'px;grid-template-columns:repeat(' + f.large + ',' + cote + 'px)">' + cases + '</div>'
+    + '<div class="legende">' + sortes.map(s => '<span>' + glyphe(s, 0, false) + NOMS[s][1].slice(3) + '</span>').join('') + '</div>'
+    + (jeu.gagne
+      ? '<div class="fin"><p>' + etoiles(n) + ' <span class="pale">' + jeu.pas + ' pas' + (jeu.prises ? ' · pris ' + jeu.prises + ' fois en chemin' : '') + '</span></p><div class="deux"><button class="suite" id="suite">' + (jeu.i + 1 < SALLES.length ? 'La suivante' : 'La liste') + '</button><button class="large" id="encore">La rejouer</button></div></div>'
+      : jeu.pris
+        ? '<div class="pris"><button class="suite" id="reprendre">Reprendre ce pas</button><button class="large" id="debut">Du début</button><button class="large" id="retour2">La liste</button></div>'
+        : '<div class="commandes"><div class="croix"><button class="h" data-va="h" aria-label="En haut">↑</button><button class="g" data-va="g" aria-label="À gauche">←</button><button class="b" data-va="b" aria-label="En bas">↓</button><button class="d" data-va="d" aria-label="À droite">→</button></div>'
+          + '<div class="cote"><button class="large" data-va="reste">Attendre</button><div class="outils"><button id="annuler"' + (jeu.passe.length ? '' : ' disabled') + '>Annuler</button><button id="debut">Du début</button></div></div></div>')
+    + '<div class="sphinx" aria-live="polite"><span class="qui">LE SPHINX</span>' + (jeu.dit || 'À toi.') + '</div>'
+  document.getElementById('retour').addEventListener('click', liste)
+  app.querySelectorAll('[data-va]').forEach(b => b.addEventListener('click', () => agir(b.dataset.va)))
+  app.querySelectorAll('[data-garde]').forEach(b => b.addEventListener('click', () => { jeu.dit = REGLES[b.dataset.garde]; salle() }))
+  const sur = (id, fait) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fait) }
+  sur('annuler', () => { const p = jeu.passe.pop(); if (p) { jeu.e = p.e; jeu.pas = p.pas; jeu.dit = 'Je reprends ton pas.'; salle() } })
+  sur('debut', () => duDebut('Du début.'))
+  sur('reprendre', () => { jeu.pris = null; jeu.dit = 'Je reprends ce pas. Autrement, cette fois.'; salle() })
+  sur('retour2', liste)
+  sur('suite', () => (jeu.i + 1 < SALLES.length ? ouvrir(jeu.i + 1) : liste()))
+  sur('encore', () => ouvrir(jeu.i))
+}
+document.addEventListener('keydown', ev => { const va = { ArrowUp: 'h', ArrowDown: 'b', ArrowLeft: 'g', ArrowRight: 'd', ' ': 'reste' }[ev.key]; if (va && jeu) { ev.preventDefault(); agir(va) } })
+liste()
+</script>
+</body>
+</html>

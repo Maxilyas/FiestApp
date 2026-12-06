@@ -161,8 +161,11 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    plusieurs règles combinées intelligemment ») : des règles qui se combinent
    ne se tirent pas, elles s'écrivent — une suite de salles au Livre, sur un
    seul genre d'abord. **L'essai des gardiens**, à valider en jouant avant de
-   coder : `retours/2026-12-06/essai-gardiens/` (deux règles, la clé et le
-   veilleur, six salles, une maquette jouable).
+   coder : `retours/2026-12-06/essai-gardiens/`. Sa première maquette (la clé
+   et le veilleur, tout affiché) a été jugée le jour même « trop prévisible » ;
+   la deuxième cache ce que les gardiens voient et en fait réagir un au joueur
+   (le rondier, la girouette, le curieux), d'après ce que font les jeux du
+   genre.
 
 Deux garde-fous pour toutes les phases : une partie en route se juge aux règles
 de son départ, et rien n'est repris à personne (profondeur, étoiles, or). Une
