@@ -134,7 +134,8 @@ try {
     await p.goto('about:blank')
     await p.goto(`${banc.url}/campagne#invasion`)
     await p.waitForSelector('.inv-tete')
-    await p.waitForFunction(() => !document.querySelector('[aria-busy="true"]'))
+    // Une fonction, jamais un texte : la politique de sécurité des pages refuse `eval`. Le serveur ne se type pas avec le DOM.
+    await p.waitForFunction(() => !(globalThis as { document?: { querySelector(s: string): unknown } }).document?.querySelector('[aria-busy="true"]'))
   }
 
   // Sans saison : la page le dit.
