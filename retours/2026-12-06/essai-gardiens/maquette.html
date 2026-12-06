@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les gardiens — maquette de l'essai</title>
+<style>
+  :root { --nuit: #120d08; --pierre: #2a2118; --pierre-sombre: #1c1610; --or: #d9b56a; --or-clair: #f2dfa8; --encre: #f6ecd2; --pale: #b9a98a; --rouge: #b5432f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--nuit); color: var(--encre); font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { min-height: 100vh; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 420px; min-height: 100vh; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; margin: 0; color: var(--or-clair); }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.125rem; line-height: 1.15; }
+  p { margin: 0; }
+  .sourcil { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--or); }
+  .pale { color: var(--pale); font-size: 0.8125rem; line-height: 1.3; }
+  .bandeau { border: 1px dashed rgba(217, 181, 106, 0.5); border-radius: 8px; padding: 8px 10px; font-size: 0.8125rem; color: var(--pale); }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ligne { width: 100%; min-height: 56px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; background: linear-gradient(180deg, var(--pierre), var(--pierre-sombre)); border: 1px solid rgba(217, 181, 106, 0.28); border-radius: 8px; }
+  .ligne.faite { border-color: var(--or); }
+  .ligne b { display: block; font-family: Georgia, serif; font-size: 1.0625rem; color: var(--encre); }
+  .ligne span { font-size: 0.8125rem; color: var(--pale); }
+  .etoiles { letter-spacing: 2px; color: var(--or-clair); white-space: nowrap; }
+  .etoiles i { font-style: normal; opacity: 0.25; }
+  .tete { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  .rond { width: 44px; height: 44px; border-radius: 50%; background: none; border: 1px solid rgba(217, 181, 106, 0.5); font-size: 1.1rem; }
+  .compte { text-align: right; } .compte b { font-size: 1.5rem; display: block; line-height: 1; } .compte span { font-size: 0.8125rem; color: var(--pale); }
+  .plateau { display: grid; gap: 2px; padding: 8px; margin: 0 auto; background: var(--pierre-sombre); border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 10px; touch-action: manipulation; }
+  .case { position: relative; width: var(--c); height: var(--c); background: #3b3024; border-radius: 3px; display: grid; place-items: center; }
+  .case.pilier { background: #0d0a07; box-shadow: inset 0 -5px 0 #000; }
+  .case.vue { background: #6b2c20; }
+  .case.vue::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 3px, transparent 3px 8px); }
+  .case.ronde::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--or); opacity: 0.55; }
+  .case.voisine { outline: 2px solid var(--or); outline-offset: -2px; }
+  .case.escalier { background: repeating-linear-gradient(180deg, #d9b56a 0 22%, #7a5e2c 22% 33%); }
+  .case.escalier.scelle { filter: grayscale(0.9) brightness(0.55); }
+  .jeton { position: absolute; inset: 12%; z-index: 2; display: grid; place-items: center; }
+  .joueur { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8e0, #d9b56a 70%); border: 3px solid #5c4520; }
+  .joueur.a-la-cle::after { content: ''; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--or-clair); border: 2px solid #5c4520; }
+  .gardien { background: #17110b; border: 2px solid var(--or); border-radius: 28% 28% 45% 45%; }
+  .gardien::before, .gardien::after { content: ''; position: absolute; top: 34%; width: 14%; height: 14%; border-radius: 50%; background: var(--or-clair); }
+  .gardien::before { left: 26%; } .gardien::after { right: 26%; }
+  .veilleur { background: #17110b; border: 2px solid #ff8a6e; border-radius: 50%; }
+  .veilleur::before { content: ''; position: absolute; left: 14%; right: 14%; top: 30%; bottom: 30%; border-radius: 50%; background: #fbe9e2; }
+  .veilleur::after { content: ''; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: #17110b; }
+  svg.cle { position: relative; z-index: 1; width: 62%; height: 62%; }
+  .commandes { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: stretch; }
+  .croix { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+  .croix button, .large { min-height: 44px; background: linear-gradient(180deg, var(--pierre), var(--pierre-sombre)); border: 1px solid rgba(217, 181, 106, 0.45); border-radius: 10px; font-size: 1.15rem; }
+  .croix .h { grid-column: 2; grid-row: 1; } .croix .g { grid-column: 1; grid-row: 2; } .croix .b { grid-column: 2; grid-row: 2; } .croix .d { grid-column: 3; grid-row: 2; }
+  .cote { display: grid; grid-template-rows: 44px 44px; gap: 4px; } .large { padding: 0 14px; font-size: 0.9375rem; }
+  .outils { display: flex; gap: 4px; } .outils button { flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 10px; font-size: 0.8125rem; color: var(--pale); }
+  .outils button:disabled { opacity: 0.35; }
+  .sphinx { margin-top: auto; border: 3px double var(--or); border-radius: 4px; padding: 6px 10px; min-height: 4.6em; background: #0c0906; font-family: 'Courier New', monospace; font-size: 0.875rem; line-height: 1.3; }
+  .sphinx b { color: var(--or-clair); font-weight: 600; } .sphinx .qui { display: block; font-size: 0.6875rem; letter-spacing: 0.2em; color: var(--or); margin-bottom: 2px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.6875rem; color: var(--pale); }
+  .legende span { display: inline-flex; align-items: center; gap: 4px; } .legende i { width: 12px; height: 12px; display: inline-block; border-radius: 3px; }
+  .fin { text-align: center; display: grid; gap: 8px; padding: 6px 0; } .fin .etoiles { font-size: 1.6rem; }
+  .fin .suite { min-height: 48px; border-radius: 10px; border: 1px solid var(--or); background: rgba(217, 181, 106, 0.16); font-weight: 600; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// Maquette de l'essai des gardiens (retours/2026-12-06/essai-gardiens) : rien de ceci n'est dans l'application.
+// La règle de base est celle du puits ; deux règles à l'essai s'y ajoutent — la clé et le veilleur.
+// Aucune solution n'est écrite ici : le « au mieux » de chaque salle se calcule à l'ouverture.
+const DIRS = { h: [0, -1], b: [0, 1], g: [-1, 0], d: [1, 0] }
+const REGLES = {
+  base: 'Un pas ou attendre ; puis chaque gardien fait le sien. Il voit la case où il va.',
+  cle: 'L’escalier est scellé : prends d’abord la clé. Un gardien voit la case où il va.',
+  veille: 'Le veilleur voit toute sa rangée devant lui, jusqu’à un pilier ou au mur.',
+  mele: 'Prends la clé. Le veilleur voit toute sa rangée devant lui ; un gardien, la case où il va.',
+}
+const SALLES = [
+  { id: 'rappel', titre: 'La première veille', niveau: 1, quoi: 'Rappel : la règle du Livre', regle: 'base',
+    recit: ['Les gardiens d’Anubis font leur ronde, toujours la même, un pas à chaque tour.', 'Rejoins l’escalier. Attendre est permis.'],
+    large: 5, haut: 5, piliers: [9, 22], entree: 5, sortie: 24, cle: null, gardiens: [{ ronde: [13, 18, 23, 18] }] },
+  { id: 'cle-1', titre: 'La clé d’Anubis', niveau: 2, quoi: 'Règle neuve : la clé', regle: 'cle',
+    recit: ['Cette fois, l’escalier est scellé.', 'Sa clé dort de l’autre côté de la ronde.'],
+    large: 5, haut: 5, piliers: [2, 8, 17], entree: 3, sortie: 22, cle: 6, gardiens: [{ ronde: [12, 11, 10, 11] }] },
+  { id: 'cle-2', titre: 'La clé sous la ronde', niveau: 3, quoi: 'La clé, sur le chemin d’un gardien', regle: 'cle',
+    recit: ['Le gardien marche sur la clé à chaque ronde.', 'Prends-la quand il a le dos tourné.'],
+    large: 5, haut: 6, piliers: [6], entree: 1, sortie: 28, cle: 19, gardiens: [{ ronde: [9, 14, 19, 24, 19, 14] }, { ronde: [22, 23, 18, 17] }] },
+  { id: 'veille-1', titre: 'L’œil du veilleur', niveau: 3, quoi: 'Règle neuve : le veilleur', regle: 'veille',
+    recit: ['Celui-là ne regarde pas ses pieds : il voit toute sa rangée devant lui.', 'Derrière lui, il ne voit rien.'],
+    large: 6, haut: 3, piliers: [1, 17], entree: 0, sortie: 11, cle: null, gardiens: [{ ronde: [10, 9, 8, 7, 8, 9], veille: true }] },
+  { id: 'veille-2', titre: 'Dans son dos', niveau: 4, quoi: 'Le veilleur, et un gardien', regle: 'veille',
+    recit: ['Un veilleur, un gardien, deux rangées à passer.', 'Le plus court chemin n’est pas le plus droit.'],
+    large: 6, haut: 6, piliers: [19, 24], entree: 1, sortie: 30, cle: null, gardiens: [{ ronde: [26, 20, 14, 8, 2, 8, 14, 20], veille: true }, { ronde: [33, 27, 21, 27] }] },
+  { id: 'mele-1', titre: 'La clé dans la niche', niveau: 4, quoi: 'La clé et le veilleur, ensemble', regle: 'mele',
+    recit: ['La clé est dans une niche, au bout de la rangée du veilleur.', 'Une niche abrite aussi celui qui s’y tient.'],
+    large: 6, haut: 6, piliers: [3, 11, 16, 28, 32], entree: 5, sortie: 31, cle: 17, gardiens: [{ ronde: [19, 20, 21, 22, 21, 20], veille: true }, { ronde: [12, 13, 7, 6] }] },
+  { id: 'mele-2', titre: 'La dernière veille', niveau: 5, quoi: 'Tout ensemble : un veilleur, deux gardiens, la clé', regle: 'mele',
+    recit: ['Deux rondes côte à côte, et la clé au bout de celle du veilleur.', 'Il faudra passer entre les deux.'],
+    large: 7, haut: 6, piliers: [15, 32, 36], entree: 6, sortie: 40, cle: 37, gardiens: [{ ronde: [16, 23, 30, 37, 30, 23], veille: true }, { ronde: [17, 24, 31, 38, 31, 24] }, { ronde: [4, 5, 12, 11] }] },
+]
+
+// ── La règle ────────────────────────────────────────────────────────────────
+function voisine(f, c, d) {
+  const x = (c % f.large) + DIRS[d][0], y = Math.floor(c / f.large) + DIRS[d][1]
+  if (x < 0 || x >= f.large || y < 0 || y >= f.haut) return -1
+  const v = y * f.large + x
+  return f.piliers.includes(v) ? -1 : v
+}
+const place = (g, t) => g.ronde[((t % g.ronde.length) + g.ronde.length) % g.ronde.length]
+function vues(f, g, t) {
+  const la = place(g, t), suiv = place(g, t + 1)
+  if (!g.veille || suiv === la) return [suiv]
+  const dx = (suiv % f.large) - (la % f.large), dy = Math.floor(suiv / f.large) - Math.floor(la / f.large)
+  const r = []
+  let x = (la % f.large) + dx, y = Math.floor(la / f.large) + dy
+  while (x >= 0 && x < f.large && y >= 0 && y < f.haut && !f.piliers.includes(y * f.large + x)) { r.push(y * f.large + x); x += dx; y += dy }
+  return r
+}
+const pris = (f, e) => f.gardiens.some(g => { const la = place(g, e.t); return la === e.ici || vues(f, g, e.t).includes(e.ici) || (e.avant !== e.ici && la === e.avant && place(g, e.t - 1) === e.ici) })
+const pgcd = (a, b) => (b ? pgcd(b, a % b) : a)
+const cycleDe = f => f.gardiens.reduce((m, g) => (m * g.ronde.length) / pgcd(m, g.ronde.length), 1)
+const depart = f => ({ ici: f.entree, t: 0, avant: f.entree, cle: f.cle == null })
+function jouer(f, e, va) {
+  const ici = va === 'reste' ? e.ici : voisine(f, e.ici, va)
+  if (ici < 0) return { refus: 'Un pilier, ou le mur : on ne passe pas.' }
+  if (ici === f.sortie && !e.cle) return { refus: 'L’escalier est scellé : il te faut la clé.' }
+  return { etat: { ici, t: (e.t + 1) % cycleDe(f), avant: e.ici, cle: e.cle || ici === f.cle } }
+}
+/** Le plus court, en pas : ce que le compteur appelle « au mieux ». Calculé, jamais écrit. */
+function auMieux(f) {
+  const cle = e => e.ici + ',' + e.t + ',' + (e.cle ? 1 : 0)
+  let front = [depart(f)]
+  const vus = new Set([cle(front[0])])
+  for (let n = 1; n < 300 && front.length; n++) {
+    const suite = []
+    for (const e of front) for (const va of ['h', 'b', 'g', 'd', 'reste']) {
+      const s = jouer(f, e, va).etat
+      if (!s) continue
+      if (s.ici === f.sortie) return n
+      if (pris(f, s) || vus.has(cle(s))) continue
+      vus.add(cle(s)); suite.push(s)
+    }
+    front = suite
+  }
+  return null
+}
+
+// ── L'écran ─────────────────────────────────────────────────────────────────
+const app = document.getElementById('app')
+const memoire = { lire() { try { return JSON.parse(localStorage.getItem('essai-gardiens') || '{}') } catch { return {} } }, ecrire(v) { try { localStorage.setItem('essai-gardiens', JSON.stringify(v)) } catch {} } }
+let faites = memoire.lire()
+let jeu = null
+const etoilesDe = (pas, mieux, defaites) => (pas <= mieux && !defaites ? 3 : pas <= mieux + 3 ? 2 : 1)
+const etoiles = n => '<span class="etoiles" aria-label="' + n + ' étoiles sur 3">' + '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i></span>'
+const losanges = n => '◆'.repeat(n) + '<span style="opacity:.3">' + '◆'.repeat(5 - n) + '</span>'
+const CLE = '<svg class="cle" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="#f2dfa8" stroke-width="3"/><path d="M12 12l9 9m-4-4l3-3m-6 0l3-3" fill="none" stroke="#f2dfa8" stroke-width="3" stroke-linecap="round"/></svg>'
+
+function liste() {
+  jeu = null
+  app.innerHTML = '<p class="sourcil">Le puits du Sphinx · maquette</p><h1>Les gardiens : l’essai</h1>'
+    + '<p class="bandeau">Une maquette pour juger en jouant : deux règles neuves — <b>la clé</b> et <b>le veilleur</b> — et six salles écrites pour elles, de la plus simple à celle qui mêle tout. Rien de ceci n’est encore dans l’application.</p>'
+    + '<ul class="liste">' + SALLES.map((s, i) => '<li><button class="ligne' + (faites[s.id] ? ' faite' : '') + '" data-i="' + i + '"><span><b>' + s.titre + '</b><span>' + s.quoi + ' · ' + losanges(s.niveau) + '</span></span>' + (faites[s.id] ? etoiles(faites[s.id]) : '<span>›</span>') + '</button></li>').join('') + '</ul>'
+    + '<p class="pale">Dis-moi ensuite, salle par salle : amusant, plat, trop dur, trop long ?</p>'
+  app.querySelectorAll('.ligne').forEach(b => b.addEventListener('click', () => ouvrir(Number(b.dataset.i))))
+}
+
+function ouvrir(i) {
+  const f = SALLES[i]
+  jeu = { i, f, e: depart(f), pas: 0, defaites: 0, passe: [], mieux: auMieux(f), dit: f.recit.join(' ') + ' <b>À toi.</b>', gagne: false }
+  salle()
+}
+
+function agir(va) {
+  if (!jeu || jeu.gagne) return
+  const { f } = jeu
+  const r = jouer(f, jeu.e, va)
+  if (r.refus) { jeu.dit = r.refus; return salle() }
+  const avaitLaCle = jeu.e.cle
+  jeu.passe.push({ e: jeu.e, pas: jeu.pas })
+  jeu.e = r.etat
+  jeu.pas++
+  if (jeu.e.ici === f.sortie) {
+    jeu.gagne = true
+    const n = etoilesDe(jeu.pas, jeu.mieux, jeu.defaites)
+    faites[f.id] = Math.max(faites[f.id] || 0, n)
+    memoire.ecrire(faites)
+    jeu.dit = n === 3 ? '<b>Résolue</b>, et de la plus belle façon.' : '<b>Résolue.</b> On peut faire plus court.'
+  } else if (pris(f, jeu.e)) {
+    jeu.dit = 'Un gardien t’a vu. Je te remets à l’entrée.'
+    jeu.defaites++
+    jeu.vu = jeu.e
+    jeu.e = depart(f); jeu.pas = 0; jeu.passe = []
+  } else if (!avaitLaCle && jeu.e.cle && f.cle != null) jeu.dit = '<b>La clé.</b> L’escalier s’ouvre.'
+  else jeu.dit = va === 'reste' ? 'Tu attends.' : ''
+  salle()
+}
+
+function salle() {
+  const { f, e } = jeu
+  const montre = jeu.vu || e
+  // La case : aussi grande que l'écran le permet, en largeur comme en hauteur — la salle, ses flèches et le Sphinx tiennent sans défiler.
+  const cote = Math.max(30, Math.floor(Math.min(46, (Math.min(window.innerWidth, 420) - 32 - 16 - (f.large - 1) * 2) / f.large, (window.innerHeight - 366 - 16 - (f.haut - 1) * 2) / f.haut)))
+  const rouges = new Set(f.gardiens.flatMap(g => vues(f, g, montre.t)))
+  const rondes = new Set(f.gardiens.flatMap(g => g.ronde))
+  const voisines = jeu.gagne || jeu.vu ? [] : ['h', 'b', 'g', 'd'].map(d => [voisine(f, e.ici, d), d]).filter(([v]) => v >= 0)
+  let cases = ''
+  for (let c = 0; c < f.large * f.haut; c++) {
+    const g = f.gardiens.find(q => place(q, montre.t) === c)
+    const voisin = voisines.find(([v]) => v === c)
+    const classes = ['case', f.piliers.includes(c) ? 'pilier' : '', rouges.has(c) ? 'vue' : '', rondes.has(c) && !g ? 'ronde' : '', c === f.sortie ? 'escalier' + (montre.cle ? '' : ' scelle') : '', voisin ? 'voisine' : ''].filter(Boolean).join(' ')
+    cases += '<div class="' + classes + '"' + (voisin ? ' data-va="' + voisin[1] + '"' : '') + '>'
+      + (c === f.cle && !montre.cle ? CLE : '')
+      + (g ? '<span class="jeton ' + (g.veille ? 'veilleur' : 'gardien') + '"></span>' : '')
+      + (c === montre.ici ? '<span class="jeton joueur' + (montre.cle && f.cle != null ? ' a-la-cle' : '') + '"></span>' : '')
+      + '</div>'
+  }
+  const n = jeu.gagne ? etoilesDe(jeu.pas, jeu.mieux, jeu.defaites) : 0
+  app.innerHTML = '<div class="tete"><button class="rond" id="retour" aria-label="Revenir à la liste">←</button><div><p class="sourcil" style="letter-spacing:.12em">Les gardiens ' + losanges(f.niveau) + '</p><h2>' + f.titre + '</h2></div>'
+    + '<div class="compte"><b>' + jeu.pas + '</b><span>pas · ' + jeu.mieux + ' au mieux</span></div></div>'
+    + '<p class="pale">' + REGLES[f.regle] + '</p>'
+    + '<div class="plateau" style="--c:' + cote + 'px;grid-template-columns:repeat(' + f.large + ',' + cote + 'px)">' + cases + '</div>'
+    + '<div class="legende"><span><i style="background:#6b2c20"></i>ce qu’ils voient</span><span><i style="background:#17110b;border:2px solid #d9b56a"></i>gardien</span>' + (f.gardiens.some(g => g.veille) ? '<span><i style="background:#fbe9e2;border:2px solid #ff8a6e;border-radius:50%"></i>veilleur</span>' : '') + '</div>'
+    + (jeu.gagne
+      ? '<div class="fin">' + etoiles(n) + '<p class="pale">' + jeu.pas + ' pas' + (jeu.defaites ? ' · vu ' + jeu.defaites + ' fois' : '') + '</p><button class="suite" id="suite">' + (jeu.i + 1 < SALLES.length ? 'La salle suivante' : 'Revenir à la liste') + '</button><button class="large" id="encore">La rejouer</button></div>'
+      : '<div class="commandes"><div class="croix"><button class="h" data-va="h" aria-label="En haut">↑</button><button class="g" data-va="g" aria-label="À gauche">←</button><button class="b" data-va="b" aria-label="En bas">↓</button><button class="d" data-va="d" aria-label="À droite">→</button></div>'
+        + '<div class="cote"><button class="large" data-va="reste">Attendre</button><div class="outils"><button id="annuler"' + (jeu.passe.length ? '' : ' disabled') + '>Annuler</button><button id="debut">Du début</button></div></div></div>')
+    + '<div class="sphinx" aria-live="polite"><span class="qui">LE SPHINX</span>' + (jeu.dit || 'À toi.') + '</div>'
+  if (jeu.vu) { const vu = jeu.vu; jeu.vu = null; setTimeout(() => { if (jeu && !jeu.vu && vu) salle() }, 1100) }
+  document.getElementById('retour').addEventListener('click', liste)
+  app.querySelectorAll('[data-va]').forEach(b => b.addEventListener('click', () => agir(b.dataset.va)))
+  const annuler = document.getElementById('annuler')
+  if (annuler) annuler.addEventListener('click', () => { const p = jeu.passe.pop(); if (p) { jeu.e = p.e; jeu.pas = p.pas; jeu.dit = 'Je reprends ton pas.'; salle() } })
+  const debut = document.getElementById('debut')
+  if (debut) debut.addEventListener('click', () => { jeu.e = depart(f); jeu.pas = 0; jeu.passe = []; jeu.dit = 'Du début.'; salle() })
+  const suite = document.getElementById('suite')
+  if (suite) suite.addEventListener('click', () => (jeu.i + 1 < SALLES.length ? ouvrir(jeu.i + 1) : liste()))
+  const encore = document.getElementById('encore')
+  if (encore) encore.addEventListener('click', () => ouvrir(jeu.i))
+}
+document.addEventListener('keydown', ev => { const va = { ArrowUp: 'h', ArrowDown: 'b', ArrowLeft: 'g', ArrowRight: 'd', ' ': 'reste' }[ev.key]; if (va && jeu) { ev.preventDefault(); agir(va) } })
+liste()
+</script>
+</body>
+</html>
