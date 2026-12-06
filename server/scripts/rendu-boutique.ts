@@ -14,7 +14,8 @@
 // page en écrans (`ECRANS_AU_PLUS`), les cinq compagnons sur une rangée, un nom coupé sur une tuile, « Confirmer » ailleurs
 // que sous « L'acheter », un présentoir qui défile ou dont les gestes sortent de l'écran, la barre de l'essai sur le
 // menu, un rayon sous la niche, un avatar qui sort de sa tuile ou de son présentoir au rayon « Bordures » ; et, partout,
-// une page plus large que l'écran, une cible de doigt sous 44 px, un texte sous 11 px.
+// une page plus large que l'écran, une cible de doigt sous 44 px, un texte sous 11 px, un rayon hors de son cadre (sauf au
+// texte agrandi, où le cadre défile).
 // Le client construit d'abord (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-boutique.ts [dossier]     # sans dossier : export/boutique
@@ -89,6 +90,25 @@ const LA_PAGE = `(() => {
   const coupes = [...(feuille || document).querySelectorAll('.article-nom, .compagnon-vitrine-nom, .objet-nom, .rayon-tete h2, .rayon-tete p, .presentoir-nom, .presentoir-gestes .btn, .boutique-panier .btn, .boutique-panier-texte b, .carte-envie-nom, .boutique-rayons a')]
     .filter(e => visible(e) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1))
     .map(e => e.textContent.trim().slice(0, 40))
+  // Les rayons dont le nom ne se lit pas en entier dans leur cadre : il défile, et ce qui dépasse s'y cache sans rien dire. La
+  // boîte du cadre s'arrêtait bien avant la niche, chaque segment gardait son nom entier — « Objets » défilait pourtant au-delà
+  // du bord, « Bordures » coupé par lui, à toutes les tailles du téléphone (le rayon « Bordures », du 26 novembre au 6 décembre
+  // 2026). Le nom, pas la boîte du segment : sous la police du Carnet, la pilule d'« Objets » perd un pixel au bord, son nom rien.
+  const cadre = document.querySelector('.boutique-rayons-defile')
+  const horsDuCadre = cadre
+    ? (() => {
+        const gauche = cadre.getBoundingClientRect().left + cadre.clientLeft
+        const droite = gauche + cadre.clientWidth
+        return [...cadre.querySelectorAll('a')]
+          .filter(a => {
+            const nom = document.createRange()
+            nom.selectNodeContents(a)
+            const r = nom.getBoundingClientRect()
+            return r.left < gauche - 0.5 || r.right > droite + 0.5
+          })
+          .map(a => a.textContent.trim())
+      })()
+    : []
   // Les cinq compagnons : une seule rangée, tous à la même hauteur.
   const hauts = [...document.querySelectorAll('.rang-des-compagnons > li')].map(e => Math.round(e.getBoundingClientRect().top))
   const colonnes = sel => new Set([...document.querySelectorAll(sel)].map(e => Math.round(e.getBoundingClientRect().left))).size
@@ -122,6 +142,7 @@ const LA_PAGE = `(() => {
     rangeesDesCompagnons: new Set(hauts).size,
     rayons,
     barre: boite('.boutique-rayons-defile'),
+    horsDuCadre,
     niche: boite('.niche'),
     envie: boite('.carte-envie'),
     panier: boite('.boutique-panier'),
@@ -224,6 +245,7 @@ try {
     }
     if (m.petit && m.petit.taille < (agrandi ? PLANCHER * 1.3 : PLANCHER) - 0.05) dire(`${nom} : un texte de ${m.petit.taille} px (« ${m.petit.texte} »)`)
     if (m.coupes.length && !agrandi) dire(`${nom} : COUPÉ — ${m.coupes.join(' | ')}`)
+    if (m.horsDuCadre.length && !agrandi) dire(`${nom} : UN RAYON SORT DE SON CADRE — ${m.horsDuCadre.join(' | ')}`)
   }
   const fermer = async (page: any) => {
     await page.locator('.carte-feuille .carte-fermer').tap()

@@ -13633,13 +13633,15 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
 .la-boutique { display: flex; flex-direction: column; gap: 18px; margin-top: -12px; }
 /* Les rayons, collés en haut : un sélecteur segmenté — des liens vers la
    suite de la page, pas des onglets : rien ne se cache, on y descend. Ses
-   quatre rayons tiennent en entier sur un téléphone de 360 de large, la niche
+   cinq rayons tiennent en entier sur un téléphone de 360 de large, la niche
    à côté (le retour du propriétaire du 2 novembre 2026 : « on ne voit plus la
    barre » — en puces à l'unité, cerclées chacune, « Objets » passait hors de
-   l'écran, puis sous la niche, puis derrière la marge qui la gardait). Un
-   seul cadre, des segments qui se partagent sa largeur ; au texte agrandi,
-   ils défilent dans leur cadre. Le rayon à l'écran se dit plein, et par
-   `aria-current`. Le sol plein : ce qui défile passe dessous. */
+   l'écran, puis sous la niche, puis derrière la marge qui la gardait ; et le
+   rayon « Bordures », le 26 novembre 2026, l'a repoussé au-delà du cadre, où
+   il défilait caché — 62 px de trop en 360, encore 10 en 412 —, « Bordures »
+   coupé au bord). Un seul cadre, des segments qui se partagent sa largeur ;
+   au texte agrandi, ils défilent dans leur cadre. Le rayon à l'écran se dit
+   plein, et par `aria-current`. Le sol plein : ce qui défile passe dessous. */
 .boutique-rayons {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -13656,10 +13658,26 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
   background: var(--surface);
   overflow-x: auto;
   scrollbar-width: none;
+  container: rayons / inline-size;
 }
 .boutique-rayons-defile::-webkit-scrollbar { display: none; }
-.boutique-rayons a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: var(--radius-pill); color: var(--ink); font-size: 0.8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+/* La marge d'un segment n'est qu'un plancher : ce qui reste du cadre se partage à parts égales (`flex: 1 0 auto`), et quand
+   tout tient, la largeur d'un segment n'en dépend pas — son texte, plus sa part —, seul un cadre étroit y gagne. 3 px (8
+   jusqu'au 6 décembre 2026) laissent la place aux cinq rayons, et aux polices plus larges que Figtree de certains thèmes ;
+   sous Figtree, ce plancher ne se voit pas — sa part lui rend 4,8 px de chaque côté en 390 à côté de la niche. `min-width`
+   garde à « Fonds », 36 px de texte, la cible d'un doigt que sa marge lui donnait. */
+.boutique-rayons a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 3px; border-radius: var(--radius-pill); color: var(--ink); font-size: 0.8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .boutique-rayons a[aria-current='true'] { background: var(--ink); color: var(--bg); }
+/* À côté de la niche repliée, en 360 de large, le cadre n'offre que 272 px aux segments pour 254 px de texte à 13 px : aucune
+   marge ne les y tenait, « Objets » défilait hors du cadre. Là seulement, le texte passe à 12 px et la marge à 2 — sous
+   Figtree, sa part lui en rend 3,2 ; sous Quicksand, Libre Franklin, Chakra Petch et Courier Prime, plus larges, chaque nom
+   s'y lit encore entier, le cadre défilant de 4 px au plus. La requête lit le cadre, pas l'écran : sans niche en 360, ou dès
+   390 de large, les cinq tiennent à 13 px et le gardent. Le seuil en `rem` grandit avec le texte agrandi par le système ; à
+   130 %, rien ne tient, et le cadre défile comme avant. Reste le Théâtre, dont la page garde 28 px de chaque côté : en 360 à
+   côté de la niche, « Objets » y perd 2 px de sa fin (mesuré le 6 décembre 2026). */
+@container rayons (max-width: 18.5rem) {
+  .boutique-rayons a { padding-inline: 2px; font-size: 0.75rem; }
+}
 /* La tête d'un rayon : son nom, et à droite ce qu'on vient y chercher, en une ligne (« 22, dont 9 à ta portée »). */
 .rayon-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .rayon-tete h2 { margin: 0; font-family: var(--serif); font-size: 1.45rem; font-weight: 600; line-height: 1.1; }
@@ -15592,8 +15610,9 @@ body.avec-niche .boutique-tete { min-height: 64px; }
    de leur bande, sur son sol plein. Un `padding-right` sur la bande ne gardait que la fin de ce qui défile : les puces qui
    débordaient passaient sous elle (« Fonds » et « Objets », le retour du propriétaire du 2 novembre 2026) ; la place de la niche
    dépliée (60) cachait ensuite « Objets » derrière la marge (« on ne voit plus la barre », le même jour). Collée, la bande ne la
-   croise que repliée : la place de la niche repliée lui suffit, et les quatre rayons tiennent à côté d'elle en 360 de large. Elle
-   reste en vue — on y essaie un compagnon : la boutique ne l'efface pas comme les pages à tête collée. */
+   croise que repliée : la place de la niche repliée lui suffit, et les cinq rayons tiennent à côté d'elle en 360 de large — leur
+   texte resserré quand le cadre est étroit (`@container rayons`, plus haut). Elle reste en vue — on y essaie un compagnon : la
+   boutique ne l'efface pas comme les pages à tête collée. */
 body.avec-niche .boutique-rayons-defile { margin-right: var(--niche-repliee); }
 body.avec-niche .onglets-campagne { margin-top: 10px; }
 /* En soirée, la question en tête : le chrono passe sous la niche. */
