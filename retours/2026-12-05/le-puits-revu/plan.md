@@ -156,7 +156,13 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    niveaux qui ne font que grandir — **la proposition est écrite, à valider
    avant de coder** : `phase-6.md`, à côté de ce fichier (l'état des lieux des
    34 genres, le principe, les variantes en trois vagues, six points à
-   trancher).
+   trancher). **Réorientée le 6 décembre 2026**, à sa demande d'un avis franc
+   (« je veux vraiment avoir quelque chose qui change, et devoir avoir
+   plusieurs règles combinées intelligemment ») : des règles qui se combinent
+   ne se tirent pas, elles s'écrivent — une suite de salles au Livre, sur un
+   seul genre d'abord. **L'essai des gardiens**, à valider en jouant avant de
+   coder : `retours/2026-12-06/essai-gardiens/` (deux règles, la clé et le
+   veilleur, six salles, une maquette jouable).
 
 Deux garde-fous pour toutes les phases : une partie en route se juge aux règles
 de son départ, et rien n'est repris à personne (profondeur, étoiles, or). Une
@@ -167,8 +173,11 @@ petits modèles : `retours/2026-12-05/tablee-du-puits/synthese.md`.
 
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
-- **La phase 6** : six points, dans `phase-6.md` (le niveau porte-t-il la
-  variante, l'ordre des vagues, le carnet des inventions…). Rien n'en est codé.
+- **La phase 6** : l'essai des gardiens d'abord
+  (`retours/2026-12-06/essai-gardiens/README.md`, cinq points à dire après
+  avoir joué la maquette) ; les six points de `phase-6.md` (le niveau
+  porte-t-il la variante, l'ordre des vagues, le carnet des inventions…)
+  attendent son verdict. Rien n'en est codé.
 - **Les essais à l'atelier** : une énigme à essais (une devinette en a trois)
   n'y fait descendre que trouvée dans ses essais, comme en corde — sans quoi
   accuser chaque suspect des menteurs l'un après l'autre serait un palier
