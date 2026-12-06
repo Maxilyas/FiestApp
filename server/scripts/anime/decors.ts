@@ -8,7 +8,8 @@
 // de `gabarit-marche.ts`, plus belle à mesure que son thème est dur à obtenir.
 // Et les Deux Bannières (le groupe `bannieres`) : les emblèmes de ses deux
 // camps, la frontière repeinte à leurs couleurs sur l'esquisse de la maquette
-// validée, et une marche par camp.
+// validée, et une marche par camp. Et l'Invasion (le groupe `invasion`, le
+// 6 décembre 2026) : le fond de carte de son butin, La Terre rallumée.
 //
 //   NODE_USE_ENV_PROXY=1 npx tsx scripts/anime/decors.ts --groupe=calendrier,horloge [--lot]
 //   … --seulement=horloge-cadran            # un essai, une image
@@ -68,8 +69,8 @@ function mettreDeCote(nom: string) {
 // ── Les consignes ─────────────────────────────────────────────────────────
 // En anglais, comme celles des portraits et des légendaires.
 
-type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres'
-const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres']
+type Groupe = 'calendrier' | 'horloge' | 'ciel' | 'heures' | 'sommet' | 'babel' | 'grandbleu' | 'almanach' | 'fonds' | 'tresor' | 'savoirs' | 'puits' | 'podium' | 'bannieres' | 'invasion'
+const GROUPES: Groupe[] = ['calendrier', 'horloge', 'ciel', 'heures', 'sommet', 'babel', 'grandbleu', 'almanach', 'fonds', 'tresor', 'savoirs', 'puits', 'podium', 'bannieres', 'invasion']
 
 interface Travail {
   nom: string
@@ -686,6 +687,21 @@ export const FONDS_DU_PUITS_PEINTS: { cle: string; sujet: string }[] = [
 ]
 
 /**
+ * Le fond du butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`) : La Terre rallumée, à qui a mené cinq
+ * assauts quand le serveur reprend son septième territoire. Ce que la saison raconte — les Amnésiens repoussés, le
+ * savoir du monde qui revient : la face nocturne de la Terre qui se rallume ville après ville, le vaisseau-mère en
+ * morceaux qui s'éloigne. La Terre en bas, sous la carte ; le haut, l'espace calme où s'écrit le prénom. Ni la raie
+ * de la Mémoire du monde, qui la survole sur son avatar : chacun son image. Le nom est la clé de `shared/fonds.ts`.
+ */
+export const FONDS_DE_L_INVASION: { cle: string; sujet: string }[] = [
+  {
+    cle: 'terre-rallumee',
+    sujet:
+      'The Earth Relit, after an alien invasion has been pushed back: the night side of planet Earth seen from orbit, filling the bottom of the image with its great curve, its continents lighting up again city by city — a wave of warm golden city lights spreading across them like a sunrise of lights, threads of light linking the cities like a web of knowledge; the thin glowing blue line of the atmosphere along its curve, and on its far edge the first sliver of a real sunrise; a faint green aurora near the pole; high in the dark sky, small and far away, the shattered pieces of a vanquished dark angular alien mothership drifting off among the stars; the middle and the top are calm, deep, starry space. Palette: deep navy and black space, teal atmosphere, warm gold city lights.',
+  },
+]
+
+/**
  * Les fonds des savoirs, que la boutique vend (le souhait du propriétaire du
  * 15 octobre 2026 : « de la variété par rapport à ce que l'on a déjà », « en
  * rapport avec les thèmes des catégories ») : un par catégorie
@@ -1272,6 +1288,7 @@ const TRAVAUX: Travail[] = [
   ...FONDS_DU_TRESOR.map(f => ({ nom: `fond-${f.cle}`, groupe: 'tresor' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DES_SAVOIRS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'savoirs' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
+  ...FONDS_DE_L_INVASION.map(f => ({ nom: `fond-${f.cle}`, groupe: 'invasion' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...COFFRES_A_PEINDRE.flatMap(c => [
     { nom: `coffre-${c.rang}-ferme`, groupe: 'tresor' as const, format: '1:1' as const, taille: '1K' as const, consigne: COFFRE_FERME(c.matiere) },
     {
@@ -1754,6 +1771,7 @@ try {
     ...FONDS_DU_TRESOR.map(f => `fond-${f.cle}`),
     ...FONDS_DES_SAVOIRS.map(f => `fond-${f.cle}`),
     ...FONDS_DU_PUITS_PEINTS.map(f => `fond-${f.cle}`),
+    ...FONDS_DE_L_INVASION.map(f => `fond-${f.cle}`),
   ]) {
     const f = existant(nom)
     if (!f) continue
@@ -2012,7 +2030,7 @@ function livrer() {
     })()
     const avant = new Map([...dedans.matchAll(/\.carte-fond\.fond-([\w-]+) \{ --fond-peint: url\(\/decors\/([^)]+)\); \}/g)].map(m => [m[1], m[2]]))
     const lignes: string[] = []
-    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle), ...FONDS_DU_PUITS_PEINTS.map(f => f.cle)]) {
+    for (const cle of ['triomphe', 'cadran', ...FONDS_DU_TRESOR.map(f => f.cle), ...FONDS_DES_SAVOIRS.map(f => f.cle), ...FONDS_DU_PUITS_PEINTS.map(f => f.cle), ...FONDS_DE_L_INVASION.map(f => f.cle)]) {
       if (complet(`fond-${cle}-720`)) lignes.push(`.carte-fond.fond-${cle} { --fond-peint: url(${adresse(`fond-${cle}-720`)}); }`)
       else if (avant.has(cle)) {
         garder.add(avant.get(cle)!)

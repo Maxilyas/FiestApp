@@ -30,6 +30,12 @@
 // n'avait rien pour la carte, et les missions du jour font entrer bien plus
 // de confettis qu'avant. Achetés, ils restent à lui (`profile_fonds`) ; ni
 // une piste ni le coffre ne les donnent, et le trésor ne se vend pas.
+//
+// Et celui de l'Invasion, le 6 décembre 2026, peint : La Terre rallumée, le
+// premier butin d'une saison (`shared/invasion.ts`), à qui a mené cinq
+// assauts quand le serveur reprend son septième territoire — sa ligne rangée
+// (`CLE_DE_LA_TERRE`) ne se reprend jamais. Tu à qui ne l'a pas
+// (`fondsMontres`) : rien de plus dans la collection.
 
 import type { Rarete } from './badges'
 import type { Categorie } from './categories'
@@ -71,6 +77,7 @@ export type CleDeFond =
   | 'sans-fond'
   | 'profondeurs'
   | 'sanctuaire'
+  | 'terre-rallumee'
 
 export interface Fond {
   key: CleDeFond
@@ -87,7 +94,18 @@ export interface Fond {
    * rien fait (`fondsMontres`).
    */
   puits?: { palier: number } | { exploit: string }
+  /**
+   * Le fond du butin de l'Invasion : il ne se gagne que par sa ligne rangée (`CLE_DE_LA_TERRE`), et rien ne le nomme
+   * à qui ne l'a pas (`fondsMontres`) — ni règle à lire, ni silhouette : la saison est passée, ou se gagne ensemble.
+   */
+  invasion?: true
 }
+
+/**
+ * La ligne que l'Invasion range au premier palier de son butin (`CLES_DU_BUTIN.fond`, `shared/invasion.ts`) :
+ * recopiée ici pour ne rien importer de la carte, et comparée par `invasion-regles.test.ts`.
+ */
+export const CLE_DE_LA_TERRE = 'invasion:terre'
 
 /**
  * Les paliers du puits qui ouvrent un fond de carte — un choix de produit (« plusieurs fonds de carte à différents
@@ -180,6 +198,7 @@ export const FONDS: readonly Fond[] = [
   { key: 'bibliotheque', nom: 'La Bibliothèque enchantée', regle: 'un coffre de la semaine', tresor: 'epique' },
   { key: 'dragon', nom: 'Le Dragon d’or', regle: 'un coffre de la semaine', tresor: 'legendaire' },
   { key: 'cite-celeste', nom: 'La Cité céleste', regle: 'un coffre de la semaine', tresor: 'legendaire' },
+  { key: 'terre-rallumee', nom: 'La Terre rallumée', regle: 'le premier butin de l’Invasion, pour qui a mené cinq assauts', invasion: true },
 ]
 
 /** Les fonds du trésor : ceux qui ne sortent que du coffre de la semaine. */
@@ -193,13 +212,14 @@ export const FONDS_DU_PUITS: readonly Fond[] = FONDS.filter(f => f.puits !== und
 
 /**
  * Les fonds qu'un joueur peut voir nommés ou comptés : tout le catalogue, moins ceux du puits tant que le puits reste
- * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production). Un fond du puits
+ * une surprise pour lui (`puitsMontre` faux : scellé et jamais joué, ou absent comme en production), et moins celui
+ * de l'Invasion, qu'il n'a pas (`Fond.invasion` : rien de plus dans la collection). Un fond du puits ou de l'Invasion
  * qu'il possède se montre toujours. Une seule porte pour la loge, la collection, l'album du style : la surprise ne
  * tient que si personne n'énumère `FONDS` de son côté.
  */
 export function fondsMontres(possedes: readonly string[] | undefined, puitsMontre: boolean | undefined): readonly Fond[] {
-  if (puitsMontre) return FONDS
-  return FONDS.filter(f => f.puits === undefined || (possedes?.includes(f.key) ?? false))
+  const aLui = (f: Fond) => possedes?.includes(f.key) ?? false
+  return FONDS.filter(f => (!f.invasion || aLui(f)) && (puitsMontre || f.puits === undefined || aLui(f)))
 }
 
 /** Les paliers de maître qu'il faut pour le Cabinet de curiosités. */
@@ -270,6 +290,8 @@ const REGLES: Record<CleDeFond, (c: CeQuOuvreUnFond) => boolean> = {
   bibliotheque: duTresor('bibliotheque'),
   dragon: duTresor('dragon'),
   'cite-celeste': duTresor('cite-celeste'),
+  // Rangée, la ligne de l'Invasion ne se reprend pas : le fond reste à lui.
+  'terre-rallumee': c => (c.recompenses.get(CLE_DE_LA_TERRE) ?? 0) > 0,
 }
 
 export function fond(key: unknown): Fond | undefined {

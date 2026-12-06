@@ -4920,6 +4920,7 @@ h3 > .icon {
 .carte-fond.fond-magma { --fond-peint: url(/decors/fond-magma-720.c3be8e91bb.webp); }
 .carte-fond.fond-sans-fond { --fond-peint: url(/decors/fond-sans-fond-720.6b77e09f97.webp); }
 .carte-fond.fond-sanctuaire { --fond-peint: url(/decors/fond-sanctuaire-720.0c52a74f57.webp); }
+.carte-fond.fond-terre-rallumee { --fond-peint: url(/decors/fond-terre-rallumee-720.e50f732598.webp); }
 .podium-du-classement { --marche-peinte: url(/decors/marche-velours-360.1d38c8fdc3.webp); }
 .pdc-marche.plaque-ivoire { --marche-peinte: url(/decors/marche-ivoire-360.680fed2ca9.webp); }
 .pdc-marche.plaque-cahier { --marche-peinte: url(/decors/marche-cahier-360.5955c4cead.webp); }
@@ -4990,7 +4991,8 @@ h3 > .icon {
 .carte-fond.fond-obsidienne,
 .carte-fond.fond-magma,
 .carte-fond.fond-sans-fond,
-.carte-fond.fond-sanctuaire {
+.carte-fond.fond-sanctuaire,
+.carte-fond.fond-terre-rallumee {
   background: var(--fond-peint) center top / cover no-repeat, #160c18;
   border-color: var(--fond-or);
 }
@@ -5123,6 +5125,15 @@ h3 > .icon {
 }
 .carte-fond.fond-calcaire::before {
   background: linear-gradient(180deg, rgba(22, 16, 12, 0.64) 0%, rgba(22, 16, 12, 0.7) 36%, rgba(22, 16, 12, 0.78) 64%, rgba(22, 16, 12, 0.86) 100%);
+}
+
+/* Le fond du butin de l'Invasion (le 6 décembre 2026), La Terre rallumée : la
+   nuit de l'espace en haut, sous le prénom — un voile léger y suffit —, et la
+   Terre qui se rallume en bas, ses villes d'or, où le voile s'épaissit pour
+   que les cadrans du dos restent lisibles. */
+.carte-fond.fond-terre-rallumee { background-color: #040814; }
+.carte-fond.fond-terre-rallumee::before {
+  background: linear-gradient(180deg, rgba(4, 8, 20, 0.2) 0%, rgba(4, 8, 20, 0.3) 40%, rgba(4, 8, 20, 0.6) 66%, rgba(4, 8, 20, 0.74) 100%);
 }
 
 /* Les Profondeurs (le 30 novembre 2026), au palier 650 — la première strate

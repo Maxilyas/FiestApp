@@ -31,7 +31,7 @@ import { MOTIFS, PRIX_D_UN_MOTIF, avanceeVersLeMotif, regleDuMotif, type VoieDuM
 export type PartieDuStyle = 'fonds' | 'gerbes' | 'finitions' | 'bordures' | 'motifs'
 
 /** Où il se gagne — ou s'achète : l'icône de son étape, et l'écran où aller. */
-export type LieuDuStyle = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'duels' | 'niveau' | 'profil' | 'coffre' | 'boutique' | 'fete' | 'cabinet' | 'puits'
+export type LieuDuStyle = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'duels' | 'niveau' | 'profil' | 'coffre' | 'boutique' | 'fete' | 'cabinet' | 'puits' | 'invasion'
 
 /** Ce qu'il faut pour l'avoir : une étape, comme celles des avatars de l'album. */
 export interface EtapeDuStyle {
@@ -77,6 +77,7 @@ const OU: Record<LieuDuStyle, string> = {
   fete: 'À sa fête',
   cabinet: 'Au Cabinet',
   puits: 'Au puits du Sphinx',
+  invasion: 'Dans l’Invasion',
 }
 
 /**
@@ -145,6 +146,10 @@ function fonds(p: ProfilDuStyle): ObjetDuStyle[] {
       const regle = exploit?.famille === 'soiree' ? exploit.rule : f.regle
       etape = { lieu: 'puits', titre: `Au puits du Sphinx : ${exploit?.title ?? 'un exploit'}`, regle, progres: null }
       court = 'exploit'
+    } else if (f.invasion) {
+      // Le butin de l'Invasion : seul qui l'a le voit (`fondsMontres`), sans jauge — une saison se gagne ensemble.
+      etape = { lieu: 'invasion', titre: 'Dans l’Invasion : sept territoires repris', regle: 'Mener cinq assauts dans la saison où le serveur reprend son septième territoire', progres: null }
+      court = 'Invasion'
     } else if (f.tresor) {
       etape = DU_COFFRE
       court = 'coffre'

@@ -66,7 +66,10 @@ test('chaque fond est sur sa piste, à l’étape même où sa règle l’ouvre 
   // Et ceux du puits du Sphinx, que seuls sa profondeur ou son exploit ouvrent : ils n'ont pas d'étape de piste (`puits-fonds.test.ts`).
   const duPuits = FONDS.filter(f => f.puits !== undefined)
   assert.equal(duPuits.length, 10)
-  assert.equal(ranges, FONDS.length - 1 - duTresor.length - enBoutique.length - duPuits.length)
+  // Et celui de l'Invasion, que seule sa ligne rangée ouvre (`invasion-regles.test.ts`).
+  const deLInvasion = FONDS.filter(f => f.invasion)
+  assert.equal(deLInvasion.length, 1)
+  assert.equal(ranges, FONDS.length - 1 - duTresor.length - enBoutique.length - duPuits.length - deLInvasion.length)
   // Un fond des savoirs n'est à lui que s'il l'a acheté — pas même au niveau 100, ni d'un coffre.
   for (const f of enBoutique) {
     assert.ok(!fondsOuverts({ niveau: 100, jour: { joues: 999, victoires: 999 }, recompenses: new Map(), maitres: 12, tresors: new Set([`fond:${f.key}`]) }).includes(f.key), f.key)

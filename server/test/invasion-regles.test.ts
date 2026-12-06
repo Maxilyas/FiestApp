@@ -9,6 +9,7 @@ import { lireLaBase } from '../src/core/baseCampagne'
 import { niveauDeQuestion, type Niveau } from '../../shared/campagne'
 import { SUJETS, sujetsDe } from '../../shared/sujets'
 import { jourDe } from '../../shared/jour'
+import { CLE_DE_LA_TERRE, FONDS, fondsMontres, fondsOuverts } from '../../shared/fonds'
 import { CLE_DE_LA_MEMOIRE, LEGENDAIRE_DE_L_INVASION, PRIX_DES_GRANDS_PRIX, estUneVoieRangee, legendaire, legendairesVisibles } from '../../shared/legendaires'
 import {
   ASSAUT_REUSSI,
@@ -313,4 +314,20 @@ test('l’avatar du butin : la Mémoire du monde, secrète, sa seule voie la chu
   assert.ok(!legendairesVisibles([]).some(x => x.key === LEGENDAIRE_DE_L_INVASION), 'tu à qui ne l’a pas')
   assert.ok(legendairesVisibles([LEGENDAIRE_DE_L_INVASION]).some(x => x.key === LEGENDAIRE_DE_L_INVASION), 'montré à qui l’a')
   assert.ok(estUneVoieRangee(CLES_DU_BUTIN.avatar), 'une voie rangée, pas un trophée')
+})
+
+// Le fond du butin : sa ligne rangée l'ouvre, et seule elle ; tu à qui ne l'a pas — la collection, la loge et
+// l'album du style passent par `fondsMontres`.
+test('le fond du butin : la Terre rallumée, ouverte par sa ligne rangée, tue à qui ne l’a pas', () => {
+  assert.equal(CLE_DE_LA_TERRE, CLES_DU_BUTIN.fond)
+  const f = FONDS.find(x => x.invasion)!
+  assert.equal(f.key, 'terre-rallumee')
+  assert.equal(f.nom, NOMS_DU_BUTIN.fond)
+  const rien = { niveau: 100, jour: { joues: 999, victoires: 999 }, recompenses: new Map<string, number>(), maitres: 12, puits: 999 }
+  assert.ok(!fondsOuverts(rien).includes('terre-rallumee'), 'rien d’autre ne l’ouvre')
+  assert.ok(fondsOuverts({ ...rien, recompenses: new Map([[CLES_DU_BUTIN.fond, 1]]) }).includes('terre-rallumee'))
+  for (const puits of [false, true]) {
+    assert.ok(!fondsMontres([], puits).some(x => x.invasion), `tu, le puits ${puits ? 'ouvert' : 'scellé'}`)
+    assert.ok(fondsMontres(['terre-rallumee'], puits).some(x => x.invasion), `montré à qui l’a, le puits ${puits ? 'ouvert' : 'scellé'}`)
+  }
 })

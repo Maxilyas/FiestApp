@@ -5665,6 +5665,8 @@ export class ProfileStore {
         if (!this.fondsOuvertsDe(rec, jour, maitresDe(paliers).length).includes(choisi.key)) {
           // Un fond du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
           if (choisi.puits !== undefined && !this.puitsMontreA(id)) throw new Error('Ce fond de carte n’existe pas')
+          // Le butin de l'Invasion ne se nomme qu'à qui l'a (`fondsMontres`) : sa règle dirait ce qu'il ne doit pas voir.
+          if (choisi.invasion) throw new Error('Ce fond de carte n’existe pas')
           throw new Error(`Ce fond se gagne d’abord : ${choisi.regle}`)
         }
         champs.fond = choisi.key
