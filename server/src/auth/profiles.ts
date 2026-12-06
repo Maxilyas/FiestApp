@@ -93,6 +93,7 @@ import { ecrireEnvie, envieTenue, lireEnvie, refusDeLEnvie, type CeQuIlADeLaBout
 import { cleDeSaison, saison, type Saison } from '../../../shared/saisons'
 import { etiquetteDuTimbre, timbreDe, timbresDe } from '../../../shared/timbres'
 import { PREFIXE_D_UN_PRIX, flotDe, flotsDe } from '../../../shared/grandPrix'
+import { CLES_DU_BUTIN, NOMS_DU_BUTIN, type ObjetDuButin } from '../../../shared/invasion'
 import { lireLOrigine, type OrigineLue } from '../../../shared/origines'
 import type { SegmentDesAnnonces } from '../../../shared/qgAnimateurs'
 import { NOMS_DES_DEFIS, PREFIXE_DES_DEFIS, RANGS_DITS, confettisDesDefis, defisAuMoins, defisTenus, nomDuTitreDuDefi, rangDeLaCle, titresDesDefis, type DefisTenus } from '../../../shared/cabinet/sceaux'
@@ -1127,6 +1128,9 @@ function etiquetteDe(cle: string): { emoji: string; title: string } {
   // Un légendaire du puits du Sphinx (`Legendaire.puits`), rangé sous `#puits:…` : hors de l'étagère, mais sa ligne garde un nom qui se lit.
   const duPuits = cle.startsWith(PREFIXE_DU_PUITS) ? legendaire(`lg:${cle.slice(PREFIXE_DU_PUITS.length)}`) : undefined
   if (duPuits) return { emoji: '🕳️', title: `Le puits : ${duPuits.nom}` }
+  // Le butin d'une saison de l'Invasion (`CLES_DU_BUTIN`), rangé sous `#invasion:<saison>` : une voie, pas un trophée.
+  const butin = (Object.entries(CLES_DU_BUTIN) as [ObjetDuButin, string][]).find(([, c]) => c === cle)
+  if (butin) return { emoji: '🛸', title: `L’Invasion : ${NOMS_DU_BUTIN[butin[0]]}` }
   return { emoji: '✨', title: cle }
 }
 

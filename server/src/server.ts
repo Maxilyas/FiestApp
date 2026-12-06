@@ -624,6 +624,10 @@ export async function createQuizServer(opts: QuizServerOptions) {
       new Map(
         (await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)) }] as const] : [])),
       ),
+    butin: {
+      ranger: (id, sous, cles, quand) => profiles.ranger(id, sous, cles, quand),
+      deja: (id, cle) => (profiles.recompensesOf(id).get(cle) ?? 0) > 0,
+    },
   })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un

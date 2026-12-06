@@ -19,6 +19,8 @@ import {
   ANNEAUX,
   APPELS_PAR_JOUR,
   ASSAUTS_PAR_JOUR,
+  ASSAUTS_POUR_AVOIR_AIDE,
+  CLES_DU_BUTIN,
   EMPRISE_PAR_ANNEAU,
   JOURS_D_UNE_SAISON_MAX,
   PALIERS_DU_BUTIN,
@@ -27,6 +29,7 @@ import {
   aAide,
   etatDeLaSaison,
   jourDeLaSaison,
+  rangementDeLInvasion,
   regleDeLAnneau,
   territoire,
   type Anneau,
@@ -35,6 +38,7 @@ import {
   type DemandeDeSaison,
   type EmpriseDesAnneaux,
   type EtatDeLaSaison,
+  type ObjetDuButin,
   type PageDeLInvasionAuQg,
   type PlaqueDeLaSaison,
   type ReponseDAssaut,
@@ -60,6 +64,16 @@ export interface InvasionDeps {
   campagne: CampagneDeLInvasion
   /** Ceux que la carte nomme : leur prénom et l'avatar qu'ils portent. Un profil effacé n'y est pas. */
   resistants(ids: readonly string[]): Promise<ReadonlyMap<string, Omit<ResistantVu, 'id'>>>
+  /** Le butin : sa voie rangée chez chacun (`ProfileStore.ranger`), et s'il l'a déjà, de mémoire. Absent, rien ne se range. */
+  butin?: ButinDeLInvasion
+}
+
+export interface ButinDeLInvasion {
+  ranger(profileId: string, sous: string, cles: readonly string[], quand: number): Promise<string[]>
+  /** Ce que la mémoire du profil en sait : faux pour un profil qu'elle n'a pas lu, et la base, qui ne range rien deux fois, tranche. */
+  deja(profileId: string, cle: string): boolean
+  /** Le compagnon du butin, installé chez lui (`offrirUnCompagnon`) — branché quand le catalogue l'a. */
+  offrirLeCompagnon?(profileId: string, quand: number): Promise<boolean>
 }
 
 interface SaisonRec {
@@ -100,6 +114,9 @@ export class InvasionStore {
   private versionDesAppels = 0
   private carte: { saison: string; modifieLe: number; assauts: number; appels: number; le: number; etat: EtatDeLaSaison } | null = null
   private resistantsLus = new Map<string, { vu: Omit<ResistantVu, 'id'> | null; le: number }>()
+  /** Le butin déjà rangé, de mémoire : `<saison>|<profil>|<objet>`. Un réveil l'oublie ; la base, elle, ne range rien deux fois. */
+  private donnes = new Set<string>()
+  private distribution: Promise<void> | null = null
 
   constructor(private readonly deps: InvasionDeps) {}
 
@@ -185,6 +202,50 @@ export class InvasionStore {
     return !!enCours?.question || duJour < ASSAUTS_PAR_JOUR
   }
 
+  /**
+   * Le butin atteint, à tous ceux qui ont aidé (`ASSAUTS_POUR_AVOIR_AIDE`) :
+   * au passage d'un palier pour qui avait déjà aidé, à son cinquième assaut
+   * pour qui vient d'aider — tout ce qui est déjà atteint. Une voie rangée
+   * sous la saison (`CLES_DU_BUTIN`, `rangementDeLInvasion`), qui ne se
+   * reprend jamais. En fond, une distribution à la fois : la requête qui la
+   * déclenche — une fin d'assaut, une lecture de la carte, la plaque — ne
+   * l'attend pas, et ce qu'elle manque, la suivante le donne.
+   */
+  private distribuer(s: SaisonRec, etat: EtatDeLaSaison): void {
+    const butin = this.deps.butin
+    if (!butin || etat.butin.length === 0 || this.distribution) return
+    const aDonner = new Map<string, ObjetDuButin[]>()
+    for (const [qui, assauts] of etat.assautsDe) {
+      if (assauts < ASSAUTS_POUR_AVOIR_AIDE) continue
+      for (const { objet } of etat.butin) {
+        const cle = `${s.id}|${qui}|${objet}`
+        if (this.donnes.has(cle)) continue
+        if (butin.deja(qui, CLES_DU_BUTIN[objet])) this.donnes.add(cle)
+        else aDonner.set(qui, [...(aDonner.get(qui) ?? []), objet])
+      }
+    }
+    if (aDonner.size === 0) return
+    const quand = this.maintenant()
+    this.distribution = (async () => {
+      for (const [qui, objets] of aDonner) {
+        try {
+          await butin.ranger(qui, rangementDeLInvasion(s.id), objets.map(o => CLES_DU_BUTIN[o]), quand)
+          if (objets.includes('compagnon')) await butin.offrirLeCompagnon?.(qui, quand)
+          for (const o of objets) this.donnes.add(`${s.id}|${qui}|${o}`)
+        } catch (e) {
+          console.error('[invasion] butin non rangé, la prochaine lecture le redonne :', e)
+        }
+      }
+    })().finally(() => {
+      this.distribution = null
+    })
+  }
+
+  /** La distribution en route, s'il y en a une : les épreuves l'attendent avant de lire ce qu'elle a rangé. */
+  async butinRange(): Promise<void> {
+    await this.distribution
+  }
+
   /** La saison qui tourne, sinon la prochaine. */
   private enVue(maintenant: number): SaisonRec | null {
     return this.enCours(maintenant) ?? this.vivantes().find(s => s.debut > maintenant) ?? null
@@ -200,6 +261,8 @@ export class InvasionStore {
 
   private async ecrireLaPlaque(s: SaisonRec): Promise<void> {
     const etat = await this.etatDe(s, s.fin)
+    // Un palier passé dans ses dernières minutes, sans une lecture d'après : la plaque le donne encore.
+    this.distribuer(s, etat)
     const plaque = plaqueDe(s.id, etat)
     await this.client.execute({ sql: 'UPDATE invasion_saisons SET plaque = ? WHERE id = ? AND plaque IS NULL', args: [JSON.stringify(plaque), s.id] })
     s.plaque = plaque
@@ -239,6 +302,7 @@ export class InvasionStore {
     const { enCours, duJour: faits } = assauts
     const ouverte = s.debut <= maintenant && maintenant < s.fin
     const etat = await this.etatDe(s, ouverte ? maintenant : s.debut)
+    if (ouverte) this.distribuer(s, etat)
     const aujourdhui = jourDe(maintenant)
     const demain = jourAvant(aujourdhui, -1)
     const appels = this.appels.get(s.id) ?? []
@@ -347,6 +411,8 @@ export class InvasionStore {
     const etat = await this.etatDe(s, maintenant)
     const [vu] = await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)), reponse.assaut.territoire)
     const detail = reponse.assaut.finie ? etat.parAssaut.get(id) : undefined
+    // Son cinquième assaut, ou un palier que sa dernière réponse a fait passer : le butin à qui a aidé.
+    if (reponse.assaut.finie) this.distribuer(s, etat)
     return { ...reponse, ...(vu && { territoire: vu }), ...(detail && { detail: { ...detail } }) }
   }
 

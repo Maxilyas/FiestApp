@@ -258,6 +258,31 @@ export const PALIERS_DU_BUTIN: readonly { objet: ObjetDuButin; liberes: number |
 /** Assez pour avoir été de l'effort, pas assez pour qu'un retardataire s'en voie privé. */
 export const ASSAUTS_POUR_AVOIR_AIDE = 5
 
+/** Les noms du butin, ceux de la maquette (`retours/2026-12-06/l-invasion/`). */
+export const NOMS_DU_BUTIN: Readonly<Record<ObjetDuButin, string>> = {
+  fond: 'La Terre rallumée',
+  theme: 'Le Signal',
+  compagnon: 'Le Transfuge',
+  avatar: 'La Mémoire du monde',
+}
+
+/**
+ * La clé rangée de chaque objet : une voie, jamais un trophée (le préfixe
+ * `invasion:` de `PREFIXES_DES_VOIES_RANGEES`). Chaque catalogue lit la
+ * sienne pour dire qui l'a — le fond par sa règle, le thème par `gagne.par`,
+ * l'avatar par sa condition —, et le compagnon se donne en plus
+ * (`offrirUnCompagnon`). Une fois rangée, elle ne se reprend jamais.
+ */
+export const CLES_DU_BUTIN: Readonly<Record<ObjetDuButin, string>> = {
+  fond: 'invasion:terre',
+  theme: 'invasion:signal',
+  compagnon: 'invasion:transfuge',
+  avatar: 'invasion:memoire',
+}
+
+/** Ce sous quoi le butin d'une saison se range, à chacun : `#invasion:<saison>`. */
+export const rangementDeLInvasion = (saison: string) => `#invasion:${saison}`
+
 // ── Ce que la dérivation lit ──────────────────────────────────────────────
 
 export interface ReponseDeLAssaut {

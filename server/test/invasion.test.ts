@@ -11,7 +11,7 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
-import { DEGATS, ASSAUT_REUSSI, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssautALaCarte, type VueDeLInvasion } from '../../shared/invasion'
+import { DEGATS, ASSAUT_REUSSI, CLES_DU_BUTIN, rangementDeLInvasion, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssautALaCarte, type VueDeLInvasion } from '../../shared/invasion'
 import type { Niveau } from '../../shared/campagne'
 import type { EtatDesSentiers } from '../../shared/sentiers'
 
@@ -21,9 +21,9 @@ const VEILLE = Date.UTC(2026, 11, 18, 11, 0)
 /** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
 const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24 * H + h * H
 
-/** Quarante questions par pays d'Europe de l'Ouest, étiquetées comme la base livrée : de quoi tirer des assauts. */
+/** Quarante questions par pays d'Europe de l'Ouest — sept, de quoi atteindre le premier palier du butin —, étiquetées comme la base livrée. */
 function baseDeLInvasion(): BaseDeLaCampagne {
-  const questions = ['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie'].flatMap((pays, p) =>
+  const questions = ['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].flatMap((pays, p) =>
     Array.from({ length: 40 }, (_, i) => {
       const n = p * 100 + i
       const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${n}`)
@@ -81,8 +81,9 @@ async function jouer(banc: Banc, cookie: string, depart: AssautVu, fautes: numbe
     const r = await poster<ReponseDAssautALaCarte>(banc, `/api/campagne/invasion/assaut/${assaut.id}/reponse`, { index: q.index, choix }, cookie)
     assert.equal(r.status, 200, JSON.stringify(r.corps))
     assert.equal(r.corps.bonne, juste)
-    // Le détail de ce qu'il a repris n'arrive qu'à sa fin ; le territoire, à chaque réponse.
-    assert.equal(!!r.corps.detail, r.corps.assaut.finie)
+    // Le détail de ce qu'il a repris n'arrive qu'à sa fin — et pas du tout pour un assaut sans une bonne réponse, qui
+    // n'a rien repris : la fin le tait (`FinDeLAssaut`) ; le territoire, à chaque réponse.
+    assert.equal(!!r.corps.detail, r.corps.assaut.finie && r.corps.assaut.justes > 0)
     assert.equal(r.corps.territoire?.cle, depart.territoire)
     if (r.corps.juste) base += DEGATS[q.niveau as Niveau]
     derniere = r.corps
@@ -276,6 +277,62 @@ test('le QG lance une saison à l’instant, puis l’arrête : l’essai de la 
     // Une saison à venir ne s'arrête pas : elle se retire.
     const avenir = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons.find(s => s.etat === 'a-venir')!
     assert.match((await poster<{ error: string }>(banc, `/api/admin/invasion/${avenir.id}/arret`, undefined, admin)).corps.error, /retire-la plutôt/)
+  } finally {
+    await banc.close()
+  }
+})
+
+// Le butin atteint va à qui a aidé — cinq assauts dans la saison —, une fois, sous la saison ; jamais à qui n'en a mené
+// qu'un. Une voie rangée, qui n'est pas un trophée (`CLES_DU_BUTIN`, le préfixe `invasion:`).
+test('le butin atteint se range chez qui a aidé, une fois, et chez personne d’autre', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+    // L'Europe à cinq d'emprise : un assaut juste libère son territoire.
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 5 } }, admin)).status, 200)
+    const mener = async (cookie: string, cle: string, rate = false) => {
+      const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: cle, front: cle }, cookie)
+      assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+      await jouer(banc, cookie, depart.corps, rate ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [])
+    }
+    // Le premier jour : Léa rate trois assauts, Nina en libère trois, Ben en libère un.
+    horloge.t = a(1, 10)
+    for (const cle of ['irlande', 'royaume-uni', 'espagne']) await mener(lea, cle, true)
+    for (const cle of ['espagne', 'pays-bas', 'italie']) await mener(nina, cle)
+    await mener(ben, 'irlande')
+    // Le lendemain : Léa libère le Royaume-Uni, puis rate le Portugal — son cinquième, elle a aidé ; Nina libère le
+    // Portugal, puis l'Allemagne, la septième : le fond tombe, à son cinquième assaut.
+    horloge.t = a(2, 10)
+    await mener(lea, 'royaume-uni')
+    await mener(lea, 'portugal', true)
+    await mener(nina, 'portugal')
+    await mener(nina, 'allemagne')
+    const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(vue.liberes, 7)
+    assert.ok(vue.butin.find(b => b.objet === 'fond')?.le, 'le fond est atteint')
+    assert.equal(vue.aAide, true)
+
+    // La distribution passe en fond : on relit la base jusqu'à elle.
+    const base = new Database(banc.quizDbUrl.replace(/^file:/, ''), { readonly: true })
+    const idDe = (login: string) => String((base.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+    const rangees = (login: string) =>
+      base.prepare('SELECT badge, soiree_id FROM profile_badges WHERE profile_id = ? AND badge LIKE ?').all(idDe(login), 'invasion:%') as { badge: string; soiree_id: string }[]
+    for (let essai = 0; essai < 100 && (rangees('lea').length === 0 || rangees('nina').length === 0); essai++) await new Promise(r => setTimeout(r, 20))
+    const saison = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].id
+    assert.deepEqual(rangees('lea'), [{ badge: CLES_DU_BUTIN.fond, soiree_id: rangementDeLInvasion(saison) }])
+    assert.deepEqual(rangees('nina'), [{ badge: CLES_DU_BUTIN.fond, soiree_id: rangementDeLInvasion(saison) }])
+    assert.deepEqual(rangees('ben'), [], 'un seul assaut : pas de butin')
+    // Relu, rien ne se range deux fois ; et ce n'est pas un trophée : l'étagère ne le montre pas.
+    await lire(banc, '/api/campagne/invasion', nina)
+    await new Promise(r => setTimeout(r, 100))
+    assert.equal(rangees('nina').length, 1)
+    base.close()
+    const moi = (await lire<{ profile: { hautsFaits?: { key: string }[] } }>(banc, '/api/joueur/moi', nina)).corps
+    assert.ok(!(moi.profile.hautsFaits ?? []).some(h => h.key.startsWith('invasion:')), 'une voie rangée n’est pas un trophée')
   } finally {
     await banc.close()
   }

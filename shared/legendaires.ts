@@ -246,7 +246,7 @@ const avecLeCabinet = (legendaires: Legendaire[]): Legendaire[] =>
  * plus proche » n'en font rien : on les a, ou non. Un préfixe de plus s'ajoute
  * ici, et partout il est écarté d'un coup.
  */
-export const PREFIXES_DES_VOIES_RANGEES = ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:'] as const
+export const PREFIXES_DES_VOIES_RANGEES = ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:', 'invasion:'] as const
 
 /** Le préfixe d'un légendaire du puits du Sphinx : `puits:dedale` donne `lg:dedale` (`Legendaire.puits`). */
 export const PREFIXE_DU_PUITS = 'puits:'

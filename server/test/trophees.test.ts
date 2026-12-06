@@ -112,7 +112,7 @@ test('chaque thème qui se gagne, chaque gerbe et chaque légendaire sont sur la
   // l'expédition, le Cabinet, le timbre d'une fête depuis le 1er novembre 2026, depuis le 19 novembre le flot et
   // l'avatar en plus d'un Grand Prix, depuis le 26 novembre le légendaire offert, et depuis le 29 les deux légendaires du
   // puits du Sphinx), qui n'ont pas de piste : on les a, ou non.
-  assert.deepEqual([...PREFIXES_DES_VOIES_RANGEES], ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:'])
+  assert.deepEqual([...PREFIXES_DES_VOIES_RANGEES], ['saison:', 'expedition:', 'cabinet:', 'timbre:', 'flot:', 'grandprix:', 'cadeau:', 'puits:', 'invasion:'])
   for (const l of LEGENDAIRES) {
     for (const voie of voiesDe(l)) {
       for (const c of partiesDe(voie)) {
