@@ -74,13 +74,30 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
-  // `{ id?, jour, jours, emprise? }` : programme une saison, ou la règle.
+  // `{ id?, jour, jours, emprise?, maintenant? }` : programme une saison, la règle, ou la lance à l'instant.
   app.post(
     '/api/admin/invasion',
     petit,
     wrap(async (req, res) => {
+      const deSuite = req.body?.maintenant === true && req.body?.id === undefined
       const s = await deps.invasion.programmer(req.body ?? {})
-      noterLeGeste(res, { sorte: 'campagne', resume: `Saison de l’Invasion programmée : ${s.jours} jours à partir du ${jourEnToutesLettres(s.jour)}`, cible: s.id })
+      const duree = `${s.jours} jour${s.jours > 1 ? 's' : ''}`
+      noterLeGeste(res, {
+        sorte: 'campagne',
+        resume: deSuite ? `Saison de l’Invasion lancée tout de suite : ${duree}` : `Saison de l’Invasion programmée : ${duree} à partir du ${jourEnToutesLettres(s.jour)}`,
+        cible: s.id,
+      })
+      res.json(await deps.invasion.pageDuQg())
+    }),
+  )
+
+  // Une saison en cours, fermée à l'instant — un essai de préproduction qu'on referme.
+  app.post(
+    '/api/admin/invasion/:id/arret',
+    wrap(async (req, res) => {
+      const s = await deps.invasion.arreter(String(req.params.id))
+      if (!s) return res.status(404).json({ error: 'Cette saison est introuvable' })
+      noterLeGeste(res, { sorte: 'campagne', resume: `Saison de l’Invasion arrêtée : celle du ${jourEnToutesLettres(s.jour)}, après ${s.jours} jour${s.jours > 1 ? 's' : ''}`, cible: s.id })
       res.json(await deps.invasion.pageDuQg())
     }),
   )

@@ -230,3 +230,53 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     await banc.close()
   }
 })
+
+// Le propriétaire, le 6 décembre 2026 : « Est-ce que j'ai moyen de lancer depuis le QG quand je veux pour pouvoir le
+// tester en preprod ? » — une saison se lance à l'instant, et s'arrête.
+test('le QG lance une saison à l’instant, puis l’arrête : l’essai de la préproduction', async () => {
+  // Le vendredi 18 décembre 2026 à 15 h, heure de Paris.
+  const horloge = { t: Date.UTC(2026, 11, 18, 14, 0) }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    // Sans « maintenant », pas aujourd'hui ; « maintenant », aujourd'hui seulement.
+    assert.match((await poster<{ error: string }>(banc, '/api/admin/invasion', { jour: '2026-12-18', jours: 1 }, admin)).corps.error, /au plus tôt demain/)
+    assert.match((await poster<{ error: string }>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 1, maintenant: true }, admin)).corps.error, /commence aujourd’hui/)
+    const lancee = await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-18', jours: 1, maintenant: true, emprise: { 1: 30 } }, admin)
+    assert.equal(lancee.status, 200, JSON.stringify(lancee.corps))
+    const saison = lancee.corps.saisons[0]
+    assert.equal(saison.etat, 'en-cours')
+
+    // Elle tourne déjà : Léa mène son assaut.
+    const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(vue.ouverte, true)
+    assert.deepEqual({ jour: vue.saison!.jour, sur: vue.saison!.sur }, { jour: 1, sur: 1 })
+    const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    await jouer(banc, lea, depart.corps)
+    assert.ok(territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'irlande').emprise < 30)
+
+    // Commencée, elle ne se retire plus ; elle s'arrête. Rien ne la rouvre.
+    assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}`, undefined, admin, 'DELETE')).status, 400)
+    const arretee = await poster<PageDeLInvasionAuQg>(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)
+    assert.equal(arretee.status, 200, JSON.stringify(arretee.corps))
+    assert.equal(arretee.corps.saisons[0].etat, 'close')
+    assert.equal(arretee.corps.saisons[0].assauts, 1)
+    assert.match((await poster<{ error: string }>(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)).corps.error, /déjà close/)
+    assert.equal((await poster(banc, '/api/admin/invasion/inconnue/arret', undefined, admin)).status, 404)
+    assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, lea)).status, 401, 'le QG n’est pas à un joueur')
+
+    // Close : plus d'assaut, sa plaque pour tous, et la place libre pour la vraie saison, dès demain.
+    const apres = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(apres.saison, null)
+    assert.equal(apres.plaque?.liberes, 0)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)).corps.error, /pas commencé/)
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16 }, admin)).status, 200)
+    // Une saison à venir ne s'arrête pas : elle se retire.
+    const avenir = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons.find(s => s.etat === 'a-venir')!
+    assert.match((await poster<{ error: string }>(banc, `/api/admin/invasion/${avenir.id}/arret`, undefined, admin)).corps.error, /retire-la plutôt/)
+  } finally {
+    await banc.close()
+  }
+})

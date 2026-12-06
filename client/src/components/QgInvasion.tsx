@@ -36,6 +36,8 @@ function depuis(s: SaisonAuQg | null, page: PageDeLInvasionAuQg | null) {
     emprise: { ...(page?.empriseDOffice ?? {}), ...(s?.emprise ?? {}) } as Record<Anneau, number>,
     // Commencée, seuls les anneaux que le front n'a pas atteints se règlent encore.
     enCours: s?.etat === 'en-cours',
+    // Lancée à l'instant plutôt qu'à minuit : pour l'essayer, en préproduction, sans attendre demain.
+    maintenant: false,
   }
 }
 
@@ -45,9 +47,12 @@ const ETAT: Record<SaisonAuQg['etat'], string> = { 'a-venir': 'À venir', 'en-co
  * L'Invasion au QG (`/admin#invasion`, sous « Animer ») — programmer une
  * saison : son premier jour, sa durée, l'emprise de chaque anneau (d'office
  * celle du calibrage) ; puis la suivre : territoires libérés, résistants,
- * assauts. Une saison à venir se modifie ou se retire ; commencée, elle va au
- * bout, et seule l'emprise des anneaux que le front n'a pas encore atteints
- * se règle encore. Chaque geste va au journal, sous la campagne.
+ * assauts. Une saison à venir se modifie ou se retire ; commencée, seule
+ * l'emprise des anneaux que le front n'a pas encore atteints se règle
+ * encore, et « Arrêter » la ferme à l'instant. « Commencer maintenant » la
+ * lance sans attendre minuit — pour l'essayer en préproduction (le
+ * propriétaire, le 6 décembre 2026). Chaque geste va au journal, sous la
+ * campagne.
  */
 export function QgInvasion() {
   const [page, setPage] = useState<PageDeLInvasionAuQg | null>(null)
@@ -70,25 +75,35 @@ export function QgInvasion() {
   if (!page) return <p className="serif-note">Chargement…</p>
 
   const demain = jourAvant(page.aujourdhui, -1)
-  const prete = /^\d{4}-\d{2}-\d{2}$/.test(form.jour) && (form.enCours || form.jour >= demain) && form.jours >= 1 && form.jours <= JOURS_D_UNE_SAISON_MAX
+  const deSuite = form.maintenant && !form.enCours
+  const prete =
+    /^\d{4}-\d{2}-\d{2}$/.test(form.jour) && (form.enCours || (deSuite ? form.jour === page.aujourdhui : form.jour >= demain)) && form.jours >= 1 && form.jours <= JOURS_D_UNE_SAISON_MAX
   const dernierJour = prete ? jourAvant(form.jour, -(form.jours - 1)) : null
 
   const programmer = async () => {
     if (occupe || !prete) return
     const ok = await confirmDialog({
-      title: form.id ? 'Enregistrer cette saison ?' : 'Programmer cette saison ?',
+      title: deSuite ? 'Lancer la saison maintenant ?' : form.id ? 'Enregistrer cette saison ?' : 'Programmer cette saison ?',
       message: espacesFines(
-        `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour, et le volet de l’Invasion s’ouvrira dans l’onglet des sentiers.`,
+        deSuite
+          ? `Elle commence à l’instant, pour tous les profils de ce serveur, et finit le ${jourEnToutesLettres(dernierJour!)} à minuit. Une fois commencée, elle ne se retire plus : « Arrêter » la ferme.`
+          : `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour, et le volet de l’Invasion s’ouvrira dans l’onglet des sentiers.`,
       ),
-      confirmLabel: form.id ? 'Enregistrer' : 'Programmer',
+      confirmLabel: deSuite ? 'Lancer' : form.id ? 'Enregistrer' : 'Programmer',
     })
     if (!ok) return
     setOccupe('programmer')
     try {
-      const p = await api.admin.programmerLInvasion({ ...(form.id ? { id: form.id } : {}), jour: form.jour, jours: form.jours, emprise: form.emprise })
+      const p = await api.admin.programmerLInvasion({
+        ...(form.id ? { id: form.id } : {}),
+        jour: form.jour,
+        jours: form.jours,
+        emprise: form.emprise,
+        ...(deSuite && { maintenant: true }),
+      })
       setPage(p)
       setForm(depuis(null, p))
-      showToast({ kind: 'info', message: form.id ? 'Saison enregistrée' : 'Saison programmée' })
+      showToast({ kind: 'info', message: deSuite ? 'Saison lancée' : form.id ? 'Saison enregistrée' : 'Saison programmée' })
     } catch (e) {
       showToast({ kind: 'error', message: motifDe(e) })
     } finally {
@@ -110,6 +125,29 @@ export function QgInvasion() {
       setPage(p)
       if (form.id === s.id) setForm(depuis(null, p))
       showToast({ kind: 'info', message: 'Saison retirée' })
+    } catch (e) {
+      showToast({ kind: 'error', message: motifDe(e) })
+    } finally {
+      setOccupe(null)
+    }
+  }
+
+  const arreter = async (s: SaisonAuQg) => {
+    if (occupe) return
+    const ok = await confirmDialog({
+      title: 'Arrêter cette saison ?',
+      message: espacesFines(
+        `Elle se ferme tout de suite, pour tous : les assauts s’arrêtent, la carte se fige où elle en est et sa plaque s’écrit — ${s.liberes} territoire${s.liberes > 1 ? 's' : ''} libéré${s.liberes > 1 ? 's' : ''}. Le butin déjà gagné reste. Rien ne la rouvre.`,
+      ),
+      confirmLabel: 'Arrêter',
+    })
+    if (!ok) return
+    setOccupe(s.id)
+    try {
+      const p = await api.admin.arreterLaSaison(s.id)
+      setPage(p)
+      if (form.id === s.id) setForm(depuis(null, p))
+      showToast({ kind: 'info', message: 'Saison arrêtée' })
     } catch (e) {
       showToast({ kind: 'error', message: motifDe(e) })
     } finally {
@@ -150,9 +188,22 @@ export function QgInvasion() {
           type="date"
           min={demain}
           value={form.jour}
-          disabled={form.enCours}
+          disabled={form.enCours || deSuite}
           onChange={e => setForm(f => ({ ...f, jour: e.target.value }))}
         />
+        {!form.enCours && (
+          <label className="inv-qg-maintenant">
+            <input
+              type="checkbox"
+              checked={form.maintenant}
+              onChange={e => setForm(f => ({ ...f, maintenant: e.target.checked, jour: e.target.checked ? page.aujourdhui : f.jour === page.aujourdhui ? '' : f.jour }))}
+            />
+            <span>
+              <b>Commencer maintenant</b>
+              <span className="muted small">{espacesFines('À l’instant plutôt qu’à minuit : pour l’essayer en préproduction sans attendre demain.')}</span>
+            </span>
+          </label>
+        )}
         <label className="label" htmlFor="invasion-jours">
           Sa durée, en jours
         </label>
@@ -167,10 +218,10 @@ export function QgInvasion() {
         {form.jour && (
           <p className="muted small">
             {espacesFines(
-              !form.enCours && form.jour < demain
-                ? 'Une saison commence au plus tôt demain.'
+              !form.enCours && !deSuite && form.jour < demain
+                ? 'Une saison commence au plus tôt demain — ou coche « Commencer maintenant ».'
                 : dernierJour
-                  ? `Du ${jourEnToutesLettres(form.jour)} à minuit au ${jourEnToutesLettres(dernierJour)} à minuit, à l’heure de Paris.`
+                  ? `${deSuite ? 'De maintenant' : `Du ${jourEnToutesLettres(form.jour)} à minuit`} au ${jourEnToutesLettres(dernierJour)} à minuit, à l’heure de Paris.`
                   : '',
             )}
           </p>
@@ -201,7 +252,7 @@ export function QgInvasion() {
         <div className="admin-gestes maintenance-gestes">
           <button type="button" className="salon-geste admin-geste-oui" aria-disabled={!prete || occupe !== null || undefined} onClick={() => void programmer()}>
             <Icon name="shield" />
-            {occupe === 'programmer' ? '…' : form.id ? 'Enregistrer' : 'Programmer'}
+            {occupe === 'programmer' ? '…' : deSuite ? 'Lancer maintenant' : form.id ? 'Enregistrer' : 'Programmer'}
           </button>
         </div>
       </section>
@@ -235,6 +286,12 @@ export function QgInvasion() {
                       <button type="button" className="salon-geste" aria-disabled={occupe !== null || undefined} onClick={() => reprendre(s)}>
                         <Icon name="edit" />
                         {s.etat === 'en-cours' ? 'Régler' : 'Modifier'}
+                      </button>
+                    )}
+                    {s.etat === 'en-cours' && (
+                      <button type="button" className="salon-geste" aria-disabled={occupe !== null || undefined} onClick={() => void arreter(s)}>
+                        <Icon name="pause" />
+                        {occupe === s.id ? '…' : 'Arrêter'}
                       </button>
                     )}
                     {s.etat === 'a-venir' && (

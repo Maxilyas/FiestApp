@@ -771,6 +771,13 @@ export interface DemandeDeSaison {
   jour: string
   jours: number
   emprise?: Partial<Record<Anneau, number>>
+  /**
+   * Commencer à l'instant plutôt qu'à minuit : son premier jour est
+   * aujourd'hui. Pour l'essayer en préproduction sans attendre le lendemain
+   * (le propriétaire, le 6 décembre 2026 : « lancer depuis le QG quand je
+   * veux pour pouvoir le tester en preprod »).
+   */
+  maintenant?: boolean
 }
 
 /** Une saison dure d'un jour à deux mois. */

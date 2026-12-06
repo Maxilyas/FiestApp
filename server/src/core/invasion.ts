@@ -421,12 +421,15 @@ export class InvasionStore {
     const jours = Number(demande.jours)
     if (!Number.isInteger(jours) || jours < 1 || jours > JOURS_D_UNE_SAISON_MAX) throw new Error(`Une saison dure de 1 à ${JOURS_D_UNE_SAISON_MAX} jours`)
     const emprise = lireLEmprise(demande.emprise)
-    const debut = minuitDuJour(demande.jour)
-    const fin = minuitDuJour(jourAvant(demande.jour, -jours))
     const avant = demande.id !== undefined ? this.saisons.get(String(demande.id)) : undefined
     if (demande.id !== undefined && (!avant || avant.retireLe !== null)) throw new Error('Cette saison est introuvable')
     if (avant && avant.fin <= maintenant) throw new Error('Cette saison est close : elle ne se règle plus')
-    if (avant && avant.debut <= maintenant) {
+    const commencee = !!avant && avant.debut <= maintenant
+    // Commencée, elle garde son départ — à minuit, ou à l'instant où on l'a lancée ; lancée maintenant, elle part à l'instant.
+    const deSuite = !commencee && demande.maintenant === true
+    const debut = commencee ? avant.debut : deSuite ? maintenant : minuitDuJour(demande.jour)
+    const fin = minuitDuJour(jourAvant(demande.jour, -jours))
+    if (commencee) {
       if (avant.jour !== demande.jour || avant.jours !== jours) throw new Error('La saison a commencé : ses dates ne bougent plus')
       const etat = await this.etatDe(avant, maintenant)
       for (const anneau of ANNEAUX) {
@@ -434,8 +437,10 @@ export class InvasionStore {
         const atteint = TERRITOIRES.some(x => x.anneau === anneau && (etat.territoires.get(x.cle)?.auFront || etat.territoires.get(x.cle)?.libere))
         if (atteint) throw new Error(`Le front a atteint l’anneau ${anneau} : son emprise ne bouge plus`)
       }
+    } else if (deSuite) {
+      if (demande.jour !== jourDe(maintenant)) throw new Error('Une saison lancée maintenant commence aujourd’hui')
     } else if (debut <= maintenant) {
-      throw new Error('Une saison commence au plus tôt demain')
+      throw new Error('Une saison commence au plus tôt demain — ou lance-la maintenant')
     }
     for (const autre of this.vivantes()) {
       if (autre.id !== avant?.id && autre.debut < fin && debut < autre.fin) throw new Error('Une autre saison tombe sur ces jours')
@@ -452,6 +457,28 @@ export class InvasionStore {
     this.carte = null
     const page = await this.pageDuQg()
     return page.saisons.find(x => x.id === s.id)!
+  }
+
+  /**
+   * Arrêter une saison en cours : elle se ferme à l'instant, pour tous — un
+   * essai de préproduction qu'on referme, ou une saison qu'on veut finir.
+   * Ce qui est joué reste : la carte se fige où elle en est, sa plaque
+   * s'écrit à la première demande d'après, et le butin déjà rangé ne se
+   * reprend pas. Rien ne la rouvre.
+   */
+  async arreter(id: string): Promise<SaisonRec | null> {
+    const s = this.saisons.get(id)
+    if (!s || s.retireLe !== null) return null
+    const maintenant = this.maintenant()
+    if (s.debut > maintenant) throw new Error('Cette saison n’a pas commencé : retire-la plutôt')
+    if (s.fin <= maintenant) throw new Error('Cette saison est déjà close')
+    // Ses jours sont ceux qu'elle a vécus, aujourd'hui compris.
+    let jours = 1
+    for (let j = s.jour; j < jourDe(maintenant); j = jourAvant(j, -1)) jours += 1
+    await this.client.execute({ sql: 'UPDATE invasion_saisons SET fin = ?, jours = ?, modifie_le = ? WHERE id = ?', args: [maintenant, jours, maintenant, id] })
+    Object.assign(s, { fin: maintenant, jours, modifieLe: maintenant })
+    this.carte = null
+    return s
   }
 
   /** Retirer une saison avant son début ; commencée, elle va au bout. */

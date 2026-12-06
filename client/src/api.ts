@@ -975,6 +975,8 @@ export const api = {
     invasion: () => req<PageDeLInvasionAuQg>('/api/admin/invasion'),
     programmerLInvasion: (demande: DemandeDeSaison) => req<PageDeLInvasionAuQg>('/api/admin/invasion', { method: 'POST', body: JSON.stringify(demande) }),
     retirerLaSaison: (id: string) => req<PageDeLInvasionAuQg>(`/api/admin/invasion/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    /** Une saison en cours, fermée à l'instant. */
+    arreterLaSaison: (id: string) => req<PageDeLInvasionAuQg>(`/api/admin/invasion/${encodeURIComponent(id)}/arret`, { method: 'POST' }),
     /** Les affiches des nouveautés posées, chacune avec ce qu'elle a fait. */
     affiches: () => req<PageDesAffiches>('/api/admin/affiches'),
     /** Poser une affiche ; `id`, celui de l'envoi : refait, elle ne se pose pas deux fois. Rend la page d'après. */
