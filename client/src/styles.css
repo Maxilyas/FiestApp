@@ -14022,16 +14022,37 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
 .phrase-inscrire-ligne .btn { min-height: 44px; }
 .phrase-inscrire-dit { min-height: 1.2em; margin: 0; color: var(--muted); }
 .phrase-inscrire-fermer { align-self: flex-start; min-height: 44px; }
-/* À qui demander : ceux qui ont des mots, et combien — jamais lesquels —, ses amis d'abord, un nom se touche pour sa carte. */
-.phrase-qui { width: 100%; max-width: 21rem; margin: 12px auto 0; text-align: left; }
-.phrase-qui-titre { margin: 0 0 6px; font-size: 0.8125rem; color: var(--muted); }
-.phrase-qui-liste { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.phrase-qui-liste li { display: flex; }
-.phrase-qui-nom { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 999px; background: var(--bg-raised); color: var(--ink); font: 500 0.875rem var(--sans); }
-button.phrase-qui-nom { cursor: pointer; }
-.phrase-qui-nom b { color: var(--accent-text); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-.phrase-qui-ami .phrase-qui-nom { border-color: var(--accent); }
-.phrase-qui-autres { align-items: center; padding: 0 4px; font-size: 0.8125rem; color: var(--muted); }
+/* À qui demander (`QuiADesMots.tsx`, la maquette validée le 6 décembre 2026, `retours/2026-12-06/qui-a-des-mots/`) : sous
+   la phrase, une seule ligne — trois visages, combien en ont, combien en ont qu'il n'a pas —, la même hauteur pour trois
+   habitués ou cent. Huit pastilles de 44 px et « et 15 autres » prenaient 188 px en 360 × 640, et poussaient le mot du
+   Sphinx sous le menu. Touchée, une feuille les montre tous. */
+.qui-ligne { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 21rem; min-height: 60px; margin: 14px auto 0; padding: 8px 8px 8px 10px; border: 1px solid var(--edge); border-radius: 14px; background: var(--bg-raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.qui-ligne:hover { border-color: var(--edge-strong); }
+.qui-ligne > .icon { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
+/* Les visages se chevauchent, chacun cerclé du sol de la ligne ; un ami, d'un filet d'or en plus. */
+.qui-visages { flex: none; display: inline-flex; }
+.qui-visage { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -9px; border-radius: 50%; background: var(--surface-strong); box-shadow: 0 0 0 2px var(--bg-raised); font-size: 1.05rem; line-height: 1; }
+.qui-visage:first-child { margin-left: 0; }
+.qui-visage-ami { box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 3.5px var(--accent); }
+/* Une ligne de texte chacun, jamais deux : la ligne garde sa hauteur. Le texte agrandi s'y coupe au bout — le lecteur
+   d'écran entend la phrase entière (`aria-label`). */
+.qui-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.qui-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qui-texte b { font-weight: 600; font-size: 0.875rem; }
+.qui-pour-toi { font-size: 0.8125rem; color: var(--accent-text); }
+.qui-rien { font-size: 0.8125rem; color: var(--muted); }
+/* La feuille : sa hauteur ne suit pas sa liste — d'un onglet ou d'une lettre à l'autre, elle aurait sauté sous le doigt. */
+.carte-feuille.feuille-qui { height: 88%; }
+.qui-chapo { margin: 0; }
+.qui-panneau { display: flex; flex-direction: column; gap: 12px; }
+/* Ce qu'il a de neuf pour lui, en or ; « déjà à toi » s'efface : on peut encore leur demander de l'aide. Sur l'or pâle, un
+   texte s'écrit à l'or de survol (règle `css.md`). */
+.qui-neuf { flex: none; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-text-hover); font-size: 0.8rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.qui-deja { flex: none; font-size: 0.78rem; color: var(--muted); }
+.feuille-qui .ligne-joueur > .icon { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.qui-vide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; text-align: center; font-size: 0.875rem; color: var(--muted); }
+.qui-vide p { margin: 0; }
+.qui-fin { margin: 4px 0 0; text-align: center; }
 .album-etape-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .album-etape-texte b { font-weight: 600; }
 .album-progres { display: flex; align-items: center; gap: 10px; margin-top: 3px; font-size: 0.85rem; font-weight: 600; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }

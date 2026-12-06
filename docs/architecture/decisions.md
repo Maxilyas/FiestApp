@@ -737,6 +737,15 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `server/src/core/sphinx.ts`, `server/src/sphinx.ts`, `server/src/auth/profiles.ts`, `server/src/core/campagne.ts`, `shared/sphinx.ts`, `client/src/components/PhraseDuDivin.tsx`, `client/src/components/AlbumDesAvatars.tsx`, `client/src/components/Sphinx.tsx`, `server/test/sphinx-accueil.test.ts`, `server/test/sphinx-pur.test.ts`, `server/test/sphinx-ecran.test.ts`*
 
+### À qui demander : une ligne, une fenêtre, et ce qui te manque
+**Contexte** : le 6 décembre 2026, le propriétaire : « dans la collection, on voit les noms des personnes qui ont des mots mais quand y'en a trop c'est pas du tout pratique, ça serait pas possible de faire plutôt une fenêtre qui s'ouvre pour voir les personnes et aussi en profiter pour ajouter un moyen de voir les personnes qui ont des mots que l'on a pas ? ». Huit noms en pastilles de 44 px prenaient 188 px en 360 × 640, poussaient le mot du Sphinx sous le menu, et « et 15 autres » ne s'ouvrait pas. La maquette (`retours/2026-12-06/qui-a-des-mots/`), puis « Je valide tes recommandations ».
+
+**Décision** : **sous la phrase, une seule ligne ; touchée, une fenêtre qui les montre tous ; et pour chacun, combien de ses mots te manquent.** La ligne — trois visages, combien en ont, combien en ont que tu n'as pas — garde sa hauteur pour trois habitués ou cent ; la fenêtre a deux onglets, « Pour toi » d'office quand quelqu'un a un mot pour lui, et « Tous », qui garde ceux qui n'ont rien de neuf (« déjà à toi ») : on peut leur demander de l'aide. Un prénom se cherche dès dix noms. Préférée à l'entrée dans le mot du Sphinx, qui se lisait après lui et passait sous le menu.
+
+**Conséquence** : le serveur garde les places de chaque trouveur, et n'en fait partir que des nombres — « ce qui te manque » est une différence de deux ensembles comptée chez lui, jamais lesquels (invariant 21). La page du Sphinx ne porte plus qu'un aperçu (`apercuDeQui`) ; la liste entière se lit à l'ouverture de la fenêtre (`GET /api/joueur/sphinx/qui`), et une inscription juste rend l'aperçu refait.
+
+*Fichiers : `server/src/core/sphinx.ts`, `server/src/sphinx.ts`, `server/src/auth/profiles.ts`, `shared/sphinx.ts`, `client/src/components/QuiADesMots.tsx`, `client/src/components/AlbumDesAvatars.tsx`, `server/test/sphinx-accueil.test.ts`, `server/test/sphinx-pur.test.ts`, `server/test/sphinx-ecran.test.ts`*
+
 ### Un mot neuf par jour, à tout le serveur
 **Contexte** : le 25 novembre 2026, au deuxième jour du Sphinx en production, le propriétaire — une quinzaine de joueurs actifs : « Je veux que ça soit quelque chose qui prenne du temps et pas que ça soit dévoilé rapidement ». Au rythme du plan, chaque habitué résolvant une énigme tous les trois jours environ, six fois sur dix, et chaque énigme résolue soufflant d'abord un mot que personne n'avait, quinze habitués trouvaient trois mots neufs par jour : une phrase de neuf mots en trois jours, les dix-huit en moins de deux mois — et plus vite à chaque joueur de plus.
 

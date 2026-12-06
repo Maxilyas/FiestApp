@@ -9,6 +9,8 @@
 // une légende de Divin, ni une règle (invariant 21). Le serveur décide tout
 // (`server/src/core/sphinx.ts`) ; la page montre ce qu'il envoie.
 
+import type { ApparenceDeLAvatar } from './profil'
+
 /** Combien de jours joués, sur les derniers, font un habitué : le Sphinx ne parle qu'à eux. */
 export const JOURS_DE_L_HABITUE = 4
 /** Sur combien de jours, aujourd'hui compris, à l'heure de Paris. */
@@ -60,21 +62,83 @@ export interface MotDeLaPhrase {
 
 /**
  * Qui a trouvé des mots de cette phrase, et combien — jamais lesquels : à qui
- * les demander. Ses amis d'abord, puis les plus riches en mots ; jamais
- * lui-même, ni un masqué ou un suspendu. Le prénom tel qu'on le lit
- * (`nomsAffiches`, invariant 17).
+ * les demander (`GET /api/joueur/sphinx/qui`). Ses amis d'abord, puis les
+ * plus riches en mots, puis les premiers venus ; jamais lui-même, ni un
+ * masqué ou un suspendu. Le prénom tel qu'on le lit (`nomsAffiches`,
+ * invariant 17), l'avatar qu'il porte. `pourToi` : combien de ses mots lui
+ * manquent — ni trouvés, ni inscrits, ni lus —, un nombre, jamais lesquels
+ * (le souhait du propriétaire du 6 décembre 2026 : « voir les personnes qui
+ * ont des mots que l'on a pas »).
  */
-export interface QuiADesMots {
+export type QuiADesMots = {
   id: string
   nom: string
+  avatar: string
   mots: number
+  pourToi: number
   ami?: true
+} & ApparenceDeLAvatar
+
+/** `GET /api/joueur/sphinx/qui?divin=` : tous ceux qui ont des mots d'une phrase, dans l'ordre de « Tous ». */
+export interface QuiADesMotsDUnePhrase {
+  divin: string
+  qui: QuiADesMots[]
+}
+
+/**
+ * Ceux qui ont des mots d'une phrase, en un coup d'œil — la ligne de la fiche
+ * dans l'album (la maquette validée le 6 décembre 2026,
+ * `retours/2026-12-06/qui-a-des-mots/`) : combien en ont, combien en ont
+ * qu'il n'a pas, et trois visages — ceux qui en ont pour lui d'abord
+ * (`pourToiDAbord`), sinon tous. La liste entière vient à la demande : la
+ * page ne grossit pas avec le nombre d'habitués.
+ */
+export interface ApercuDeQuiADesMots {
+  combien: number
+  pourToi: number
+  visages: ({ id: string; avatar: string; ami?: true } & ApparenceDeLAvatar)[]
+}
+
+/** Combien de visages la ligne de la fiche montre. */
+export const VISAGES_DE_L_APERCU = 3
+/** À partir de combien de noms la fenêtre propose de chercher un prénom. */
+export const NOMS_POUR_CHERCHER = 10
+
+/**
+ * « Pour toi » : ceux qui ont au moins un mot qu'il n'a pas, ses amis
+ * d'abord, puis qui en a le plus pour lui ; à égalité, l'ordre de « Tous »
+ * (le tri est stable). Une seule règle, que le serveur lit pour les visages
+ * de l'aperçu et la page pour l'onglet.
+ */
+export function pourToiDAbord<T extends { pourToi: number; ami?: true }>(qui: readonly T[]): T[] {
+  return qui.filter(q => q.pourToi > 0).sort((a, b) => Number(!!b.ami) - Number(!!a.ami) || b.pourToi - a.pourToi)
+}
+
+/** Les visages de l'aperçu, d'une liste dans l'ordre de « Tous » : ceux qui ont des mots pour lui, sinon tous. */
+export function visagesDe<T extends { pourToi: number; ami?: true }>(qui: readonly T[]): T[] {
+  const pourLui = pourToiDAbord(qui)
+  return (pourLui.length > 0 ? pourLui : qui).slice(0, VISAGES_DE_L_APERCU)
+}
+
+/** L'aperçu d'une liste dans l'ordre de « Tous » : la page le refait de la liste qu'elle vient de lire. */
+export function apercuDe<T extends { id: string; avatar: string; pourToi: number; ami?: true } & ApparenceDeLAvatar>(qui: readonly T[]): ApercuDeQuiADesMots {
+  return {
+    combien: qui.length,
+    pourToi: pourToiDAbord(qui).length,
+    visages: visagesDe(qui).map(q => ({
+      id: q.id,
+      avatar: q.avatar,
+      ...(q.ami && { ami: true as const }),
+      ...(q.finition && { finition: q.finition }),
+      ...(q.eclat && { eclat: q.eclat }),
+      ...(q.legendaire && { legendaire: q.legendaire }),
+      ...(q.sceau && { sceau: q.sceau }),
+    })),
+  }
 }
 
 /** Les erreurs qu'il peut faire chaque jour en inscrivant des mots : au-delà, on demande, on ne devine pas. */
 export const ERREURS_D_INSCRIPTION_PAR_JOUR = 5
-/** Combien de noms la liste de ceux qui ont des mots montre, avant « et N autres ». */
-export const QUI_A_DES_MOTS_MONTRES = 8
 
 /** La phrase d'un Divin, telle que ce profil la voit. */
 export interface PhraseDuSphinx {
@@ -115,10 +179,13 @@ export interface PhraseDuSphinx {
   legende?: string
   /** Il porte ce Divin : il en connaît la légende, elle se montre entière à lui. */
   porteur?: true
-  /** Qui en a trouvé des mots, et combien — à qui les demander (`GET /api/joueur/sphinx` seulement). */
-  quiADesMots?: QuiADesMots[]
-  /** Ceux qui en ont aussi, au-delà de la liste. */
-  autresQuiEnOnt?: number
+  /**
+   * Qui en a trouvé des mots, en un coup d'œil — à qui les demander
+   * (`GET /api/joueur/sphinx`, et l'inscription d'un mot qui le change) ;
+   * absent quand personne n'en a. Un nom neuf : une page d'avant lisait
+   * `quiADesMots`, une liste, et s'arrêtait sur un objet.
+   */
+  apercuDeQui?: ApercuDeQuiADesMots
 }
 
 /**

@@ -692,10 +692,26 @@ try {
       await page.waitForSelector('.album-divins', { timeout: 30000 })
       await page.waitForTimeout(800)
       await page.locator('.album-case[aria-label^="Osiris"]').first().tap()
-      await page.waitForSelector('.phrase-qui', { timeout: 20000 })
+      await page.waitForSelector('.qui-ligne', { timeout: 20000 })
       await page.locator('.phrase-divin').scrollIntoViewIfNeeded()
       await page.waitForTimeout(600)
       await photo(page, 'inscrire', 'qui-a-des-mots', ecran)
+      // La ligne garde sa hauteur, quel que soit le nombre de ceux qui ont des mots (la maquette du 6 décembre 2026).
+      const hauteur = await page.locator('.qui-ligne').evaluate((b: any) => b.getBoundingClientRect().height)
+      if (hauteur > 64) ratees.push(`inscrire ${ecran.join('×')} : la ligne « À qui demander » fait ${Math.round(hauteur)} px`)
+      // La fenêtre « À qui demander » : « Pour toi » d'office, puis « Tous », puis on la referme.
+      await page.locator('.qui-ligne').tap()
+      await page.waitForSelector('.feuille-qui .joueurs-trouves, .feuille-qui .qui-vide', { timeout: 10000 })
+      await page.waitForTimeout(400)
+      await photo(page, 'inscrire', 'a-qui-demander', ecran)
+      await page.locator('.feuille-qui [role="tab"]', { hasText: 'Tous' }).tap()
+      await page.waitForTimeout(300)
+      await photo(page, 'inscrire', 'a-qui-demander-tous', ecran)
+      await page.locator('.feuille-qui .carte-fermer').tap()
+      await page.waitForSelector('.feuille-qui', { state: 'detached', timeout: 5000 })
+      // La phrase au milieu de l'écran : refermée, la feuille rend le focus à la ligne, et la page la ramène en vue — la
+      // phrase collée au haut de l'écran, la cible de son premier trait en sortait.
+      await page.locator('.phrase-divin').evaluate((e: any) => e.scrollIntoView({ block: 'center' }))
       // Chaque trait se touche sur 44 px de haut, sans grandir, et sa cible ne déborde pas sur une autre.
       const mal = (await page.evaluate(() => {
         const d = (globalThis as any).document
@@ -725,6 +741,54 @@ try {
       await ctx.close()
       // Le même mot ne s'inscrit qu'une fois : au second téléphone, il est déjà là ; on recommence sur le suivant.
       aDire.splice(1, 2)
+    }
+  }
+
+  // ── À qui demander, quand ils sont nombreux (le souhait du propriétaire du 6 décembre 2026 : « quand y'en a trop
+  // c'est pas du tout pratique ») : vingt habitués de plus ont des mots — des mots déjà trouvés seulement, pour que la
+  // phrase et les cas qui suivent restent ce qu'ils sont —, deux d'entre eux amis de Nina. Sa fiche n'en montre qu'une
+  // ligne, de la même hauteur ; la fenêtre les montre tous, cherche un prénom, et ouvre la carte d'un nom touché ──
+  if (veut('nombreux')) {
+    const trouvesDeTous = caches.filter((_, k) => k % 2 === 1)
+    const prenoms = ['Camille', 'Malik', 'Chloé', 'Yanis', 'Lina', 'Théo', 'Ambre', 'Rayan', 'Manon', 'Lucas', 'Emma', 'Gabin', 'Jade', 'Noah', 'Louise', 'Adam', 'Alice', 'Sacha', 'Mila', 'Arthur']
+    // Ceux de l'inscription : un emoji de collection, au-dessus de son niveau, se montrerait en 🎉 (`avatarPorte`).
+    const visages = ['🐼', '🦁', '🐶', '🐺', '🦄', '🐨', '🐙', '🐸', '🦉', '🐯', '🦊', '🐻']
+    for (const [k, nom] of prenoms.entries()) {
+      await inscrireProfil(banc.url, `nombreux${k}`, nom, visages[k % visages.length])
+      motsDeTous(`nombreux${k}`, trouvesDeTous.filter((_, j) => (j + k) % 3 !== 0).slice(0, 1 + (k % 3)))
+    }
+    for (const k of [0, 4]) await ecrire(banc.url, `/api/campagne/amis/${idDe(`nombreux${k}`)}/ajout`, {}, profils.nina)
+    await banc.redemarrer()
+    for (const ecran of [PETIT, MOYEN]) {
+      const { ctx, page } = await telephone({ cookie: profils.nina, ecran })
+      await page.goto(`${banc.url}/profil#collection-avatars-divin`)
+      await page.waitForSelector('.album-divins', { timeout: 30000 })
+      await page.waitForTimeout(800)
+      await page.locator('.album-case[aria-label^="Osiris"]').first().tap()
+      await page.waitForSelector('.qui-ligne', { timeout: 20000 })
+      await page.locator('.qui-ligne').evaluate((e: any) => e.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(600)
+      await photo(page, 'nombreux', 'la-ligne', ecran)
+      const hauteur = await page.locator('.qui-ligne').evaluate((b: any) => b.getBoundingClientRect().height)
+      if (hauteur > 64) ratees.push(`nombreux ${ecran.join('×')} : la ligne « À qui demander » fait ${Math.round(hauteur)} px`)
+      await page.locator('.qui-ligne').tap()
+      await page.waitForSelector('.feuille-qui .joueurs-trouves', { timeout: 10000 })
+      await page.waitForTimeout(400)
+      await photo(page, 'nombreux', 'pour-toi', ecran)
+      await page.locator('.feuille-qui [role="tab"]', { hasText: 'Tous' }).tap()
+      await page.waitForTimeout(300)
+      await photo(page, 'nombreux', 'tous', ecran)
+      await page.locator('.feuille-qui input[type="search"]').fill('li')
+      await page.waitForTimeout(300)
+      await photo(page, 'nombreux', 'un-prenom', ecran)
+      await page.locator('.feuille-qui .ligne-joueur').first().tap()
+      await page.waitForSelector('.carte-joueur', { timeout: 15000 })
+      await page.waitForTimeout(800)
+      await photo(page, 'nombreux', 'sa-carte', ecran)
+      // Rien n'élargit la page, et chaque nom se touche sur 44 px au moins.
+      const large = await page.evaluate(() => (globalThis as any).document.documentElement.scrollWidth)
+      if (large > ecran[0]) ratees.push(`nombreux ${ecran.join('×')} : la page fait ${large} px de large`)
+      await ctx.close()
     }
   }
 

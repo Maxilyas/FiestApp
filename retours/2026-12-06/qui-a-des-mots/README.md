@@ -80,3 +80,19 @@ le sien : l'ami qui l'a dit ne le propose plus.
 3. Dans « Tous », ceux qui n'ont rien de neuf pour lui restent-ils, avec
    « déjà à toi » ?
 4. La recherche dès dix noms, ou jamais ?
+
+## Le verdict, et codé le 6 décembre
+
+« Je valide tes recommandations. Go » : l'entrée A, « Pour toi » ouvert d'office,
+« Tous » qui garde ceux qui n'ont rien de neuf (« déjà à toi »), un prénom à
+chercher dès dix noms. Codé le même jour (la décision « À qui demander : une
+ligne, une fenêtre, et ce qui te manque », `docs/architecture/decisions.md`).
+
+Un écart avec la maquette, vu au rendu : dans la fiche de l'album, plus
+étroite que le téléphone de la maquette, « 21 habitués ont des mots » et
+« 7 en ont que tu n'as pas » passaient sur deux lignes — la ligne faisait
+96 px en 360 × 640 au lieu de 60. Elle dit maintenant « 21 ont des mots » et
+« 7 en ont pour toi », les mots des onglets de la feuille, une ligne de texte
+chacun ; le lecteur d'écran entend la phrase entière. Le rendu :
+`server/scripts/rendu-sphinx.ts`, les cas `inscrire` et `nombreux` (vingt
+habitués de plus, deux amis).

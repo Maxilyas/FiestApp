@@ -364,19 +364,57 @@ test('dans l’album, un trait se touche pour y inscrire un mot, un mot appris s
   assert.match(champ, /<label for="phrase-inscrire-mot">Un mot qu’on t’a dit, pour ce trait\s:\s\d+ lettres?<\/label>/)
   assert.match(champ, /<input id="phrase-inscrire-mot"/)
   assert.doesNotMatch(lire('client/src/components/PhraseDuDivin.tsx'), /autoFocus/)
-  // À qui demander : leur nom, leur compte, ses amis marqués ; touchés, leur carte.
-  const qui = await rendu('components/PhraseDuDivin.tsx', 'QuiADesMotsDeLaPhrase', {
-    phrase: { ...p, quiADesMots: [{ id: 'a', nom: 'Léa', mots: 3, ami: true }, { id: 'b', nom: 'Tom', mots: 1 }], autresQuiEnOnt: 2 },
-    onOuvrir: () => {},
-  })
-  assert.match(qui, /<li class="phrase-qui-ami"><button[^>]*aria-label="Léa, 3 mots, ton ami : ouvrir sa carte"/)
-  assert.match(qui, /aria-label="Tom, 1 mot : ouvrir sa carte"/)
-  assert.match(qui, /et 2 autres/)
-  assert.equal(await rendu('components/PhraseDuDivin.tsx', 'QuiADesMotsDeLaPhrase', { phrase: p }), '', 'personne : rien')
-  // L'album les pose sous la phrase du Divin du moment et d'une phrase retrouvée pas encore lue ; le Sphinx dit où.
+  // À qui demander (la maquette validée le 6 décembre 2026) : une seule ligne sous la phrase — trois visages, combien en
+  // ont, combien en ont qu'il n'a pas —, la même pour trois habitués ou cent ; touchée, la feuille.
+  const visages = [
+    { id: 'a', avatar: '🦊', ami: true },
+    { id: 'b', avatar: '🐻' },
+    { id: 'c', avatar: '🐸' },
+  ]
+  const ligne = await rendu('components/QuiADesMots.tsx', 'QuiADesMotsDeLaPhrase', { phrase: { ...p, apercuDeQui: { combien: 23, pourToi: 12, visages } }, onOuvrir: () => {} })
+  assert.match(ligne, /<button type="button" class="qui-ligne" aria-haspopup="dialog" aria-label="23 habitués ont des mots, 12 en ont que tu n’as pas : voir à qui les demander"/)
+  assert.equal((ligne.match(/class="qui-visage[ "]/g) ?? []).length, 3, 'trois visages, jamais plus')
+  assert.match(ligne, /class="qui-visage qui-visage-ami"/)
+  // À l'œil, les mots des onglets de la feuille, une ligne de texte chacun : ceux de la maquette passaient sur deux lignes
+  // dans la fiche, en 360 de large ; l'oreille entend la phrase entière.
+  assert.match(ligne, /<b>23 ont des mots<\/b>/)
+  assert.match(blancs(ligne), /<span class="qui-pour-toi">12 en ont pour toi<\/span>/)
+  const seul = await rendu('components/QuiADesMots.tsx', 'QuiADesMotsDeLaPhrase', { phrase: { ...p, apercuDeQui: { combien: 1, pourToi: 0, visages: visages.slice(1, 2) } }, onOuvrir: () => {} })
+  assert.match(seul, /aria-label="1 habitué a des mots, tu as déjà tous leurs mots : voir à qui les demander"/)
+  assert.match(seul, /<b>1 a des mots<\/b>/)
+  assert.match(seul, /<span class="qui-rien">Déjà tous à toi<\/span>/)
+  assert.equal(await rendu('components/QuiADesMots.tsx', 'QuiADesMotsDeLaPhrase', { phrase: p, onOuvrir: () => {} }), '', 'personne : rien')
+  // La liste de la feuille : ses amis à part, en tête ; « Pour toi », ceux qui en ont pour lui, qui en a le plus d'abord ;
+  // « Tous », aussi ceux qui n'ont rien de neuf pour lui ; un prénom cherché ; un nom touché ouvre sa carte.
+  const q = (id: string, nom: string, mots: number, pourToi: number, ami = false) => ({ id, nom, avatar: '🦊', mots, pourToi, ...(ami && { ami: true }) })
+  const tous = [q('tom', 'Tom', 1, 0, true), q('lea', 'Léa', 3, 1, true), q('hugo', 'Hugo', 5, 3), q('zoe', 'Zoé', 2, 0), q('ines', 'Inès', 2, 2)]
+  const liste = (props: object) => rendu('components/QuiADesMots.tsx', 'ListeDeQuiADesMots', { qui: tous, onglet: 'pour-toi', texte: '', onOuvrir: () => {}, onTous: () => {}, ...props })
+  const pourToi = await liste({})
+  assert.deepEqual([...pourToi.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Léa', 'Hugo', 'Inès'])
+  assert.match(pourToi, /<h3 id="qui-amis-titre" class="label">Ton ami<\/h3>/)
+  assert.match(pourToi, /aria-label="La carte d’Inès — 2 mots trouvés, 2 que tu n’as pas"/)
+  assert.match(pourToi, /<span class="qui-neuf">3 pour toi<\/span>/)
+  assert.doesNotMatch(pourToi, /déjà à toi/)
+  const tousVus = await liste({ onglet: 'tous' })
+  assert.deepEqual([...tousVus.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Tom', 'Léa', 'Hugo', 'Zoé', 'Inès'])
+  assert.match(tousVus, /aria-label="La carte de Zoé — 2 mots trouvés, tu les as déjà"/)
+  assert.match(tousVus, /<span class="qui-deja">déjà à toi<\/span>/)
+  assert.deepEqual([...(await liste({ onglet: 'tous', texte: 'INES' })).matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ['Inès'], 'sans casse ni accents')
+  assert.match(blancs(await liste({ onglet: 'tous', texte: 'Paul' })), /Personne ne s’appelle « Paul » parmi eux/)
+  const rienPourLui = await liste({ qui: tous.map(x => ({ ...x, pourToi: 0 })) })
+  assert.match(blancs(rienPourLui), /Tu as déjà tous les mots qu’ils ont trouvés : le Sphinx en soufflera d’autres/)
+  assert.match(rienPourLui, />Voir tous ceux qui en ont</)
+  // La feuille lit la liste à son ouverture, par sa route ; jamais de focus d'office — le clavier cacherait la liste.
+  const feuille = lire('client/src/components/QuiADesMots.tsx')
+  assert.match(feuille, /api\.joueur\s*\.quiADesMotsDuSphinx\(cle\)/)
+  assert.match(feuille, /qui\.length >= NOMS_POUR_CHERCHER/)
+  assert.doesNotMatch(feuille, /autoFocus/)
+  // L'album pose la ligne sous la phrase du Divin du moment et d'une phrase retrouvée pas encore lue, et la feuille avant
+  // la carte d'un joueur, qui s'ouvre par-dessus elle ; le Sphinx dit où.
   const album2 = lire('client/src/components/AlbumDesAvatars.tsx')
   assert.match(album2, /api\.joueur\.inscrireUnMotDuSphinx\(cle, place, mot\)/)
-  assert.match(album2, /<QuiADesMotsDeLaPhrase phrase=\{phrase\} onOuvrir=\{ouvrirLaCarte\} \/>/)
+  assert.match(album2, /<QuiADesMotsDeLaPhrase phrase=\{phrase\} onOuvrir=\{\(\) => ouvrirQui\(cle\)\} \/>/)
+  assert.match(album2, /<FeuilleDeQuiADesMots [^]*?\/>\s*\)\}\s*\{carte\}/)
   assert.match(lire('client/src/components/Sphinx.tsx'), /dans ton album, tu inscriras leurs mots sur ta phrase/)
 })
 

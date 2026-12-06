@@ -44,7 +44,7 @@ import type { Envie } from '../../shared/envie'
 import type { NouveautesDeLaLoge, VusDeLaLoge } from '../../shared/piecesDeLaLoge'
 import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
-import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, VerdictDuSphinx } from '../../shared/sphinx'
+import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, QuiADesMotsDUnePhrase, VerdictDuSphinx } from '../../shared/sphinx'
 import type { DivinsDeTous, LegendeLue } from '../../shared/divins'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
 import type { PageDuPuitsAuQg, ReponsesContesteesAuQg, ReponseTrancheeAuQg } from '../../shared/qgPuits'
@@ -524,6 +524,8 @@ export const api = {
      */
     inscrireUnMotDuSphinx: (divin: string, place: number, mot: string) =>
       req<InscriptionDuSphinx>('/api/joueur/sphinx/inscrire', { method: 'POST', body: JSON.stringify({ divin, place, mot }) }),
+    /** « À qui demander » : tous ceux qui ont des mots de la phrase d'un Divin, combien, et combien lui en manquent. */
+    quiADesMotsDuSphinx: (divin: string) => req<QuiADesMotsDUnePhrase>(`/api/joueur/sphinx/qui?divin=${encodeURIComponent(divin)}`),
     enregistrer: (patch: {
       name?: string
       avatar?: string
