@@ -672,6 +672,9 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
     for (const qui of ['lea', 'ana']) joue(banc, qui, jours(14, 28))
     const caches = motsDeLaLegende(legendeDe(DIVIN_DU_MOMENT)!).flatMap((m, i) => (m.cache ? [i] : []))
     const SUIVANT = ORDRE_DU_SPHINX[1]
+    // Le suivant est descendu sur Ana (plus bas) : dévoilé, le Sphinx ne le cherche plus — le Divin du moment est le troisième
+    // (le 6 décembre 2026).
+    const TROISIEME = ORDRE_DU_SPHINX[2]
     // Bob a retrouvé à lui seul toute la phrase du premier Divin ; Léa en avait trouvé chaque mot, sauf deux.
     const poser = (login: string, lesquels: readonly number[]) =>
       base(banc, db =>
@@ -683,7 +686,7 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
       )
     poser('bob', caches)
     poser('lea', caches.slice(2))
-    // Ana porte le Divin du moment, le suivant : elle en connaît la légende.
+    // Ana porte le suivant : elle en connaît la légende, et il est dévoilé à tous.
     base(banc, db =>
       db
         .prepare(`INSERT INTO profile_badges (profile_id, badge, soiree_id, space_id, emoji, title, created_at) VALUES (?, ?, '#essai', '', '✨', 'Divin', 1)`)
@@ -694,9 +697,9 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
       ecrire(banc.url, '/api/joueur/sphinx/finir', { divin }, cookie).then(async r => ({ status: r.status, corps: (await r.json()) as any }))
 
     const avant = await leSphinx(banc, lea)
-    assert.deepEqual([avant.phrase.divin.key, avant.aFinir, avant.visite.divin.key], [SUIVANT, undefined, SUIVANT], 'd’office, le Divin du moment')
+    assert.deepEqual([avant.phrase.divin.key, avant.aFinir, avant.visite.divin.key], [TROISIEME, undefined, TROISIEME], 'd’office, le Divin du moment')
     // Une phrase qui attend encore des mots, un Divin inconnu, une phrase qu'on connaît déjà entière : refusés.
-    assert.equal((await finir(lea, SUIVANT)).status, 409)
+    assert.equal((await finir(lea, TROISIEME)).status, 409)
     assert.equal((await finir(lea, 'dv:personne')).status, 400)
     assert.equal((await finir(bob, DIVIN_DU_MOMENT)).status, 409)
 
@@ -706,7 +709,7 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
     const ouverte = await leSphinx(banc, lea)
     assert.deepEqual(
       [ouverte.aFinir.divin.key, ouverte.visite.divin.key, ouverte.visite.phrase.divin.key, ouverte.phrase.divin.key],
-      [DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, SUIVANT],
+      [DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, TROISIEME],
     )
     const premier = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(ouverte.visite.enigme.numero).solution })).corps
     // Un mot qu'elle n'avait pas, que d'autres avaient : ni neuf, ni « pas le mot neuf » — celui-là se joue au Divin du moment.
@@ -714,13 +717,13 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
     assert.ok(caches.slice(0, 2).includes(premier.visite.mot.index), 'un des deux qui lui manquaient')
     assert.deepEqual([premier.visite.phrase.siens, 'legende' in premier.visite.phrase], [caches.length - 1, false])
     rienQueSesMots(premier, DIVIN_DU_MOMENT, new Set([...caches.slice(2), premier.visite.mot.index]), 'son mot de la suite')
-    assert.equal(premier.phrase.divin.key, SUIVANT, 'la chasse commune n’a pas bougé')
+    assert.equal(premier.phrase.divin.key, TROISIEME, 'la chasse commune n’a pas bougé')
 
     // Elle revient au Divin du moment : la visite du lendemain en vient.
     const revenue = await finir(lea, null)
     assert.deepEqual([revenue.status, revenue.corps.aFinir], [200, null])
     horloge.t = midi(21)
-    assert.equal((await leSphinx(banc, lea)).visite.divin.key, SUIVANT)
+    assert.equal((await leSphinx(banc, lea)).visite.divin.key, TROISIEME)
     // Puis elle la choisit de nouveau, et trouve le dernier mot : elle l'a finie elle-même, la voici entière.
     assert.equal((await finir(lea, DIVIN_DU_MOMENT)).status, 200)
     const reprise = (await leSphinx(banc, lea)).visite
@@ -733,11 +736,17 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
     assert.deepEqual([finie.aFinir, finie.reconstituees[0].legende === legendeDe(DIVIN_DU_MOMENT)], [undefined, true])
     assert.equal((await finir(lea, DIVIN_DU_MOMENT)).status, 409)
     horloge.t = midi(22)
-    assert.equal((await leSphinx(banc, lea)).visite.divin.key, SUIVANT)
+    assert.equal((await leSphinx(banc, lea)).visite.divin.key, TROISIEME)
 
-    // Ana porte le Divin du moment : il n'a rien à lui en souffler, et finit avec elle la plus ancienne qui lui manque.
+    // Ana porte le suivant, dévoilé : le Sphinx ne le lui cherche pas, et ne lui finit plus de lui-même la plus ancienne des
+    // phrases retrouvées (le 6 décembre 2026 : « il ne faut pas avoir une énigme sur un divin déjà dévoilé ») — la chasse
+    // commune, comme tout le monde.
     const dAna = await leSphinx(banc, ana)
-    assert.deepEqual([dAna.aFinir, dAna.visite.divin.key], [{ divin: { key: DIVIN_DU_MOMENT, nom: avant.reconstituees[0].divin.nom }, choisie: false }, DIVIN_DU_MOMENT])
+    assert.deepEqual([dAna.aFinir, dAna.visite.divin.key], [undefined, TROISIEME])
+    // Lui, Léa le voit dévoilé, sa phrase à lire : elle peut aussi la finir avec le Sphinx.
+    const suivantVu = avant.reconstituees.find((p: any) => p.divin.key === SUIVANT)
+    assert.deepEqual([suivantVu?.descendu, suivantVu?.reconstituee, suivantVu?.aDevoiler, 'legende' in (suivantVu ?? {})], [true, false, true, false])
+    assert.equal((await finir(lea, SUIVANT)).status, 200)
     // Sa porte se ferme avec la page.
     await ouvrir(banc, admin, 'maintenance')
     assert.equal((await finir(lea, null)).status, 423)

@@ -1254,6 +1254,13 @@ export type AnnonceDeLAdministrateur =
    */
   | { id: string; sorte: 'phrase'; divin: { key: string; nom: string }; grace: string[]; autres: number; le: number }
   /**
+   * Un Divin descendu pour la première fois sur quelqu'un (le choix du propriétaire du 6 décembre 2026) : son nom, et chez
+   * qui — son prénom tel qu'il se lit (invariant 17) et l'avatar qu'il porte ; null quand il est masqué du classement.
+   * Jamais où, ni comment, ni l'heure : `le` est le jour, à minuit. Retenue par le serveur une fois montrée, jamais à son
+   * porteur ; elle mène à sa fiche de l'album.
+   */
+  | { id: string; sorte: 'divin'; divin: { key: string; nom: string }; chez: ({ nom: string; avatar: string } & ApparenceDeLAvatar) | null; le: number }
+  /**
    * Le puits du Sphinx descellé (le 29 novembre 2026) : annoncé une fois, une quinzaine de jours après l'ouverture, là où
    * le puits existe et s'ouvre à ce joueur. `par` : le prénom, tel qu'il se lit (invariant 17), de celui qui l'a descellé
    * en tenant ses douze maîtres — null quand le QG l'a ouvert à la main, ou que son profil n'est plus ; `toi` : c'est lui.

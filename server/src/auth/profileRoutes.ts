@@ -91,7 +91,7 @@ interface ProfileApiDeps {
    * page ouverte pour ce profil seulement (`ferme`), sans quoi la carte
    * mènerait à un album qui n'en dit rien.
    */
-  sphinx?: { sphinx: Pick<Sphinx, 'annoncesDeLAccueil'>; ferme: (req: Request) => boolean }
+  sphinx?: { sphinx: Pick<Sphinx, 'annoncesDeLAccueil' | 'annoncesDesDescentes'>; ferme: (req: Request) => boolean }
 }
 
 /**
@@ -231,6 +231,9 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     const achats = profiles.achatsDeLAccueil(rec)
     const duJour = deps.jour.accueilDe(rec.id, depuis)
     const deLaCampagne = deps.campagne.accueilDe(rec.id, depuis, achats.then(a => a.viesAchetees))
+    // Les Divins descendus, que l'annonce de leur première descente lit : de mémoire, ou relus de front avec le reste
+    // (au plus toutes les dix minutes), jamais derrière. Ce qui y tomberait n'ôte que l'annonce, plus bas.
+    if (deps.sphinx) void profiles.divinsDescendus().catch(() => {})
     const [jour, lue, campagne, defi, duels, mercis, maitres] = await Promise.all([
       duJour.carriere,
       // Une base qui se tait ôte le solde, pas la page. Les dons de
@@ -309,6 +312,17 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
         if (annonce) annonces.unshift(annonce)
       } catch (e) {
         console.error('[profil] annonce du puits illisible :', e)
+      }
+    }
+    // Et la première descente d'un Divin, une fois — à tous, le Sphinx ouvert ou non : un Divin descendu se voit dans la
+    // collection de chacun (le 6 décembre 2026). Une seule à la fois, et pas sur un autre bandeau — une phrase retrouvée,
+    // le puits descellé — : l'un sur l'autre, ils faisaient défiler l'accueil ; elle attend l'accueil d'après. Sans la
+    // lecture de ses annonces déjà vues, rien : elle reviendrait à chaque accueil. Ce qui y tomberait n'ôte qu'elle.
+    if (lue && deps.sphinx && !annonces.some(a => a.sorte === 'phrase' || a.sorte === 'puits')) {
+      try {
+        annonces.unshift(...(await deps.sphinx.sphinx.annoncesDesDescentes(rec.id, new Set(lue.phrasesAnnoncees), deps.maintenant(), ANNONCE_MS)))
+      } catch (e) {
+        console.error('[profil] descentes de l’accueil illisibles :', e)
       }
     }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.

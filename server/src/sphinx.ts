@@ -8,7 +8,7 @@ import { readPlayerToken } from './auth/http'
 import { quiEstCe } from './maintenance'
 
 export interface DepsDesRoutesDuSphinx {
-  sphinx: Pick<Sphinx, 'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire'>
+  sphinx: Pick<Sphinx, 'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire' | 'divinsDeTous' | 'lireLaLegende' | 'annoncerLaDescente'>
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -127,6 +127,45 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
       const profil = await profilDe(req, res)
       if (!profil) return
       const issue = await deps.sphinx.annoncerLaPhrase(profil.id, req.body)
+      if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
+      else res.json(issue)
+    }),
+  )
+
+  // Les Divins descendus sur quelqu'un (le choix du propriétaire du 6 décembre 2026) : leur bijou se montre dans la
+  // collection de chacun, avec qui le garde, et leur légende se lit à la demande. Ni sous la porte du Sphinx ni sous sa
+  // page : un Divin descendu se voit dans l'album même là où le Sphinx est fermé. Jamais comment, ni où, ni quand.
+  app.get(
+    '/api/joueur/divins',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      res.json(await deps.sphinx.divinsDeTous(profil.id))
+    }),
+  )
+
+  // « Il est descendu : lire sa légende » (`{ divin }`) : à lui pour de bon, sur tous ses appareils — la même ligne que la
+  // phrase dévoilée du Sphinx. Un Divin descendu sur personne se refuse (409).
+  app.post(
+    '/api/joueur/divins/legende',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const issue = await deps.sphinx.lireLaLegende(profil.id, req.body)
+      if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
+      else res.json(issue)
+    }),
+  )
+
+  // L'accueil a montré la descente d'un Divin (`{ divin }`) : elle ne s'y redira plus, sur aucun de ses appareils.
+  app.post(
+    '/api/joueur/divins/annonce',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const issue = await deps.sphinx.annoncerLaDescente(profil.id, req.body)
       if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
       else res.json(issue)
     }),

@@ -422,7 +422,10 @@ test('une phrase retrouvée se dévoile à la demande : l’album la propose, la
   // L'album : ses mots, la forme du reste, et le geste — confirmé, puis ce qui s'y dévoile se retourne.
   const album = lire('client/src/components/AlbumDesAvatars.tsx')
   assert.match(album, /La phrase est retrouvée : la lire/)
-  assert.match(album, /confirmDialog\(\{[\s\S]*?title: 'Lire la phrase entière \?'/)
+  // Dévoilée par la descente de son Divin (le 6 décembre 2026), elle ne se dit pas « retrouvée » : ce n'est pas le travail
+  // de tous.
+  assert.match(album, /confirmDialog\(\{[\s\S]*?title: parSaDescente \? 'Lire sa légende \?' : 'Lire la phrase entière \?'/)
+  assert.match(album, /parSaDescente \? 'Il est descendu : lire sa légende' : 'La phrase est retrouvée : la lire'/)
   assert.match(album, /api\.joueur\.lirePhraseDuSphinx\(cle\)/)
   assert.match(album, /placesDevoilees\(avant, phrase\)/)
   // L'album n'emporte toujours pas la visite pour autant.

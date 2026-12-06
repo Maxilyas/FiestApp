@@ -4,7 +4,7 @@ paths:
   - "server/src/{sphinx,sphinxDuQg}.ts"
   - "server/src/core/sphinx.ts"
   - "server/content/sphinx/{enigmes,problemes}.json"
-  - "server/test/{sphinx-pur,sphinx-accueil,sphinx-ecran,sphinx-annonce,qg-sphinx}.test.ts"
+  - "server/test/{sphinx-pur,sphinx-accueil,sphinx-ecran,sphinx-annonce,qg-sphinx,voile-des-divins}.test.ts"
   - "server/test/passeur.ts"
   - "client/src/sphinx.ts"
   - "client/src/components/{Sphinx,PhraseDuDivin,QgSphinx}.tsx"
@@ -95,13 +95,37 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   mille jours à cinq habitués de 7 h à 22 h : changer la règle se mesure là.
 - **D'où le Sphinx souffle : une seule règle, `divinDuSouffle`** (le choix du
   propriétaire du 26 novembre 2026 : « que les gens puissent finir tout
-  seuls ») — la phrase retrouvée qu'il a choisi de finir (sa ligne à part
-  `fil`, `sonFil`), sinon le Divin du moment, sinon la plus ancienne des
-  retrouvées qu'il ne connaît pas (il porte le Divin du moment, ou toutes sont
-  retrouvées) ; connaître une phrase : en porter le Divin, l'avoir lue, ou en
-  savoir chaque mot. `decider`, `divinVise` et `vue` (`aFinir`) la lisent :
-  un lecteur de plus du Divin d'une visite passe par `souffle`, jamais par
-  `divinDuMoment` seul — il oublierait la phrase qu'on finit. Le verdict dit
+  seuls ») — la phrase dévoilée qu'il a choisi de finir (sa ligne à part
+  `fil`, `sonFil`), sinon le Divin du moment, et rien d'autre : jusqu'au
+  6 décembre 2026, il finissait de lui-même la plus ancienne des retrouvées
+  qu'il ne connaissait pas — une énigme sur un Divin déjà dévoilé, que le
+  propriétaire ne veut plus. Connaître une phrase : en porter le Divin,
+  l'avoir lue, ou en savoir chaque mot. `decider`, `divinVise` et `vue`
+  (`aFinir`) la lisent : un lecteur de plus du Divin d'une visite passe par
+  `souffle`, jamais par `divinDuMoment` seul — il oublierait la phrase qu'on
+  finit.
+- **Un Divin descendu est dévoilé** (le choix du propriétaire du 6 décembre
+  2026 ; la décision « Un Divin descendu se dévoile à tous ») : le Divin du
+  moment le saute (`divinDuMoment`, son `descendus` ; `moment()` dans la
+  classe, que toute lecture du Divin du moment emprunte — le QG compris), et
+  sa phrase se dévoile comme une reconstituée (`phrasesDevoilees`,
+  `phraseVue` `descendu`, `devoile`) : à lire (`lirePhrase`), à finir
+  (`finir`), à compléter mot à mot (`inscrire`) — jamais annoncée comme
+  « retrouvée » (`annoncesDeLAccueil` lit `phrasesReconstituees`, les mots de
+  tous seuls). La liste vient des profils (`descentesEnMemoire`), lue du même lot
+  que les mots de tous (`motsDuSphinx`) puis relue seule à son heure
+  (`divinsDescendus`, par `pret`) : en parallèle, elle ajoutait un
+  aller-retour à la première lecture de la page du QG (`qg-charge.test.ts`). Hors de la porte du
+  Sphinx, la collection et l'accueil : `GET /api/joueur/divins`
+  (`divinsDeTous` — chez qui, sans lui, `PORTEURS_MONTRES` nommés
+  (`nomsAffiches`), jamais un masqué, qui compte parmi les `autres` ; la
+  légende à qui le porte ou l'a lue), `POST /api/joueur/divins/legende`
+  (`lireLaLegende`, la même ligne `lue:<Divin>`) et la première descente de
+  chacun sur l'accueil, une fois, jamais à son porteur, sa page ouverte ou
+  non (`annoncesDesDescentes`, sorte `divin` ; retenue sous
+  `annonce:descendu:<Divin>`, `cleDeLaDescente`, `POST
+  /api/joueur/divins/annonce`) — le jour à minuit, aucun mode : l'heure d'une
+  descente dirait sa règle. `voile-des-divins.test.ts`. Le verdict dit
   quand son mot était le dernier qui manquait à tous (`retrouvee`) : une
   phrase qu'on finit est retrouvée elle aussi, et la visite, qui le devinait
   de `apres.reconstituee`, aurait crié « tous ensemble, vous l'avez
@@ -236,9 +260,13 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   elle se lisait de travers. Une charade y ajoute son découpage.
 - **L'appel de la fiche de l'album reste celui de toujours** —
   `grille-avatars.test.ts` le relit tel quel — : la phrase lui arrive par un
-  contexte (`LeSphinxDeLAlbum`), et elle ne se montre qu'à un Divin pas encore
-  descendu (descendu, il raconte déjà sa légende). Ouverte par la visite, sa
-  fiche reprend le focus sans l'anneau du clavier (`focusVisible: false`).
+  contexte (`LeSphinxDeLAlbum`), et elle ne se montre qu'à un Divin qui n'est
+  pas à lui (le sien raconte déjà sa légende). Descendu sur un autre, ce qu'en
+  disent les Divins de tous arrive par un second contexte (`LesDivinsDeTous`,
+  lu à l'ouverture de la page des Divins, le Sphinx fermé ou non) : peint,
+  chez qui, puis la phrase du Sphinx s'il est ouvert, sinon sa légende lue ou
+  « Il est descendu : lire sa légende ». Ouverte par la visite, sa fiche
+  reprend le focus sans l'anneau du clavier (`focusVisible: false`).
 - **Ses ailes partent en fondu par un masque sur sa toile, jamais repeintes**
   (`.sx-sphinx canvas`, le 24 novembre 2026) : son dessin touche son propre
   cadre en haut, à gauche et à droite, et découpé à `[0, 0, 256, 172]`, le

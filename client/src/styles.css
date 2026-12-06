@@ -13885,6 +13885,23 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
   pointer-events: none;
 }
 .album-nom-voile { color: var(--muted); font-style: italic; font-weight: 500; }
+/* Un Divin descendu sur un autre (le 6 décembre 2026) : peint à tous, son premier porteur à son épaule, l'avatar qu'il
+   porte dans un rond du fond de la page — à la place de la pastille d'un lieu, qu'un Divin n'a pas. */
+.album-porteur {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gemme) 55%, var(--bg));
+  font-size: 17px;
+  line-height: 0;
+}
+.album-chez { align-self: stretch; margin: 0; text-align: center; }
 /* Dans la grille, chaque avatar tient dans son disque — ni gerbe, ni débord,
    ni rayons —, et seul celui qu'on touche ou survole bouge : trente-huit
    médaillons qui tournaient ensemble, pour un seul regardé. */

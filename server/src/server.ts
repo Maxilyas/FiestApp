@@ -638,6 +638,9 @@ export async function createQuizServer(opts: QuizServerOptions) {
   const collectionneurs = new Collectionneurs({ profiles, campagne, jour }, { maintenant: maintenantDuJour })
   // Ce que vaut sa collection, sur sa carte — en soirée comme hors d'elle : de mémoire, au dernier relevé.
   profiles.resumeDuCollectionneur = id => collectionneurs.resume(id)
+  // Un Divin qui descend se montre à tous (le 6 décembre 2026) : sa fiche se refait dans le relevé, la salle des Divins
+  // le montre dès la visite suivante.
+  profiles.divinDescendu = id => collectionneurs.refaireLaFiche(id)
   // L'historique des soirées vit avec la bibliothèque : c'est l'autre chose
   // qui doit survivre à tout.
   const archives = new ArchiveStore(opts.quizDbUrl, opts.quizDbToken)

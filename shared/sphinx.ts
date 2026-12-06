@@ -95,9 +95,16 @@ export interface PhraseDuSphinx {
    */
   reconstituee: boolean
   /**
-   * Retrouvée par tous, et pas encore lue par lui : elle se dévoile à sa
-   * demande (`POST /api/joueur/sphinx/phrase`). Jusque-là, rien de plus que
-   * ses mots, les petits mots offerts, la forme du reste et le compte.
+   * Son Divin est descendu sur quelqu'un (le choix du propriétaire du
+   * 6 décembre 2026) : sa phrase est dévoilée comme une phrase retrouvée —
+   * elle se lit à sa demande —, et le Sphinx ne la cherche plus avec tous.
+   */
+  descendu?: true
+  /**
+   * Retrouvée par tous ou son Divin descendu, et pas encore lue par lui : elle
+   * se dévoile à sa demande (`POST /api/joueur/sphinx/phrase`). Jusque-là, rien
+   * de plus que ses mots, les petits mots offerts, la forme du reste et le
+   * compte.
    */
   aDevoiler?: true
   /**
@@ -230,27 +237,27 @@ export interface SphinxOuvert {
    */
   dejaApparu?: true
   visite: VisiteDuSphinx | null
-  /** La phrase du Divin du moment ; null quand tous les Divins ont leur phrase reconstituée. */
+  /** La phrase du Divin du moment ; null quand tous les Divins sont dévoilés — leur phrase reconstituée, ou descendus. */
   phrase: PhraseDuSphinx | null
   /**
-   * Les phrases que tous ont reconstituées, telles qu'il les voit — entières
+   * Les phrases dévoilées — que tous ont reconstituées, ou d'un Divin
+   * descendu sur quelqu'un (`descendu`) —, telles qu'il les voit : entières
    * seulement s'il les a choisies, s'il porte leur Divin ou s'il en a trouvé
-   * chaque mot : le texte d'une phrase qu'il n'a pas choisie n'arrive pas
+   * chaque mot. Le texte d'une phrase qu'il n'a pas choisie n'arrive pas
    * jusqu'à son navigateur.
    */
   reconstituees: PhraseDuSphinx[]
   /**
    * La phrase dont le Sphinx lui souffle les mots quand ce n'est pas celle du
-   * Divin du moment : une phrase que tous ont retrouvée et qu'il finit à son
-   * rythme (le choix du propriétaire du 26 novembre 2026). `choisie`, il l'a
-   * demandé — « Revenir au Divin du moment » le défait ; sinon le Sphinx n'a
-   * rien d'autre à lui souffler (il porte le Divin du moment, ou toutes les
-   * phrases sont retrouvées) et finit avec lui la plus ancienne.
+   * Divin du moment : une phrase dévoilée qu'il a choisi de finir à son rythme
+   * (le choix du propriétaire du 26 novembre 2026) — « Revenir au Divin du
+   * moment » le défait. Depuis le 6 décembre 2026, le Sphinx ne la choisit
+   * plus de lui-même : les Divins encore voilés passent d'abord.
    */
   aFinir?: PhraseAFinir
 }
 
-/** La phrase retrouvée qu'il finit avec le Sphinx, et s'il l'a choisie. */
+/** La phrase dévoilée qu'il finit avec le Sphinx. `choisie` est toujours vrai depuis le 6 décembre 2026 : gardé pour les pages d'avant. */
 export interface PhraseAFinir {
   divin: { key: string; nom: string }
   choisie: boolean

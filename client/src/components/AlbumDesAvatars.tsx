@@ -1,5 +1,5 @@
 import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Avatar } from './Avatar'
+import { Avatar, AvatarEnLigne } from './Avatar'
 import { Icon, type IconName } from './Icon'
 import { Legendaire } from './Legendaire'
 import { Divin } from './Divin'
@@ -26,7 +26,7 @@ import {
 import { BRANCHES, brancheDe, portrait } from '../../../shared/branches'
 import { COLLECTION } from '../../../shared/avatars'
 import { estScellable, legendaire } from '../../../shared/legendaires'
-import { divin } from '../../../shared/divins'
+import { divin, type DivinDeTous } from '../../../shared/divins'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { aLEclat, brilleChez, eclatChez, type PublicProfileDetail } from '../../../shared/profil'
 import type { PhraseDuSphinx, SphinxOuvert } from '../../../shared/sphinx'
@@ -90,7 +90,7 @@ const CE_QU_ELLE_RANGE: Record<RareteDAvatar, string> = {
   rare: 'Les troisième et quatrième portraits de chaque sentier, et chaque compagnon à sa deuxième forme.',
   epique: 'Le cinquième portrait de chaque sentier, celui qui sort de son cadre, et chaque compagnon à sa troisième forme.',
   legendaire: 'Les légendaires des hauts faits, la forme ultime de chaque sentier, celle de chaque compagnon et sa métamorphose.',
-  divin: 'Ils ne disent pas comment.',
+  divin: 'Ils ne disent pas comment. Descendus sur quelqu’un, ils se montrent à tous.',
 }
 
 const ICONE_DU_LIEU: Record<LieuDAvatar, IconName> = {
@@ -134,15 +134,45 @@ function nomDe(a: AvatarDeLAlbum): string {
   return legendaire(a.cle)?.nom ?? portrait(a.cle)?.nom ?? formeDeCompagnon(a.cle)?.nom ?? divin(a.cle)?.nom ?? a.cle
 }
 
+/** Ses porteurs nommés dans une phrase, chacun l'avatar qu'il porte, à la française : « 🦊 Léa, 🐻 Tom et 2 autres ». */
+function Porteurs({ d }: { d: DivinDeTous }) {
+  const morceaux: ReactNode[] = d.chez.map(p => (
+    <>
+      <AvatarEnLigne de={p} /> {p.nom}
+    </>
+  ))
+  if (d.autres > 0) morceaux.push(`${d.autres} autre${d.autres > 1 ? 's' : ''}`)
+  return (
+    <>
+      {morceaux.map((m, i) => (
+        <Fragment key={i}>
+          {i > 0 && (i === morceaux.length - 1 ? ' et ' : ', ')}
+          {m}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+/** « chez Léa, Tom et 2 autres » : ses porteurs nommés, puis combien d'autres ; un masqué seul, « sur un joueur ». */
+function chezQui(d: DivinDeTous): string {
+  const noms = d.chez.map(p => p.nom)
+  if (noms.length === 0) return d.autres > 1 ? `sur ${d.autres} joueurs` : 'sur un joueur'
+  if (d.autres > 0) return `chez ${noms.join(', ')} et ${d.autres} autre${d.autres > 1 ? 's' : ''}`
+  return noms.length === 1 ? `chez ${noms[0]}` : `chez ${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+}
+
 /**
  * Ce que sa case dit à l'oreille : son nom et sa rareté, à lui ou à gagner,
  * et où. Un Divin pas encore descendu dit son nom, et rien d'autre — ni où,
  * ni comment (invariant 21). Jusqu'au 22 novembre 2026, pas même son nom :
  * dix-huit voiles anonymes, et rien à désirer tant que personne n'en tenait
  * un. Le propriétaire : « J'aime bien que le nom donne un indice justement. »
+ * Descendu sur un autre (le 6 décembre 2026), il dit chez qui — jamais
+ * comment ni quand.
  */
-function ceQueDitLaCase(a: AvatarDeLAlbum, aLui: boolean, porte: boolean, cabinet: boolean | undefined): string {
-  if (a.sorte === 'divin' && !aLui) return `${nomDe(a)}, divin, pas encore descendu`
+function ceQueDitLaCase(a: AvatarDeLAlbum, aLui: boolean, porte: boolean, cabinet: boolean | undefined, descente?: DivinDeTous): string {
+  if (a.sorte === 'divin' && !aLui) return descente ? `${nomDe(a)}, divin, descendu ${chezQui(descente)}` : `${nomDe(a)}, divin, pas encore descendu`
   const rarete = NOM_DE_RARETE_D_AVATAR[a.rarete].toLowerCase()
   if (aLui) return `${nomDe(a)}, ${rarete}${porte ? ', porté' : ', à toi'}`
   return `${nomDe(a)}, ${rarete}, à gagner ${ouIlSeGagne(a, cabinet)}`
@@ -229,6 +259,20 @@ const LeSphinxDeLAlbum = createContext<{
 } | null>(null)
 
 /**
+ * Les Divins descendus sur quelqu'un (le choix du propriétaire du 6 décembre
+ * 2026 : « il serait donc visible par tous dans la collection »), lus quand la
+ * page des Divins s'ouvre, le Sphinx fermé ou non : chez qui, et leur légende
+ * s'il a choisi de la lire. Passé aux fiches par un contexte, comme le Sphinx.
+ */
+const LesDivinsDeTous = createContext<{
+  deTous: ReadonlyMap<string, DivinDeTous>
+  /** « Il est descendu : lire sa légende », confirmé : la légende arrive, à lui pour de bon. */
+  lire: (cle: string) => void
+  /** Le geste refusé — le réseau, un Divin qui n'est plus —, dit sous lui. */
+  refus: { cle: string; motif: string } | null
+} | null>(null)
+
+/**
  * Ce que le Sphinx dit d'un Divin, dans sa fiche (le plan du 24 novembre 2026) :
  * du Divin du moment, sa phrase — ses mots, ses traits, le compte de tous et
  * sa jauge — à tout profil, habitué ou non, et à qui ne l'est pas comment le
@@ -301,11 +345,13 @@ function SaPhrase({
   }
   const retrouvee = sphinx.reconstituees.find(r => r.divin.key === cle)
   if (!retrouvee) return null
+  // Dévoilée par sa descente sur quelqu'un (le 6 décembre 2026), pas par les mots de tous : elle ne se dit pas « retrouvée ».
+  const parSaDescente = !!retrouvee.descendu && !retrouvee.reconstituee
   // Qu'il vient de choisir de lire : ses mots se retournent, comme un mot gagné.
   if (devoilee?.cle === cle) {
     return (
       <div className="album-phrase">
-        <span className="label album-etiquette">Sa phrase, retrouvée par tous</span>
+        <span className="label album-etiquette">{parSaDescente ? 'Sa légende' : 'Sa phrase, retrouvée par tous'}</span>
         <PhraseDuDivin phrase={retrouvee} retourne={devoilee.places} />
       </div>
     )
@@ -313,22 +359,22 @@ function SaPhrase({
   if (retrouvee.legende) {
     return (
       <div className="album-phrase">
-        <span className="label album-etiquette">Sa phrase, reconstituée</span>
+        <span className="label album-etiquette">{parSaDescente ? 'Sa légende' : 'Sa phrase, reconstituée'}</span>
         <p className="serif-note album-phrase-entiere">{espacesFines(`« ${retrouvee.legende} »`)}</p>
       </div>
     )
   }
-  // Celle dont le Sphinx lui souffle les mots : il l'a choisie — il peut revenir au Divin du moment —, ou c'est la plus
-  // ancienne qui lui manque, quand le Divin du moment n'a rien à lui souffler.
+  // Celle dont le Sphinx lui souffle les mots : il l'a choisie — il peut revenir au Divin du moment. Depuis le 6 décembre
+  // 2026, le Sphinx ne la choisit plus de lui-même.
   const laSienne = sphinx.aFinir?.divin.key === cle ? sphinx.aFinir : null
   return (
     <div className="album-phrase">
-      <span className="label album-etiquette">{laSienne ? 'Sa phrase, que tu finis' : 'Sa phrase, retrouvée par tous'}</span>
+      <span className="label album-etiquette">{laSienne ? 'Sa phrase, que tu finis' : parSaDescente ? 'Sa phrase, dévoilée par sa descente' : 'Sa phrase, retrouvée par tous'}</span>
       {/* Pas encore lue : il peut aussi y inscrire, un à un, les mots qu'on lui a dits — à son rythme. */}
       {phraseAInscrire(retrouvee)}
       {devoiler && (
         <button type="button" className="btn btn-primary album-phrase-lire" onClick={() => devoiler(cle)}>
-          La phrase est retrouvée : la lire
+          {parSaDescente ? 'Il est descendu : lire sa légende' : 'La phrase est retrouvée : la lire'}
         </button>
       )}
       {finir && laSienne && (
@@ -394,7 +440,14 @@ export function FicheDeLAvatar({
   const p = portrait(a.cle)
   const f = formeDeCompagnon(a.cle)
   const recit = a.sorte === 'divin' ? (profil.divins ?? []).find(d => d.key === a.cle) : undefined
-  const inconnu = a.sorte === 'divin' && !recit
+  // Descendu sur d'autres (le 6 décembre 2026) : son bijou à tous, chez qui, et sa légende à sa demande.
+  const deTous = useContext(LesDivinsDeTous)
+  const descente = a.sorte === 'divin' ? deTous?.deTous.get(a.cle) : undefined
+  const chezDAutres = !recit && !!descente
+  const inconnu = a.sorte === 'divin' && !recit && !descente
+  // Sa phrase telle que le Sphinx la tient, s'il est ouvert pour lui : elle se dévoile alors comme une phrase retrouvée,
+  // ses mots en or, « La finir avec le Sphinx » à côté.
+  const phraseDuSphinx = chezDAutres && sphinx?.reconstituees.some(r => r.divin.key === a.cle)
   // Son sceau : un légendaire qu'un raccourci donne aussi — le Cabinet — se scelle par son exploit (`estScellable`).
   // Gagné par le raccourci seul, sa voie d'origine reste un but, sa jauge en vue : elle ne valait plus rien.
   const scellable = aLui && !!l && estScellable(l)
@@ -435,6 +488,60 @@ export function FicheDeLAvatar({
       )}
       {a.sorte === 'emoji' && <p className="muted small">Réservé aux profils : l’inscription ne le propose pas.</p>}
       {recit && <p className="serif-note">{recit.legende}</p>}
+      {/* Le sien, et d'autres l'ont aussi : leur prénom, à la suite de sa légende. */}
+      {recit && descente && descente.chez.length > 0 && (
+        <p className="small muted album-chez">
+          {'Aussi chez '}
+          <Porteurs d={descente} />.
+        </p>
+      )}
+      {chezDAutres && descente && (
+        <>
+          <p className="album-chez">
+            {descente.chez.length > 0 ? (
+              <>
+                {'Descendu chez '}
+                <Porteurs d={descente} />.
+              </>
+            ) : (
+              `Descendu ${chezQui(descente)}.`
+            )}
+          </p>
+          <p className="small muted">Comment il descend ne se dit pas.</p>
+          {phraseDuSphinx && sphinx ? (
+            <SaPhrase
+              cle={a.cle}
+              sphinx={sphinx}
+              retourne={retourne}
+              devoiler={duSphinx?.devoiler}
+              finir={duSphinx?.finir}
+              devoilee={duSphinx?.devoilee}
+              refus={duSphinx?.refus}
+              inscrire={duSphinx?.inscrire}
+              inscrit={duSphinx?.inscrit}
+              ouvrirLaCarte={duSphinx?.ouvrirLaCarte}
+            />
+          ) : descente.legende ? (
+            <div className="album-phrase">
+              <span className="label album-etiquette">Sa légende</span>
+              <p className="serif-note album-phrase-entiere">{espacesFines(`« ${descente.legende} »`)}</p>
+            </div>
+          ) : (
+            deTous && (
+              <div className="album-phrase">
+                <button type="button" className="btn btn-primary album-phrase-lire" onClick={() => deTous.lire(a.cle)}>
+                  Il est descendu : lire sa légende
+                </button>
+                {deTous.refus?.cle === a.cle && (
+                  <p className="error small" role="alert">
+                    {deTous.refus.motif}
+                  </p>
+                )}
+              </div>
+            )
+          )}
+        </>
+      )}
       {inconnu && <p className="serif-note">Personne ne sait ce qui le fait descendre. Ceux qui l’ont vu ne le cherchaient pas.</p>}
       {/* Descendu, il raconte déjà sa légende : la phrase du Sphinx n'y ajouterait rien. */}
       {inconnu && sphinx && (
@@ -548,6 +655,44 @@ export function AlbumDesAvatars({
       vivant = false
     }
   }, [surLesDivins]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Les Divins descendus sur quelqu'un (le 6 décembre 2026), lus de même à la demande, mais hors du Sphinx : un Divin
+  // descendu se voit peint dans la collection de chacun, le Sphinx fermé ou non. Rien de lu, ils restent voilés.
+  const [deTous, setDeTous] = useState<ReadonlyMap<string, DivinDeTous> | null>(null)
+  useEffect(() => {
+    if (!surLesDivins || deTous) return
+    let vivant = true
+    api.joueur.divinsDeTous().then(
+      r => {
+        if (vivant) setDeTous(new Map(r.divins.map(d => [d.key, d])))
+      },
+      () => {},
+    )
+    return () => {
+      vivant = false
+    }
+  }, [surLesDivins]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [refusDeLaLegende, setRefusDeLaLegende] = useState<{ cle: string; motif: string } | null>(null)
+  // « Il est descendu : lire sa légende », le Sphinx fermé pour lui : confirmé, la légende arrive, à lui pour de bon.
+  const lireLaLegende = (cle: string) => {
+    void (async () => {
+      const d = deTous?.get(cle)
+      if (!d) return
+      const oui = await confirmDialog({
+        title: 'Lire sa légende ?',
+        message: `${divin(cle)?.nom ?? 'Ce Divin'} est descendu ${chezQui(d)} : sa légende se lit. Tu la verras entière — pour de bon, sur tous tes appareils.`,
+        confirmLabel: 'La lire',
+        cancelLabel: 'Pas maintenant',
+      })
+      if (!oui) return
+      try {
+        const lue = await api.joueur.lireLaLegende(cle)
+        setDeTous(m => (m ? new Map(m).set(cle, lue.divin) : m))
+        setRefusDeLaLegende(null)
+      } catch (e) {
+        setRefusDeLaLegende({ cle, motif: motifDe(e) })
+      }
+    })()
+  }
   // « La phrase est retrouvée : la lire » : confirmé, le serveur la rend entière — à lui pour de bon, sur tous ses
   // appareils —, et ce qu'il ne savait pas s'y retourne.
   const [devoilee, setDevoilee] = useState<{ cle: string; places: number[] } | null>(null)
@@ -558,9 +703,13 @@ export function AlbumDesAvatars({
     void (async () => {
       const avant = sphinx?.reconstituees.find(r => r.divin.key === cle)
       if (!avant) return
+      // Dévoilée par sa descente, elle ne se dit pas « retrouvée » : ce n'est pas le travail de tous.
+      const parSaDescente = !!avant.descendu && !avant.reconstituee
       const oui = await confirmDialog({
-        title: 'Lire la phrase entière ?',
-        message: `Tous ensemble, vous avez retrouvé la phrase ${deNom(avant.divin.nom)}. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`,
+        title: parSaDescente ? 'Lire sa légende ?' : 'Lire la phrase entière ?',
+        message: parSaDescente
+          ? `${avant.divin.nom} est descendu : sa légende se lit. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`
+          : `Tous ensemble, vous avez retrouvé la phrase ${deNom(avant.divin.nom)}. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`,
         confirmLabel: 'La lire',
         cancelLabel: 'Pas maintenant',
       })
@@ -569,6 +718,8 @@ export function AlbumDesAvatars({
         const { phrase } = await api.joueur.lirePhraseDuSphinx(cle)
         setSphinx(s => (s ? { ...s, reconstituees: s.reconstituees.map(r => (r.divin.key === cle ? phrase : r)) } : s))
         setDevoilee({ cle, places: placesDevoilees(avant, phrase) })
+        // La même ligne au serveur : la légende d'un Divin descendu est lue aussi pour la fiche hors du Sphinx.
+        if (phrase.legende) setDeTous(m => (m?.has(cle) ? new Map(m).set(cle, { ...m.get(cle)!, legende: phrase.legende }) : m))
       } catch (e) {
         setRefusDuSphinx({ cle, motif: motifDe(e) })
       }
@@ -636,10 +787,13 @@ export function AlbumDesAvatars({
   }
   const toucher = (k: string) => setOuvert(o => (o === k ? null : k))
 
-  /** Son dessin : en couleur s'il est à lui — éclaté s'il a éclaté —, en silhouette sinon ; en grand dans sa fiche. */
+  /**
+   * Son dessin : en couleur s'il est à lui — éclaté s'il a éclaté —, en silhouette sinon ; en grand dans sa fiche. Un Divin
+   * descendu sur un autre se montre peint à tous (le 6 décembre 2026) ; sur personne, sous son voile.
+   */
   const dessin = (a: AvatarDeLAlbum, aLui: boolean, grand = false): ReactNode => {
     if (a.sorte === 'legendaire') return <Legendaire cle={a.cle} verrouille={!aLui} eclat={aLui && brille(a.cle)} grand={grand} />
-    if (a.sorte === 'divin') return <Divin cle={a.cle} verrouille={!aLui} grand={grand} />
+    if (a.sorte === 'divin') return <Divin cle={a.cle} verrouille={!aLui && !deTous?.has(a.cle)} grand={grand} />
     if (a.sorte === 'portrait') {
       return Portrait && dessinDuPortrait(dessins, a.cle) ? <Portrait cle={a.cle} verrouille={!aLui} eclat={aLui && brille(a.cle)} grand={grand} /> : <span className="pt" aria-hidden="true" />
     }
@@ -658,8 +812,9 @@ export function AlbumDesAvatars({
       <p className="gemme-legende" style={gemmeDAvatar(choisie.rarete)}>
         <b>{`${NOM_DE_RARETE_D_AVATAR[choisie.rarete]} · ${choisie.acquis} sur ${choisie.total}.`}</b> {CE_QU_ELLE_RANGE[choisie.rarete]}
       </p>
-      {/* Ce que le Sphinx dit des Divins, jusqu'à leurs fiches. */}
+      {/* Ce que le Sphinx dit des Divins, et ceux qui sont descendus, jusqu'à leurs fiches. */}
       {carte}
+      <LesDivinsDeTous.Provider value={deTous ? { deTous, lire: lireLaLegende, refus: refusDeLaLegende } : null}>
       <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirLaCarte } : null}>
         <div
           className={'album-avatars' + (choisie.rarete === 'divin' ? ' album-divins' : '')}
@@ -674,6 +829,8 @@ export function AlbumDesAvatars({
             const niveau = a.sorte === 'emoji' && !aLui ? COLLECTION.find(c => c.emoji === a.cle)?.niveau : undefined
             // Le Divin du moment, celui dont le Sphinx souffle les mots : sa case s'allume, sa fiche montre sa phrase.
             const duMoment = !aLui && sphinx?.phrase?.divin.key === a.cle
+            // Descendu sur un autre : peint, son premier porteur nommé à son épaule — jamais compté comme à lui.
+            const descente = !aLui && a.sorte === 'divin' ? deTous?.get(a.cle) : undefined
             return (
               <Fragment key={a.cle}>
                 <button
@@ -681,7 +838,7 @@ export function AlbumDesAvatars({
                   className={'album-case' + (aLui ? '' : ' album-manque') + (a.sorte === 'emoji' ? ' album-emoji' : '') + (duMoment ? ' album-moment' : '')}
                   aria-expanded={ouvert === a.cle}
                   aria-controls={ouvert === a.cle ? 'fiche-avatar' : undefined}
-                  aria-label={ceQueDitLaCase(a, aLui, lePorte, cabinet) + (duMoment ? ', le Divin du moment' : '')}
+                  aria-label={ceQueDitLaCase(a, aLui, lePorte, cabinet, descente) + (duMoment ? ', le Divin du moment' : '')}
                   onClick={() => toucher(a.cle)}
                 >
                   <span className="album-medaillon" aria-hidden="true">
@@ -692,9 +849,14 @@ export function AlbumDesAvatars({
                       <Icon name="check" />
                     </span>
                   )}
+                  {descente?.chez[0] && (
+                    <span className="album-porteur" aria-hidden="true">
+                      <AvatarEnLigne de={descente.chez[0]} />
+                    </span>
+                  )}
                   {/* Un Divin dit son nom sous sa case, descendu ou non : c'est tout ce qu'on sait de lui, et de quoi le chercher. */}
                   {a.sorte === 'divin' && (
-                    <span className={'album-nom' + (aLui ? '' : ' album-nom-voile')} aria-hidden="true">
+                    <span className={'album-nom' + (aLui || descente ? '' : ' album-nom-voile')} aria-hidden="true">
                       {nomDe(a)}
                     </span>
                   )}
@@ -719,6 +881,7 @@ export function AlbumDesAvatars({
           })}
         </div>
       </LeSphinxDeLAlbum.Provider>
+      </LesDivinsDeTous.Provider>
       {lieux.length > 0 && (
         <p className="album-legende muted small">
           {lieux.map(x => (
@@ -731,7 +894,7 @@ export function AlbumDesAvatars({
       )}
       <p className="muted small">
         {choisie.rarete === 'divin'
-          ? 'Ceux qui ne sont pas descendus restent voilés : ils ne disent que leur nom.'
+          ? 'Descendus sur quelqu’un, ils se montrent à tous, et chez qui. Les autres restent voilés : ils ne disent que leur nom.'
           : espacesFines('En couleur, ceux qui sont à toi ; en silhouette dorée, ceux qui restent. Touche-les : comment les obtenir.')}
       </p>
     </div>

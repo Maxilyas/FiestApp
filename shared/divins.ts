@@ -15,6 +15,12 @@
 // est descendu.
 //
 // Comme le reste du profil, un Divin ne donne AUCUN avantage de jeu.
+//
+// Depuis le 6 décembre 2026, un Divin descendu sur quelqu'un se montre à
+// tous, peint, avec qui l'a — et sa légende se lit à la demande (`DivinDeTous`).
+// Sa règle, elle, ne quitte toujours pas le serveur.
+
+import type { ApparenceDeLAvatar } from './profil'
 
 export interface Divin {
   key: string
@@ -60,4 +66,39 @@ export interface DivinDescendu {
   legende: string
   /** Un Divin de l'ombre se gagne en tombant. */
   ton: 'eclat' | 'ombre'
+}
+
+/** Combien de ses porteurs un Divin descendu nomme dans la collection des autres, avant « +N ». */
+export const PORTEURS_MONTRES = 3
+
+/** Un porteur d'un Divin, tel que tous le voient : son prénom comme il se lit (invariant 17), et l'avatar qu'il porte. */
+export type PorteurDUnDivin = { id: string; nom: string; avatar: string } & ApparenceDeLAvatar
+
+/**
+ * Un Divin descendu sur quelqu'un, tel que tout profil le voit dans sa
+ * collection (le choix du propriétaire du 6 décembre 2026 : « il serait donc
+ * visible par tous dans la collection ») : son bijou, chez qui — jamais
+ * comment ni quand —, et sa légende s'il a choisi de la lire.
+ */
+export interface DivinDeTous {
+  key: string
+  /** Ses porteurs, du premier sur qui il est descendu au dernier, `PORTEURS_MONTRES` au plus — jamais un masqué. */
+  chez: PorteurDUnDivin[]
+  /** Combien d'autres le tiennent, au-delà de ceux nommés, un masqué compris. */
+  autres: number
+  /** Il le porte lui-même. */
+  aLui?: true
+  /** Sa légende entière : il le porte, ou il a choisi de la lire. Absente sinon : elle se lit à sa demande. */
+  legende?: string
+}
+
+/** `GET /api/joueur/divins` : les Divins descendus sur quelqu'un, dans l'ordre du catalogue. */
+export interface DivinsDeTous {
+  divins: DivinDeTous[]
+}
+
+/** `POST /api/joueur/divins/legende` (`{ divin }`) : sa légende, lue pour de bon, sur tous ses appareils. */
+export interface LegendeLue {
+  accuse: true
+  divin: DivinDeTous
 }
