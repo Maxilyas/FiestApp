@@ -1,0 +1,282 @@
+/* ── Le Signal · Légendaire, le deuxième butin de l'Invasion ──
+   La console de nuit qui a rallié la résistance contre l'Invasion
+   (`shared/invasion.ts`, le 6 décembre 2026) : un bleu presque noir, le
+   phosphore sarcelle de l'écran, l'ambre chaud des voyants ; la balise, au
+   coin haut droit, bat ses ondes, et la ligne du signal court au bas de
+   l'écran. Tu à qui ne l'a pas (`themesMontres`, `shared/themes.ts`).
+
+   Chargée à la demande (`client/src/themeJoueur.ts`), sur le seul
+   téléphone du profil qui porte ce thème. Les jetons de couleur
+   remplacent ceux de Velours (`styles.css`) ; rien n'est peint — le budget
+   des peintures va à sa marche du podium — : le décor est en CSS et en SVG
+   de la feuille, dans trois couches fixes, chacune à la taille de ce
+   qu'elle montre (règle `css.md`) — les cercles de la balise et son voyant
+   (`body::before`, immobiles), l'onde qui en part (`body::after`, par
+   `transform` et `opacity`), la ligne du signal (`#root::before`, une bande
+   basse qui glisse d'un pas de son motif). Elles ne captent jamais un doigt,
+   se retirent sous une feuille ouverte (`styles.css`), et s'arrêtent si le
+   système demande moins de mouvement. `design.test.ts` en mesure les
+   contrastes.
+
+   Rien n'y peint une carte à fond : chaque règle qui la toucherait s'en
+   écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
+   nocturne sous tous les thèmes (`fonds.test.ts`). */
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/themes/barlow-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/themes/barlow-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/themes/barlow-700.woff2') format('woff2');
+}
+
+/* La nuit de la console, le phosphore de l'écran ; l'ambre des voyants tient
+   le focus et les relevés, pour qu'ils sautent aux yeux sur le sarcelle. */
+:root[data-theme='lesignal'] {
+  --bg: #050b14;
+  --bg-halo: #0b2430;
+  --bg-raised: #0a1622;
+  --ink: #e8f6f3;
+  --muted: #9db6bb;
+  --accent: #2fe0c4;
+  --accent-rgb: 47, 224, 196;
+  --accent-hover: #63ecd6;
+  --accent-text: #4fe8d0;
+  --accent-text-hover: #93f3e4;
+  --focus: #ffc15e;
+  --on-accent: #03141a;
+  --alert: #ff7a6b;
+  --alert-rgb: 255, 122, 107;
+  --alert-hover: #ff988c;
+  --on-alert: #050b14;
+  /* Des surfaces de console presque opaques : la ligne du signal court au bas
+     de l'écran, là où passent les cartes, et une surface translucide la
+     laissait passer sous leur texte (« Un légendaire au bout », 4,36:1 au
+     premier rendu de l'accueil). */
+  --surface: rgba(9, 22, 33, 0.92);
+  --surface-faint: rgba(8, 19, 29, 0.88);
+  --surface-strong: rgba(120, 240, 220, 0.09);
+  --track: rgba(47, 224, 196, 0.16);
+  --edge: rgba(47, 224, 196, 0.26);
+  --edge-strong: rgba(47, 224, 196, 0.62);
+  --accent-soft: rgba(47, 224, 196, 0.14);
+  --scroll-thumb: rgba(47, 224, 196, 0.34);
+  --backdrop: rgba(1, 4, 9, 0.76);
+  --shape-0: #ff7a8a;
+  --shape-1: #ffc15e;
+  --shape-2: #7aa8ff;
+  --shape-3: #6ff0a8;
+  --bronze-text: #e6ab7e;
+  --argent-text: #cfdcea;
+  --anneau-legendaire: #e0935a;
+  --anneau-divin: #a99ad6;
+  --anneau-collection: #7fbf95;
+  --anneau-collection-haut: #7fa6dd;
+  color-scheme: dark;
+}
+
+:root[data-theme='lesignal'] {
+  /* Barlow, une grotesque d'instrument, pour les titres et la question ; le
+     texte courant garde celle de la maison. */
+  --serif: Barlow, 'Segoe UI', sans-serif;
+  --radius: 10px;
+  --radius-sm: 7px;
+  font-synthesis: none;
+  /* Le carré de la balise, centré sur elle : son voyant au coin haut droit, à
+     10 px des bords ; ses ondes vont jusqu'aux deux tiers d'un téléphone. */
+  --ls-onde: min(132vw, 500px);
+  --ls-balise: 10px;
+  /* Ses cercles : un trait sur deux en pointillés, une couronne de graduations,
+     et le voyant d'ambre au centre. */
+  --ls-cercles: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'><g fill='none' stroke='%232fe0c4'><circle cx='240' cy='240' r='34' stroke-opacity='.34' stroke-width='1.2'/><circle cx='240' cy='240' r='66' stroke-opacity='.24' stroke-dasharray='3 5'/><circle cx='240' cy='240' r='102' stroke-opacity='.2' stroke-width='1.1'/><circle cx='240' cy='240' r='142' stroke-opacity='.16' stroke-width='6' stroke-dasharray='1 14'/><circle cx='240' cy='240' r='182' stroke-opacity='.13' stroke-dasharray='4 7'/><circle cx='240' cy='240' r='230' stroke-opacity='.09'/></g><circle cx='240' cy='240' r='13' fill='%23ffc15e' fill-opacity='.16'/><circle cx='240' cy='240' r='4.5' fill='%23ffc15e' fill-opacity='.9'/></svg>");
+  /* L'onde qui part de la balise : deux cercles, le premier plus vif. */
+  --ls-pulsation: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'><g fill='none' stroke='%234fe8d0'><circle cx='240' cy='240' r='234' stroke-opacity='.5' stroke-width='3'/><circle cx='240' cy='240' r='204' stroke-opacity='.26' stroke-width='1.5'/></g></svg>");
+  /* La ligne du signal, une tuile de 360 × 80 qui se raccorde à elle-même : le
+     tracé sarcelle et son écho d'ambre, plus faible. */
+  --ls-ligne: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='80' viewBox='0 0 360 80'><path d='M0 40H34L36 39.6L38 39.9L40 40.5L42 40.7L44 39.9L46 38.9L48 39L50 40.6L52 42L54 41.2L56 38.4L58 36.9L60 39.2L62 43.2L64 44L66 39.7L68 34.9L70 35.7L72 42.2L74 46.9L76 43.6L78 35.4L80 32L82 38.1L84 46.9L86 47.8L88 39.5L90 31.6L92 33.6L94 43L96 48.6L98 44.1L100 35.2L102 32.4L104 38.3L106 45.5L108 45.7L110 39.7L112 34.9L114 36.4L116 41.5L118 44L120 41.7L122 38.2L124 37.3L126 39.5L128 41.6L130 41.5L132 39.9L134 38.9L136 39.3L138 40.3L140 40.7L142 40H360' fill='none' stroke='%23ffc15e' stroke-opacity='.16' stroke-width='1.2'/><path d='M0 40H102.5L105 40.4L107.5 40.5L110 40L112.5 39.2L115 39.1L117.5 40L120 41.3L122.5 41.5L125 40L127.5 37.9L130 37.5L132.5 40L135 43.3L137.5 43.8L140 40L142.5 35L145 34.4L147.5 40L150 47L152.5 47.8L155 40L157.5 30.5L160 29.6L162.5 40L165 52.2L167.5 53.2L170 40L172.5 25L175 24.1L177.5 40L180 57.5L182.5 58.2L185 40L187.5 20.6L190 20.1L192.5 40L195 60.6L197.5 60.7L200 40L202.5 19.3L205 19.4L207.5 40L210 59.9L212.5 59.4L215 40L217.5 21.8L220 22.5L222.5 40L225 55.9L227.5 55L230 40L232.5 26.8L235 27.8L237.5 40L240 50.4L242.5 49.5L245 40L247.5 32.2L250 33L252.5 40L255 45.6L257.5 45L260 40L262.5 36.2L265 36.7L267.5 40L270 42.5L272.5 42.1L275 40L277.5 38.5L280 38.7L282.5 40L285 40.9L287.5 40.8L290 40L292.5 39.5L295 39.6L297.5 40H360' fill='none' stroke='%232fe0c4' stroke-opacity='.26' stroke-width='1.6' stroke-linejoin='round'/></svg>");
+}
+
+/* La nuit de la console : une lueur sarcelle sous la balise, en haut à droite,
+   et l'ambre des voyants qui monte du bas de l'écran. */
+:root[data-theme='lesignal'] body {
+  background-color: #050b14;
+  background-image: radial-gradient(70% 42% at 100% 0%, rgba(47, 224, 196, .13), transparent 70%), radial-gradient(90% 30% at 50% 106%, rgba(255, 193, 94, .09), transparent 72%), linear-gradient(#050b14, #07131f);
+  background-size: 100% 100vh;
+  background-repeat: no-repeat;
+}
+
+/* La balise : ses cercles et son voyant, immobiles. */
+:root[data-theme='lesignal'] body::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  top: calc(var(--ls-balise) - var(--ls-onde) / 2);
+  right: calc(var(--ls-balise) - var(--ls-onde) / 2);
+  width: var(--ls-onde);
+  height: var(--ls-onde);
+  background: var(--ls-cercles) center / 100% 100% no-repeat;
+}
+
+/* Son onde : un seul calque, à la taille des cercles, qui grandit depuis la
+   balise et s'efface — par `transform` et `opacity`, rien d'autre. */
+:root[data-theme='lesignal'] body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  top: calc(var(--ls-balise) - var(--ls-onde) / 2);
+  right: calc(var(--ls-balise) - var(--ls-onde) / 2);
+  width: var(--ls-onde);
+  height: var(--ls-onde);
+  background: var(--ls-pulsation) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scale(.1);
+  animation: lesignal-onde 4.2s cubic-bezier(.2, .6, .4, 1) infinite;
+}
+
+:root[data-theme='lesignal'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* La ligne du signal, au bas de l'écran, sous le contenu : une bande de
+   80 px, plus large que l'écran d'un pas de son motif, qui glisse de ce pas
+   et se raccorde à elle-même. Elle court au ras de la barre du menu, sa
+   moitié basse cachée dessous (`--haut-du-menu`, que pose le corps ; au bas
+   de l'écran sans menu) : posée plus haut, à 13 % de l'écran, elle passait
+   derrière le texte posé à même la page (« Que veulent dire ces mots ? »). */
+:root[data-theme='lesignal'] #root::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  left: 0;
+  right: -360px;
+  bottom: calc(var(--haut-du-menu, 0px) - 28px);
+  height: 80px;
+  background: var(--ls-ligne) 0 0 / 360px 80px repeat-x;
+  animation: lesignal-ligne 10s linear infinite;
+}
+
+:root[data-theme='lesignal'] .card:where(:not(.carte-fond, .carte-fond *)),
+:root[data-theme='lesignal'] .ans-btn:not(.correct):not(.chosen),
+:root[data-theme='lesignal'] .onglets {
+  background: rgba(8, 19, 30, .9);
+  border-color: rgba(47, 224, 196, .3);
+  box-shadow: inset 0 1px 0 rgba(147, 243, 228, .1), 0 0 18px rgba(47, 224, 196, .05);
+}
+
+:root[data-theme='lesignal'] .ans-btn {
+  font-weight: 600;
+}
+
+:root[data-theme='lesignal'] .ans-btn.chosen {
+  background: rgba(47, 224, 196, .14);
+  border: 1.5px solid #4fe8d0;
+  box-shadow: 0 0 14px rgba(47, 224, 196, .35);
+}
+
+:root[data-theme='lesignal'] .quiz-question {
+  font-weight: 700;
+  font-size: 27px;
+  line-height: 1.16;
+  letter-spacing: .005em;
+}
+
+:root[data-theme='lesignal'] .quiz-categorie::before {
+  content: '◉ ';
+  color: #ffc15e;
+}
+
+:root[data-theme='lesignal'] .timer-track {
+  height: 5px;
+  border-radius: 2px;
+}
+
+:root[data-theme='lesignal'] .timer-fill,
+:root[data-theme='lesignal'] .xp-fill {
+  background: linear-gradient(90deg, #ffc15e, #2fe0c4);
+}
+
+/* Les secondes s'allument à l'ambre d'un voyant ; pressées ou en pause, elles
+   reprennent la couleur que leur donne la maison. */
+:root[data-theme='lesignal'] .timer-seconds:not(.urgent):not(.paused) {
+  color: #ffc15e;
+  text-shadow: 0 0 10px rgba(255, 193, 94, .45);
+}
+
+:root[data-theme='lesignal'] .result-banner .big,
+:root[data-theme='lesignal'] .fin-xp {
+  color: #ffc15e;
+  text-shadow: 0 0 14px rgba(255, 193, 94, .4);
+}
+
+:root[data-theme='lesignal'] .btn-primary {
+  box-shadow: 0 0 16px rgba(47, 224, 196, .4);
+  letter-spacing: .02em;
+}
+
+:root[data-theme='lesignal'] .lb-row.me {
+  background: rgba(47, 224, 196, .12);
+  border-color: #2fe0c4;
+}
+
+:root[data-theme='lesignal'] h1,
+:root[data-theme='lesignal'] h2,
+:root[data-theme='lesignal'] h3 {
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+@keyframes lesignal-onde {
+  0% {
+    opacity: 0;
+    transform: scale(.1);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes lesignal-ligne {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-360px);
+  }
+}
+
+/* Moins de mouvement, demandé par le système : la balise et la ligne restent,
+   immobiles, et l'onde se tait. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='lesignal'] body::after,
+  :root[data-theme='lesignal'] #root::before {
+    animation: none !important;
+  }
+  /* Immobile, l'onde ne montrerait rien : une couche qui ne montre rien n'existe pas (règle `css.md`). */
+  :root[data-theme='lesignal'] body::after {
+    content: none;
+  }
+}

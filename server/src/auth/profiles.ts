@@ -4164,6 +4164,8 @@ export class ProfileStore {
       if (!t) throw new Error('Ce thème n’existe pas')
       const boutique = await this.boutiqueDe(rec, jour)
       if (boutique.possedes.includes(t.key)) throw new Error('Ce thème est déjà à toi')
+      // Le butin de l'Invasion ne se nomme qu'à qui l'a : même à l'achat, il n'existe pas.
+      if (t.invasion) throw new Error('Ce thème n’existe pas')
       if (t.gagne) throw new Error(`Le thème ${t.nom} ne se vend pas : il se gagne avec ${t.gagne.regle}`)
       if (t.saison && !enBoutique(t, jour)) throw new Error(`Le thème ${t.nom} revient en boutique ${t.saison.periode}`)
       const prix = prixDe(t)
@@ -5504,6 +5506,8 @@ export class ProfileStore {
       if (!themeGagne(choisi, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) {
         // Un thème du puits, le puits restant une surprise pour lui : le refus ne dit pas sa règle, il n'existe pas.
         if ('puits' in choisi.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
+        // Le butin de l'Invasion ne se nomme qu'à qui l'a (`themesMontres`) : sa règle dirait ce qu'il ne doit pas voir.
+        if (choisi.invasion) throw new Error('Ce thème n’existe pas')
         throw new Error(`Le thème ${choisi.nom} se gagne avec ${choisi.gagne.regle}`)
       }
     } else if (choisi.rarete !== 'offert' && !(await this.achatsDe(id)).themes.has(choisi.key)) {
@@ -5526,6 +5530,7 @@ export class ProfileStore {
       if (t.gagne) {
         if (themeGagne(t, { maitres, recompenses: this.recompensesOf(id), puits: this.puitsDuProfil?.(id)?.stats.profondeur })) continue
         if ('puits' in t.gagne.par && !this.puitsMontreA(id)) throw new Error('Ce thème n’existe pas')
+        if (t.invasion) throw new Error('Ce thème n’existe pas')
         throw new Error(`Le thème ${t.nom} se gagne avec ${t.gagne.regle}`)
       }
       if (t.rarete !== 'offert' && !achats!.themes.has(t.key)) throw new Error(`Le thème ${t.nom} s’achète d’abord, en confettis`)

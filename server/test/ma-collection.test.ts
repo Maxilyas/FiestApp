@@ -766,6 +766,8 @@ test('la boutique ne montre que ce qui se vend : ceux qui se gagnent ont leur li
     'Le Sommet → La série (/campagne)',
     'Le Papyrus → Le puits du Sphinx (/puits)',
     'La Nuit du Sphinx → Le puits du Sphinx (/puits)',
+    // Le butin de l'Invasion : sa fiche ne se montre qu'à qui l'a (`themesMontres`), mais elle dit où, comme les autres.
+    'Le Signal → L’Invasion (/campagne#invasion)',
   ])
   // Chaque thème qui se gagne dit où : un thème de plus devra le dire aussi.
   for (const t of THEMES.filter(t => t.gagne)) assert.match(t.gagne!.ou.lien, /^\/(campagne|jour|puits)/, t.key)

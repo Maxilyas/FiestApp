@@ -4,9 +4,15 @@
 // bonne réponse jamais avant la sienne (invariant 1), la carte qui bouge, un
 // territoire libéré, un Général et ses appels, la brèche d'un maître, la
 // plaque de la saison close.
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import Database from 'better-sqlite3'
+import { ProfileStore } from '../src/auth/profiles'
+import { THEMES, themesMontres } from '../../shared/themes'
+import { compteDeLaCollection } from '../../shared/collection'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
@@ -335,5 +341,54 @@ test('le butin atteint se range chez qui a aidé, une fois, et chez personne d�
     assert.ok(!(moi.profile.hautsFaits ?? []).some(h => h.key.startsWith('invasion:')), 'une voie rangée n’est pas un trophée')
   } finally {
     await banc.close()
+  }
+})
+
+// Le thème du butin, au magasin des profils : tant que sa ligne n'est pas rangée chez lui, il n'existe pas — ni à
+// porter, ni pour sa plaque, ni au fil des jours, ni à l'achat, ni dans le compte de sa collection ; rangée, il se
+// porte et se compte.
+const dossiers: string[] = []
+after(() => {
+  for (const d of dossiers) rmSync(d, { recursive: true, force: true })
+})
+
+test('le thème du butin n’existe pas pour qui ne l’a pas, et se porte une fois rangé', async () => {
+  const d = mkdtempSync(path.join(tmpdir(), 'quizz-invasion-signal-'))
+  dossiers.push(d)
+  const profils = new ProfileStore(`file:${path.join(d, 'profils.db')}`)
+  await profils.init()
+  try {
+    const { profile } = await profils.register({ login: 'lea', password: 'motdepasse1', name: 'Léa', avatar: '🦊' })
+    const id = profile.id
+    const jour = '2026-12-25'
+    const detail = async () => {
+      const p = (await profils.byId(id))!
+      return { ...(await profils.toDetail(p)), boutique: await profils.boutiqueDe(p, jour) }
+    }
+    const compte = async () => compteDeLaCollection((await detail()) as never).familles.find(f => f.famille === 'style')!.parties.find(p => p.partie === 'themes')!
+
+    // Sans sa ligne : ni règle ni nom dans les refus, et rien dans la collection.
+    await assert.rejects(profils.update(id, { theme: 'lesignal' }), (e: Error) => e.message === 'Ce thème n’existe pas')
+    await assert.rejects(profils.update(id, { plaque: 'lesignal' }), (e: Error) => e.message === 'Ce thème n’existe pas')
+    await assert.rejects(profils.update(id, { rotation: { themes: ['ivoire', 'lesignal'], fetes: false } }), (e: Error) => e.message === 'Ce thème n’existe pas')
+    await assert.rejects(profils.acheterTheme(id, 'lesignal', jour), (e: Error) => e.message === 'Ce thème n’existe pas')
+    let dd = await detail()
+    assert.ok(!dd.boutique.possedes.includes('lesignal'))
+    assert.ok(!themesMontres(dd.boutique.possedes, dd.puitsMontre).some(t => t.invasion))
+    const sans = (await compte()).total
+    assert.equal(sans, themesMontres([], dd.puitsMontre).length)
+    assert.ok(sans < THEMES.length)
+
+    // Sa ligne rangée — ce que l'Invasion fait au deuxième palier de son butin : il est à lui, se porte et se compte.
+    await profils.ranger(id, '#invasion:essai', ['invasion:signal'])
+    dd = await detail()
+    assert.ok(dd.boutique.possedes.includes('lesignal'))
+    assert.equal((await compte()).total, sans + 1)
+    await profils.update(id, { theme: 'lesignal' })
+    assert.equal((await profils.byId(id))!.theme, 'lesignal')
+    await profils.update(id, { plaque: 'lesignal' })
+    await assert.rejects(profils.acheterTheme(id, 'lesignal', jour), /déjà à toi/)
+  } finally {
+    profils.close()
   }
 })

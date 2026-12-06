@@ -35,6 +35,8 @@ after(() => {
 })
 
 const CLES = ['papyrus', 'nuitdusphinx'] as const
+// Le catalogue que montre un puits ouvert : tous les thèmes, moins celui de l'Invasion, qu'aucun profil de ces épreuves n'a.
+const TOUS = THEMES.filter(t => !t.invasion).length
 const stats = (profondeur: number): StatsDuPuits => ({ ...RIEN_DU_PUITS, profondeur })
 const rien: CeQuOuvreUnTheme = { maitres: 0, recompenses: new Map() }
 
@@ -121,8 +123,8 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     // Pas de puits (la production) : rien du puits, et le compte de tous n'a pas bougé.
     let d = await detail()
     assert.equal(d.puitsMontre, false)
-    assert.equal(themesMontres(d.boutique!.possedes, d.puitsMontre).length, THEMES.length - 2)
-    assert.equal((await compte()).total, THEMES.length - 2)
+    assert.equal(themesMontres(d.boutique!.possedes, d.puitsMontre).length, TOUS - 2)
+    assert.equal((await compte()).total, TOUS - 2)
     // Le refus ne dit pas la règle d'un thème que personne ne devrait connaître.
     await assert.rejects(profils.update(id, { theme: 'papyrus' }), /Ce thème n’existe pas/)
     await assert.rejects(profils.update(id, { plaque: 'nuitdusphinx' }), /n’existe pas/)
@@ -132,14 +134,14 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     profils.puitsDuProfil = () => null
     d = await detail()
     assert.equal(d.puitsMontre, false)
-    assert.equal((await compte()).total, THEMES.length - 2)
+    assert.equal((await compte()).total, TOUS - 2)
     await assert.rejects(profils.update(id, { theme: 'nuitdusphinx' }), /Ce thème n’existe pas/)
 
     // Le puits ouvert : les deux se montrent et se comptent, à gagner — et leur lieu mène au puits.
     profils.puitsOuvert = () => true
     d = await detail()
     assert.equal(d.puitsMontre, true)
-    assert.equal((await compte()).total, THEMES.length)
+    assert.equal((await compte()).total, TOUS)
     assert.deepEqual(themesMontres(d.boutique!.possedes, d.puitsMontre).filter(t => THEMES_DU_PUITS.includes(t)).map(t => t.gagne!.ou.lien), ['/puits', '/puits'])
     await assert.rejects(profils.update(id, { theme: 'papyrus' }), /se gagne avec le palier 100 du puits du Sphinx/)
 
@@ -149,16 +151,16 @@ test('scellé pour lui, le puits ne se nomme pas : ni le refus, ni la liste, ni 
     d = await detail()
     assert.equal(d.puitsMontre, true)
     assert.ok(d.boutique!.possedes.includes('papyrus'))
-    assert.equal((await compte()).total, THEMES.length)
+    assert.equal((await compte()).total, TOUS)
   } finally {
     profils.close()
   }
 })
 
 test('le catalogue montré : un thème du puits qu’il possède se montre toujours', () => {
-  assert.equal(themesMontres([], false).length, THEMES.length - 2)
-  assert.equal(themesMontres(undefined, undefined).length, THEMES.length - 2)
-  assert.equal(themesMontres([], true).length, THEMES.length)
+  assert.equal(themesMontres([], false).length, TOUS - 2)
+  assert.equal(themesMontres(undefined, undefined).length, TOUS - 2)
+  assert.equal(themesMontres([], true).length, TOUS)
   assert.deepEqual(themesMontres(['papyrus'], false).filter(t => THEMES_DU_PUITS.includes(t)).map(t => t.key), ['papyrus'])
   // Les autres thèmes ne dépendent jamais du puits.
   assert.ok(themesMontres([], false).every(t => !THEMES_DU_PUITS.includes(t)))

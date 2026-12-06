@@ -1161,6 +1161,16 @@ export const MARCHES_A_PEINDRE: { cle: string; fond: FondDUneMarche; sujet: stri
     sujet:
       'Theme — the Night of the Sphinx, earned by descending to depth eighty in the Sphinx’s well: the front face of the step is one flat block of deep midnight-blue basalt inlaid with fine gold lines and tiny gold stars, filling the rectangle edge to edge, with a gilded moulding along its top; the medallion is a round gold plaque, exactly the circle of the sketch; on its top corners, one small object each: a small gold sphinx lying down, seen from the side, on one side, a small lit oil lamp with a tiny steady flame on the other. Palette: night blue-black (#0a0f20), warm gold (#d9b56a), pale gold (#f3dea6).',
   },
+  {
+    cle: 'lesignal',
+    fond: 'magenta',
+    // Le butin de l'Invasion (le 6 décembre 2026) : la console de nuit qui a rallié la résistance. Sa face se dit pleine
+    // et son médaillon petit, la leçon du Grand Bleu et de l'Almanach ; ses ondes gravées à plat, jamais en rayons qui
+    // déborderaient sur le fond. Au premier tirage, la balise était un pylône en treillis deux fois plus haut que sa
+    // case, ses jours roses du magenta du fond : elle se dit basse et pleine, pas plus haute que le micro.
+    sujet:
+      'Theme — the Signal, the night radio console that rallied the resistance against an alien invasion, earned only together by the players of an Invasion season: the front face of the step is one flat panel of dark navy-black brushed metal, as wide as the whole rectangle of the sketch — its left and right edges exactly on the sides of the rectangle —, filling it edge to edge, with fine concentric arcs of radio waves engraved flat across it in glowing phosphor teal, a thin glowing teal oscilloscope waveform line running across its lower half, a row of tiny round amber indicator lights along its gilded top moulding; no dashed line, no seam of the sketch anywhere; the medallion is a SMALL round dial of glass ringed in gold and brushed steel, a calm dark teal glow inside, exactly the circle of the sketch — the same place and the same size, about a quarter of the width of the face, not bigger —; the top surface of the step is exactly the thin band of the sketch, at the same height, never higher; on its top corners, one small, low object each, both no taller than the small dashed boxes: a small vintage brass radio microphone on one side, and on the other a small squat signal beacon — a round amber lamp inside a little brass cage on a short solid brass base, no taller than the microphone, no tower, no mast, no lattice, no openwork. Palette: navy black (#050b14), phosphor teal (#2fe0c4), warm amber (#ffc15e), brushed steel, gold.',
+  },
 ]
 
 // Une marche par plaque du catalogue — par camp pour les Deux Bannières —,

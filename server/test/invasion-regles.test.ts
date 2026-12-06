@@ -13,6 +13,9 @@ import { COMPAGNONS_DE_LA_BOUTIQUE, COMPAGNON_DE_L_INVASION, compagnon, compagno
 import { avatarDeLAlbum, pagesDeLAlbum } from '../../shared/album'
 import { CLE_DE_LA_TERRE, FONDS, fondsMontres, fondsOuverts } from '../../shared/fonds'
 import { CLE_DE_LA_MEMOIRE, LEGENDAIRE_DE_L_INVASION, PRIX_DES_GRANDS_PRIX, estUneVoieRangee, legendaire, legendairesVisibles } from '../../shared/legendaires'
+import { CLE_DU_SIGNAL, THEMES, enBoutique, themeGagne, themesMontres } from '../../shared/themes'
+import { etapesDeLaPiste } from '../../shared/pistes'
+import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
 import {
   ASSAUT_REUSSI,
   BASE,
@@ -356,4 +359,32 @@ test('le compagnon du butin : le Transfuge, hors de la boutique, tu à qui ne l�
 // « dix-neuf territoires repris ». Un calibrage qui les bouge réécrit ces phrases (`shared/style.ts`, `shared/album.ts`).
 test('les paliers du butin, tels que les phrases les disent', () => {
   assert.deepEqual(PALIERS_DU_BUTIN.map(p => [p.objet, p.liberes]), [['fond', 7], ['theme', 13], ['compagnon', 19], ['avatar', null]])
+})
+
+// Le thème du butin : sa ligne rangée l'ouvre, et seule elle ; tu à qui ne l'a pas — la collection, la loge et leurs
+// comptes passent par `themesMontres` — ; jamais en boutique, jamais sur une piste, qui le nommerait.
+test('le thème du butin : le Signal, ouvert par sa ligne rangée, tu à qui ne l’a pas', () => {
+  assert.equal(CLE_DU_SIGNAL, CLES_DU_BUTIN.theme)
+  const deLInvasion = THEMES.filter(x => x.invasion)
+  assert.equal(deLInvasion.length, 1)
+  const t = deLInvasion[0]
+  assert.equal(t.key, 'lesignal')
+  assert.equal(t.nom, NOMS_DU_BUTIN.theme)
+  assert.equal(t.rarete, 'legendaire')
+  assert.deepEqual(t.gagne?.par, { cle: CLES_DU_BUTIN.theme })
+  // Rien d'autre ne l'ouvre : ni les maîtres, ni les trophées, ni la profondeur, ni les autres lignes du butin.
+  const tout = new Map<string, number>([['hf:laurier', 999], ['hf:alpiniste:3', 1], ['hf:infatigable:2', 1], [CLES_DU_BUTIN.fond, 1], [CLES_DU_BUTIN.avatar, 1], [CLES_DU_BUTIN.compagnon, 1]])
+  assert.ok(!themeGagne(t, { maitres: 12, recompenses: tout, puits: 9999 }), 'rien d’autre ne l’ouvre')
+  assert.ok(themeGagne(t, { maitres: 0, recompenses: new Map([[CLES_DU_BUTIN.theme, 1]]) }), 'sa ligne rangée l’ouvre')
+  assert.ok(estUneVoieRangee(CLES_DU_BUTIN.theme), 'une voie rangée, pas un trophée')
+  for (const puits of [false, true]) {
+    assert.ok(!themesMontres([], puits).some(x => x.invasion), `tu, le puits ${puits ? 'ouvert' : 'scellé'}`)
+    assert.ok(!themesMontres(undefined, puits).some(x => x.invasion), `tu sans liste, le puits ${puits ? 'ouvert' : 'scellé'}`)
+    assert.ok(themesMontres(['velours', 'lesignal'], puits).some(x => x.invasion), `montré à qui l’a, le puits ${puits ? 'ouvert' : 'scellé'}`)
+  }
+  // Jamais en boutique, en aucune saison.
+  for (const jour of ['2026-03-15', '2026-12-25', '2027-07-14']) assert.equal(enBoutique(t, jour), false, jour)
+  // Aucune étape d'aucune piste ne le donne : elle le nommerait à qui ne l'a pas.
+  const surUnePiste = [...HAUTS_FAITS_DE_CARRIERE.map(h => h.key), 'maitres', 'pages'].flatMap(p => etapesDeLaPiste(p)).filter(e => e.recompenses.some(r => r.cle === t.key))
+  assert.equal(surUnePiste.length, 0)
 })
