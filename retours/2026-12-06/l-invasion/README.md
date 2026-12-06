@@ -1,4 +1,4 @@
-# La Reconquête — la maquette (6 décembre 2026)
+# L'Invasion — la maquette (6 décembre 2026)
 
 « Quelqu'un a eu les 12 maîtres du sentiers et j'aurais aimé débloquer un
 palier de sentier supplémentaire mais qui sort un peu de l'ordinaire », puis,
@@ -10,7 +10,7 @@ difficultés à faire […] on a des essais qui sont limité […] on peut chois
 d'envoyer les personnes sur des thèmes spécifiques. […] plus on arrive à
 repousser plus c'est compliqué dans les thèmes » (le propriétaire).
 
-Rien n'est codé : la maquette est à juger avant le plan.
+La maquette est validée le même jour ; le plan par étapes : `plan.md`.
 
 ## La maquette
 
@@ -18,10 +18,11 @@ Dix écrans de téléphone (390 × 844), dans le Velours, et la carte en composa
 à quatre scènes, sur une planche Design privée :
 <https://claude.ai/artifact/8bcsq9FN1brKwp5bWKiyiY>. Les prénoms sont
 inventés ; Léa y est le Général. Les nombres (emprise, bonus, seuils) sont des
-exemples, cohérents d'un écran à l'autre.
+exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
+(`plan.md`).
 
 1. **La carte, dans l'onglet Sentiers** — une barre fine sous les onglets de
-   la campagne, « Les sentiers » et « La Reconquête », comme celle
+   la campagne, « Les sentiers » et « L'Invasion », comme celle
    d'« Apprendre » ; la saison et son jour, la carte, les territoires repris
    et le butin qui vient, l'appel du Général et l'escouade qui attend, les
    assauts du jour.
@@ -54,16 +55,19 @@ exemples, cohérents d'un écran à l'autre.
   des essais limités, et l'on choisit où porter l'effort.
 - **Dans l'onglet Sentiers** (« Je mettrais le jeu dans l'onglet sentier »).
 - **Le butin** : « Compagnon extraterrestre, thème et fond me plaise bien et
-  peut être un avatar aussi ».
+  peut être un avatar aussi » — l'avatar à la chute du vaisseau-mère.
 - **Rien de plus dans la collection** : « Je ne veux pas rajouter de drapeaux
   ou choses comme ça dans la collection ».
-- « Créer une maquette stp avec tes recommandations et les miennes » : ce
-  qu'il n'a pas tranché prend la recommandation, ci-dessous.
+- **Le nom : L'Invasion** (« Je n'aime pas le nom La Reconquête »).
+- **La saison 1 : les vacances de Noël**, du samedi 19 décembre 2026 au
+  dimanche 3 janvier 2027 — seize jours, les mêmes pour les trois zones
+  (education.gouv.fr ; reprise des cours le lundi 4 janvier).
+- « Sinon les recommandations me vont » : elles suivent.
 
-## Les recommandations prises par défaut
+## Les recommandations retenues
 
 - **Les Amnésiens**, des envahisseurs qui dévorent le savoir : on les bat en
-  sachant. Noms provisoires, comme « La Reconquête ».
+  sachant.
 - **Les 25 pays de la base** (`famille: 'pays'`, `shared/sujets.ts`), la
   France pour base, puis le vaisseau-mère (l'astronomie, Star Wars,
   Stargate). Chaque territoire a trois fronts : son pays et deux thèmes de la
@@ -77,33 +81,27 @@ exemples, cohérents d'un écran à l'autre.
   réussissent l'assaut ; **chaque bonne réponse compte**, même dans un assaut
   raté (1 d'emprise pour une facile, 2 moyenne, 3 difficile, 5 experte). Une
   bonne réponse paie comme en série, rien de plus.
-- **Le Général** — le joueur aux douze maîtres — lance chaque soir l'appel du
-  lendemain sur deux territoires (+50 %) : c'est le palier d'après les
-  maîtres. **Une brèche** : un maître de sentier qui réussit un assaut sur un
-  front de sa catégorie le double pour tous pendant 24 h.
+- **Les Généraux** — ceux qui tiennent les douze maîtres — lancent chaque soir
+  l'appel du lendemain sur deux territoires (+50 %) : c'est le palier d'après
+  les maîtres. À plusieurs, les deux premiers appels posés valent. **Une
+  brèche** : un maître de sentier qui réussit un assaut sur un front de sa
+  catégorie le double pour tous pendant 24 h.
 - **Les bastions** (la Russie, les États-Unis, la Chine, l'Australie) ne
   cèdent qu'à une escouade de trois assauts réussis en 48 h ; incomplète, ses
   dégâts tombent quand même, sans le bonus. **Le tir groupé** : trois
-  résistants le même jour sur un territoire, +25 % pour eux trois.
+  résistants le même jour sur un territoire, +25 % pour eux trois. Les bonus
+  ne s'additionnent pas : le plus fort compte.
 - **Une riposte douce** : un front sans assaut regagne 5 % d'emprise par nuit ;
   un territoire libéré ne se perd jamais.
-- **Une saison de 28 jours**, puis une nouvelle invasion sur une carte neuve.
-  L'emprise est réglée pour que libérer toute la Terre reste un exploit, et se
-  réajuste chaque lundi d'après les joueurs actifs (7 à 13 par jour en
-  campagne en novembre 2026, `retours/2026-11-08/`).
+- **5 assauts dans la saison** pour avoir aidé, et recevoir le butin atteint.
+- **Une saison**, puis une nouvelle invasion sur une carte neuve. L'emprise est
+  réglée pour que libérer toute la Terre reste un exploit, et se réajuste
+  chaque lundi d'après les joueurs actifs (7 à 13 par jour en campagne en
+  novembre 2026, `retours/2026-11-08/`).
 - **Pas de classement** : les noms restent sur la carte. Ceux qui n'ont pas
   joué n'ont que la plaque de la saison.
-
-## À trancher
-
-- La date de la saison 1 : les vacances de Noël (serré) ou janvier.
-- L'avatar : au vaisseau-mère, comme ici, ou pas d'avatar.
-- Le Général : un seul (le premier aux douze maîtres) ou tous ceux qui les
-  tiennent.
-- Le seuil pour avoir aidé (5 assauts ?).
-- L'accueil : rien de plus que le point d'or sur l'onglet Sentiers, ou une
-  ligne.
-- Plus tard : une mission du jour sur la Reconquête ; un quiz de soirée qui
+- **L'accueil** : le point d'or sur l'onglet Sentiers, rien de plus.
+- Plus tard : une mission du jour sur l'Invasion ; un quiz de soirée qui
   compterait comme l'assaut de la salle.
 
 ## Ce que la construction devra tenir
