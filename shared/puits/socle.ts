@@ -64,6 +64,13 @@ export interface Fiche {
    * son Sphinx sans faute : son rejeu ne change jamais.
    */
   faillible?: true
+  /**
+   * Un chemin qui se réussit d'une traite : s'y faire prendre, même une fois, coûte la troisième étoile de la partie
+   * (`etoilesDe`). Pour les salles où l'on ne voit pas ce qui guette — les gardiens dans le noir, le 6 décembre 2026,
+   * « je veux que les gens y arrivent d'un coup » : sans ce prix, se faire prendre exprès montrait ce que la salle cache.
+   * Observer reste gratuit : attendre, puis « Du début », n'est pas une défaite.
+   */
+  dUneTraite?: true
 }
 
 export type Fin = { gagne: true } | { perdu: string } | null
@@ -698,8 +705,12 @@ function etoilesSansAide(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick
   if (m.socle === 'sonde') return verdict.coups != null && r.coups <= verdict.coups ? 3 : 2
   if (m.socle === 'pose' || verdict.coups == null) return r.tours === 0 ? 3 : 2
   const n = mesureDe(m, f, r)
-  return n <= verdict.coups ? 3 : n <= verdict.coups * 1.5 ? 2 : 1
+  const aSesPas = n <= verdict.coups ? 3 : n <= verdict.coups * 1.5 ? 2 : 1
+  // D'une traite : une défaite dans la partie, et la plus belle façon n'est plus à lui — jamais moins que ses pas.
+  return f.dUneTraite && r.defaites > 0 ? (Math.min(ETOILES_APRES_UNE_PRISE, aSesPas) as 1 | 2 | 3) : aSesPas
 }
+/** Les étoiles au plus d'un chemin à réussir d'une traite (`Fiche.dUneTraite`) où l'on s'est fait prendre : un choix de produit (`docs/reference/baremes.md`). */
+export const ETOILES_APRES_UNE_PRISE = 2
 /** Ce qu'une partie compte contre le plus court : ses coups, ou ce que son moule mesure à leur place (`Moule.mesure`). */
 export const mesureDe = (m: MouleQuelconque, f: Fiche, r: Pick<Rejeu<unknown>, 'coups'> & Partial<Pick<Rejeu<unknown>, 'etat'>>): number =>
   m.mesure && r.etat !== undefined ? m.mesure(f, r.etat) : r.coups

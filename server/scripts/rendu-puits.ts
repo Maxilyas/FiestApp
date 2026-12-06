@@ -697,7 +697,8 @@ try {
         const ligne = page.locator('.pz-ligne', { has: page.locator('.pz-nom', { hasText: new RegExp(`^${f.titre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}$`) }) })
         await ligne.first().tap()
         await page.waitForSelector('.pz-recit')
-        await versLaSalle(page, m.cle)
+        // Les gardiens du noir proposent leur exemple gardien par gardien, de salle en salle : ses photos portent le nom de la salle.
+        await versLaSalle(page, m.cle === 'gardiens' ? f.id : m.cle)
         const seLit = m.socle === 'preuve' || m.socle === 'lettre'
         await photo(page, `30-${m.cle}-${f.id}-depart`, seLit)
         // Une allumette en main : le pied dit qu'elle se repose, et elle-même se touche pour la reposer (la tablée du
@@ -720,6 +721,26 @@ try {
           await page.getByRole('button', { name: 'Un indice' }).tap()
           await page.waitForTimeout(600)
           await photo(page, `30-${m.cle}-${f.id}-souffle`, seLit)
+        }
+        // Les gardiens dans le noir (le 6 décembre 2026) : un gardien touché fait redire sa règle au Sphinx ; puis un
+        // premier pas qui fait prendre — le plateau figé montre en rouge ce qui a vu, et le Sphinx dit l'étoile perdue.
+        // Un pas raté, jamais un pas de la solution : la photo ne dit que ce qu'il ne fallait pas faire.
+        if (m.cle === 'gardiens' && (f as { noir?: true }).noir) {
+          await page.locator('.pz-ga-case:has(.pz-ga-pion):not(:has(circle[r="10"]))').first().tap()
+          await photo(page, `30-${m.cle}-${f.id}-regle`)
+          const depart = m.depart(f, 0)
+          const fatal = (m.coups!(f, depart) as { va: string }[]).find(coup => { const e = m.jouer(f, depart, coup).etat; const fin = e && m.fini(f, e); return !!fin && 'perdu' in fin })
+          if (fatal) {
+            const fleches: Record<string, string> = { h: 'Un pas vers le haut', b: 'Un pas vers le bas', g: 'Un pas à gauche', d: 'Un pas à droite', reste: 'Attendre' }
+            await page.getByRole('button', { name: fleches[fatal.va]!, exact: true }).tap()
+            // Le plateau ne reste figé qu'une seconde et demie : la photo se prend dedans.
+            await photo(page, `30-${m.cle}-${f.id}-pris`)
+            const rouges = await page.locator('.pz-ga-vue').count()
+            console.log(`   ${f.id} : pris au premier pas, ${rouges} case${rouges > 1 ? 's' : ''} en rouge ; le Sphinx : « ${(await page.locator('.sx-boite').innerText()).replace(/\s+/g, ' ').trim()} »`)
+            if (!rouges) soucis.push(`${f.id} : pris, et rien ne montre ce qui a vu`)
+            await page.waitForTimeout(1800)
+            if (await page.locator('.pz-ga-vue').count()) soucis.push(`${f.id} : le rouge reste après la prise`)
+          }
         }
         await page.getByRole('button', { name: 'Langue au chat' }).tap()
         await page.getByRole('button', { name: 'Oui, montre-moi' }).tap()

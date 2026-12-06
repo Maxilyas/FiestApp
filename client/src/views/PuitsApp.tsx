@@ -19,8 +19,8 @@ import { Atelier, Margelle, cleDesInventions } from './puits/Margelle'
 import { Profonds } from './puits/Profonds'
 import { EtoilesDuPuits, GesteColle, Glyphe, Points } from './puits/Pieces'
 import { Salle } from './puits/Salle'
-import { apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, ditLeGenreFerme, ditLeGenreFini, resteDit } from './puits/partie'
-import { EXEMPLES } from './puits/exemples'
+import { UNE_ETOILE_DE_MOINS, apresUnCoup, apresUneAnnulation, bilanDe, compteurDe, ditLeGenreFerme, ditLeGenreFini, resteDit } from './puits/partie'
+import { exempleDe, type Exemple } from './puits/exemples'
 import { MONTRES_A_LA_FIN, PLATEAUX } from './puits/plateaux'
 
 // La page du puits du Sphinx (`/puits`, la maquette validée le 28 novembre
@@ -55,8 +55,8 @@ type Vue =
   | { v: 'atelier' }
   | { v: 'profonds' }
   | { v: 'recit' }
-  /** « Montre-moi » : l'exemple joué du genre, à son pas (`EXEMPLES`). */
-  | { v: 'exemple'; pas: number }
+  /** « Montre-moi » : l'exemple joué du genre, à son pas — sa scène est celle que `exempleDe` a choisie pour cette énigme. */
+  | { v: 'exemple'; pas: number; Scene: Exemple['Scene'] }
   | { v: 'salle' }
   | { v: 'fin'; fin: FinDUnePartie; bilan: string | null }
   | { v: 'etapes'; etapes: readonly string[]; vues: number }
@@ -486,28 +486,31 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
         setVue({ v: 'recit' })
         for (const phrase of sur.fiche.recit) await dire(j, phrase)
       }
-      const exemple = EXEMPLES[sur.info.cle]
+      // Ce qu'il y a à montrer pour cette énigme-ci : l'exemple de son genre, une fois par téléphone — ou, aux gardiens
+      // du noir, ceux de ses gardiens que ce téléphone n'a pas encore vus (`exempleDe`).
+      const choix = exempleDe(sur.info.cle, sur.fiche, exemplesOfferts(), relu)
       let montre = false
-      if (exemple && (relu || !exemplesOfferts().includes(sur.info.cle))) {
+      if (choix) {
+        const { exemple } = choix
         // Proposé, il ne se repropose plus de lui-même : sa réponse est donnée, « Relire » le ramène.
-        retenirLExemple(sur.info.cle)
+        for (const cle of choix.cles) retenirLExemple(cle)
         // Sous la carte de l'énigme, même le récit passé ou la partie reprise : la question ne se pose pas sur l'atelier.
         setVue({ v: 'recit' })
-        const veut = await demander(j, 'Je te montre sur un exemple ?', [
+        const veut = await demander(j, exemple.question ?? 'Je te montre sur un exemple ?', [
           ['oui', 'Oui, montre-moi'],
           ['non', 'Non, je joue'],
         ])
         if (veut === 'oui') {
           montre = true
           for (const [pas, phrase] of exemple.pas.entries()) {
-            setVue({ v: 'exemple', pas })
+            setVue({ v: 'exemple', pas, Scene: exemple.Scene })
             await dire(j, phrase)
           }
         }
       }
       setVue({ v: 'salle' })
       // La règle est écrite au-dessus du plateau : le Sphinx ne la redit pas.
-      await ecrire(j, montre && exemple ? exemple.aToi : sur.info.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
+      await ecrire(j, montre && choix ? choix.exemple.aToi : sur.info.socle === 'duel' ? 'À toi. Tu commences.' : 'À toi.')
     },
     [demander, dire, ecrire],
   )
@@ -764,7 +767,9 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
       poserLeJeu(avant => (encoreLa(avant) ? { ...avant, montre: { etat: malheur.etat }, fige: true } : avant))
       // Là où elle ferait descendre, ce qu'il reste d'essais pour descendre, puis, une fois, qu'on peut chercher encore — jamais le sable.
       const reste = sur.fiche.essais != null && feraitDescendre(sur.partie) && r.rejeu.defaites <= sur.fiche.essais ? resteDit(sur.fiche.essais - r.rejeu.defaites) : ''
-      parler(reste ? `${malheur.phrase} ${reste}` : malheur.phrase)
+      // Une énigme à réussir d'une traite : sa première prise coûte la troisième étoile, et c'est le moment de le dire.
+      const etoile = sur.fiche.dUneTraite && r.rejeu.defaites === 1 ? UNE_ETOILE_DE_MOINS : ''
+      parler([malheur.phrase, reste, etoile].filter(Boolean).join(' '))
       window.setTimeout(() => poserLeJeu(avant => (encoreLa(avant) && avant.montre ? { ...avant, montre: null, fige: false } : avant)), calme ? 600 : 1700)
       // Un duel perdu : le plateau reparti, le Sphinx dit à quel coup la partie a tourné — sa défaite a eu le temps de se
       // lire. Seulement s'il n'a ni rejoué ni rien demandé depuis : une réplique neuve couperait sa question.
@@ -1177,14 +1182,14 @@ export function SceneDuPuits({ depart }: { depart: PageDuPuits }) {
             </button>
           </div>
         )}
-        {vue.v === 'exemple' && jeu && EXEMPLES[jeu.info.cle] && (
+        {vue.v === 'exemple' && jeu && (
           <section className="pz-exemple pz-vue">
             <p className="pz-sourcil">Un exemple</p>
             <h2 className="pz-titre" tabIndex={-1}>
               {espacesFines(jeu.info.nom)}
             </h2>
             {(() => {
-              const Scene = EXEMPLES[jeu.info.cle]!.Scene
+              const Scene = vue.Scene
               // Une scène par pas, remontée à chacun : ce qui s'y trace repart de rien.
               return <Scene key={vue.pas} pas={vue.pas} />
             })()}

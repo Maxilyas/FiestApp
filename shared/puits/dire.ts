@@ -63,7 +63,10 @@ export function bilanDe(m: MouleQuelconque, f: Fiche, verdict: Verdict, r: Pick<
   if (f.essais != null) return r.defaites === 0 ? `Du premier coup${aide}.` : `Au ${r.defaites + 1}ᵉ essai${aide}.`
   const n = mesureDe(m, f, r)
   if (m.socle !== 'chemin' || verdict.coups == null || m.jauge?.(f, m.depart(f, 0))) return `${u(n)}.`
-  return n <= verdict.coups ? `${u(n)} : on ne fait pas mieux.` : `${u(n)}. On peut le faire en ${verdict.coups}.`
+  // D'une traite (`Fiche.dUneTraite`) : au plus court mais pris en chemin, la troisième étoile manque — « on ne fait
+  // pas mieux » seul, sous deux étoiles, se lirait comme un faux compte.
+  if (n <= verdict.coups) return f.dUneTraite && r.defaites > 0 ? `${u(n)} : on ne fait pas mieux — mais tu t’es fait prendre.` : `${u(n)} : on ne fait pas mieux.`
+  return `${u(n)}. On peut le faire en ${verdict.coups}.`
 }
 
 /**
@@ -90,6 +93,13 @@ export const ditLeGenreFini = (nom: string): string => `*${nom}* : je t’en inv
  * plus, comme `ditLeGenreFini`.
  */
 export const ditLeGenreFerme = (nom: string): string => `*${nom}* : finis d’abord mon Livre.`
+
+/**
+ * Ce que le Sphinx ajoute à la première prise d'une énigme à réussir d'une traite (`Fiche.dUneTraite`, les gardiens
+ * dans le noir) : la troisième étoile vient de partir, et c'est à ce moment-là qu'il faut le savoir. Avec la phrase de
+ * la prise, deux lignes de sa boîte au plus (`puits-ecran.test.ts`).
+ */
+export const UNE_ETOILE_DE_MOINS = 'Une étoile de moins.'
 
 /**
  * Ce que le Sphinx ajoute à une défaite d'une corde quand la fiche compte ses essais : ce qu'il reste pour descendre,

@@ -1,190 +1,270 @@
 # Les gardiens : l'essai
 
-Le 6 décembre 2026. **Rien de ceci n'est dans l'application** : deux règles, six
-salles et une maquette à jouer, à valider par le propriétaire avant la moindre
-ligne de code du puits.
+Le 6 décembre 2026. Des règles, des salles et deux maquettes à jouer, jugées par
+le propriétaire avant la moindre ligne de code du puits. **La seconde est
+codée depuis le même jour** (« applique tes recommandations et code ») : six
+salles « dans le noir » au Livre, à la suite des trois veilles — ce qui a été
+fait et tranché est dit en bas, « Codé le 6 décembre », et la décision est au
+registre (`docs/architecture/decisions.md`, « Les gardiens dans le noir »).
+
+- `maquette.html` — la première : la clé et le veilleur. **Jugée le jour même :
+  « tout est trop prévisible ».**
+- `maquette-2.html` — la deuxième, faite après avoir regardé comment les jeux du
+  genre s'y prennent : on ne voit plus ce que les gardiens voient, et l'un d'eux
+  réagit au joueur. **Jugée le même jour : « c'est plus sympa », « c'est plus
+  de la stratégie », « le curieux se comprend »** — avec deux retouches, faites
+  (plus bas : « Ce qu'il en a dit »).
 
 ## D'où il vient
 
 La phase 6 du plan (`retours/2026-12-05/le-puits-revu/phase-6.md`) proposait des
 variantes de règle pour les inventions, genre par genre. Le propriétaire a
-demandé un avis franc : « Est-ce que les variantes amènent quelque chose de fun
-et différent, ou c'est plus difficile sans vraiment un challenge ou une logique
-différente ? Je veux vraiment avoir quelque chose qui change, et devoir avoir
-plusieurs règles combinées intelligemment. »
+demandé un avis franc : « Je veux vraiment avoir quelque chose qui change, et
+devoir avoir plusieurs règles combinées intelligemment. » La réponse donnée :
+des règles qui se combinent ne se tirent pas, elles s'écrivent — une suite de
+salles au Livre, sur **un seul genre** d'abord, à juger en jouant.
 
-La réponse donnée : pas comme proposé. Une variante tirée au hasard par genre
-donne surtout « la même énigme, en plus pénible ». Ce qu'il décrit — des règles
-qui se combinent **intelligemment** — ne sort pas d'un tirage : ça s'écrit, salle
-par salle, dans le Livre, comme une suite qui apprend une règle, puis l'autre,
-puis les croise. D'où cet essai sur **un seul genre**, les gardiens, à juger en
-jouant avant de l'étendre (« Oui parfait, fais cela »).
+## Le verdict sur la première maquette
 
-Les gardiens ont été choisis parce que leur règle est courte, qu'elle se lit
-sur le plateau, et que leurs trois énigmes écrites ne diffèrent que par la
-taille de la salle et le nombre de rondes.
+« Tout est trop prévisible. Il faudrait qu'on ne voie pas la détection des
+gardiens, qu'ils aient des patterns plus compliqués. »
 
-## La règle d'aujourd'hui
+Il a raison, et la cause est dans ce que la salle montre : les rondes en
+pointillés, les cases regardées en rouge, des cycles de quatre à huit pas. Tout
+est sous les yeux ; il ne reste qu'un calcul de minutage. La clé et le veilleur
+allongeaient ce calcul sans le changer.
 
-Un tour : tu fais un pas (ou tu attends), puis chaque gardien fait un pas de sa
-ronde, toujours la même. Tu es pris si un gardien est sur ta case, s'il regarde
-ta case — **il voit la case où il va** —, ou si vous échangez vos places.
-Atteindre l'escalier gagne avant tout le reste. Pris, on repart de l'entrée.
+## Ce que font les jeux du genre
 
-## Les deux règles à l'essai
+Regardé le 6 décembre 2026 : les puzzles d'infiltration au tour par tour
+(Hitman GO, Lara Croft GO, Deus Ex GO), Invisible, Inc., et ce que leurs auteurs
+et la critique en disent. Les pages n'ont pas pu être ouvertes depuis cette
+session (le réseau ne les laisse pas passer) : ce qui suit vient des résumés
+de recherche et de la connaissance de ces jeux, à recouper avant de le citer
+ailleurs.
 
-**La clé.** Une case porte une clé, et l'escalier est scellé. Passer sur la
-case de la clé la prend ; tant qu'on ne l'a pas, monter sur l'escalier est
-refusé en mots (« L'escalier est scellé : il te faut la clé. »), sans pas
-compté ni défaite. Pris, on repart de l'entrée sans la clé.
+1. **Ils ne dessinent pas ce que le garde voit : ils montrent où il regarde.**
+   Dans Hitman GO, chaque garde a une règle simple, lisible à son costume et à
+   son orientation — celui qui ne bouge pas et regarde droit devant, celui qui
+   fait des allers-retours, celui qui pivote d'un demi-tour à chaque tour, le
+   chien qui te flaire à deux cases, le tireur qui voit toute sa ligne (et qu'un
+   autre garde peut masquer). Le joueur déduit ; rien n'est peint au sol.
+2. **Ils ne rallongent pas les rondes : leurs gardes réagissent.** Dans Deus Ex
+   GO, un garde qui t'aperçoit fonce vers toi, et retourne à son poste quand tu
+   sors de sa ligne — on l'attire loin pour passer. Dans Lara Croft GO, on
+   attire une salamandre jusque sous une scie. Dans Hitman GO, un caillou lancé
+   déplace les gardes. Être vu n'est plus une faute : c'est un outil. La
+   difficulté vient de ce qu'on leur fait faire, pas de ce qu'on mémorise.
+3. **Plus de règles ne fait pas plus d'intérêt.** Le reproche d'une critique de
+   Hitman GO, traduit : ses nouveaux gardes rendent les puzzles « plus
+   compliqués, pas plus intéressants ». Une ronde plus longue, c'est plus
+   d'attente ; un garde qui réagit, c'est une idée de plus.
+4. **Ce qu'on cache doit rester juste.** Le concepteur de Mark of the Ninja
+   demande que la logique du jeu soit transparente, pour ne pas tâtonner, et que
+   l'échec coûte peu. Les jeux de tactique (Shadow Tactics, Desperados III) ne
+   montrent le cône de vision qu'à la demande. D'où, ici : le rouge ne paraît
+   qu'**après** avoir été pris — ce qui t'a vu, jamais ce qui te verrait —, et
+   chaque gardien s'explique en images, hors de la salle.
 
-Ce qu'elle change : la salle n'est plus une traversée mais un aller, un détour
-et un retour — on passe la même ronde deux fois, à deux moments de son cycle,
-et le chemin le plus droit vers l'escalier ne sert à rien.
+Sources : la fiche de Hitman GO chez
+[Giant Bomb](https://www.giantbomb.com/wd/3030-46020), sa critique chez
+[Game Informer](https://www.gameinformer.com/games/hitman_go/b/ios/archive/2016/02/23/hitman-go-review-game-informer.aspx)
+et [PC Gamer](https://www.pcgamer.com/hitman-go-definitive-edition-review) ;
+Deus Ex GO ([Wikipédia](https://en.wikipedia.org/wiki/Deus_Ex_Go),
+[Android Central](https://www.androidcentral.com/beginners-guide-how-play-deus-ex-go)) ;
+Lara Croft GO ([Wikipédia](https://en.wikipedia.org/wiki/Lara_Croft_Go),
+[Pocket Gamer](https://www.pocketgamer.com/articles/067192/lara-croft-go-one-of-the-best-puzzle-games-this-year/)) ;
+les règles de Mark of the Ninja
+([PC Gamer](https://pcgamer.com/stealth-game-design-mark-of-the-ninja),
+[Game Developer](https://gamedeveloper.com/design/-i-mark-of-the-ninja-i-s-five-stealth-design-rules)) ;
+Invisible, Inc.
+([Game Developer](https://www.gamedeveloper.com/design/lesson-the-problems-of-modern-stealth-design-and-how-invisible-inc-solves-them)) ;
+le cône à la demande de Shadow Tactics
+([Game Developer](https://gamedeveloper.com/design/game-design-deep-dive-dynamic-detection-in-i-shadow-tactics-i-)) ;
+« subir ou agir » en infiltration
+([Game Developer](https://www.gamedeveloper.com/design/reactive-vs-active-stealth-in-game-design)).
 
-**Le veilleur.** Un gardien d'une autre sorte, dessiné avec un œil. Il marche
-comme les autres, mais il voit **toute sa rangée devant lui** — chaque case
-dans le sens de sa marche — jusqu'à un pilier ou au mur. Derrière lui, il ne
-voit rien, et il se retourne au bout de sa ronde.
+## La deuxième maquette
 
-Ce qu'il change : un gardien ordinaire se contourne ; un veilleur coupe la
-salle en deux, et on ne passe sa rangée qu'**à l'abri d'un pilier** ou **dans
-son dos**, en le suivant. Les piliers, jusque-là des obstacles, deviennent des
-abris.
+### Ce qu'on voit
 
-**Ensemble.** La clé au bout de la rangée d'un veilleur : il faut la prendre
-pendant qu'il s'éloigne, s'abriter quand il revient, repasser derrière lui.
-Aucune des deux règles ne suffit à elle seule à lire la salle.
+Plus de rondes au sol, plus de cases rouges. Chaque gardien est dessiné vu de
+dessus, **son nez tourné vers où il regarde** : c'est tout ce qu'on sait de lui.
+Un « ! » paraît sur le curieux quand il a vu quelque chose.
 
-Les deux règles se lisent sur le plateau sans une ligne de texte de plus : la
-clé et l'escalier barré se voient, et les cases que le veilleur regarde sont
-teintées du même rouge que celle d'un gardien — il y en a seulement plusieurs.
+**« Qui sont-ils ? »** — l'explication en images, toujours à portée : la
+légende sous la salle, un gardien qu'on touche, un bouton sur la liste. Une
+fiche par gardien de la salle, chacun **montré en train de faire ce qu'il
+fait** dans une petite salle fabriquée pour lui, en boucle : le rondier et la
+case devant lui, la girouette et sa rangée qui tourne, le curieux qui voit,
+vient, regarde et rentre, et « l'un cache l'autre ». C'est le seul endroit où
+se voient le rouge (pris) et le mauve (le curieux vient voir). Ses images
+sortent de la règle même, pas d'un dessin à part ; la partie attend où elle en
+est.
 
-## Les six salles
+### Trois gardiens, une règle chacun
 
-Elles iraient au Livre, à la suite des trois énigmes écrites du genre
-(niveaux 1, 2 et 3). Aucune solution ici ni dans la maquette (le secret du
-Sphinx) : seulement ce que chacune apprend.
+De près — la case juste devant lui —, **tout gardien attrape**. Ils diffèrent
+par ce qu'ils font et par ce qu'ils voient au loin.
+
+| | Ce qu'il fait | Ce qu'il voit au loin |
+|---|---|---|
+| **Le rondier** | Sa ronde, toujours la même — une boucle, une ligne ou un coude, de quatre à douze pas, qu'on ne voit plus | Rien |
+| **La girouette** | Ne bouge pas : un quart de tour à chaque tour, vers sa droite | Toute sa rangée : **pris** |
+| **Le curieux** | Garde son poste, tant que rien ne l'intrigue | Toute sa rangée : **il vient voir** là où il t'a vu, y regarde un tour, puis rentre |
+
+Deux règles pour tous : un pilier arrête un regard, et **un gardien ne voit pas
+à travers un autre**. La clé de la première maquette reste (l'escalier scellé).
+
+Un tour : toi d'abord ; puis chaque gardien bouge selon ce qu'il savait ; puis
+chacun regarde. Tout est déterminé — pas un tirage —, et la partie se rejoue de
+la liste de ses gestes comme aujourd'hui.
+
+Ce que le curieux change : il est le seul qui **réagit**. Se montrer devient un
+geste — l'attirer hors de son poste, le faire passer devant la girouette pour
+qu'il la masque, lui faire quitter la clé. Et ce qu'il fera ne se lit pas d'une
+ronde : il faut le prévoir.
+
+### Être pris
+
+Le plateau se fige sur ce qui a vu le joueur, en rouge, et le Sphinx dit qui et
+comment ; puis **on repart de l'entrée**. La maquette proposait d'abord
+« Reprendre ce pas » (revenir juste avant) : retiré à sa demande — « je veux
+que les gens y arrivent d'un coup ». Les étoiles restent celles d'un chemin du
+puits : les pas de la fois réussie, contre le plus court. Observer, c'est
+attendre et regarder, puis repartir du début.
+
+### Les six salles
+
+Aucune solution ici ni dans la maquette (le secret du Sphinx) : seulement ce que
+chacune apprend.
 
 | | La salle | Niveau | Ce qu'elle apprend |
 |---|---|---|---|
-| 1 | La clé d'Anubis | 2 | La clé, seule : un gardien, et sa ronde entre la clé et l'escalier |
-| 2 | La clé sous la ronde | 3 | La clé posée **sur** la ronde d'un gardien : la prendre quand il a le dos tourné |
-| 3 | L'œil du veilleur | 3 | Le veilleur, seul, dans un couloir : ce qu'il voit, et ce qu'un pilier cache |
-| 4 | Dans son dos | 4 | Un veilleur et un gardien : le plus court chemin n'est pas le plus droit |
-| 5 | La clé dans la niche | 4 | Les deux règles ensemble, pour la première fois : une niche abrite la clé — et celui qui s'y tient |
-| 6 | La dernière veille | 5 | Tout : un veilleur, deux gardiens, la clé au bout de la rangée du veilleur |
+| 1 | Dans le noir | 2 | Deux rondiers dont on ne voit plus les rondes : observer avant d'y aller |
+| 2 | La girouette | 3 | La girouette, et un rondier au long cours : lire où elle regardera |
+| 3 | Le curieux | 3 | Le curieux, seul : se montrer n'est pas toujours une faute |
+| 4 | La clé sous son nez | 4 | Le curieux garde la clé, un rondier à côté |
+| 5 | L'un cache l'autre | 4 | La girouette et le curieux : un gardien ne voit pas à travers un autre |
+| 6 | Le grand jeu | 5 | Les trois, et la clé |
 
-Leurs mesures tiennent dans celles du genre (`SALLES_DES_GARDIENS`) : de cinq
-cases sur cinq à sept sur six, la plus grande salle déjà jouée en 360 × 640.
+### Comment elles ont été choisies
 
-## Comment elles ont été choisies
+Comme pour la première : des centaines de milliers de salles tirées par
+consigne, résolues par un solveur, triées sur ce qui se mesure. Le solveur lit
+la règle dans la page même de la maquette — une seule source.
 
-Pas à la main, et pas au hasard : des dizaines de milliers de salles tirées
-pour chaque ligne du tableau, résolues par un solveur, et triées sur ce qui se
-mesure d'une bonne salle.
+- **Une seule plus courte façon** dans chacune des six.
+- **Se montrer est nécessaire** dans les salles 3 à 6 : si être vu du curieux
+  valait d'être pris, elles n'auraient pas de solution. Dans la 3 et la 4, un
+  curieux qui ne bougerait pas les rendrait impossibles : il faut le faire
+  sortir de son poste.
+- **L'écran est nécessaire** dans les salles 4 et 5 : si les gardiens voyaient
+  à travers les autres, elles n'auraient pas de solution.
+- **Dans la dernière, chaque règle pèse** : la girouette, le rondier et la clé
+  y allongent chacun le chemin de huit pas au moins, on n'y passe pas sans se
+  montrer, et le plus court se sert d'un écran.
+- **Pas d'attente en chaîne** : jamais deux attentes de suite sur le plus court
+  chemin.
 
-- **La règle neuve doit coûter.** Chaque salle est résolue deux fois, avec et
-  sans sa règle (la clé ôtée, le veilleur rendu gardien ordinaire) : n'est
-  gardée que celle où la règle allonge vraiment le chemin — de deux pas pour la
-  plus douce à quatorze pour la dernière. Une clé posée sur le chemin qu'on
-  aurait pris de toute façon est une décoration.
-- **Une seule belle façon, ou presque.** Cinq salles sur six n'ont qu'un plus
-  court chemin ; la dernière en a trois. Les trois étoiles demandent de l'avoir
-  vu.
-- **Du rythme.** Des pas en arrière et des pas « dans le dos » d'un gardien
-  plutôt que de longues attentes : jamais plus de deux attentes de suite sur le
-  plus court chemin.
-- **Rien d'inutile.** Chaque salle retenue est élaguée : un pilier qui ne
-  change ni son plus court chemin ni ce que la règle y coûte est retiré. Ceux
-  qui restent comptent.
+Ces critères disent qu'une salle exige bien l'idée qu'elle doit apprendre. Ils
+ne disent pas qu'elle est **agréable** : seule une partie le dit.
 
-Ces critères disent qu'une salle n'est ni triviale ni un piétinement. Ils ne
-disent pas qu'elle est **agréable** : ça, seule une partie le dit — d'où la
-maquette.
+Jouée au navigateur en 360 × 640 : les six salles se gagnent à trois étoiles
+par le chemin du solveur, « au mieux » dit ce que le solveur dit, être pris fige
+le plateau puis renvoie à l'entrée, l'explication s'ouvre des trois endroits,
+s'anime et rend la partie où elle en était, rien ne déborde, aucune erreur de
+page. Les scripts de recherche sont restés hors du dépôt : ils calculent les
+solutions.
 
-Les scripts de recherche sont restés hors du dépôt : ils calculent les
-solutions. Si l'essai est validé, la recherche se refait sur le vrai moule, par
-un script de `server/scripts/` qui ne les imprime pas.
+## Ce qu'il en a dit
 
-## La maquette
+Le 6 décembre 2026, après avoir joué la dernière salle :
 
-`maquette.html`, à côté de ce fichier : une page seule, sans serveur, à ouvrir
-au téléphone. La première veille du Livre en rappel, puis les six salles, dans
-l'ordre.
+- « C'est plus sympa. » « C'est plus de la stratégie. »
+- « Le curieux se comprend. »
+- « Il faudrait juste une explication disponible sur les différents types, que
+  ce soit visuel. » — **fait** : « Qui sont-ils ? » (plus haut).
+- « Il faut enlever "reprendre ce pas", je veux que les gens y arrivent d'un
+  coup. » — **fait** : pris, on repart de l'entrée.
 
-Ce qu'elle fait comme le puits : les flèches et « Attendre », le toucher d'une
-case voisine, « Annuler », « Du début », le compteur « N pas · M au mieux »
-(calculé à l'ouverture, écrit nulle part), les cases regardées en rouge, les
-rondes en pointillés, le retour à l'entrée quand on est pris, les étoiles
-(trois au plus court sans s'être fait prendre, deux à trois pas près, une
-sinon — son barème à elle, pas celui du puits).
+## Ce qui reste à dire
 
-Ce qu'elle ne fait pas : ni indice, ni langue au chat, ni gains ; ce qu'on y
-réussit ne se retient que dans le navigateur. Ses couleurs approchent la scène
-du Sphinx sans être sa feuille de style.
+Trois points étaient ouverts — l'étoile d'une prise, le rouge des trois veilles,
+coder ou non : ils sont tranchés plus bas (« Codé le 6 décembre »). Il reste :
 
-Vérifiée au navigateur en 360 × 640 : les sept salles se gagnent à trois
-étoiles par le chemin du solveur, « au mieux » dit ce que le solveur dit, rien
-ne déborde, aucune erreur de page.
+1. **Les rondes cachées** : en regarder une de douze pas avant de jouer, est-ce
+   du jeu ou de l'attente ? À lire dans les pouces et les langues au chat du QG.
+2. **Quel genre ensuite**, par la même méthode — ou d'abord voir ce que les
+   joueurs disent de celui-ci ?
 
-## Si l'essai est validé : ce que coder demande
+## Ce que coder demandait
 
-Une seule livraison, sans toucher au tirage.
+Écrit avant de coder, et tenu depuis (« Codé le 6 décembre », plus bas). Plus
+que la première maquette, parce que le curieux a une mémoire.
 
-- **La règle** (`shared/puits/moules/gardiens.ts`) : `cle` sur la fiche,
-  `veille` sur un gardien, la clé dans l'état ; le regard d'un gardien devient
-  une liste de cases ; le refus de l'escalier scellé. Le solveur retient la clé
-  en plus de la case et du tour (l'indice passe par lui). Une fiche sans `cle`
-  ni `veille` se joue **exactement** comme aujourd'hui : les trois énigmes
-  écrites, les inventions et les parties en route ne changent pas, et aucune
-  règle neuve n'entre dans la corde (`REGLES_DU_PUITS`).
-- **Le plateau** (`plateaux/Gardiens.tsx`, `puits.css`) : la clé, l'escalier
-  scellé, le veilleur et sa rangée — et leurs mots pour le lecteur d'écran
-  (« le veilleur regarde cette case », « l'escalier, scellé »). La phrase sous
-  la croix dit la règle de la salle.
-- **Six fiches écrites**, en dur, avec leur récit ; le banc d'essai
-  (`puits-moules.ts`, 400 ms), `puits-enigmes.test.ts` (chacune résolue, sa
-  solution rejouée, les charges tordues), `puits-ecran.test.ts`, et le rendu en
-  360 × 640.
-- **La doc** dans le même commit : `docs/produit/le-puits.md`,
-  `docs/reference/baremes.md`, une décision, la règle `puits.md`.
+- **La règle** (`shared/puits/moules/gardiens.ts`) : trois sortes de gardiens
+  sur la fiche ; l'état porte, par curieux, sa case, son regard, ce qu'il fait
+  et où il va ; le solveur le retient avec la case, le tour et la clé (les
+  salles de la maquette se résolvent en quelques dizaines de millisecondes).
+  Une fiche sans rien de neuf se joue **exactement** comme aujourd'hui : les
+  trois énigmes écrites, les inventions et les parties en route ne changent
+  pas.
+- **Le plateau** (`plateaux/Gardiens.tsx`, `puits.css`) : le regard dessiné sur
+  chaque gardien à la place du rouge, le « ! », et leurs mots pour le lecteur
+  d'écran. Pris, le plateau reste figé sur ce qui a vu le joueur avant de
+  repartir — la règle du rejeu ne change pas : une défaite fait déjà repartir
+  l'énigme.
+- **« Qui sont-ils ? »** : c'est le « Montre-moi » du genre (`EXEMPLES`,
+  `client/src/views/puits/exemples/`), une scène par gardien, proposé à la
+  première salle qui le montre puis à la demande. Ses scènes peuvent ici sortir
+  de la règle même : elle est à livre ouvert, dans `shared/`.
+- **Les fiches, les épreuves, la doc** : comme prévu pour la première — et ce
+  que six énigmes écrites de plus déplacent reste vrai (elles paient comme le
+  Livre, les inventions des gardiens se referment à qui avait fini le genre,
+  les cordes des niveaux 4 et 5 en tendent, Le Livre refermé en demande six de
+  plus à qui ne le tient pas).
+- **Les inventions gardent la règle d'aujourd'hui** : le Sphinx n'invente ni
+  girouette ni curieux.
 
-À vérifier en codant : ce que voit une page ouverte avant la mise en ligne, qui
-ne connaît pas les six fiches (le Livre complet en a ajouté trente-neuf de la
-même façon).
+## Codé le 6 décembre
 
-## Ce que six énigmes écrites de plus déplacent
+« Applique tes recommandations et code. » Les trois points qui restaient,
+tranchés ainsi :
 
-Ce sont les règles déjà en place, appliquées à un genre de plus.
+1. **Être pris coûte la troisième étoile**, dans les six salles du noir
+   seulement (`Fiche.dUneTraite`). C'est ce que « y arriver d'un coup » demande :
+   le rouge ne paraît qu'après une prise, et gratuite, se faire prendre exprès
+   devenait la façon d'éclairer la salle. Observer reste gratuit — attendre,
+   puis « Du début », n'est pas une prise —, et la salle rejouée sans faute
+   gagne ses trois étoiles. Le Sphinx le dit à la première prise.
+2. **Les trois veilles gardent leur rouge et leurs pointillés.** On y apprend
+   la règle en la voyant, puis la lumière s'éteint ; les passer dans le noir les
+   aurait durcies au même niveau, pour des joueurs qui les ont déjà faites.
+3. **Les six salles sont au Livre**, avec « Qui sont-ils ? » : dans
+   l'application, c'est « Montre-moi » — chaque gardien présenté la première
+   fois qu'une salle le montre, « Relire » pour y revenir, et un gardien touché
+   fait redire sa règle au Sphinx.
 
-- **Elles paient comme le Livre** : une fois, à leur meilleure note
-  (expérience, confettis), et un palier à l'atelier la première fois qu'on en
-  trouve une.
-- **Les inventions des gardiens se referment** à qui avait fini le genre,
-  jusqu'aux six nouvelles (le verrou par genre) ; la quatrième corde ne tire
-  plus chez eux pendant ce temps. Rien n'est repris : ni étoiles, ni or, ni
-  profondeur.
-- **Les cordes** : les gardiens tendent désormais une énigme écrite aux niveaux
-  4 et 5 — le niveau 5, où cinq genres seulement en avaient une.
-- **Le Livre refermé** en demande six de plus à qui ne le tient pas (rangé, il
-  reste à qui l'a) ; Œdipe se gagne sur un Livre plus large.
-- **Les inventions gardent la règle d'aujourd'hui.** Le Sphinx n'invente ni clé
-  ni veilleur : c'est le sens de l'essai — les règles combinées s'écrivent.
-  Si, plus tard, il doit en inventer, le tirage prend un numéro de règle neuf,
-  jamais une retouche en place.
+Ce qui diffère de la maquette : pris, le plateau reste figé un instant sur ce
+qui a vu, puis l'énigme repart d'elle-même (le mécanisme de toute défaite du
+puits), sans bouton ; « Annuler » reprend un pas, comme dans tout chemin, mais
+jamais une prise. La règle de l'application a été comparée à celle de la
+maquette sur les six salles : même plus court chemin, mêmes positions pas à
+pas.
 
-## Ce qu'il faut dire
+## La première maquette, pour mémoire
 
-1. **Est-ce que ça change vraiment ?** Après les six salles : la clé et le
-   veilleur donnent-ils autre chose à chercher, ou la même chose en plus long ?
-   C'est la seule question de l'essai.
-2. **La pente** : la marche entre la 4 et la 5 (les deux règles ensemble pour
-   la première fois), puis la 6 — trop raide, trop douce ?
-3. **Le veilleur se comprend-il sans explication** ? Sinon, il lui faut un
-   « Montre-moi », comme aux rayons.
-4. **Les niveaux** (2, 3, 3, 4, 4, 5) : ils décident des cordes où ces salles
-   paraissent et de ce qu'elles font descendre.
-5. **On code ?** Et si oui : quel genre ensuite — même méthode, une ou deux
-   règles neuves et une suite écrite pour elles —, ou d'abord voir ce que les
-   joueurs en disent (les pouces du QG) ?
+Deux règles ajoutées à celle du Livre, tout restant affiché (rondes en
+pointillés, cases regardées en rouge) :
+
+- **La clé** : l'escalier est scellé tant qu'on n'est pas passé sur la case de
+  la clé — un aller, un détour, un retour.
+- **Le veilleur** : un gardien qui voit toute sa rangée devant lui, jusqu'à un
+  pilier ou au mur.
+
+Six salles (La clé d'Anubis, La clé sous la ronde, L'œil du veilleur, Dans son
+dos, La clé dans la niche, La dernière veille), choisies par le même solveur :
+la règle neuve devait y allonger le chemin, une seule plus courte façon ou
+presque. Elles tenaient leurs mesures ; elles restaient un minutage à lire —
+d'où le verdict.

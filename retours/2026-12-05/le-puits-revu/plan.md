@@ -161,8 +161,14 @@ qu'il a décidé, et le plan en sept phases. Aucune solution d'énigme n'y est
    plusieurs règles combinées intelligemment ») : des règles qui se combinent
    ne se tirent pas, elles s'écrivent — une suite de salles au Livre, sur un
    seul genre d'abord. **L'essai des gardiens**, à valider en jouant avant de
-   coder : `retours/2026-12-06/essai-gardiens/` (deux règles, la clé et le
-   veilleur, six salles, une maquette jouable).
+   coder : `retours/2026-12-06/essai-gardiens/`. Sa première maquette (la clé
+   et le veilleur, tout affiché) a été jugée le jour même « trop prévisible » ;
+   la deuxième cache ce que les gardiens voient et en fait réagir un au joueur
+   (le rondier, la girouette, le curieux), d'après ce que font les jeux du
+   genre. **Codée le 6 décembre 2026** (« c'est plus sympa », « applique tes
+   recommandations et code ») : six salles « dans le noir » au Livre, à réussir
+   d'une traite — la décision « Les gardiens dans le noir ». Les autres genres
+   attendent ce que les joueurs en diront.
 
 Deux garde-fous pour toutes les phases : une partie en route se juge aux règles
 de son départ, et rien n'est repris à personne (profondeur, étoiles, or). Une
@@ -173,11 +179,11 @@ petits modèles : `retours/2026-12-05/tablee-du-puits/synthese.md`.
 
 - Les charades restent-elles dans la corde « à deviner » ?
 - Trois genres à cheval : le compte est bon, les allumettes, les lampes.
-- **La phase 6** : l'essai des gardiens d'abord
-  (`retours/2026-12-06/essai-gardiens/README.md`, cinq points à dire après
-  avoir joué la maquette) ; les six points de `phase-6.md` (le niveau
-  porte-t-il la variante, l'ordre des vagues, le carnet des inventions…)
-  attendent son verdict. Rien n'en est codé.
+- **La phase 6** : l'essai des gardiens est codé
+  (`retours/2026-12-06/essai-gardiens/README.md`). Reste à dire s'il s'étend :
+  quel genre ensuite, par la même méthode — une ou deux règles neuves, une
+  suite de salles écrites pour elles, une maquette jouée avant de coder. Les
+  six points de `phase-6.md` (des variantes tirées) sont écartés avec elle.
 - **Les essais à l'atelier** : une énigme à essais (une devinette en a trois)
   n'y fait descendre que trouvée dans ses essais, comme en corde — sans quoi
   accuser chaque suspect des menteurs l'un après l'autre serait un palier
