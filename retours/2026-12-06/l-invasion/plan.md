@@ -132,10 +132,12 @@ lisent, les tests le jouent à la main (invariant 14).
   changent (comme `toutesLesCotes`).
 - **Les Généraux** : ceux qui tiennent les douze maîtres ; deux appels par jour en
   tout, posés pour le lendemain, les deux premiers valent.
-- **Le butin** : une voie rangée `invasion:<objet>` sous `#invasion:<saison>`
-  (`ranger`, jamais repris), au passage d'un palier pour tous ceux qui ont déjà
-  aidé, et à la fin de son cinquième assaut pour qui vient d'aider — tout ce qui
-  est déjà atteint ; le compagnon par `offrirUnCompagnon`. Le préfixe rejoint
+- **Le butin** — fait au lot 4, avec ses objets (le lot 2 calcule seulement ce
+  qui est atteint et qui a aidé, `PALIERS_DU_BUTIN`, `aAide`) : une voie rangée
+  `invasion:<objet>` sous `#invasion:<saison>` (`ranger`, jamais repris), au
+  passage d'un palier pour tous ceux qui ont déjà aidé, et à la fin de son
+  cinquième assaut pour qui vient d'aider — tout ce qui est déjà atteint ; le
+  compagnon par `offrirUnCompagnon`. Le préfixe rejoint
   `PREFIXES_DES_VOIES_RANGEES`, `etiquetteDe` et `lieuDuHautFait`, sans quoi il
   passerait pour un trophée.
 - **La clôture** : à la première demande après la fin, la plaque s'écrit une fois

@@ -1,0 +1,216 @@
+// L'Invasion sur un vrai serveur (`core/invasion.ts`, `server/src/invasion.ts` ;
+// les règles pures : `invasion-regles.test.ts`) : une saison programmée au QG,
+// jouée par ses routes, l'horloge à la main — les assauts et leurs refus, la
+// bonne réponse jamais avant la sienne (invariant 1), la carte qui bouge, un
+// territoire libéré, un Général et ses appels, la brèche d'un maître, la
+// plaque de la saison close.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import Database from 'better-sqlite3'
+import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
+import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
+import { SOUS_THEMES } from '../../shared/etiquettes'
+import { BRANCHES } from '../../shared/branches'
+import { DEGATS, ASSAUT_REUSSI, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssaut, type TerritoireVu, type VueDeLInvasion } from '../../shared/invasion'
+import type { Niveau } from '../../shared/campagne'
+
+const H = 3_600_000
+// Le vendredi 18 décembre 2026 à midi, heure de Paris (UTC+1 l'hiver) : la veille de la saison de Noël.
+const VEILLE = Date.UTC(2026, 11, 18, 11, 0)
+/** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
+const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24 * H + h * H
+
+/** Quarante questions par pays d'Europe de l'Ouest, étiquetées comme la base livrée : de quoi tirer des assauts. */
+function baseDeLInvasion(): BaseDeLaCampagne {
+  const questions = ['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie'].flatMap((pays, p) =>
+    Array.from({ length: 40 }, (_, i) => {
+      const n = p * 100 + i
+      const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${n}`)
+      const lu = lireQuestionDeLaBase({
+        // Huit caractères, comme toute question de la base.
+        id: `inv${String(n).padStart(5, '0')}`,
+        texte: `Question d'essai ${n} sur ce pays : laquelle est la bonne ?`,
+        reponses: [`Bonne ${n}`, ...autres.slice(0, 3)],
+        bonne: 0,
+        anecdote: null,
+        categorie: 'Géographie',
+        sousTheme: SOUS_THEMES['Géographie'][0].cle,
+        etiquettes: [pays],
+        difficulte: [1, 2, 3][i % 3],
+        ageMin: 10,
+        date: null,
+        entites: [],
+        portee: 'monde',
+        valeur: null,
+        leurres: autres,
+        dureeDeVie: 'stable',
+        explication: '',
+        source: null,
+        confiance: 3,
+        aRelire: [],
+      })
+      if ('refus' in lu) throw new Error(`baseDeLInvasion : ${lu.refus}`)
+      return lu.question
+    }),
+  )
+  return new BaseDeLaCampagne(questions)
+}
+
+async function lire<T>(banc: Banc, chemin: string, cookie: string): Promise<{ status: number; corps: T }> {
+  const r = await fetch(`${banc.url}${chemin}`, { headers: { Cookie: cookie } })
+  return { status: r.status, corps: (await r.json()) as T }
+}
+
+async function poster<T>(banc: Banc, chemin: string, corps: unknown, cookie: string, methode = 'POST'): Promise<{ status: number; corps: T }> {
+  const r = await ecrire(banc.url, chemin, corps, cookie, methode)
+  return { status: r.status, corps: (await r.json()) as T }
+}
+
+/** Joue un assaut jusqu'au bout, juste à chaque question sauf celles de `fautes` ; rend ce qu'il a retiré au barème. */
+async function jouer(banc: Banc, cookie: string, depart: AssautVu, fautes: number[] = []): Promise<{ derniere: ReponseDAssaut & { territoire?: TerritoireVu }; base: number }> {
+  let assaut = depart
+  let derniere: (ReponseDAssaut & { territoire?: TerritoireVu }) | null = null
+  let base = 0
+  while (!assaut.finie) {
+    const q = assaut.question!
+    // Invariant 1 : rien de la question ne dit la bonne réponse avant la sienne.
+    assert.equal('bonne' in q, false)
+    const juste = q.reponses.findIndex(r => r.startsWith('Bonne'))
+    const choix = fautes.includes(q.index) ? (juste + 1) % q.reponses.length : juste
+    const r = await poster<ReponseDAssaut & { territoire?: TerritoireVu }>(banc, `/api/campagne/invasion/assaut/${assaut.id}/reponse`, { index: q.index, choix }, cookie)
+    assert.equal(r.status, 200, JSON.stringify(r.corps))
+    assert.equal(r.corps.bonne, juste)
+    if (r.corps.juste) base += DEGATS[q.niveau as Niveau]
+    derniere = r.corps
+    assaut = r.corps.assaut
+  }
+  return { derniere: derniere!, base }
+}
+
+const territoireDe = (vue: VueDeLInvasion, cle: string) => vue.territoires.find(t => t.cle === cle)!
+
+test('une saison de l’Invasion, de sa programmation à sa plaque', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+
+    // Sans profil, rien ; sans saison, une carte vide et pas d'assaut.
+    assert.equal((await fetch(`${banc.url}/api/campagne/invasion`)).status, 401)
+    const vide = await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
+    assert.equal(vide.status, 200)
+    assert.equal(vide.corps.saison, null)
+    const tropTot = await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
+    assert.equal(tropTot.status, 400)
+    assert.match(tropTot.corps.error, /pas commencé/)
+
+    // Le QG programme la saison de Noël, l'Europe à trente d'emprise ; une autre sur ces jours, ou un jour passé, se refuse.
+    const page = await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 30 } }, admin)
+    assert.equal(page.status, 200, JSON.stringify(page.corps))
+    assert.equal(page.corps.saisons.length, 1)
+    assert.equal(page.corps.saisons[0].etat, 'a-venir')
+    assert.equal(page.corps.saisons[0].emprise[1], 30)
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-25', jours: 3 }, admin)).status, 400, 'deux saisons ne se chevauchent pas')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-17', jours: 3 }, admin)).status, 400, 'un jour passé')
+    assert.equal((await lire(banc, '/api/admin/invasion', lea)).status, 401, 'le QG n’est pas à un joueur')
+
+    const avant = await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
+    assert.equal(avant.corps.ouverte, false)
+    assert.ok(avant.corps.saison)
+
+    // Le premier jour : l'Europe proche au front.
+    horloge.t = a(1, 10)
+    const jour1 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(jour1.ouverte, true)
+    assert.deepEqual({ jour: jour1.saison!.jour, sur: jour1.saison!.sur }, { jour: 1, sur: 16 })
+    assert.deepEqual(jour1.territoires.filter(t => t.auFront).map(t => t.cle).sort(), ['espagne', 'irlande', 'italie', 'pays-bas', 'royaume-uni'])
+    assert.equal(territoireDe(jour1, 'irlande').emprise, 30)
+
+    // Un territoire qui n'est pas au front, un front qui n'est pas le sien : refusés.
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'canada', front: 'canada' }, lea)).corps.error, /pas encore au front/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'halloween' }, lea)).corps.error, /pas sur ce territoire/)
+
+    // Léa mène un assaut sur l'Irlande, une faute : la barre baisse à chaque bonne réponse.
+    const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    assert.equal(depart.corps.total, 10)
+    const { derniere, base } = await jouer(banc, lea, depart.corps, [4])
+    assert.equal(derniere.assaut.reussi, true)
+    assert.equal(derniere.territoire?.emprise, Math.ceil(30 - base - ASSAUT_REUSSI))
+    const apres = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(apres.sesAssauts, 1)
+    assert.deepEqual(apres.assautsDuJour, { faits: 1, parJour: 3 })
+
+    // Un deuxième assaut laissé en route en refuse un autre ; repris sur son front, il se finit.
+    const deux = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'royaume-uni' }, lea)
+    assert.equal(deux.status, 200)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'espagne', front: 'espagne' }, lea)).corps.error, /t’attend sur Royaume-Uni/)
+    const repris = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'royaume-uni' }, lea)
+    assert.equal(repris.corps.id, deux.corps.id)
+    await jouer(banc, lea, repris.corps)
+    const trois = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'espagne', front: 'espagne' }, lea)
+    await jouer(banc, lea, trois.corps, [0, 1, 2, 3, 5])
+    // Trois par jour de Paris : le quatrième attend minuit.
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, lea)).corps.error, /reviennent à minuit/)
+
+    // Nina finit l'Irlande : libre, son nom sur la carte, et l'Atlantique s'ouvre.
+    const sien = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)
+    await jouer(banc, nina, sien.corps)
+    const liberee = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps
+    const irlande = territoireDe(liberee, 'irlande')
+    assert.equal(irlande.emprise, 0)
+    assert.equal(irlande.libere?.dernier?.prenom, 'Nina')
+    assert.equal(irlande.libere?.par, 2)
+    assert.equal(territoireDe(liberee, 'canada').auFront, true)
+    assert.equal(liberee.liberes, 1)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'halloween' }, nina)).corps.error, /déjà libre/)
+
+    // Ben tient les douze maîtres : un Général. Il appelle pour demain ; Léa, non.
+    const base1 = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const idDeBen = String((base1.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
+    for (const b of BRANCHES) {
+      base1
+        .prepare("INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')")
+        .run(`maitre-${b.key}`, idDeBen, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
+    }
+    base1.close()
+    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps.general, true)
+    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.general, false)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/appel', { territoires: ['espagne'] }, lea)).corps.error, /Seuls les Généraux/)
+    const appel = await poster<VueDeLInvasion>(banc, '/api/campagne/invasion/appel', { territoires: ['espagne', 'italie'] }, ben)
+    assert.equal(appel.status, 200, JSON.stringify(appel.corps))
+    assert.deepEqual([...appel.corps.appelsDeDemain].sort(), ['espagne', 'italie'])
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/appel', { territoires: ['pays-bas'] }, ben)).corps.error, /déjà posés/)
+
+    // Maître de la Géographie, son assaut réussi ouvre une brèche sur son front.
+    const sonAssaut = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front: 'pays-bas' }, ben)
+    await jouer(banc, ben, sonAssaut.corps)
+    const breche = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'pays-bas')
+    assert.deepEqual(breche.breches.map(b => ({ front: b.front, par: b.par?.prenom })), [{ front: 'pays-bas', par: 'Ben' }])
+
+    // Le lendemain : trois assauts de nouveau, et l'appel de la veille vaut.
+    horloge.t = a(2, 9)
+    const jour2 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3 })
+    assert.equal(territoireDe(jour2, 'espagne').appele, true)
+
+    // Au QG, la saison en cours ; après sa fin, la plaque, pour tous.
+    const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
+    assert.equal(qg.saisons[0].etat, 'en-cours')
+    assert.equal(qg.saisons[0].liberes, 1)
+    assert.equal(qg.saisons[0].resistants, 3)
+    assert.equal(qg.saisons[0].assauts, 5)
+    assert.equal((await poster(banc, `/api/admin/invasion/${qg.saisons[0].id}`, undefined, admin, 'DELETE')).status, 400, 'commencée, elle va au bout')
+
+    horloge.t = a(17, 10)
+    const close = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps
+    assert.equal(close.saison, null)
+    assert.deepEqual(close.plaque && { liberes: close.plaque.liberes, dernier: close.plaque.dernier }, { liberes: 1, dernier: 'irlande' })
+    assert.equal((await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].etat, 'close')
+  } finally {
+    await banc.close()
+  }
+})

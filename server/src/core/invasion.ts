@@ -1,0 +1,505 @@
+// L'Invasion au serveur (`shared/invasion.ts` pour les règles ; la maquette,
+// les décisions et le plan : `retours/2026-12-06/l-invasion/`). Ce magasin
+// tient les saisons que le QG programme, les appels des Généraux, et la
+// carte de la saison qui tourne — refaite du journal des réponses en mémoire
+// par le pli pur (`etatDeLaSaison`), gardée tant que rien ne change. Les
+// assauts eux-mêmes sont des parties de la campagne (`mode = 'invasion'`,
+// `CampagneStore.commencerUnAssaut`) : ce magasin juge, avant, que la saison
+// tourne et que le territoire est au front.
+
+import { randomUUID } from 'node:crypto'
+import type { Client } from '@libsql/client'
+import type { PorteDeLaCampagne } from './porteDeLaCampagne'
+import type { DemandeDAssaut } from './campagne'
+import { BRANCHES, type Paliers } from '../../../shared/branches'
+import { maitresDe } from '../../../shared/sentiers'
+import { jourAvant, jourDe, jourValide } from '../../../shared/jour'
+import { minuitDe } from '../../../shared/qg'
+import {
+  ANNEAUX,
+  APPELS_PAR_JOUR,
+  ASSAUTS_PAR_JOUR,
+  EMPRISE_PAR_ANNEAU,
+  JOURS_D_UNE_SAISON_MAX,
+  PALIERS_DU_BUTIN,
+  TERRITOIRES,
+  VAISSEAU,
+  aAide,
+  etatDeLaSaison,
+  jourDeLaSaison,
+  regleDeLAnneau,
+  territoire,
+  type Anneau,
+  type AppelLu,
+  type AssautVu,
+  type DemandeDeSaison,
+  type EmpriseDesAnneaux,
+  type EtatDeLaSaison,
+  type PageDeLInvasionAuQg,
+  type PlaqueDeLaSaison,
+  type ReponseDAssaut,
+  type ResistantVu,
+  type SaisonAuQg,
+  type TerritoireVu,
+  type VueDeLInvasion,
+} from '../../../shared/invasion'
+
+/** Ce que l'Invasion demande à la campagne : ses assauts, et les paliers des sentiers pour dire un Général. */
+export interface CampagneDeLInvasion {
+  commencerUnAssaut(profileId: string, demande: DemandeDAssaut): Promise<AssautVu>
+  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut>
+  assautEnCours(profileId: string, saison: string): Promise<AssautVu | null>
+  /** L'assaut qu'il a laissé en route dans la saison, et ceux qu'il a commencés depuis minuit : d'un aller-retour. */
+  sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<{ enCours: AssautVu | null; duJour: number }>
+  paliersDe(profileId: string): Promise<Paliers>
+}
+
+export interface InvasionDeps {
+  porte: Pick<PorteDeLaCampagne, 'client' | 'maintenant' | 'lireAvecLeJournal'>
+  campagne: CampagneDeLInvasion
+  /** Les prénoms de ceux que la carte nomme. */
+  prenoms(ids: readonly string[]): Promise<ReadonlyMap<string, string>>
+}
+
+interface SaisonRec {
+  id: string
+  jour: string
+  jours: number
+  debut: number
+  fin: number
+  emprise: EmpriseDesAnneaux
+  creeLe: number
+  modifieLe: number
+  retireLe: number | null
+  plaque: PlaqueDeLaSaison | null
+}
+
+/**
+ * Une carte se refait au plus toutes les trente secondes quand rien n'a été
+ * joué : ce qui avance seul — une escouade qui échoit, une brèche qui se
+ * referme, la riposte de minuit — attend au plus autant.
+ */
+const CARTE_GARDEE_MS = 30_000
+
+/** Tenir les douze maîtres fait un Général : autant que de sentiers. */
+export const MAITRES_D_UN_GENERAL = BRANCHES.length
+
+export class InvasionStore {
+  private saisons = new Map<string, SaisonRec>()
+  private appels = new Map<string, AppelLu[]>()
+  private versionDesAppels = 0
+  private carte: { saison: string; modifieLe: number; assauts: number; appels: number; le: number; etat: EtatDeLaSaison } | null = null
+
+  constructor(private readonly deps: InvasionDeps) {}
+
+  private get client(): Client {
+    return this.deps.porte.client
+  }
+
+  private maintenant(): number {
+    return this.deps.porte.maintenant()
+  }
+
+  async init(): Promise<void> {
+    await this.client.batch(
+      [
+        // Une saison : ses dates — de minuit à minuit, à Paris —, l'emprise de ses anneaux, et sa plaque une fois close.
+        `CREATE TABLE IF NOT EXISTS invasion_saisons (
+           id         TEXT PRIMARY KEY,
+           jour       TEXT NOT NULL,
+           jours      INTEGER NOT NULL,
+           debut      INTEGER NOT NULL,
+           fin        INTEGER NOT NULL,
+           emprise    TEXT NOT NULL,
+           cree_le    INTEGER NOT NULL,
+           modifie_le INTEGER NOT NULL,
+           retire_le  INTEGER,
+           plaque     TEXT
+         )`,
+        // Un appel d'un Général : le jour où il vaut, le territoire, qui l'a posé et quand — les deux premiers d'un jour valent.
+        `CREATE TABLE IF NOT EXISTS invasion_appels (
+           saison     TEXT NOT NULL,
+           jour       TEXT NOT NULL,
+           territoire TEXT NOT NULL,
+           general    TEXT NOT NULL,
+           pose_le    INTEGER NOT NULL,
+           PRIMARY KEY (saison, jour, territoire)
+         )`,
+      ],
+      'write',
+    )
+    const [saisons, appels] = await this.client.batch(['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels'], 'read')
+    this.saisons = new Map(saisons.rows.map(r => [String(r.id), saisonDe(r)]))
+    this.appels = new Map()
+    for (const r of appels.rows) this.ajouterLAppel(String(r.saison), { jour: String(r.jour), territoire: String(r.territoire), general: String(r.general), pose: Number(r.pose_le) })
+  }
+
+  /** Un profil supprimé : ses appels s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
+  async oublierProfil(profileId: string): Promise<void> {
+    await this.client.execute({ sql: 'DELETE FROM invasion_appels WHERE general = ?', args: [profileId] })
+    for (const [saison, liste] of this.appels) this.appels.set(saison, liste.filter(a => a.general !== profileId))
+    this.versionDesAppels++
+    this.carte = null
+  }
+
+  private ajouterLAppel(saison: string, a: AppelLu) {
+    const liste = this.appels.get(saison) ?? []
+    liste.push(a)
+    this.appels.set(saison, liste)
+    this.versionDesAppels++
+  }
+
+  // ── Les saisons ────────────────────────────────────────────────────────
+
+  private vivantes(): SaisonRec[] {
+    return [...this.saisons.values()].filter(s => s.retireLe === null).sort((a, b) => a.debut - b.debut)
+  }
+
+  /** La saison qui tourne à cet instant. */
+  private enCours(maintenant: number): SaisonRec | null {
+    return this.vivantes().find(s => s.debut <= maintenant && maintenant < s.fin) ?? null
+  }
+
+  /** La saison qui tourne, sinon la prochaine. */
+  private enVue(maintenant: number): SaisonRec | null {
+    return this.enCours(maintenant) ?? this.vivantes().find(s => s.debut > maintenant) ?? null
+  }
+
+  /** La dernière saison close : sa plaque, écrite une fois à la première demande après sa fin. */
+  private async derniereClose(maintenant: number): Promise<SaisonRec | null> {
+    const closes = this.vivantes().filter(s => s.fin <= maintenant)
+    const s = closes[closes.length - 1] ?? null
+    if (s && !s.plaque) await this.ecrireLaPlaque(s)
+    return s
+  }
+
+  private async ecrireLaPlaque(s: SaisonRec): Promise<void> {
+    const etat = await this.etatDe(s, s.fin)
+    const plaque = plaqueDe(s.id, etat)
+    await this.client.execute({ sql: 'UPDATE invasion_saisons SET plaque = ? WHERE id = ? AND plaque IS NULL', args: [JSON.stringify(plaque), s.id] })
+    s.plaque = plaque
+  }
+
+  /**
+   * La carte d'une saison à un instant : le pli sur ses assauts, que le
+   * journal tient en mémoire. Gardée tant qu'aucune réponse d'assaut ni aucun
+   * appel n'est venu, et trente secondes au plus ; la fin d'une saison, une
+   * fois pour toutes.
+   */
+  private async etatDe(s: SaisonRec, a: number): Promise<EtatDeLaSaison> {
+    const { journal } = await this.deps.porte.lireAvecLeJournal([])
+    const instant = Math.min(a, s.fin)
+    const c = this.carte
+    if (c && c.saison === s.id && c.modifieLe === s.modifieLe && c.assauts === journal.versionDesAssauts && c.appels === this.versionDesAppels && (c.le === instant || (instant < s.fin && instant - c.le < CARTE_GARDEE_MS && instant >= c.le))) {
+      return c.etat
+    }
+    const etat = etatDeLaSaison({ debut: s.debut, fin: s.fin, emprise: s.emprise }, journal.assautsDeLaSaison(s.id), this.appels.get(s.id) ?? [], instant)
+    this.carte = { saison: s.id, modifieLe: s.modifieLe, assauts: journal.versionDesAssauts, appels: this.versionDesAppels, le: instant, etat }
+    return etat
+  }
+
+  // ── Le joueur ──────────────────────────────────────────────────────────
+
+  private async estGeneral(profileId: string): Promise<boolean> {
+    return maitresDe(await this.deps.campagne.paliersDe(profileId)).length >= MAITRES_D_UN_GENERAL
+  }
+
+  /** L'Invasion pour un joueur : la saison, la carte, son butin, ses assauts du jour, son assaut en route. */
+  async vueDuJoueur(profileId: string): Promise<VueDeLInvasion> {
+    const maintenant = this.maintenant()
+    const close = await this.derniereClose(maintenant)
+    const s = this.enVue(maintenant)
+    const [general, assauts] = await Promise.all([this.estGeneral(profileId), s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null])
+    if (!s || !assauts) return { ...VUE_SANS_SAISON, general, plaque: close?.plaque ?? null }
+    const { enCours, duJour: faits } = assauts
+    const ouverte = s.debut <= maintenant && maintenant < s.fin
+    const etat = await this.etatDe(s, ouverte ? maintenant : s.debut)
+    const aujourdhui = jourDe(maintenant)
+    const demain = jourAvant(aujourdhui, -1)
+    const appels = this.appels.get(s.id) ?? []
+    return {
+      saison: { id: s.id, debut: s.debut, fin: s.fin, ...jourDeLaSaison(s, maintenant) },
+      ouverte,
+      territoires: await this.territoiresVus(etat, appelsDuJour(appels, aujourdhui)),
+      liberes: etat.liberes,
+      vaisseauOuvert: etat.vaisseauOuvert,
+      vaisseauTombe: etat.vaisseauTombe,
+      butin: PALIERS_DU_BUTIN.map(p => ({ objet: p.objet, le: etat.butin.find(b => b.objet === p.objet)?.le ?? null })),
+      sesAssauts: etat.assautsDe.get(profileId) ?? 0,
+      aAide: aAide(etat, profileId),
+      assautsDuJour: { faits, parJour: ASSAUTS_PAR_JOUR },
+      enCours,
+      general,
+      appelsDeDemain: appelsDuJour(appels, demain),
+      plaque: close?.plaque ?? null,
+    }
+  }
+
+  private async territoiresVus(etat: EtatDeLaSaison, appeles: readonly string[]): Promise<TerritoireVu[]> {
+    const ids = new Set<string>()
+    for (const e of etat.territoires.values()) {
+      if (e.libere) ids.add(e.libere.dernier)
+      for (const r of e.escouade?.reussis ?? []) ids.add(r)
+    }
+    for (const b of etat.breches) ids.add(b.par)
+    const prenoms = ids.size > 0 ? await this.deps.prenoms([...ids]) : new Map<string, string>()
+    const vu = (id: string): ResistantVu => ({ id, prenom: prenoms.get(id) ?? 'Un résistant' })
+    return TERRITOIRES.map(x => {
+      const e = etat.territoires.get(x.cle)!
+      return {
+        cle: x.cle,
+        emprise: Math.ceil(e.emprise),
+        max: e.max,
+        auFront: e.auFront,
+        libere: e.libere ? { le: e.libere.le, dernier: vu(e.libere.dernier), par: e.libere.par.length } : null,
+        escouade: e.escouade ? { echeance: e.escouade.echeance, reussis: e.escouade.reussis.map(vu), enAttente: Math.round(e.escouade.enAttente) } : null,
+        resistantsDuJour: e.resistantsDuJour.length,
+        appele: appeles.includes(x.cle),
+        breches: etat.breches.filter(b => b.territoire === x.cle).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
+        toucheLe: e.toucheLe,
+      }
+    })
+  }
+
+  /**
+   * Un assaut : la saison tourne, le territoire est au front, le front est
+   * l'un des siens. Le départ, ses trois par jour et l'assaut laissé en route,
+   * la campagne les juge sous son verrou.
+   */
+  async commencer(profileId: string, cle: unknown, front: unknown): Promise<AssautVu> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) throw new Error('L’Invasion n’a pas commencé : reviens à l’ouverture de la saison')
+    const x = territoire(cle)
+    if (!x) throw new Error('Ce territoire n’existe pas')
+    if (typeof front !== 'string' || !x.fronts.includes(front)) throw new Error('Ce front n’est pas sur ce territoire')
+    const etat = await this.etatDe(s, maintenant)
+    const e = etat.territoires.get(x.cle)!
+    // L'assaut laissé sur ce front se reprend, même si le territoire est tombé depuis : ce qu'il reste à répondre paie encore.
+    const enCours = await this.deps.campagne.assautEnCours(profileId, s.id)
+    const reprise = enCours?.territoire === x.cle && enCours.front === front
+    if (!reprise) {
+      if (e.libere) throw new Error(`${x.nom} est déjà libre : choisis un autre territoire`)
+      if (!e.auFront) throw new Error(x.cle === VAISSEAU ? 'Le vaisseau-mère s’ouvre quand vingt territoires sont libres' : `${x.nom} n’est pas encore au front : libère d’abord un de ses voisins`)
+    }
+    return this.deps.campagne.commencerUnAssaut(profileId, {
+      saison: s.id,
+      territoire: x.cle,
+      front,
+      regle: regleDeLAnneau(x.anneau),
+      depuisMinuit: minuitDe(maintenant),
+      parJour: ASSAUTS_PAR_JOUR,
+    })
+  }
+
+  /** Une réponse d'assaut, et le territoire tel qu'elle l'a laissé : la barre baisse pendant l'assaut. */
+  async repondre(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut & { territoire?: TerritoireVu }> {
+    const reponse = await this.deps.campagne.repondreALAssaut(profileId, id, index, choix)
+    const s = this.saisons.get(reponse.assaut.saison)
+    if (!s) return reponse
+    const maintenant = this.maintenant()
+    const etat = await this.etatDe(s, maintenant)
+    const [vu] = (await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)))).filter(t => t.cle === reponse.assaut.territoire)
+    return { ...reponse, ...(vu && { territoire: vu }) }
+  }
+
+  /**
+   * Les appels d'un Général pour demain : un ou deux territoires encore
+   * envahis. Deux par jour en tout, tous Généraux ensemble : les deux
+   * premiers posés valent, un appel de plus se refuse.
+   */
+  async appeler(profileId: string, territoires: unknown): Promise<VueDeLInvasion> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) throw new Error('L’Invasion n’a pas commencé : les appels attendent l’ouverture de la saison')
+    if (!(await this.estGeneral(profileId))) throw new Error('Seuls les Généraux appellent : il faut tenir les douze maîtres des sentiers')
+    const voulus = Array.isArray(territoires) ? [...new Set(territoires.filter((t): t is string => typeof t === 'string'))] : []
+    if (voulus.length === 0) throw new Error('Choisis un ou deux territoires')
+    const demain = jourAvant(jourDe(maintenant), -1)
+    if (demain >= jourDe(s.fin)) throw new Error('La saison finit cette nuit : plus d’appel à poser')
+    const deja = appelsDuJour(this.appels.get(s.id) ?? [], demain)
+    const etat = await this.etatDe(s, maintenant)
+    const neufs = voulus.filter(t => !deja.includes(t))
+    for (const t of neufs) {
+      const x = territoire(t)
+      if (!x) throw new Error('Ce territoire n’existe pas')
+      if (etat.territoires.get(x.cle)?.libere) throw new Error(`${x.nom} est déjà libre : appelle ailleurs`)
+    }
+    if (deja.length + neufs.length > APPELS_PAR_JOUR) throw new Error(deja.length >= APPELS_PAR_JOUR ? 'Les deux appels de demain sont déjà posés' : 'Un seul appel reste pour demain')
+    if (neufs.length > 0) {
+      await this.client.batch(
+        neufs.map(t => ({ sql: 'INSERT INTO invasion_appels (saison, jour, territoire, general, pose_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, demain, t, profileId, maintenant] })),
+        'write',
+      )
+      for (const t of neufs) this.ajouterLAppel(s.id, { jour: demain, territoire: t, general: profileId, pose: maintenant })
+    }
+    return this.vueDuJoueur(profileId)
+  }
+
+  // ── Le QG ──────────────────────────────────────────────────────────────
+
+  async pageDuQg(): Promise<PageDeLInvasionAuQg> {
+    const maintenant = this.maintenant()
+    await this.derniereClose(maintenant)
+    const saisons: SaisonAuQg[] = []
+    for (const s of this.vivantes()) {
+      const etat: SaisonAuQg['etat'] = maintenant < s.debut ? 'a-venir' : maintenant < s.fin ? 'en-cours' : 'close'
+      const carte = etat === 'a-venir' ? null : await this.etatDe(s, maintenant)
+      saisons.push({
+        id: s.id,
+        debut: s.debut,
+        fin: s.fin,
+        jour: s.jour,
+        jours: s.jours,
+        emprise: empriseComplete(s.emprise),
+        etat,
+        liberes: carte?.liberes ?? 0,
+        resistants: carte?.assautsDe.size ?? 0,
+        assauts: carte ? [...carte.assautsDe.values()].reduce((n, k) => n + k, 0) : 0,
+        plaque: s.plaque,
+      })
+    }
+    return { aujourdhui: jourDe(maintenant), saisons, empriseDOffice: { ...EMPRISE_PAR_ANNEAU } }
+  }
+
+  /**
+   * Programmer une saison, ou la régler. Avant son début, tout se change ;
+   * pendant, seule l'emprise d'un anneau que le front n'a pas encore atteint
+   * — un territoire libéré ne se perd jamais (`docs/reference/baremes.md`).
+   * Deux saisons ne se chevauchent pas.
+   */
+  async programmer(demande: Partial<DemandeDeSaison>): Promise<SaisonAuQg> {
+    const maintenant = this.maintenant()
+    if (!jourValide(demande.jour)) throw new Error('Choisis le premier jour de la saison')
+    const jours = Number(demande.jours)
+    if (!Number.isInteger(jours) || jours < 1 || jours > JOURS_D_UNE_SAISON_MAX) throw new Error(`Une saison dure de 1 à ${JOURS_D_UNE_SAISON_MAX} jours`)
+    const emprise = lireLEmprise(demande.emprise)
+    const debut = minuitDuJour(demande.jour)
+    const fin = minuitDuJour(jourAvant(demande.jour, -jours))
+    const avant = demande.id !== undefined ? this.saisons.get(String(demande.id)) : undefined
+    if (demande.id !== undefined && (!avant || avant.retireLe !== null)) throw new Error('Cette saison est introuvable')
+    if (avant && avant.fin <= maintenant) throw new Error('Cette saison est close : elle ne se règle plus')
+    if (avant && avant.debut <= maintenant) {
+      if (avant.jour !== demande.jour || avant.jours !== jours) throw new Error('La saison a commencé : ses dates ne bougent plus')
+      const etat = await this.etatDe(avant, maintenant)
+      for (const anneau of ANNEAUX) {
+        if ((emprise[anneau] ?? EMPRISE_PAR_ANNEAU[anneau]) === (avant.emprise[anneau] ?? EMPRISE_PAR_ANNEAU[anneau])) continue
+        const atteint = TERRITOIRES.some(x => x.anneau === anneau && (etat.territoires.get(x.cle)?.auFront || etat.territoires.get(x.cle)?.libere))
+        if (atteint) throw new Error(`Le front a atteint l’anneau ${anneau} : son emprise ne bouge plus`)
+      }
+    } else if (debut <= maintenant) {
+      throw new Error('Une saison commence au plus tôt demain')
+    }
+    for (const autre of this.vivantes()) {
+      if (autre.id !== avant?.id && autre.debut < fin && debut < autre.fin) throw new Error('Une autre saison tombe sur ces jours')
+    }
+    const s: SaisonRec = avant
+      ? { ...avant, jour: demande.jour, jours, debut, fin, emprise, modifieLe: maintenant }
+      : { id: randomUUID(), jour: demande.jour, jours, debut, fin, emprise, creeLe: maintenant, modifieLe: maintenant, retireLe: null, plaque: null }
+    await this.client.execute({
+      sql: `INSERT INTO invasion_saisons (id, jour, jours, debut, fin, emprise, cree_le, modifie_le, retire_le, plaque) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
+            ON CONFLICT(id) DO UPDATE SET jour = excluded.jour, jours = excluded.jours, debut = excluded.debut, fin = excluded.fin, emprise = excluded.emprise, modifie_le = excluded.modifie_le`,
+      args: [s.id, s.jour, s.jours, s.debut, s.fin, JSON.stringify(s.emprise), s.creeLe, s.modifieLe],
+    })
+    this.saisons.set(s.id, s)
+    this.carte = null
+    const page = await this.pageDuQg()
+    return page.saisons.find(x => x.id === s.id)!
+  }
+
+  /** Retirer une saison avant son début ; commencée, elle va au bout. */
+  async retirer(id: string): Promise<SaisonAuQg | null> {
+    const s = this.saisons.get(id)
+    if (!s || s.retireLe !== null) return null
+    const maintenant = this.maintenant()
+    if (s.debut <= maintenant) throw new Error('La saison a commencé : elle va au bout')
+    await this.client.execute({ sql: 'UPDATE invasion_saisons SET retire_le = ? WHERE id = ?', args: [maintenant, id] })
+    s.retireLe = maintenant
+    return { id: s.id, debut: s.debut, fin: s.fin, jour: s.jour, jours: s.jours, emprise: empriseComplete(s.emprise), etat: 'a-venir', liberes: 0, resistants: 0, assauts: 0, plaque: null }
+  }
+}
+
+const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'general' | 'plaque'> = {
+  saison: null,
+  ouverte: false,
+  territoires: [],
+  liberes: 0,
+  vaisseauOuvert: false,
+  vaisseauTombe: false,
+  butin: PALIERS_DU_BUTIN.map(p => ({ objet: p.objet, le: null })),
+  sesAssauts: 0,
+  aAide: false,
+  assautsDuJour: { faits: 0, parJour: ASSAUTS_PAR_JOUR },
+  enCours: null,
+  appelsDeDemain: [],
+}
+
+/** Les territoires appelés pour un jour : les deux premiers posés. */
+function appelsDuJour(appels: readonly AppelLu[], jour: string): string[] {
+  return appels
+    .filter(a => a.jour === jour)
+    .sort((a, b) => a.pose - b.pose)
+    .slice(0, APPELS_PAR_JOUR)
+    .map(a => a.territoire)
+}
+
+/** Le minuit de Paris qui ouvre un jour : lu dans le jour lui-même, à midi de Greenwich, toujours ce jour-là à Paris. */
+function minuitDuJour(jour: string): number {
+  const [a, m, j] = jour.split('-').map(Number)
+  return minuitDe(Date.UTC(a, m - 1, j, 12))
+}
+
+/** L'emprise que le QG envoie : un entier de 1 à 100 000 par anneau, ou rien — celle d'office. */
+function lireLEmprise(brut: unknown): EmpriseDesAnneaux {
+  const lue: Partial<Record<Anneau, number>> = {}
+  if (!brut || typeof brut !== 'object') return lue
+  for (const anneau of ANNEAUX) {
+    const v = (brut as Record<string, unknown>)[anneau]
+    if (v === undefined || v === null || v === '') continue
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 1 || n > 100_000) throw new Error(`L’emprise de l’anneau ${anneau} va de 1 à 100 000`)
+    if (n !== EMPRISE_PAR_ANNEAU[anneau]) lue[anneau] = n
+  }
+  return lue
+}
+
+const empriseComplete = (e: EmpriseDesAnneaux): Record<Anneau, number> =>
+  Object.fromEntries(ANNEAUX.map(a => [a, e[a] ?? EMPRISE_PAR_ANNEAU[a]])) as Record<Anneau, number>
+
+/** Ce que dit la plaque d'une saison close : jusqu'où le front est allé. */
+function plaqueDe(saison: string, etat: EtatDeLaSaison): PlaqueDeLaSaison {
+  let dernier: { cle: string; le: number } | null = null
+  let auBord: { cle: string; part: number } | null = null
+  for (const e of etat.territoires.values()) {
+    if (e.libere && (!dernier || e.libere.le > dernier.le)) dernier = { cle: e.cle, le: e.libere.le }
+    if (e.auFront && (!auBord || e.emprise / e.max < auBord.part)) auBord = { cle: e.cle, part: e.emprise / e.max }
+  }
+  return { saison, liberes: etat.liberes, vaisseauTombe: etat.vaisseauTombe, dernier: dernier?.cle ?? null, auBord: auBord?.cle ?? null }
+}
+
+function saisonDe(r: Record<string, unknown>): SaisonRec {
+  let emprise: EmpriseDesAnneaux = {}
+  let plaque: PlaqueDeLaSaison | null = null
+  try {
+    emprise = lireLEmprise(JSON.parse(String(r.emprise)))
+  } catch {
+    emprise = {}
+  }
+  try {
+    plaque = typeof r.plaque === 'string' ? (JSON.parse(r.plaque) as PlaqueDeLaSaison) : null
+  } catch {
+    plaque = null
+  }
+  return {
+    id: String(r.id),
+    jour: String(r.jour),
+    jours: Number(r.jours),
+    debut: Number(r.debut),
+    fin: Number(r.fin),
+    emprise,
+    creeLe: Number(r.cree_le),
+    modifieLe: Number(r.modifie_le),
+    retireLe: r.retire_le === null || r.retire_le === undefined ? null : Number(r.retire_le),
+    plaque,
+  }
+}

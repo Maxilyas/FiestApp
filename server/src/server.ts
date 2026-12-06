@@ -67,6 +67,7 @@ import { MemoireDuQg } from './core/memoireDuQg'
 import { EffetsDuQg } from './effetsDuQg'
 import { JourStore } from './core/jour'
 import { GrandPrixStore } from './core/grandPrix'
+import { InvasionStore } from './core/invasion'
 import { RappelStore } from './core/rappels'
 import { erreurDeRequete, repondreErreur } from './core/http'
 import { ecrireAttente, ecrireLeService, espaceDeLEntree, fermerLeCabinet, pageDEntree, prechargerDonnees } from './core/page'
@@ -613,6 +614,13 @@ export async function createQuizServer(opts: QuizServerOptions) {
   // lit la base permanente par la porte de la campagne, à la même horloge que les autres magasins.
   const puitsEstIci = opts.puits ?? puitsIci({ online: !!opts.online, env: opts.appEnv ?? 'production' })
   const puits = new PuitsStore({ client: campagne.porte().client, maintenant: maintenantDuJour, profils: profiles })
+  // L'Invasion : ses saisons et ses appels dans la base permanente, par la porte de la campagne ; ses assauts sont des
+  // parties de la campagne, et sa carte se refait du journal des réponses en mémoire (`core/invasion.ts`).
+  const invasion = new InvasionStore({
+    porte: campagne.porte(),
+    campagne,
+    prenoms: async ids => new Map((await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, p.name] as const] : []))),
+  })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un
   // retrait du QG —, le Cabinet prépare ses tas en fond, avant que le premier départ ne les attende : le 5 novembre 2026,
@@ -790,6 +798,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     profiles.init(),
     jour.init(),
     grandPrix.init(),
+    invasion.init(),
     rappels.init(),
     (async () => {
       await store.init(defaultSpace)
@@ -1109,6 +1118,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     if (salon) await auth.linkProfile(salon.id, null)
     await jour.oublierProfil(profileId)
     await grandPrix.oublierProfil(profileId)
+    await invasion.oublierProfil(profileId)
     await rappels.oublierProfil(profileId)
     // Le Cabinet avant la campagne : ses gestes se trouvent par les séries du profil, que la campagne efface.
     await cabinet.oublierProfil(profileId)
@@ -1545,6 +1555,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     profiles,
     jour,
     grandPrix,
+    invasion,
     rappels,
     campagne,
     collectionneurs,

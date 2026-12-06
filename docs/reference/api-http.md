@@ -570,6 +570,25 @@ Un jour d'événement que l'administrateur programme au QG : chacun court dix ob
 - Les corps JSON se lisent à 4 Ko au plus (`POST …/reponse`), 8 Ko pour la programmation.
 - Ailleurs : `GET /api/joueur/moi?accueil` porte `grandPrix` (`GrandPrixDAccueil`) le jour d'un Grand Prix — le bandeau de l'accueil, et pour la personne fêtée son mot, son flot d'honneur et l'avatar en plus.
 
+## L'Invasion
+
+Une saison que l'administrateur programme au QG : tout le serveur repousse ensemble une invasion sur une carte du monde, trois assauts de dix questions par jour et par profil, sur le front de son choix ; la carte se refait des assauts et de leurs réponses (`server/src/invasion.ts`, `core/invasion.ts`, `shared/invasion.ts`). Un assaut est une partie de la campagne (`mode = 'invasion'`) : il paie comme une série.
+
+| Méthode | Route | Accès | Ce qu'elle fait | Fichier |
+|---|---|---|---|---|
+| `GET` | `/api/campagne/invasion` | profil | L'Invasion pour lui (`VueDeLInvasion`) : la saison qui tourne ou la prochaine — son jour sur sa durée —, chaque territoire (son emprise, s'il est au front, libéré par qui, son escouade, ses résistants du jour, son appel, ses brèches), le butin du serveur atteint, ses assauts de la saison et s'il a aidé, ses assauts du jour, celui laissé en route, s'il est Général et les appels de demain ; et la plaque de la dernière saison close, écrite une fois à la première demande après sa fin | `server/src/invasion.ts` |
+| `POST` | `/api/campagne/invasion/assaut` | profil | Un assaut (`{ territoire, front }`) : dix questions du front au mélange de l'anneau (`AssautVu`, jamais la bonne réponse). Celui laissé sur ce front reprend ; un autre laissé dans la saison refuse. Refus hors saison, pour un territoire libre ou pas au front, un front qui n'est pas le sien, et passé trois assauts du jour de Paris | `server/src/invasion.ts` |
+| `POST` | `/api/campagne/invasion/assaut/:id/reponse` | profil | Une réponse d'assaut (`{ index, choix }`) : juste ou non, la bonne, l'anecdote, l'expérience, l'assaut ensuite, et le territoire tel qu'elle l'a laissé (`territoire`). Fini et réussi par un maître du sentier de la catégorie du front, l'assaut ouvre une brèche | `server/src/invasion.ts` |
+| `POST` | `/api/campagne/invasion/appel` | profil | Les appels d'un Général pour demain (`{ territoires }`) : un ou deux territoires encore envahis, deux par jour en tout, tous Généraux ensemble. Refus à qui ne tient pas les douze maîtres, hors saison, la dernière nuit, un territoire libre, un appel de trop ; rend la vue | `server/src/invasion.ts` |
+| `GET` | `/api/admin/invasion` | admin | La page du QG (`PageDeLInvasionAuQg`) : les saisons, à venir, en cours et closes — leurs dates, l'emprise de leurs anneaux, les territoires libérés, les résistants, les assauts, la plaque —, et l'emprise d'office | `server/src/invasion.ts` |
+| `POST` | `/api/admin/invasion` | admin | Programmer une saison (`{ id?, jour, jours, emprise? }`), ou la régler : avant son début, tout ; pendant, seule l'emprise d'un anneau que le front n'a pas encore atteint. Refus d'un jour passé ou d'aujourd'hui, de plus de soixante jours, d'une emprise hors de 1 à 100 000, d'une saison qui en chevauche une autre, d'une saison close. Noté au journal du QG ; rend la page | `server/src/invasion.ts` |
+| `DELETE` | `/api/admin/invasion/:id` | admin | Retirer une saison avant son début ; commencée, elle va au bout. 404 pour une saison introuvable. Noté au journal du QG ; rend la page | `server/src/invasion.ts` |
+
+**À savoir :**
+- Sans session de profil, les routes des joueurs répondent 401 « Connecte-toi à ton profil pour repousser l'invasion » ; aucune ne se garde en cache. Une erreur métier est un 400 au message lisible (`wrap`).
+- Le départ d'un assaut est une porte de la campagne : la campagne en maintenance le ferme (423), jamais un assaut en route.
+- Le signalement et la correction d'une question d'assaut passent par les routes de la série, sous l'identifiant de l'assaut.
+
 ## La page et ses fichiers
 
 Ce que le serveur sert au navigateur : la page, son état de départ, ses fichiers et ses redirections : [le client](../architecture/client.md).

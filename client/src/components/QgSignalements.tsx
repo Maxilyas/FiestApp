@@ -340,6 +340,7 @@ const LIEUX: Record<RapportDeSignalement['ou'], string> = {
   sujet: 'parcours de thème',
   expedition: 'expédition',
   cabinet: 'Cabinet',
+  invasion: 'Invasion',
 }
 
 /** Où il l'a jouée : « en série », « sentier des mythologies, palier 3 », « défi de la semaine », « en duel », « en révision », « contre Automate », « au Cabinet ». */
@@ -354,6 +355,7 @@ function ouDuRapport(r: RapportDeSignalement): string {
   if (r.ou === 'expedition') return 'en expédition'
   // Une question de la base posée au Pari, au Mot mystère ou au Filet : le reste du Cabinet ne se signale pas.
   if (r.ou === 'cabinet') return 'au Cabinet'
+  if (r.ou === 'invasion') return 'à l’Invasion'
   const b = brancheParCle(r.branche)
   const palier = r.palier === PALIER_DU_MAITRE ? 'palier de maître' : r.palier !== undefined ? `palier ${r.palier}` : null
   return [b ? `sentier ${deLaBranche(b)}` : 'sentier', palier].filter(Boolean).join(', ')

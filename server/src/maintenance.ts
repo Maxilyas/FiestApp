@@ -21,7 +21,8 @@ import { PAGES_EN_MAINTENANCE, PAGES_FERMABLES, type EtatDUnePage, type EtatDeLa
  */
 export const PORTES_DES_PAGES: Record<PageEnMaintenance, readonly string[]> = {
   jour: ['POST /api/jour/commencer'],
-  campagne: ['POST /api/campagne/serie', 'POST /api/campagne/revision', 'POST /api/campagne/sentiers/epreuve', 'POST /api/campagne/sujets/epreuve', 'POST /api/campagne/defi'],
+  // L'Invasion vit dans l'onglet des sentiers : fermer la campagne ferme ses assauts, jamais celui en route.
+  campagne: ['POST /api/campagne/serie', 'POST /api/campagne/revision', 'POST /api/campagne/sentiers/epreuve', 'POST /api/campagne/sujets/epreuve', 'POST /api/campagne/defi', 'POST /api/campagne/invasion/assaut'],
   defi: ['POST /api/campagne/defi'],
   duels: ['POST /api/campagne/duel', 'POST /api/campagne/duel/:code', 'POST /api/campagne/rencontre'],
   // Le départ d'une traversée, la seule porte que la page ouvre depuis le soir du 31 octobre 2026 — jusqu'au 10 novembre,

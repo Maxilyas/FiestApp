@@ -17,7 +17,7 @@
 // l'emprise des anneaux se règle au QG, sur le calibrage.
 
 import { jourAvant, jourDe } from './jour'
-import type { Niveau } from './campagne'
+import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
 
 // ── La carte ──────────────────────────────────────────────────────────────
@@ -619,6 +619,131 @@ function bonusDuFront(a: AssautLu, le: number, jour: string, breches: readonly B
   if (breches.some(b => b.territoire === a.territoire && b.front === a.front && b.depuis <= le && le < b.jusqua)) fort = Math.max(fort, BRECHE)
   return fort
 }
+
+// ── Un assaut, tel que la page le reçoit ──────────────────────────────────
+
+/**
+ * Un assaut en jeu : jamais la bonne réponse de la question en cours
+ * (invariant 1). Il va toujours jusqu'à sa dixième question — chaque bonne
+ * réponse compte —, et il est réussi dès la septième.
+ */
+export interface AssautVu {
+  id: string
+  saison: string
+  territoire: string
+  front: string
+  anneau: Anneau
+  seuil: number
+  justes: number
+  fausses: number
+  total: number
+  reussi: boolean
+  finie: boolean
+  question?: QuestionDeCampagne
+}
+
+/** Ce que dit une réponse d'assaut : la bonne, l'anecdote, l'expérience, et la suite. */
+export interface ReponseDAssaut {
+  juste: boolean
+  bonne: number
+  anecdote: string | null
+  xp: number
+  assaut: AssautVu
+}
+
+// ── La carte, telle que la page la reçoit ─────────────────────────────────
+
+/** Un joueur nommé sur la carte : ceux qui ont libéré un territoire, une escouade, un Général. */
+export interface ResistantVu {
+  id: string
+  prenom: string
+}
+
+export interface TerritoireVu {
+  cle: string
+  /** L'emprise qui reste, arrondie à l'unité, et celle du départ. */
+  emprise: number
+  max: number
+  auFront: boolean
+  libere: { le: number; dernier: ResistantVu | null; par: number } | null
+  escouade: { echeance: number; reussis: ResistantVu[]; enAttente: number } | null
+  /** Ceux qui y ont joué aujourd'hui (Paris) : trois, et c'est le tir groupé. */
+  resistantsDuJour: number
+  /** Appelé aujourd'hui par un Général. */
+  appele: boolean
+  /** Les fronts où une brèche est ouverte, et jusqu'à quand. */
+  breches: { front: string; jusqua: number; par: ResistantVu | null }[]
+  /** Sa dernière réponse : un front que personne n'a touché depuis longtemps riposte (`RIPOSTE`). */
+  toucheLe: number | null
+}
+
+/** Ce qui reste d'une saison close, pour tous : ce que dit sa plaque. */
+export interface PlaqueDeLaSaison {
+  saison: string
+  liberes: number
+  vaisseauTombe: boolean
+  /** Le dernier territoire libéré, et celui du front qui a le moins tenu à la fin : « repoussés jusqu'au Japon ». */
+  dernier: string | null
+  auBord: string | null
+}
+
+/** L'Invasion pour un joueur (`GET /api/campagne/invasion`). */
+export interface VueDeLInvasion {
+  /** La saison qui tourne, ou la prochaine ; null s'il n'y en a pas. */
+  saison: { id: string; debut: number; fin: number; jour: number; sur: number } | null
+  ouverte: boolean
+  territoires: TerritoireVu[]
+  liberes: number
+  vaisseauOuvert: boolean
+  vaisseauTombe: boolean
+  butin: { objet: ObjetDuButin; le: number | null }[]
+  /** Ses assauts de la saison, et s'il en a mené assez pour le butin. */
+  sesAssauts: number
+  aAide: boolean
+  assautsDuJour: { faits: number; parJour: number }
+  enCours: AssautVu | null
+  /** Tient-il les douze maîtres : il lance les appels du lendemain. */
+  general: boolean
+  /** Les territoires appelés pour demain, déjà posés. */
+  appelsDeDemain: string[]
+  /** La plaque de la dernière saison close. */
+  plaque: PlaqueDeLaSaison | null
+}
+
+/** Une saison au QG : ce qu'elle a réglé, et où elle en est. */
+export interface SaisonAuQg {
+  id: string
+  debut: number
+  fin: number
+  /** Le premier jour et le nombre de jours, comme le QG les a écrits. */
+  jour: string
+  jours: number
+  emprise: Record<Anneau, number>
+  etat: 'a-venir' | 'en-cours' | 'close'
+  liberes: number
+  resistants: number
+  assauts: number
+  plaque: PlaqueDeLaSaison | null
+}
+
+export interface PageDeLInvasionAuQg {
+  aujourdhui: string
+  saisons: SaisonAuQg[]
+  /** L'emprise d'office de chaque anneau, que le formulaire propose. */
+  empriseDOffice: Record<Anneau, number>
+}
+
+/** Ce que le QG envoie pour programmer une saison, ou la régler avant son tour. */
+export interface DemandeDeSaison {
+  id?: string
+  /** Le premier jour, au jour de Paris (« 2026-12-19 »). */
+  jour: string
+  jours: number
+  emprise?: Partial<Record<Anneau, number>>
+}
+
+/** Une saison dure d'un jour à deux mois. */
+export const JOURS_D_UNE_SAISON_MAX = 60
 
 // ── Ce que le serveur et la page en tirent ────────────────────────────────
 
