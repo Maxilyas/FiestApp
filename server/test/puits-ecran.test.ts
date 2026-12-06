@@ -11,6 +11,7 @@ import React from 'react'
 import { FICHES_OUVERTES, MOULES_OUVERTS } from '../../shared/puits/catalogue'
 import { CHUTE_DE_L_ATELIER, METRES_PAR_PALIER as METRES, SOCLES, chuteDe, peutAnnuler, peutSouffler, rejouer, sorteDeCorde, tasser, verifier, type Fiche, type Geste } from '../../shared/puits/socle'
 import { TROP_DE_COUPS, ditLeGenreFerme, ditLeGenreFini, ditLeTournant } from '../../shared/puits/dire'
+import { GARDIENS, NOMS_DES_GARDIENS, ceQuIlsVoient, gardiensLa, priseDe, type EtatDesGardiens, type FicheDesGardiens } from '../../shared/puits/moules/gardiens'
 import { REPLIQUE_D_UNE_STRATE_MAX } from '../../shared/puits/strates'
 import { MOULES_A_SECRET } from '../src/core/secretsDuPuits'
 import { suivre, trajetDe } from '../src/core/secretsDuPuits/rayons'
@@ -272,6 +273,135 @@ test('« Montre-moi » : l’exemple des rayons montre, joyaux visibles, ce que 
   assert.match(page, /Je te montre sur un exemple \?/)
   assert.match(page, /try \{\s*const offerts = exemplesOfferts\(\)/)
   assert.match(page, /onRelire=\{\(\) => jouer\(j => raconterPuisJouer\(j, true, true\)\)\}/)
+})
+
+test('les gardiens dans le noir : ni rondes ni regards à l’écran — leur nez seul —, le rouge une fois pris, et « Montre-moi » gardien par gardien', async () => {
+  // Le 6 décembre 2026, le propriétaire, d'une première maquette où tout était affiché : « tout est trop prévisible. Il
+  // faudrait qu'on ne voie pas la détection des gardiens » ; puis, de la suivante : « une explication disponible sur les
+  // différents types, que ce soit visuel », et « je veux que les gens y arrivent d'un coup ».
+  const { PlateauDesGardiens, REGLES_DES_GARDIENS } = await import(client('views/puits/plateaux/Gardiens.tsx').href)
+  const { EXEMPLES, exempleDe } = await import(client('views/puits/exemples/index.ts').href)
+  const { ExempleDesGardiens } = await import(client('views/puits/exemples/Gardiens.tsx').href)
+  const { ORDRE_DES_SCENES, SCENES_DES_GARDIENS, imagesDe, scenesDeLaSalle } = await import(client('views/puits/exemples/gardiens.ts').href)
+  const { UNE_ETOILE_DE_MOINS } = await import(client('views/puits/partie.ts').href)
+  const m = MOULES_OUVERTS.gardiens!
+  const noires = GARDIENS.filter(f => f.noir)
+  const veille = GARDIENS.find(f => f.id === 'gardiens-veille-2')!
+  const muet = { agir: rien, dire: rien, fige: false }
+
+  // Une salle de toujours : ses rondes en pointillés, la case devant chaque gardien en rouge — rien n'y a changé.
+  const visible = await rendre(PlateauDesGardiens, { f: veille, e: m.depart(veille, 0), ...muet })
+  assert.equal((visible.match(/pz-ga-ronde/g) ?? []).length, new Set(veille.gardiens.flatMap(g => g.ronde)).size)
+  assert.equal((visible.match(/pz-ga-vue/g) ?? []).length, veille.gardiens.length)
+  assert.match(visible, /Le rouge : là où ils regardent\./)
+  assert.doesNotMatch(visible, /rotate\(|pz-ga-alerte|pz-ga-cle|pz-ga-scellee/)
+
+  // Dans le noir : pas un pointillé, pas un rouge, à aucun moment du plus court chemin — un gardien par dessin, tourné
+  // vers où il regarde ; l'oreille entend qui il est et vers où, jamais ce qu'il voit.
+  for (const f of noires) {
+    let e = m.depart(f, 0)
+    const gardes = f.gardiens.length + (f.girouettes?.length ?? 0) + (f.curieux?.length ?? 0)
+    for (const coup of [null, ...verifier(m, f).solution!.slice(0, -1)]) {
+      if (coup) e = m.jouer(f, e, coup).etat
+      const html = await rendre(PlateauDesGardiens, { f, e, ...muet })
+      assert.doesNotMatch(html, /pz-ga-ronde|pz-ga-vue|regarde cette case|as été vu/, `${f.id} montre ce qu’elle cache`)
+      // Deux gardiens qui se croisent sur une case n'y font qu'un dessin.
+      const dessines = Math.min(gardes, new Set(gardiensLa(f, e).map(g => g.c)).size)
+      assert.equal((html.match(/rotate\(/g) ?? []).length, dessines, `${f.id} : chaque gardien montre son nez`)
+      assert.equal((html.match(/qui regarde vers (le haut|le bas|la gauche|la droite)/g) ?? []).length, dessines)
+      assert.match(html, /Pris, tu perds une étoile\./)
+      // La clé sur sa case et l'escalier éteint tant qu'on ne l'a pas ; ensuite, plus de clé au sol.
+      assert.equal(/pz-ga-scellee/.test(html), e.cle === false, `${f.id} : l’escalier`)
+      assert.equal(/pz-ga-cle/.test(html), e.cle === false)
+    }
+  }
+  // Une fois pris, le plateau figé montre ce qui a vu — et cela seulement : la rangée de la girouette, ou la case fatale.
+  const grandJeu = noires.at(-1)!
+  const depart = m.depart(grandJeu, 0)
+  const fatal = m.coups!(grandJeu, depart).map(coup => m.jouer(grandJeu, depart, coup).etat).find(e => priseDe(grandJeu, e))
+  assert.ok(fatal, 'un premier pas du grand jeu fait prendre')
+  const fige = await rendre(PlateauDesGardiens, { f: grandJeu, e: fatal, agir: rien, dire: rien, fige: true })
+  assert.equal((fige.match(/pz-ga-vue/g) ?? []).length, priseDe(grandJeu, fatal)!.vues.length)
+  assert.equal((fige.match(/c’est par là que tu as été vu/g) ?? []).length, priseDe(grandJeu, fatal)!.vues.length)
+  assert.doesNotMatch(await rendre(PlateauDesGardiens, { f: grandJeu, e: fatal, ...muet }), /pz-ga-vue/, 'pas figé, rien ne se montre')
+  // Le curieux qui a vu quelque chose porte son « ! », et l'oreille l'entend.
+  const curieux = noires.find(f => f.id === 'gardiens-noir-3')!
+  const vu = { ...m.depart(curieux, 0), curieux: [{ c: 14, d: 'g', m: 'va', k: 12, de: 14 }] }
+  const alerte = await rendre(PlateauDesGardiens, { f: curieux, e: vu, ...muet })
+  assert.match(alerte, /pz-ga-alerte/)
+  assert.match(alerte, /le curieux, qui regarde vers la gauche : il t’a vu, et vient voir/)
+
+  // Ce que le Sphinx redit d'un gardien touché, et la phrase d'une prise avec l'étoile qu'elle coûte : deux lignes de sa boîte.
+  for (const phrase of Object.values(REGLES_DES_GARDIENS) as string[]) assert.ok(phrase.length <= REPLIQUE_D_UNE_STRATE_MAX, phrase)
+  for (const sorte of ['rondier', 'girouette', 'curieux'] as const) {
+    const le = NOMS_DES_GARDIENS[sorte][1]
+    for (const phrase of [`Pris : ${le} est sur ta case.`, `Pris : tu as croisé ${le}.`, `Pris : juste devant ${le}.`, `Pris : ${le} t’a vu de loin.`]) assert.ok(`${phrase} ${UNE_ETOILE_DE_MOINS}`.length <= REPLIQUE_D_UNE_STRATE_MAX, phrase)
+  }
+  const page = lire('views/PuitsApp.tsx')
+  assert.match(page, /sur\.fiche\.dUneTraite && r\.rejeu\.defaites === 1 \? UNE_ETOILE_DE_MOINS : ''/, 'la première prise dit l’étoile qu’elle coûte')
+
+  // « Montre-moi » : une scène par gardien, dans une salle fabriquée pour lui. Ses images sortent de la règle : aucune
+  // n'est une prise ni une sortie, et chacune montre ce que sa réplique annonce.
+  assert.deepEqual(ORDRE_DES_SCENES, ['rondier', 'girouette', 'curieux', 'ecran'])
+  assert.deepEqual(EXEMPLES.gardiens.pas, ORDRE_DES_SCENES.map((s: string) => SCENES_DES_GARDIENS[s].dit))
+  for (const scene of ORDRE_DES_SCENES as string[]) {
+    const { f, sansJoueur, mots } = SCENES_DES_GARDIENS[scene]
+    const images = imagesDe(scene) as EtatDesGardiens[]
+    assert.equal(images.length, SCENES_DES_GARDIENS[scene].gestes.length + 1, `${scene} : un pas refusé`)
+    assert.ok(!GARDIENS.some(g => JSON.stringify([g.piliers, g.gardiens, g.girouettes, g.curieux]) === JSON.stringify([f.piliers, f.gardiens, f.girouettes, f.curieux])), `${scene} : une salle du Livre`)
+    for (const e of images) assert.equal(m.fini(f, e), null, `${scene} : une image prise, ou sortie`)
+    const html = await rendre(ExempleDesGardiens, { scene })
+    assert.match(html, /pz-ga-vue/, `${scene} : ce qui prend se voit`)
+    assert.ok(html.includes(lisible(mots)), `${scene} : la scène se dit en mots`)
+    assert.equal(/<button/.test(html), false, `${scene} : rien ne s’y touche`)
+    assert.equal(/<circle cx="12" cy="12" r="10"/.test(html), !sansJoueur, `${scene} : l’explorateur`)
+  }
+  // Le rondier : un tour de ronde, sans redire une image ; devant lui, toujours une case rouge, et une seule.
+  const ronde = imagesDe('rondier') as EtatDesGardiens[]
+  assert.equal(ronde.length, SCENES_DES_GARDIENS.rondier.f.gardiens[0].ronde.length)
+  for (const e of ronde) assert.equal(ceQuIlsVoient(SCENES_DES_GARDIENS.rondier.f, e).pris.length, 1)
+  // La girouette : ses quatre quarts de tour, et sa rangée qui s'arrête au pilier.
+  const tours = (imagesDe('girouette') as EtatDesGardiens[]).map(e => ceQuIlsVoient(SCENES_DES_GARDIENS.girouette.f, e).pris)
+  assert.equal(tours.length, 4)
+  assert.equal(new Set(tours.map(String)).size, 4, 'quatre regards différents')
+  assert.ok(tours.every(t => !t.includes(SCENES_DES_GARDIENS.girouette.f.piliers[0])))
+  // Le curieux : il aperçoit, il vient jusqu'où il a vu, il rentre, et la boucle se referme à son poste.
+  const venue = (imagesDe('curieux') as EtatDesGardiens[]).map(e => e.curieux![0]!)
+  const poste = SCENES_DES_GARDIENS.curieux.f.curieux[0].poste
+  assert.deepEqual([...new Set(venue.map(s => s.m))], ['poste', 'va', 'rentre'])
+  const cible = venue.find(s => s.m === 'va')!.k
+  assert.ok(venue.some(s => s.m === 'va' && s.c === cible), 'il va jusqu’où il a vu')
+  assert.deepEqual([venue[0]!.c, venue.at(-1)!.c, venue.at(-1)!.m], [poste, poste, 'poste'])
+  assert.match(await rendre(ExempleDesGardiens, { scene: 'curieux' }), /pz-ex-ga-intrigue/)
+  // L'un cache l'autre : quand la girouette regarde sa rangée, l'explorateur y est — et n'est pas vu, le rondier entre eux.
+  const ecran = SCENES_DES_GARDIENS.ecran.f as FicheDesGardiens
+  const cachee = (imagesDe('ecran') as EtatDesGardiens[]).filter(e => gardiensLa(ecran, e).some(g => g.sorte === 'girouette' && g.d === 'd'))
+  assert.equal(cachee.length, 1)
+  assert.equal(Math.floor(cachee[0]!.ici / ecran.large), Math.floor(ecran.girouettes![0]!.poste / ecran.large), 'sur sa rangée')
+  assert.ok(!ceQuIlsVoient(ecran, cachee[0]!).pris.includes(cachee[0]!.ici))
+  assert.ok(priseDe({ ...ecran, gardiens: [] }, cachee[0]!), 'sans le rondier, il serait vu')
+
+  // Ce que la page propose : rien pour une salle où tout se voit ; dans le noir, les gardiens de la salle que ce
+  // téléphone n'a pas encore vus — retenus un par un — ; « Relire » les ramène tous. Les rayons, eux, une fois par genre.
+  assert.deepEqual(scenesDeLaSalle(veille), [])
+  assert.equal(exempleDe('gardiens', veille, [], true), null)
+  assert.deepEqual(noires.map(f => scenesDeLaSalle(f)), [['rondier'], ['rondier', 'girouette', 'ecran'], ['curieux'], ['rondier', 'curieux', 'ecran'], ['girouette', 'curieux', 'ecran'], ['rondier', 'girouette', 'curieux', 'ecran']])
+  const premiere = exempleDe('gardiens', noires[0], [], false)
+  assert.deepEqual([premiere.cles, premiere.exemple.pas], [['gardiens:rondier'], [SCENES_DES_GARDIENS.rondier.dit]])
+  assert.equal(premiere.exemple.question, 'Je te montre qui garde cette salle ?')
+  assert.ok(premiere.exemple.aToi.length <= REPLIQUE_D_UNE_STRATE_MAX && premiere.exemple.question.length <= REPLIQUE_D_UNE_STRATE_MAX)
+  assert.equal(exempleDe('gardiens', noires[0], ['gardiens:rondier'], false), null, 'déjà vu : il ne se repropose pas')
+  assert.deepEqual(exempleDe('gardiens', noires[1], ['gardiens:rondier'], false).cles, ['gardiens:girouette', 'gardiens:ecran'])
+  assert.deepEqual(exempleDe('gardiens', noires[1], ['gardiens:rondier', 'gardiens:girouette', 'gardiens:ecran'], true).cles, ['gardiens:rondier', 'gardiens:girouette', 'gardiens:ecran'])
+  const scene = await rendre(exempleDe('gardiens', noires[1], ['gardiens:rondier'], false).exemple.Scene, { pas: 0 })
+  assert.ok(scene.includes(lisible(SCENES_DES_GARDIENS.girouette.mots)), 'la première scène proposée est celle du gardien neuf')
+  const rayons = FICHES_OUVERTES[0]!
+  assert.deepEqual(exempleDe('rayons', rayons, [], false).cles, ['rayons'])
+  assert.equal(exempleDe('rayons', rayons, ['rayons'], false), null)
+  assert.equal(exempleDe('rayons', rayons, ['rayons'], true).exemple, EXEMPLES.rayons)
+  assert.equal(exempleDe('lampes', rayons, [], true), null, 'un genre sans exemple')
+  assert.match(page, /exempleDe\(sur\.info\.cle, sur\.fiche, exemplesOfferts\(\), relu\)/)
+  assert.match(page, /for \(const cle of choix\.cles\) retenirLExemple\(cle\)/)
 })
 
 test('la margelle dit où il en est et tend ses trois cordes ; l’atelier range chaque énigme sous son socle, sans rien d’éteint', async () => {

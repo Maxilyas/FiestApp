@@ -1,8 +1,11 @@
 # Les gardiens : l'essai
 
-Le 6 décembre 2026. **Rien de ceci n'est dans l'application** : des règles, des
-salles et deux maquettes à jouer, à valider par le propriétaire avant la moindre
-ligne de code du puits.
+Le 6 décembre 2026. Des règles, des salles et deux maquettes à jouer, jugées par
+le propriétaire avant la moindre ligne de code du puits. **La seconde est
+codée depuis le même jour** (« applique tes recommandations et code ») : six
+salles « dans le noir » au Livre, à la suite des trois veilles — ce qui a été
+fait et tranché est dit en bas, « Codé le 6 décembre », et la décision est au
+registre (`docs/architecture/decisions.md`, « Les gardiens dans le noir »).
 
 - `maquette.html` — la première : la clé et le veilleur. **Jugée le jour même :
   « tout est trop prévisible ».**
@@ -187,19 +190,18 @@ Le 6 décembre 2026, après avoir joué la dernière salle :
 
 ## Ce qui reste à dire
 
-1. **Être pris doit-il coûter une étoile ?** « Y arriver d'un coup » peut
-   s'entendre jusque-là : trois étoiles seulement sans s'être fait prendre.
-   Aujourd'hui, un chemin du puits ne compte que les pas de la fois réussie ;
-   le changer est un choix de barème, pour ce genre ou pour tous.
-2. **Les rondes cachées** : en regarder une de douze pas avant de jouer, est-ce
-   du jeu ou de l'attente ?
-3. **Les trois énigmes écrites d'aujourd'hui** gardent-elles leur rouge et
-   leurs pointillés, ou passent-elles « dans le noir » avec les nouvelles ?
-4. **On code ?** Et alors : ces six salles au Livre, ou d'abord d'autres ?
+Trois points étaient ouverts — l'étoile d'une prise, le rouge des trois veilles,
+coder ou non : ils sont tranchés plus bas (« Codé le 6 décembre »). Il reste :
 
-## Si c'est validé : ce que coder demande
+1. **Les rondes cachées** : en regarder une de douze pas avant de jouer, est-ce
+   du jeu ou de l'attente ? À lire dans les pouces et les langues au chat du QG.
+2. **Quel genre ensuite**, par la même méthode — ou d'abord voir ce que les
+   joueurs disent de celui-ci ?
 
-Plus que la première maquette, parce que le curieux a une mémoire.
+## Ce que coder demandait
+
+Écrit avant de coder, et tenu depuis (« Codé le 6 décembre », plus bas). Plus
+que la première maquette, parce que le curieux a une mémoire.
 
 - **La règle** (`shared/puits/moules/gardiens.ts`) : trois sortes de gardiens
   sur la fiche ; l'état porte, par curieux, sa case, son regard, ce qu'il fait
@@ -224,6 +226,32 @@ Plus que la première maquette, parce que le curieux a une mémoire.
   plus à qui ne le tient pas).
 - **Les inventions gardent la règle d'aujourd'hui** : le Sphinx n'invente ni
   girouette ni curieux.
+
+## Codé le 6 décembre
+
+« Applique tes recommandations et code. » Les trois points qui restaient,
+tranchés ainsi :
+
+1. **Être pris coûte la troisième étoile**, dans les six salles du noir
+   seulement (`Fiche.dUneTraite`). C'est ce que « y arriver d'un coup » demande :
+   le rouge ne paraît qu'après une prise, et gratuite, se faire prendre exprès
+   devenait la façon d'éclairer la salle. Observer reste gratuit — attendre,
+   puis « Du début », n'est pas une prise —, et la salle rejouée sans faute
+   gagne ses trois étoiles. Le Sphinx le dit à la première prise.
+2. **Les trois veilles gardent leur rouge et leurs pointillés.** On y apprend
+   la règle en la voyant, puis la lumière s'éteint ; les passer dans le noir les
+   aurait durcies au même niveau, pour des joueurs qui les ont déjà faites.
+3. **Les six salles sont au Livre**, avec « Qui sont-ils ? » : dans
+   l'application, c'est « Montre-moi » — chaque gardien présenté la première
+   fois qu'une salle le montre, « Relire » pour y revenir, et un gardien touché
+   fait redire sa règle au Sphinx.
+
+Ce qui diffère de la maquette : pris, le plateau reste figé un instant sur ce
+qui a vu, puis l'énigme repart d'elle-même (le mécanisme de toute défaite du
+puits), sans bouton ; « Annuler » reprend un pas, comme dans tout chemin, mais
+jamais une prise. La règle de l'application a été comparée à celle de la
+maquette sur les six salles : même plus court chemin, mêmes positions pas à
+pas.
 
 ## La première maquette, pour mémoire
 

@@ -7,7 +7,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FICHES_OUVERTES, MOULES_OUVERTS, REGLES_DU_PUITS, REGLES_DU_SPHINX_FAILLIBLE, ficheOuverte } from '../../shared/puits/catalogue'
 import { ORDRE_DES_SORTES, SORTES_DE_CORDES, sorteDeCorde, sortesDuPalier } from '../../shared/puits/socle'
-import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, riposteDuSphinx, tasser, tournantDe, verifier, type Fiche, type Geste, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { CHANCE_D_ERREUR_DU_SPHINX, NIVEAUX_DES_CORDES, PALIERS_DU_PREMIER_SOUFFLE, PALIER_DU_CINQ_GARANTI, VISITES_POUR_UN_INDICE, alea, chuteDe, compteDe, depuisLeRang, etoilesDe, indiceDe, jusquAuRang, niveauDuPalier, niveauxDuPalier, parmi, peutAnnuler, peutSouffler, plusCourt, rejouer, riposteDuSphinx, tasser, tournantDe, verifier, type Fiche, type Geste, type Moule, type MouleQuelconque, type Niveau } from '../../shared/puits/socle'
+import { GARDIENS, ceQuIlsVoient, gardiensLa, priseDe, type EtatDesGardiens, type FicheDesGardiens } from '../../shared/puits/moules/gardiens'
 import { faconsDeFinirLEchiquier, type FicheDEchiquier } from '../../shared/puits/moules/echiquier'
 import { grillesFiniesDuCarre, type FicheDeCarre } from '../../shared/puits/moules/carre'
 import { bilanDe, compteurDe } from '../../shared/puits/dire'
@@ -135,8 +136,10 @@ test('chaque genre a ses énigmes écrites : trois au Livre pour ceux que le Sph
   const fiches = [...FICHES_OUVERTES, ...FICHES_A_SECRET]
   for (const m of Object.values(moules)) assert.ok(fiches.some(f => f.moule === m.cle), `${m.nom} n’a aucune énigme écrite`)
   const DU_5_DECEMBRE = ['blocs', 'compte', 'gardiens', 'jarres', 'minotaure', 'scarabee', 'ariane', 'astres', 'dessins', 'balance', 'cadenas', 'pieges', 'rayons']
+  // Les gardiens en ont reçu six de plus le lendemain, écrites pour deux gardiens neufs : « dans le noir », à part (plus bas).
+  const duNoir = (f: Fiche) => f.id.startsWith('gardiens-noir-')
   for (const cle of DU_5_DECEMBRE) {
-    const siennes = fiches.filter(f => f.moule === cle)
+    const siennes = fiches.filter(f => f.moule === cle && !duNoir(f))
     // Les trois premiers niveaux : ceux des douze premiers paliers, et la plus douce d'un genre est au Livre.
     assert.deepEqual(siennes.map(f => f.niveau), [1, 2, 3], `${cle} : trois énigmes, aux niveaux 1, 2 et 3`)
     for (const f of siennes) {
@@ -147,7 +150,8 @@ test('chaque genre a ses énigmes écrites : trois au Livre pour ceux que le Sph
     }
     assert.equal(new Set(siennes.map(f => f.titre)).size, 3, `${cle} : trois titres`)
   }
-  assert.equal(fiches.filter(f => f.moule !== 'devinette').length, 111, 'les énigmes du Livre, hors devinettes')
+  assert.equal(fiches.filter(f => f.moule !== 'devinette' && !duNoir(f)).length, 111, 'les énigmes du Livre au 5 décembre 2026, hors devinettes')
+  assert.equal(fiches.filter(f => f.moule !== 'devinette').length, 117, 'les énigmes du Livre, hors devinettes : six salles « dans le noir » de plus le 6')
 
   // Une invention n'est jamais une énigme du Livre : sa solution, montrée après la langue au chat, dirait celle de
   // l'énigme écrite. Le tirage, lui, ne change pas — une partie en route s'y rejoue — : c'est le serveur qui écarte la
@@ -1147,6 +1151,213 @@ test('les gardiens : pris sur sa case, sous son regard ou en le croisant ; atten
     const sans = verifier(m, { ...t, gardiens: [] }).coups!
     assert.ok(avec > sans, `${t.id} : les gardiens ne gênent en rien`)
   }
+})
+
+/* ------------------------------------------------------------------ */
+/* Les gardiens dans le noir (le 6 décembre 2026)                      */
+/* ------------------------------------------------------------------ */
+
+const lesGardiens = MOULES_OUVERTS.gardiens as unknown as Moule<FicheDesGardiens, EtatDesGardiens, { va: string }>
+const salleGardee = (id: string, f: Omit<FicheDesGardiens, keyof typeof recit | 'id' | 'moule'>): FicheDesGardiens => ({ ...recit, id, moule: 'gardiens', ...f })
+const enMarchant = (...vas: string[]): Geste<{ va: string }>[] => vas.map(va => ({ coup: { va } }))
+const perdu = (f: FicheDesGardiens, e: EtatDesGardiens): string => { const fin = lesGardiens.fini(f, e); return fin && 'perdu' in fin ? fin.perdu : '' }
+
+test('les gardiens : une salle sans gardien neuf se joue comme avant — même état, même verdict, pas à pas', () => {
+  // La règle d'avant le 6 décembre 2026, recopiée ici telle qu'elle était : un rondier prend sur sa case, sur celle où
+  // il va, ou croisé. Les trois veilles du Livre et les salles inventées n'ont rien d'autre, et une partie en route
+  // s'y rejoue : ni l'état ni le verdict ne peuvent avoir bougé.
+  const prisAvant = (f: FicheDesGardiens, e: EtatDesGardiens) =>
+    f.gardiens.some(g => {
+      const n = g.ronde.length
+      const la = g.ronde[e.t % n]!
+      return la === e.ici || g.ronde[(e.t + 1) % n] === e.ici || (e.avant !== e.ici && la === e.avant && g.ronde[(((e.t - 1) % n) + n) % n] === e.ici)
+    })
+  const veilles = GARDIENS.filter(f => !f.noir)
+  assert.deepEqual(veilles.map(f => f.id), ['gardiens-veille-1', 'gardiens-veille-2', 'gardiens-veille-3'])
+  const salles = [...veilles, ...NIVEAUX.flatMap(niveau => [3, 41, 977, 5210].map(graine => lesGardiens.tirer!(graine, niveau)))]
+  let prises = 0
+  for (const f of salles) {
+    assert.equal(f.noir, undefined, `${f.id} : une salle de toujours, tout s’y voit`)
+    assert.equal(f.dUneTraite, undefined, `${f.id} : s’y faire prendre ne coûte pas d’étoile`)
+    const hasard = alea(f.large * 31 + f.entree)
+    let e = lesGardiens.depart(f, 0)
+    assert.deepEqual(Object.keys(e), ['ici', 't', 'avant'], `${f.id} : l’état de toujours, champ pour champ`)
+    for (let n = 0; n < 300; n++) {
+      const r = lesGardiens.jouer(f, e, { va: parmi(hasard, ['h', 'b', 'g', 'd', 'reste']) })
+      if (!r.etat) continue
+      assert.deepEqual(Object.keys(r.etat), ['ici', 't', 'avant'])
+      const fin = lesGardiens.fini(f, r.etat)
+      if (r.etat.ici === f.sortie) assert.deepEqual(fin, { gagne: true })
+      else assert.deepEqual(fin, prisAvant(f, r.etat) ? { perdu: 'Un gardien t’a vu. Je te remets à l’entrée.' } : null, `${f.id}, au pas ${n}`)
+      if (fin) prises++
+      // Pris ou sorti, on repart de l'entrée : la marche continue.
+      e = fin ? lesGardiens.depart(f, 0) : r.etat
+    }
+  }
+  assert.ok(prises > 30, 'la marche au hasard se fait prendre : l’épreuve compare bien des prises')
+})
+
+test('les gardiens dans le noir : la girouette tourne et voit sa rangée, le curieux vient voir puis rentre, un gardien cache l’autre, la clé descelle', () => {
+  // Cinq cases sur trois : 0 à 4, 5 à 9, 10 à 14. La girouette au milieu (7), un pilier au bout de sa rangée (9).
+  const tourne = salleGardee('ga-girouette', { large: 5, haut: 3, piliers: [9], entree: 10, sortie: 4, gardiens: [], girouettes: [{ poste: 7, regard: 'h' }] })
+  // Elle fait un quart de tour à chaque tour, vers sa droite, et son cycle est de quatre.
+  assert.deepEqual([0, 1, 2, 3].map(t => gardiensLa(tourne, { ici: 10, t, avant: 10 })[0]!.d), ['h', 'd', 'b', 'g'])
+  assert.equal(lesGardiens.jouer(tourne, { ici: 10, t: 3, avant: 10 }, { va: 'reste' }).etat!.t, 0)
+  // Au tour 3 elle regarde à gauche : sa rangée entière, 6 puis 5 — de près comme de loin, pris ; au-dessus d'elle, rien.
+  assert.equal(perdu(tourne, { ici: 6, t: 3, avant: 6 }), 'Pris : juste devant la girouette.')
+  assert.equal(perdu(tourne, { ici: 5, t: 3, avant: 5 }), 'Pris : la girouette t’a vu de loin.')
+  assert.equal(perdu(tourne, { ici: 2, t: 3, avant: 2 }), '')
+  // Un pilier arrête son regard : derrière lui, on ne risque rien.
+  assert.equal(perdu({ ...tourne, piliers: [6] }, { ici: 5, t: 3, avant: 5 }), '')
+  // Lui marcher dessus, c'est être pris aussi.
+  assert.equal(perdu(tourne, { ici: 7, t: 0, avant: 12 }), 'Pris : la girouette est sur ta case.')
+  // La prise dit par où l'on a été vu : sa rangée devant elle, pour que l'écran la montre — après coup seulement.
+  assert.deepEqual(priseDe(tourne, { ici: 5, t: 3, avant: 5 }), { sorte: 'girouette', comment: 'loin', vues: [6, 5] })
+
+  // Le curieux, au bout de la rangée du milieu (9), regarde à gauche. L'explorateur entre en haut à gauche (0).
+  const guette = salleGardee('ga-curieux', { large: 5, haut: 3, piliers: [], entree: 0, sortie: 14, gardiens: [], curieux: [{ poste: 9, regard: 'g' }] })
+  const curieux = (...vas: string[]) => rejouer(lesGardiens, guette, 1, enMarchant(...vas)).etat.curieux![0]!
+  assert.deepEqual(lesGardiens.depart(guette, 0).curieux, [{ c: 9, d: 'g', m: 'poste', k: -1, de: 9 }])
+  // Descendre sur sa rangée, à quatre cases de lui : il a vu, et il ira — on n'est pas pris pour autant.
+  assert.deepEqual(curieux('b'), { c: 9, d: 'g', m: 'va', k: 5, de: 9 })
+  assert.equal(rejouer(lesGardiens, guette, 1, enMarchant('b')).fin, null)
+  // On remonte se cacher : il avance tout droit jusqu'à la case où il a vu, y regarde un tour, puis rentre et reprend son poste.
+  assert.deepEqual(['b', 'h', 'reste', 'reste', 'reste'].map((_, n, t) => curieux(...t.slice(0, n + 1)).c), [9, 8, 7, 6, 5])
+  assert.equal(curieux('b', 'h', 'reste', 'reste', 'reste').m, 'va', 'arrivé, il regarde encore un tour devant lui')
+  assert.deepEqual(curieux('b', 'h', 'reste', 'reste', 'reste', 'reste'), { c: 6, d: 'd', m: 'rentre', k: -1, de: 5 })
+  assert.deepEqual(curieux('b', 'h', ...Array<string>(7).fill('reste')), { c: 9, d: 'g', m: 'poste', k: -1, de: 8 })
+  assert.equal(rejouer(lesGardiens, guette, 1, enMarchant('b', 'h', ...Array<string>(7).fill('reste'))).defaites, 0, 'caché à côté de sa rangée, on ne risque rien')
+  // Rester où il nous a vu : il arrive, et de près il attrape. Aller à sa rencontre : il nous rejoint.
+  const attendu = rejouer(lesGardiens, guette, 1, enMarchant('b', 'reste', 'reste', 'reste'))
+  assert.deepEqual([attendu.defaites, attendu.fin], [1, { perdu: 'Pris : juste devant le curieux.' }])
+  assert.deepEqual(rejouer(lesGardiens, guette, 1, enMarchant('b', 'd', 'd')).fin, { perdu: 'Pris : le curieux est sur ta case.' })
+  // Le croiser : se glisser dans son dos pendant qu'il regarde, puis prendre sa case quand il fait demi-tour sur la nôtre.
+  assert.deepEqual(rejouer(lesGardiens, guette, 1, enMarchant('b', 'h', 'd', 'reste', 'b', 'g')).fin, { perdu: 'Pris : tu as croisé le curieux.' })
+  // Un rondier croisé dans le noir se dit de même ; dans une salle de toujours, sa phrase n'a pas changé.
+  const couloir = salleGardee('ga-noir-croise', { large: 5, haut: 1, piliers: [], entree: 0, sortie: 4, gardiens: [{ ronde: [2, 3] }], noir: true })
+  assert.equal(perdu(couloir, { ici: 2, t: 1, avant: 3 }), 'Pris : tu as croisé le rondier.')
+  assert.equal(perdu({ ...couloir, noir: undefined }, { ici: 2, t: 1, avant: 3 }), 'Un gardien t’a vu. Je te remets à l’entrée.')
+  // Dans son dos, il ne voit rien : la rangée derrière lui ne l'intrigue pas.
+  const deDos = salleGardee('ga-dos', { large: 5, haut: 3, piliers: [], entree: 4, sortie: 14, gardiens: [], curieux: [{ poste: 7, regard: 'g' }] })
+  assert.equal(rejouer(lesGardiens, deDos, 1, enMarchant('b')).etat.curieux![0]!.m, 'poste')
+
+  // Un gardien ne voit pas à travers un autre : au tour 1, la girouette (5) regarde sa rangée, le rondier y passe (7),
+  // et l'explorateur, derrière lui (9), est caché — sans le rondier, il est vu.
+  const cache = salleGardee('ga-ecran', { large: 5, haut: 3, piliers: [], entree: 9, sortie: 14, gardiens: [{ ronde: [2, 7, 12, 7] }], girouettes: [{ poste: 5, regard: 'h' }] })
+  assert.equal(perdu(cache, { ici: 9, t: 1, avant: 9 }), '')
+  assert.equal(perdu({ ...cache, gardiens: [] }, { ici: 9, t: 1, avant: 9 }), 'Pris : la girouette t’a vu de loin.')
+  // Le cycle : quatre quarts de tour et la ronde, ensemble.
+  assert.equal(lesGardiens.jouer({ ...cache, gardiens: [{ ronde: [2, 7, 12] }] }, { ici: 9, t: 11, avant: 9 }, { va: 'reste' }).etat!.t, 0)
+
+  // La clé : l'escalier est scellé tant qu'on n'y est pas passé — un refus, jamais un pas ni une prise.
+  const scellee = salleGardee('ga-cle', { large: 3, haut: 1, piliers: [], entree: 1, sortie: 2, cle: 0, gardiens: [] })
+  assert.deepEqual(lesGardiens.depart(scellee, 0), { ici: 1, t: 0, avant: 1, cle: false })
+  assert.equal(lesGardiens.jouer(scellee, lesGardiens.depart(scellee, 0), { va: 'd' }).refus, 'L’escalier est scellé : il te faut la clé.')
+  assert.deepEqual(lesGardiens.coups!(scellee, lesGardiens.depart(scellee, 0)), [{ va: 'g' }, { va: 'reste' }])
+  assert.equal(rejouer(lesGardiens, scellee, 1, enMarchant('g')).etat.cle, true)
+  assert.deepEqual(rejouer(lesGardiens, scellee, 1, enMarchant('g', 'd', 'd')).fin, { gagne: true })
+  assert.equal(verifier(lesGardiens, scellee).coups, 3)
+  // La signature retient ce qui décide de l'avenir : la clé encore à prendre, et chaque curieux — pas d'où l'on vient.
+  assert.notEqual(lesGardiens.signature!({ ici: 1, t: 0, avant: 1, cle: false }), lesGardiens.signature!({ ici: 1, t: 0, avant: 1, cle: true }))
+  assert.notEqual(lesGardiens.signature!(rejouer(lesGardiens, guette, 1, enMarchant('b', 'h')).etat), lesGardiens.signature!(rejouer(lesGardiens, guette, 1, enMarchant('reste', 'reste')).etat))
+  assert.equal(lesGardiens.signature!({ ici: 3, t: 2, avant: 1 }), lesGardiens.signature!({ ici: 3, t: 2, avant: 8 }))
+  // Une charge tordue reste un refus, dans une salle du noir comme ailleurs.
+  for (const tordu of [null, 7, 'h', [], {}, { va: 'x' }, { va: null }, Object.create({ va: 'h' })]) assert.ok(lesGardiens.jouer(guette, lesGardiens.depart(guette, 0), tordu as never).refus)
+})
+
+/** Combien de façons de sortir au plus court : les mêmes pas dans le même ordre ne comptent qu'une fois. */
+function plusCourtesFacons(m: typeof lesGardiens, f: FicheDesGardiens): number {
+  const depart = m.depart(f, 0)
+  let couche = new Map([[m.signature!(depart), { e: depart, n: 1 }]])
+  const vus = new Set(couche.keys())
+  for (let pas = 0; pas < 60 && couche.size; pas++) {
+    const suite = new Map<string, { e: EtatDesGardiens; n: number }>()
+    let sorties = 0
+    for (const { e, n } of couche.values()) {
+      for (const coup of m.coups!(f, e)) {
+        const s = m.jouer(f, e, coup).etat!
+        const fin = m.fini(f, s)
+        if (fin && 'gagne' in fin) sorties += n
+        if (fin) continue
+        const k = m.signature!(s)
+        if (vus.has(k)) continue
+        const la = suite.get(k)
+        if (la) la.n += n
+        else suite.set(k, { e: s, n })
+      }
+    }
+    if (sorties) return sorties
+    for (const k of suite.keys()) vus.add(k)
+    couche = suite
+  }
+  return 0
+}
+
+test('les six salles du noir : au Livre, d’une traite, une seule plus courte façon chacune — et il faut s’y montrer au curieux', () => {
+  const noir = GARDIENS.filter(f => f.noir)
+  assert.deepEqual(noir.map(f => f.id), [1, 2, 3, 4, 5, 6].map(n => `gardiens-noir-${n}`))
+  // Du plus simple à tout ensemble : les rondes qu'on ne voit plus, la girouette, le curieux, la clé, l'écran, les trois.
+  assert.deepEqual(noir.map(f => f.niveau), [2, 3, 3, 4, 4, 5])
+  assert.deepEqual(noir.map(f => [f.gardiens.length, f.girouettes?.length ?? 0, f.curieux?.length ?? 0, f.cle != null]), [[2, 0, 0, false], [1, 1, 0, false], [0, 0, 1, false], [1, 0, 1, true], [0, 1, 1, false], [1, 1, 1, true]])
+  for (const f of noir) {
+    assert.ok(FICHES_OUVERTES.includes(f), `${f.id} est au catalogue`)
+    assert.equal(f.dUneTraite, true, `${f.id} se réussit d’une traite`)
+    assert.equal(f.tiree, undefined)
+    assert.ok(f.titre.length <= TITRE_MAX, `« ${f.titre} » ne tient pas sur une corde`)
+    assert.match(f.source, /^Écrite pour le Livre/)
+    // Sept cases sur six au plus : la plus grande salle que le genre tient en 360 × 640.
+    assert.ok(f.large <= 7 && f.haut <= 6, `${f.id} : ${f.large} sur ${f.haut}`)
+    // Personne ne prend ni n'aperçoit l'explorateur à l'entrée : la partie commence par un choix, pas par une prise.
+    const depart = lesGardiens.depart(f, 0)
+    assert.equal(lesGardiens.fini(f, depart), null)
+    assert.ok(!ceQuIlsVoient(f, depart).intrigue.includes(f.entree) && !ceQuIlsVoient(f, depart).pris.includes(f.entree), `${f.id} : vu dès l’entrée`)
+    // Une seule plus courte façon : les trois étoiles demandent de l'avoir vue.
+    assert.equal(plusCourtesFacons(lesGardiens, f), 1, `${f.id} : plusieurs façons de faire au plus court`)
+    // Se montrer est nécessaire : si être aperçu du curieux valait d'être pris, la salle n'aurait pas d'issue.
+    if (f.curieux?.length) {
+      const sansSeMontrer = { ...lesGardiens, fini: (g: FicheDesGardiens, e: EtatDesGardiens) => (e.ici !== g.sortie && e.curieux?.some(s => s.m === 'va') ? { perdu: 'vu' } : lesGardiens.fini(g, e)) }
+      assert.equal(verifier(sansSeMontrer, f).ok, false, `${f.id} se résout sans se montrer au curieux`)
+    }
+    // Sans ses gardiens, le chemin est plus court : ils pèsent tous ensemble.
+    assert.ok(verifier(lesGardiens, f).coups! > verifier(lesGardiens, { ...f, gardiens: [], girouettes: [], curieux: [] }).coups!, `${f.id} : ses gardiens ne gênent en rien`)
+  }
+  // La clé, là où il y en a une, impose son détour.
+  for (const f of noir.filter(x => x.cle != null)) assert.ok(verifier(lesGardiens, f).coups! > verifier(lesGardiens, { ...f, cle: undefined }).coups!, `${f.id} : la clé est sur le chemin`)
+})
+
+test('d’une traite : dans le noir, s’être fait prendre coûte la troisième étoile — observer, non ; ailleurs, rien ne change', () => {
+  // Le propriétaire, le 6 décembre 2026 : « je veux que les gens y arrivent d'un coup ». Sans ce prix, se faire prendre
+  // exprès montrait ce que la salle cache : le rouge n'y paraît qu'après une prise.
+  const f = GARDIENS.find(x => x.id === 'gardiens-noir-1')!
+  const v = verifier(lesGardiens, f)
+  const solution = v.solution!.map(coup => ({ coup }))
+  const prise = lesGardiens.coups!(f, lesGardiens.depart(f, 0)).find(coup => perdu(f, lesGardiens.jouer(f, lesGardiens.depart(f, 0), coup).etat!))
+  assert.ok(prise, 'un premier pas y fait prendre')
+  const net = rejouer(lesGardiens, f, 1, solution)
+  assert.equal(etoilesDe(lesGardiens, f, v, net), 3)
+  assert.equal(bilanDe(lesGardiens, f, v, net), `${v.coups} pas : on ne fait pas mieux.`)
+  // Pris une fois, puis le plus court : deux étoiles, et le bilan dit pourquoi.
+  const pris = rejouer(lesGardiens, f, 1, [{ coup: prise }, ...solution])
+  assert.deepEqual([pris.defaites, pris.fin], [1, { gagne: true }])
+  assert.equal(etoilesDe(lesGardiens, f, v, pris), 2)
+  assert.equal(bilanDe(lesGardiens, f, v, pris), `${v.coups} pas : on ne fait pas mieux — mais tu t’es fait prendre.`)
+  // Regarder les rondes — quelques pas, puis « Du début » — n'est pas une prise : les trois étoiles restent.
+  const observe = rejouer(lesGardiens, f, 1, [solution[0]!, { recommence: true }, ...solution])
+  assert.deepEqual([observe.defaites, observe.tours], [0, 1])
+  assert.equal(etoilesDe(lesGardiens, f, v, observe), 3)
+  // Une liste tassée garde la prise : elle ne se rachète pas en dépassant la borne.
+  const tassee = tasser([{ coup: prise }, ...solution.slice(0, 2)], rejouer(lesGardiens, f, 1, [{ coup: prise }, ...solution.slice(0, 2)]))
+  assert.equal(etoilesDe(lesGardiens, f, v, rejouer(lesGardiens, f, 1, [...tassee, ...solution.slice(2)])), 2)
+  // Pris et plus long : jamais moins que ce que valent ses pas. Un pas soufflé ne s'ajoute pas à la prise.
+  assert.equal(etoilesDe(lesGardiens, f, v, { coups: v.coups! * 2, tours: 1, defaites: 3 }), 1)
+  assert.equal(etoilesDe(lesGardiens, f, v, { coups: v.coups!, tours: 1, defaites: 1, indices: 1 }), 2)
+  // Une salle de toujours : s'y faire prendre ne coûte rien, comme avant.
+  const veille = GARDIENS.find(x => x.id === 'gardiens-veille-1')!
+  const vv = verifier(lesGardiens, veille)
+  assert.equal(etoilesDe(lesGardiens, veille, vv, { coups: vv.coups!, tours: 2, defaites: 2 }), 3)
+  assert.equal(bilanDe(lesGardiens, veille, vv, { coups: vv.coups!, defaites: 2 }), `${vv.coups} pas : on ne fait pas mieux.`)
+  // Et seules les six salles du noir se jouent d'une traite.
+  assert.deepEqual([...FICHES_OUVERTES, ...FICHES_A_SECRET].filter(x => x.dUneTraite).map(x => x.id), [1, 2, 3, 4, 5, 6].map(n => `gardiens-noir-${n}`))
 })
 
 /* ------------------------------------------------------------------ */

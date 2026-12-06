@@ -1273,6 +1273,24 @@ button.pz-gr-pierre::after { content: ''; position: absolute; inset: 0 -4px; }
 .pz-ga-fleche-d { grid-area: 2 / 3 / 4 / 4; }
 .pz-ga-fleche-b { grid-area: 3 / 2 / 5 / 3; }
 .pz-ga-dit { margin: 0; font: 0.75rem/1.3 var(--sx-texte); color: var(--sx-muted); text-wrap: balance; }
+/* Dans le noir (`FicheDesGardiens.noir`) : ni pointillés ni rouge — chaque gardien vu de dessus, son nez vers où il
+   regarde. Le « ! » d'un curieux qui a vu quelque chose reste droit, à son coin, quand son dessin tourne. La clé sur
+   sa case, puis au coin de l'explorateur qui la porte ; l'escalier scellé, éteint tant qu'on ne l'a pas. */
+.pz-ga-alerte { position: absolute; z-index: 2; top: 4%; right: 4%; width: 36%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #c79bff; color: #1b1b22; font: 700 0.6875rem/1 var(--sx-texte); font-style: normal; }
+.pz-ga-cle { position: relative; z-index: 1; width: 58%; height: 58%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+.pz-ga-cle-coin { position: absolute; z-index: 2; left: 2%; bottom: 2%; width: 36%; height: 36%; }
+.pz-ga-porte { position: absolute; z-index: 2; top: 8%; right: 8%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--sx-or-clair); box-shadow: 0 0 0 2px #4a3620; }
+.pz-ga-scellee { filter: grayscale(0.9) brightness(0.55); box-shadow: none; }
+/* « Montre-moi » : une petite salle fabriquée pour un gardien, qui joue en boucle. C'est le seul endroit où se voient,
+   pour ces salles, le rouge (pris) et le mauve (le curieux vient voir). */
+.pz-ex-ga .pz-ga-salle { width: min(100%, 15rem); }
+.pz-ex-ga .pz-ga-case { font-style: normal; }
+.pz-ex-ga-intrigue { background: radial-gradient(circle, rgba(199, 155, 255, 0.5), rgba(199, 155, 255, 0.16) 70%), linear-gradient(160deg, #5a4836, #45362a); }
+.pz-ex-ga-teintes { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: 0.75rem/1.3 var(--sx-texte); color: var(--sx-muted); }
+.pz-ex-ga-teintes span { display: inline-flex; align-items: center; gap: 5px; }
+.pz-ex-ga-teintes i { width: 0.75rem; aspect-ratio: 1; border-radius: 3px; }
+.pz-ex-ga-rouge { background: rgba(224, 97, 74, 0.75); }
+.pz-ex-ga-mauve { background: rgba(199, 155, 255, 0.7); }
 
 /* ── Les dessins cachés ───────────────────────────────────────────────────── */
 /* Un papyrus qu'on noircit à l'encre, ses nombres dans la nuit autour de lui : « noircir » s'y lit au pied de la lettre,
