@@ -31,6 +31,7 @@ import {
   jourDeLaSaison,
   rangementDeLInvasion,
   regleDeLAnneau,
+  saisonEnVue,
   territoire,
   type Anneau,
   type AppelLu,
@@ -38,6 +39,7 @@ import {
   type DemandeDeSaison,
   type EmpriseDesAnneaux,
   type EtatDeLaSaison,
+  type InvasionEnVue,
   type ObjetDuButin,
   type PageDeLInvasionAuQg,
   type PlaqueDeLaSaison,
@@ -117,6 +119,8 @@ export class InvasionStore {
   /** Le butin déjà rangé, de mémoire : `<saison>|<profil>|<objet>`. Un réveil l'oublie ; la base, elle, ne range rien deux fois. */
   private donnes = new Set<string>()
   private distribution: Promise<void> | null = null
+  /** Les tutoriels vus, `<saison>|<profil>` : lus au réveil — une ligne par joueur et par saison, quelques centaines. */
+  private tutoriels = new Set<string>()
 
   constructor(private readonly deps: InvasionDeps) {}
 
@@ -153,18 +157,33 @@ export class InvasionStore {
            pose_le    INTEGER NOT NULL,
            PRIMARY KEY (saison, jour, territoire)
          )`,
+        // Le tutoriel vu, par saison : une saison qui revient se raconte de nouveau, une fois, sur tous ses appareils.
+        `CREATE TABLE IF NOT EXISTS invasion_tutoriels (
+           saison     TEXT NOT NULL,
+           profile_id TEXT NOT NULL,
+           vu_le      INTEGER NOT NULL,
+           PRIMARY KEY (saison, profile_id)
+         )`,
       ],
       'write',
     )
-    const [saisons, appels] = await this.client.batch(['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels'], 'read')
+    const [saisons, appels, tutoriels] = await this.client.batch(['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels', 'SELECT saison, profile_id FROM invasion_tutoriels'], 'read')
     this.saisons = new Map(saisons.rows.map(r => [String(r.id), saisonDe(r)]))
     this.appels = new Map()
     for (const r of appels.rows) this.ajouterLAppel(String(r.saison), { jour: String(r.jour), territoire: String(r.territoire), general: String(r.general), pose: Number(r.pose_le) })
+    this.tutoriels = new Set(tutoriels.rows.map(r => `${String(r.saison)}|${String(r.profile_id)}`))
   }
 
-  /** Un profil supprimé : ses appels s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
+  /** Un profil supprimé : ses appels et ses tutoriels vus s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
   async oublierProfil(profileId: string): Promise<void> {
-    await this.client.execute({ sql: 'DELETE FROM invasion_appels WHERE general = ?', args: [profileId] })
+    await this.client.batch(
+      [
+        { sql: 'DELETE FROM invasion_appels WHERE general = ?', args: [profileId] },
+        { sql: 'DELETE FROM invasion_tutoriels WHERE profile_id = ?', args: [profileId] },
+      ],
+      'write',
+    )
+    for (const cle of this.tutoriels) if (cle.endsWith(`|${profileId}`)) this.tutoriels.delete(cle)
     for (const [saison, liste] of this.appels) this.appels.set(saison, liste.filter(a => a.general !== profileId))
     this.versionDesAppels++
     this.carte = null
@@ -190,16 +209,40 @@ export class InvasionStore {
   }
 
   /**
-   * Un assaut l'attend-il : la saison tourne, et il lui en reste un du jour
-   * ou en a laissé un en route. Le point d'or du volet, sur la page des
-   * sentiers (`EtatDesSentiers.invasion`) : hors saison, rien ne se lit.
+   * L'Invasion pour l'accueil et la page des sentiers (`InvasionEnVue`) :
+   * null hors de ses jours (`saisonEnVue`) — l'onglet n'existe pas, ni
+   * l'annonce. Sinon, son point d'or — un assaut l'attend : il lui en reste
+   * un du jour, ou en a laissé un en route — et s'il a vu le tutoriel. Hors
+   * saison ou la saison close, rien ne se lit en base — ni pour l'accueil
+   * (`sansLePoint`), qui ne montre pas le point d'or : il se lit d'un lot par
+   * magasin (règle `profil.md`), et ses assauts du jour en seraient un de plus.
    */
-  async aDesAssauts(profileId: string): Promise<boolean> {
+  async enVuePour(profileId: string, { sansLePoint = false }: { sansLePoint?: boolean } = {}): Promise<InvasionEnVue | null> {
     const maintenant = this.maintenant()
-    const s = this.enCours(maintenant)
-    if (!s) return false
-    const { enCours, duJour } = await this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant))
-    return !!enCours?.question || duJour < ASSAUTS_PAR_JOUR
+    const s = this.enVue(maintenant)
+    if (!s) return null
+    const ouverte = s.debut <= maintenant && maintenant < s.fin
+    let point = false
+    if (ouverte && !sansLePoint) {
+      const { enCours, duJour } = await this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant))
+      point = !!enCours?.question || duJour < ASSAUTS_PAR_JOUR
+    }
+    return { saison: s.id, ouverte, point, tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`) }
+  }
+
+  /**
+   * Le tutoriel vu, pour la saison en vue : il ne se rouvre plus de lui-même,
+   * sur aucun de ses appareils, et l'annonce de l'accueil s'efface. Rien hors
+   * de ses jours ; une seconde fois, rien de plus (`ON CONFLICT DO NOTHING`).
+   */
+  async voirLeTutoriel(profileId: string): Promise<void> {
+    const maintenant = this.maintenant()
+    const s = this.enVue(maintenant)
+    if (!s) return
+    const cle = `${s.id}|${profileId}`
+    if (this.tutoriels.has(cle)) return
+    await this.client.execute({ sql: 'INSERT INTO invasion_tutoriels (saison, profile_id, vu_le) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, profileId, maintenant] })
+    this.tutoriels.add(cle)
   }
 
   /**
@@ -246,9 +289,14 @@ export class InvasionStore {
     await this.distribution
   }
 
-  /** La saison qui tourne, sinon la prochaine. */
+  /**
+   * La saison qui tourne, sinon celle qui vient de finir, ses trois jours
+   * durant (`saisonEnVue`). Jamais la prochaine : programmée, elle reste une
+   * surprise jusqu'à sa première minute.
+   */
   private enVue(maintenant: number): SaisonRec | null {
-    return this.enCours(maintenant) ?? this.vivantes().find(s => s.debut > maintenant) ?? null
+    const vivantes = this.vivantes()
+    return this.enCours(maintenant) ?? vivantes.filter(s => s.fin <= maintenant && saisonEnVue(s, maintenant)).pop() ?? null
   }
 
   /** La dernière saison close : sa plaque, écrite une fois à la première demande après sa fin. */
@@ -301,7 +349,8 @@ export class InvasionStore {
     if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, general, plaque: close?.plaque ?? null }
     const { enCours, duJour: faits } = assauts
     const ouverte = s.debut <= maintenant && maintenant < s.fin
-    const etat = await this.etatDe(s, ouverte ? maintenant : s.debut)
+    // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
+    const etat = await this.etatDe(s, maintenant)
     if (ouverte) this.distribuer(s, etat)
     const aujourdhui = jourDe(maintenant)
     const demain = jourAvant(aujourdhui, -1)
@@ -310,6 +359,7 @@ export class InvasionStore {
       maintenant,
       saison: { id: s.id, debut: s.debut, fin: s.fin, ...jourDeLaSaison(s, maintenant) },
       ouverte,
+      tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
       territoires: await this.territoiresVus(etat, appelsDuJour(appels, aujourdhui)),
       liberes: etat.liberes,
       vaisseauOuvert: etat.vaisseauOuvert,
@@ -373,10 +423,15 @@ export class InvasionStore {
    * l'un des siens. Le départ, ses trois par jour et l'assaut laissé en route,
    * la campagne les juge sous son verrou.
    */
+  /** Le refus d'un geste hors saison : la saison close se montre encore trois jours, elle ne se dit pas « pas commencée ». */
+  private refusHorsSaison(maintenant: number, apres: string): Error {
+    return new Error(this.enVue(maintenant) ? 'La saison est finie : rendez-vous à la prochaine' : `L’Invasion n’a pas commencé : ${apres}`)
+  }
+
   async commencer(profileId: string, cle: unknown, front: unknown): Promise<AssautVu> {
     const maintenant = this.maintenant()
     const s = this.enCours(maintenant)
-    if (!s) throw new Error('L’Invasion n’a pas commencé : reviens à l’ouverture de la saison')
+    if (!s) throw this.refusHorsSaison(maintenant, 'reviens à l’ouverture de la saison')
     const x = territoire(cle)
     if (!x) throw new Error('Ce territoire n’existe pas')
     if (typeof front !== 'string' || !x.fronts.includes(front)) throw new Error('Ce front n’est pas sur ce territoire')
@@ -424,7 +479,7 @@ export class InvasionStore {
   async appeler(profileId: string, territoires: unknown): Promise<VueDeLInvasion> {
     const maintenant = this.maintenant()
     const s = this.enCours(maintenant)
-    if (!s) throw new Error('L’Invasion n’a pas commencé : les appels attendent l’ouverture de la saison')
+    if (!s) throw this.refusHorsSaison(maintenant, 'les appels attendent l’ouverture de la saison')
     if (!(await this.estGeneral(profileId))) throw new Error('Seuls les Généraux appellent : il faut tenir les douze maîtres des sentiers')
     const voulus = Array.isArray(territoires) ? [...new Set(territoires.filter((t): t is string => typeof t === 'string'))] : []
     if (voulus.length === 0) throw new Error('Choisis un ou deux territoires')
@@ -563,6 +618,7 @@ export class InvasionStore {
 const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'general' | 'plaque'> = {
   saison: null,
   ouverte: false,
+  tutorielVu: false,
   territoires: [],
   liberes: 0,
   vaisseauOuvert: false,

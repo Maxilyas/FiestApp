@@ -3,7 +3,7 @@
 Les originaux payés, gardés ici : la chaîne les range dans `export/`, hors du
 dépôt, sur la machine qui les a peints — un conteneur qu'on rend. Recopiés
 dans `export/…/production/`, ils évitent de repayer une version rare ou une
-découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 4,22 $.
+découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 5,91 $, la carte habitée comprise.
 
 ## L'avatar, « La Mémoire du monde » (`lg:memoire`) — 0,42 $
 
@@ -65,4 +65,19 @@ dans la chaîne) : le propriétaire a demandé s'ils pouvaient devenir des
 matières du Transfuge, comme celles des légendaires — faisable, mais une
 règle de plus (les compagnons ne se taillent pas, et une matière est un filtre
 de couleur, pas une peinture) —, puis a préféré s'en tenir là pour l'instant
-(« restons sur ce que l'on a »). Les peintures de l'Invasion font 5,34 $ en tout.
+(« restons sur ce que l'on a »).
+
+## La carte habitée — 0,57 $
+
+Le même soir (« la carte, on ne sait pas trop ce que l'on fait et ce n'est pas
+assez "habité" […] j'aimerais pouvoir me projeter sur qui je combats ! ») :
+`decors.ts --seulement=invasion-carte,invasion-amnesien,invasion-colosse,invasion-vaisseau`,
+en direct, les quatre du premier coup. La carte se peint sur son croquis
+(`croquis-carte-de-l-invasion.png`, tracé par `croquis-de-l-invasion.ts` autour
+des points des territoires : la carte n'est pas un planisphère, et une carte du
+monde peinte d'après des mots aurait mis ses terres ailleurs) — une nuit
+d'hiver, la neige au nord, des côtes d'or. Les trois figures, sur le magenta :
+l'Amnésien, de l'espèce du Transfuge mais hostile, un souvenir d'or volé dans la
+griffe ; le Colosse des bastions, sur ses flèches de cristal ; le vaisseau-mère.
+`carte/` se recopie dans `export/decors/originaux/` avant d'en repeindre une.
+Les peintures de l'Invasion font 5,91 $ en tout.

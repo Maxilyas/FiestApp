@@ -39,6 +39,8 @@ import { ceQueMontreLeSphinx, leSphinx, type SphinxIci } from '../sphinx'
 import { boutonsDesPages, cabinetIci } from '../maintenance'
 import { AfficheDeLaNouveaute, PastilleNouveau } from '../components/AfficheDeLaNouveaute'
 import { BandeauDuGrandPrix, FeteDuGrandPrix, feteVue } from '../components/GrandPrix'
+import { BandeauDeLInvasion } from '../components/BandeauDeLInvasion'
+import { retenirLOnglet } from '../invasionEnVue'
 import { ceQueMontreLAccueil, type PageALAffiche } from '../../../shared/affiches'
 import { estUnePageEnMaintenance } from '../../../shared/maintenance'
 import { TITRE_DES_COLLECTIONNEURS } from '../titres'
@@ -351,6 +353,12 @@ export function ProfilApp() {
   useEffect(() => {
     if (!chargement) porterGerbe(profil?.gerbe)
   }, [chargement, profil?.gerbe])
+  // L'onglet de l'Invasion, que l'accueil sait : la page des sentiers le montre dès son ouverture, sans attendre le
+  // serveur (`invasionEnVue.ts`). Seul l'accueil le dit (`ProfilDAccueil.invasion`) : le profil et la boutique se taisent.
+  const invasionEnVue = profil && 'aujourdhui' in profil ? !!profil.invasion : null
+  useEffect(() => {
+    if (invasionEnVue !== null) retenirLOnglet(invasionEnVue)
+  }, [invasionEnVue])
   // Et la niche de son compagnon : adopté ou installé à la boutique, il y entre tout de suite.
   const niche = profil?.niche
   const sienDeLaNiche = profil?.compagnons?.find(c => c.compagnon === niche)
@@ -642,6 +650,10 @@ export function ProfilApp() {
       codeDuSphinx && leSphinxDit.epingle && !sphinxTouche ? <codeDuSphinx.EpingleDuSphinx onOuvrir={() => setSphinxTouche(true)} /> : undefined
     // Le Grand Prix du jour, quand il y en a un : il prend la place de l'affiche (`shared/grandPrix.ts`).
     const grandPrix = 'grandPrix' in profil ? profil.grandPrix : undefined
+    // L'Invasion qui commence, après lui — son jour passe, l'Invasion dure : elle s'annonce tant qu'il n'a pas vu son
+    // tutoriel, à la même place (`BandeauDeLInvasion`).
+    const invasion = 'invasion' in profil ? profil.invasion : undefined
+    const annonceDeLInvasion = !grandPrix && !!invasion?.ouverte && !invasion.tutorielVu
     const rangerLAffiche = (id: string) => {
       setAffichesRangees(r => new Set([...r, id]))
       // Pas écrite — le réseau, un serveur qui redort —, elle reviendra au prochain accueil : rien d'autre ne se perd.
@@ -679,12 +691,18 @@ export function ProfilApp() {
             ce qui sort passe avant ce qui se vend (le souhait du propriétaire du 1er novembre 2026, le Cabinet en tête). */}
         {/* Le jour d'un Grand Prix, il prend la place de l'affiche ; la personne fêtée lit d'abord sa carte, une fois. */}
         {grandPrix?.fete && !feteVue(grandPrix.id) && !feteRangee && <FeteDuGrandPrix gp={grandPrix} onFermer={() => setFeteRangee(true)} />}
-        {grandPrix ? <BandeauDuGrandPrix gp={grandPrix} /> : grande && <AfficheDeLaNouveaute key={grande.id} affiche={grande} onRanger={() => rangerLAffiche(grande.id)} />}
+        {grandPrix ? (
+          <BandeauDuGrandPrix gp={grandPrix} />
+        ) : annonceDeLInvasion ? (
+          <BandeauDeLInvasion />
+        ) : (
+          grande && <AfficheDeLaNouveaute key={grande.id} affiche={grande} onRanger={() => rangerLAffiche(grande.id)} />
+        )}
         {/* « À la une » et les missions du jour, sous soi : un bandeau fin et une ligne, au-dessus des gros boutons (la maquette C). */}
         {leHaut === 'perdu' ? null : leHaut ? (
-          <leHaut.HautDeLAccueil boutique={'boutique' in profil ? profil.boutique : undefined} aLaUne={!grande && !grandPrix} />
+          <leHaut.HautDeLAccueil boutique={'boutique' in profil ? profil.boutique : undefined} aLaUne={!grande && !grandPrix && !annonceDeLInvasion} />
         ) : (
-          <div className={'haut-en-chemin' + (grande || grandPrix ? ' sans-une' : '')} aria-hidden="true" />
+          <div className={'haut-en-chemin' + (grande || grandPrix || annonceDeLInvasion ? ' sans-une' : '')} aria-hidden="true" />
         )}
         <AccueilJouer
           enCours={enCours}

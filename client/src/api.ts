@@ -729,6 +729,8 @@ export const api = {
       repondre: (assaut: string, index: number, choix: number) =>
         req<ReponseDAssautALaCarte>(`/api/campagne/invasion/assaut/${encodeURIComponent(assaut)}/reponse`, { method: 'POST', body: JSON.stringify({ index, choix }) }),
       appeler: (territoires: readonly string[]) => req<VueDeLInvasion>('/api/campagne/invasion/appel', { method: 'POST', body: JSON.stringify({ territoires }) }),
+      /** Le tutoriel de la saison vu ou passé : il ne se rouvre plus de lui-même, et l'annonce de l'accueil s'efface. */
+      tutoriel: () => req<{ ok: true }>('/api/campagne/invasion/tutoriel', { method: 'POST' }),
     },
   },
   /**

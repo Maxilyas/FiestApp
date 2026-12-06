@@ -17,8 +17,8 @@ interface CampagneDeps {
   profiles: ProfileStore
   /** Le puits du Sphinx, là où il existe : un palier de maître validé peut le desceller (`descellerLePuits`). */
   puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'>
-  /** L'Invasion, pour le point d'or de son volet sur la page des sentiers (`EtatDesSentiers.invasion`). */
-  invasion?: Pick<InvasionStore, 'aDesAssauts'>
+  /** L'Invasion, pour son volet sur la page des sentiers et son point d'or (`EtatDesSentiers.invasion`). */
+  invasion?: Pick<InvasionStore, 'enVuePour'>
 }
 
 /**
@@ -351,13 +351,13 @@ export function mountCampagne(app: Express, deps: CampagneDeps) {
         console.error('[sentiers] solde illisible :', e)
         return null
       }),
-      // Le point d'or du volet de l'Invasion : sans lui, la page n'a rien perdu.
-      deps.invasion?.aDesAssauts(profil.id).catch(e => {
-        console.error('[sentiers] assauts de l’Invasion illisibles :', e)
-        return false
+      // Le volet de l'Invasion et son point d'or : sans eux, la page n'a rien perdu — les sentiers seuls.
+      deps.invasion?.enVuePour(profil.id).catch(e => {
+        console.error('[sentiers] Invasion illisible :', e)
+        return null
       }),
     ])
-    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }), ...(invasion && { invasion: true as const }) }
+    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }), ...(invasion && { invasion }) }
   }
 
   app.get(

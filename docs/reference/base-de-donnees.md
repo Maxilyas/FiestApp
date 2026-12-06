@@ -1211,6 +1211,16 @@ Les appels des Généraux — ceux qui tiennent les douze maîtres des sentiers 
 - **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire.
 - **Effacée par** : la suppression du profil qui l'a posé (`InvasionStore.oublierProfil`).
 
+### `invasion_tutoriels`
+
+Le tutoriel en cinq images vu (ou passé) par un profil, saison par saison : il ne se rouvre plus de lui-même sur aucun de ses appareils, et l'annonce de l'accueil s'efface. Une saison qui revient se raconte de nouveau.
+
+- **Colonnes clés** : `saison` et `profile_id` (la clé), `vu_le`.
+- **Espace** : non.
+- **Écrite par** : `InvasionStore.voirLeTutoriel` (`POST /api/campagne/invasion/tutoriel`), dans les jours de la saison seulement, une fois (`ON CONFLICT DO NOTHING`).
+- **Lue par** : `InvasionStore`, tout entière au démarrage — une ligne par joueur et par saison —, puis de mémoire.
+- **Effacée par** : la suppression du profil (`InvasionStore.oublierProfil`).
+
 **Le QG** — ce que l'administrateur a fait, et la santé du serveur.
 
 ### `qg_gestes`
