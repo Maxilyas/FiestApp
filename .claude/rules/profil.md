@@ -268,9 +268,13 @@ paths:
   la niche dépliée (`--niche-place`, 60) ; un `padding-right` sur la bande
   ne gardait que la fin de ce qui défile, et « Fonds », « Objets » passaient
   sous elle, puis les 60 pixels cachaient « Objets » derrière la marge (les
-  retours du 2 novembre 2026). Les quatre tiennent en 360 de large, mesurés
-  au navigateur. Le script ne mesure qu'en haut de page : une tête collée se
-  regarde aussi défilée. **Le script ne voit que ce
+  retours du 2 novembre 2026). Les cinq tiennent en 360 de large, mesurés
+  au navigateur — le cinquième, « Bordures » (le 26 novembre 2026), y avait
+  poussé « Objets » au-delà du cadre, sous la niche : ce qui tient se règle
+  sur la place du cadre, pas sur l'écran (`@container rayons` : 12 px et
+  2 px de marge au plancher dans les 272 px qu'il garde en 360 à côté
+  d'elle, 13 px ailleurs ; règle `themes.md`). Le script ne mesure qu'en haut de page : une
+  tête collée se regarde aussi défilée. **Le script ne voit que ce
   qu'il visite** : un écran qu'on n'atteint qu'en jouant y entre avec sa
   photo. Les fins d'un duel n'y étaient pas, et la croix du verdict, posée en
   absolu au coin, dormait sous la niche — la toucher ouvrait « Ma niche » (un

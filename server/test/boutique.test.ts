@@ -577,12 +577,30 @@ test('la rangée des rayons, collée en haut, tient en entier à côté de la ni
   const regle = (selecteur: string) => new RegExp(`(?:^|\\n)${selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
   // Et la place qu'il lui garde est celle de la niche repliée, pas dépliée : avec ses 60 pixels, « Objets » passait derrière
   // la marge (« on ne voit plus la barre », le même jour) ; un seul cadre, des segments qui se partagent sa largeur, tient les
-  // quatre rayons à côté d'elle en 360 de large — mesuré au navigateur, rien ne déborde.
+  // cinq rayons à côté d'elle en 360 de large — mesuré au navigateur, rien ne déborde (`rendu-niche.ts`, `rendu-boutique.ts`).
   assert.match(regle('body.avec-niche .boutique-rayons-defile'), /margin-right: var\(--niche-repliee\);/)
   assert.match(css, /\nbody\.avec-niche \{ --niche-repliee: 40px; \}/)
   assert.match(regle('.boutique-rayons a'), /flex: 1 0 auto;/, 'les segments se partagent la largeur')
-  // Une cible de doigt : 36 px jusqu'au 10 novembre 2026.
+  // Une cible de doigt : 36 px jusqu'au 10 novembre 2026 — en largeur aussi, depuis que leur marge s'est resserrée.
   assert.match(regle('.boutique-rayons a'), /min-height: 44px;/)
+  assert.match(regle('.boutique-rayons a'), /min-width: 44px;/, '« Fonds » garde la cible d’un doigt sans sa marge d’avant')
+  // Le rayon « Bordures », le 26 novembre 2026, a poussé « Objets » hors du cadre : 62 px de trop en 360 à côté de la niche,
+  // où aucune marge ne tenait cinq rayons à 13 px. Le texte s'y resserre, et seulement là : la requête lit le cadre — la
+  // place que la niche lui laisse —, pas l'écran, et son seuil est en `rem`, qui grandit avec le texte agrandi.
+  assert.match(regle('.boutique-rayons-defile'), /container: rayons \/ inline-size;/)
+  const etroit = /\n@container rayons \(max-width: ([\d.]+)rem\) \{\n {2}\.boutique-rayons a \{([^}]*)\}\n\}/.exec(css)
+  assert.ok(etroit, 'une requête de conteneur resserre les rayons dans un cadre étroit')
+  // Au-dessus du seuil, les cinq doivent tenir à 13 px : 286,3 px de texte et de marges, mesurés sous Figtree. Et le cadre en
+  // 390 à côté de la niche, 302 px, reste au-dessus : il les tient à 13 px, rien ne justifie de les y resserrer.
+  const seuil = Number(etroit[1]) * 16
+  assert.ok(seuil >= 287 && seuil < 302, `${etroit[1]} rem (${seuil} px) : il faut de 287 à 302 px`)
+  // Le plancher de la marge, pas la marge : ce qui reste du cadre se partage, et sous Figtree elle ne se voit pas.
+  const plancher = (corps: string) => Number(/padding(?:-inline)?: (?:0 )?(\d+)px;/.exec(corps)?.[1] ?? NaN)
+  assert.ok(plancher(regle('.boutique-rayons a')) <= 3, 'la marge des rayons ne dépasse pas 3 px de plancher')
+  assert.ok(plancher(etroit[2]) <= 2, 'dans le cadre étroit, 2 px : Courier Prime y lit encore « Objets » en entier')
+  const taille = /font-size: ([\d.]+)rem;/.exec(etroit[2])
+  assert.ok(taille && Number(taille[1]) >= 0.6875, 'jamais sous les 11 px de --t-label')
+  assert.doesNotMatch(etroit[2], /min-(?:height|width)/, 'la cible d’un doigt ne se resserre pas')
   assert.match(regle('.boutique-rayons-defile'), /overflow-x: auto;/, 'ce qui défile, au texte agrandi, c’est le cadre des rayons')
   assert.doesNotMatch(regle('.boutique-rayons'), /overflow/, 'pas la bande, qui garde sa largeur et son sol')
   assert.doesNotMatch(css, /body\.avec-niche \.boutique-rayons \{/, 'plus de retrait sur la bande elle-même')
