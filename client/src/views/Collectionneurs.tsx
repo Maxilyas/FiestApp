@@ -280,17 +280,27 @@ export function SaPlace({ moi, vues, c, cercle }: { moi?: FicheDeCollectionneur;
 const CASES_DU_BANDEAU = 6
 
 /**
- * Les Divins en bandeau, sous sa place : six cases — ceux qui sont descendus d'abord, peints, avec qui les a, puis des
- * voiles —, et le compte de tous dans son titre ; leur salle s'ouvre au toucher.
+ * Le premier sur qui un Divin est descendu, tel que la page le montre — rien que lui (le choix du propriétaire du
+ * 6 décembre 2026 : « uniquement le premier joueur qui l'a eu ») ; absent, il est masqué du classement, ou le Divin
+ * n'est pas descendu.
+ */
+const premierDe = (etat: ClassementDesCollections, fiches: ReadonlyMap<string, FicheDeCollectionneur>, cle: string) => {
+  const id = etat.divins.find(d => d.cle === cle)?.premier
+  return id ? fiches.get(id) : undefined
+}
+
+/**
+ * Les Divins en bandeau, sous sa place : six cases — ceux qui sont descendus d'abord, peints, le premier qui l'a eu à
+ * leur épaule, puis des voiles —, et le compte de tous dans son titre ; leur salle s'ouvre au toucher.
  */
 function BandeauDesDivins({ etat, fiches, onOuvrir }: { etat: ClassementDesCollections; fiches: ReadonlyMap<string, FicheDeCollectionneur>; onOuvrir: () => void }) {
-  const porteur = (cle: string) => fiches.get(etat.divins.find(d => d.cle === cle)?.porteurs[0] ?? '')
+  const descendu = (cle: string) => etat.divins.some(d => d.cle === cle)
   const descendus = etat.divins.length
   // Dans l'ordre du catalogue de part et d'autre : un Divin qui descend prend sa place parmi les peints, sans rebattre les autres.
-  const montres = [...DIVINS.filter(d => porteur(d.key)), ...DIVINS.filter(d => !porteur(d.key))].slice(0, CASES_DU_BANDEAU)
-  const chez = etat.divins.flatMap(d => {
-    const lui = porteur(d.cle)
-    return lui ? [`${nomDe(d.cle)} chez ${nomDuJoueur(lui, etat.moi)}`] : []
+  const montres = [...DIVINS.filter(d => descendu(d.key)), ...DIVINS.filter(d => !descendu(d.key))].slice(0, CASES_DU_BANDEAU)
+  const chez = etat.divins.map(d => {
+    const lui = premierDe(etat, fiches, d.cle)
+    return lui ? `${nomDe(d.cle)} descendu d’abord chez ${nomDuJoueur(lui, etat.moi)}` : `${nomDe(d.cle)} descendu sur un joueur`
   })
   return (
     <button
@@ -309,11 +319,12 @@ function BandeauDesDivins({ etat, fiches, onOuvrir }: { etat: ClassementDesColle
       </span>
       <span className="cl-divins-rangee" aria-hidden="true">
         {montres.map(d => {
-          const lui = porteur(d.key)
+          const peint = descendu(d.key)
+          const lui = premierDe(etat, fiches, d.key)
           return (
-            <span key={d.key} className={'cl-divins-case' + (lui ? '' : ' cl-divins-case-voile')}>
+            <span key={d.key} className={'cl-divins-case' + (peint ? '' : ' cl-divins-case-voile')}>
               <span className="cl-divins-case-bijou">
-                <Dessin cle={d.key} verrouille={!lui} grand={!!lui} />
+                <Dessin cle={d.key} verrouille={!peint} grand={peint} />
               </span>
               {lui && <SonAvatar f={lui} className="lb-avatar cl-divins-case-porteur" />}
             </span>
@@ -326,10 +337,12 @@ function BandeauDesDivins({ etat, fiches, onOuvrir }: { etat: ClassementDesColle
 
 /**
  * La salle des Divins, en feuille : ceux qui sont descendus peints — leur
- * nom, qui le garde —, les autres sous leur voile, leur nom seul dessous,
- * comme dans l'album (le 22 novembre 2026 : « Pas encore descendu », dix-huit
- * fois, ne donnait rien à chercher tant que personne n'en tenait un). Toucher
- * un porteur ouvre sa vitrine. Rien ne dit comment ils descendent, ni quand.
+ * nom, le premier qui l'a eu et lui seul (le 6 décembre 2026 ; « chez Léa
+ * +2 » jusque-là), « sur un joueur » s'il est masqué du classement —, les
+ * autres sous leur voile, leur nom seul dessous, comme dans l'album (le
+ * 22 novembre 2026 : « Pas encore descendu », dix-huit fois, ne donnait rien
+ * à chercher tant que personne n'en tenait un). Toucher le premier ouvre sa
+ * vitrine. Rien ne dit comment ils descendent, ni quand.
  */
 export function SalleDesDivins({ etat, fiches, onVitrine, onFermer }: { etat: ClassementDesCollections; fiches: ReadonlyMap<string, FicheDeCollectionneur>; onVitrine: (id: string) => void; onFermer: () => void }) {
   const descendus = etat.divins.length
@@ -342,8 +355,7 @@ export function SalleDesDivins({ etat, fiches, onVitrine, onFermer }: { etat: Cl
         </header>
         <ul className="cl-divins-liste">
           {DIVINS.map(d => {
-            const porteurs = (etat.divins.find(x => x.cle === d.key)?.porteurs ?? []).flatMap(id => fiches.get(id) ?? [])
-            if (porteurs.length === 0) {
+            if (!etat.divins.some(x => x.cle === d.key)) {
               return (
                 <li key={d.key} className="cl-divin cl-divin-voile">
                   <span className="cl-divin-bijou" aria-hidden="true">
@@ -354,10 +366,25 @@ export function SalleDesDivins({ etat, fiches, onVitrine, onFermer }: { etat: Cl
                 </li>
               )
             }
-            const [premier, ...autres] = porteurs
+            const premier = premierDe(etat, fiches, d.key)
+            // Son premier masqué du classement : peint quand même, sans nom ni vitrine.
+            if (!premier) {
+              return (
+                <li key={d.key} className="cl-divin">
+                  <span className="cl-divin-bijou" aria-hidden="true">
+                    <Dessin cle={d.key} grand />
+                  </span>
+                  <span className="cl-divin-nom">{d.nom}</span>
+                  <span className="sr-only">, descendu sur un joueur</span>
+                  <span className="cl-divin-porteur" aria-hidden="true">
+                    sur un joueur
+                  </span>
+                </li>
+              )
+            }
             return (
               <li key={d.key} className="cl-divin">
-                <button type="button" onClick={() => onVitrine(premier.id)} aria-label={`${d.nom} : chez ${porteurs.map(p => nomDuJoueur(p, etat.moi)).join(', ')}. Sa vitrine`}>
+                <button type="button" onClick={() => onVitrine(premier.id)} aria-label={`${d.nom} : descendu d’abord chez ${nomDuJoueur(premier, etat.moi)}. Sa vitrine`}>
                   <span className="cl-divin-bijou" aria-hidden="true">
                     <Dessin cle={d.key} grand />
                   </span>
@@ -365,7 +392,6 @@ export function SalleDesDivins({ etat, fiches, onVitrine, onFermer }: { etat: Cl
                   <span className="cl-divin-porteur">
                     <SonAvatar f={premier} className="lb-avatar" />
                     {nomDuJoueur(premier, etat.moi)}
-                    {autres.length > 0 && <span className="cl-divin-autres">{` +${autres.length}`}</span>}
                   </span>
                 </button>
               </li>

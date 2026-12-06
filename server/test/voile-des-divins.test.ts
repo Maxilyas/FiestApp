@@ -105,16 +105,14 @@ test('un Divin descendu se montre à tous, chez qui — sa légende à la demand
     const fin = await jouer(banc, horloge, alice, () => true, () => 2000)
     assert.deepEqual((fin.divins ?? []).map((d: any) => d.key), ['dv:seraphin'])
 
-    // Bob le voit : chez Alice, l'avatar qu'elle porte — rien de sa légende, ni de l'heure ou de la partie.
+    // Bob le voit : d'abord chez Alice, l'avatar qu'elle porte — rien de sa légende, ni de l'heure ou de la partie.
     const vuParBob = await lesDivins(banc, bob)
-    assert.deepEqual(
-      vuParBob.map(d => ({ ...d, chez: d.chez.map(({ id, nom, avatar }: any) => ({ id, nom, avatar })) })),
-      [{ key: 'dv:seraphin', chez: [{ id: idDe(banc, 'alice'), nom: 'Alice', avatar: '🦊' }], autres: 0 }],
-    )
-    assert.deepEqual(Object.keys(vuParBob[0]).sort(), ['autres', 'chez', 'key'], 'ni où, ni quand, ni comment')
+    const { id, nom, avatar } = vuParBob[0].premier
+    assert.deepEqual([vuParBob.length, vuParBob[0].key, { id, nom, avatar }], [1, 'dv:seraphin', { id: idDe(banc, 'alice'), nom: 'Alice', avatar: '🦊' }])
+    assert.deepEqual(Object.keys(vuParBob[0]).sort(), ['key', 'premier'], 'ni où, ni quand, ni comment')
     assert.ok(!JSON.stringify(vuParBob).includes(INVENTEE.slice(0, 12)), 'la légende ne part pas avant qu’il la choisisse')
-    // Alice, elle, le porte : sa légende, et personne d'autre chez qui.
-    assert.deepEqual(await lesDivins(banc, alice), [{ key: 'dv:seraphin', chez: [], autres: 0, aLui: true, legende: INVENTEE }])
+    // Alice, elle, le porte, et c'est sur elle qu'il est descendu en premier : sa légende, et personne d'autre nommé.
+    assert.deepEqual(await lesDivins(banc, alice), [{ key: 'dv:seraphin', premierCestLui: true, aLui: true, legende: INVENTEE }])
 
     // Bob choisit de lire sa légende : à lui pour de bon — pas à Cléo.
     const lue = await poster(banc, bob, '/api/joueur/divins/legende', { divin: 'dv:seraphin' })
@@ -127,10 +125,11 @@ test('un Divin descendu se montre à tous, chez qui — sa légende à la demand
     assert.equal((await poster(banc, cleo, '/api/joueur/divins/legende', { divin: 'dv:personne' })).status, 400)
     assert.equal((await lire(banc, '', '/api/joueur/divins')).status, 401, 'un invité sans profil n’a pas de collection')
 
-    // Alice masquée du classement : son Divin reste dévoilé, mais elle ne se nomme plus chez les autres.
+    // Alice masquée du classement : son Divin reste dévoilé, mais elle ne se nomme plus chez les autres — sans nom, plutôt
+    // que le suivant, qui passerait pour celui qui l'a eu.
     const admin = await connexionAnimateur(banc.url)
     assert.equal((await ecrire(banc.url, '/api/admin/jour/masquer', { profileId: idDe(banc, 'alice'), masque: true }, admin)).status, 200)
-    assert.deepEqual((await lesDivins(banc, cleo))[0], { key: 'dv:seraphin', chez: [], autres: 1 })
+    assert.deepEqual((await lesDivins(banc, cleo))[0], { key: 'dv:seraphin' })
   }))
 
 test('sa première descente s’annonce une fois sur l’accueil de chacun — jamais à son porteur, ni l’heure ni la partie', () =>
@@ -154,11 +153,17 @@ test('sa première descente s’annonce une fois sur l’accueil de chacun — j
     assert.deepEqual(descentesAnnoncees(await sonAccueil(banc, bob)), [])
     assert.equal((await poster(banc, bob, '/api/joueur/divins/annonce', { divin: 'dv:chronos' })).status, 400, 'descendu sur personne')
 
-    // Un second porteur ne l'annonce pas de nouveau : la première descente seule (« +N » dans l'album).
+    // Un second porteur ne l'annonce pas de nouveau, et ne se nomme nulle part : le premier qui l'a eu, lui seul (le choix
+    // du propriétaire du 6 décembre 2026 : « uniquement le premier joueur qui l'a eu »).
     const cleo = await inscrireProfil(banc.url, 'cleo', 'Cléo', '🐙')
     await jouer(banc, horloge, cleo, () => true, () => 2000)
     assert.deepEqual(descentesAnnoncees(await sonAccueil(banc, bob)), [])
-    assert.deepEqual((await lesDivins(banc, bob))[0].chez.map((p: any) => p.nom), ['Alice', 'Cléo'])
+    const vu = await lesDivins(banc, bob)
+    assert.equal(vu[0].premier.nom, 'Alice')
+    assert.ok(!JSON.stringify(vu).includes('Cléo') && !JSON.stringify(vu).includes(idDe(banc, 'cleo')), 'le suivant ne se nomme pas')
+    // Cléo le porte, mais Alice l'a eu avant elle.
+    const sien = (await lesDivins(banc, cleo))[0]
+    assert.deepEqual([sien.aLui, sien.premierCestLui, sien.premier?.nom], [true, undefined, 'Alice'])
   }))
 
 test('le Sphinx ne cherche plus un Divin descendu : le Divin du moment passe au suivant, et sa phrase se lit comme une retrouvée', () =>
@@ -192,7 +197,7 @@ test('le Sphinx ne cherche plus un Divin descendu : le Divin du moment passe au 
     assert.equal((await poster(banc, cleo, '/api/joueur/divins/legende', { divin: premier })).status, 200)
   }))
 
-test('la salle des Divins du classement des collections le montre sans attendre le relevé suivant', () =>
+test('la salle des Divins du classement des collections le montre sans attendre le relevé suivant, et nomme le premier qui l’a eu', () =>
   avecBanc(midi(26), async (banc, horloge) => {
     const alice = await inscrireProfil(banc.url, 'alice', 'Alice', '🦊')
     const bob = await inscrireProfil(banc.url, 'bob', 'Bob', '🐻')
@@ -202,6 +207,19 @@ test('la salle des Divins du classement des collections le montre sans attendre 
     assert.deepEqual((await page()).divins, [])
     await jouer(banc, horloge, alice, () => true, () => 2000)
     // Sa fiche se refait derrière sa descente : la salle le montre à la visite suivante, chez elle.
-    const apres = await relireJusqua(page, c => c.divins.length > 0)
-    assert.deepEqual(apres.divins, [{ cle: 'dv:seraphin', porteurs: [idDe(banc, 'alice')] }])
+    const apres = await relireJusqua(page, c => c.divins.length > 0 && c.divins[0].premier)
+    assert.deepEqual(apres.divins, [{ cle: 'dv:seraphin', premier: idDe(banc, 'alice') }])
+
+    // Cléo le fait descendre aussi, et sa collection passe devant celle d'Alice — un thème de plus : la salle nomme encore
+    // Alice, la première. Jusqu'au 6 décembre 2026, elle nommait le mieux classé.
+    const cleo = await inscrireProfil(banc.url, 'cleo', 'Cléo', '🐙')
+    base(banc, db => db.prepare('INSERT INTO profile_achats (profile_id, theme, prix, created_at) VALUES (?, ?, 0, ?)').run(idDe(banc, 'cleo'), 'jungle', horloge.t))
+    await jouer(banc, horloge, cleo, () => true, () => 2000)
+    const ensuite = await relireJusqua(page, c => c.categories.collection.tete[0]?.id === idDe(banc, 'cleo'))
+    assert.deepEqual(ensuite.divins, [{ cle: 'dv:seraphin', premier: idDe(banc, 'alice') }])
+    // Masquée du classement, la première ne se nomme plus : le Divin se montre sans elle — pas sous le nom de Cléo.
+    const admin = await connexionAnimateur(banc.url)
+    assert.equal((await ecrire(banc.url, '/api/admin/jour/masquer', { profileId: idDe(banc, 'alice'), masque: true }, admin)).status, 200)
+    const masquee = await relireJusqua(page, c => !c.divins[0]?.premier)
+    assert.deepEqual(masquee.divins, [{ cle: 'dv:seraphin' }])
   }))

@@ -144,7 +144,8 @@ test('le premier relevé se fait en fond : la page s’ouvre tout de suite sur s
   assert.equal(page.categories.collection.tete[0].id, ids.max)
   assert.ok(fiche('max')!.carats >= CARATS_DE_LA_GEMME.divin, `Max : ${fiche('max')!.carats} carats`)
   assert.deepEqual(fiche('max')!.divins, ['dv:helios'])
-  assert.deepEqual(page.divins, [{ cle: 'dv:helios', porteurs: [ids.max] }], 'le Divin d’un suspendu ne se montre pas')
+  // Hugo, suspendu, n'est plus porteur ; Max, sur qui il est descendu le premier, est seul nommé (le 6 décembre 2026).
+  assert.deepEqual(page.divins, [{ cle: 'dv:helios', premier: ids.max }], 'le Divin d’un suspendu ne se montre pas')
   // Léa : son maître, ses seize paliers, son thème, son étape de piste, son Éclat.
   const lea = fiche('lea')!
   assert.deepEqual(lea.maitres, ['monde'])

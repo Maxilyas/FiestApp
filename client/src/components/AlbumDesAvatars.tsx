@@ -134,32 +134,25 @@ function nomDe(a: AvatarDeLAlbum): string {
   return legendaire(a.cle)?.nom ?? portrait(a.cle)?.nom ?? formeDeCompagnon(a.cle)?.nom ?? divin(a.cle)?.nom ?? a.cle
 }
 
-/** Ses porteurs nommés dans une phrase, chacun l'avatar qu'il porte, à la française : « 🦊 Léa, 🐻 Tom et 2 autres ». */
-function Porteurs({ d }: { d: DivinDeTous }) {
-  const morceaux: ReactNode[] = d.chez.map(p => (
-    <>
-      <AvatarEnLigne de={p} /> {p.nom}
-    </>
-  ))
-  if (d.autres > 0) morceaux.push(`${d.autres} autre${d.autres > 1 ? 's' : ''}`)
+/**
+ * Le premier sur qui il est descendu, dans une phrase, l'avatar qu'il porte : « Descendu d'abord chez 🦊 Léa. » Rien que
+ * lui (le choix du propriétaire du 6 décembre 2026 : « uniquement le premier joueur qui l'a eu » — « chez Léa, Tom et 2
+ * autres » jusque-là) ; masqué du classement, « sur un joueur » : nommer le suivant le ferait passer pour celui qui l'a eu.
+ */
+function DescenduChez({ d }: { d: DivinDeTous }) {
+  if (!d.premier) return <>{`Descendu ${chezQui(d)}.`}</>
   return (
     <>
-      {morceaux.map((m, i) => (
-        <Fragment key={i}>
-          {i > 0 && (i === morceaux.length - 1 ? ' et ' : ', ')}
-          {m}
-        </Fragment>
-      ))}
+      {'Descendu d’abord chez '}
+      <AvatarEnLigne de={d.premier} /> {d.premier.nom}.
     </>
   )
 }
 
-/** « chez Léa, Tom et 2 autres » : ses porteurs nommés, puis combien d'autres ; un masqué seul, « sur un joueur ». */
+/** « d'abord chez Léa », « d'abord sur toi », ou « sur un joueur » quand le premier est masqué du classement. */
 function chezQui(d: DivinDeTous): string {
-  const noms = d.chez.map(p => p.nom)
-  if (noms.length === 0) return d.autres > 1 ? `sur ${d.autres} joueurs` : 'sur un joueur'
-  if (d.autres > 0) return `chez ${noms.join(', ')} et ${d.autres} autre${d.autres > 1 ? 's' : ''}`
-  return noms.length === 1 ? `chez ${noms[0]}` : `chez ${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+  if (d.premierCestLui) return 'd’abord sur toi'
+  return d.premier ? `d’abord chez ${d.premier.nom}` : 'sur un joueur'
 }
 
 /**
@@ -168,8 +161,8 @@ function chezQui(d: DivinDeTous): string {
  * ni comment (invariant 21). Jusqu'au 22 novembre 2026, pas même son nom :
  * dix-huit voiles anonymes, et rien à désirer tant que personne n'en tenait
  * un. Le propriétaire : « J'aime bien que le nom donne un indice justement. »
- * Descendu sur un autre (le 6 décembre 2026), il dit chez qui — jamais
- * comment ni quand.
+ * Descendu sur un autre (le 6 décembre 2026), il dit le premier qui l'a eu —
+ * jamais comment ni quand.
  */
 function ceQueDitLaCase(a: AvatarDeLAlbum, aLui: boolean, porte: boolean, cabinet: boolean | undefined, descente?: DivinDeTous): string {
   if (a.sorte === 'divin' && !aLui) return descente ? `${nomDe(a)}, divin, descendu ${chezQui(descente)}` : `${nomDe(a)}, divin, pas encore descendu`
@@ -488,24 +481,16 @@ export function FicheDeLAvatar({
       )}
       {a.sorte === 'emoji' && <p className="muted small">Réservé aux profils : l’inscription ne le propose pas.</p>}
       {recit && <p className="serif-note">{recit.legende}</p>}
-      {/* Le sien, et d'autres l'ont aussi : leur prénom, à la suite de sa légende. */}
-      {recit && descente && descente.chez.length > 0 && (
+      {/* Le sien : qui l'a eu le premier, à la suite de sa légende — lui, ou un autre (le 6 décembre 2026). */}
+      {recit && descente && (
         <p className="small muted album-chez">
-          {'Aussi chez '}
-          <Porteurs d={descente} />.
+          {descente.premierCestLui ? 'Tu es le premier sur qui il est descendu.' : descente.premier ? <DescenduChez d={descente} /> : 'Un autre joueur l’a eu avant toi.'}
         </p>
       )}
       {chezDAutres && descente && (
         <>
           <p className="album-chez">
-            {descente.chez.length > 0 ? (
-              <>
-                {'Descendu chez '}
-                <Porteurs d={descente} />.
-              </>
-            ) : (
-              `Descendu ${chezQui(descente)}.`
-            )}
+            <DescenduChez d={descente} />
           </p>
           <p className="small muted">Comment il descend ne se dit pas.</p>
           {phraseDuSphinx && sphinx ? (
@@ -847,7 +832,7 @@ export function AlbumDesAvatars({
             const niveau = a.sorte === 'emoji' && !aLui ? COLLECTION.find(c => c.emoji === a.cle)?.niveau : undefined
             // Le Divin du moment, celui dont le Sphinx souffle les mots : sa case s'allume, sa fiche montre sa phrase.
             const duMoment = !aLui && sphinx?.phrase?.divin.key === a.cle
-            // Descendu sur un autre : peint, son premier porteur nommé à son épaule — jamais compté comme à lui.
+            // Descendu sur un autre : peint, le premier qui l'a eu à son épaule — jamais compté comme à lui.
             const descente = !aLui && a.sorte === 'divin' ? deTous?.get(a.cle) : undefined
             return (
               <Fragment key={a.cle}>
@@ -867,9 +852,10 @@ export function AlbumDesAvatars({
                       <Icon name="check" />
                     </span>
                   )}
-                  {descente?.chez[0] && (
+                  {/* Le premier qui l'a eu, et lui seul — masqué du classement, personne. */}
+                  {descente?.premier && (
                     <span className="album-porteur" aria-hidden="true">
-                      <AvatarEnLigne de={descente.chez[0]} />
+                      <AvatarEnLigne de={descente.premier} />
                     </span>
                   )}
                   {/* Un Divin dit son nom sous sa case, descendu ou non : c'est tout ce qu'on sait de lui, et de quoi le chercher. */}
