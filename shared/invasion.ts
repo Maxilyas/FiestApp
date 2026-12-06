@@ -19,12 +19,22 @@
 import { jourAvant, jourDe } from './jour'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
+import type { ApparenceDeLAvatar } from './profil'
 
 // ── La carte ──────────────────────────────────────────────────────────────
 
 /** De l'Europe proche (1) à l'Asie et l'Océanie (4) ; le vaisseau-mère au bout (5). */
 export type Anneau = 1 | 2 | 3 | 4 | 5
 export const ANNEAUX: readonly Anneau[] = [1, 2, 3, 4, 5]
+
+/** Le nom d'un anneau, tel que la page le dit : « Anneau 1 · l'Europe ». */
+export const NOM_DE_L_ANNEAU: Readonly<Record<Anneau, string>> = {
+  1: 'l’Europe',
+  2: 'la Méditerranée et l’Est',
+  3: 'les Amériques',
+  4: 'l’Asie et l’Océanie',
+  5: 'l’orbite',
+}
 
 export interface Territoire {
   /** La clé de son sujet de pays (`famille: 'pays'`, `shared/sujets.ts`) ; `vaisseau` pour le vaisseau-mère. */
@@ -651,12 +661,27 @@ export interface ReponseDAssaut {
   assaut: AssautVu
 }
 
+/**
+ * Ce que la route en dit de plus : le territoire tel que la réponse l'a
+ * laissé — la barre baisse pendant l'assaut —, et à la fin ce que l'assaut
+ * a repris, poste par poste (`DetailDUnAssaut`).
+ */
+export interface ReponseDAssautALaCarte extends ReponseDAssaut {
+  territoire?: TerritoireVu
+  detail?: DetailDUnAssaut
+}
+
 // ── La carte, telle que la page la reçoit ─────────────────────────────────
 
-/** Un joueur nommé sur la carte : ceux qui ont libéré un territoire, une escouade, un Général. */
-export interface ResistantVu {
+/**
+ * Un joueur nommé sur la carte : le dernier coup d'un territoire libéré, une
+ * escouade, une brèche. Avec l'avatar qu'il porte, comme partout où un
+ * joueur se montre (`un-seul-avatar.test.ts`).
+ */
+export interface ResistantVu extends ApparenceDeLAvatar {
   id: string
   prenom: string
+  avatar: string
 }
 
 export interface TerritoireVu {
@@ -689,6 +714,12 @@ export interface PlaqueDeLaSaison {
 
 /** L'Invasion pour un joueur (`GET /api/campagne/invasion`). */
 export interface VueDeLInvasion {
+  /**
+   * L'heure du serveur à la lecture : la page dit « encore 31 h » d'une
+   * escouade sans lire l'horloge du téléphone (invariant 6) — rien ne s'y
+   * chronomètre.
+   */
+  maintenant: number
   /** La saison qui tourne, ou la prochaine ; null s'il n'y en a pas. */
   saison: { id: string; debut: number; fin: number; jour: number; sur: number } | null
   ouverte: boolean

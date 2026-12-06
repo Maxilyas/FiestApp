@@ -1,0 +1,292 @@
+// Les écrans de l'Invasion (`client/src/views/Invasion.tsx`), photographiés au
+// téléphone (360 × 640) sur un serveur jetable, l'horloge à la main : une
+// saison programmée au QG, jouée la veille par des figurants — trois
+// territoires libérés, une escouade de Russie à deux sur trois, la brèche
+// d'un maître, l'appel d'un Général pour le lendemain —, puis le lendemain
+// de Léa : la carte, un territoire à brèche, le bastion, un territoire appelé
+// où le tir groupé est à portée, un assaut — une bonne réponse, une fausse —,
+// sa fin, l'escouade qu'elle complète et la Russie libérée, la carte d'après,
+// l'appel du Général, le volet des sentiers et son point d'or, la plaque de
+// la saison close. À chaque photo, ce qui élargit la page et de combien elle
+// défile. Le client construit d'abord (`npm run build -w client`).
+//
+//   npx tsx scripts/rendu-invasion.ts [dossier] [ivoire]
+import { createRequire } from 'node:module'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+import Database from 'better-sqlite3'
+import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
+import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
+import { SOUS_THEMES } from '../../shared/etiquettes'
+import { BRANCHES } from '../../shared/branches'
+import type { AssautVu, ReponseDAssautALaCarte } from '../../shared/invasion'
+
+const sortie = path.resolve(process.argv[2] ?? '../export/invasion')
+const ivoire = process.argv.includes('ivoire')
+mkdirSync(sortie, { recursive: true })
+
+function chargerPlaywright(): any {
+  const globale = spawnSync('npm', ['root', '-g'], { encoding: 'utf8' }).stdout.trim()
+  return createRequire(path.join(globale, 'rendu.js'))('playwright')
+}
+const { chromium } = chargerPlaywright()
+
+const H = 3_600_000
+// Le vendredi 18 décembre 2026 à midi, heure de Paris : la veille de la saison de Noël.
+const VEILLE = Date.UTC(2026, 11, 18, 11, 0)
+/** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
+const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24 * H + h * H
+
+/** Quarante questions par pays des premiers anneaux, étiquetées comme la base livrée. */
+function baseDeLInvasion(): BaseDeLaCampagne {
+  const pays = ['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'pays-nordiques', 'russie', 'portugal', 'grece', 'allemagne']
+  const questions = pays.flatMap((cle, p) =>
+    Array.from({ length: 40 }, (_, i) => {
+      const n = p * 100 + i
+      const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre réponse ${l}${n}`)
+      const lu = lireQuestionDeLaBase({
+        id: `inv${String(n).padStart(5, '0')}`,
+        texte: `Question d’essai ${n} sur ce pays : quelle est la bonne réponse parmi les quatre ?`,
+        reponses: [`Bonne réponse ${n}`, ...autres.slice(0, 3)],
+        bonne: 0,
+        anecdote: i % 2 === 0 ? `Une anecdote d’essai, assez longue pour passer sur deux lignes au téléphone (${n}).` : null,
+        categorie: 'Géographie',
+        sousTheme: SOUS_THEMES['Géographie'][0].cle,
+        etiquettes: [cle],
+        difficulte: [1, 2, 3][i % 3],
+        ageMin: 10,
+        date: null,
+        entites: [],
+        portee: 'monde',
+        valeur: null,
+        leurres: autres,
+        dureeDeVie: 'stable',
+        explication: '',
+        source: null,
+        confiance: 3,
+        aRelire: [],
+      })
+      if ('refus' in lu) throw new Error(`baseDeLInvasion : ${lu.refus}`)
+      return lu.question
+    }),
+  )
+  return new BaseDeLaCampagne(questions)
+}
+
+const horloge = { t: VEILLE }
+// L'horloge avance d'une milliseconde à chaque lecture : figée, toutes les réponses tomberaient au même instant, et
+// la carte les départagerait par l'identifiant de leur assaut, pas par l'ordre où elles ont été données.
+const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+const navigateur = await chromium.launch({ headless: true })
+
+async function poster<T>(chemin: string, corps: unknown, cookie: string): Promise<T> {
+  const r = await ecrire(banc.url, chemin, corps, cookie)
+  const lu = (await r.json()) as T
+  if (r.status !== 200) throw new Error(`${chemin} : ${JSON.stringify(lu)}`)
+  return lu
+}
+
+/** Un assaut joué par ses routes jusqu'au bout, juste partout sauf aux questions de `fautes`. */
+async function assaut(cookie: string, territoire: string, front: string, fautes: number[] = []): Promise<ReponseDAssautALaCarte> {
+  let a = await poster<AssautVu>('/api/campagne/invasion/assaut', { territoire, front }, cookie)
+  let derniere: ReponseDAssautALaCarte | null = null
+  while (!a.finie) {
+    const q = a.question!
+    const juste = q.reponses.findIndex(r => r.startsWith('Bonne'))
+    const choix = fautes.includes(q.index) ? (juste + 1) % q.reponses.length : juste
+    derniere = await poster<ReponseDAssautALaCarte>(`/api/campagne/invasion/assaut/${a.id}/reponse`, { index: q.index, choix }, cookie)
+    a = derniere.assaut
+  }
+  return derniere!
+}
+
+try {
+  const admin = await connexionAnimateur(banc.url)
+  const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+  const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+  const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+  const figurants: string[] = []
+  const avatars = ['🐸', '🦁', '🐯', '🐨', '🐙', '🦉', '🐢', '🦄', '🐝', '🦋', '🐬', '🐞', '🐰', '🐶', '🐱', '🐵']
+  const prenoms = ['Inès', 'Malik', 'Paul', 'Zoé', 'Hugo', 'Camille', 'Noé', 'Jade', 'Tom', 'Sacha', 'Lina', 'Yanis', 'Rose', 'Léon', 'Mia', 'Adam']
+  for (let i = 0; i < prenoms.length; i++) figurants.push(await inscrireProfil(banc.url, `fig${i}`, prenoms[i], avatars[i]))
+  if (ivoire) for (const c of [lea, ben]) await ecrire(banc.url, '/api/joueur/moi', { theme: 'ivoire' }, c, 'PUT')
+
+  const contexte = async (cookie: string) => {
+    const ctx = await navigateur.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 })
+    const [nom, valeur] = cookie.split('=')
+    await ctx.addCookies([{ name: nom, value: valeur, url: banc.url }])
+    const page = await ctx.newPage()
+    page.on('pageerror', (e: Error) => console.error('[page]', e.message))
+    page.on('console', (m: any) => m.type() === 'error' && console.error('[console]', m.text()))
+    return { ctx, page }
+  }
+  const { page } = await contexte(lea)
+  const photo = async (p: any, nom: string, pleine = false) => {
+    await p.waitForTimeout(500)
+    const mesure = await p.evaluate('({ large: document.documentElement.scrollWidth, haut: document.documentElement.scrollHeight, ecran: innerHeight, largeur: innerWidth })')
+    await p.screenshot({ path: path.join(sortie, `${nom}.png`), fullPage: pleine })
+    const large = mesure.large > mesure.largeur ? ` — PLUS LARGE QUE L’ÉCRAN : ${mesure.large} px` : ''
+    console.log(`${nom}.png · ${(mesure.haut / mesure.ecran).toFixed(2)} écran(s)${large}`)
+  }
+  const ouvrirLInvasion = async (p: any) => {
+    // Une page neuve : à la même adresse, seul le fragment changerait, et rien ne se relirait.
+    await p.goto('about:blank')
+    await p.goto(`${banc.url}/campagne#invasion`)
+    await p.waitForSelector('.inv-tete')
+    await p.waitForFunction(() => !document.querySelector('[aria-busy="true"]'))
+  }
+
+  // Sans saison : la page le dit.
+  await ouvrirLInvasion(page)
+  await photo(page, '00-sans-saison')
+
+  // Le QG programme la saison de Noël, l'Europe à cent d'emprise, le deuxième anneau à soixante.
+  await poster('/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 100, 2: 60 } }, admin)
+  await ouvrirLInvasion(page)
+  await photo(page, '01-la-veille')
+
+  // ── Le premier jour, joué par d'autres ──────────────────────────────────
+  horloge.t = a(1, 10)
+  // L'Irlande, le Royaume-Uni et les pays nordiques libérés : la Russie vient au front.
+  // Trois assauts par jour chacun : les douze premiers figurants s'y relaient.
+  let k = 0
+  for (const cle of ['irlande', 'royaume-uni', 'pays-nordiques']) {
+    for (let fois = 0; ; fois++) {
+      if (fois >= 12 || k >= 36) throw new Error(`${cle} ne tombe pas`)
+      const r = await assaut(figurants[Math.floor(k / 3)], cle, cle)
+      k++
+      if (r.territoire?.libere) break
+    }
+  }
+  console.log(`${k} assauts pour libérer trois territoires`)
+  // La Russie, un bastion : deux assauts réussis, l'escouade à deux sur trois.
+  await assaut(figurants[12], 'russie', 'russie', [9])
+  await assaut(figurants[13], 'russie', 'russie', [8, 9])
+  // Nina entame l'Espagne.
+  await assaut(nina, 'espagne', 'espagne', [1, 4, 7])
+  // Ben tient les douze maîtres : un Général, et un maître de la Géographie — son assaut réussi ouvre une brèche.
+  {
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const id = String((db.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
+    for (const b of BRANCHES) {
+      db.prepare(
+        "INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')",
+      ).run(`maitre-${b.key}`, id, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
+    }
+    db.close()
+  }
+  await assaut(ben, 'pays-bas', 'pays-bas', [2, 5, 8])
+  await poster('/api/campagne/invasion/appel', { territoires: ['italie', 'espagne'] }, ben)
+
+  // ── Le lendemain matin, Léa ─────────────────────────────────────────────
+  horloge.t = a(2, 9)
+  // Deux résistants sont déjà passés en Italie : Léa sera la troisième, le tir groupé.
+  await assaut(figurants[14], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6])
+  await assaut(figurants[15], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6, 7])
+
+  // Le volet des sentiers : le point d'or de l'Invasion.
+  await page.goto(`${banc.url}/campagne#sentiers`)
+  await page.waitForSelector('.volets-sentiers .onglet-point')
+  await photo(page, '02-sentiers-et-son-point')
+
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-ligne')
+  await photo(page, '03-carte')
+  await photo(page, '03-carte-entiere', true)
+
+  // Un territoire à brèche, puis le bastion et son escouade.
+  await page.click('.inv-ligne >> text=Les Pays-Bas')
+  await page.waitForSelector('.inv-choix')
+  await photo(page, '04-territoire-breche')
+  await photo(page, '04-territoire-breche-entier', true)
+  await page.click('.jour-sortie')
+  await page.waitForSelector('.inv-ligne')
+  await page.click('.inv-ligne >> text=La Russie')
+  await page.waitForSelector('.inv-escouade')
+  await photo(page, '05-bastion')
+  await photo(page, '05-bastion-entier', true)
+  await page.click('.jour-sortie')
+
+  // L'Italie, appelée par le Général, deux résistants déjà passés : l'assaut.
+  await page.waitForSelector('.inv-ligne')
+  await page.click('.inv-ligne >> text=L’Italie')
+  await page.waitForSelector('.inv-choix')
+  await photo(page, '06-territoire-appel')
+  await page.click('.sous-le-pouce .btn-primary')
+  await page.waitForSelector('.epreuve .ans-btn')
+  await photo(page, '07-assaut-question')
+
+  /** Répond à l'assaut ouvert, juste sauf aux questions de `fautes`, en photographiant celles de `photos`. */
+  const jouer = async (fautes: number[], photos: Record<number, string> = {}) => {
+    for (let i = 0; i < 10; i++) {
+      await page.waitForSelector('.epreuve .ans-btn')
+      const textes: string[] = await page.$$eval('.ans-btn .ans-text', (els: any[]) => els.map(e => String(e.textContent ?? '')))
+      const bonne = textes.findIndex(t => t.startsWith('Bonne'))
+      await page.locator('.ans-btn').nth(fautes.includes(i) ? (bonne + 1) % textes.length : bonne).click()
+      await page.waitForSelector('.result-banner')
+      if (photos[i]) await photo(page, photos[i])
+      const suite = page.locator('.sous-le-pouce .btn-primary')
+      const texte = await suite.textContent()
+      await suite.click()
+      if (texte?.includes('repris')) return
+    }
+  }
+  await jouer([1], { 0: '08-assaut-juste', 1: '09-assaut-faux' })
+  await page.waitForSelector('.inv-detail')
+  await photo(page, '10-fin-de-l-assaut')
+  await photo(page, '10-fin-de-l-assaut-entiere', true)
+
+  // La Russie : son assaut complète l'escouade, tout tombe d'un coup — libérée.
+  await page.click('.btn >> text=Retour à la carte')
+  await page.waitForSelector('.inv-ligne')
+  await page.click('.inv-ligne >> text=La Russie')
+  await page.waitForSelector('.inv-escouade')
+  await page.click('.sous-le-pouce .btn-primary')
+  await jouer([])
+  await page.waitForSelector('.inv-detail')
+  await photo(page, '11-russie-liberee')
+  await photo(page, '11-russie-liberee-entiere', true)
+  if (!(await page.$('.inv-libere-neuf'))) throw new Error('la Russie aurait dû tomber : l’escouade complète fait tout tomber')
+  await page.click('.btn >> text=Retour à la carte')
+  await page.waitForSelector('.inv-ligne')
+  await photo(page, '12-carte-apres')
+
+  // Ben, le Général : l'appel du lendemain.
+  const { page: pageDeBen } = await contexte(ben)
+  await ouvrirLInvasion(pageDeBen)
+  await pageDeBen.waitForSelector('.inv-ligne')
+  await pageDeBen.click('.btn >> text=Lancer l’appel de demain')
+  await pageDeBen.waitForSelector('.inv-fronts .inv-ligne')
+  await pageDeBen.locator('.inv-fronts .inv-ligne').nth(0).click()
+  await pageDeBen.locator('.inv-fronts .inv-ligne').nth(2).click()
+  await photo(pageDeBen, '13-appel')
+  await photo(pageDeBen, '13-appel-entier', true)
+
+  // Au QG, la saison en cours, « Régler » ouvert sur elle — au téléphone, puis en 1366 × 768.
+  for (const [largeur, hauteur] of [
+    [360, 640],
+    [1366, 768],
+  ] as const) {
+    const ctx = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: largeur > 400 ? 1 : 2 })
+    const [nom, valeur] = admin.split('=')
+    await ctx.addCookies([{ name: nom, value: valeur, url: banc.url }])
+    const qg = await ctx.newPage()
+    qg.on('pageerror', (e: Error) => console.error('[page]', e.message))
+    await qg.goto(`${banc.url}/admin#invasion`)
+    await qg.waitForSelector('.inv-qg-anneaux')
+    await photo(qg, `15-qg-${largeur}`, true)
+    await qg.click('.salon-geste >> text=Régler')
+    await qg.waitForSelector('h2 >> text=Régler la saison')
+    await photo(qg, `15-qg-regler-${largeur}`)
+    await ctx.close()
+  }
+
+  // La saison close : la plaque, pour tous.
+  horloge.t = a(17, 10)
+  await ouvrirLInvasion(page)
+  await photo(page, '14-plaque')
+} finally {
+  await navigateur.close()
+  await banc.close()
+}

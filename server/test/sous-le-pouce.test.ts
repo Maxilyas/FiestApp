@@ -88,8 +88,10 @@ test('chaque écran plus long que le téléphone tient son geste principal sous 
   tient('views/Duel.tsx', 'suite.texte', 'Accueil')
   // Le Grand Prix : son départ — celui de la fêtée compris —, chaque révélation, l'arrivée.
   tient('views/GrandPrixApp.tsx', 'Me battre moi-même', 'Prendre le départ', 'Obstacle suivant', 'Recourir')
+  // L'Invasion : sa carte, un territoire, chaque réponse d'un assaut, sa fin, l'appel du Général.
+  tient('views/Invasion.tsx', 'Choisir un territoire', 'Reprendre l’assaut', 'Lancer l’assaut', 'Question suivante', 'Relancer l’assaut', 'Lancer l’appel')
   // Un seul geste par cadre, le principal : deux boutons collés prendraient le quart d'un petit écran.
-  for (const fichier of ['views/CampagneApp.tsx', 'views/Sentiers.tsx', 'views/Parcours.tsx', 'views/JourApp.tsx', 'views/LancerUnDefi.tsx', 'views/SalonApp.tsx', 'views/Duel.tsx', 'views/GrandPrixApp.tsx']) {
+  for (const fichier of ['views/CampagneApp.tsx', 'views/Sentiers.tsx', 'views/Parcours.tsx', 'views/JourApp.tsx', 'views/LancerUnDefi.tsx', 'views/SalonApp.tsx', 'views/Duel.tsx', 'views/GrandPrixApp.tsx', 'views/Invasion.tsx']) {
     for (const g of gestes(fichier)) assert.equal((g.match(/<(?:button|a)\b/g) ?? []).length, 1, `${fichier} : un seul geste sous le pouce`)
   }
 })

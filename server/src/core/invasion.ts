@@ -38,6 +38,7 @@ import {
   type PageDeLInvasionAuQg,
   type PlaqueDeLaSaison,
   type ReponseDAssaut,
+  type ReponseDAssautALaCarte,
   type ResistantVu,
   type SaisonAuQg,
   type TerritoireVu,
@@ -57,8 +58,8 @@ export interface CampagneDeLInvasion {
 export interface InvasionDeps {
   porte: Pick<PorteDeLaCampagne, 'client' | 'maintenant' | 'lireAvecLeJournal'>
   campagne: CampagneDeLInvasion
-  /** Les prénoms de ceux que la carte nomme. */
-  prenoms(ids: readonly string[]): Promise<ReadonlyMap<string, string>>
+  /** Ceux que la carte nomme : leur prénom et l'avatar qu'ils portent. Un profil effacé n'y est pas. */
+  resistants(ids: readonly string[]): Promise<ReadonlyMap<string, Omit<ResistantVu, 'id'>>>
 }
 
 interface SaisonRec {
@@ -81,6 +82,15 @@ interface SaisonRec {
  */
 const CARTE_GARDEE_MS = 30_000
 
+/**
+ * Les résistants que la carte nomme se gardent dix minutes, comme les
+ * lectures de l'accueil (`LECTURES_GARDEES_MS`) : chaque réponse d'assaut
+ * redit son territoire, et sur un bastion à escouade ou une brèche, elle
+ * relisait leurs profils à chaque question. Un prénom ou un avatar changé
+ * s'y voit au plus dix minutes après.
+ */
+const RESISTANTS_GARDES_MS = 10 * 60_000
+
 /** Tenir les douze maîtres fait un Général : autant que de sentiers. */
 export const MAITRES_D_UN_GENERAL = BRANCHES.length
 
@@ -89,6 +99,7 @@ export class InvasionStore {
   private appels = new Map<string, AppelLu[]>()
   private versionDesAppels = 0
   private carte: { saison: string; modifieLe: number; assauts: number; appels: number; le: number; etat: EtatDeLaSaison } | null = null
+  private resistantsLus = new Map<string, { vu: Omit<ResistantVu, 'id'> | null; le: number }>()
 
   constructor(private readonly deps: InvasionDeps) {}
 
@@ -140,6 +151,7 @@ export class InvasionStore {
     for (const [saison, liste] of this.appels) this.appels.set(saison, liste.filter(a => a.general !== profileId))
     this.versionDesAppels++
     this.carte = null
+    this.resistantsLus.delete(profileId)
   }
 
   private ajouterLAppel(saison: string, a: AppelLu) {
@@ -158,6 +170,19 @@ export class InvasionStore {
   /** La saison qui tourne à cet instant. */
   private enCours(maintenant: number): SaisonRec | null {
     return this.vivantes().find(s => s.debut <= maintenant && maintenant < s.fin) ?? null
+  }
+
+  /**
+   * Un assaut l'attend-il : la saison tourne, et il lui en reste un du jour
+   * ou en a laissé un en route. Le point d'or du volet, sur la page des
+   * sentiers (`EtatDesSentiers.invasion`) : hors saison, rien ne se lit.
+   */
+  async aDesAssauts(profileId: string): Promise<boolean> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) return false
+    const { enCours, duJour } = await this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant))
+    return !!enCours?.question || duJour < ASSAUTS_PAR_JOUR
   }
 
   /** La saison qui tourne, sinon la prochaine. */
@@ -210,7 +235,7 @@ export class InvasionStore {
     const close = await this.derniereClose(maintenant)
     const s = this.enVue(maintenant)
     const [general, assauts] = await Promise.all([this.estGeneral(profileId), s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null])
-    if (!s || !assauts) return { ...VUE_SANS_SAISON, general, plaque: close?.plaque ?? null }
+    if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, general, plaque: close?.plaque ?? null }
     const { enCours, duJour: faits } = assauts
     const ouverte = s.debut <= maintenant && maintenant < s.fin
     const etat = await this.etatDe(s, ouverte ? maintenant : s.debut)
@@ -218,6 +243,7 @@ export class InvasionStore {
     const demain = jourAvant(aujourdhui, -1)
     const appels = this.appels.get(s.id) ?? []
     return {
+      maintenant,
       saison: { id: s.id, debut: s.debut, fin: s.fin, ...jourDeLaSaison(s, maintenant) },
       ouverte,
       territoires: await this.territoiresVus(etat, appelsDuJour(appels, aujourdhui)),
@@ -235,16 +261,33 @@ export class InvasionStore {
     }
   }
 
-  private async territoiresVus(etat: EtatDeLaSaison, appeles: readonly string[]): Promise<TerritoireVu[]> {
+  /** Ceux que la carte nomme, gardés dix minutes (`RESISTANTS_GARDES_MS`) : seuls les autres se lisent, d'un aller-retour. */
+  private async resistantsDe(ids: ReadonlySet<string>): Promise<(id: string) => ResistantVu> {
+    const maintenant = this.maintenant()
+    const aLire = [...ids].filter(id => {
+      const garde = this.resistantsLus.get(id)
+      return !garde || maintenant - garde.le >= RESISTANTS_GARDES_MS || maintenant < garde.le
+    })
+    if (aLire.length > 0) {
+      const lus = await this.deps.resistants(aLire)
+      for (const id of aLire) this.resistantsLus.set(id, { vu: lus.get(id) ?? null, le: maintenant })
+    }
+    // Un profil effacé depuis : ses coups restent sur la carte, son nom non.
+    return id => ({ id, ...(this.resistantsLus.get(id)?.vu ?? { prenom: 'Un résistant', avatar: '👤' }) })
+  }
+
+  /** La carte telle que la page la reçoit — un seul territoire, pour la réponse d'un assaut. */
+  private async territoiresVus(etat: EtatDeLaSaison, appeles: readonly string[], seul?: string): Promise<TerritoireVu[]> {
+    const montres = seul ? TERRITOIRES.filter(x => x.cle === seul) : TERRITOIRES
     const ids = new Set<string>()
-    for (const e of etat.territoires.values()) {
+    for (const x of montres) {
+      const e = etat.territoires.get(x.cle)!
       if (e.libere) ids.add(e.libere.dernier)
       for (const r of e.escouade?.reussis ?? []) ids.add(r)
     }
-    for (const b of etat.breches) ids.add(b.par)
-    const prenoms = ids.size > 0 ? await this.deps.prenoms([...ids]) : new Map<string, string>()
-    const vu = (id: string): ResistantVu => ({ id, prenom: prenoms.get(id) ?? 'Un résistant' })
-    return TERRITOIRES.map(x => {
+    for (const b of etat.breches) if (!seul || b.territoire === seul) ids.add(b.par)
+    const vu = await this.resistantsDe(ids)
+    return montres.map(x => {
       const e = etat.territoires.get(x.cle)!
       return {
         cle: x.cle,
@@ -292,15 +335,19 @@ export class InvasionStore {
     })
   }
 
-  /** Une réponse d'assaut, et le territoire tel qu'elle l'a laissé : la barre baisse pendant l'assaut. */
-  async repondre(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut & { territoire?: TerritoireVu }> {
+  /**
+   * Une réponse d'assaut, et le territoire tel qu'elle l'a laissé : la barre
+   * baisse pendant l'assaut. À sa fin, ce qu'il a repris, poste par poste.
+   */
+  async repondre(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssautALaCarte> {
     const reponse = await this.deps.campagne.repondreALAssaut(profileId, id, index, choix)
     const s = this.saisons.get(reponse.assaut.saison)
     if (!s) return reponse
     const maintenant = this.maintenant()
     const etat = await this.etatDe(s, maintenant)
-    const [vu] = (await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)))).filter(t => t.cle === reponse.assaut.territoire)
-    return { ...reponse, ...(vu && { territoire: vu }) }
+    const [vu] = await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)), reponse.assaut.territoire)
+    const detail = reponse.assaut.finie ? etat.parAssaut.get(id) : undefined
+    return { ...reponse, ...(vu && { territoire: vu }), ...(detail && { detail: { ...detail } }) }
   }
 
   /**
@@ -419,7 +466,7 @@ export class InvasionStore {
   }
 }
 
-const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'general' | 'plaque'> = {
+const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'general' | 'plaque'> = {
   saison: null,
   ouverte: false,
   territoires: [],

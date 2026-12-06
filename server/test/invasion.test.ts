@@ -11,8 +11,9 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
-import { DEGATS, ASSAUT_REUSSI, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssaut, type TerritoireVu, type VueDeLInvasion } from '../../shared/invasion'
+import { DEGATS, ASSAUT_REUSSI, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssautALaCarte, type VueDeLInvasion } from '../../shared/invasion'
 import type { Niveau } from '../../shared/campagne'
+import type { EtatDesSentiers } from '../../shared/sentiers'
 
 const H = 3_600_000
 // Le vendredi 18 décembre 2026 à midi, heure de Paris (UTC+1 l'hiver) : la veille de la saison de Noël.
@@ -67,9 +68,9 @@ async function poster<T>(banc: Banc, chemin: string, corps: unknown, cookie: str
 }
 
 /** Joue un assaut jusqu'au bout, juste à chaque question sauf celles de `fautes` ; rend ce qu'il a retiré au barème. */
-async function jouer(banc: Banc, cookie: string, depart: AssautVu, fautes: number[] = []): Promise<{ derniere: ReponseDAssaut & { territoire?: TerritoireVu }; base: number }> {
+async function jouer(banc: Banc, cookie: string, depart: AssautVu, fautes: number[] = []): Promise<{ derniere: ReponseDAssautALaCarte; base: number }> {
   let assaut = depart
-  let derniere: (ReponseDAssaut & { territoire?: TerritoireVu }) | null = null
+  let derniere: ReponseDAssautALaCarte | null = null
   let base = 0
   while (!assaut.finie) {
     const q = assaut.question!
@@ -77,9 +78,12 @@ async function jouer(banc: Banc, cookie: string, depart: AssautVu, fautes: numbe
     assert.equal('bonne' in q, false)
     const juste = q.reponses.findIndex(r => r.startsWith('Bonne'))
     const choix = fautes.includes(q.index) ? (juste + 1) % q.reponses.length : juste
-    const r = await poster<ReponseDAssaut & { territoire?: TerritoireVu }>(banc, `/api/campagne/invasion/assaut/${assaut.id}/reponse`, { index: q.index, choix }, cookie)
+    const r = await poster<ReponseDAssautALaCarte>(banc, `/api/campagne/invasion/assaut/${assaut.id}/reponse`, { index: q.index, choix }, cookie)
     assert.equal(r.status, 200, JSON.stringify(r.corps))
     assert.equal(r.corps.bonne, juste)
+    // Le détail de ce qu'il a repris n'arrive qu'à sa fin ; le territoire, à chaque réponse.
+    assert.equal(!!r.corps.detail, r.corps.assaut.finie)
+    assert.equal(r.corps.territoire?.cle, depart.territoire)
     if (r.corps.juste) base += DEGATS[q.niveau as Niveau]
     derniere = r.corps
     assaut = r.corps.assaut
@@ -91,7 +95,10 @@ const territoireDe = (vue: VueDeLInvasion, cle: string) => vue.territoires.find(
 
 test('une saison de l’Invasion, de sa programmation à sa plaque', async () => {
   const horloge = { t: VEILLE }
-  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => horloge.t })
+  // L'horloge avance d'une milliseconde à chaque lecture : figée, toutes les réponses tombaient au même instant, la carte
+  // les départageait par l'identifiant de leur assaut, tiré au hasard — et le dernier coup sur l'Irlande allait à Léa une
+  // fois sur deux.
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
   try {
     const admin = await connexionAnimateur(banc.url)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
@@ -103,6 +110,11 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const vide = await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
     assert.equal(vide.status, 200)
     assert.equal(vide.corps.saison, null)
+    // La vue porte l'heure du serveur : la page dit « encore 31 h » sans lire celle du téléphone (invariant 6).
+    assert.ok(vide.corps.maintenant > VEILLE && vide.corps.maintenant < VEILLE + 60_000, String(vide.corps.maintenant - VEILLE))
+    // Hors saison, pas de point d'or sur le volet des sentiers.
+    const pointDe = async (cookie: string) => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', cookie)).corps.invasion
+    assert.equal(await pointDe(lea), undefined)
     const tropTot = await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
     assert.equal(tropTot.status, 400)
     assert.match(tropTot.corps.error, /pas commencé/)
@@ -128,6 +140,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.deepEqual({ jour: jour1.saison!.jour, sur: jour1.saison!.sur }, { jour: 1, sur: 16 })
     assert.deepEqual(jour1.territoires.filter(t => t.auFront).map(t => t.cle).sort(), ['espagne', 'irlande', 'italie', 'pays-bas', 'royaume-uni'])
     assert.equal(territoireDe(jour1, 'irlande').emprise, 30)
+    assert.equal(await pointDe(lea), true, 'la saison tourne, ses trois assauts l’attendent')
 
     // Un territoire qui n'est pas au front, un front qui n'est pas le sien : refusés.
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'canada', front: 'canada' }, lea)).corps.error, /pas encore au front/)
@@ -155,6 +168,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     await jouer(banc, lea, trois.corps, [0, 1, 2, 3, 5])
     // Trois par jour de Paris : le quatrième attend minuit.
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, lea)).corps.error, /reviennent à minuit/)
+    assert.equal(await pointDe(lea), undefined, 'ses assauts du jour faits, le point s’éteint')
 
     // Nina finit l'Irlande : libre, son nom sur la carte, et l'Atlantique s'ouvre.
     const sien = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)
@@ -163,6 +177,8 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const irlande = territoireDe(liberee, 'irlande')
     assert.equal(irlande.emprise, 0)
     assert.equal(irlande.libere?.dernier?.prenom, 'Nina')
+    // Un joueur nommé porte son avatar, comme partout (`un-seul-avatar.test.ts`).
+    assert.equal(irlande.libere?.dernier?.avatar, '🐼')
     assert.equal(irlande.libere?.par, 2)
     assert.equal(territoireDe(liberee, 'canada').auFront, true)
     assert.equal(liberee.liberes, 1)

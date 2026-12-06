@@ -49,6 +49,7 @@ import { servirPrecompresse } from './core/precompresse'
 import { Charge, compteurDeConnexions, plafondsDuConteneur, pouls, ramasseMiettes, releve } from './core/pouls'
 import { CHEMIN_DU_FLUX, ENVOI_DU_FLUX_MS, modeDuDirect } from '../../shared/qgDirect'
 import { formatNumber } from '../../shared/typographie'
+import { apparenceDeLAvatar } from '../../shared/profil'
 import { FluxDuQg } from './qgFlux'
 import { ReglesDuQg, heuresDeLHebergeur, lecteurDesAlertes } from './core/regles'
 import { SondeDesGels, commencer } from './core/gels'
@@ -619,7 +620,10 @@ export async function createQuizServer(opts: QuizServerOptions) {
   const invasion = new InvasionStore({
     porte: campagne.porte(),
     campagne,
-    prenoms: async ids => new Map((await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, p.name] as const] : []))),
+    resistants: async ids =>
+      new Map(
+        (await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)) }] as const] : [])),
+      ),
   })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un
