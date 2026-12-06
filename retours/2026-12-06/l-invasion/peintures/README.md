@@ -61,5 +61,8 @@ nébuleuse pour l'éclat »), puis achevée par `--eclat=nebuleuse` : son décor
 seul, sa découpe sur le vert (elle n'a plus rien de vert), ses trois humeurs
 (0,70 $). Son décor garde la forme des branchies en nuages : l'animal les
 recouvre exactement. Le cristal et l'éclipse sont gardés de côté (`ecartee`
-dans la chaîne) : le propriétaire voudrait en faire des matières, sa question
-est ouverte. Les peintures de l'Invasion font 5,34 $ en tout.
+dans la chaîne) : le propriétaire a demandé s'ils pouvaient devenir des
+matières du Transfuge, comme celles des légendaires — faisable, mais une
+règle de plus (les compagnons ne se taillent pas, et une matière est un filtre
+de couleur, pas une peinture) —, puis a préféré s'en tenir là pour l'instant
+(« restons sur ce que l'on a »). Les peintures de l'Invasion font 5,34 $ en tout.
