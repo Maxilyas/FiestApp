@@ -118,6 +118,14 @@ export interface Legendaire {
    * ses fonds de carte (`fondsMontres`). À qui l'a, il se montre toujours.
    */
   puits?: true
+  /**
+   * L'avatar du butin de l'Invasion (le 6 décembre 2026, `shared/invasion.ts`) : il se gagne à la chute du
+   * vaisseau-mère, à qui a mené cinq assauts dans la saison (`ASSAUTS_POUR_AVOIR_AIDE`) — sa seule voie, la ligne
+   * que l'Invasion range (`CLES_DU_BUTIN.avatar`, sous `#invasion:<saison>`). Toujours `secret` aussi : rien de
+   * plus dans la collection pour qui ne l'a pas (« Je ne veux pas rajouter de drapeaux ou choses comme ça dans la
+   * collection », le propriétaire). Jamais mis en jeu par un Grand Prix (`PRIX_DES_GRANDS_PRIX` l'écarte).
+   */
+  invasion?: true
 }
 
 /** La clé que l'Expédition range sur le profil quand il garde ce légendaire au bout de l'acte 3 : `expedition:kraken`. */
@@ -256,6 +264,17 @@ export const cleDuPuits = (legendaireCle: string) => `${PREFIXE_DU_PUITS}${legen
 
 /** Le préfixe d'un légendaire offert par l'administrateur : `cadeau:jormungandr` donne `lg:jormungandr` (`Legendaire.offert`). */
 export const PREFIXE_D_UN_CADEAU = 'cadeau:'
+
+/**
+ * Le préfixe du butin de l'Invasion (`CLES_DU_BUTIN`, `shared/invasion.ts`) : `invasion:memoire` donne
+ * `lg:memoire` (`Legendaire.invasion`). Écrit ici, pas importé : `shared/invasion.ts` porte toute la carte, et ce
+ * fichier part dans chaque page qui montre un avatar (`invasion-regles.test.ts` compare les deux).
+ */
+export const PREFIXE_DE_L_INVASION = 'invasion:'
+
+/** L'avatar du butin de l'Invasion, et la ligne rangée qui le donne. */
+export const LEGENDAIRE_DE_L_INVASION = 'lg:memoire'
+export const CLE_DE_LA_MEMOIRE = `${PREFIXE_DE_L_INVASION}memoire`
 
 /** La clé rangée qui donne un légendaire offert : `lg:jormungandr` → `cadeau:jormungandr`. */
 export const cleDuCadeau = (legendaireCle: string) => `${PREFIXE_D_UN_CADEAU}${legendaireCle.replace(/^lg:/, '')}`
@@ -625,6 +644,18 @@ export const LEGENDAIRES: Legendaire[] = avecLeCabinet(avecLExpedition([
     ton: 'eclat',
     puits: true,
   },
+  {
+    // L'avatar du butin de l'Invasion (le 6 décembre 2026) : la chute du vaisseau-mère, pour qui a mené cinq assauts dans
+    // la saison. Sa seule voie, la ligne que l'Invasion range ; ni joker, ni gardien, ni sceau. Une raie de lumière, pas
+    // une déesse : la mémoire, Mnémosyne la tient déjà parmi les Divins.
+    key: LEGENDAIRE_DE_L_INVASION,
+    nom: 'La Mémoire du monde',
+    legende: 'Tout ce que les Amnésiens avaient dévoré, rendu au monde : elle l’emporte sur ses ailes, au-dessus de la Terre rallumée.',
+    condition: { hautFait: CLE_DE_LA_MEMOIRE, fois: 1 },
+    ton: 'eclat',
+    secret: true,
+    invasion: true,
+  },
 ]))
 
 /** Les légendaires du puits du Sphinx (`Legendaire.puits`), dans l'ordre du catalogue. */
@@ -632,9 +663,9 @@ export const LEGENDAIRES_DU_PUITS: readonly string[] = LEGENDAIRES.filter(l => l
 
 /**
  * Les avatars en plus qu'un Grand Prix peut mettre en jeu : les légendaires secrets, dans l'ordre du catalogue — sauf
- * ceux qu'on offre (`offert`), qui ne se mettent jamais en jeu.
+ * ceux qu'on offre (`offert`) et celui de l'Invasion (`invasion`), qui ne se mettent jamais en jeu.
  */
-export const PRIX_DES_GRANDS_PRIX: readonly string[] = LEGENDAIRES.filter(l => l.secret && !l.offert).map(l => l.key)
+export const PRIX_DES_GRANDS_PRIX: readonly string[] = LEGENDAIRES.filter(l => l.secret && !l.offert && !l.invasion).map(l => l.key)
 
 /** Les légendaires que l'administrateur peut offrir (`Legendaire.offert`), dans l'ordre du catalogue. */
 export const LEGENDAIRES_OFFERTS: readonly string[] = LEGENDAIRES.filter(l => l.offert).map(l => l.key)

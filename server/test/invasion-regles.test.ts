@@ -9,9 +9,12 @@ import { lireLaBase } from '../src/core/baseCampagne'
 import { niveauDeQuestion, type Niveau } from '../../shared/campagne'
 import { SUJETS, sujetsDe } from '../../shared/sujets'
 import { jourDe } from '../../shared/jour'
+import { CLE_DE_LA_MEMOIRE, LEGENDAIRE_DE_L_INVASION, PRIX_DES_GRANDS_PRIX, estUneVoieRangee, legendaire, legendairesVisibles } from '../../shared/legendaires'
 import {
   ASSAUT_REUSSI,
   BASE,
+  CLES_DU_BUTIN,
+  NOMS_DU_BUTIN,
   PALIERS_DU_BUTIN,
   ROUTES_DE_LA_CARTE,
   TERRITOIRES,
@@ -297,4 +300,17 @@ test('les jours de Paris : trois assauts par jour comptés à minuit de Paris, s
   assert.deepEqual(jourDeLaSaison(saison(), a(1, 0, 1)), { jour: 1, sur: 16 })
   assert.deepEqual(jourDeLaSaison(saison(), a(8, 12)), { jour: 8, sur: 16 })
   assert.deepEqual(jourDeLaSaison(saison(), a(16, 23)), { jour: 16, sur: 16 })
+})
+
+// L'avatar du butin (le lot 4) : sa clé est celle que l'Invasion range, écrite deux fois — `shared/legendaires.ts` ne
+// charge pas toute la carte — ; secret, il ne se montre qu'à qui l'a, et jamais un Grand Prix ne le met en jeu.
+test('l’avatar du butin : la Mémoire du monde, secrète, sa seule voie la chute du vaisseau-mère', () => {
+  assert.equal(CLE_DE_LA_MEMOIRE, CLES_DU_BUTIN.avatar)
+  const l = legendaire(LEGENDAIRE_DE_L_INVASION)!
+  assert.equal(l.nom, NOMS_DU_BUTIN.avatar)
+  assert.ok(l.secret && l.invasion)
+  assert.ok(!PRIX_DES_GRANDS_PRIX.includes(LEGENDAIRE_DE_L_INVASION), 'jamais mis en jeu par un Grand Prix')
+  assert.ok(!legendairesVisibles([]).some(x => x.key === LEGENDAIRE_DE_L_INVASION), 'tu à qui ne l’a pas')
+  assert.ok(legendairesVisibles([LEGENDAIRE_DE_L_INVASION]).some(x => x.key === LEGENDAIRE_DE_L_INVASION), 'montré à qui l’a')
+  assert.ok(estUneVoieRangee(CLES_DU_BUTIN.avatar), 'une voie rangée, pas un trophée')
 })

@@ -42,6 +42,7 @@ import {
   LEGENDAIRES,
   LEGENDAIRE_DES_DEFIS,
   PREFIXE_D_UN_CADEAU,
+  PREFIXE_DE_L_INVASION,
   PREFIXE_DU_PUITS,
   cleDuCabinet,
   cleDuPuits,
@@ -90,7 +91,7 @@ export type SorteDAvatar = 'legendaire' | 'divin' | 'portrait' | 'compagnon' | '
  * au Cabinet de curiosités. La pastille de sa case, et l'icône de chacune de
  * ses voies.
  */
-export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau' | 'puits'
+export type LieuDAvatar = 'soiree' | 'jour' | 'campagne' | 'sentiers' | 'niveau' | 'saison' | 'boutique' | 'niche' | 'eclat' | 'expedition' | 'cabinet' | 'grand-prix' | 'cadeau' | 'puits' | 'invasion'
 
 export interface AvatarDeLAlbum {
   /** `lg:phenix`, `dv:seraphin`, `br:cerf`, `cp:loup-jeune`, ou l'emoji de collection lui-même. */
@@ -127,6 +128,8 @@ function lieuDuHautFait(cle: string): LieuDAvatar {
   // Un légendaire du puits du Sphinx (`Legendaire.puits`, le 29 novembre 2026) : rangé quand il y descend. Son lieu
   // ne paraît nulle part pour qui le puits est une surprise (`taitA`).
   if (cle.startsWith(PREFIXE_DU_PUITS)) return 'puits'
+  // L'avatar du butin de l'Invasion (`Legendaire.invasion`, le 6 décembre 2026) : rangé à la chute du vaisseau-mère.
+  if (cle.startsWith(PREFIXE_DE_L_INVASION)) return 'invasion'
   const h = hautFait(cle)
   const origine = h && origineDe(h)
   return origine ?? 'soiree'
@@ -228,6 +231,7 @@ const DANS: Record<LieuDAvatar, string> = {
   'grand-prix': 'au Grand Prix',
   cadeau: 'en cadeau',
   puits: 'au puits',
+  invasion: 'dans l’Invasion',
 }
 
 /** « a, b et c », « a ou b » : une liste dite, son dernier lien devant le dernier. */
@@ -405,6 +409,7 @@ const OU: Record<LieuDAvatar, string> = {
   'grand-prix': 'Au Grand Prix',
   cadeau: 'En cadeau',
   puits: 'Au puits',
+  invasion: 'Dans l’Invasion',
 }
 
 const compte = (acquis: number, requis: number, avant = '') => ({ acquis, requis, dit: `${avant}${formatNumber(acquis)} sur ${formatNumber(requis)}` })
@@ -452,6 +457,10 @@ function etapeDuHautFait(c: SimpleCondition, recompenses: ReadonlyMap<string, nu
   if (lieu === 'cadeau') {
     // Il ne se gagne pas : seul celui qui l'a reçu voit sa fiche, et sa voie se dit tenue.
     return { lieu, titre: `${OU.cadeau} : offert par l’administrateur`, regle: 'Il ne se gagne pas, il s’offre', tenue: tenu, progres: null }
+  }
+  if (lieu === 'invasion') {
+    // Secret : seul celui qui l'a voit sa fiche, et sa voie se dit tenue. Sans jauge — une saison se gagne ensemble.
+    return { lieu, titre: `${OU.invasion} : faire tomber le vaisseau-mère`, regle: 'Mener cinq assauts dans la saison où il tombe', tenue: tenu, progres: null }
   }
   if (lieu === 'puits') {
     // Sans jauge : l'album ne reçoit pas les statistiques du puits (`StatsDuPuits`, tenues en mémoire par le serveur),

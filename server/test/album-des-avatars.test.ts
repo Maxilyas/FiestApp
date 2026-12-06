@@ -81,8 +81,8 @@ test('l’album : tous les avatars qui se gagnent, une fois chacun, rangés en s
   // lit —, que les pages ne montrent qu'à qui les a (`pagesDeLAlbum`, plus bas) ; et le premier légendaire offert,
   // Jörmungandr, la Baleine runique et le Dragon du drakkar (le 26 novembre 2026), secrets de même ; et Dédale et
   // Œdipe, ceux du puits du Sphinx (le 29 novembre 2026), et Le Minotaure (le 30), qu'une surprise tait à qui le puits
-  // ne se montre pas.
-  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 62, divin: 19 })
+  // ne se montre pas ; et la Mémoire du monde, l'avatar du butin de l'Invasion (le 6 décembre 2026), secrète.
+  assert.deepEqual(parPage, { commune: 23, peucommune: 28, rare: 37, epique: 25, legendaire: 63, divin: 19 })
 })
 
 test('la rareté dit ce qu’un avatar demande : plus haut sur le sentier, plus rare ; sa forme ultime, légendaire', () => {
@@ -163,6 +163,8 @@ test('chaque avatar dit où il se gagne — voie après voie ; un Divin, nulle p
     dedale: 'puits',
     oedipe: 'puits',
     minotaure: 'puits',
+    // Elle tombe avec le vaisseau-mère, dans l'Invasion (`Legendaire.invasion`).
+    memoire: 'invasion',
   })
   for (const p of PORTRAITS) assert.deepEqual(avatarDeLAlbum(p.key, FERME)!.lieux, ['sentiers'], p.key)
   for (const c of COLLECTION) assert.deepEqual(avatarDeLAlbum(c.emoji, FERME)!.lieux, ['niveau'], c.emoji)
