@@ -57,15 +57,157 @@ const ANNEE: AnneeDUnJoueur = {
   acolyte: { ami: { nom: 'Camille', avatar: '🦉' }, soirees: 11, podiumsEnsemble: 2, devant: 9 },
   collection: { avatars: 23, legendaires: ['lg:phenix'], compagnon: { nom: 'Nox', espece: 'loup', depuis: '2026-11-19' }, depenses: 3800, plusBelAchat: { nom: 'Aurore', prix: 1500 } },
   personnalite: { cle: 'licorne', emoji: '🦄', nom: 'La Licorne imprévisible', phrase: 'Quand toute la salle se trompe, toi, tu sais.', traits: [{ emoji: '🦄', label: 'Coups de génie' }], ont: 3, sur: 342, rarete: 'legendaire' },
+  niches: { forte: { sousTheme: 'Les films de Miyazaki', categorie: 'Cinéma & séries', questions: 23, justes: 22 }, faible: { sousTheme: 'La chimie organique', categorie: 'Sciences', questions: 14, justes: 4 } },
+  base: { questions: 27412, vues: 4120, reponsesDeTous: 182340, siennes: 2392 },
+  kaamelott: { rang: 6, plusQue: 0.51 },
+  jumeau: {
+    ami: { nom: 'Inès', avatar: '🐬' },
+    ressemblance: 0.87,
+    categories: [
+      { categorie: 'Cinéma & séries', toi: 0.81, lui: 0.77 },
+      { categorie: 'Musique', toi: 0.74, lui: 0.7 },
+      { categorie: 'Histoire', toi: 0.62, lui: 0.66 },
+      { categorie: 'Géographie', toi: 0.58, lui: 0.52 },
+      { categorie: 'Sport', toi: 0.51, lui: 0.47 },
+      { categorie: 'Littérature', toi: 0.46, lui: 0.5 },
+      { categorie: 'Nature', toi: 0.42, lui: 0.4 },
+      { categorie: 'Sciences', toi: 0.38, lui: 0.35 },
+    ],
+  },
+  records: {
+    riche: { detenteur: { nom: 'Marie-Charlotte (2)', avatar: '🦁', legendaire: 'lg:dragon' }, valeur: 12480, toi: false, rang: 12, sur: 87 },
+    depensier: { detenteur: { nom: 'Léa', avatar: '🦄', legendaire: 'lg:phenix', finition: 'or' }, valeur: 8200, toi: true, rang: 1, sur: 87 },
+    eclats: { detenteur: { nom: 'Hugo', avatar: '🦊' }, valeur: 14, toi: false, rang: null, sur: 87 },
+  },
 }
 
-test('chaque écran n’existe que si sa section a de quoi le remplir : douze pour une année pleine, cinq pour le seul quiz du jour', async () => {
+test('chaque écran n’existe que si sa section a de quoi le remplir : dix-sept pour une année pleine, cinq pour le seul quiz du jour', async () => {
   const { ecransDe } = await import(client('views/annee/recit.ts').href)
-  assert.deepEqual(ecransDe(ANNEE), ['ouverture', 'total', 'soirees', 'reflexe', 'categories', 'genie', 'calendrier', 'rival', 'acolyte', 'collection', 'personnalite', 'recap'])
-  const seulLeJour: AnneeDUnJoueur = { ...ANNEE, soirees: null, reflexe: null, categories: null, genie: null, rival: null, duels: null, acolyte: null, collection: null }
+  assert.deepEqual(ecransDe(ANNEE), ['ouverture', 'total', 'base', 'soirees', 'reflexe', 'categories', 'niches', 'genie', 'kaamelott', 'calendrier', 'rival', 'acolyte', 'jumeau', 'collection', 'records', 'personnalite', 'recap'])
+  const seulLeJour: AnneeDUnJoueur = { ...ANNEE, soirees: null, reflexe: null, categories: null, genie: null, rival: null, duels: null, acolyte: null, collection: null, niches: null, base: null, kaamelott: null, jumeau: null, records: null }
   assert.deepEqual(ecransDe(seulLeJour), ['ouverture', 'total', 'calendrier', 'personnalite', 'recap'])
   // Des duels sans rival : l'écran des duels reste, à lui seul.
   assert.ok(ecransDe({ ...seulLeJour, duels: { nombre: 4, victoires: 1, coteMax: null } }).includes('rival'))
+})
+
+test('les écrans du deuxième lot : chacun à sa place, et seulement s’il a de quoi se remplir', async () => {
+  const { ecransDe } = await import(client('views/annee/recit.ts').href)
+  const sans = (cle: string, a: AnneeDUnJoueur) => assert.ok(!ecransDe(a).includes(cle), cle)
+  // Chacun suit l'écran dont il prolonge le propos.
+  const ordre: string[] = ecransDe(ANNEE)
+  for (const [avant, lui] of [['total', 'base'], ['categories', 'niches'], ['genie', 'kaamelott'], ['acolyte', 'jumeau'], ['collection', 'records']]) assert.equal(ordre.indexOf(lui), ordre.indexOf(avant) + 1, `${lui} après ${avant}`)
+  sans('base', { ...ANNEE, base: null })
+  sans('base', { ...ANNEE, base: { questions: 0, vues: 0, reponsesDeTous: 10, siennes: 2 } })
+  sans('niches', { ...ANNEE, niches: null })
+  sans('kaamelott', { ...ANNEE, kaamelott: null })
+  sans('jumeau', { ...ANNEE, jumeau: null })
+  sans('jumeau', { ...ANNEE, jumeau: { ...ANNEE.jumeau!, categories: [] } })
+  sans('records', { ...ANNEE, records: null })
+  sans('records', { ...ANNEE, records: { riche: null, depensier: null, eclats: null } })
+  // Un seul record tenu suffit, et la niche forte sans angle mort aussi.
+  assert.ok(ecransDe({ ...ANNEE, records: { riche: null, depensier: null, eclats: ANNEE.records!.eclats } }).includes('records'))
+  assert.ok(ecransDe({ ...ANNEE, niches: { forte: ANNEE.niches!.forte, faible: null } }).includes('niches'))
+})
+
+test('Kaamelott : le repère part de la première marche et tait le personnage ; sous « moins de mouvement », arrivé d’emblée', async () => {
+  const { Calme } = await import(client('views/annee/Ecrans.tsx').href)
+  const { EcranKaamelott } = await import(client('views/annee/Kaamelott.tsx').href)
+  const { EMOJIS_DE_KAAMELOTT, planDeLaMontee, marcheDe } = await import(client('views/annee/recit.ts').href)
+  const { ECHELLE_DE_KAAMELOTT } = await import('../../shared/annee')
+  // Les emojis se rangent par marche : une marche de plus sans le sien, et la page prêterait celui d'à côté.
+  assert.equal(EMOJIS_DE_KAAMELOTT.length, ECHELLE_DE_KAAMELOTT.length, 'un emoji par marche')
+  assert.equal(new Set(EMOJIS_DE_KAAMELOTT).size, EMOJIS_DE_KAAMELOTT.length, 'chacun le sien')
+  const premier = ECHELLE_DE_KAAMELOTT[0].nom
+  const sommet = ECHELLE_DE_KAAMELOTT[ECHELLE_DE_KAAMELOTT.length - 1].nom
+  const vivant = await rendre(React.createElement(Calme.Provider, { value: false }, React.createElement(EcranKaamelott, { a: ANNEE })))
+  assert.ok(vivant.includes(`<li class="an-ici"><span class="an-echelle-emoji">${EMOJIS_DE_KAAMELOTT[0]}</span>${premier}</li>`), 'le repère à la première marche')
+  assert.match(vivant, /an-kaam-attente/)
+  assert.doesNotMatch(vivant, /an-kaam-nom|an-kaam-phrase|an-kaam-dite/, 'ni le personnage, ni sa phrase, ni la part avant la montée')
+  // L'échelle se lit de haut en bas, du roi à la première marche, chacune une fois.
+  assert.ok(vivant.indexOf(sommet) < vivant.indexOf(premier))
+  assert.equal([...vivant.matchAll(/<li( class="[^"]*")?><span class="an-echelle-emoji">/g)].length, ECHELLE_DE_KAAMELOTT.length)
+  const sixieme = ECHELLE_DE_KAAMELOTT[6]
+  const calme = await rendre(React.createElement(Calme.Provider, { value: true }, React.createElement(EcranKaamelott, { a: ANNEE })))
+  assert.ok(calme.includes(`<p class="an-kaam-nom">${sixieme.nom}</p>`))
+  assert.ok(calme.includes(`<li class="an-ici"><span class="an-echelle-emoji">${EMOJIS_DE_KAAMELOTT[6]}</span>${sixieme.nom}</li>`))
+  assert.ok(calme.includes(`<p class="an-kaam-phrase" aria-hidden="true">${sixieme.phrase}</p>`))
+  assert.equal([...calme.matchAll(/<li class="an-passe">/g)].length, 6, 'les six marches d’en dessous, passées')
+  assert.match(calme, /an-kaam-part an-kaam-dite[^>]*>Tu dépasses <b>51 %<\/b> des joueurs de l’année\./)
+  // Le lecteur d'écran l'entend d'emblée, même pendant la montée.
+  assert.ok(vivant.includes(`<p class="sr-only">Ton personnage : ${sixieme.nom}, 7ᵉ sur ${ECHELLE_DE_KAAMELOTT.length}.`))
+  // Un rang hors de l'échelle tient à ses bouts.
+  assert.equal(marcheDe(99), ECHELLE_DE_KAAMELOTT.length - 1)
+  assert.equal(marcheDe(-3), 0)
+  assert.equal(marcheDe(Number.NaN), 0)
+  // Chaque pas de la montée un peu plus long que le précédent, et aucun pour la première marche.
+  assert.deepEqual(planDeLaMontee(0), [])
+  const plan: number[] = planDeLaMontee(ECHELLE_DE_KAAMELOTT.length - 1)
+  assert.equal(plan.length, ECHELLE_DE_KAAMELOTT.length - 1)
+  const pas = plan.map((t, i) => t - (plan[i - 1] ?? 0))
+  assert.ok(pas.every((p, i) => i === 0 || p > pas[i - 1]), `${pas}`)
+})
+
+test('l’écran de Kaamelott n’avance pas seul avant que son personnage ait paru et se soit lu', async () => {
+  const { dureeDeLEcran, arriveeDuPersonnage, POUR_LIRE_LE_PERSONNAGE_MS } = await import(client('views/annee/recit.ts').href)
+  const { DUREE_D_UN_ECRAN_MS } = await import(client('views/AnneeApp.tsx').href)
+  const { ECHELLE_DE_KAAMELOTT } = await import('../../shared/annee')
+  const arthur = { ...ANNEE, kaamelott: { rang: ECHELLE_DE_KAAMELOTT.length - 1, plusQue: 0.97 } }
+  assert.ok(dureeDeLEcran('kaamelott', arthur, DUREE_D_UN_ECRAN_MS) >= arriveeDuPersonnage(ECHELLE_DE_KAAMELOTT.length - 1) + POUR_LIRE_LE_PERSONNAGE_MS)
+  assert.equal(dureeDeLEcran('kaamelott', { ...ANNEE, kaamelott: { rang: 0, plusQue: 0.02 } }, DUREE_D_UN_ECRAN_MS), DUREE_D_UN_ECRAN_MS)
+  assert.equal(dureeDeLEcran('total', arthur, DUREE_D_UN_ECRAN_MS), DUREE_D_UN_ECRAN_MS)
+  assert.match(lire('views/AnneeApp.tsx'), /ecoule\.current \/ duree\)/, 'la barre de l’écran se remplit à sa durée')
+})
+
+test('les records : leurs détenteurs tels qu’ils se montrent, sa place à lui, et la fête quand c’est le sien', async () => {
+  const { EcranRecords } = await import(client('views/annee/Records.tsx').href)
+  const { saPlace } = await import(client('views/annee/recit.ts').href)
+  const html = await rendre(React.createElement(EcranRecords, { a: ANNEE }))
+  assert.equal([...html.matchAll(/<li class="an-record /g)].length, 3)
+  assert.match(html, /an-record an-pop an-record-toi/)
+  assert.equal([...html.matchAll(/an-record-toi/g)].length, 1)
+  assert.match(html, /an-confettis/, 'un record à lui se fête')
+  assert.match(html, /Marie-Charlotte \(2\)/, 'le prénom tel que le serveur l’affiche')
+  assert.match(html, /12 480 confettis/)
+  assert.equal(lisible(saPlace(ANNEE.records!.riche!)), 'Toi : 12ᵉ sur 87')
+  assert.equal(lisible(saPlace(ANNEE.records!.depensier!)), 'C’est toi !')
+  assert.equal(lisible(saPlace(ANNEE.records!.eclats!)), 'Toi : pas encore au tableau')
+  const sansLui = await rendre(React.createElement(EcranRecords, { a: { ...ANNEE, records: { ...ANNEE.records!, depensier: null } } }))
+  assert.doesNotMatch(sansLui, /an-confettis|an-record-toi|👑/)
+  assert.equal([...sansLui.matchAll(/<li class="an-record /g)].length, 2, 'un record sans détenteur ne se montre pas')
+})
+
+test('la base, les niches et le jumeau : la part au millième, rien de blessant, et les catégories du milieu tues', async () => {
+  const { EcranBase, EcranNiches, EcranJumeau } = await import(client('views/annee/Savoir.tsx').href)
+  const { Calme } = await import(client('views/annee/Ecrans.tsx').href)
+  const { forcesEtFaiblesses, uneSur } = await import(client('views/annee/recit.ts').href)
+  const calme = (el: React.ReactElement) => rendre(React.createElement(Calme.Provider, { value: true }, el))
+  const base = await calme(React.createElement(EcranBase, { a: ANNEE }))
+  // `formatNumber` ne groupe les milliers qu'à cinq chiffres : « 4120 », « 27 412 ».
+  assert.match(base, /La base compte <b>27 412 questions<\/b> : tu en as vu <b>4120<\/b>\./)
+  assert.match(base, /<b><span aria-hidden="true">15 %<\/span><span class="sr-only">15 %<\/span><\/b><span>de la base<\/span>/)
+  assert.match(base, /<b>2392<\/b> sont les tiennes : <span class="an-or">une sur 76<\/span>/)
+  // Une part sous le pour cent se dit au dixième ; rien vu de la campagne, pas d'anneau vide.
+  assert.match(await calme(React.createElement(EcranBase, { a: { ...ANNEE, base: { ...ANNEE.base!, vues: 190 } } })), /<span aria-hidden="true">0,7 %<\/span>/)
+  const rien = await calme(React.createElement(EcranBase, { a: { ...ANNEE, base: { ...ANNEE.base!, vues: 0 } } }))
+  assert.doesNotMatch(rien, /an-anneau-plein|tu en as vu/)
+  assert.match(rien, /toutes encore à découvrir/)
+  assert.equal(uneSur(5, 5), 'toutes')
+  assert.equal(uneSur(0, 5), null)
+  const niches = await calme(React.createElement(EcranNiches, { a: ANNEE }))
+  assert.match(niches, /Ta niche.*Les films de Miyazaki.*96 %<\/b> · 22 sur 23/)
+  assert.match(niches, /Ton angle mort.*La chimie organique.*29 %<\/b> · 4 sur 14/)
+  const seule = await calme(React.createElement(EcranNiches, { a: { ...ANNEE, niches: { forte: ANNEE.niches!.forte, faible: null } } }))
+  assert.doesNotMatch(seule, /angle mort/)
+  // Le jumeau : huit catégories, les trois du haut et les trois du bas, les deux du milieu tues.
+  const jumeau = await calme(React.createElement(EcranJumeau, { a: ANNEE }))
+  assert.equal([...jumeau.matchAll(/class="an-cat-nom"/g)].length, 6)
+  assert.match(jumeau, /… et 2 au milieu/)
+  assert.match(jumeau, /<b><span aria-hidden="true">87 %<\/span><span class="sr-only">87 %<\/span><\/b><span>de ressemblance<\/span>/)
+  const { forces, faiblesses } = forcesEtFaiblesses(ANNEE.jumeau!.categories)
+  assert.deepEqual(forces, ['Cinéma & séries', 'Musique'])
+  assert.deepEqual(faiblesses, ['Sciences', 'Nature'])
+  assert.match(jumeau, /Vos forces<\/span>.*Cinéma/)
+  assert.match(jumeau, /À conquérir ensemble<\/span>.*Sciences/)
 })
 
 test('la révélation ne dit rien de la rareté avant la barre : ni effet, ni badge, ni lueur irisée — 100 % au départ', async () => {

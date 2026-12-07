@@ -37,6 +37,20 @@ des joueurs qui l'ont. La maquette, ses choix et le plan :
   routes (`GET /api/joueur/annee`, `POST /api/joueur/annee/vue`), `anneeFermeePour` et `annonceDeLAnnee`,
   que `accueilDe` appelle (`profileRoutes.ts`) sans un aller-retour de plus. `server/test/annee.test.ts`,
   `annee-personnalites.test.ts`
+- Le second lot, au serveur (le 7 décembre 2026, après la première version) : **dans le relevé**, le niveau
+  façon Kaamelott — la marche de chaque QCM de campagne et de duel lue dans le même regroupement que leurs
+  catégories (`$[pos].niveau`), l'attendu de chaque marche sur tous, `scoreDeSavoir` de chacun, `savoirs`
+  triés —, les records — les achats et les Éclats de l'année d'une requête groupée chacun (les Éclats sans
+  `#don:` ni `#achat:` ; une réserve ou une matière, tombée aussi, compte), et les soldes de tous aux règles de
+  la circulation du QG (`soldesDeTous`, `soldeDesParts`, `server/src/economie.ts` : une seule règle, ou l'une
+  oublierait une source) —, et les réponses de tous (`reponsesDeTous`). **Dans son lot à lui** : ses QCM de la
+  base par sous-thème (`$[pos].sousTheme`, sinon la base en mémoire par la question, `sousThemesDesLignes`,
+  `CampagneStore.baseDeLAnnee`) et les questions distinctes qu'il a vues de toujours, comptées sur la base
+  jouable. Le jumeau et les détenteurs se choisissent sur le relevé (`jumeauxDe`, `detenteursDe`), puis se
+  nomment par la même lecture des fiches que le rival et l'acolyte ; **les exclus** — masqués du classement,
+  suspendus que le solde de tous dit — ne tiennent rien et ne comptent nulle part, sauf pour eux-mêmes, qui se
+  voient comme dans tout classement (`EntreeDeLAnnee.exclus`). À égalité en tête d'un record, le lecteur passe
+  devant : il se voit détenteur.
 - `client/src/views/AnneeApp.tsx` — la page (`/annee`) : l'année lue, fermée
   (`MaintenanceApp`), sans profil, puis le lecteur d'histoires (`Histoires`) —
   les barres en tête, l'écran qui avance seul (`DUREE_D_UN_ECRAN_MS`), toucher
@@ -44,13 +58,22 @@ des joueurs qui l'ont. La maquette, ses choix et le plan :
   « Fermer » vers l'accueil —, le récap et l'affiche (`Recap`) ; elle dit au
   serveur qu'il a vu son année au premier écran (`api.joueur.anneeVue`).
   `client/src/views/annee/` : `recit.ts` (pur : les écrans qui existent,
-  `ecransDe`, les phrases et les nombres, le calendrier, la barre et sa
-  descente, `planDeLaDescente`, les effets, `effetsDe`, les chiffres de
-  l'affiche), `Ecrans.tsx` (un composant par écran, `Calme`, `Compteur`,
-  `SonAvatar`), `Personnalite.tsx` (la révélation), `affiche.ts` (le `canvas`
-  1080 × 1920, puis `navigator.share({ files })` ou un téléchargement),
-  `annee.css` (préfixe `an-`), chargée avec la page (`lesFeuillesDeLAnnee`,
+  `ecransDe`, et combien de temps chacun reste, `dureeDeLEcran`, les phrases
+  et les nombres, le calendrier, la barre et sa descente, `planDeLaDescente`,
+  les effets, `effetsDe`, la montée de Kaamelott, `planDeLaMontee`, ses
+  emojis, `EMOJIS_DE_KAAMELOTT`, le jumeau, `forcesEtFaiblesses`, les records,
+  `RECORDS`, `saPlace`, les chiffres de l'affiche), `Ecrans.tsx` (un composant
+  par écran du premier lot, `Calme`, `Compteur`, `SonAvatar`), `Savoir.tsx`
+  (la base, les niches, le jumeau), `Kaamelott.tsx`, `Records.tsx`,
+  `Personnalite.tsx` (la révélation), `affiche.ts` (le `canvas` 1080 × 1920,
+  puis `navigator.share({ files })` ou un téléchargement), `annee.css`
+  (préfixe `an-`), chargée avec la page (`lesFeuillesDeLAnnee`,
   `client/src/annee.ts`, qui tient aussi le lien de la carrière, `versTonAnnee`)
+- Les dix-sept écrans d'une année pleine, chacun seulement si sa section a de
+  quoi le remplir : l'ouverture, le grand chiffre, la base, les soirées, le
+  réflexe, les catégories, les niches, le génie, Kaamelott, le calendrier, le
+  rival, l'acolyte, le jumeau, la collection, les records, la personnalité, le
+  récap. Ceux du second lot suivent l'écran dont ils prolongent le propos.
 - L'accueil : `AnnonceDeLAnnee` (`CarteDeLAdministrateur.tsx`), en bandeau à
   la place d'« À la une » ; le lien `VersTonAnnee` en tête de « Ma carrière »
   (`CarriereAtlas.tsx`). `server/test/annee-ecran.test.ts` ;
@@ -101,5 +124,22 @@ des joueurs qui l'ont. La maquette, ses choix et le plan :
   personnalité est d'emblée à son verdict, ses effets immobiles.
 - **L'hôte arrive nu** (« Hugo ») : la page écrit « chez » (`chezQui`) ; le
   progrès de la bête noire est un écart de parts (0,3 : +30 points).
-- **L'affiche ne dessine pas un médaillon peint** : l'initiale de son prénom
-  tient la place — jamais l'emoji d'en dessous (un seul avatar).
+- **L'affiche dessine la peinture d'un légendaire** (`IMAGES`, rare sous son
+  Éclat) et écrit tout par `ecrire` (`views/cabinet/toile.ts`,
+  `cabinet-toile.test.ts`) ; un portrait, un compagnon ou un Divin, sans
+  peinture simple à charger, prend l'initiale de son prénom — jamais l'emoji
+  d'en dessous (un seul avatar).
+- **Kaamelott : leurs noms et nos mots, rien d'autre** — aucune image de la
+  série, aucune réplique (protégées) ; un emoji d'avant Unicode 13 par marche,
+  rangé par rang (`EMOJIS_DE_KAAMELOTT`) : une marche de plus à l'échelle en
+  demande un de plus, `annee-ecran.test.ts` compte. Treize marches tiennent
+  en 360 × 640 à 24 px chacune, la colonne à la largeur de son plus long nom
+  (« Roparzh et Guethenoc ») ; la phrase se lit sous l'échelle, sur toute la
+  largeur. La part s'écrit « Tu dépasses 51 % », jamais « Plus savant que ».
+  La montée d'Arthur prend quatre secondes et demie : l'écran attend que le
+  personnage ait paru et se soit lu (`dureeDeLEcran`).
+- **`.an-niche` est la niche du compagnon** (l'écran de la collection) : les
+  cartes des sous-thèmes s'appellent `.an-recoin` — sous l'autre nom, ses
+  60 px de large les écrasaient. Et un `Compteur` écrit dans un `span` : une
+  légende posée en `span` à côté se vise par `> span`, sinon elle rapetisse le
+  nombre.

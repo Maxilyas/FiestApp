@@ -31,18 +31,24 @@ jour en a cinq, pas douze écrans à zéro.
 |---|---|
 | L'ouverture | son avatar, depuis quand il joue, combien de jours |
 | Le grand chiffre | les questions répondues dans l'année, mode par mode, la part des joueurs qui en ont répondu moins, et la plus grosse borne ronde de bonnes réponses franchie |
+| La base | les questions de la campagne jouables aujourd'hui et la part qu'il en a déjà vues, de toujours ; les réponses données sur FiestApp dans l'année, par tous les joueurs, et les siennes |
 | Tes soirées | combien, mois par mois, les quiz gagnés et les podiums, « ton QG » — l'hôte chez qui il a le plus joué —, la plus grande |
 | Ton réflexe | sa bonne réponse la plus rapide et sa question, son réflexe moyen, ses réponses seconde par seconde |
 | Ta reine, ta bête noire | la catégorie la plus et la moins réussie aux QCM, et le progrès de l'une d'un mois à l'autre |
+| Tes niches | le sous-thème de la campagne qu'il réussit le mieux, et celui qu'il réussit le moins — chacun sur huit réponses au moins |
 | Ton coup de génie | la question qu'il a trouvée quand presque toute la salle l'a ratée — et le piège de l'année, l'inverse |
+| Ton niveau, façon Kaamelott | un personnage de Kaamelott sur une échelle de treize, du roi des Huns à Arthur, selon la part des joueurs qu'il dépasse au savoir : ses QCM de campagne et de duel, comparés à ce que tous réussissent à la même difficulté — une difficile trouvée compte plus qu'une facile. Dès cinquante réponses, et dix joueurs à comparer |
 | Ton quiz du jour | ses jours joués en carte de chaleur, sa plus longue série, son heure et son jour préférés |
 | Ton adversaire | l'adversaire de duel le plus fréquent, le score, et sa plus haute cote |
 | Ton acolyte | le joueur à profil croisé le plus souvent en soirée, leurs podiums côte à côte |
+| Ton jumeau | le joueur de l'année dont le savoir ressemble le plus au sien, catégorie par catégorie — leurs forces et leurs faiblesses côte à côte, sur cinq catégories communes au moins |
 | Ta collection | ses avatars et ses légendaires, son compagnon, ses confettis dépensés et son plus bel achat |
+| Les records | le plus riche en confettis aujourd'hui, le plus dépensier de l'année, celui qui a vu tomber le plus d'Éclats — et sa place à lui dans chacun |
 | Ta personnalité | plus bas |
 | Le récap | l'affiche à partager |
 
-Une précision ne compte que les QCM ; rien n'y dit un Divin.
+Une précision ne compte que les QCM ; rien n'y dit un Divin. Un joueur masqué des classements ou suspendu n'y est
+jamais nommé — ni rival, ni jumeau, ni détenteur d'un record —, et ne compte pas dans leurs places.
 
 ## La personnalité
 

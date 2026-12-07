@@ -8,27 +8,49 @@
 // `jourDe` (`shared/jour.ts`), dont les formateurs naissent à leur première
 // lecture (règle `client.md`).
 
-import { NOM_DE_LA_RARETE, NOMS_DES_MODES, PALIERS_DE_RARETE, PERSONNALITES, positionSurLaBarre, type AnneeDUnJoueur, type ModeDeLAnnee, type QuestionDeLAnnee, type RareteDeLAnnee } from '../../../../shared/annee'
+import { ECHELLE_DE_KAAMELOTT, NOM_DE_LA_RARETE, NOMS_DES_MODES, PALIERS_DE_RARETE, PERSONNALITES, positionSurLaBarre, type AnneeDUnJoueur, type ModeDeLAnnee, type QuestionDeLAnnee, type RareteDeLAnnee } from '../../../../shared/annee'
 import { NOMS_COURTS } from '../../../../shared/categories'
 import { jourEnToutesLettres } from '../../../../shared/jour'
 import { espacesFines, formatNumber } from '../../../../shared/typographie'
 
 // ——— Les écrans ———
 
-export type CleDEcran = 'ouverture' | 'total' | 'soirees' | 'reflexe' | 'categories' | 'genie' | 'calendrier' | 'rival' | 'acolyte' | 'collection' | 'personnalite' | 'recap'
+export type CleDEcran =
+  | 'ouverture'
+  | 'total'
+  | 'base'
+  | 'soirees'
+  | 'reflexe'
+  | 'categories'
+  | 'niches'
+  | 'genie'
+  | 'kaamelott'
+  | 'calendrier'
+  | 'rival'
+  | 'acolyte'
+  | 'jumeau'
+  | 'collection'
+  | 'records'
+  | 'personnalite'
+  | 'recap'
 
 /** Le nom de chaque écran, dit au lecteur d'écran quand il paraît. */
 export const NOMS_DES_ECRANS: Readonly<Record<CleDEcran, string>> = {
   ouverture: 'L’ouverture',
   total: 'Le grand chiffre',
+  base: 'La base de FiestApp',
   soirees: 'Tes soirées',
   reflexe: 'Ton réflexe',
   categories: 'Ta reine, ta bête noire',
+  niches: 'Ta niche, ton angle mort',
   genie: 'Ton coup de génie',
+  kaamelott: 'Ton niveau, façon Kaamelott',
   calendrier: 'Ton quiz du jour',
   rival: 'Tes duels',
   acolyte: 'Ton acolyte',
+  jumeau: 'Ton jumeau de savoir',
   collection: 'Ta collection',
+  records: 'Les records de FiestApp',
   personnalite: 'Ta personnalité',
   recap: 'Ton récap à partager',
 }
@@ -38,18 +60,26 @@ export const NOMS_DES_ECRANS: Readonly<Record<CleDEcran, string>> = {
  * s'il a de quoi se remplir (le serveur met une section à null quand il n'a
  * rien à dire) : une joueuse du seul quiz du jour a cinq écrans, pas douze
  * écrans à zéro. L'ouverture, la personnalité et le récap sont toujours là.
+ * Le deuxième lot (le 7 décembre 2026) se range près de ce qu'il prolonge : la
+ * base après le grand chiffre, les niches après la reine, Kaamelott après le
+ * coup de génie, le jumeau après l'acolyte, les records après la collection.
  */
 export function ecransDe(a: AnneeDUnJoueur): CleDEcran[] {
   const e: CleDEcran[] = ['ouverture']
   if (a.total.questions > 0) e.push('total')
+  if (a.base && a.base.questions > 0) e.push('base')
   if (a.soirees && a.soirees.nombre > 0) e.push('soirees')
   if (a.reflexe) e.push('reflexe')
   if (a.categories && (a.categories.reine || a.categories.beteNoire)) e.push('categories')
+  if (a.niches) e.push('niches')
   if (a.genie && (a.genie.coup || a.genie.piege)) e.push('genie')
+  if (a.kaamelott) e.push('kaamelott')
   if (a.calendrier && a.calendrier.jours.length > 0) e.push('calendrier')
   if (a.rival || (a.duels && a.duels.nombre > 0)) e.push('rival')
   if (a.acolyte) e.push('acolyte')
+  if (a.jumeau && a.jumeau.categories.length > 0) e.push('jumeau')
   if (a.collection) e.push('collection')
+  if (a.records && (a.records.riche || a.records.depensier || a.records.eclats)) e.push('records')
   e.push('personnalite', 'recap')
   return e
 }
@@ -412,4 +442,116 @@ export function chiffresDeLAffiche(a: AnneeDUnJoueur): ChiffreDeLAffiche[] {
   if (c.length < 6) c.push({ titre: 'Jours joués', valeur: formatNumber(a.ouverture.joursActifs), sous: `depuis le ${leJour(a.ouverture.depuis)}` })
   if (c.length < 6 && a.collection) c.push({ titre: 'Collection', valeur: pluriel(a.collection.avatars, 'avatar'), sous: pluriel(a.collection.legendaires.length, 'légendaire') })
   return c.slice(0, 6)
+}
+
+// ——— Le deuxième lot : la base, les niches, Kaamelott, le jumeau, les records ———
+
+/** La part de la base qu'il a vue, de 0 à 1. */
+export const partVue = (b: { questions: number; vues: number }) => (b.questions > 0 ? Math.max(0, Math.min(1, b.vues / b.questions)) : 0)
+
+/**
+ * Sa part des réponses de tous, dite en fréquence : « 1,3 % » ne se voit pas, « une sur 76 » si. Arrondie à l'entier ;
+ * à une sur une, « toutes » — un serveur où il joue seul.
+ */
+export function uneSur(siennes: number, deTous: number): string | null {
+  if (siennes <= 0 || deTous <= 0) return null
+  const n = Math.round(deTous / siennes)
+  // Insécable : « une sur » laissait son « 76 » seul à la ligne.
+  return n <= 1 ? 'toutes' : `une sur ${formatNumber(n)}`
+}
+
+/** Une réussite en pour cent entiers, de ses bonnes réponses sur ses questions. */
+export const pourCent = (justes: number, sur: number) => (sur > 0 ? Math.round((justes / sur) * 100) : 0)
+
+/**
+ * Un emoji par marche de l'échelle de Kaamelott, rangé par rang (`ECHELLE_DE_KAAMELOTT[rang]`, même ordre — une marche
+ * de plus en prend un ici, `annee-ecran.test.ts` compte) : un repère à nous, d'avant Unicode 13, tiré de sa phrase —
+ * aucune image de la série, protégée. L'arc du conquérant, la spirale d'une logique à soi, l'épi des champs, la
+ * pousse, la cuisse, le mage, la fleur, le haut-de-forme, l'escrimeur, la chouette, le renard, les épées, la couronne.
+ */
+export const EMOJIS_DE_KAAMELOTT: readonly string[] = ['🏹', '🌀', '🌾', '🌱', '🍗', '🧙', '🌸', '🎩', '🤺', '🦉', '🦊', '⚔️', '👑']
+
+/**
+ * La montée du repère sur l'échelle, de la première marche à la sienne : un pas par marche, chacun un peu plus long
+ * que le précédent — le suspense est au dernier. Les instants de chaque pas, en millisecondes depuis le départ ; trois
+ * secondes pour Arthur, à la treizième marche, rien pour la première.
+ */
+export function planDeLaMontee(rang: number): number[] {
+  const instants: number[] = []
+  let t = 0
+  for (let k = 1; k <= rang; k++) {
+    t += Math.round(120 * Math.pow(1.13, k - 1))
+    instants.push(t)
+  }
+  return instants
+}
+
+/** Le temps de lire l'échelle avant que le repère ne parte, puis celui qu'il marque sur sa marche avant le portrait. */
+export const AVANT_LA_MONTEE_MS = 900
+export const AVANT_LE_PORTRAIT_MS = 650
+/** Le personnage paru, le temps de lire son nom et sa phrase avant que l'écran ne tourne seul. */
+export const POUR_LIRE_LE_PERSONNAGE_MS = 5000
+
+/** Sa marche, bornée à l'échelle : un rang d'une échelle plus longue (une page d'avant, un serveur d'après) tient au sommet. */
+export const marcheDe = (rang: number) => Math.max(0, Math.min(ECHELLE_DE_KAAMELOTT.length - 1, Math.round(Number.isFinite(rang) ? rang : 0)))
+
+/** L'instant où le personnage paraît, depuis l'entrée de l'écran. */
+export function arriveeDuPersonnage(rang: number): number {
+  const plan = planDeLaMontee(marcheDe(rang))
+  return AVANT_LA_MONTEE_MS + (plan[plan.length - 1] ?? 0) + AVANT_LE_PORTRAIT_MS
+}
+
+/**
+ * Le temps qu'un écran reste avant d'avancer seul : le temps commun, sauf Kaamelott, qui attend que son personnage ait
+ * paru et se soit lu — Arthur arrivait à sept secondes de huit, et l'écran tournait sous les yeux.
+ */
+export function dureeDeLEcran(cle: CleDEcran, a: AnneeDUnJoueur, commune: number): number {
+  if (cle === 'kaamelott' && a.kaamelott) return Math.max(commune, arriveeDuPersonnage(a.kaamelott.rang) + POUR_LIRE_LE_PERSONNAGE_MS)
+  return commune
+}
+
+type CategorieDuJumeau = { categorie: string; toi: number; lui: number }
+
+/**
+ * Ce que deux savoirs ont en commun : leurs forces — les catégories où le moins bon des deux réussit le mieux —, et
+ * leurs terrains à conquérir — celles où le meilleur des deux réussit le moins. Deux de chaque au plus, jamais la même
+ * des deux côtés ; une seule de chaque sous quatre catégories, qu'elles ne se recouvrent pas.
+ */
+export function forcesEtFaiblesses(categories: readonly CategorieDuJumeau[]): { forces: string[]; faiblesses: string[] } {
+  const combien = categories.length >= 4 ? 2 : 1
+  const forces = [...categories]
+    .sort((a, b) => Math.min(b.toi, b.lui) - Math.min(a.toi, a.lui))
+    .slice(0, combien)
+    .map(c => c.categorie)
+  const faiblesses = [...categories]
+    .filter(c => !forces.includes(c.categorie))
+    .sort((a, b) => Math.max(a.toi, a.lui) - Math.max(b.toi, b.lui))
+    .slice(0, categories.length >= 2 ? combien : 0)
+    .map(c => c.categorie)
+  return { forces, faiblesses }
+}
+
+/**
+ * Les catégories que l'écran du jumeau montre : toutes jusqu'à six ; au-delà, ses trois plus fortes et ses trois plus
+ * faibles — le serveur les range de sa plus forte à sa plus faible —, le milieu tu : six rangées tiennent en 360 × 640.
+ */
+export function categoriesDuJumeau<T>(categories: readonly T[]): { montrees: T[]; tues: number } {
+  if (categories.length <= 6) return { montrees: [...categories], tues: 0 }
+  return { montrees: [...categories.slice(0, 3), ...categories.slice(-3)], tues: categories.length - 6 }
+}
+
+export type CleDeRecord = 'riche' | 'depensier' | 'eclats'
+
+/** Les trois records, chacun son emoji, son nom — des choses, pas des gens : « la plus grosse cagnotte » ne dit le genre de personne — et sa valeur dite. */
+export const RECORDS: readonly { cle: CleDeRecord; emoji: string; titre: string; valeur: (n: number) => string }[] = [
+  { cle: 'riche', emoji: '💰', titre: 'La plus grosse cagnotte', valeur: n => pluriel(n, 'confetti') },
+  { cle: 'depensier', emoji: '🛍️', titre: 'Les plus grosses dépenses', valeur: n => pluriel(n, 'confetti dépensé', 'confettis dépensés') },
+  { cle: 'eclats', emoji: '💎', titre: 'Le plus d’Éclats', valeur: n => pluriel(n, 'Éclat') },
+]
+
+/** Sa place à lui sous un record : « C'est toi ! », « Toi : 12ᵉ sur 87 », ou pas encore au tableau. */
+export function saPlace(r: { toi: boolean; rang: number | null; sur: number }): string {
+  // `espacesFines` : le « ! » et le « : » ne passent jamais seuls à la ligne, sur une carte étroite.
+  if (r.toi) return espacesFines('C’est toi !')
+  return espacesFines(r.rang ? `Toi : ${rangEcrit(r.rang)} sur ${formatNumber(r.sur)}` : 'Toi : pas encore au tableau')
 }

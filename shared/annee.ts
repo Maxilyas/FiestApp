@@ -547,4 +547,160 @@ export interface AnneeDUnJoueur {
     sur: number
     rarete: RareteDeLAnnee | null
   }
+  // ——— Le deuxième lot d'écrans (le propriétaire, le 7 décembre 2026, après la première version) ———
+  /**
+   * « Les sous-catégories, les thèmes niche où la personne est plus forte ou plus mauvaise » : ses sous-thèmes de la
+   * base de la campagne (`sousTheme` d'une question), à `NICHE_QUESTIONS_MIN` réponses au moins chacun, le mieux et le
+   * moins bien réussi — deux distincts, ou la forte seule.
+   */
+  niches: {
+    forte: NicheDeLAnnee
+    faible: NicheDeLAnnee | null
+  } | null
+  /**
+   * « Le nombre total du quiz de l'appli et ton pourcentage » : la base de la campagne et ce qu'il en a vu, de
+   * toujours ; toutes les réponses données sur FiestApp dans l'année, tous joueurs et tous modes, et les siennes.
+   */
+  base: {
+    questions: number
+    vues: number
+    reponsesDeTous: number
+    siennes: number
+  } | null
+  /**
+   * « Ton niveau estimé, sur une échelle de personnages de Kaamelott » : son rang sur `ECHELLE_DE_KAAMELOTT`
+   * (`rangDeKaamelott`), tiré de la part des joueurs de l'année qu'il dépasse au savoir (`scoreDeSavoir`) — dès
+   * `KAAMELOTT_QCM_MIN` réponses dont la difficulté est connue (la campagne, les duels), et `JOUEURS_POUR_COMPARER`
+   * joueurs classés.
+   */
+  kaamelott: {
+    rang: number
+    /** La part des joueurs classés qu'il dépasse, de 0 à 1. */
+    plusQue: number
+  } | null
+  /**
+   * « Le profil le plus proche du nôtre, nos points forts et nos points faibles » : le joueur de l'année dont le savoir
+   * ressemble le plus au sien (`ressemblanceDeSavoir`), leurs réussites catégorie par catégorie — celles qu'ils ont
+   * tous deux à `JUMEAU_QCM_PAR_CATEGORIE` QCM au moins —, rangées de sa plus forte à sa plus faible. Ni un masqué, ni
+   * un suspendu, ni un supprimé ; son prénom se lit comme partout (invariant 17).
+   */
+  jumeau: {
+    ami: JoueurDeLAnnee
+    ressemblance: number
+    categories: ReadonlyArray<{ categorie: string; toi: number; lui: number }>
+  } | null
+  /**
+   * « La personne la plus riche en confettis, la plus dépensière, celle qui a eu le plus d'Éclats » : les records du
+   * serveur pour l'année, chacun son détenteur et sa valeur — le plus riche à son solde d'aujourd'hui, le plus
+   * dépensier en confettis dépensés dans l'année, le plus d'Éclats tombés dans l'année (ni offerts, ni achetés) —, et
+   * sa place à lui parmi tous. Ni un masqué ni un suspendu n'y paraît ; un record sans détenteur est null.
+   */
+  records: {
+    riche: RecordDeLAnnee | null
+    depensier: RecordDeLAnnee | null
+    eclats: RecordDeLAnnee | null
+  } | null
+}
+
+export interface NicheDeLAnnee {
+  sousTheme: string
+  categorie: string
+  questions: number
+  justes: number
+}
+
+export interface RecordDeLAnnee {
+  detenteur: JoueurDeLAnnee
+  valeur: number
+  /** C'est lui. */
+  toi: boolean
+  /** Sa place à lui (1 = en tête), et parmi combien ; null s'il n'y figure pas (zéro). */
+  rang: number | null
+  sur: number
+}
+
+// ——— Le deuxième lot : ses règles pures ———
+
+/** Un sous-thème ne se juge qu'à ce nombre de réponses : sous lui, deux bonnes réponses feraient une « niche ». */
+export const NICHE_QUESTIONS_MIN = 8
+
+/** Le niveau façon Kaamelott ne se dit qu'à ce nombre de réponses à difficulté connue. */
+export const KAAMELOTT_QCM_MIN = 50
+
+/**
+ * L'échelle de Kaamelott, du moins savant au plus savant, dans l'ordre du propriétaire (le 7 décembre 2026 : « utilise
+ * le mien, du moins intelligent au plus intelligent », treize marches, des paires de la série sur une seule) — « sans
+ * que ce soit dégradant » : chacun un mot tendre, écrit avec nos mots, jamais une réplique de la série, protégée ; et
+ * qui ne dit pas le genre de qui le lit (« La ruse et le sens pratique », pas « Rusé »). Un treizième des joueurs
+ * classés par marche (`rangDeKaamelott`). Roparzh s'écrit comme dans la série.
+ */
+export const ECHELLE_DE_KAAMELOTT: ReadonlyArray<{ nom: string; phrase: string }> = [
+  { nom: 'Le roi des Huns', phrase: 'La conquête d’abord, les questions ensuite : tu fonces, et tant pis pour les détails.' },
+  { nom: 'Kadoc', phrase: 'Ta logique n’appartient qu’à toi, et elle a son charme.' },
+  { nom: 'Roparzh et Guethenoc', phrase: 'Le bon sens des champs : tu sais ce qui pousse, le reste peut attendre.' },
+  { nom: 'Yvain et Gauvain', phrase: 'L’envie d’apprendre, toujours : chaque partie t’enseigne quelque chose.' },
+  { nom: 'Perceval et Karadoc', phrase: 'Le cœur avant la tête, et l’appétit avant tout : ton instinct a parfois raison.' },
+  { nom: 'Merlin', phrase: 'Des connaissances bien à toi, dans des domaines où personne ne s’aventure.' },
+  { nom: 'Guenièvre', phrase: 'La délicatesse avant tout : tu remarques ce que les autres ne voient pas.' },
+  { nom: 'Bohort', phrase: 'Les bonnes manières, la culture, et un brin de prudence : tu en sais long.' },
+  { nom: 'Le Maître d’armes', phrase: 'La rigueur de l’entraînement : tu t’exerces sans relâche, et ça se voit.' },
+  { nom: 'Dame Séli', phrase: 'Un sens aigu des situations : on ne te la fait pas.' },
+  { nom: 'Léodagan', phrase: 'La ruse et le sens pratique : tu vas droit à la bonne réponse.' },
+  { nom: 'Lancelot', phrase: 'L’exigence et le sérieux : tu vises juste, et tu le sais.' },
+  { nom: 'Arthur', phrase: 'La vue d’ensemble du roi : la bonne réponse, et le chemin pour y aller.' },
+]
+
+/** Son rang sur l'échelle (0 = le premier), de la part des joueurs qu'il dépasse : une part égale chacun. */
+export function rangDeKaamelott(plusQue: number): number {
+  const n = ECHELLE_DE_KAAMELOTT.length
+  // Une part illisible (NaN) traversait chaque borne — `Math.min` et `Math.max` la rendent telle quelle — et donnait un
+  // rang hors de l'échelle : elle se lit comme ne dépassant personne.
+  const part = Number.isFinite(plusQue) ? plusQue : 0
+  return Math.max(0, Math.min(n - 1, Math.floor(Math.max(0, Math.min(1, part)) * n)))
+}
+
+/**
+ * Le savoir d'un joueur, au-delà de ce qu'on attendait de lui : la moyenne, sur ses réponses, de « juste » moins la
+ * réussite de tous à la même difficulté (`attendu`). Une question difficile réussie vaut plus qu'une facile, et les
+ * sentiers qui posent plus dur à qui monte ne le punissent pas : on le compare à ce que tous font au même niveau.
+ * Null sous `KAAMELOTT_QCM_MIN` réponses de difficulté connue.
+ */
+export function scoreDeSavoir(
+  parNiveau: Readonly<Record<string, { qcm: number; justes: number }>>,
+  attendu: Readonly<Record<string, number>>,
+): number | null {
+  let qcm = 0
+  let ecart = 0
+  for (const [niveau, n] of Object.entries(parNiveau)) {
+    const a = attendu[niveau]
+    if (a === undefined || n.qcm <= 0) continue
+    qcm += n.qcm
+    ecart += n.justes - a * n.qcm
+  }
+  return qcm >= KAAMELOTT_QCM_MIN ? ecart / qcm : null
+}
+
+/** Une catégorie compte pour la ressemblance à ce nombre de QCM, chez l'un et chez l'autre. */
+export const JUMEAU_QCM_PAR_CATEGORIE = 10
+/** Et deux savoirs ne se comparent qu'à ce nombre de catégories en commun. */
+export const JUMEAU_CATEGORIES_MIN = 5
+
+/**
+ * La ressemblance de deux savoirs, de 0 à 1 : un moins l'écart moyen de leurs réussites, catégorie par catégorie, sur
+ * celles qu'ils ont tous deux à `JUMEAU_QCM_PAR_CATEGORIE` QCM — les mêmes forces et les mêmes faiblesses, au même
+ * niveau. Null sous `JUMEAU_CATEGORIES_MIN` catégories communes.
+ */
+export function ressemblanceDeSavoir(
+  a: Readonly<Record<string, { qcm: number; justes: number }>>,
+  b: Readonly<Record<string, { qcm: number; justes: number }>>,
+): number | null {
+  let n = 0
+  let ecart = 0
+  for (const [categorie, x] of Object.entries(a)) {
+    const y = b[categorie]
+    if (!y || x.qcm < JUMEAU_QCM_PAR_CATEGORIE || y.qcm < JUMEAU_QCM_PAR_CATEGORIE) continue
+    n++
+    ecart += Math.abs(x.justes / x.qcm - y.justes / y.qcm)
+  }
+  return n >= JUMEAU_CATEGORIES_MIN ? 1 - ecart / n : null
 }

@@ -36,6 +36,23 @@ interface Lus {
 /** Ce que les mouvements demandent aux magasins : le mouvement de chaque source, et chaque achat. */
 export type MagasinsDeLEconomie = Pick<DepsDeLEconomie, 'profiles' | 'jour' | 'campagne'>
 
+type PartDuSolde = Awaited<ReturnType<ProfileStore['partsDesSoldes']>> extends Map<string, infer P> ? P : never
+
+/**
+ * Le solde d'un profil, de ses parts (`partsDesSoldes`) et de ce que le quiz du jour et la campagne lui doivent : une
+ * seule règle pour la circulation du QG et le record du plus riche de l'année (`core/annee.ts`) — recopiée, l'une
+ * aurait oublié une source que l'autre comptait.
+ */
+export function soldeDesParts(p: PartDuSolde, duJour: number, deCampagne: number): number {
+  return p.soirees + p.dons + p.missions + p.coffres + p.defis + p.puits + duJour + deCampagne - p.depenses
+}
+
+/** Le solde de chaque profil aujourd'hui, et s'il est suspendu : trois lectures de front, aux règles de la circulation. */
+export async function soldesDeTous(deps: MagasinsDeLEconomie): Promise<Map<string, { solde: number; suspendu: boolean }>> {
+  const [parts, duJour, deCampagne] = await Promise.all([deps.profiles.partsDesSoldes(), deps.jour.justesDeTous(), deps.campagne.confettisDeTous()])
+  return new Map([...parts].map(([id, p]) => [id, { solde: soldeDesParts(p, duJour.get(id) ?? 0, deCampagne.get(id) ?? 0), suspendu: p.suspendu }]))
+}
+
 /**
  * Les mouvements de confettis d'une période — chaque source à ses règles, et
  * les Éclats tombés —, des trois magasins de front. `jusqua` : avant cet
@@ -112,7 +129,7 @@ export function economieDuQg(deps: DepsDeLEconomie) {
         ([parts, duJour, deCampagne, actifs]) =>
           circulationDes(
             [...parts].map(([id, p]) => ({
-              solde: p.soirees + p.dons + p.missions + p.coffres + p.defis + p.puits + (duJour.get(id) ?? 0) + (deCampagne.get(id) ?? 0) - p.depenses,
+              solde: soldeDesParts(p, duJour.get(id) ?? 0, deCampagne.get(id) ?? 0),
               actif: !p.suspendu && actifs.has(id),
             })),
             maintenant,

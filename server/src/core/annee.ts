@@ -29,12 +29,21 @@ import { fond } from '../../../shared/fonds'
 import { MOTIFS } from '../../../shared/motifs'
 import { resultatDuDuel, type DuelRaconte, type ReleveDesDuels } from '../../../shared/duels'
 import type { Paliers } from '../../../shared/branches'
+import { SOUS_THEMES } from '../../../shared/sousThemes'
+import { sqlDansLaBase } from '../../../shared/horsDeLaBase'
 import {
   JOUEURS_POUR_COMPARER,
   TRAITS_VIDES,
+  JUMEAU_QCM_PAR_CATEGORIE,
+  NICHE_QUESTIONS_MIN,
   personnaliteDe,
+  rangDeKaamelott,
   rareteDe,
+  ressemblanceDeSavoir,
+  scoreDeSavoir,
   type AnneeDUnJoueur,
+  type NicheDeLAnnee,
+  type RecordDeLAnnee,
   type JoueurDeLAnnee,
   type ModeDeLAnnee,
   type PersonnaliteTiree,
@@ -78,6 +87,12 @@ export const BORNES_DES_JALONS = [100, 500, 1_000, 2_000, 5_000, 10_000, 20_000,
 
 /** Les secondes de l'histogramme du réflexe : de 0 à 19 s, la dernière case comptant tout ce qui va au-delà. */
 const SECONDES_DE_L_HISTOGRAMME = 20
+
+/** Les tables d'achats que le solde retranche (`partsDesSoldes`) : un achat par ligne, au prix payé. */
+const TABLES_DES_ACHATS = ['profile_achats', 'profile_compagnons', 'profile_fonds', 'profile_motifs', 'profile_vies', 'profile_sabliers', 'profile_eclats_achetes'] as const
+
+/** Les candidats relus pour nommer un détenteur de record ou un jumeau : le premier peut être parti entre deux relevés. */
+const DETENTEURS_RELUS = 3
 
 // ——— Les jours et les mois de Paris ———
 
@@ -136,15 +151,22 @@ export interface LignesDeTous {
    * Ses réponses de campagne, par mode, catégorie et mois : `repondues` et
    * `justes` toutes ensemble ; `nues`, celles d'un QCM qui mesure son savoir —
    * ni révision, ni Cabinet, ni réponse aidée (`reponseNue`) —, la seule base
-   * de sa précision (« une précision ne compte que les QCM »).
+   * de sa précision (« une précision ne compte que les QCM »). Et la marche
+   * où la série a posé la question (`niveau`, `facile`… `expert`) : le niveau
+   * façon Kaamelott compare chacun à ce que tous font au même niveau.
    */
-  campagne: { profil: string; mode: string; categorie: string | null; mois: number; repondues: number; justes: number; nues: number; nuesJustes: number }[]
+  campagne: { profil: string; mode: string; categorie: string | null; niveau: string | null; mois: number; repondues: number; justes: number; nues: number; nuesJustes: number }[]
   /** La première réponse de campagne de chacune de ses heures : ses jours joués, et l'heure de sa première partie. */
   heures: { profil: string; premiere: number }[]
   duels: { profil: string; n: number }[]
   cabinet: { profil: string; n: number }[]
   /** La feuille de présence du QG (`qg_presences`) : un jour, un profil, la minute de sa première partie. */
   presences: { jour: string; qui: string; premiere: number }[]
+  /** Les records : ses confettis dépensés dans l'année, ses Éclats tombés dans l'année (ni offerts, ni achetés). */
+  depenses: { profil: string; n: number }[]
+  eclats: { profil: string; n: number }[]
+  /** Le solde de chaque profil aujourd'hui, à la règle de l'économie du QG (`soldeDesParts`), et s'il est suspendu. */
+  soldes: { profil: string; solde: number; suspendu: boolean }[]
 }
 
 /** Une soirée d'un joueur qui compte (`soireeQuiCompte`). */
@@ -171,6 +193,8 @@ export interface JoueurDuReleve {
   parties: { jour: string; commenceeLe: number }[]
   /** Ses QCM par catégorie, mois par mois — sa bête noire dit ce qu'elle a gagné de son premier mois au dernier. */
   categoriesParMois: Map<string, { qcm: number; justes: number }[]>
+  /** Son savoir au-delà de ce qu'on attendait (`scoreDeSavoir`), sur ses QCM de campagne et de duel ; null sous le seuil. */
+  savoir: number | null
 }
 
 export interface ReleveDeLAnnee {
@@ -185,6 +209,14 @@ export interface ReleveDeLAnnee {
   /** Les totaux de questions de chacun, et les réflexes moyens de ceux qui en ont assez, triés : les « plus que N % ». */
   totaux: number[]
   reflexes: number[]
+  /** Toutes les réponses de l'année, tous joueurs et tous modes, comptées comme le total de chacun. */
+  reponsesDeTous: number
+  /** Les savoirs de ceux qui en ont un (`scoreDeSavoir`), triés : le niveau façon Kaamelott. */
+  savoirs: number[]
+  /** Les records : le solde d'aujourd'hui, les confettis dépensés et les Éclats tombés dans l'année, au-dessus de zéro. */
+  records: Record<'riche' | 'depensier' | 'eclats', Map<string, number>>
+  /** Les profils suspendus, que le solde de tous dit : ils ne détiennent aucun record, ni ne comptent. */
+  suspendus: Set<string>
 }
 
 const MODE_DE_LA_CAMPAGNE = (mode: string): ModeDeLAnnee => (mode === 'duel' || mode === 'rencontre' ? 'duels' : mode === 'cabinet' ? 'cabinet' : 'campagne')
@@ -205,9 +237,12 @@ interface Accumule {
   jours: Map<string, number | null>
   categories: Map<string, { qcm: number; justes: number }[]>
   parMode: Record<ModeDeLAnnee, number>
+  /** Ses QCM de campagne et de duel par marche (`facile`… `expert`) : le niveau façon Kaamelott. */
+  parNiveau: Record<string, { qcm: number; justes: number }>
 }
 
 const accumule = (): Accumule => ({
+  parNiveau: {},
   soirees: [],
   parties: [],
   qcm: 0,
@@ -304,6 +339,8 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
     a.reflexes += r.chrono
     a.reflexesMs += r.ms
   }
+  // Ce que tous font à chaque marche : le niveau façon Kaamelott compare chacun à eux, pas à zéro.
+  const deTous: Record<string, { qcm: number; justes: number }> = {}
   for (const r of l.campagne) {
     const a = de(r.profil)
     const mode = MODE_DE_LA_CAMPAGNE(r.mode)
@@ -311,7 +348,15 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
     if (mode === 'campagne') a.campagne += r.repondues
     noterDesQcm(a, r.mois, r.nues, r.nuesJustes)
     noterUneCategorie(a, r.categorie, r.mois, r.nues, r.nuesJustes)
+    // Une réponse nue seulement : ni révision, ni Cabinet, ni aidée — `nues` les écarte déjà.
+    if (r.niveau && r.nues > 0 && mode !== 'cabinet') {
+      for (const n of [(a.parNiveau[r.niveau] ??= { qcm: 0, justes: 0 }), (deTous[r.niveau] ??= { qcm: 0, justes: 0 })]) {
+        n.qcm += r.nues
+        n.justes += r.nuesJustes
+      }
+    }
   }
+  const attendu = Object.fromEntries(Object.entries(deTous).map(([niveau, n]) => [niveau, n.justes / n.qcm]))
   for (const h of l.heures) noterUnJour(de(h.profil), jourDe(h.premiere), h.premiere)
   for (const d of l.duels) de(d.profil).duels += d.n
   for (const c of l.cabinet) de(c.profil).cabinet += c.n
@@ -337,11 +382,13 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
   const personnalites = new Map<string, number>()
   const totaux: number[] = []
   const reflexes: number[] = []
+  const savoirs: number[] = []
   for (const [qui, a] of par) {
     const questions = Object.values(a.parMode).reduce((x, y) => x + y, 0)
     if (questions === 0 && a.jours.size === 0) continue
     const traits = traitsDe(a, Math.max(0, ...(ensemble.get(qui)?.values() ?? [])))
     const personnalite = personnaliteDe(traits)
+    const savoir = scoreDeSavoir(a.parNiveau, attendu)
     joueurs.set(qui, {
       traits,
       personnalite,
@@ -351,14 +398,38 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
       soirees: a.soirees,
       parties: a.parties,
       categoriesParMois: a.categories,
+      savoir,
     })
     personnalites.set(personnalite.cle, (personnalites.get(personnalite.cle) ?? 0) + 1)
     totaux.push(questions)
     if (traits.reflexes >= REFLEXES_POUR_COMPARER && traits.reflexeMoyenMs !== null) reflexes.push(traits.reflexeMoyenMs)
+    if (savoir !== null) savoirs.push(savoir)
   }
   totaux.sort((x, y) => x - y)
   reflexes.sort((x, y) => x - y)
-  return { annee: l.annee, joueurs, soirees, personnalites, sur: joueurs.size, totaux, reflexes }
+  savoirs.sort((x, y) => x - y)
+
+  // Les records : au-dessus de zéro seulement — à zéro, on n'est sur aucune marche.
+  const auDessusDeZero = (lignes: readonly { profil: string; n: number }[]) => new Map(lignes.filter(x => x.n > 0).map(x => [x.profil, x.n]))
+  const records = {
+    riche: auDessusDeZero(l.soldes.map(s => ({ profil: s.profil, n: s.solde }))),
+    depensier: auDessusDeZero(l.depenses),
+    eclats: auDessusDeZero(l.eclats),
+  }
+  const suspendus = new Set(l.soldes.filter(s => s.suspendu).map(s => s.profil))
+  return {
+    annee: l.annee,
+    joueurs,
+    soirees,
+    personnalites,
+    sur: joueurs.size,
+    totaux,
+    reflexes,
+    reponsesDeTous: totaux.reduce((x, y) => x + y, 0),
+    savoirs,
+    records,
+    suspendus,
+  }
 }
 
 function traitsDe(a: Accumule, acolyte: number): TraitsDeLAnnee {
@@ -449,6 +520,54 @@ export interface EntreeDeLAnnee {
     compagnon: { nom: string | null; espece: string; depuis: string } | null
     achats: readonly { nom: string | null; prix: number }[]
   }
+  /** Ses QCM de l'année aux questions de la base de la campagne, sous-thème par sous-thème (son nom et sa catégorie). */
+  sousThemes: readonly NicheDeLAnnee[]
+  /** La base de la campagne jouable aujourd'hui, et ce qu'il en a vu de toujours ; null quand elle ne se lit pas. */
+  base: { questions: number; vues: number } | null
+  /**
+   * Ceux qui ne détiennent aucun record, n'y comptent pas et ne sont le jumeau de personne : les masqués du classement
+   * et les suspendus — jamais le lecteur, qui se voit lui-même, comme dans tout classement.
+   */
+  exclus: ReadonlySet<string>
+}
+
+/** Ses sous-thèmes jugés (`NICHE_QUESTIONS_MIN`), du mieux réussi au moins bien — le plus joué à part égale. */
+export function nichesDe(sousThemes: readonly NicheDeLAnnee[]): { forte: NicheDeLAnnee; faible: NicheDeLAnnee | null } | null {
+  const part = (n: NicheDeLAnnee) => n.justes / n.questions
+  const juges = sousThemes
+    .filter(n => n.questions >= NICHE_QUESTIONS_MIN)
+    // Dans l'ordre des noms à part et à nombre égaux : deux lectures disent la même niche.
+    .sort((a, b) => part(b) - part(a) || b.questions - a.questions || (a.sousTheme < b.sousTheme ? -1 : a.sousTheme > b.sousTheme ? 1 : 0))
+  if (juges.length === 0) return null
+  const [forte, ...autres] = juges
+  // La moins bonne : la dernière, et à part égale avec elle, la plus jouée.
+  const pire = autres.length > 0 ? Math.min(...autres.map(part)) : null
+  const faible = pire === null ? null : autres.filter(n => part(n) === pire).sort((a, b) => b.questions - a.questions)[0]
+  return { forte, faible }
+}
+
+/** Les joueurs de l'année dont le savoir ressemble le plus au sien (`ressemblanceDeSavoir`), les plus proches d'abord. */
+export function jumeauxDe(releve: ReleveDeLAnnee, profil: string, exclus: ReadonlySet<string>): string[] {
+  const siennes = releve.joueurs.get(profil)?.traits.categories
+  if (!siennes) return []
+  const communes = (autres: TraitsDeLAnnee['categories']) =>
+    Object.entries(siennes).filter(([c, x]) => x.qcm >= JUMEAU_QCM_PAR_CATEGORIE && (autres[c]?.qcm ?? 0) >= JUMEAU_QCM_PAR_CATEGORIE).length
+  const proches: { qui: string; ressemblance: number; communes: number }[] = []
+  for (const [qui, j] of releve.joueurs) {
+    if (qui === profil || exclus.has(qui)) continue
+    const ressemblance = ressemblanceDeSavoir(siennes, j.traits.categories)
+    if (ressemblance !== null) proches.push({ qui, ressemblance, communes: communes(j.traits.categories) })
+  }
+  return proches.sort((a, b) => b.ressemblance - a.ressemblance || b.communes - a.communes || (a.qui < b.qui ? -1 : 1)).map(p => p.qui)
+}
+
+export type CleDeRecord = 'riche' | 'depensier' | 'eclats'
+
+/** Les détenteurs possibles d'un record, du plus haut au plus bas — à égalité, le lecteur d'abord : il se voit en tête. */
+export function detenteursDe(releve: ReleveDeLAnnee, cle: CleDeRecord, exclus: ReadonlySet<string>, lecteur: string): [string, number][] {
+  return [...releve.records[cle]]
+    .filter(([qui]) => qui === lecteur || !exclus.has(qui))
+    .sort((a, b) => b[1] - a[1] || (a[0] === lecteur ? -1 : b[0] === lecteur ? 1 : a[0] < b[0] ? -1 : 1))
 }
 
 /** Le meilleur de ses temps justes : d'une soirée ou du quiz du jour, et sa question, si on la connaît. */
@@ -746,7 +865,77 @@ export function anneeDe(e: EntreeDeLAnnee): AnneeDUnJoueur {
   const ont = j ? (r.personnalites.get(tiree.cle) ?? 0) : 0
   const personnalite = { ...tiree, ont, sur: r.sur, rarete: rareteDe(ont, r.sur) }
 
-  return { annee, joueur: e.moi, ouverture, total, soirees, reflexe, categories, genie, calendrier, rival, duels, acolyte, collection, personnalite }
+  // ——— Le deuxième lot ———
+
+  // Ses niches : ses sous-thèmes de la base, le mieux et le moins bien réussis.
+  const niches = nichesDe(e.sousThemes)
+
+  // La base de la campagne et ce qu'il en a vu ; les réponses de tous dans l'année, et les siennes.
+  const base: AnneeDUnJoueur['base'] =
+    e.base && e.base.questions > 0 ? { questions: e.base.questions, vues: Math.min(e.base.vues, e.base.questions), reponsesDeTous: r.reponsesDeTous, siennes: questions } : null
+
+  // Son niveau façon Kaamelott : la part des joueurs classés qu'il dépasse au savoir, strictement.
+  const savoir = j?.savoir ?? null
+  let kaamelott: AnneeDUnJoueur['kaamelott'] = null
+  if (savoir !== null && r.savoirs.length >= JOUEURS_POUR_COMPARER) {
+    const plusQue = r.savoirs.filter(s => s < savoir).length / r.savoirs.length
+    kaamelott = { rang: rangDeKaamelott(plusQue), plusQue }
+  }
+
+  // Son jumeau : le savoir le plus proche du sien, parmi ceux qu'on peut nommer.
+  let jumeau: AnneeDUnJoueur['jumeau'] = null
+  const lui = jumeauxDe(r, e.profil, e.exclus).find(id => e.joueurs.has(id))
+  if (lui && j) {
+    const siennes = j.traits.categories
+    const lessiennes = r.joueurs.get(lui)!.traits.categories
+    const communes = Object.entries(siennes)
+      .flatMap(([categorie, x]) => {
+        const y = lessiennes[categorie]
+        return y && x.qcm >= JUMEAU_QCM_PAR_CATEGORIE && y.qcm >= JUMEAU_QCM_PAR_CATEGORIE ? [{ categorie, toi: x.justes / x.qcm, lui: y.justes / y.qcm }] : []
+      })
+      .sort((a, b) => b.toi - a.toi || (a.categorie < b.categorie ? -1 : 1))
+    jumeau = { ami: e.joueurs.get(lui)!, ressemblance: ressemblanceDeSavoir(siennes, lessiennes)!, categories: communes }
+  }
+
+  // Les records du serveur, et sa place à lui. Ni un masqué ni un suspendu ne les tient, ni n'y compte.
+  const recordDeLAnnee = (cle: CleDeRecord): RecordDeLAnnee | null => {
+    const tous = detenteursDe(r, cle, e.exclus, e.profil)
+    const tete = tous.find(([qui]) => qui === e.profil || e.joueurs.has(qui))
+    if (!tete) return null
+    const sienne = r.records[cle].get(e.profil) ?? 0
+    return {
+      detenteur: tete[0] === e.profil ? e.moi : e.joueurs.get(tete[0])!,
+      valeur: tete[1],
+      toi: tete[0] === e.profil,
+      // Rang = 1 + ceux strictement devant (invariant 15) ; à zéro, il n'est sur aucune marche.
+      rang: sienne > 0 ? 1 + tous.filter(([, v]) => v > sienne).length : null,
+      sur: tous.length,
+    }
+  }
+  const leurs = { riche: recordDeLAnnee('riche'), depensier: recordDeLAnnee('depensier'), eclats: recordDeLAnnee('eclats') }
+  const records: AnneeDUnJoueur['records'] = leurs.riche || leurs.depensier || leurs.eclats ? leurs : null
+
+  return {
+    annee,
+    joueur: e.moi,
+    ouverture,
+    total,
+    soirees,
+    reflexe,
+    categories,
+    genie,
+    calendrier,
+    rival,
+    duels,
+    acolyte,
+    collection,
+    personnalite,
+    niches,
+    base,
+    kaamelott,
+    jumeau,
+    records,
+  }
 }
 
 /** Le jour d'après, au calendrier. */
@@ -795,6 +984,16 @@ export interface DepsDeLAnnee {
   paliers: (profileId: string) => Promise<Paliers>
   /** Masqué des classements (`JourStore.estMasque`) : il n'est le rival de personne. */
   masque: (profileId: string) => boolean
+  /**
+   * Le solde de confettis de chaque profil aujourd'hui, et s'il est suspendu : la règle même de l'économie du QG
+   * (`partsDesSoldes`, le quiz du jour et la campagne, `soldeDesParts`) — le record du plus riche.
+   */
+  soldes: () => Promise<ReadonlyMap<string, { solde: number; suspendu: boolean }>>
+  /**
+   * La base de la campagne jouable aujourd'hui, en mémoire : combien de questions, et ce que chacune dit de son
+   * sous-thème — ses niches, quand la série d'avant ne le gardait pas.
+   */
+  base: () => Promise<{ questions: number; laQuestion: (id: string) => { categorie: string; sousTheme: string } | null }>
 }
 
 /**
@@ -870,7 +1069,7 @@ export class AnneeStore {
     const seriesDeLAnnee = 's.commencee_le >= ? AND s.commencee_le < ? AND r.repondue_le >= ? AND r.repondue_le < ?'
     const bornesDesSeries = [b.debutMs - 24 * HEURE_MS, b.finMs, b.debutMs, b.finMs]
     const horsDuCarnet = "json_extract(s.questions, '$[' || r.position || '].carnet') IS NULL"
-    const [lots, fiches] = await Promise.all([
+    const [lots, fiches, soldes] = await Promise.all([
       this.client.batch(
         [
           // Ses soirées : le nom d'une soirée commence par sa date — il écarte aussi les lignes à part (`#jour`…).
@@ -896,12 +1095,14 @@ export class AnneeStore {
                     GROUP BY profile_id, categorie, mois)`,
             args: [b.debut, b.fin],
           },
-          // La campagne, par mode, catégorie et mois.
+          // La campagne, par mode, catégorie, marche et mois — la marche, dans le même regroupement : le niveau façon
+          // Kaamelott ne coûte pas une lecture de plus, seulement des groupes de plus.
           {
-            sql: `SELECT json_group_array(json_array(profile_id, mode, categorie, mois, repondues, justes, nues, nues_justes)) AS lignes FROM (
-                    SELECT profile_id, mode, categorie, mois, SUM(repondue) AS repondues, SUM(juste) AS justes, SUM(nue) AS nues, SUM(nue * juste) AS nues_justes
+            sql: `SELECT json_group_array(json_array(profile_id, mode, categorie, niveau, mois, repondues, justes, nues, nues_justes)) AS lignes FROM (
+                    SELECT profile_id, mode, categorie, niveau, mois, SUM(repondue) AS repondues, SUM(juste) AS justes, SUM(nue) AS nues, SUM(nue * juste) AS nues_justes
                     FROM (SELECT s.profile_id AS profile_id, s.mode AS mode,
                                  CASE WHEN ${horsDuCarnet} THEN json_extract(s.questions, '$[' || r.position || '].categorie') END AS categorie,
+                                 json_extract(s.questions, '$[' || r.position || '].niveau') AS niveau,
                                  ${mois('r.repondue_le')} AS mois,
                                  CASE WHEN r.choix IS NOT NULL THEN 1 ELSE 0 END AS repondue, r.juste AS juste,
                                  CASE WHEN r.choix IS NOT NULL AND s.mode NOT IN ('revision', 'cabinet', 'expedition')
@@ -909,7 +1110,7 @@ export class AnneeStore {
                           FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
                           WHERE ${seriesDeLAnnee}
                           LIMIT -1)
-                    GROUP BY profile_id, mode, categorie, mois)`,
+                    GROUP BY profile_id, mode, categorie, niveau, mois)`,
             args: [...b.mois, ...bornesDesSeries],
           },
           {
@@ -936,12 +1137,30 @@ export class AnneeStore {
             sql: 'SELECT json_group_array(json_array(jour, profile_id, premiere)) AS lignes FROM qg_presences WHERE jour >= ? AND jour < ?',
             args: [b.debut, b.fin],
           },
+          // Le plus dépensier : les tables que le solde retranche, achats de l'année, par l'index de leur date.
+          {
+            sql: `SELECT json_group_array(json_array(profile_id, n)) AS lignes FROM (
+                    SELECT profile_id, SUM(prix) AS n FROM (
+                      ${TABLES_DES_ACHATS.map(t => `SELECT profile_id, prix FROM ${t} WHERE created_at >= ? AND created_at < ?`).join(' UNION ALL ')})
+                    GROUP BY profile_id)`,
+            args: TABLES_DES_ACHATS.flatMap(() => [b.debutMs, b.finMs]),
+          },
+          // Le plus d'Éclats tombés dans l'année, par l'index de leur date : ni offerts au QG, ni achetés. Un Éclat en réserve
+          // (`reserve:`) ou taillé en matière (`matiere:`) est tombé aussi — dépensé, sa ligne change de clé, jamais de nombre.
+          {
+            sql: `SELECT json_group_array(json_array(profile_id, n)) AS lignes FROM (
+                    SELECT profile_id, COUNT(*) AS n FROM profile_eclats
+                    WHERE created_at >= ? AND created_at < ? AND soiree_id NOT LIKE '#don:%' AND soiree_id NOT LIKE '#achat:%'
+                    GROUP BY profile_id)`,
+            args: [b.debutMs, b.finMs],
+          },
         ],
         'read',
       ),
       this.deps.fiches(b.debutMs, b.finMs),
+      this.deps.soldes(),
     ])
-    const [soirees, parties, duJour, campagne, heures, duels, cabinet, presences] = lots
+    const [soirees, parties, duJour, campagne, heures, duels, cabinet, presences, depenses, eclats] = lots
     return {
       annee,
       soirees: lignesDe<[string, string, string, number, string]>(soirees).map(([profil, espace, soiree, creeLe, detail]) => ({ profil, espace, soiree, creeLe: Number(creeLe), detail: String(detail) })),
@@ -956,10 +1175,11 @@ export class AnneeStore {
         chrono: Number(chrono),
         ms: Number(ms),
       })),
-      campagne: lignesDe<[string, string, string | null, number, number, number, number, number]>(campagne).map(([profil, mode, categorie, m, repondues, justes, nues, nuesJustes]) => ({
+      campagne: lignesDe<[string, string, string | null, string | null, number, number, number, number, number]>(campagne).map(([profil, mode, categorie, niveau, m, repondues, justes, nues, nuesJustes]) => ({
         profil,
         mode: String(mode),
         categorie,
+        niveau: typeof niveau === 'string' ? niveau : null,
         mois: Number(m),
         repondues: Number(repondues),
         justes: Number(justes),
@@ -970,6 +1190,9 @@ export class AnneeStore {
       duels: lignesDe<[string, number]>(duels).map(([profil, n]) => ({ profil, n: Number(n) })),
       cabinet: lignesDe<[string, number]>(cabinet).map(([profil, n]) => ({ profil, n: Number(n) })),
       presences: lignesDe<[string, string, number]>(presences).map(([jour, qui, premiere]) => ({ jour, qui, premiere: Number(premiere) })),
+      depenses: lignesDe<[string, number]>(depenses).map(([profil, n]) => ({ profil, n: Number(n) })),
+      eclats: lignesDe<[string, number]>(eclats).map(([profil, n]) => ({ profil, n: Number(n) })),
+      soldes: [...soldes].map(([profil, s]) => ({ profil, solde: s.solde, suspendu: s.suspendu })),
     }
   }
 
@@ -988,7 +1211,7 @@ export class AnneeStore {
 
     const b = bornesDeLAnnee(annee)
     const siennes = releve.joueurs.get(p.id)?.soirees ?? []
-    const [lots, duels, paliers] = await Promise.all([
+    const [lots, duels, paliers, laBase] = await Promise.all([
       this.client.batch(
         [
           {
@@ -1021,6 +1244,29 @@ export class AnneeStore {
                     UNION ALL SELECT 'eclat', '', prix FROM profile_eclats_achetes WHERE profile_id = ? AND created_at >= ? AND created_at < ?)`,
             args: Array.from({ length: 7 }, () => [p.id, b.debutMs, b.finMs]).flat(),
           },
+          // Ses niches : ses QCM de l'année aux questions de la base, par sous-thème — celui que la série a gardé, sinon la
+          // question elle-même, que la base dira (une série d'avant ne gardait pas le sous-thème). Ni le Cabinet, qui pose
+          // des pièces, ni l'Expédition et ses formes : des QCM seulement.
+          {
+            sql: `SELECT json_group_array(json_array(question, sous_theme, categorie, n, justes)) AS lignes FROM (
+                    SELECT CASE WHEN sous_theme IS NULL THEN question END AS question, sous_theme, categorie, COUNT(*) AS n, SUM(juste) AS justes
+                    FROM (SELECT r.reserve_id AS question, r.juste AS juste,
+                                 CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].sousTheme') END AS sous_theme,
+                                 CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].categorie') END AS categorie
+                          FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
+                          WHERE s.profile_id = ? AND s.commencee_le >= ? AND s.commencee_le < ? AND r.repondue_le >= ? AND r.repondue_le < ?
+                            AND r.choix IS NOT NULL AND s.mode NOT IN ('cabinet', 'expedition') AND ${sqlDansLaBase('r.reserve_id')}
+                          LIMIT -1)
+                    GROUP BY 1, sous_theme, categorie)`,
+            args: [p.id, b.debutMs - 24 * HEURE_MS, b.finMs, b.debutMs, b.finMs],
+          },
+          // Les questions de la base auxquelles il a répondu, de toujours : la base que la page compare se lit en mémoire.
+          {
+            sql: `SELECT json_group_array(DISTINCT r.reserve_id) AS lignes
+                  FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
+                  WHERE s.profile_id = ? AND r.choix IS NOT NULL AND ${sqlDansLaBase('r.reserve_id')}`,
+            args: [p.id],
+          },
           // Ses QCM de soirée, lus dans les archives mêmes, sans les faire voyager : sa réponse, son temps, et ce que la
           // salle en a fait — son record, son coup de génie, son piège (`ArchiveStore.joueurDuProfil` lit de même).
           ...(siennes.length > 0 ? [lectureDesQuestionsDeSoiree(p.id, siennes)] : []),
@@ -1035,8 +1281,13 @@ export class AnneeStore {
         console.error('[année] paliers illisibles :', e)
         return {} as Paliers
       }),
+      // Une base qui ne se lit pas ôte l'écran de la base, pas l'année ; ses niches gardent ce que les séries disent.
+      this.deps.base().catch(e => {
+        console.error('[année] base de la campagne illisible :', e)
+        return null
+      }),
     ])
-    const [reponses, justes, podiums, compagnons, achats, questions] = lots
+    const [reponses, justes, podiums, compagnons, achats, sousThemesLus, vuesLues, questions] = lots
     const reponsesDuJour = lignesDe<[string, number, number | null, number]>(reponses).map(([jour, question, ms, juste]) => ({
       jour,
       question: Number(question),
@@ -1046,9 +1297,28 @@ export class AnneeStore {
     const questionsDeSoiree = questions ? questionsDeSoireeLues(questions) : []
     const partiel = { reponsesDuJour, questionsDeSoiree }
 
+    // Ceux qui ne tiennent aucun record et ne sont le jumeau de personne : les masqués du classement — de mémoire — et les
+    // suspendus, que le solde de tous a dits. Jamais lui : il se voit lui-même, comme dans tout classement.
+    const exclus = new Set<string>()
+    for (const qui of new Set([...releve.joueurs.keys(), ...releve.records.riche.keys(), ...releve.records.depensier.keys(), ...releve.records.eclats.keys()])) {
+      if (qui !== p.id && (releve.suspendus.has(qui) || this.deps.masque(qui))) exclus.add(qui)
+    }
+
     // Les intitulés à montrer, et les profils à nommer : un second aller-retour, et les fiches d'un coup.
     const aRelire = questionsARelire(partiel)
-    const candidats = [...new Set([...(duels ? rivauxDe(duels.racontes, annee).slice(0, CANDIDATS_RELUS) : []), ...acolytesDe(releve, p.id).slice(0, CANDIDATS_RELUS)])]
+    const detenteurs = (['riche', 'depensier', 'eclats'] as const).flatMap(cle =>
+      detenteursDe(releve, cle, exclus, p.id)
+        .slice(0, DETENTEURS_RELUS)
+        .map(([qui]) => qui),
+    )
+    const candidats = [
+      ...new Set([
+        ...(duels ? rivauxDe(duels.racontes, annee).slice(0, CANDIDATS_RELUS) : []),
+        ...acolytesDe(releve, p.id).slice(0, CANDIDATS_RELUS),
+        ...jumeauxDe(releve, p.id, exclus).slice(0, DETENTEURS_RELUS),
+        ...detenteurs,
+      ]),
+    ].filter(qui => qui !== p.id)
     const [textes, lus] = await Promise.all([this.lireLesTextes(aRelire), candidats.length > 0 ? this.deps.profils.byIds(candidats) : Promise.resolve([])])
     const profils = lus.filter((x): x is ProfileRec => !!x)
     const marques = nomsAffiches([p, ...profils].map(x => ({ id: x.id, name: x.name, avatar: x.avatar, legendaire: x.legendaire })))
@@ -1087,6 +1357,9 @@ export class AnneeStore {
             : null,
         achats: lignesDe<[string, string, number]>(achats).map(([sorte, cle, prix]) => ({ nom: nomDUnAchat(sorte, cle), prix: Number(prix) })),
       },
+      sousThemes: sousThemesDesLignes(lignesDe<[string | null, string | null, string | null, number, number]>(sousThemesLus), laBase),
+      base: laBase ? { questions: laBase.questions, vues: lignesDe<string>(vuesLues).filter(id => laBase.laQuestion(String(id)) !== null).length } : null,
+      exclus,
     }
     const resultat = anneeDe(entree)
     this.garder(p.id, { lu: maintenant, releveLu, annee: resultat })
@@ -1172,6 +1445,29 @@ function lectureDesQuestionsDeSoiree(profileId: string, siennes: readonly Soiree
           WHERE sienne IS NOT NULL`,
     args: [...siennes.flatMap(s => [s.espace, s.soiree]), profileId],
   }
+}
+
+/**
+ * Ses réponses par sous-thème, de ce que ses séries ont gardé — une ligne sans sous-thème dit sa question, que la base
+ * en mémoire range — : chaque sous-thème sous son nom du catalogue, dans sa catégorie (« france » n'est pas le même en
+ * cuisine et en géographie). Une question que la base ne connaît plus, sans sous-thème gardé, ne se range nulle part.
+ */
+export function sousThemesDesLignes(
+  lignes: readonly [question: string | null, sousTheme: string | null, categorie: string | null, n: number, justes: number][],
+  base: { laQuestion: (id: string) => { categorie: string; sousTheme: string } | null } | null,
+): NicheDeLAnnee[] {
+  const par = new Map<string, NicheDeLAnnee>()
+  for (const [question, sousTheme, categorie, n, justes] of lignes) {
+    const lue = sousTheme && categorie ? { categorie, sousTheme } : question && base ? base.laQuestion(String(question)) : null
+    if (!lue) continue
+    const cle = `${lue.categorie}|${lue.sousTheme}`
+    const nom = (SOUS_THEMES as Readonly<Record<string, readonly { cle: string; nom: string }[]>>)[lue.categorie]?.find(s => s.cle === lue.sousTheme)?.nom ?? lue.sousTheme
+    const deja = par.get(cle) ?? { sousTheme: nom, categorie: lue.categorie, questions: 0, justes: 0 }
+    deja.questions += Number(n)
+    deja.justes += Number(justes)
+    par.set(cle, deja)
+  }
+  return [...par.values()]
 }
 
 function questionsDeSoireeLues(res: { rows: readonly Record<string, unknown>[] }): QuestionDeSoireeLue[] {
