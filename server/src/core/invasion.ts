@@ -24,6 +24,7 @@ import {
   CATEGORIES_DE_HEROS,
   CLES_DU_BUTIN,
   EMPRISE_PAR_ANNEAU,
+  HEROS_DE_LA_PLAQUE,
   HEROS_MONTRES,
   HONNEURS_MONTRES,
   JOURS_D_UNE_SAISON_MAX,
@@ -40,6 +41,7 @@ import {
   saisonEnVue,
   tableauDHonneur,
   territoire,
+  vaisseauDeLaSaison,
   valeurDuHeros,
   type Anneau,
   type AppelLu,
@@ -55,6 +57,7 @@ import {
   type ObjetDuButin,
   type PageDeLInvasionAuQg,
   type PlaqueDeLaSaison,
+  type PlaqueVue,
   type ReponseDAssaut,
   type ReponseDAssautALaCarte,
   type ResistantVu,
@@ -379,7 +382,7 @@ export class InvasionStore {
     const close = await this.derniereClose(maintenant)
     const s = this.enVue(maintenant)
     const [general, assauts] = await Promise.all([this.estGeneral(profileId), s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null])
-    if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, moi: profileId, general, plaque: close?.plaque ?? null }
+    if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, moi: profileId, general, plaque: null }
     const { enCours, duJour: faits } = assauts
     const ouverte = s.debut <= maintenant && maintenant < s.fin
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
@@ -405,7 +408,48 @@ export class InvasionStore {
       enCours,
       general,
       appelsDeDemain: appelsDuJour(appels, demain).map(a => a.territoire),
-      plaque: close?.plaque ?? null,
+      plaque: !ouverte && close?.id === s.id && close.plaque ? await this.plaqueVue(close.plaque, etat, profileId) : null,
+    }
+  }
+
+  /**
+   * La plaque d'une saison close, ses noms posés : les héros de chaque
+   * catégorie tirés du pli figé à sa fin, à leur rang partagé (invariant 15),
+   * un masqué écarté sauf pour lui-même ; qui a ouvert le vaisseau-mère, qui
+   * l'a abattu — « Un résistant » s'il est masqué, comme à la chronique.
+   */
+  private async plaqueVue(plaque: PlaqueDeLaSaison, etat: EtatDeLaSaison, moi: string): Promise<PlaqueVue> {
+    const masque = this.masquePour(moi)
+    const valeurs = CATEGORIES_DE_HEROS.map(c => [c.cle, new Map([...etat.parts].map(([qui, p]) => [qui, valeurDuHeros(c.cle, p)] as const))] as const)
+    // Les ex æquo se rangent sur le nom affiché (`classer`) : on lit tous ceux qui atteignent la valeur du troisième.
+    const ids = new Set<string>()
+    for (const [, v] of valeurs) {
+      const tete = tableauDHonneur(v, id => id, masque, Infinity)
+      const seuil = tete[HEROS_DE_LA_PLAQUE - 1]?.valeur ?? 0
+      for (const l of tete) if (l.valeur >= seuil) ids.add(l.id)
+    }
+    const { ouvertPar, tombePar } = vaisseauDeLaSaison(etat)
+    if (ouvertPar) ids.add(ouvertPar)
+    if (tombePar) ids.add(tombePar)
+    const vu = await this.resistantsDe(ids, moi, etat.parts.keys())
+    return {
+      ...plaque,
+      heros: valeurs.flatMap(([cle, v]) => {
+        const classes = tableauDHonneur(v, id => vu(id).prenom, masque, Infinity)
+        const montres = classes.slice(0, HEROS_DE_LA_PLAQUE)
+        const dernier = montres[montres.length - 1]
+        if (!dernier) return []
+        return [
+          {
+            cle,
+            lignes: montres.map(l => ({ resistant: vu(l.id), valeur: l.valeur, rang: l.rang })),
+            exAequo: classes.slice(HEROS_DE_LA_PLAQUE).filter(l => l.rang === dernier.rang).length,
+          },
+        ]
+      }),
+      ouvertPar: ouvertPar ? vu(ouvertPar) : null,
+      tombePar: tombePar ? vu(tombePar) : null,
+      resistants: etat.parts.size,
     }
   }
 

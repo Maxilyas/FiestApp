@@ -32,6 +32,7 @@ import {
   jourDeLaSaison,
   regleDeLAnneau,
   territoire,
+  vaisseauDeLaSaison,
   voisinsDe,
   type AppelLu,
   type AssautLu,
@@ -313,15 +314,22 @@ test('le vaisseau s’ouvre à vingt territoires ; le butin tombe à 7, 13 et 19
     if (!x.bastion) assauts.push(assaut(joueurs[assauts.length % 3], cle, (quand += 15 * MINUTE), justes(1)))
     else for (const qui of joueurs) assauts.push(assaut(qui, cle, (quand += 15 * MINUTE), reussi()))
   }
-  for (const cle of ordre.slice(0, VAISSEAU_A)) liberer(cle)
+  for (const cle of ordre.slice(0, VAISSEAU_A - 1)) liberer(cle)
+  assert.deepEqual(vaisseauDeLaSaison(etatDeLaSaison(s, assauts, [], quand + HEURE)), { ouvertPar: null, tombePar: null }, 'dix-neuf : il ne s’ouvre pas')
+  liberer(ordre[VAISSEAU_A - 1])
   const vingt = etatDeLaSaison(s, assauts, [], quand + HEURE)
   assert.equal(vingt.liberes, VAISSEAU_A)
   assert.equal(vingt.vaisseauOuvert, true)
   assert.equal(vingt.territoires.get(VAISSEAU)!.auFront, true)
   assert.deepEqual(vingt.butin.map(b => b.objet), ['fond', 'theme', 'compagnon'])
+  // La plaque nomme qui l'a ouvert — le vingtième coup de grâce —, puis qui l'a abattu.
+  const ouvreur = vingt.territoires.get(ordre[VAISSEAU_A - 1])!.libere!.dernier
+  assert.ok(joueurs.includes(ouvreur))
+  assert.deepEqual(vaisseauDeLaSaison(vingt), { ouvertPar: ouvreur, tombePar: null })
   liberer(VAISSEAU)
   const fin = etatDeLaSaison(s, assauts, [], quand + HEURE)
   assert.equal(fin.vaisseauTombe, true)
+  assert.deepEqual(vaisseauDeLaSaison(fin), { ouvertPar: ouvreur, tombePar: fin.territoires.get(VAISSEAU)!.libere!.dernier })
   assert.deepEqual(fin.butin.map(b => b.objet), PALIERS_DU_BUTIN.map(p => p.objet))
   assert.deepEqual(butinDe(fin, 'lea'), ['fond', 'theme', 'compagnon', 'avatar'])
   const quatre = [1, 2, 3, 4].map(i => assaut('timide', 'irlande', a(1, 5, i), fausses(1)))

@@ -12210,7 +12210,23 @@ button.inv-annonce { width: 100%; cursor: pointer; }
 .inv-jauge > i { display: block; height: 100%; border-radius: inherit; background: var(--inv-ennemi); }
 .inv-jauge-grande { height: 8px; }
 .inv-plaque { display: flex; flex-direction: column; gap: 4px; }
-.inv-plaque b { font-family: var(--serif); font-size: 1.3rem; }
+.inv-plaque h2 { margin: 0; }
+.inv-plaque-loin { font-family: var(--serif); font-size: 1.3rem; }
+/* Ses noms : qui a ouvert et abattu le vaisseau-mère, puis les trois premiers de chaque façon d'aider, une ligne chacune. */
+.inv-plaque-vaisseau, .inv-plaque-heros ol { margin: 0; padding: 0; list-style: none; }
+.inv-plaque-vaisseau { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.inv-plaque-vaisseau li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-plaque .av-en-ligne { flex: none; font-size: 1.25em; }
+/* La catégorie au-dessus de ses noms : à côté, en 360 de large, ses trois noms passaient sur deux lignes. */
+.inv-plaque-heros { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 2px; }
+.inv-plaque-heros dt { color: var(--muted); font-size: 0.8125rem; font-weight: 700; }
+.inv-plaque-heros dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+.inv-plaque-heros ol { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -2px; }
+.inv-plaque-heros li { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 2px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.inv-plaque-heros .inv-honneur-rang { min-width: 1em; font-size: 0.8125rem; }
+/* Sa propre ligne, sur l'or pâle : l'or du survol (règle `css.md`). */
+.inv-plaque .inv-moi { background: var(--accent-soft); color: var(--accent-text-hover); }
+.inv-plaque .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
 
 /* Un territoire : son emprise, ses fronts à choisir, son escouade. */
 .inv-emprise { display: flex; flex-direction: column; gap: 6px; }

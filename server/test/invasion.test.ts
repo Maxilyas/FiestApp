@@ -331,6 +331,28 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(close.saison?.id, qg.saisons[0].id)
     assert.equal(territoireDe(close, 'irlande').libere?.dernier?.prenom, 'Nina', 'la carte figée dit encore qui a libéré quoi')
     assert.deepEqual(close.plaque && { liberes: close.plaque.liberes, dernier: close.plaque.dernier }, { liberes: 1, dernier: 'irlande' })
+    // Sa plaque nomme ses héros (le propriétaire, le 7 décembre 2026) : les trois premiers de chaque catégorie, à leur rang
+    // partagé, ceux du vaisseau-mère, et le merci à tous. Une catégorie où personne n'a rien — l'Escouade — n'a pas de ligne.
+    const plaque = close.plaque!
+    assert.equal(plaque.resistants, 4)
+    assert.deepEqual(plaque.heros.map(h => h.cle), ['belier', 'liberateur', 'eclaireur', 'fidele'])
+    const surLaPlaque = (cle: string) => plaque.heros.find(h => h.cle === cle)!
+    assert.deepEqual(
+      surLaPlaque('belier').lignes.map(l => [l.resistant.id, l.valeur, l.rang]),
+      categorie('belier').tous.slice(0, 3).map(l => [l.resistant.id, l.valeur, l.rang]),
+      'les trois premiers Béliers, comme à l’onglet des héros',
+    )
+    assert.deepEqual(surLaPlaque('liberateur').lignes.map(l => [l.resistant.prenom, l.rang]), [['Nina', 1]])
+    assert.deepEqual([surLaPlaque('fidele').lignes.map(l => l.rang), surLaPlaque('fidele').exAequo], [[1, 1, 1], 1], 'quatre ex æquo : trois nommés, « et un autre »')
+    assert.deepEqual([plaque.ouvertPar, plaque.tombePar], [null, null], 'le vaisseau-mère ne s’est pas ouvert')
+    // Masqué, Ben n'y prend plus de place pour les autres — l'Éclaireur reste sans personne —, et s'y voit lui-même.
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeBen }, admin)).status, 200)
+    const sansLui = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps.plaque!
+    assert.equal(sansLui.heros.find(h => h.cle === 'eclaireur'), undefined)
+    assert.equal(sansLui.resistants, 4, 'il compte encore parmi ceux qu’elle remercie')
+    const pourLui = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps.plaque!
+    assert.deepEqual(pourLui.heros.find(h => h.cle === 'eclaireur')?.lignes.map(l => l.resistant.prenom), ['Ben'])
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeBen, masque: false }, admin)).status, 200)
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, nina)).corps.error, /saison est finie/)
     assert.equal((await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].etat, 'close')
   } finally {

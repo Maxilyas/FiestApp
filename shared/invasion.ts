@@ -871,6 +871,26 @@ export interface PlaqueDeLaSaison {
   auBord: string | null
 }
 
+/** Les héros qu'une plaque nomme dans chaque catégorie : les trois premiers, puis « et 4 autres ex æquo ». */
+export const HEROS_DE_LA_PLAQUE = 3
+
+/**
+ * La plaque telle que la page la lit, ses noms posés (le propriétaire, le
+ * 7 décembre 2026 : « mettre en valeur justement les actions des gens qui
+ * aident à l'effort de guerre ») : les trois premiers de chaque catégorie de
+ * héros, qui a ouvert le vaisseau-mère et qui l'a abattu, combien ont aidé.
+ * Tirés à la lecture du pli figé à la fin de la saison, comme la carte — pas
+ * écrits dans la plaque : une saison close avant eux les a aussi, et un
+ * masqué ne s'y nomme qu'à lui-même.
+ */
+export interface PlaqueVue extends PlaqueDeLaSaison {
+  heros: { cle: CategorieDeHeros; lignes: LigneDeHeros[]; exAequo: number }[]
+  /** Qui a porté le vingtième coup de grâce : le vaisseau-mère s'est ouvert sous ses coups. */
+  ouvertPar: ResistantVu | null
+  tombePar: ResistantVu | null
+  resistants: number
+}
+
 /** L'Invasion pour un joueur (`GET /api/campagne/invasion`). */
 export interface VueDeLInvasion {
   /**
@@ -904,8 +924,8 @@ export interface VueDeLInvasion {
   general: boolean
   /** Les territoires appelés pour demain, déjà posés. */
   appelsDeDemain: string[]
-  /** La plaque de la dernière saison close. */
-  plaque: PlaqueDeLaSaison | null
+  /** La plaque de la saison en vue, une fois close ; null tant qu'elle tourne. */
+  plaque: PlaqueVue | null
 }
 
 // ── La chronique et les héros, à la demande ──────────────────────────────
@@ -1059,6 +1079,24 @@ export const aAide = (etat: Pick<EtatDeLaSaison, 'assautsDe'>, qui: string): boo
 export const butinDe = (etat: Pick<EtatDeLaSaison, 'assautsDe' | 'butin'>, qui: string): readonly ObjetDuButin[] =>
   aAide(etat, qui) ? etat.butin.map(b => b.objet) : []
 
+/**
+ * Qui a ouvert le vaisseau-mère — le vingtième coup de grâce, que le pli fait
+ * suivre de son ouverture — et qui l'a abattu : la plaque les nomme.
+ */
+export function vaisseauDeLaSaison(etat: Pick<EtatDeLaSaison, 'evenements'>): { ouvertPar: string | null; tombePar: string | null } {
+  let dernierCoup: string | null = null
+  let ouvertPar: string | null = null
+  let tombePar: string | null = null
+  for (const e of etat.evenements) {
+    if (e.sorte === 'liberation') {
+      dernierCoup = e.qui
+      if (e.territoire === VAISSEAU) tombePar = e.qui
+    }
+    if (e.sorte === 'vaisseau-ouvert') ouvertPar = dernierCoup
+  }
+  return { ouvertPar, tombePar }
+}
+
 /** Les noms qu'un tableau d'honneur montre : cinq, puis « et 12 autres ». */
 export const HONNEURS_MONTRES = 5
 
@@ -1108,10 +1146,10 @@ export const saisonEnVue = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant
   maintenant >= saison.debut && maintenant < saison.fin + JOURS_APRES_LA_SAISON * 86_400_000
 
 /**
- * Ce que l'accueil et la page des sentiers savent de l'Invasion, quand elle
- * se montre (`ProfilDAccueil.invasion`, `EtatDesSentiers.invasion`) : son
- * onglet, son point d'or quand un assaut l'attend, et son annonce tant
- * qu'il n'a pas vu le tutoriel de la saison. Hors de ses jours, rien.
+ * Ce que l'accueil sait de l'Invasion, quand elle se montre
+ * (`ProfilDAccueil.invasion`) : son épingle, son point d'or quand un assaut
+ * l'attend, et son annonce tant qu'il n'a pas vu le tutoriel de la saison.
+ * Hors de ses jours, rien.
  */
 export interface InvasionEnVue {
   saison: string

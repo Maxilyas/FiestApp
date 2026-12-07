@@ -66,7 +66,7 @@ import {
   type EvenementVu,
   type HerosDeLaSaison,
   type ObjetDuButin,
-  type PlaqueDeLaSaison,
+  type PlaqueVue,
   type ReponseDAssautALaCarte,
   type ResistantVu,
   type TerritoireVu,
@@ -503,8 +503,8 @@ export function PageDeLInvasion() {
         <TeteDeLInvasion etiquette={etiquetteDeLaSaison(vue)} onTuto={() => setTuto(true)} />
         <OngletsDeLInvasion actif={onglet} point={pointDe(vue)} onChoisir={choisirOnglet} />
         <div className="inv-volet" id={`onglet-${onglet}-panneau`} role="tabpanel" aria-labelledby={`onglet-${onglet}`}>
-          {/* Close, sa plaque d'abord, sur chaque onglet : jusqu'où le serveur les a repoussés, et qui. */}
-          {!vue.ouverte && vue.plaque && <PlaqueDeLaSaisonVue plaque={vue.plaque} />}
+          {/* Close, sa plaque d'abord, sur les fronts : jusqu'où le serveur les a repoussés, et qui. La chronique et les héros en ont le détail. */}
+          {onglet === 'fronts' && !vue.ouverte && vue.plaque && <PlaqueDeLaSaisonVue plaque={vue.plaque} moi={vue.moi} />}
           {onglet === 'chronique' ? (
             <ChroniqueDeLInvasion />
           ) : onglet === 'heros' ? (
@@ -675,14 +675,62 @@ function CarteDeLInvasion({
   )
 }
 
-/** Ce qui reste d'une saison close, pour tous : jusqu'où le serveur a repoussé les Amnésiens. */
-function PlaqueDeLaSaisonVue({ plaque }: { plaque: PlaqueDeLaSaison }) {
+/**
+ * Ce qui reste d'une saison close, pour tous : jusqu'où le serveur a repoussé
+ * les Amnésiens, et qui (le propriétaire, le 7 décembre 2026 : « mettre en
+ * valeur justement les actions des gens qui aident à l'effort de guerre ») —
+ * qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de
+ * chaque façon d'aider, sur une ligne chacune, à leur rang partagé, et le
+ * merci à tous. Le détail, chiffres compris, est à l'onglet des héros.
+ */
+function PlaqueDeLaSaisonVue({ plaque, moi }: { plaque: PlaqueVue; moi: string }) {
   const loin = plaque.vaisseauTombe ? 'Le vaisseau-mère est tombé' : plaque.dernier ? `Repoussés ${jusqua(nomDe(plaque.dernier))}` : 'Les Amnésiens ont tenu'
+  const vaisseau = [
+    ...(plaque.ouvertPar ? [{ qui: plaque.ouvertPar, lui: 'a ouvert le vaisseau-mère', toi: 'Tu as ouvert le vaisseau-mère' }] : []),
+    ...(plaque.tombePar ? [{ qui: plaque.tombePar, lui: 'l’a abattu', toi: 'Tu l’as abattu' }] : []),
+  ]
   return (
-    <section className="card inv-plaque">
-      <span className="label">La plaque de la saison</span>
-      <b>{loin}</b>
+    <section className="card inv-plaque" aria-labelledby="inv-plaque-titre">
+      <h2 id="inv-plaque-titre" className="label">
+        La plaque de la saison
+      </h2>
+      <b className="inv-plaque-loin">{loin}</b>
       <span className="small muted">{`${plaque.liberes} territoire${plaque.liberes > 1 ? 's' : ''} libéré${plaque.liberes > 1 ? 's' : ''} sur ${TERRES}`}</span>
+      {vaisseau.length > 0 && (
+        <ul className="inv-plaque-vaisseau">
+          {vaisseau.map(v => (
+            <li key={v.lui} className={v.qui.id === moi ? 'inv-moi' : undefined}>
+              <AvatarEnLigne de={v.qui} />
+              <span>{v.qui.id === moi ? v.toi : <><b>{v.qui.prenom}</b> {v.lui}</>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {plaque.heros.length > 0 && (
+        <dl className="inv-plaque-heros">
+          {plaque.heros.map(h => (
+            <div key={h.cle}>
+              <dt>{CATEGORIES_DE_HEROS.find(c => c.cle === h.cle)!.nom}</dt>
+              <dd>
+                <ol>
+                  {h.lignes.map(l => (
+                    <li key={l.resistant.id} className={l.resistant.id === moi ? 'inv-moi' : undefined}>
+                      <span className="inv-honneur-rang">{l.rang}</span>
+                      <AvatarEnLigne de={l.resistant} />
+                      <span>
+                        {l.resistant.id === moi ? 'Toi' : l.resistant.prenom}
+                        <span className="sr-only">{`, ${valeurDite(h.cle, l.valeur)}`}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                {h.exAequo > 0 && <span className="small muted">{`et ${h.exAequo > 1 ? `${h.exAequo} autres` : 'un autre'} ex æquo`}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {plaque.resistants > 0 && <span className="small muted">{merciAuxResistants(plaque.resistants)}</span>}
     </section>
   )
 }
@@ -1232,7 +1280,7 @@ function HerosDeLInvasion() {
             </ol>
           )}
         </div>
-        <p className="small muted">{`Merci aux ${heros.resistants} résistant${heros.resistants > 1 ? 's' : ''} de la saison.`}</p>
+        {heros.resistants > 0 && <p className="small muted">{merciAuxResistants(heros.resistants)}</p>}
       </section>
     </>
   )
@@ -1281,6 +1329,9 @@ function TaPart({ heros }: { heros: HerosDeLaSaison }) {
 /** « 1ᵉʳ », « 2ᵉ » : le rang au masculin du héros (« 1ᵉʳ Bélier »). */
 const rangEnLettres = (n: number) => (n === 1 ? '1ᵉʳ' : `${n}ᵉ`)
 
+/** Le merci des héros et de la plaque : « aux 84 résistants », « au résistant » d'une saison menée seul. */
+const merciAuxResistants = (n: number) => (n > 1 ? `Merci aux ${n} résistants de la saison.` : 'Merci au résistant de la saison.')
+
 /** Les territoires repris que ce téléphone a déjà vus, par saison : ceux d'après éclatent une fois sur la carte. */
 const cleDesVus = (saison: string) => `quizz.invasion.vus.${saison}`
 function liberesVus(saison: string): Set<string> | null {
@@ -1328,9 +1379,14 @@ function Butin({ vue }: { vue: VueDeLInvasion }) {
         })}
       </ol>
       <p className="small muted">
+        {/* Close, plus rien ne vient ni ne se gagne : la page ne promet plus d'assaut. */}
         {vue.aAide
-          ? 'Tu as aidé : tout le butin atteint est à toi, et ce qui viendra aussi.'
-          : `Encore ${manque} assaut${manque > 1 ? 's' : ''} dans la saison pour avoir ta part du butin.`}
+          ? vue.ouverte
+            ? 'Tu as aidé : tout le butin atteint est à toi, et ce qui viendra aussi.'
+            : 'Tu as aidé : tout le butin atteint est à toi.'
+          : vue.ouverte
+            ? `Encore ${manque} assaut${manque > 1 ? 's' : ''} dans la saison pour avoir ta part du butin.`
+            : `Le butin allait à qui avait mené ${ASSAUTS_POUR_AVOIR_AIDE} assauts : à la prochaine saison.`}
       </p>
     </section>
   )
