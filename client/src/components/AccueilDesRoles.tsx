@@ -542,27 +542,35 @@ export function AccueilJouer({
 const cleDesAnnoncesVues = (profileId: string) => `quizz.annonces.vues.${profileId}`
 
 /**
+ * Son année ne se retient jamais sur le téléphone : le serveur la renvoie tant que la page `/annee` ne lui a pas rendu
+ * son année (`POST /api/joueur/annee/vue`), et c'est lui seul qui l'éteint, sur tous ses appareils — retenue ici dès
+ * qu'elle paraît, elle se serait tue après un seul accueil, sans qu'il l'ait ouverte.
+ */
+const seRetientIci = (a: AnnonceDeLAdministrateur) => a.sorte !== 'annee'
+
+/**
  * Celles qu'il n'a pas encore vues ici, lues sans rien écrire : l'accueil les montre dès sa première image
  * (`AnnoncesDeLAdministrateur`), et seul l'effet qui suit les retient (`retenirCommeVues`).
  */
-function annoncesPasVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]): AnnonceDeLAdministrateur[] {
+export function annoncesPasVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]): AnnonceDeLAdministrateur[] {
   try {
     const vues = new Set<string>(JSON.parse(localStorage.getItem(cleDesAnnoncesVues(profileId)) ?? '[]'))
-    return annonces.filter(a => !vues.has(a.id))
+    return annonces.filter(a => !seRetientIci(a) || !vues.has(a.id))
   } catch {
-    // Sans stockage, elles reviendraient à chaque passage : elles se taisent, comme la bannière des duels.
-    return []
+    // Sans stockage, elles reviendraient à chaque passage : elles se taisent, comme la bannière des duels — sauf son
+    // année, que le serveur éteint lui-même.
+    return annonces.filter(a => !seRetientIci(a))
   }
 }
 
 /** Celles qu'il vient de voir, retenues : elles ne se montrent qu'une fois. */
-function retenirCommeVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]) {
+export function retenirCommeVues(profileId: string, annonces: readonly AnnonceDeLAdministrateur[]) {
   try {
     const vues = new Set<string>(JSON.parse(localStorage.getItem(cleDesAnnoncesVues(profileId)) ?? '[]'))
     // On ne garde que celles que le serveur dit encore : un mois au plus, la liste ne grossit pas.
     // Une annonce qui pose une question n'est retenue qu'une fois répondue (`retenirUneAnnonce`) :
-    // « Plus tard » la laisse revenir à la prochaine visite.
-    localStorage.setItem(cleDesAnnoncesVues(profileId), JSON.stringify(annonces.filter(a => vues.has(a.id) || !(a.sorte === 'annonce' && a.question)).map(a => a.id)))
+    // « Plus tard » la laisse revenir à la prochaine visite. Son année, jamais (`seRetientIci`).
+    localStorage.setItem(cleDesAnnoncesVues(profileId), JSON.stringify(annonces.filter(a => seRetientIci(a) && (vues.has(a.id) || !(a.sorte === 'annonce' && a.question))).map(a => a.id)))
   } catch {
     // Sans stockage, rien à retenir : `annoncesPasVues` les a déjà tues.
   }
@@ -642,7 +650,9 @@ export function AnnoncesDeLAdministrateur({
                 }
               : a.sorte === 'puits'
                 ? () => window.location.assign('/puits')
-                : () => setMontrees(m => m.filter(x => x.id !== a.id))
+                : a.sorte === 'annee'
+                  ? () => window.location.assign('/annee')
+                  : () => setMontrees(m => m.filter(x => x.id !== a.id))
           }
           onRepondre={
             a.sorte === 'annonce' && a.question

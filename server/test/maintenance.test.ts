@@ -96,8 +96,8 @@ const leBandeau = (html: string) => /<div class="bandeau-du-service" role="statu
 
 test('chaque adresse dit sa page à fermer, et le bandeau se montre partout hors d’une soirée', () => {
   assert.deepEqual(
-    ['/jour', '/campagne', '/duels', '/cabinet', '/boutique', '/puits', '/', '/profil', '/salon', '/admin', '/host', '/expedition'].map(a => pageDeLAdresse(parseRoute(a))),
-    ['jour', 'campagne', 'duels', 'cabinet', 'boutique', 'puits', null, null, null, null, null, null],
+    ['/jour', '/campagne', '/duels', '/cabinet', '/boutique', '/puits', '/annee', '/', '/profil', '/salon', '/admin', '/host', '/expedition'].map(a => pageDeLAdresse(parseRoute(a))),
+    ['jour', 'campagne', 'duels', 'cabinet', 'boutique', 'puits', 'annee', null, null, null, null, null, null],
     'le défi n’a pas d’adresse à lui : son onglet se dit dans le fragment, que le serveur ne reçoit pas — ni l’Expédition, remplacée par le Cabinet, une page que le QG ne ferme plus',
   )
   assert.ok(!(PAGES_EN_MAINTENANCE as readonly string[]).includes('expedition'), 'son départ fermé partout, sa ligne au QG ne fermait plus rien')
@@ -110,7 +110,7 @@ test('chaque adresse dit sa page à fermer, et le bandeau se montre partout hors
   assert.equal(ecrireLesFermees(['boutique', 'jour', 'jour']), 'jour boutique')
   assert.deepEqual(lireLesFermees('jour  defi soirees <script>'), ['jour', 'defi'])
   assert.deepEqual(lireLesFermees(null), [])
-  assert.equal(ceQuiEstPose({ bandeau: { texte: 'x', depuis: 0 }, pages: { jour: 1, campagne: null, defi: 2, duels: null, cabinet: null, boutique: null, sphinx: null, puits: null } }), 3)
+  assert.equal(ceQuiEstPose({ bandeau: { texte: 'x', depuis: 0 }, pages: { jour: 1, campagne: null, defi: 2, duels: null, cabinet: null, boutique: null, sphinx: null, puits: null, annee: null } }), 3)
 })
 
 test('un bandeau se lit resserré, et trop long se refuse plutôt que de se couper au milieu d’un mot', () => {
@@ -211,8 +211,8 @@ test('une page bientôt disponible n’est fermée qu’à qui attend : ses test
   const joueur = vu({})
   assert.deepEqual(
     PAGES_EN_MAINTENANCE.map(p => [fermeePour(joueur, p), boutonDeLaPage(joueur, p)]),
-    // Dans l'ordre du QG : le quiz du jour, la campagne, le défi, les duels, le Cabinet, la boutique, le Sphinx, le puits.
-    [['maintenance', 'maintenance'], [null, null], [null, null], [null, null], ['bientot', 'bientot'], [null, null], [null, null], [null, null]],
+    // Dans l'ordre du QG : le quiz du jour, la campagne, le défi, les duels, le Cabinet, la boutique, le Sphinx, le puits, l'année.
+    [['maintenance', 'maintenance'], [null, null], [null, null], [null, null], ['bientot', 'bientot'], [null, null], [null, null], [null, null], [null, null]],
   )
   // Son testeur y entre, et son bouton le lui dit ; la page en maintenance lui reste fermée.
   const testeur = vu({ avantPremiere: ['cabinet'] })
@@ -315,8 +315,10 @@ test('une page bientôt disponible se sert fermée à qui attend, ouverte à ses
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐸')
     const tomId = await idDe(banc, tom)
-    // Le puits du Sphinx naît « bientôt » et s'écrit dans chaque page (il a son adresse) : ouvert d'abord, la balise ne dit que les duels.
+    // Le puits du Sphinx et l'année d'un joueur naissent « bientôt » et s'écrivent dans chaque page (ils ont leur adresse) :
+    // ouverts d'abord, la balise ne dit que les duels.
     assert.equal((await changer(banc, admin, 'puits', 'ouverte')).status, 200)
+    assert.equal((await changer(banc, admin, 'annee', 'ouverte')).status, 200)
     assert.match(await page('/duels'), /rel="preload" as="fetch"/, 'ouverte, elle précharge son départ')
 
     const pose = await changer(banc, admin, 'duels', 'bientot')

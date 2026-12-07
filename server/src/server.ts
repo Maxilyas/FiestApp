@@ -65,6 +65,7 @@ import { mouvementsEntre } from './economie'
 import { LePointDuMatin } from './core/pointDuMatin'
 import { animateursDuQg } from './animateursDuQg'
 import { MemoireDuQg } from './core/memoireDuQg'
+import { AnneeStore } from './core/annee'
 import { EffetsDuQg } from './effetsDuQg'
 import { JourStore } from './core/jour'
 import { GrandPrixStore } from './core/grandPrix'
@@ -680,6 +681,17 @@ export async function createQuizServer(opts: QuizServerOptions) {
   // la base permanente, un reflet des journaux qui s'écrit une fois par jour fini. Les règles y lisent les heures
   // éveillées des jours que les démarrages gardés ne couvrent plus.
   const memoireDuQg = new MemoireDuQg(opts.quizDbUrl, opts.quizDbToken)
+  // L'année des joueurs, leur rétrospective (le 7 décembre 2026) : rien en base à elle, rien au démarrage — le relevé de tous
+  // ne se lit qu'à la première page ouverte, et se garde six heures au plus (`core/annee.ts`).
+  const annee = new AnneeStore(opts.quizDbUrl, opts.quizDbToken, {
+    maintenant: maintenantDuJour,
+    profils: profiles,
+    fiches: (depuis, jusqua) => archives.soireesDepuis(depuis, { jusqua }),
+    hote: spaceId => auth.byId(spaceId)?.name ?? null,
+    duels: profileId => campagne.duelsRacontesDe(profileId),
+    paliers: profileId => campagne.paliersDe(profileId),
+    masque: profileId => jour.estMasque(profileId),
+  })
   // Les règles des alertes du QG (le QG 2, lot 8) : leurs réglages et leurs incidents dans la base permanente, jugées
   // chaque minute sur ce que le serveur sait déjà. Ce qu'elles lisent naît plus bas : elles ne lisent qu'une fois
   // le serveur ouvert (`regles.demarrer`). Hors de la production, la préproduction prend sa part des heures de
@@ -1143,6 +1155,8 @@ export async function createQuizServer(opts: QuizServerOptions) {
     await profiles.supprimer(profileId)
     // Ses visites du Sphinx sont parties avec lui : les mots de tous se relisent, sans les siens.
     sphinx.oublier()
+    // Son année gardée aussi : le relevé de tous, des comptes, se refait de lui-même.
+    annee.oublierProfil(profileId)
     console.log(`[profils] profil « ${login} » supprimé` + (salon ? `, détaché de « ${salon.login} »` : ''))
     return { salon: salon ? 'detache' : null }
   }
@@ -1589,6 +1603,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     jetonDeLaReserve: opts.jetonDeLaReserve ?? null,
     cabinet: { magasin: cabinet, ouvert: cabinetEstOuvert },
     puits: { magasin: puits, ici: puitsEstIci },
+    annee,
     qg: {
       db,
       registry,
@@ -1932,6 +1947,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
           salons.close()
           campagne.close()
           archives.close()
+          annee.close()
           auth.close()
           jour.close()
           grandPrix.close()

@@ -3521,7 +3521,10 @@ export class ProfileStore {
       if (maintenant - c.le >= ANNONCE_MS || !legendaire(c.legendaire)?.offert) continue
       annonces.push({ id: `cadeau:${c.id}`, sorte: 'legendaire', legendaire: c.legendaire, mot: c.mot, le: c.le })
     }
-    return [...annonces, ...mercis].sort((a, b) => b.le - a.le)
+    // L'annonce de l'année n'a pas de date (`sorte: 'annee'`) : elle revient tant qu'elle n'est pas ouverte, et ne passe
+    // jamais par ici — un merci d'un serveur d'après qui en serait une se range au bout.
+    const quand = (a: AnnonceDeLAdministrateur) => ('le' in a ? a.le : 0)
+    return [...annonces, ...mercis].sort((a, b) => quand(b) - quand(a))
   }
 
   /**

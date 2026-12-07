@@ -55,6 +55,10 @@ export const PORTES_DES_PAGES: Record<PageEnMaintenance, readonly string[]> = {
     'POST /api/puits/parties/:id/contestation',
     'POST /api/puits/parties/:id/pouce',
   ],
+  // L'année d'un joueur ne commence rien : sa seule porte est le geste qui la retient vue (le 7 décembre 2026). Sa lecture,
+  // `GET /api/joueur/annee`, se garde elle-même et répond `{ fermee }`, comme celle du puits ; fermée, l'annonce de
+  // l'accueil se tait d'elle-même (`accueilDe`).
+  annee: ['POST /api/joueur/annee/vue'],
 }
 
 /**

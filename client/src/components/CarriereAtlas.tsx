@@ -4,6 +4,9 @@ import { MesJours, pointsDesJours } from './Jour'
 import { CIEL, Jauge, LILAS, LUEUR, OR, Orbe, Panneau, Rail, lueur } from './Atlas'
 import { api } from '../api'
 import { formatNumber, secondes } from '../format'
+import { fermeePourMoi } from '../maintenance'
+import { Icon } from './Icon'
+import { anneeMontree, versTonAnnee } from '../annee'
 import { BRANCHES } from '../../../shared/branches'
 import type { EtatDeCampagne } from '../../../shared/campagne'
 import type { PublicProfileDetail } from '../../../shared/profil'
@@ -22,6 +25,24 @@ const lueurDe = (categorie: string) => LUEUR[BRANCHES.find(b => b.categorie === 
 const pourcent = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)} %`)
 /** « 3 séries jouées » : chaque mot prend la marque du pluriel. */
 const pluriel = (n: number, mots: string) => `${formatNumber(n)} ${n > 1 ? mots.replace(/(\S+)/g, '$1s') : mots}`
+
+/**
+ * « Revoir ton année 2026 », en tête de sa carrière : l'accès discret à sa rétrospective, une fois l'annonce de
+ * l'accueil éteinte (le propriétaire, le 7 décembre 2026 : « il faut que ce soit discret pour l'ouvrir une fois que
+ * l'utilisateur l'a vu une fois »). Seulement quand la page s'ouvre à lui — bientôt disponible ou en maintenance, le
+ * lien mènerait à l'écran qui le dit : rien.
+ */
+export function VersTonAnnee({ fermee, maintenant = new Date() }: { fermee: 'maintenance' | 'bientot' | null; maintenant?: Date }) {
+  const texte = versTonAnnee(fermee, anneeMontree(maintenant))
+  if (!texte) return null
+  return (
+    <a className="carriere-annee" href="/annee">
+      <Icon name="sparkles" />
+      {texte}
+      <Icon name="chevron-right" />
+    </a>
+  )
+}
 
 export function CarriereAtlas({ profil }: { profil: PublicProfileDetail }) {
   const [vue, setVue] = useState<Vue>('soirees')
@@ -49,6 +70,7 @@ export function CarriereAtlas({ profil }: { profil: PublicProfileDetail }) {
 
   return (
     <div className="atlas">
+      <VersTonAnnee fermee={fermeePourMoi('annee')} />
       <div className="hud-jauges">
         <Jauge part={f.precision ?? 0} valeur={pourcent(f.precision)} nom="Précision" detail={`${formatNumber(f.justes)} sur ${formatNumber(f.qcm)} QCM`} couleur={CIEL} />
         <Jauge part={f.coupDOeil ?? 0} valeur={pourcent(f.coupDOeil)} nom="Coup d’œil" detail={pluriel(f.estimationsComparees, 'estimation')} couleur={LILAS} />

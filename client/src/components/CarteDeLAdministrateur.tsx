@@ -18,6 +18,7 @@ const ICONE: Record<AnnonceDeLAdministrateur['sorte'], IconName> = {
   puits: 'arrow-down',
   legendaire: 'heart',
   divin: 'sparkles',
+  annee: 'sparkles',
 }
 
 /**
@@ -152,6 +153,45 @@ function AnnonceDuPuits({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdm
     <li className="annonce-phrase annonce-puits">
       {onVoir ? (
         <button type="button" className="annonce-phrase-ligne" aria-label={`${titre}${suite ? `. ${suite}` : ''}. Descendre`} onClick={onVoir}>
+          {contenu}
+        </button>
+      ) : (
+        <span className="annonce-phrase-ligne">{contenu}</span>
+      )}
+    </li>
+  )
+}
+
+/**
+ * Son année est prête (`/annee`, le 7 décembre 2026, `shared/annee.ts`) : dans le même bandeau que le puits, à la place
+ * d'« À la une » (`.annonce-phrase`) — en carte, l'accueil défilait en 360 × 640. Toute la ligne mène à sa page. Elle
+ * revient à chaque accueil tant que le serveur la renvoie, c'est-à-dire tant que la page ne lui a pas rendu son année
+ * (`AnnoncesDeLAdministrateur` ne la retient jamais sur le téléphone) : « il faut que ce soit discret […] une fois que
+ * l'utilisateur l'a vu une fois », le propriétaire — vue, elle s'éteint partout, et seul un lien sous « Ma carrière »
+ * y ramène.
+ */
+function AnnonceDeLAnnee({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdministrateur, { sorte: 'annee' }>; onVoir?: () => void }) {
+  const titre = `Ton année ${a.annee} est prête`
+  const suite = 'Tes chiffres et ta personnalité'
+  const contenu = (
+    <>
+      <span className="annonce-phrase-icone" aria-hidden="true">
+        <Icon name="sparkles" />
+      </span>
+      <span className="annonce-phrase-texte">
+        <b>{titre}</b>
+        <span>{suite}</span>
+      </span>
+      <span className="annonce-phrase-voir" aria-hidden="true">
+        <span className="annonce-phrase-voir-mot">Voir mon année</span>
+        <Icon name="chevron-right" />
+      </span>
+    </>
+  )
+  return (
+    <li className="annonce-phrase annonce-annee">
+      {onVoir ? (
+        <button type="button" className="annonce-phrase-ligne" aria-label={`${titre}. ${suite}. Voir mon année`} onClick={onVoir}>
           {contenu}
         </button>
       ) : (
@@ -334,6 +374,7 @@ export function CarteDeLAdministrateur({
   const [merci, setMerci] = useState<number | null>(null)
   if (a.sorte === 'phrase') return <AnnonceDeLaPhrase annonce={a} onVoir={onRanger} />
   if (a.sorte === 'puits') return <AnnonceDuPuits annonce={a} onVoir={onRanger} />
+  if (a.sorte === 'annee') return <AnnonceDeLAnnee annonce={a} onVoir={onRanger} />
   if (a.sorte === 'divin') return <AnnonceDuDivin annonce={a} onVoir={onRanger} />
   if (a.sorte === 'legendaire') return <AnnonceDuCadeau annonce={a} onRanger={onRanger} />
   // Une question qui attend sa réponse se range en « Plus tard » : elle reviendra à la prochaine visite.

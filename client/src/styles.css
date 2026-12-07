@@ -13741,6 +13741,11 @@ button.cab-tv-carte { cursor: pointer; }
    navigation. Tout bouge par `transform` et `opacity`, et s'arrête si le
    système demande moins de mouvement. */
 .atlas { display: flex; flex-direction: column; gap: 12px; }
+/* « Revoir ton année 2026 », en tête de sa carrière : l'accès discret à sa rétrospective (`VersTonAnnee`), une pilule
+   d'une ligne de doigt — l'annonce de l'accueil éteinte, c'est le seul chemin qui y ramène. Sur l'or pâle, le texte
+   s'écrit à l'or de survol (règle `css.md`). */
+.carriere-annee { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 44px; padding: 0 14px; border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: 999px; background: var(--accent-soft); color: var(--accent-text-hover); font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.carriere-annee .icon { width: 15px; height: 15px; flex: none; }
 .atlas-rail {
   display: flex;
   gap: 4px;
@@ -17558,6 +17563,9 @@ button.annonce-phrase-ligne { cursor: pointer; }
    lisait « Le puits du Sphinx e… » (Jeanne, la tablée du 30 novembre 2026), et c'est lui qui dit la nouvelle. Il tient
    sur une ligne à 100 % dès 360 de large : seul le texte agrandi le fait passer sur deux, quand la page défile déjà. */
 .annonce-puits .annonce-phrase-texte b { white-space: normal; }
+/* Son année prête (`AnnonceDeLAnnee`) : le même bandeau, son titre à la ligne plutôt que coupé au texte agrandi, comme
+   celui du puits — c'est lui qui dit la nouvelle. */
+.annonce-annee .annonce-phrase-texte b { white-space: normal; }
 /* Le merci d'un signalement se lit en une longue phrase : son bouton passe sous le texte, qu'il serrait en colonne. */
 .annonce-admin-pile { flex-wrap: wrap; }
 .annonce-admin-pile .annonce-admin-texte { flex-basis: calc(100% - 46px); }
