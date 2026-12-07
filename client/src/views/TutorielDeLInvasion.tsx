@@ -1,4 +1,4 @@
-// Le tutoriel de l'Invasion : cinq images plein écran, une phrase chacune
+// Le tutoriel de l'Invasion : six images plein écran, une phrase chacune
 // (le propriétaire, le 6 décembre 2026 : « un tutoriel expliqué simplement et
 // très visuel pour permettre à tous de comprendre. Il faut pas qu'il y ait
 // trop de texte car ça risque de perdre les gens. Le "Comment ça marche"
@@ -15,7 +15,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useModale } from '../modale'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { INVASION_PEINTE } from '../components/invasion-peinte'
 import { FigureDeLInvasion } from '../components/FigureDeLInvasion'
 import { BASE, territoire, voisinsDe } from '../../../shared/invasion'
@@ -123,32 +123,95 @@ function SceneDeLaReponse() {
   )
 }
 
-/** 4. Les résistants affluent de partout, le territoire passe à l'or, l'Amnésien s'enfuit. */
-function SceneEnsemble() {
-  const resistants = ['🦊', '🐼', '🦁', '🐸', '🐙', '🦉', '🐯', '🐨']
+/**
+ * 4. Chacun ses forces, tous ensemble (le propriétaire, le 7 décembre 2026 : « dire ici que les assauts sont
+ * limités par personne et qu'il faut se coordonner pour que chacun affronte [selon ses] forces ») : trois fronts,
+ * chacun son thème ; trois résistants, chacun ses trois assauts du jour et son thème fort, qui vont chacun au sien —
+ * leurs chemins se croisent : on se répartit —, et les trois fronts passent à l'or.
+ */
+const FORCES: readonly { avatar: string; theme: IconName; front: number; depart: number }[] = [
+  { avatar: '🦊', theme: 'music', front: 2, depart: 0 },
+  { avatar: '🐼', theme: 'telescope', front: 0, depart: 1 },
+  { avatar: '🦉', theme: 'gamepad', front: 1, depart: 2 },
+]
+/** Les trois fronts en haut de la scène, les trois résistants en bas, en pourcentages du cadre. */
+const X_DES_COLONNES = [20, 50, 80]
+/** Les fronts un peu au-dessus du milieu : leurs résistants, dessous, centrent la scène une fois arrivés. */
+const Y_DES_FRONTS = '36%'
+function SceneDesForces() {
   return (
-    <div className="tuto-scene tuto-scene-ensemble" style={fondDeLaCarte()}>
-      <Amnesien className="tuto-fuit" style={{ left: '50%', top: '42%' }} />
-      <span className="tuto-noeud tuto-reconquis" style={{ left: '50%', top: '52%' }}>
-        <Icon name="star" />
-      </span>
-      {resistants.map((r, i) => {
-        const a = (i / resistants.length) * Math.PI * 2
-        return (
-          <span
-            key={r}
-            className="tuto-resistant"
-            style={{ '--dx': `${Math.cos(a) * 40}vmin`, '--dy': `${Math.sin(a) * 40}vmin`, left: `${50 + Math.cos(a) * 26}%`, top: `${52 + Math.sin(a) * 30}%`, animationDelay: `${i * 0.08}s` } as CSSProperties}
-          >
-            {r}
+    <div className="tuto-scene tuto-scene-forces" style={fondDeLaCarte()}>
+      {FORCES.map(f => (
+        <span key={f.theme} className="tuto-noeud tuto-front-theme" style={{ left: `${X_DES_COLONNES[f.front]}%`, top: Y_DES_FRONTS, animationDelay: `${1.6 + f.front * 0.15}s` }}>
+          <Icon name={f.theme} />
+        </span>
+      ))}
+      {FORCES.map((f, i) => (
+        <span
+          key={f.avatar}
+          className="tuto-force"
+          style={
+            {
+              left: `${X_DES_COLONNES[f.front]}%`,
+              top: Y_DES_FRONTS,
+              // Il part de sa place en bas, et monte au front de son thème : un écart en largeur de la scène (`cqw`).
+              '--dx': `${X_DES_COLONNES[f.depart] - X_DES_COLONNES[f.front]}cqw`,
+              animationDelay: `${0.5 + i * 0.12}s`,
+            } as CSSProperties
+          }
+        >
+          <span className="tuto-force-theme">
+            <Icon name={f.theme} />
           </span>
-        )
-      })}
+          <span className="tuto-force-avatar">{f.avatar}</span>
+          <span className="tuto-force-pions">
+            <i />
+            <i />
+            <i />
+          </span>
+        </span>
+      ))}
     </div>
   )
 }
 
-/** 5. Cinq assauts, puis les quatre surprises du butin qui s'allument au fil de la reconquête. */
+/**
+ * 5. Le Général : qui tient les douze maîtres des sentiers — ses douze couronnes en anneau autour de lui — appelle
+ * chaque soir deux pays pour le lendemain, qui s'allument « +50 % » (`APPEL`, `APPELS_PAR_JOUR`).
+ */
+function SceneDuGeneral() {
+  const appeles = ['allemagne', 'italie']
+  const general = { left: '22%', top: '58%' }
+  return (
+    <div className="tuto-scene tuto-scene-general" style={fondDeLaCarte()}>
+      <svg className="tuto-routes tuto-appels" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {appeles.map(c => {
+          const t = territoire(c)
+          return t ? <line key={c} x1={22} y1={58} x2={t.x} y2={t.y} vectorEffect="non-scaling-stroke" /> : null
+        })}
+      </svg>
+      <span className="tuto-general" style={general}>
+        {/* Ses douze maîtres, une couronne chacun, comme au bout de chaque sentier. */}
+        {Array.from({ length: 12 }, (_, k) => (
+          <i key={k} style={{ '--a': `${k * 30}deg`, animationDelay: `${0.2 + k * 0.06}s` } as CSSProperties}>
+            <Icon name="crown" />
+          </i>
+        ))}
+        <b>🦁</b>
+        <span className="tuto-general-appel">
+          <Icon name="megaphone" />
+        </span>
+      </span>
+      {appeles.map((c, k) => (
+        <span key={c} className="tuto-appele" style={{ ...ici(c), animationDelay: `${1.5 + k * 0.25}s` }}>
+          +50 %
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** 6. Cinq assauts, puis les quatre surprises du butin qui s'allument au fil de la reconquête. */
 function SceneDuButin() {
   return (
     <div className="tuto-scene tuto-scene-butin">
@@ -177,12 +240,17 @@ interface CarteDuTuto {
   scene: () => ReactNode
 }
 
-/** Les cinq images : une phrase chacune, et une ligne sous elle. */
+/**
+ * Les six images : une phrase chacune, et une ligne sous elle. La quatrième dit les assauts comptés et la
+ * coordination, la cinquième le Général, depuis le 7 décembre 2026 (« dire ici que les assauts sont limités par
+ * personne et qu'il faut se coordonner […] et s'il y a aussi des choses à savoir par rapport à un Général »).
+ */
 export const CARTES_DU_TUTO: readonly CarteDuTuto[] = [
   { titre: 'Les Amnésiens ont envahi la Terre', sous: 'Ils dévorent le savoir du monde, pays après pays.', scene: SceneDeLInvasion },
   { titre: 'Choisis un pays au front', sous: 'Juste à côté d’un pays déjà libre.', scene: SceneDuFront },
-  { titre: 'Chaque bonne réponse les repousse', sous: 'Trois assauts de dix questions, chaque jour.', scene: SceneDeLaReponse },
-  { titre: 'Tous ensemble, on reprend la Terre', sous: 'Tout le serveur joue sur la même carte.', scene: SceneEnsemble },
+  { titre: 'Chaque bonne réponse les repousse', sous: 'Plus la question est dure, plus elle frappe fort.', scene: SceneDeLaReponse },
+  { titre: 'Tous ensemble, on reprend la Terre', sous: 'Trois assauts par jour chacun : coordonnez-vous, chacun sur ses thèmes forts.', scene: SceneDesForces },
+  { titre: 'Suivez l’appel du Général', sous: 'Qui tient les 12 maîtres des sentiers désigne chaque soir 2 pays : +50 % le lendemain.', scene: SceneDuGeneral },
   { titre: 'Mène 5 assauts : le butin est à toi', sous: 'Quatre surprises, débloquées ensemble.', scene: SceneDuButin },
 ]
 
@@ -219,7 +287,7 @@ export function TutorielDeLInvasion({ onFini }: { onFini: () => void }) {
         className="inv-tuto"
         role="dialog"
         aria-modal="true"
-        aria-label="L’Invasion en cinq images"
+        aria-label="Comment jouer à l’Invasion"
         tabIndex={-1}
         onPointerDown={e => {
           depart.current = e.clientX

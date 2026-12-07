@@ -74,7 +74,12 @@ exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
 - **Un tutoriel en images** : « simplement et très visuel […] Il faut pas
   qu'il y ait trop de texte […] Le "Comment ça marche" n'est jamais utilisé
   […] quitte à pouvoir le rejouer après via un bouton » — cinq images, une
-  phrase chacune, « Revoir le tuto ».
+  phrase chacune, « Revoir le tuto ». Six depuis le 7 décembre 2026 : « dire
+  ici que les assauts sont limités par personne et qu'il faut se coordonner
+  pour que chacun affronte [selon ses] forces et s'il y a aussi des choses à
+  savoir par rapport à un Général » — la quatrième dit les trois assauts de
+  chacun et les thèmes forts, une cinquième l'appel du Général. La brèche et
+  le tir groupé restent aux écrans d'un territoire, où ils comptent.
 - **Une carte habitée** : « on ne sait pas trop ce que l'on fait et ce n'est
   pas assez "habité" […] j'aimerais pouvoir me projeter sur qui je combats !
   et surtout qui a repoussé et à quel endroit » — la carte peinte, les figures
