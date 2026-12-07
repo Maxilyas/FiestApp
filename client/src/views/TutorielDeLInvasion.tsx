@@ -52,12 +52,29 @@ function SceneDeLInvasion() {
   )
 }
 
-/** 2. La France libre et ses voisins au front, la carte qui s'approche : le doigt touche l'Italie. */
+/**
+ * Le cadrage qui approche la carte d'une poignée de territoires : tous dans le cadre, centrés, à `PART_DU_CADRE` de
+ * sa largeur et de sa hauteur au plus. Un point `p` (en %) se pose en `t + s × p`. La carte peinte s'approche avec
+ * eux, dans le même calque : agrandis seuls autour de la France, les points tombaient sur l'Atlantique et le
+ * Royaume-Uni sortait du cadre (le retour du propriétaire, le 7 décembre 2026).
+ */
+const PART_DU_CADRE = 70
+function cadrageSur(cles: readonly string[]): CSSProperties {
+  const places = cles.map(c => (c === BASE.cle ? BASE : territoire(c))).filter((t): t is NonNullable<typeof t> => !!t)
+  const xs = places.map(t => t.x)
+  const ys = places.map(t => t.y)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const s = Math.min(PART_DU_CADRE / Math.max(1, x1 - x0), PART_DU_CADRE / Math.max(1, y1 - y0), 2.4)
+  const t = (milieu: number) => `${(50 - s * milieu).toFixed(2)}%`
+  return { '--zx': t((x0 + x1) / 2), '--zy': t((y0 + y1) / 2), '--zs': s.toFixed(3) } as CSSProperties
+}
+
+/** 2. La France libre et ses voisins au front, la carte qui s'approche d'eux : le doigt touche l'Italie. */
 function SceneDuFront() {
   const voisins = voisinsDe(BASE.cle)
   return (
     <div className="tuto-scene tuto-scene-front" style={fondDeLaCarte()}>
-      <div className="tuto-zoom" style={{ transformOrigin: `${BASE.x}% ${BASE.y}%` }}>
+      <div className="tuto-zoom" style={cadrageSur([BASE.cle, ...voisins])}>
         <svg className="tuto-routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {voisins.map(v => {
             const t = territoire(v)

@@ -11937,7 +11937,7 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 
 /* Ses scènes. */
 .tuto-scene { position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 40%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630; }
-.tuto-scene-invasion, .tuto-scene-front, .tuto-scene-ensemble { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
+.tuto-scene-invasion, .tuto-scene-ensemble, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
 .tuto-figure { position: absolute; translate: -50% -72%; width: 15%; }
 .tuto-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; }
 /* 1. L'invasion : le vaisseau descend, les Amnésiens tombent, la brume monte, les lumières s'éteignent. */
@@ -11958,7 +11958,9 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
   from { opacity: 0; transform: translateY(-110%) scale(0.4); }
 }
 /* 2. Le front : la carte s'approche de la France, ses voisins s'allument, le doigt touche l'Italie. */
-.tuto-zoom { position: absolute; inset: 0; transform: scale(2.1); animation: tuto-zoom 1.1s ease-in-out 0.3s backwards; }
+/* La carte peinte s'approche avec ses points, dans le même calque : un point `p` se pose en `--z + --zs × p`
+   (`cadrageSur`), la France et tous ses voisins dans le cadre. Agrandis seuls, ils ne tombaient plus sur leurs terres. */
+.tuto-zoom { position: absolute; inset: 0; transform-origin: 0 0; transform: translate(var(--zx, 0%), var(--zy, 0%)) scale(var(--zs, 1)); animation: tuto-zoom 1.1s ease-in-out 0.3s backwards; }
 @keyframes tuto-zoom {
   from { transform: none; }
 }
