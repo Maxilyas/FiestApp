@@ -31,16 +31,20 @@ import { resultatDuDuel, type DuelRaconte, type ReleveDesDuels } from '../../../
 import type { Paliers } from '../../../shared/branches'
 import { SOUS_THEMES } from '../../../shared/sousThemes'
 import { sqlDansLaBase } from '../../../shared/horsDeLaBase'
+import { TAUX_A_PRIORI, niveauDeQuestion } from '../../../shared/campagne'
+import { deplier } from '../../../shared/cabinet/pieces'
+import { idDeLaBase } from './quizToutPret'
 import {
   JOUEURS_POUR_COMPARER,
   TRAITS_VIDES,
   JUMEAU_QCM_PAR_CATEGORIE,
-  NICHE_QUESTIONS_MIN,
+  borneDeWilson,
   personnaliteDe,
   rangDeKaamelott,
   rareteDe,
   ressemblanceDeSavoir,
   scoreDeSavoir,
+  seuilDesNiches,
   type AnneeDUnJoueur,
   type NicheDeLAnnee,
   type RecordDeLAnnee,
@@ -145,15 +149,20 @@ export interface LignesDeTous {
   fiches: { espace: string; soiree: string; quand: number; joueurs: number }[]
   /** Ses parties du quiz du jour : leur jour, et quand il les a commencées. */
   parties: { profil: string; jour: string; commenceeLe: number }[]
-  /** Ses réponses du quiz du jour, par catégorie et par mois, sans les questions annulées pour tous. */
-  duJour: { profil: string; categorie: string | null; mois: number; repondues: number; justes: number; chrono: number; ms: number }[]
+  /**
+   * Ses réponses du quiz du jour, par catégorie, par mois et par la difficulté estimée que la réserve garde à la
+   * question (de 1 à 5, null sans elle), sans les questions annulées pour tous.
+   */
+  duJour: { profil: string; categorie: string | null; mois: number; difficulte?: number | null; repondues: number; justes: number; chrono: number; ms: number }[]
   /**
    * Ses réponses de campagne, par mode, catégorie et mois : `repondues` et
-   * `justes` toutes ensemble ; `nues`, celles d'un QCM qui mesure son savoir —
-   * ni révision, ni Cabinet, ni réponse aidée (`reponseNue`) —, la seule base
-   * de sa précision (« une précision ne compte que les QCM »). Et la marche
-   * où la série a posé la question (`niveau`, `facile`… `expert`) : le niveau
-   * façon Kaamelott compare chacun à ce que tous font au même niveau.
+   * `justes` toutes ensemble ; `nues`, celles qui mesurent son savoir — un QCM
+   * nu, ni révision ni réponse aidée (`reponseNue`), ou du Cabinet une pièce
+   * jugée juste ou fausse sur une question de la base, le Pari et le Mot
+   * mystère —, la seule base de sa précision (« une précision ne compte que
+   * les QCM »). Et la marche où la partie a posé la question (`niveau`,
+   * `facile`… `expert`) : le niveau façon Kaamelott compare chacun à ce que
+   * tous font au même niveau, dans la même source.
    */
   campagne: { profil: string; mode: string; categorie: string | null; niveau: string | null; mois: number; repondues: number; justes: number; nues: number; nuesJustes: number }[]
   /** La première réponse de campagne de chacune de ses heures : ses jours joués, et l'heure de sa première partie. */
@@ -193,7 +202,10 @@ export interface JoueurDuReleve {
   parties: { jour: string; commenceeLe: number }[]
   /** Ses QCM par catégorie, mois par mois — sa bête noire dit ce qu'elle a gagné de son premier mois au dernier. */
   categoriesParMois: Map<string, { qcm: number; justes: number }[]>
-  /** Son savoir au-delà de ce qu'on attendait (`scoreDeSavoir`), sur ses QCM de campagne et de duel ; null sous le seuil. */
+  /**
+   * Son savoir au-delà de ce qu'on attendait (`scoreDeSavoir`), sur ses réponses de difficulté connue — la campagne et
+   * les duels, le Pari et le Mot mystère du Cabinet, le quiz du jour —, chacune à sa source et à sa marche ; null sous le seuil.
+   */
   savoir: number | null
 }
 
@@ -223,6 +235,15 @@ const MODE_DE_LA_CAMPAGNE = (mode: string): ModeDeLAnnee => (mode === 'duel' || 
 
 const douzeMois = () => Array.from({ length: 12 }, () => ({ qcm: 0, justes: 0 }))
 
+/**
+ * D'où vient une réponse dont la difficulté est connue, pour le niveau façon Kaamelott : chaque source a ses marches,
+ * et une réponse ne se compare qu'à ce que tous font à la même marche de la même source — une « difficile » du quiz du
+ * jour, estimée par la réserve, n'est pas une « difficile » de la campagne, tirée sur la mesure. Les soirées n'en sont
+ * pas : la marche de leurs questions ne se lit que dans leurs archives, et le relevé n'en ouvre aucune.
+ */
+export type SourceDuSavoir = 'campagne' | 'cabinet' | 'jour'
+export const cleDuNiveau = (source: SourceDuSavoir, niveau: string) => `${source}|${niveau}`
+
 interface Accumule {
   soirees: SoireeDuJoueur[]
   parties: { jour: string; commenceeLe: number }[]
@@ -237,7 +258,7 @@ interface Accumule {
   jours: Map<string, number | null>
   categories: Map<string, { qcm: number; justes: number }[]>
   parMode: Record<ModeDeLAnnee, number>
-  /** Ses QCM de campagne et de duel par marche (`facile`… `expert`) : le niveau façon Kaamelott. */
+  /** Ses réponses de difficulté connue par source et par marche (`cleDuNiveau` : `jour|facile`…) : le niveau façon Kaamelott. */
   parNiveau: Record<string, { qcm: number; justes: number }>
 }
 
@@ -331,6 +352,15 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
     a.parties.push({ jour: p.jour, commenceeLe: p.commenceeLe })
     noterUnJour(a, p.jour, p.commenceeLe)
   }
+  // Ce que tous font à chaque marche de chaque source : le niveau façon Kaamelott compare chacun à eux, pas à zéro.
+  const deTous: Record<string, { qcm: number; justes: number }> = {}
+  const noterUnNiveau = (a: Accumule, cle: string, qcm: number, justes: number) => {
+    if (qcm <= 0) return
+    for (const n of [(a.parNiveau[cle] ??= { qcm: 0, justes: 0 }), (deTous[cle] ??= { qcm: 0, justes: 0 })]) {
+      n.qcm += qcm
+      n.justes += justes
+    }
+  }
   for (const r of l.duJour) {
     const a = de(r.profil)
     a.parMode.jour += r.repondues
@@ -338,9 +368,9 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
     noterUneCategorie(a, r.categorie, r.mois, r.repondues, r.justes)
     a.reflexes += r.chrono
     a.reflexesMs += r.ms
+    // La difficulté estimée de la réserve, ramenée aux marches de la campagne comme le QG la juge (`niveauDeQuestion`).
+    if (typeof r.difficulte === 'number' && TAUX_A_PRIORI[r.difficulte] !== undefined) noterUnNiveau(a, cleDuNiveau('jour', niveauDeQuestion(r.difficulte)), r.repondues, r.justes)
   }
-  // Ce que tous font à chaque marche : le niveau façon Kaamelott compare chacun à eux, pas à zéro.
-  const deTous: Record<string, { qcm: number; justes: number }> = {}
   for (const r of l.campagne) {
     const a = de(r.profil)
     const mode = MODE_DE_LA_CAMPAGNE(r.mode)
@@ -348,13 +378,9 @@ export function releveDeLAnnee(l: LignesDeTous): ReleveDeLAnnee {
     if (mode === 'campagne') a.campagne += r.repondues
     noterDesQcm(a, r.mois, r.nues, r.nuesJustes)
     noterUneCategorie(a, r.categorie, r.mois, r.nues, r.nuesJustes)
-    // Une réponse nue seulement : ni révision, ni Cabinet, ni aidée — `nues` les écarte déjà.
-    if (r.niveau && r.nues > 0 && mode !== 'cabinet') {
-      for (const n of [(a.parNiveau[r.niveau] ??= { qcm: 0, justes: 0 }), (deTous[r.niveau] ??= { qcm: 0, justes: 0 })]) {
-        n.qcm += r.nues
-        n.justes += r.nuesJustes
-      }
-    }
+    // Une réponse nue seulement — `nues` écarte déjà les révisions, les aidées, les formes et le Filet. Le Cabinet a sa
+    // source : une « difficile » posée par le Pari ne se joue pas comme une « difficile » d'une série.
+    if (r.niveau) noterUnNiveau(a, cleDuNiveau(mode === 'cabinet' ? 'cabinet' : 'campagne', r.niveau), r.nues, r.nuesJustes)
   }
   const attendu = Object.fromEntries(Object.entries(deTous).map(([niveau, n]) => [niveau, n.justes / n.qcm]))
   for (const h of l.heures) noterUnJour(de(h.profil), jourDe(h.premiere), h.premiere)
@@ -520,7 +546,10 @@ export interface EntreeDeLAnnee {
     compagnon: { nom: string | null; espece: string; depuis: string } | null
     achats: readonly { nom: string | null; prix: number }[]
   }
-  /** Ses QCM de l'année aux questions de la base de la campagne, sous-thème par sous-thème (son nom et sa catégorie). */
+  /**
+   * Ses réponses de l'année jugées juste ou fausse, de tous les modes, sous-thème par sous-thème du catalogue (son nom
+   * et sa catégorie) : chacun la somme de la campagne, du Cabinet, du quiz du jour, des soirées et du Grand Prix.
+   */
   sousThemes: readonly NicheDeLAnnee[]
   /** La base de la campagne jouable aujourd'hui, et ce qu'il en a vu de toujours ; null quand elle ne se lit pas. */
   base: { questions: number; vues: number } | null
@@ -531,19 +560,24 @@ export interface EntreeDeLAnnee {
   exclus: ReadonlySet<string>
 }
 
-/** Ses sous-thèmes jugés (`NICHE_QUESTIONS_MIN`), du mieux réussi au moins bien — le plus joué à part égale. */
+/**
+ * Sa niche et son angle mort, parmi ses sous-thèmes les plus joués (`seuilDesNiches` : la moitié la plus jouée, et
+ * `NICHE_QUESTIONS_MIN` réponses au moins) : la forte à la plus haute borne basse de Wilson, la faible à la plus basse
+ * borne haute (`borneDeWilson`) — 92 % sur trois cents passe devant 100 % sur vingt. À borne égale, le plus joué, puis
+ * l'ordre des noms : deux lectures disent la même niche.
+ */
 export function nichesDe(sousThemes: readonly NicheDeLAnnee[]): { forte: NicheDeLAnnee; faible: NicheDeLAnnee | null } | null {
-  const part = (n: NicheDeLAnnee) => n.justes / n.questions
-  const juges = sousThemes
-    .filter(n => n.questions >= NICHE_QUESTIONS_MIN)
-    // Dans l'ordre des noms à part et à nombre égaux : deux lectures disent la même niche.
-    .sort((a, b) => part(b) - part(a) || b.questions - a.questions || (a.sousTheme < b.sousTheme ? -1 : a.sousTheme > b.sousTheme ? 1 : 0))
+  const seuil = seuilDesNiches(sousThemes.map(n => n.questions))
+  const juges = sousThemes.filter(n => n.questions >= seuil)
   if (juges.length === 0) return null
-  const [forte, ...autres] = juges
-  // La moins bonne : la dernière, et à part égale avec elle, la plus jouée.
-  const pire = autres.length > 0 ? Math.min(...autres.map(part)) : null
-  const faible = pire === null ? null : autres.filter(n => part(n) === pire).sort((a, b) => b.questions - a.questions)[0]
-  return { forte, faible }
+  const parNom = (a: NicheDeLAnnee, b: NicheDeLAnnee) => b.questions - a.questions || (a.sousTheme < b.sousTheme ? -1 : a.sousTheme > b.sousTheme ? 1 : a.categorie < b.categorie ? -1 : a.categorie > b.categorie ? 1 : 0)
+  const basse = (n: NicheDeLAnnee) => borneDeWilson(n.justes, n.questions, 'basse')
+  const haute = (n: NicheDeLAnnee) => borneDeWilson(n.justes, n.questions, 'haute')
+  const [forte, ...autres] = [...juges].sort((a, b) => basse(b) - basse(a) || parNom(a, b))
+  const [faible] = autres.sort((a, b) => haute(a) - haute(b) || parNom(a, b))
+  // Un angle mort mieux réussi que la niche n'en est pas un : 100 % sur vingt, à côté de 92 % sur trois cents, se
+  // taisait au rang de la forte, et l'écran l'aurait dit « angle mort ».
+  return { forte, faible: faible && faible.justes / faible.questions < forte.justes / forte.questions ? faible : null }
 }
 
 /** Les joueurs de l'année dont le savoir ressemble le plus au sien (`ressemblanceDeSavoir`), les plus proches d'abord. */
@@ -1079,24 +1113,36 @@ export class AnneeStore {
             args: [b.debut, b.fin],
           },
           { sql: 'SELECT json_group_array(json_array(profile_id, jour, commencee_le)) AS lignes FROM jour_parties WHERE jour >= ? AND jour < ?', args: [b.debut, b.fin] },
-          // Le quiz du jour par catégorie et par mois, sans les questions annulées pour tous — la catégorie lue dans la
-          // sous-requête, que `LIMIT -1` garde à part (`JourStore.savoirDe`).
+          // Le quiz du jour par catégorie, par mois et par difficulté estimée, sans les questions annulées pour tous — la
+          // catégorie lue dans la sous-requête, que `LIMIT -1` garde à part (`JourStore.savoirDe`). La difficulté, celle que
+          // la réserve garde à la question (le niveau façon Kaamelott) : lue une fois par question tirée de l'année, pas
+          // une fois par réponse — la jointure se fait sur ce petit ensemble.
           {
-            sql: `SELECT json_group_array(json_array(profile_id, categorie, mois, repondues, justes, chrono, ms)) AS lignes FROM (
-                    SELECT profile_id, categorie, mois, COUNT(choix) AS repondues, COALESCE(SUM(juste), 0) AS justes,
+            sql: `SELECT json_group_array(json_array(profile_id, categorie, mois, difficulte, repondues, justes, chrono, ms)) AS lignes FROM (
+                    SELECT profile_id, categorie, mois, difficulte, COUNT(choix) AS repondues, COALESCE(SUM(juste), 0) AS justes,
                            SUM(CASE WHEN juste = 1 AND ms IS NOT NULL THEN 1 ELSE 0 END) AS chrono,
                            SUM(CASE WHEN juste = 1 AND ms IS NOT NULL THEN ms ELSE 0 END) AS ms
                     FROM (SELECT r.profile_id AS profile_id, json_extract(t.questions, '$[' || r.question || '].categorie') AS categorie,
-                                 CAST(substr(r.jour, 6, 2) AS INTEGER) - 1 AS mois, r.choix AS choix, r.juste AS juste, r.ms AS ms
+                                 CAST(substr(r.jour, 6, 2) AS INTEGER) - 1 AS mois, r.choix AS choix, r.juste AS juste, r.ms AS ms, d.difficulte AS difficulte
                           FROM jour_reponses r JOIN jour_tirages t ON t.jour = r.jour
+                          LEFT JOIN (SELECT tq.jour AS jour, CAST(q.key AS INTEGER) AS question,
+                                            CASE WHEN json_valid(res.metadonnees) THEN
+                                              CASE WHEN NOT COALESCE(json_extract(res.metadonnees, '$.horsBase'), 0) THEN json_extract(res.metadonnees, '$.difficulte') END
+                                            END AS difficulte
+                                     FROM jour_tirages tq, json_each(tq.questions) q JOIN jour_reserve res ON res.id = json_extract(q.value, '$.reserveId')
+                                     WHERE tq.jour >= ? AND tq.jour < ?
+                                     LIMIT -1) d ON d.jour = r.jour AND d.question = r.question
                           WHERE r.jour >= ? AND r.jour < ?
                             AND NOT EXISTS (SELECT 1 FROM json_each(t.annulees) a WHERE a.value = r.question)
                           LIMIT -1)
-                    GROUP BY profile_id, categorie, mois)`,
-            args: [b.debut, b.fin],
+                    GROUP BY profile_id, categorie, mois, difficulte)`,
+            args: [b.debut, b.fin, b.debut, b.fin],
           },
           // La campagne, par mode, catégorie, marche et mois — la marche, dans le même regroupement : le niveau façon
-          // Kaamelott ne coûte pas une lecture de plus, seulement des groupes de plus.
+          // Kaamelott ne coûte pas une lecture de plus, seulement des groupes de plus. Ce qui mesure le savoir (`nue`) :
+          // un QCM nu de la campagne — ni révision, ni aidé, ni d'une forme —, ou du Cabinet une pièce jugée juste ou
+          // fausse sur une question de la base, le Pari et le Mot mystère, sans pouvoir — jamais le Filet, qui se juge à
+          // l'écart, ni ce qui n'est pas de la base.
           {
             sql: `SELECT json_group_array(json_array(profile_id, mode, categorie, niveau, mois, repondues, justes, nues, nues_justes)) AS lignes FROM (
                     SELECT profile_id, mode, categorie, niveau, mois, SUM(repondue) AS repondues, SUM(juste) AS justes, SUM(nue) AS nues, SUM(nue * juste) AS nues_justes
@@ -1105,8 +1151,11 @@ export class AnneeStore {
                                  json_extract(s.questions, '$[' || r.position || '].niveau') AS niveau,
                                  ${mois('r.repondue_le')} AS mois,
                                  CASE WHEN r.choix IS NOT NULL THEN 1 ELSE 0 END AS repondue, r.juste AS juste,
-                                 CASE WHEN r.choix IS NOT NULL AND s.mode NOT IN ('revision', 'cabinet', 'expedition')
-                                       AND r.joker IS NULL AND r.forme IS NULL AND ${horsDuCarnet} THEN 1 ELSE 0 END AS nue
+                                 CASE WHEN r.choix IS NOT NULL AND r.joker IS NULL AND ${horsDuCarnet}
+                                       AND ((s.mode NOT IN ('revision', 'cabinet', 'expedition') AND r.forme IS NULL)
+                                         OR (s.mode = 'cabinet' AND json_extract(s.questions, '$[' || r.position || '].cabinet.jeu') IN ('pari', 'mot')
+                                             AND ${sqlDansLaBase('r.reserve_id')}))
+                                      THEN 1 ELSE 0 END AS nue
                           FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
                           WHERE ${seriesDeLAnnee}
                           LIMIT -1)
@@ -1166,10 +1215,11 @@ export class AnneeStore {
       soirees: lignesDe<[string, string, string, number, string]>(soirees).map(([profil, espace, soiree, creeLe, detail]) => ({ profil, espace, soiree, creeLe: Number(creeLe), detail: String(detail) })),
       fiches: fiches.map(f => ({ espace: f.spaceId, soiree: f.id, quand: f.quand, joueurs: f.joueurs })),
       parties: lignesDe<[string, string, number]>(parties).map(([profil, jour, commenceeLe]) => ({ profil, jour, commenceeLe: Number(commenceeLe) })),
-      duJour: lignesDe<[string, string | null, number, number, number, number, number]>(duJour).map(([profil, categorie, mois, repondues, justes, chrono, ms]) => ({
+      duJour: lignesDe<[string, string | null, number, number | null, number, number, number, number]>(duJour).map(([profil, categorie, mois, difficulte, repondues, justes, chrono, ms]) => ({
         profil,
         categorie,
         mois: Number(mois),
+        difficulte: Number.isInteger(difficulte) ? Number(difficulte) : null,
         repondues: Number(repondues),
         justes: Number(justes),
         chrono: Number(chrono),
@@ -1244,29 +1294,71 @@ export class AnneeStore {
                     UNION ALL SELECT 'eclat', '', prix FROM profile_eclats_achetes WHERE profile_id = ? AND created_at >= ? AND created_at < ?)`,
             args: Array.from({ length: 7 }, () => [p.id, b.debutMs, b.finMs]).flat(),
           },
-          // Ses niches : ses QCM de l'année aux questions de la base, par sous-thème — celui que la série a gardé, sinon la
-          // question elle-même, que la base dira (une série d'avant ne gardait pas le sous-thème). Ni le Cabinet, qui pose
-          // des pièces, ni l'Expédition et ses formes : des QCM seulement.
+          // Ses niches, de tous les modes, fondues ensuite sous la clé du catalogue (`sousThemesDesLignes`). D'abord la
+          // campagne et le Cabinet : ses réponses de l'année aux questions de la base, par sous-thème — celui que la pièce
+          // a gardé, sinon la question elle-même, que la base dira (une série d'avant ne gardait pas le sous-thème). Du
+          // Cabinet, les pièces jugées juste ou fausse sur une question de la base — le Pari et le Mot mystère, lus au jeu
+          // que la pièce garde —, jamais le Filet, qui se juge à l'écart ; ni l'Expédition et ses formes.
           {
             sql: `SELECT json_group_array(json_array(question, sous_theme, categorie, n, justes)) AS lignes FROM (
                     SELECT CASE WHEN sous_theme IS NULL THEN question END AS question, sous_theme, categorie, COUNT(*) AS n, SUM(juste) AS justes
-                    FROM (SELECT r.reserve_id AS question, r.juste AS juste,
+                    FROM (SELECT r.reserve_id AS question, r.juste AS juste, s.mode AS mode,
                                  CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].sousTheme') END AS sous_theme,
-                                 CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].categorie') END AS categorie
+                                 CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].categorie') END AS categorie,
+                                 CASE WHEN json_valid(s.questions) THEN json_extract(s.questions, '$[' || r.position || '].cabinet.jeu') END AS jeu
                           FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
                           WHERE s.profile_id = ? AND s.commencee_le >= ? AND s.commencee_le < ? AND r.repondue_le >= ? AND r.repondue_le < ?
-                            AND r.choix IS NOT NULL AND s.mode NOT IN ('cabinet', 'expedition') AND ${sqlDansLaBase('r.reserve_id')}
+                            AND r.choix IS NOT NULL AND s.mode <> 'expedition' AND ${sqlDansLaBase('r.reserve_id')}
                           LIMIT -1)
+                    WHERE mode <> 'cabinet' OR jeu IN ('pari', 'mot')
                     GROUP BY 1, sous_theme, categorie)`,
             args: [p.id, b.debutMs - 24 * HEURE_MS, b.finMs, b.debutMs, b.finMs],
           },
-          // Les questions de la base auxquelles il a répondu, de toujours : la base que la page compare se lit en mémoire.
+          // Le quiz du jour : ses QCM de l'année, sans les annulées pour tous, sous le sous-thème que la réserve garde à
+          // la question — s'il est de sa catégorie, comme « Reclasser » le relit (`JourStore.reclasser`).
+          {
+            sql: `SELECT json_group_array(json_array(categorie, sous_theme, n, justes)) AS lignes FROM (
+                    SELECT categorie, sous_theme, COUNT(*) AS n, SUM(juste) AS justes
+                    FROM (SELECT q.categorie AS categorie, x.juste AS juste,
+                                 CASE WHEN json_valid(q.metadonnees) THEN
+                                   CASE WHEN json_extract(q.metadonnees, '$.categorie') = q.categorie AND NOT COALESCE(json_extract(q.metadonnees, '$.horsBase'), 0)
+                                        THEN json_extract(q.metadonnees, '$.sousTheme') END
+                                 END AS sous_theme
+                          FROM (SELECT json_extract(t.questions, '$[' || r.question || '].reserveId') AS reserve, r.juste AS juste
+                                FROM jour_reponses r JOIN jour_tirages t ON t.jour = r.jour
+                                WHERE r.profile_id = ? AND r.jour >= ? AND r.jour < ? AND r.choix IS NOT NULL
+                                  AND NOT EXISTS (SELECT 1 FROM json_each(t.annulees) a WHERE a.value = r.question)
+                                LIMIT -1) x
+                          JOIN jour_reserve q ON q.id = x.reserve
+                          LIMIT -1)
+                    WHERE sous_theme IS NOT NULL
+                    GROUP BY categorie, sous_theme)`,
+            args: [p.id, b.debut, b.fin],
+          },
+          // Le Grand Prix : ses sauts de toujours, hors des essais du QG, sur les questions de la campagne que le vivier
+          // garde (`reserveId`) — la base dira leur sous-thème ; ceux de l'année à part, pour ses niches.
+          {
+            sql: `SELECT json_group_array(json_array(question, de_l_annee, n, justes)) AS lignes FROM (
+                    SELECT CASE WHEN json_valid(q.question) THEN json_extract(q.question, '$.reserveId') END AS question,
+                           CASE WHEN r.repondue_le >= ? AND r.repondue_le < ? THEN 1 ELSE 0 END AS de_l_annee, COUNT(*) AS n, SUM(r.juste) AS justes
+                    FROM grand_prix_courses c
+                    JOIN grand_prix_reponses r ON r.course_id = c.id
+                    JOIN grand_prix_questions q ON q.grand_prix_id = c.grand_prix_id AND q.rang = r.rang
+                    WHERE c.profile_id = ? AND c.essai = 0 AND r.choix IS NOT NULL AND q.source = 'campagne'
+                    GROUP BY 1, 2)`,
+            args: [b.debutMs, b.finMs, p.id],
+          },
+          // Les questions qu'il a répondues en campagne et au Cabinet, de toujours : une pièce composée du Cabinet — le
+          // Quiz, l'Éclair, une frise de sujet — se déplie ensuite en ses questions (`deplier`), comme toute la campagne
+          // lit ses vues ; la base que la page compare se lit en mémoire, et dit ce qui n'en est pas.
           {
             sql: `SELECT json_group_array(DISTINCT r.reserve_id) AS lignes
                   FROM campagne_series s JOIN campagne_reponses r ON r.serie_id = s.id
-                  WHERE s.profile_id = ? AND r.choix IS NOT NULL AND ${sqlDansLaBase('r.reserve_id')}`,
+                  WHERE s.profile_id = ? AND r.choix IS NOT NULL`,
             args: [p.id],
           },
+          // Les questions de la base de ses soirées de toujours (le quiz tout prêt), qu'il a répondues.
+          lectureDeLaBaseEnSoiree(p.id),
           // Ses QCM de soirée, lus dans les archives mêmes, sans les faire voyager : sa réponse, son temps, et ce que la
           // salle en a fait — son record, son coup de génie, son piège (`ArchiveStore.joueurDuProfil` lit de même).
           ...(siennes.length > 0 ? [lectureDesQuestionsDeSoiree(p.id, siennes)] : []),
@@ -1287,7 +1379,7 @@ export class AnneeStore {
         return null
       }),
     ])
-    const [reponses, justes, podiums, compagnons, achats, sousThemesLus, vuesLues, questions] = lots
+    const [reponses, justes, podiums, compagnons, achats, sousThemesLus, duJourLus, grandPrixLus, vuesLues, baseEnSoiree, questions] = lots
     const reponsesDuJour = lignesDe<[string, number, number | null, number]>(reponses).map(([jour, question, ms, juste]) => ({
       jour,
       question: Number(question),
@@ -1296,6 +1388,8 @@ export class AnneeStore {
     }))
     const questionsDeSoiree = questions ? questionsDeSoireeLues(questions) : []
     const partiel = { reponsesDuJour, questionsDeSoiree }
+    const grandPrixLu = lignesDe<LigneDuGrandPrix>(grandPrixLus).map(([question, deLAnnee, n, justes]): LigneDuGrandPrix => [question, Number(deLAnnee), Number(n), Number(justes)])
+    const baseEnSoireeLue = lignesDe<LigneDeLaBaseEnSoiree>(baseEnSoiree).map(([cle, id, qcm, n, justes]): LigneDeLaBaseEnSoiree => [String(cle), String(id), Number(qcm), Number(n), Number(justes)])
 
     // Ceux qui ne tiennent aucun record et ne sont le jumeau de personne : les masqués du classement — de mémoire — et les
     // suspendus, que le solde de tous a dits. Jamais lui : il se voit lui-même, comme dans tout classement.
@@ -1357,8 +1451,18 @@ export class AnneeStore {
             : null,
         achats: lignesDe<[string, string, number]>(achats).map(([sorte, cle, prix]) => ({ nom: nomDUnAchat(sorte, cle), prix: Number(prix) })),
       },
-      sousThemes: sousThemesDesLignes(lignesDe<[string | null, string | null, string | null, number, number]>(sousThemesLus), laBase),
-      base: laBase ? { questions: laBase.questions, vues: lignesDe<string>(vuesLues).filter(id => laBase.laQuestion(String(id)) !== null).length } : null,
+      sousThemes: sousThemesDesLignes(
+        [
+          ...lignesDe<LigneDeNiche>(sousThemesLus),
+          ...lignesDe<[string, string, number, number]>(duJourLus).map(([categorie, sousTheme, n, justes]): LigneDeNiche => [null, sousTheme, categorie, n, justes]),
+          ...grandPrixLu.flatMap(([question, deLAnnee, n, justes]): LigneDeNiche[] => (deLAnnee === 1 ? [[question, null, null, n, justes]] : [])),
+          ...lignesDeSoireeALaBase(baseEnSoireeLue, new Set(siennes.map(s => s.cle))),
+        ],
+        laBase,
+      ),
+      base: laBase
+        ? { questions: laBase.questions, vues: vuesDeLaBase({ repondues: lignesDe<string>(vuesLues), grandPrix: grandPrixLu, soirees: baseEnSoireeLue }, laBase) }
+        : null,
       exclus,
     }
     const resultat = anneeDe(entree)
@@ -1448,14 +1552,80 @@ function lectureDesQuestionsDeSoiree(profileId: string, siennes: readonly Soiree
 }
 
 /**
- * Ses réponses par sous-thème, de ce que ses séries ont gardé — une ligne sans sous-thème dit sa question, que la base
- * en mémoire range — : chaque sous-thème sous son nom du catalogue, dans sa catégorie (« france » n'est pas le même en
- * cuisine et en géographie). Une question que la base ne connaît plus, sans sous-thème gardé, ne se range nulle part.
+ * Ses réponses aux questions de la base dans ses soirées de toujours — un quiz tout prêt les garde sous leur identifiant
+ * préfixé (`idDansLeQuiz`) —, soirée par soirée et question par question, lues dans les archives mêmes sans les faire
+ * voyager : chacune de ses réponses données rejoint la question de sa partie, à son rang. Les soirées de toujours, pour
+ * ce qu'il a vu de la base ; l'appelant garde celles de l'année qui comptent pour ses niches, et leurs seuls QCM.
  */
-export function sousThemesDesLignes(
-  lignes: readonly [question: string | null, sousTheme: string | null, categorie: string | null, n: number, justes: number][],
-  base: { laQuestion: (id: string) => { categorie: string; sousTheme: string } | null } | null,
-): NicheDeLAnnee[] {
+function lectureDeLaBaseEnSoiree(profileId: string) {
+  return {
+    sql: `SELECT json_group_array(json_array(cle, id, qcm, n, justes)) AS lignes FROM (
+            SELECT cle, id, qcm, COUNT(*) AS n, SUM(juste) AS justes
+            FROM (SELECT x.espace || '|' || x.soiree AS cle,
+                         json_extract(pk.value, '$.questions[' || CAST(json_extract(a.value, '$.qIndex') AS INTEGER) || '].id') AS id,
+                         CASE WHEN json_extract(a.value, '$.kind') = 'choice' THEN 1 ELSE 0 END AS qcm,
+                         CASE WHEN json_extract(a.value, '$.correct') THEN 1 ELSE 0 END AS juste
+                  FROM (SELECT s.space_id AS espace, s.id AS soiree, s.data AS data, json_extract(p.value, '$.id') AS joueur
+                        FROM profile_xp px JOIN soirees s ON s.space_id = px.space_id AND s.id = px.soiree_id,
+                             json_each(CASE WHEN json_valid(s.data) THEN s.data ELSE '{}' END, '$.players') p
+                        WHERE px.profile_id = ? AND json_extract(p.value, '$.profileId') = ?) x,
+                       json_each(x.data, '$.answers') a, json_each(x.data, '$.packs') pk
+                  WHERE json_extract(a.value, '$.playerId') = x.joueur AND json_extract(a.value, '$.answered')
+                    AND pk.key = json_extract(a.value, '$.sessionId')
+                  LIMIT -1)
+            WHERE id LIKE 'base-%'
+            GROUP BY cle, id, qcm)`,
+    args: [profileId, profileId],
+  }
+}
+
+/** Une ligne de ses niches : sa question (que la base rangera), ou son sous-thème et sa catégorie déjà dits ; ses réponses et ses justes. */
+export type LigneDeNiche = [question: string | null, sousTheme: string | null, categorie: string | null, n: number, justes: number]
+/** Ses sauts du Grand Prix sur une question de la campagne : de l'année (1) ou d'avant (0), combien, combien de justes. */
+export type LigneDuGrandPrix = [question: string | null, deLAnnee: number, n: number, justes: number]
+/** Ses réponses en soirée à une question de la base (`base-…`), soirée par soirée : un QCM (1) ou non, combien, combien de justes. */
+export type LigneDeLaBaseEnSoiree = [cle: string, id: string, qcm: number, n: number, justes: number]
+
+/**
+ * Ses QCM de soirée posés d'une question de la base, dans ses soirées de l'année qui comptent (`siennes`, la règle de
+ * tout le relevé : une soirée jouée seul ne compte pas) — une estimation n'en est jamais une. Une question écrite à la
+ * main n'a rien à dire d'un sous-thème.
+ */
+export function lignesDeSoireeALaBase(lignes: readonly LigneDeLaBaseEnSoiree[], siennes: ReadonlySet<string>): LigneDeNiche[] {
+  return lignes.flatMap(([cle, id, qcm, n, justes]): LigneDeNiche[] => {
+    const dansLaBase = idDeLaBase(id)
+    return dansLaBase && qcm === 1 && siennes.has(cle) ? [[dansLaBase, null, null, n, justes]] : []
+  })
+}
+
+/**
+ * Combien de questions de la base il a vues de toujours, tous modes : ses réponses de campagne et du Cabinet — une
+ * pièce composée dépliée en ses questions (`deplier`, la règle de toute la campagne) —, ses sauts du Grand Prix et ses
+ * réponses en soirée aux questions du quiz tout prêt, chacune une fois ; la base d'aujourd'hui dit ce qui en est.
+ */
+export function vuesDeLaBase(
+  lu: { repondues: readonly string[]; grandPrix: readonly LigneDuGrandPrix[]; soirees: readonly LigneDeLaBaseEnSoiree[] },
+  base: { laQuestion: (id: string) => unknown },
+): number {
+  const vues = new Set<string>()
+  for (const id of lu.repondues) for (const q of deplier(String(id))) vues.add(q)
+  for (const [question] of lu.grandPrix) if (question) vues.add(question)
+  for (const [, id] of lu.soirees) {
+    const dansLaBase = idDeLaBase(id)
+    if (dansLaBase) vues.add(dansLaBase)
+  }
+  let n = 0
+  for (const id of vues) if (base.laQuestion(id) !== null) n++
+  return n
+}
+
+/**
+ * Ses réponses par sous-thème, de tous les modes — une ligne sans sous-thème dit sa question, que la base en mémoire
+ * range — : chaque sous-thème sous sa clé du catalogue, dans sa catégorie (« france » n'est pas le même en cuisine et
+ * en géographie), où la campagne, le Cabinet, le quiz du jour, les soirées et le Grand Prix s'additionnent ; son nom,
+ * celui du catalogue. Une question que la base ne connaît plus, sans sous-thème gardé, ne se range nulle part.
+ */
+export function sousThemesDesLignes(lignes: readonly LigneDeNiche[], base: { laQuestion: (id: string) => { categorie: string; sousTheme: string } | null } | null): NicheDeLAnnee[] {
   const par = new Map<string, NicheDeLAnnee>()
   for (const [question, sousTheme, categorie, n, justes] of lignes) {
     const lue = sousTheme && categorie ? { categorie, sousTheme } : question && base ? base.laQuestion(String(question)) : null

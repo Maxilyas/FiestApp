@@ -549,9 +549,10 @@ export interface AnneeDUnJoueur {
   }
   // ——— Le deuxième lot d'écrans (le propriétaire, le 7 décembre 2026, après la première version) ———
   /**
-   * « Les sous-catégories, les thèmes niche où la personne est plus forte ou plus mauvaise » : ses sous-thèmes de la
-   * base de la campagne (`sousTheme` d'une question), à `NICHE_QUESTIONS_MIN` réponses au moins chacun, le mieux et le
-   * moins bien réussi — deux distincts, ou la forte seule.
+   * « Les sous-catégories, les thèmes niche où la personne est plus forte ou plus mauvaise » : ses sous-thèmes du
+   * catalogue (`SOUS_THEMES`), ses réponses de tous les modes fondues sous chacun, et parmi les plus joués seulement
+   * (`seuilDesNiches`), le mieux et le moins bien réussi au regard de leur nombre (`borneDeWilson`) — deux distincts,
+   * ou la forte seule. `questions` et `justes` disent la part brute.
    */
   niches: {
     forte: NicheDeLAnnee
@@ -570,7 +571,8 @@ export interface AnneeDUnJoueur {
   /**
    * « Ton niveau estimé, sur une échelle de personnages de Kaamelott » : son rang sur `ECHELLE_DE_KAAMELOTT`
    * (`rangDeKaamelott`), tiré de la part des joueurs de l'année qu'il dépasse au savoir (`scoreDeSavoir`) — dès
-   * `KAAMELOTT_QCM_MIN` réponses dont la difficulté est connue (la campagne, les duels), et `JOUEURS_POUR_COMPARER`
+   * `KAAMELOTT_QCM_MIN` réponses dont la difficulté est connue (la campagne et les duels, le Pari et le Mot mystère du
+   * Cabinet, le quiz du jour — chacune comparée à tous à la même marche de la même source), et `JOUEURS_POUR_COMPARER`
    * joueurs classés.
    */
   kaamelott: {
@@ -621,8 +623,51 @@ export interface RecordDeLAnnee {
 
 // ——— Le deuxième lot : ses règles pures ———
 
-/** Un sous-thème ne se juge qu'à ce nombre de réponses : sous lui, deux bonnes réponses feraient une « niche ». */
-export const NICHE_QUESTIONS_MIN = 8
+/**
+ * Un sous-thème ne se juge qu'à ce nombre de réponses au moins, tous modes confondus. Huit d'abord, quand seule la
+ * campagne comptait ; quinze depuis que ses réponses de tous les modes s'additionnent (le propriétaire, le 7 décembre
+ * 2026 : « un minimum pour que ça compte ») — les comptes grandissent, et le seuil devait se sentir. C'est un plancher :
+ * le vrai seuil suit son volume (`seuilDesNiches`).
+ */
+export const NICHE_QUESTIONS_MIN = 15
+
+/**
+ * Le seuil d'une niche, à son volume : le plus grand de `NICHE_QUESTIONS_MIN` et de la médiane de ses réponses par
+ * sous-thème — tous ceux qu'il a joués, de tous les modes. Le propriétaire, le même jour : « j'ai fait 7000 questions
+ * mais on me dit que je suis mauvais dans un sous-thème où j'ai répondu qu'à 15 questions, c'est pas représentatif ».
+ * Un plancher fixe ne suffisait pas : seule la moitié la plus jouée de ses sous-thèmes peut être une niche. À cent
+ * réponses, quinze suffisent ; à sept mille, un sous-thème de quinze n'est jamais « ton angle mort ».
+ */
+export function seuilDesNiches(comptes: readonly number[]): number {
+  const joues = comptes.filter(n => Number.isFinite(n) && n > 0).sort((a, b) => a - b)
+  if (joues.length === 0) return NICHE_QUESTIONS_MIN
+  const milieu = joues.length >> 1
+  const mediane = joues.length % 2 === 1 ? joues[milieu] : (joues[milieu - 1] + joues[milieu]) / 2
+  // Arrondie au-dessus : on compte des réponses entières, et « au moins 17,5 » se lit « au moins 18 ».
+  return Math.max(NICHE_QUESTIONS_MIN, Math.ceil(mediane))
+}
+
+/**
+ * La confiance qu'on prend sur la part de bonnes réponses d'un sous-thème : 1,645, l'intervalle de Wilson à 90 %. La
+ * part brute classait 100 % sur vingt devant 92 % sur trois cents, et 40 % sur vingt derrière 45 % sur quatre cents :
+ * le hasard de vingt questions passait pour du savoir. Un choix de produit (`docs/reference/baremes.md`).
+ */
+export const Z_DES_NICHES = 1.645
+
+/**
+ * Une borne de l'intervalle de Wilson de `justes` sur `questions` : la part la plus basse (`basse`) ou la plus haute
+ * (`haute`) que ces réponses laissent croire, d'autant plus serrée qu'elles sont nombreuses. La niche forte est celle
+ * dont la borne basse est la plus haute — sûrement bonne —, l'angle mort celui dont la borne haute est la plus basse —
+ * sûrement faible. Sans réponse, tout est possible : 0 en bas, 1 en haut.
+ */
+export function borneDeWilson(justes: number, questions: number, sens: 'basse' | 'haute', z: number = Z_DES_NICHES): number {
+  if (!(questions > 0)) return sens === 'basse' ? 0 : 1
+  const p = Math.max(0, Math.min(1, justes / questions))
+  const z2 = z * z
+  const centre = (p + z2 / (2 * questions)) / (1 + z2 / questions)
+  const marge = (z / (1 + z2 / questions)) * Math.sqrt((p * (1 - p)) / questions + z2 / (4 * questions * questions))
+  return sens === 'basse' ? Math.max(0, centre - marge) : Math.min(1, centre + marge)
+}
 
 /** Le niveau façon Kaamelott ne se dit qu'à ce nombre de réponses à difficulté connue. */
 export const KAAMELOTT_QCM_MIN = 50
@@ -663,7 +708,9 @@ export function rangDeKaamelott(plusQue: number): number {
  * Le savoir d'un joueur, au-delà de ce qu'on attendait de lui : la moyenne, sur ses réponses, de « juste » moins la
  * réussite de tous à la même difficulté (`attendu`). Une question difficile réussie vaut plus qu'une facile, et les
  * sentiers qui posent plus dur à qui monte ne le punissent pas : on le compare à ce que tous font au même niveau.
- * Null sous `KAAMELOTT_QCM_MIN` réponses de difficulté connue.
+ * Une clé est une marche d'une source (`jour|difficile`, au serveur) : deux sources ne mesurent pas leurs marches de
+ * la même façon, et une réponse ne se compare qu'à la sienne. Null sous `KAAMELOTT_QCM_MIN` réponses de difficulté
+ * connue, toutes sources ensemble.
  */
 export function scoreDeSavoir(
   parNiveau: Readonly<Record<string, { qcm: number; justes: number }>>,
