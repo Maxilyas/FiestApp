@@ -107,7 +107,7 @@ function HorsDeSesJours() {
   return (
     <div className="player-shell campagne inv-page">
       <Sortie />
-      <TeteDeLInvasion etiquette="L’Invasion" />
+      <TeteDeLInvasion etiquette="Hors saison" />
       <p className="card">Les Amnésiens ne sont pas là en ce moment. L’Invasion reviendra : l’accueil te le dira.</p>
       <a className="btn btn-primary btn-big btn-block" href="/">
         <Icon name="home" />
@@ -539,7 +539,8 @@ function TeteDeLInvasion({ etiquette, onTuto, children }: { etiquette: string; o
           </button>
         )}
       </div>
-      <p className="muted">Les Amnésiens dévorent le savoir du monde : chaque bonne réponse lui en rend.</p>
+      {/* L'espace fine insécable devant les deux-points : en 360 de large, ils passaient seuls en tête de la seconde ligne. */}
+      <p className="muted">{espacesFines('Les Amnésiens dévorent le savoir du monde : chaque bonne réponse lui en rend.')}</p>
       {children}
     </header>
   )

@@ -6,9 +6,10 @@
 // de Léa : la carte, un territoire à brèche, le bastion, un territoire appelé
 // où le tir groupé est à portée, un assaut — une bonne réponse, une fausse —,
 // sa fin, l'escouade qu'elle complète et la Russie libérée, la carte d'après,
-// l'appel du Général, le volet des sentiers et son point d'or, la plaque de
-// la saison close. À chaque photo, ce qui élargit la page et de combien elle
-// défile. Le client construit d'abord (`npm run build -w client`).
+// la chronique et les héros, l'appel du Général, l'épingle de l'accueil et son
+// point d'or, la plaque de la saison close. À chaque photo, ce qui élargit la
+// page et de combien elle défile. Le client construit d'abord
+// (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-invasion.ts [dossier] [ivoire]
 import { createRequire } from 'node:module'
@@ -33,6 +34,13 @@ function chargerPlaywright(): any {
 const { chromium } = chargerPlaywright()
 
 const H = 3_600_000
+/** Les tailles de téléphone où l'accueil tient sur un écran (`rendu-accueil.ts`) : l'épingle s'y mesure à chacune. */
+const TAILLES_DE_L_ACCUEIL = [
+  [360, 640],
+  [360, 740],
+  [390, 844],
+  [412, 915],
+] as const
 // Le vendredi 18 décembre 2026 à midi, heure de Paris : la veille de la saison de Noël.
 const VEILLE = Date.UTC(2026, 11, 18, 11, 0)
 /** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
@@ -129,27 +137,62 @@ try {
     const large = mesure.large > mesure.largeur ? ` — PLUS LARGE QUE L’ÉCRAN : ${mesure.large} px` : ''
     console.log(`${nom}.png · ${(mesure.haut / mesure.ecran).toFixed(2)} écran(s)${large}`)
   }
-  const ouvrirLInvasion = async (p: any) => {
+  const ouvrirLInvasion = async (p: any, onglet = '') => {
     // Une page neuve : à la même adresse, seul le fragment changerait, et rien ne se relirait.
     await p.goto('about:blank')
-    await p.goto(`${banc.url}/campagne#invasion`)
+    await p.goto(`${banc.url}/invasion${onglet}`)
     await p.waitForSelector('.inv-tete')
     // Une fonction, jamais un texte : la politique de sécurité des pages refuse `eval`. Le serveur ne se type pas avec le DOM.
     await p.waitForFunction(() => !(globalThis as { document?: { querySelector(s: string): unknown } }).document?.querySelector('[aria-busy="true"]'))
   }
 
-  /** Hors de ses jours, l'Invasion n'existe pas : son adresse ramène aux sentiers, sans la barre des volets. */
+  /**
+   * L'épingle de l'accueil, comme celle du Sphinx (`rendu-sphinx.ts`) : rien de ce qu'on touche sous elle — un demi-pixel
+   * de filet partagé, pas plus —, sa cible de 44 px, et l'accueil qui ne défile pas pour elle (règle `profil.md`).
+   */
+  const mesurerLEpingle = async (p: any, quand: string) => {
+    for (const [largeur, hauteur] of TAILLES_DE_L_ACCUEIL) {
+      await p.setViewportSize({ width: largeur, height: hauteur })
+      await p.reload()
+      await p.waitForSelector('.inv-epingle')
+      await p.waitForTimeout(600)
+      await mesurerLEpingleUneFois(p, `${quand}, en ${largeur} × ${hauteur}`)
+    }
+    await p.setViewportSize({ width: 360, height: 640 })
+  }
+  const mesurerLEpingleUneFois = async (p: any, quand: string) => {
+    const m = await p.evaluate(() => {
+      const d = (globalThis as any).document
+      const epingle = d.querySelector('.inv-epingle')
+      const e = epingle.getBoundingClientRect()
+      const sous: string[] = []
+      for (const el of d.querySelectorAll('a, button, input, [role=button]')) {
+        if (el === epingle || epingle.contains(el)) continue
+        const r = el.getBoundingClientRect()
+        const x = Math.min(r.right, e.right) - Math.max(r.left, e.left)
+        const y = Math.min(r.bottom, e.bottom) - Math.max(r.top, e.top)
+        if (x > 0.5 && y > 0.5) sous.push(`${el.className || el.tagName} (${x.toFixed(1)} × ${y.toFixed(1)} px)`)
+      }
+      return { sous, taille: `${Math.round(e.width)}×${Math.round(e.height)}`, defile: Math.max(0, d.documentElement.scrollHeight - (globalThis as any).innerHeight) }
+    })
+    console.log(`  épingle ${quand} : ${m.taille}, l’accueil défile de ${m.defile} px${m.sous.length ? ` — SUR ${m.sous.join(', ')}` : ''}`)
+    if (m.sous.length > 0) throw new Error(`l’épingle de l’Invasion passe sur un bouton de l’accueil (${quand})`)
+    if (m.defile > 0) throw new Error(`l’accueil défile de ${m.defile} px avec l’épingle de l’Invasion (${quand})`)
+  }
+
+  /** Hors de ses jours, l'Invasion n'existe pas : ni épingle sur l'accueil, et sa page le dit et ramène à l'accueil. */
   const sansLInvasion = async (p: any, nom: string) => {
-    await p.goto('about:blank')
-    await p.goto(`${banc.url}/campagne#invasion`)
-    await p.waitForSelector('.sentiers-haut, .sentiers-tuile', { timeout: 15_000 })
+    await p.goto(`${banc.url}/`)
+    await p.waitForSelector('.accueil-gestes')
     await p.waitForTimeout(800)
-    if (await p.$('.volets-sentiers')) throw new Error(`${nom} : l'onglet de l'Invasion se montre hors de ses jours`)
-    if (!(await p.evaluate(() => (globalThis as unknown as { location: { hash: string } }).location.hash !== '#invasion'))) throw new Error(`${nom} : l'adresse de l'Invasion n'a pas ramené aux sentiers`)
+    if (await p.$('.inv-epingle')) throw new Error(`${nom} : l'épingle de l'Invasion se montre hors de ses jours`)
+    await p.goto('about:blank')
+    await p.goto(`${banc.url}/invasion`)
+    await p.waitForSelector('a.btn >> text=Revenir à l’accueil', { timeout: 15_000 })
     await photo(p, nom)
   }
 
-  // Sans saison : pas d'onglet.
+  // Sans saison : pas d'épingle.
   await sansLInvasion(page, '00-sans-saison')
 
   // Le QG programme la saison de Noël, l'Europe à cent d'emprise, le deuxième anneau à soixante. La veille, rien encore :
@@ -196,15 +239,17 @@ try {
   await assaut(figurants[14], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6])
   await assaut(figurants[15], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6, 7])
 
-  // L'accueil l'annonce, tant qu'elle n'a pas vu le tutoriel.
+  // L'accueil l'annonce, tant qu'elle n'a pas vu le tutoriel ; son épingle, à côté de « Seul », et son point d'or.
   await page.goto(`${banc.url}/`)
   await page.waitForSelector('.inv-bandeau')
+  await page.waitForSelector('.inv-epingle .inv-epingle-point')
   await photo(page, '02-accueil-annonce')
+  await mesurerLEpingle(page, 'avec l’annonce')
 
-  // Le volet des sentiers : l'onglet a paru, son point d'or.
-  await page.goto(`${banc.url}/campagne#sentiers`)
-  await page.waitForSelector('.volets-sentiers .onglet-point')
-  await photo(page, '02-sentiers-et-son-point')
+  // Son adresse d'avant, dans les sentiers, mène à sa page.
+  await page.goto('about:blank')
+  await page.goto(`${banc.url}/campagne#invasion`)
+  await page.waitForURL(`${banc.url}/invasion`)
 
   // Sa première visite de la saison : le tutoriel s'ouvre de lui-même, six images.
   await ouvrirLInvasion(page)
@@ -231,6 +276,9 @@ try {
   await page.waitForSelector('.accueil-gestes')
   await page.waitForTimeout(800)
   if (await page.$('.inv-bandeau')) throw new Error('l’annonce de l’Invasion reste sur l’accueil après le tutoriel')
+  await page.waitForSelector('.inv-epingle')
+  await photo(page, '03-accueil-epingle')
+  await mesurerLEpingle(page, 'sans l’annonce')
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-ligne')
   await page.waitForTimeout(600)
@@ -293,6 +341,26 @@ try {
   await page.waitForSelector('.inv-ligne')
   await photo(page, '12-carte-apres')
 
+  // La chronique de la saison, puis toute la chronique jour par jour ; les héros et sa part.
+  await page.click('#onglet-chronique')
+  await page.waitForSelector('.inv-faits')
+  await photo(page, '12-chronique')
+  await page.click('.btn >> text=Toute la chronique')
+  await page.waitForSelector('.carte-feuille .inv-chronique-jour')
+  await photo(page, '12-chronique-toute')
+  await page.keyboard.press('Escape')
+  await page.click('#onglet-heros')
+  await page.waitForSelector('.inv-part')
+  await photo(page, '12-heros')
+  await photo(page, '12-heros-entier', true)
+  await page.click('#heros-fidele')
+  await photo(page, '12-heros-fidele')
+  // Les onglets s'écrivent dans l'adresse : rechargée, la page rouvre celui-ci.
+  await ouvrirLInvasion(page, '#heros')
+  await page.waitForSelector('.inv-part')
+  await page.click('#onglet-fronts')
+  await page.waitForSelector('.inv-ligne')
+
   // Ben, le Général : l'appel du lendemain.
   const { page: pageDeBen } = await contexte(ben)
   await ouvrirLInvasion(pageDeBen)
@@ -330,7 +398,7 @@ try {
   await ouvrirLInvasion(page)
   await photo(page, '14-plaque')
   await photo(page, '14-plaque-entiere', true)
-  // Passé ses trois jours, l'onglet s'en va.
+  // Passé ses trois jours, l'épingle s'en va.
   horloge.t = a(20, 10)
   await sansLInvasion(page, '16-apres-trois-jours')
 } finally {
