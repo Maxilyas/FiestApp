@@ -127,9 +127,12 @@ test('les sentiers et l’onglet « Apprendre », que le serveur ne peut pas pr�
   assert.deepEqual(donneesDuFragment(campagne, '#sentiers'), sentiers)
   for (const b of BRANCHES) assert.deepEqual(donneesDuFragment(campagne, `#sentier-${b.key}`), sentiers, b.key)
   for (const hash of ['', '#defi', '#duel-K7M2QX', '#sentiersx', '#sentier', '#carnets', '#parcoursx', '#parcour', '#invasionx', '#invasio']) assert.deepEqual(donneesDuFragment(campagne, hash), [], hash)
-  // Le volet de l'Invasion, dans l'onglet des sentiers (le 6 décembre 2026) : sa carte seule, préchargée à son adresse.
-  assert.deepEqual(donneesDuFragment(campagne, '#invasion'), ['/api/campagne/invasion'])
-  assert.ok(versLesSentiers('#invasion'), 'la campagne s’y ouvre sur l’onglet des sentiers')
+  // L'Invasion a quitté l'onglet des sentiers pour sa page (le 7 décembre 2026) : son adresse d'avant ne précharge rien —
+  // le premier script mène à `/invasion` sans même charger la campagne —, et sa page précharge sa carte avec le profil léger.
+  assert.deepEqual(donneesDuFragment(campagne, '#invasion'), [])
+  assert.ok(!versLesSentiers('#invasion'))
+  assert.deepEqual(donneesDeDepart(parseRoute('/invasion')), ['/api/campagne/invasion', '/api/joueur/moi?leger'])
+  assert.match(source('main.tsx'), /const versLInvasion = route\.kind === 'account' && route\.page === 'campagne' && window\.location\.hash === ANCIENNE_ADRESSE_DE_L_INVASION\nif \(versLInvasion\) window\.location\.replace\(PAGE_DE_L_INVASION\)/)
   assert.deepEqual(donneesDuFragment(parseRoute('/profil'), '#sentiers'), [], 'ailleurs que la campagne, rien')
   assert.deepEqual(donneesDuFragment(parseRoute('/profil'), '#carnet'), [], 'ailleurs que la campagne, rien')
   // Les adresses que `Sentiers.tsx` écrit tombent sous la règle.
@@ -569,10 +572,11 @@ test('les sentiers partent avec la campagne, une fois ; les onglets du profil av
   // La campagne les demande avec son état, quand elle s'ouvre sur eux ; les duels, servis par le même code, ne demandent ni l'un ni l'autre.
   assert.match(
     source('views/CampagneApp.tsx'),
-    /const etat = DUELS \? null : api\.campagne\.etat\(\)\n\s*etat\?\.catch\(\(\) => \{\}\)\n(?:\s*\/\/[^\n]*\n)*\s*if \(!DUELS && modeDe\(window\.location\.hash\) === 'sentiers' && window\.location\.hash !== ADRESSE_DE_L_INVASION\) demanderLesSentiers\(\)/,
+    /const etat = DUELS \? null : api\.campagne\.etat\(\)\n\s*etat\?\.catch\(\(\) => \{\}\)\n(?:\s*\/\/[^\n]*\n)*\s*if \(!DUELS && modeDe\(window\.location\.hash\) === 'sentiers'\) demanderLesSentiers\(\)/,
   )
-  // Ouverte sur l'Invasion, la page ne demande que sa carte : c'est la seule chose que `donneesDuFragment` y précharge.
+  // La page de l'Invasion demande sa carte et le profil léger à son ouverture : ce que `donneesDeDepart` y précharge.
   assert.match(source('views/Invasion.tsx'), /api\.campagne\.invasion\.etat\(\)/)
+  assert.match(source('views/InvasionApp.tsx'), /api\.joueur\.moiLeger\(\)/)
   assert.match(source('views/Sentiers.tsx'), /const lu = await lesSentiers\(\)/)
   assert.doesNotMatch(source('views/Sentiers.tsx'), /lesSujets|api\.campagne\.sujets/, 'un préchargement que la page ne reprendrait pas partirait pour rien')
   // La boutique et la page du profil n'attendent plus le profil pour demander leurs onglets —

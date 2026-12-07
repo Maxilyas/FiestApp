@@ -245,7 +245,7 @@ export function mountApi(app: Express, deps: ApiDeps) {
   // Le quiz du jour se joue avec son profil, lui aussi, sans compte d'animateur.
   mountJour(app, { jour: deps.jour, profiles: deps.profiles, maintenant: deps.maintenant, rappels: deps.rappels })
   // La campagne aussi : seul, avec son profil.
-  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, invasion: deps.invasion, ...(deps.puits.ici && { puits: duPuits }) })
+  mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, ...(deps.puits.ici && { puits: duPuits }) })
   // Le Grand Prix d'un jour, avec son profil ; et son réglage au QG, derrière la porte de l'administration, posée plus haut.
   mountGrandPrix(app, { grandPrix: deps.grandPrix, profiles: deps.profiles })
   // L'Invasion, dans l'onglet des sentiers : tout le serveur contre une invasion ; sa saison au QG, derrière la même porte.

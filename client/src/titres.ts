@@ -39,6 +39,7 @@ const TITRES: Record<AccountPage, string> = {
   'grand-prix': 'Le Grand Prix',
   puits: 'Le puits du Sphinx',
   annee: 'Ton année',
+  invasion: 'L’Invasion',
 }
 
 export function titreDePage(page: AccountPage): string {

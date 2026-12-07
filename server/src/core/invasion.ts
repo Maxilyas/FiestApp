@@ -21,14 +21,17 @@ import {
   APPELS_PAR_JOUR,
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
+  CATEGORIES_DE_HEROS,
   CLES_DU_BUTIN,
   EMPRISE_PAR_ANNEAU,
+  HEROS_MONTRES,
   HONNEURS_MONTRES,
   JOURS_D_UNE_SAISON_MAX,
   PALIERS_DU_BUTIN,
   TERRITOIRES,
   VAISSEAU,
   aAide,
+  assautsDuJour,
   etatDeLaSaison,
   jourDeLaSaison,
   rangementDeLInvasion,
@@ -37,8 +40,13 @@ import {
   saisonEnVue,
   tableauDHonneur,
   territoire,
+  valeurDuHeros,
   type Anneau,
   type AppelLu,
+  type AssautLu,
+  type ChroniqueDeLaSaison,
+  type EvenementVu,
+  type HerosDeLaSaison,
   type AssautVu,
   type DemandeDeSaison,
   type EmpriseDesAnneaux,
@@ -133,6 +141,8 @@ export class InvasionStore {
   private distribution: Promise<void> | null = null
   /** Les tutoriels vus, `<saison>|<profil>` : lus au réveil — une ligne par joueur et par saison, quelques centaines. */
   private tutoriels = new Set<string>()
+  /** Le journal des réponses tel que la dernière carte l'a lu : le point d'or de l'accueil s'y lit sans aller-retour. */
+  private journalLu: { assautsDeLaSaison(saison: string): readonly AssautLu[] } | null = null
 
   constructor(private readonly deps: InvasionDeps) {}
 
@@ -221,25 +231,35 @@ export class InvasionStore {
   }
 
   /**
-   * L'Invasion pour l'accueil et la page des sentiers (`InvasionEnVue`) :
-   * null hors de ses jours (`saisonEnVue`) — l'onglet n'existe pas, ni
-   * l'annonce. Sinon, son point d'or — un assaut l'attend : il lui en reste
-   * un du jour, ou en a laissé un en route — et s'il a vu le tutoriel. Hors
-   * saison ou la saison close, rien ne se lit en base — ni pour l'accueil
-   * (`sansLePoint`), qui ne montre pas le point d'or : il se lit d'un lot par
-   * magasin (règle `profil.md`), et ses assauts du jour en seraient un de plus.
+   * L'Invasion pour l'accueil (`InvasionEnVue`) : null hors de ses jours
+   * (`saisonEnVue`) — ni l'épingle ni l'annonce. Sinon, son point d'or — un
+   * assaut l'attend : il lui en reste un du jour, ou en a laissé un en route
+   * (`pointDeMemoire`) — et s'il a vu le tutoriel. Rien ne s'y lit en base :
+   * l'accueil se lit d'un lot par magasin (règle `profil.md`).
    */
-  async enVuePour(profileId: string, { sansLePoint = false }: { sansLePoint?: boolean } = {}): Promise<InvasionEnVue | null> {
+  enVuePour(profileId: string): InvasionEnVue | null {
     const maintenant = this.maintenant()
     const s = this.enVue(maintenant)
     if (!s) return null
     const ouverte = s.debut <= maintenant && maintenant < s.fin
-    let point = false
-    if (ouverte && !sansLePoint) {
-      const { enCours, duJour } = await this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant))
-      point = !!enCours?.question || duJour < ASSAUTS_PAR_JOUR
-    }
-    return { saison: s.id, ouverte, point, tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`) }
+    return { saison: s.id, ouverte, point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant), tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`) }
+  }
+
+  /**
+   * Le point d'or de l'épingle de l'accueil, de mémoire : ses assauts tels
+   * que la dernière carte lue les a trouvés au journal — l'accueil se lit d'un
+   * lot par magasin (règle `profil.md`), et `sesAssauts` serait un
+   * aller-retour de plus. Exact pour ce qui compte : un assaut commencé sans
+   * réponse n'est pas au journal, mais il est en route, et le point s'allume
+   * de toute façon. Le journal peut avoir quelques secondes de retard sur la
+   * dernière réponse écrite — la carte qui suit la fin d'un assaut le rattrape.
+   * Sans carte lue depuis le réveil, on ne sait pas : allumé, il mène à une
+   * page qui dit la vérité.
+   */
+  private pointDeMemoire(saison: string, profileId: string, maintenant: number): boolean {
+    if (!this.journalLu) return true
+    const siens = this.journalLu.assautsDeLaSaison(saison).filter(a => a.qui === profileId)
+    return siens.some(a => a.fin === null) || assautsDuJour(siens, profileId, jourDe(maintenant)) < ASSAUTS_PAR_JOUR
   }
 
   /**
@@ -336,6 +356,7 @@ export class InvasionStore {
    */
   private async etatDe(s: SaisonRec, a: number): Promise<EtatDeLaSaison> {
     const { journal } = await this.deps.porte.lireAvecLeJournal([])
+    this.journalLu = journal
     const instant = Math.min(a, s.fin)
     const c = this.carte
     if (c && c.saison === s.id && c.modifieLe === s.modifieLe && c.assauts === journal.versionDesAssauts && c.appels === this.versionDesAppels && (c.le === instant || (instant < s.fin && instant - c.le < CARTE_GARDEE_MS && instant >= c.le))) {
@@ -477,6 +498,92 @@ export class InvasionStore {
         toucheLe: e.toucheLe,
       }
     })
+  }
+
+  /**
+   * La chronique de la saison en vue, ses résistants nommés — un masqué « Un
+   * résistant » pour les autres, comme sur la carte —, du plus récent au plus
+   * ancien. Null hors de ses jours. Rien ne se lit en base que les profils
+   * qu'elle nomme et que la carte n'a pas lus depuis dix minutes.
+   */
+  async chronique(profileId: string): Promise<ChroniqueDeLaSaison | null> {
+    const maintenant = this.maintenant()
+    const s = this.enVue(maintenant)
+    if (!s) return null
+    const etat = await this.etatDe(s, maintenant)
+    const ids = new Set<string>()
+    for (const e of etat.evenements) {
+      if ('qui' in e) ids.add(e.qui)
+      if (e.sorte === 'escouade') for (const q of e.quis) ids.add(q)
+    }
+    const vu = await this.resistantsDe(ids, profileId, etat.parts.keys())
+    const evenements: EvenementVu[] = etat.evenements.map(e => {
+      switch (e.sorte) {
+        case 'escouade':
+          return { ...e, quis: e.quis.map(vu) }
+        case 'coup-du-jour':
+          return { ...e, qui: vu(e.qui), repris: repriseMontree(e.repris) }
+        case 'liberation':
+        case 'breche':
+        case 'appel':
+          return { ...e, qui: vu(e.qui) }
+        default:
+          return e
+      }
+    })
+    return { maintenant, moi: profileId, evenements: evenements.reverse() }
+  }
+
+  /**
+   * Les héros de la saison en vue : sa part, puis chaque catégorie
+   * (`CATEGORIES_DE_HEROS`) parmi tous et parmi ses amis, à leur rang
+   * partagé (invariant 15) — un masqué n'y prend pas de place, sauf pour
+   * lui-même. Null hors de ses jours. Ses amis se lisent de front avec la
+   * carte ; une lecture qui tombe ne coûte que leur classement.
+   */
+  async heros(profileId: string): Promise<HerosDeLaSaison | null> {
+    const maintenant = this.maintenant()
+    const s = this.enVue(maintenant)
+    if (!s) return null
+    const [etat, amisLus] = await Promise.all([this.etatDe(s, maintenant), this.deps.amisDe ? this.deps.amisDe(profileId).catch((): string[] => []) : Promise.resolve([] as string[])])
+    const masque = this.masquePour(profileId)
+    const amis = new Set([...amisLus, profileId])
+    const valeurs = new Map(CATEGORIES_DE_HEROS.map(c => [c.cle, new Map([...etat.parts].map(([qui, p]) => [qui, valeurDuHeros(c.cle, p)] as const))] as const))
+    const parmiSesAmis = (v: ReadonlyMap<string, number>) => new Map([...v].filter(([qui]) => amis.has(qui)))
+    // Les noms départagent l'ordre d'affichage des ex æquo (`classer`), et ne se connaissent qu'une fois les profils lus :
+    // on lit tous ceux qui atteignent la valeur du dixième, parmi tous et parmi ses amis — et lui.
+    const ids = new Set<string>([profileId])
+    const aLire = (v: ReadonlyMap<string, number>) => {
+      const tete = tableauDHonneur(v, id => id, masque, Infinity)
+      const seuil = tete[HEROS_MONTRES - 1]?.valeur ?? 0
+      for (const l of tete) if (l.valeur >= seuil) ids.add(l.id)
+    }
+    for (const v of valeurs.values()) {
+      aLire(v)
+      aLire(parmiSesAmis(v))
+    }
+    const vu = await this.resistantsDe(ids, profileId, etat.parts.keys())
+    const nom = (id: string) => vu(id).prenom
+    const lignes = (v: ReadonlyMap<string, number>) => tableauDHonneur(v, nom, masque, HEROS_MONTRES).map(l => ({ resistant: vu(l.id), valeur: l.valeur, rang: l.rang }))
+    const rangDe = (v: ReadonlyMap<string, number>) => tableauDHonneur(v, id => id, masque, Infinity).find(l => l.id === profileId)
+    const sienne = etat.parts.get(profileId)
+    return {
+      moi: profileId,
+      part: sienne ? { ...sienne, repris: repriseMontree(sienne.repris), territoires: [...sienne.territoires] } : null,
+      resistants: etat.parts.size,
+      aDesAmis: amisLus.length > 0,
+      categories: CATEGORIES_DE_HEROS.map(c => {
+        const v = valeurs.get(c.cle)!
+        const lui = rangDe(v)
+        const entreAmis = rangDe(parmiSesAmis(v))
+        return {
+          cle: c.cle,
+          tous: lignes(v),
+          amis: lignes(parmiSesAmis(v)),
+          moi: lui && entreAmis ? { valeur: lui.valeur, rang: lui.rang, rangParmiSesAmis: entreAmis.rang } : null,
+        }
+      }),
+    }
   }
 
   /**

@@ -117,7 +117,7 @@ const AUX_SENTIERS: OuSeGagne = { nom: 'Les sentiers', lien: '/campagne#sentiers
 const AU_QUIZ_DU_JOUR: OuSeGagne = { nom: 'Le quiz du jour', lien: '/jour' }
 const DANS_LA_SERIE: OuSeGagne = { nom: 'La série', lien: '/campagne' }
 const AU_PUITS: OuSeGagne = { nom: 'Le puits du Sphinx', lien: '/puits' }
-const DANS_L_INVASION: OuSeGagne = { nom: 'L’Invasion', lien: '/campagne#invasion' }
+const DANS_L_INVASION: OuSeGagne = { nom: 'L’Invasion', lien: '/invasion' }
 
 /**
  * La ligne que l'Invasion range au deuxième palier de son butin (`CLES_DU_BUTIN.theme`, `shared/invasion.ts`) :

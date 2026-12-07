@@ -16,6 +16,9 @@ interface InvasionDeps {
   profiles: ProfileStore
 }
 
+/** Hors de ses jours, l'Invasion n'existe pas : ni la prochaine saison, ni celle d'il y a un mois ne se disent. */
+const HORS_DE_SES_JOURS = 'L’Invasion n’est pas là en ce moment : reviens à l’accueil'
+
 export function mountInvasion(app: Express, deps: InvasionDeps) {
   const petit = express.json({ limit: '4kb' })
 
@@ -32,6 +35,30 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
       if (profil) res.json(await deps.invasion.vueDuJoueur(profil.id))
+    }),
+  )
+
+  // La chronique et les héros de la saison en vue : deux onglets de sa page, lus à leur ouverture — la carte, relue après
+  // chaque assaut, ne les porte pas. Hors de ses jours, rien.
+  app.get(
+    '/api/campagne/invasion/chronique',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const chronique = await deps.invasion.chronique(profil.id)
+      if (!chronique) return res.status(404).json({ error: HORS_DE_SES_JOURS })
+      res.json(chronique)
+    }),
+  )
+
+  app.get(
+    '/api/campagne/invasion/heros',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const heros = await deps.invasion.heros(profil.id)
+      if (!heros) return res.status(404).json({ error: HORS_DE_SES_JOURS })
+      res.json(heros)
     }),
   )
 

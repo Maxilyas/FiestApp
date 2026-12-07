@@ -1,6 +1,5 @@
 import express, { type Express, type Request, type Response } from 'express'
 import type { CampagneStore } from './core/campagne'
-import type { InvasionStore } from './core/invasion'
 import type { ProfileStore } from './auth/profiles'
 import { wrap } from './core/http'
 import { extrait, noterLeGeste } from './core/journalDesGestes'
@@ -17,8 +16,6 @@ interface CampagneDeps {
   profiles: ProfileStore
   /** Le puits du Sphinx, là où il existe : un palier de maître validé peut le desceller (`descellerLePuits`). */
   puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'>
-  /** L'Invasion, pour son volet sur la page des sentiers et son point d'or (`EtatDesSentiers.invasion`). */
-  invasion?: Pick<InvasionStore, 'enVuePour'>
 }
 
 /**
@@ -344,20 +341,17 @@ export function mountCampagne(app: Express, deps: CampagneDeps) {
 
   /** La page des sentiers : ses vies, ses paliers, son épreuve laissée — et son solde, pour racheter des vies. */
   const etatDesSentiers = async (profil: NonNullable<Awaited<ReturnType<typeof profilDe>>>): Promise<EtatDesSentiers> => {
-    const [etat, boutique, invasion] = await Promise.all([
+    // L'Invasion a quitté cette page pour la sienne (`/invasion`, le 7 décembre 2026) : ni son volet ni son point d'or, et
+    // la lecture de ses assauts du jour, un aller-retour de plus à chaque visite, avec eux.
+    const [etat, boutique] = await Promise.all([
       deps.campagne.etatDesSentiers(profil.id),
       // Une base qui se tait ôte le solde, pas les sentiers.
       deps.profiles.boutiqueDe(profil, jourDe(Date.now())).catch(e => {
         console.error('[sentiers] solde illisible :', e)
         return null
       }),
-      // Le volet de l'Invasion et son point d'or : sans eux, la page n'a rien perdu — les sentiers seuls.
-      deps.invasion?.enVuePour(profil.id).catch(e => {
-        console.error('[sentiers] Invasion illisible :', e)
-        return null
-      }),
     ])
-    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }), ...(invasion && { invasion }) }
+    return { ...etat, ...(boutique && { confettis: boutique.confettis.solde }) }
   }
 
   app.get(

@@ -154,12 +154,9 @@ export function lesSentiers(): Promise<EtatDesSentiers> {
 export function Sentiers({
   onglets,
   onSerie,
-  onLu,
 }: {
   onglets: ReactNode
   onSerie: () => void
-  /** Chaque état lu : la page des sentiers en tire le point d'or du volet de l'Invasion (`EtatDesSentiers.invasion`). */
-  onLu?: (etat: EtatDesSentiers) => void
 }) {
   const [etat, setEtat] = useState<EtatDesSentiers | null>(null)
   const [ecran, setEcranBrut] = useState<Ecran>({ e: 'chargement' })
@@ -177,7 +174,6 @@ export function Sentiers({
   const relire = async () => {
     const lu = await lesSentiers()
     setEtat(lu)
-    onLu?.(lu)
     return lu
   }
 

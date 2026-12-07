@@ -19,7 +19,8 @@ export type PublicPage = 'souvenir' | 'stats' | 'bilan' | 'bilan/fiches' | 'soir
  * amis, sortis de la campagne ; « cabinet » : le Cabinet de curiosités, la
  * traversée — trois actes, trois gardiens, un légendaire au bout — depuis le
  * 31 octobre 2026, un musée à remplir en jouant avant ; « collectionneurs » :
- * la valeur des collections, et la place de chacun.
+ * la valeur des collections, et la place de chacun ; « invasion » : la saison
+ * où tout le serveur reprend la carte du monde, dans ses jours seulement.
  *
  * « expedition » n'en est plus une : l'Expédition, effacée le 31 octobre 2026,
  * a perdu sa page avec son code. Le serveur garde son adresse, qui mène au
@@ -45,6 +46,7 @@ export type AccountPage =
   | 'grand-prix'
   | 'puits'
   | 'annee'
+  | 'invasion'
 
 export type Route =
   | { kind: 'landing' }
@@ -53,7 +55,7 @@ export type Route =
   | { kind: 'public'; slug: string; page: PublicPage; archiveId: string | null }
   | { kind: 'unknown' }
 
-export const ACCOUNT_PAGES: AccountPage[] = ['host', 'edit', 'connexion', 'activer', 'compte', 'admin', 'profil', 'jour', 'salon', 'tele', 'boutique', 'campagne', 'duels', 'cabinet', 'collectionneurs', 'grand-prix', 'puits', 'annee']
+export const ACCOUNT_PAGES: AccountPage[] = ['host', 'edit', 'connexion', 'activer', 'compte', 'admin', 'profil', 'jour', 'salon', 'tele', 'boutique', 'campagne', 'duels', 'cabinet', 'collectionneurs', 'grand-prix', 'puits', 'annee', 'invasion']
 const PUBLIC_PAGES: PublicPage[] = ['souvenir', 'stats', 'bilan', 'bilan/fiches', 'soirees']
 const ARCHIVE_ID = /^[\w-]{1,64}$/
 

@@ -1,5 +1,6 @@
 import type { GrandPrixStore } from '../core/grandPrix'
 import type { InvasionStore } from '../core/invasion'
+import type { InvasionEnVue } from '../../../shared/invasion'
 import express, { type Express, type Request } from 'express'
 import type { Sphinx } from '../core/sphinx'
 import { wrap } from '../core/http'
@@ -83,8 +84,8 @@ interface ProfileApiDeps {
   grandPrix?: Pick<GrandPrixStore, 'accueilDe'>
   /**
    * L'Invasion, de l'ouverture de sa saison à trois jours après sa fin
-   * (`InvasionStore.enVuePour`) : l'accueil l'annonce tant qu'il n'a pas vu
-   * son tutoriel, et la page retient que son onglet existe.
+   * (`InvasionStore.enVuePour`) : l'accueil pose son épingle, son point d'or
+   * quand un assaut l'attend, et l'annonce tant qu'il n'a pas vu son tutoriel.
    */
   invasion?: Pick<InvasionStore, 'enVuePour'>
   /**
@@ -347,17 +348,17 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.
     // Ce qui y tomberait n'ôte que lui.
-    // Et l'Invasion, dans ses jours, de la mémoire seule : l'accueil ne montre pas son point d'or. Ce qui y tomberait n'ôte qu'elle.
-    const [grandPrix, invasion] = await Promise.all([
-      (deps.grandPrix?.accueilDe(rec.id) ?? Promise.resolve(null)).catch(e => {
-        console.error('[profil] Grand Prix de l’accueil illisible :', e)
-        return null
-      }),
-      (deps.invasion?.enVuePour(rec.id, { sansLePoint: true }) ?? Promise.resolve(null)).catch(e => {
-        console.error('[profil] Invasion de l’accueil illisible :', e)
-        return null
-      }),
-    ])
+    const grandPrix = await (deps.grandPrix?.accueilDe(rec.id) ?? Promise.resolve(null)).catch(e => {
+      console.error('[profil] Grand Prix de l’accueil illisible :', e)
+      return null
+    })
+    // Et l'Invasion, dans ses jours, de la mémoire seule — son point d'or compris (`pointDeMemoire`). Ce qui y tomberait n'ôte qu'elle.
+    let invasion: InvasionEnVue | null = null
+    try {
+      invasion = deps.invasion?.enVuePour(rec.id) ?? null
+    } catch (e) {
+      console.error('[profil] Invasion de l’accueil illisible :', e)
+    }
     // La fête du jour, et son timbre de l'année : de la mémoire de ses récompenses, comme le quiz du jour dit la sienne.
     const periode = periodeDu(aujourdhui)
     const fete = periode && {

@@ -908,6 +908,102 @@ export interface VueDeLInvasion {
   plaque: PlaqueDeLaSaison | null
 }
 
+// ── La chronique et les héros, à la demande ──────────────────────────────
+//
+// Deux onglets de sa page (`/invasion`), lus à leur ouverture : la carte se
+// relit après chaque assaut, et la chronique d'une saison — chaque brèche
+// d'un maître, chaque libération — la grossirait de dizaines de lignes.
+
+/** Un fait d'armes de la chronique (`EvenementDeLaSaison`), ses résistants nommés. */
+export type EvenementVu =
+  | { sorte: 'liberation'; le: number; territoire: string; qui: ResistantVu; par: number }
+  | { sorte: 'breche'; le: number; territoire: string; front: string; qui: ResistantVu }
+  | { sorte: 'escouade'; le: number; territoire: string; quis: ResistantVu[] }
+  | { sorte: 'appel'; le: number; jour: string; territoire: string; qui: ResistantVu }
+  | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: ResistantVu; repris: number }
+  | { sorte: 'vaisseau-ouvert'; le: number }
+  | { sorte: 'butin'; le: number; objet: ObjetDuButin }
+
+/** La chronique de la saison en vue (`GET /api/campagne/invasion/chronique`) : ses faits d'armes, du plus récent au plus ancien. */
+export interface ChroniqueDeLaSaison {
+  /** L'heure du serveur : « il y a 2 h » se lit sans l'horloge du téléphone (invariant 6). */
+  maintenant: number
+  moi: string
+  evenements: EvenementVu[]
+}
+
+/** Sa part de l'effort de guerre, telle que la page la lit : l'emprise à l'unité (`repriseMontree`). */
+export interface PartVue {
+  repris: number
+  /** Les territoires où il a repris de l'emprise, dans l'ordre où il y a frappé pour la première fois. */
+  territoires: string[]
+  coups: number
+  breches: number
+  escouades: number
+  jours: number
+  assauts: number
+}
+
+export type CategorieDeHeros = 'belier' | 'liberateur' | 'eclaireur' | 'escouade' | 'fidele'
+
+/**
+ * Les héros de la saison, cinq façons d'aider (le choix du propriétaire du
+ * 7 décembre 2026 : « mettre en valeur les actions des gens qui aident à
+ * l'effort de guerre ») — chacune sa part du pli (`PartDUnResistant`), aucune
+ * ne rapporte rien : ni trophée, ni objet de collection, ni avantage (invariant 8).
+ */
+export const CATEGORIES_DE_HEROS: readonly { cle: CategorieDeHeros; nom: string; ce: string }[] = [
+  { cle: 'belier', nom: 'Le Bélier', ce: 'L’emprise reprise' },
+  { cle: 'liberateur', nom: 'Le Libérateur', ce: 'Les coups de grâce' },
+  { cle: 'eclaireur', nom: 'L’Éclaireur', ce: 'Les brèches ouvertes' },
+  { cle: 'escouade', nom: 'L’Escouade', ce: 'Les escouades complètes' },
+  { cle: 'fidele', nom: 'Le Fidèle', ce: 'Les jours au front' },
+]
+
+/** Ce qu'une catégorie de héros compte, sur une part du pli ou sur ce que la page en lit. */
+export function valeurDuHeros(cle: CategorieDeHeros, p: Pick<PartDUnResistant, 'repris' | 'coups' | 'breches' | 'escouades' | 'jours'>): number {
+  switch (cle) {
+    case 'belier':
+      return repriseMontree(p.repris)
+    case 'liberateur':
+      return p.coups
+    case 'eclaireur':
+      return p.breches
+    case 'escouade':
+      return p.escouades
+    case 'fidele':
+      return p.jours
+  }
+}
+
+/** Les héros qu'une catégorie montre : dix, puis sa propre place. */
+export const HEROS_MONTRES = 10
+
+export interface LigneDeHeros {
+  resistant: ResistantVu
+  valeur: number
+  rang: number
+}
+
+export interface HerosDUneCategorie {
+  cle: CategorieDeHeros
+  tous: LigneDeHeros[]
+  /** Parmi ses amis et lui (`CampagneStore.amisDe`), à leur rang entre eux. */
+  amis: LigneDeHeros[]
+  /** Sa place, quand il y compte : parmi tous, et parmi ses amis. */
+  moi: { valeur: number; rang: number; rangParmiSesAmis: number } | null
+}
+
+/** Les héros de la saison en vue (`GET /api/campagne/invasion/heros`) : sa part, puis chaque catégorie. */
+export interface HerosDeLaSaison {
+  moi: string
+  part: PartVue | null
+  /** Ceux qui ont mené un assaut dans la saison : « Merci aux 84 résistants ». */
+  resistants: number
+  aDesAmis: boolean
+  categories: HerosDUneCategorie[]
+}
+
 /** Une saison au QG : ce qu'elle a réglé, et où elle en est. */
 export interface SaisonAuQg {
   id: string

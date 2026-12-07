@@ -39,8 +39,7 @@ import { ceQueMontreLeSphinx, leSphinx, type SphinxIci } from '../sphinx'
 import { boutonsDesPages, cabinetIci } from '../maintenance'
 import { AfficheDeLaNouveaute, PastilleNouveau } from '../components/AfficheDeLaNouveaute'
 import { BandeauDuGrandPrix, FeteDuGrandPrix, feteVue } from '../components/GrandPrix'
-import { BandeauDeLInvasion } from '../components/BandeauDeLInvasion'
-import { retenirLOnglet } from '../invasionEnVue'
+import { BandeauDeLInvasion, EpingleDeLInvasion } from '../components/BandeauDeLInvasion'
 import { ceQueMontreLAccueil, type PageALAffiche } from '../../../shared/affiches'
 import { estUnePageEnMaintenance } from '../../../shared/maintenance'
 import { TITRE_DES_COLLECTIONNEURS } from '../titres'
@@ -353,12 +352,6 @@ export function ProfilApp() {
   useEffect(() => {
     if (!chargement) porterGerbe(profil?.gerbe)
   }, [chargement, profil?.gerbe])
-  // L'onglet de l'Invasion, que l'accueil sait : la page des sentiers le montre dès son ouverture, sans attendre le
-  // serveur (`invasionEnVue.ts`). Seul l'accueil le dit (`ProfilDAccueil.invasion`) : le profil et la boutique se taisent.
-  const invasionEnVue = profil && 'aujourdhui' in profil ? !!profil.invasion : null
-  useEffect(() => {
-    if (invasionEnVue !== null) retenirLOnglet(invasionEnVue)
-  }, [invasionEnVue])
   // Et la niche de son compagnon : adopté ou installé à la boutique, il y entre tout de suite.
   const niche = profil?.niche
   const sienDeLaNiche = profil?.compagnons?.find(c => c.compagnon === niche)
@@ -720,6 +713,8 @@ export function ProfilApp() {
           cabinet={cabinetIci()}
           nouvelles={nouvelles}
           epingle={epingleDuSphinx}
+          // La campagne fermée pour lui, l'Invasion avec : ses assauts en sont des parties (`pageDeLAdresse`).
+          epingleSeul={invasion && pageOuverte('campagne', etats) ? <EpingleDeLInvasion point={invasion.point} /> : undefined}
         />
         {/* Sous ce qu'on vient faire : l'application à installer — et, installée, le rappel du soir. */}
         <Installer avecProfil />

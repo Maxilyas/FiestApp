@@ -174,6 +174,9 @@ export function pageDeLAdresse(route: Route): PageEnMaintenance | null {
     case 'puits':
     case 'annee':
       return route.page
+    // L'Invasion se joue avec la campagne — ses assauts en sont des parties : fermer la campagne ferme sa page.
+    case 'invasion':
+      return 'campagne'
     default:
       return null
   }
