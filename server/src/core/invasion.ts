@@ -15,6 +15,7 @@ import { BRANCHES, type Paliers } from '../../../shared/branches'
 import { maitresDe } from '../../../shared/sentiers'
 import { jourAvant, jourDe, jourValide } from '../../../shared/jour'
 import { minuitDe } from '../../../shared/qg'
+import { nomsAffiches } from '../../../shared/homonymes'
 import {
   ANNEAUX,
   APPELS_PAR_JOUR,
@@ -22,6 +23,7 @@ import {
   ASSAUTS_POUR_AVOIR_AIDE,
   CLES_DU_BUTIN,
   EMPRISE_PAR_ANNEAU,
+  HONNEURS_MONTRES,
   JOURS_D_UNE_SAISON_MAX,
   PALIERS_DU_BUTIN,
   TERRITOIRES,
@@ -31,7 +33,9 @@ import {
   jourDeLaSaison,
   rangementDeLInvasion,
   regleDeLAnneau,
+  repriseMontree,
   saisonEnVue,
+  tableauDHonneur,
   territoire,
   type Anneau,
   type AppelLu,
@@ -68,6 +72,14 @@ export interface InvasionDeps {
   resistants(ids: readonly string[]): Promise<ReadonlyMap<string, Omit<ResistantVu, 'id'>>>
   /** Le butin : sa voie rangée chez chacun (`ProfileStore.ranger`), et s'il l'a déjà, de mémoire. Absent, rien ne se range. */
   butin?: ButinDeLInvasion
+  /**
+   * Masqué du classement par l'administrateur (`JourStore.estMasque`), de
+   * mémoire : il ne prend pas de place dans un tableau d'honneur, et la carte
+   * le dit « Un résistant » — sauf à lui-même, comme toute liste de joueurs.
+   */
+  masque?(profileId: string): boolean
+  /** Ses amis, pour les héros « Mes amis » (`CampagneStore.amisDe`). */
+  amisDe?(profileId: string): Promise<string[]>
 }
 
 export interface ButinDeLInvasion {
@@ -346,7 +358,7 @@ export class InvasionStore {
     const close = await this.derniereClose(maintenant)
     const s = this.enVue(maintenant)
     const [general, assauts] = await Promise.all([this.estGeneral(profileId), s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null])
-    if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, general, plaque: close?.plaque ?? null }
+    if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, moi: profileId, general, plaque: close?.plaque ?? null }
     const { enCours, duJour: faits } = assauts
     const ouverte = s.debut <= maintenant && maintenant < s.fin
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
@@ -357,10 +369,11 @@ export class InvasionStore {
     const appels = this.appels.get(s.id) ?? []
     return {
       maintenant,
+      moi: profileId,
       saison: { id: s.id, debut: s.debut, fin: s.fin, ...jourDeLaSaison(s, maintenant) },
       ouverte,
       tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
-      territoires: await this.territoiresVus(etat, appelsDuJour(appels, aujourdhui)),
+      territoires: await this.territoiresVus(etat, appelsDuJour(appels, aujourdhui), profileId),
       liberes: etat.liberes,
       vaisseauOuvert: etat.vaisseauOuvert,
       vaisseauTombe: etat.vaisseauTombe,
@@ -370,13 +383,24 @@ export class InvasionStore {
       assautsDuJour: { faits, parJour: ASSAUTS_PAR_JOUR },
       enCours,
       general,
-      appelsDeDemain: appelsDuJour(appels, demain),
+      appelsDeDemain: appelsDuJour(appels, demain).map(a => a.territoire),
       plaque: close?.plaque ?? null,
     }
   }
 
-  /** Ceux que la carte nomme, gardés dix minutes (`RESISTANTS_GARDES_MS`) : seuls les autres se lisent, d'un aller-retour. */
-  private async resistantsDe(ids: ReadonlySet<string>): Promise<(id: string) => ResistantVu> {
+  /** Masqué pour celui qui regarde : tout autre que lui-même. */
+  private masquePour(moi: string | null): (id: string) => boolean {
+    return id => id !== moi && !!this.deps.masque?.(id)
+  }
+
+  /**
+   * Ceux que la page nomme, gardés dix minutes (`RESISTANTS_GARDES_MS`) :
+   * seuls les autres se lisent, d'un aller-retour. Les homonymes s'y marquent
+   * à l'affichage (invariant 17), dans l'ordre d'arrivée de la saison
+   * (`ordre` : le premier assaut de chacun) — la même marque sur toute la
+   * page, qu'il soit nommé au tableau d'honneur, à une brèche ou au Général.
+   */
+  private async resistantsDe(ids: ReadonlySet<string>, moi: string | null, ordre: Iterable<string> = []): Promise<(id: string) => ResistantVu> {
     const maintenant = this.maintenant()
     const aLire = [...ids].filter(id => {
       const garde = this.resistantsLus.get(id)
@@ -386,23 +410,56 @@ export class InvasionStore {
       const lus = await this.deps.resistants(aLire)
       for (const id of aLire) this.resistantsLus.set(id, { vu: lus.get(id) ?? null, le: maintenant })
     }
-    // Un profil effacé depuis : ses coups restent sur la carte, son nom non.
-    return id => ({ id, ...(this.resistantsLus.get(id)?.vu ?? { prenom: 'Un résistant', avatar: '👤' }) })
+    const masque = this.masquePour(moi)
+    const nommes = new Set([...ordre].filter(id => ids.has(id)))
+    for (const id of ids) nommes.add(id)
+    const marques = nomsAffiches(
+      [...nommes].flatMap(id => {
+        const v = this.resistantsLus.get(id)?.vu
+        return v && !masque(id) ? [{ id, name: v.prenom, avatar: v.avatar, legendaire: v.legendaire }] : []
+      }),
+    )
+    return id => {
+      const v = this.resistantsLus.get(id)?.vu
+      // Un profil effacé depuis, ou masqué pour qui regarde : ses coups restent sur la carte, son nom non.
+      if (!v || masque(id)) return { id, prenom: 'Un résistant', avatar: '👤' }
+      return { id, ...v, prenom: marques.get(id) ?? v.prenom }
+    }
   }
 
-  /** La carte telle que la page la reçoit — un seul territoire, pour la réponse d'un assaut. */
-  private async territoiresVus(etat: EtatDeLaSaison, appeles: readonly string[], seul?: string): Promise<TerritoireVu[]> {
+  /**
+   * La carte telle que la page la reçoit — un seul territoire, pour la
+   * réponse d'un assaut —, pour `moi` : un masqué s'y voit, les autres ne le
+   * voient pas.
+   */
+  private async territoiresVus(etat: EtatDeLaSaison, appeles: readonly AppelDuJour[], moi: string | null, seul?: string): Promise<TerritoireVu[]> {
     const montres = seul ? TERRITOIRES.filter(x => x.cle === seul) : TERRITOIRES
+    const masque = this.masquePour(moi)
     const ids = new Set<string>()
+    // Le tableau d'honneur se range sur le nom affiché à valeur égale (`classer`), qu'on ne connaît qu'une fois les
+    // profils lus : on lit donc tous ceux qui atteignent la valeur du cinquième — des ex æquo à la cinquième place,
+    // départagés par le nom, en écarteraient un qu'on n'aurait pas lu.
+    const reprises = new Map<string, Map<string, number>>()
+    const siennes = new Map<string, { repris: number; rang: number }>()
     for (const x of montres) {
       const e = etat.territoires.get(x.cle)!
       if (e.libere) ids.add(e.libere.dernier)
       for (const r of e.escouade?.reussis ?? []) ids.add(r)
+      const sur = new Map([...(etat.reprisSur.get(x.cle) ?? [])].map(([qui, n]) => [qui, repriseMontree(n)] as const))
+      reprises.set(x.cle, sur)
+      const tete = tableauDHonneur(sur, id => id, masque, Infinity)
+      const seuil = tete[HONNEURS_MONTRES - 1]?.valeur ?? 0
+      for (const l of tete) if (l.valeur >= seuil) ids.add(l.id)
+      const lui = moi ? tete.find(l => l.id === moi) : undefined
+      if (lui) siennes.set(x.cle, { repris: lui.valeur, rang: lui.rang })
     }
     for (const b of etat.breches) if (!seul || b.territoire === seul) ids.add(b.par)
-    const vu = await this.resistantsDe(ids)
+    for (const a of appeles) if (!seul || a.territoire === seul) ids.add(a.general)
+    const vu = await this.resistantsDe(ids, moi, etat.parts.keys())
     return montres.map(x => {
       const e = etat.territoires.get(x.cle)!
+      const appel = appeles.find(a => a.territoire === x.cle)
+      const sur = reprises.get(x.cle)!
       return {
         cle: x.cle,
         emprise: Math.ceil(e.emprise),
@@ -411,7 +468,11 @@ export class InvasionStore {
         libere: e.libere ? { le: e.libere.le, dernier: vu(e.libere.dernier), par: e.libere.par.length } : null,
         escouade: e.escouade ? { echeance: e.escouade.echeance, reussis: e.escouade.reussis.map(vu), enAttente: Math.round(e.escouade.enAttente) } : null,
         resistantsDuJour: e.resistantsDuJour.length,
-        appele: appeles.includes(x.cle),
+        appele: !!appel,
+        appelePar: appel ? vu(appel.general) : null,
+        honneurs: tableauDHonneur(sur, id => vu(id).prenom, masque, HONNEURS_MONTRES).map(l => ({ resistant: vu(l.id), repris: l.valeur, rang: l.rang })),
+        contributeurs: [...sur.values()].filter(n => n > 0).length,
+        sienne: siennes.get(x.cle) ?? null,
         breches: etat.breches.filter(b => b.territoire === x.cle).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
         toucheLe: e.toucheLe,
       }
@@ -464,7 +525,7 @@ export class InvasionStore {
     if (!s) return reponse
     const maintenant = this.maintenant()
     const etat = await this.etatDe(s, maintenant)
-    const [vu] = await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)), reponse.assaut.territoire)
+    const [vu] = await this.territoiresVus(etat, appelsDuJour(this.appels.get(s.id) ?? [], jourDe(maintenant)), profileId, reponse.assaut.territoire)
     const detail = reponse.assaut.finie ? etat.parAssaut.get(id) : undefined
     // Son cinquième assaut, ou un palier que sa dernière réponse a fait passer : le butin à qui a aidé.
     if (reponse.assaut.finie) this.distribuer(s, etat)
@@ -485,7 +546,7 @@ export class InvasionStore {
     if (voulus.length === 0) throw new Error('Choisis un ou deux territoires')
     const demain = jourAvant(jourDe(maintenant), -1)
     if (demain >= jourDe(s.fin)) throw new Error('La saison finit cette nuit : plus d’appel à poser')
-    const deja = appelsDuJour(this.appels.get(s.id) ?? [], demain)
+    const deja = appelsDuJour(this.appels.get(s.id) ?? [], demain).map(a => a.territoire)
     const etat = await this.etatDe(s, maintenant)
     const neufs = voulus.filter(t => !deja.includes(t))
     for (const t of neufs) {
@@ -615,7 +676,7 @@ export class InvasionStore {
   }
 }
 
-const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'general' | 'plaque'> = {
+const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'moi' | 'general' | 'plaque'> = {
   saison: null,
   ouverte: false,
   tutorielVu: false,
@@ -631,13 +692,19 @@ const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'general' | 'plaque'>
   appelsDeDemain: [],
 }
 
-/** Les territoires appelés pour un jour : les deux premiers posés. */
-function appelsDuJour(appels: readonly AppelLu[], jour: string): string[] {
+/** Un appel qui vaut un jour : son territoire, et le Général qui l'a posé — la page dit son nom. */
+interface AppelDuJour {
+  territoire: string
+  general: string
+}
+
+/** Les appels d'un jour : les deux premiers posés. */
+function appelsDuJour(appels: readonly AppelLu[], jour: string): AppelDuJour[] {
   return appels
     .filter(a => a.jour === jour)
     .sort((a, b) => a.pose - b.pose)
     .slice(0, APPELS_PAR_JOUR)
-    .map(a => a.territoire)
+    .map(a => ({ territoire: a.territoire, general: a.general }))
 }
 
 /** Le minuit de Paris qui ouvre un jour : lu dans le jour lui-même, à midi de Greenwich, toujours ce jour-là à Paris. */

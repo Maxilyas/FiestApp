@@ -234,6 +234,50 @@ test('un bastion ne cède qu’à une escouade : trois assauts réussis en quara
   assert.deepEqual(tombee.parAssaut.get(p1.id), { base: 7, bonus: 3.5, reussi: ASSAUT_REUSSI, tirGroupe: 0, enAttente: 0, tombe: 15.5 })
 })
 
+// Le propriétaire, le 7 décembre 2026 : « mettre en valeur justement les actions des gens qui aident à l'effort de
+// guerre » — chacun sa part de ce qui est tombé, pas seulement le dernier coup.
+test('la part de chacun : ce qu’il a repris, tir groupé compris, ses coups, ses brèches ; et la chronique, datée', () => {
+  const appels: AppelLu[] = [{ jour: jourDe(a(1, 0)), territoire: 'espagne', general: 'ben', pose: a(0, 20) }]
+  const lea = assaut('lea', 'irlande', a(1, 10), reussi())
+  const nina = assaut('nina', 'irlande', a(1, 11), justes(3))
+  const paul = assaut('paul', 'irlande', a(1, 12), justes(5, 'moyen'))
+  const maitre = assaut('ines', 'royaume-uni', a(1, 13), reussi(), { breche: true })
+  const etat = etatDeLaSaison(saison({ 1: 30 }), [lea, nina, paul, maitre], appels, a(1, 18))
+  // L'Irlande, à trente : Léa 12 (sept justes et sa réussite), Nina 3, puis Paul, le troisième du jour — le tir groupé
+  // ajoute un quart à leurs coups d'avant, qui reste à eux —, et son coup qui la fait tomber, le surplus perdu.
+  const sur = etat.reprisSur.get('irlande')!
+  assert.equal(sur.get('lea'), 12 + 3)
+  assert.equal(sur.get('nina'), 3 + 0.75)
+  assert.equal(sur.get('paul'), 30 - 15 - 3.75)
+  assert.equal([...sur.values()].reduce((n, x) => n + x, 0), 30, 'tout ce qui est tombé est à quelqu’un, rien de plus')
+  assert.deepEqual(etat.parts.get('paul'), { repris: 11.25, coups: 1, breches: 0, escouades: 0, jours: 1, assauts: 1, territoires: ['irlande'] })
+  assert.equal(etat.parts.get('ines')!.breches, 1)
+  assert.equal(etat.parts.get('ben'), undefined, 'un Général qui n’a pas joué n’a pas de part')
+  // La chronique, dans l'ordre du temps : l'appel de la veille, le coup du jour — l'assaut fini qui a repris le plus,
+  // celui de Léa (15, tir groupé compris, devant les 12 du maître), daté de sa fin —, la libération, la brèche.
+  assert.deepEqual(
+    etat.evenements.map(e => e.sorte),
+    ['appel', 'coup-du-jour', 'liberation', 'breche'],
+  )
+  assert.deepEqual(etat.evenements.find(e => e.sorte === 'liberation'), { sorte: 'liberation', le: paul.reponses[4].le, territoire: 'irlande', qui: 'paul', par: 3 })
+  assert.deepEqual(etat.evenements.find(e => e.sorte === 'appel'), { sorte: 'appel', le: a(0, 20), jour: jourDe(a(1, 0)), territoire: 'espagne', qui: 'ben' })
+  const coup = etat.evenements.find(e => e.sorte === 'coup-du-jour')
+  assert.deepEqual(coup && { qui: coup.qui, repris: coup.repris, le: coup.le }, { qui: 'lea', repris: 15, le: lea.fin })
+  // Pas encore joué : rien.
+  assert.deepEqual(etatDeLaSaison(saison(), [], appels, a(0, 10)).evenements, [], 'un appel posé plus tard ne se dit pas avant')
+})
+
+test('une escouade complète se dit dans la chronique, ses trois résistants nommés, et compte dans leur part', () => {
+  const s = saison({ 1: 1, 2: 1000 })
+  const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
+  const trois = [assaut('lea', 'russie', a(1, 10), reussi()), assaut('nina', 'russie', a(2, 9), reussi()), assaut('paul', 'russie', a(2, 20), reussi())]
+  const etat = etatDeLaSaison(s, [...ouvrir, ...trois], [], a(2, 22))
+  const escouade = etat.evenements.find(e => e.sorte === 'escouade')
+  assert.deepEqual(escouade && { territoire: escouade.territoire, quis: escouade.quis }, { territoire: 'russie', quis: ['lea', 'nina', 'paul'] })
+  for (const qui of ['lea', 'nina', 'paul']) assert.equal(etat.parts.get(qui)!.escouades, 1, qui)
+  assert.equal(etat.parts.get('lea')!.jours, 1)
+})
+
 test('une escouade échue fait tomber ses dégâts sans son bonus : une bonne réponse compte toujours', () => {
   const s = saison({ 1: 1, 2: 100 })
   const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]

@@ -194,6 +194,32 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(liberee.liberes, 1)
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'halloween' }, nina)).corps.error, /déjà libre/)
 
+    // Son tableau d'honneur : Léa y a repris le plus — ses bonnes réponses et son assaut réussi —, Nina le reste ; « leurs
+    // noms restent sur la carte » se promettait sans qu'un seul n'y reste.
+    assert.deepEqual(
+      irlande.honneurs.map(h => ({ qui: h.resistant.prenom, repris: h.repris, rang: h.rang })),
+      [
+        { qui: 'Léa', repris: base + ASSAUT_REUSSI, rang: 1 },
+        { qui: 'Nina', repris: 30 - base - ASSAUT_REUSSI, rang: 2 },
+      ],
+    )
+    assert.equal(irlande.contributeurs, 2)
+    assert.equal(irlande.honneurs[0].resistant.avatar, '🦊', 'chacun y porte son avatar')
+    assert.deepEqual(irlande.sienne, { repris: 30 - base - ASSAUT_REUSSI, rang: 2 }, 'sa part à lui, et son rang')
+    assert.equal(liberee.moi, irlande.honneurs[1].resistant.id, 'la page allume sa ligne')
+    assert.equal(territoireDe(liberee, 'canada').sienne, null, 'rien repris là-bas')
+
+    // Masquée du classement par l'administrateur, Léa n'y prend plus de place pour les autres — Nina passe première —, et
+    // s'y voit encore elle-même, comme dans toute liste de joueurs.
+    const idDeLea = irlande.honneurs[0].resistant.id
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea }, admin)).status, 200)
+    const sansElle = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps, 'irlande')
+    assert.deepEqual(sansElle.honneurs.map(h => ({ qui: h.resistant.prenom, rang: h.rang })), [{ qui: 'Nina', rang: 1 }])
+    assert.equal(sansElle.contributeurs, 2, 'elle compte encore parmi ceux qui y ont porté leurs coups')
+    const pourElle = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'irlande')
+    assert.deepEqual(pourElle.honneurs.map(h => h.resistant.prenom), ['Léa', 'Nina'])
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea, masque: false }, admin)).status, 200)
+
     // Ben tient les douze maîtres : un Général. Il appelle pour demain ; Léa, non.
     const base1 = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     const idDeBen = String((base1.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
@@ -222,6 +248,9 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const jour2 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3 })
     assert.equal(territoireDe(jour2, 'espagne').appele, true)
+    // L'appel se dit avec son Général : « Appel du Général Ben ».
+    assert.equal(territoireDe(jour2, 'espagne').appelePar?.prenom, 'Ben')
+    assert.equal(territoireDe(jour2, 'pays-bas').appelePar, null)
 
     // Au QG, la saison en cours ; après sa fin, la plaque, pour tous.
     const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
@@ -230,6 +259,16 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(qg.saisons[0].resistants, 3)
     assert.equal(qg.saisons[0].assauts, 5)
     assert.equal((await poster(banc, `/api/admin/invasion/${qg.saisons[0].id}`, undefined, admin, 'DELETE')).status, 400, 'commencée, elle va au bout')
+
+    // Une seconde Léa sous le même renard repousse l'Espagne, où la première a joué hier : arrivée après elle dans la
+    // saison, c'est elle qui porte la marque (invariant 17), et la même partout où la page la nomme.
+    const autreLea = await inscrireProfil(banc.url, 'lea2', 'Léa', '🦊')
+    const sonEspagne = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'espagne', front: 'espagne' }, autreLea)
+    // Une seule bonne réponse : l'Espagne doit tenir, la plaque d'après n'en compte qu'un de libre.
+    await jouer(banc, autreLea, sonEspagne.corps, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+    const espagne = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps, 'espagne')
+    assert.deepEqual(espagne.honneurs.map(h => h.resistant.prenom).sort(), ['Léa', 'Léa (2)'])
+    assert.equal(espagne.honneurs.find(h => h.resistant.prenom === 'Léa')?.resistant.id, idDeLea, 'la première arrivée garde son prénom nu')
 
     // Close, elle se montre encore trois jours : la carte figée, sa plaque. Plus un assaut.
     horloge.t = a(17, 10)

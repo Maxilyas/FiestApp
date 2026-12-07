@@ -633,6 +633,9 @@ export async function createQuizServer(opts: QuizServerOptions) {
       // Le Transfuge rejoint sa ligne rangée : une niche vide l'accueille, jamais à la place de celui qui y vit.
       offrirLeCompagnon: (id, quand) => profiles.offrirUnCompagnon(id, COMPAGNON_DE_L_INVASION, quand),
     },
+    // Un masqué du classement ne prend pas de place dans un tableau d'honneur, comme dans toute liste de joueurs.
+    masque: id => jour.estMasque(id),
+    amisDe: id => campagne.amisDe(id),
   })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un

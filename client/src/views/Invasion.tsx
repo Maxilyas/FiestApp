@@ -61,6 +61,7 @@ import {
   type ObjetDuButin,
   type PlaqueDeLaSaison,
   type ReponseDAssautALaCarte,
+  type ResistantVu,
   type TerritoireVu,
   type VueDeLInvasion,
 } from '../../../shared/invasion'
@@ -655,7 +656,12 @@ function CarteDeLInvasion({
               <p className="card inv-annonce">
                 <Icon name="megaphone" />
                 <span>
-                  <b>Appel du Général · +50 % aujourd’hui</b>
+                  <b>
+                    {generauxDe(appeles).map(g => (
+                      <AvatarEnLigne key={g.id} de={g} />
+                    ))}
+                    {` ${appelDuGeneral(generauxDe(appeles))} · +50 % aujourd’hui`}
+                  </b>
                   <span className="small muted">{enCapitale(enUneListe(appeles.map(t => dansUnePhrase(nomDe(t.cle)))))}</span>
                 </span>
               </p>
@@ -883,13 +889,26 @@ function BulleDeLaCarte({ vue, cle }: { vue: VueDeLInvasion; cle: string }) {
   } else {
     corps = <span>Envahi : libère d’abord un de ses voisins.</span>
   }
+  // Ses trois premiers au tableau d'honneur : ceux qui ont porté l'effort, pas seulement le dernier coup.
+  const tete = t?.honneurs.slice(0, HONNEURS_DE_LA_BULLE) ?? []
   return (
     <span className={'inv-bulle' + (dessous ? ' dessous' : '')} style={style} role="status">
       <b className="inv-bulle-nom">{x.nom}</b>
       {corps}
+      {tete.length > 0 && (
+        <span className="inv-bulle-honneurs">
+          {tete.map(h => (
+            <AvatarEnLigne key={h.resistant.id} de={h.resistant} />
+          ))}
+          <span>{`${enUneListe(tete.map(h => h.resistant.prenom))} en tête`}</span>
+        </span>
+      )}
     </span>
   )
 }
+
+/** La bulle d'un territoire nomme ses trois premiers : au-delà, elle couvrirait ses voisins sur la carte. */
+const HONNEURS_DE_LA_BULLE = 3
 
 /** Les derniers territoires repris, et qui y a porté le dernier coup : « qui a repoussé, et à quel endroit ». */
 function DerniersExploits({ vue }: { vue: VueDeLInvasion }) {
@@ -921,6 +940,63 @@ function DerniersExploits({ vue }: { vue: VueDeLInvasion }) {
 
 /** Trois exploits sous la carte : assez pour voir qui se bat, pas assez pour pousser les fronts sous le pouce. */
 const EXPLOITS_MONTRES = 3
+
+/**
+ * Le tableau d'honneur d'un territoire : ceux qui y ont repris le plus
+ * d'emprise, à leur rang partagé, puis combien d'autres — et sa propre ligne
+ * dessous quand il n'y est pas. « Leurs noms restent sur la carte » se
+ * promettait sans qu'un seul nom n'y reste : c'est ici qu'ils restent.
+ */
+function TableauDHonneur({ t, moi, titre, dansUneCarte = false }: { t: TerritoireVu; moi: string; titre: string; dansUneCarte?: boolean }) {
+  if (t.honneurs.length === 0) return null
+  const dedans = t.honneurs.some(h => h.resistant.id === moi)
+  const sienneEnPlus = !dedans && !!t.sienne
+  const autres = Math.max(0, t.contributeurs - t.honneurs.length - (sienneEnPlus ? 1 : 0))
+  return (
+    // Dans la carte d'un territoire libéré, il en est la suite : une carte dans une carte ferait deux cadres.
+    <section className={'inv-honneurs' + (dansUneCarte ? '' : ' card')} aria-labelledby={`inv-honneurs-${t.cle}`}>
+      <h2 id={`inv-honneurs-${t.cle}`} className="label">
+        {titre}
+      </h2>
+      <ol>
+        {t.honneurs.map(h => (
+          <li key={h.resistant.id} className={h.resistant.id === moi ? 'inv-moi' : undefined}>
+            <span className="inv-honneur-rang">{h.rang}</span>
+            <AvatarEnLigne de={h.resistant} />
+            <b className="inv-honneur-nom">
+              {h.resistant.prenom}
+              {h.resistant.id === moi && <span className="inv-toi"> · toi</span>}
+            </b>
+            <span className="inv-honneur-repris">
+              {`−${h.repris}`}
+              <span className="sr-only"> d’emprise</span>
+            </span>
+          </li>
+        ))}
+        {sienneEnPlus && t.sienne && (
+          <li className="inv-moi inv-honneur-sienne">
+            <span className="inv-honneur-rang">{t.sienne.rang}</span>
+            <b className="inv-honneur-nom">Toi</b>
+            <span className="inv-honneur-repris">
+              {`−${t.sienne.repris}`}
+              <span className="sr-only"> d’emprise</span>
+            </span>
+          </li>
+        )}
+      </ol>
+      {autres > 0 && <p className="small muted">{`${autres > 1 ? `Et ${autres} autres résistants` : 'Et un autre résistant'} y ont porté leurs coups.`}</p>}
+    </section>
+  )
+}
+
+/** Ce que dit un appel du Général : son nom, ou ceux des Généraux s'ils sont deux (« Appel du Général Ben »). */
+function appelDuGeneral(generaux: readonly ResistantVu[]): string {
+  if (generaux.length === 0) return 'Appel du Général'
+  return `${generaux.length > 1 ? 'Appel des Généraux' : 'Appel du Général'} ${enUneListe(generaux.map(g => g.prenom))}`
+}
+
+/** Les Généraux d'appels, une fois chacun. */
+const generauxDe = (appeles: readonly TerritoireVu[]): ResistantVu[] => [...new Map(appeles.flatMap(t => (t.appelePar ? [[t.appelePar.id, t.appelePar] as const] : []))).values()]
 
 /** Les territoires repris que ce téléphone a déjà vus, par saison : ceux d'après éclatent une fois sur la carte. */
 const cleDesVus = (saison: string) => `quizz.invasion.vus.${saison}`
@@ -1093,7 +1169,12 @@ function EcranDuTerritoire({
       <header className="inv-tete">
         <span className="label">{`Anneau ${x.anneau} · ${NOM_DE_L_ANNEAU[x.anneau]}${x.bastion ? ' · bastion' : ''}`}</span>
         <h1>{x.nom}</h1>
-        {t.appele && !t.libere && <span className="inv-signe-or">Appel du Général · +50 % aujourd’hui</span>}
+        {t.appele && !t.libere && (
+          <span className="inv-signe-or">
+            {t.appelePar && <AvatarEnLigne de={t.appelePar} />}
+            {` ${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} · +50 % aujourd’hui`}
+          </span>
+        )}
       </header>
       {/* Qui on y combat, en grand : la figure qui tient le territoire, sur sa brume — repris, l'or de qui l'a libéré. */}
       <div className={'inv-occupant' + (t.libere ? ' inv-occupant-libere' : '')} aria-hidden="true">
@@ -1117,8 +1198,9 @@ function EcranDuTerritoire({
             ) : (
               'un résistant'
             )}
-            {`, le ${jourEnToutesLettres(jourDe(t.libere.le))}. ${t.libere.par} résistant${t.libere.par > 1 ? 's y ont' : ' y a'} porté leurs coups : leurs noms restent sur la carte jusqu’à la fin de la saison.`}
+            {`, le ${jourEnToutesLettres(jourDe(t.libere.le))}.`}
           </p>
+          <TableauDHonneur t={t} moi={vue.moi} titre="Son tableau d’honneur" dansUneCarte />
         </section>
       ) : (
         <>
@@ -1178,6 +1260,8 @@ function EcranDuTerritoire({
                 ? `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs.territoire))} t’attend : finis-le d’abord`
                 : `${nomDuFront(ici?.front ?? front)} · ${QUESTIONS_PAR_ASSAUT} questions, ${SEUIL_D_UN_ASSAUT} bonnes pour le réussir`)}
           </p>
+          {/* Sous le geste : qui le repousse déjà se lit en descendant, sans pousser « Lancer l'assaut » sous le pouce. */}
+          <TableauDHonneur t={t} moi={vue.moi} titre="Ils le repoussent" />
         </>
       )}
     </div>
@@ -1453,9 +1537,10 @@ function FinDeLAssaut({
             ) : (
               'un résistant'
             )}
-            {`. ${apres.libere.par} résistant${apres.libere.par > 1 ? 's y ont' : ' y a'} porté leurs coups : leurs noms restent sur la carte jusqu’à la fin de la saison.`}
+            {`. ${apres.libere.par} résistant${apres.libere.par > 1 ? 's y ont' : ' y a'} porté leurs coups : leurs noms restent à son tableau d’honneur jusqu’à la fin de la saison.`}
           </p>
           {ouverts.length > 0 && <p>{`${ouverts.length > 1 ? 'De nouveaux fronts s’ouvrent' : 'Un nouveau front s’ouvre'} : ${enUneListe(ouverts.map(v => dansUnePhrase(nomDe(v))))}.`}</p>}
+          {vue && <TableauDHonneur t={apres} moi={vue.moi} titre="Son tableau d’honneur" dansUneCarte />}
         </section>
       )}
       {/* L'écran de gains de tous les modes : une bonne réponse paie comme en série, rien de plus. */}
