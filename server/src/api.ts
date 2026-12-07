@@ -248,7 +248,7 @@ export function mountApi(app: Express, deps: ApiDeps) {
   mountCampagne(app, { campagne: deps.campagne, profiles: deps.profiles, ...(deps.puits.ici && { puits: duPuits }) })
   // Le Grand Prix d'un jour, avec son profil ; et son réglage au QG, derrière la porte de l'administration, posée plus haut.
   mountGrandPrix(app, { grandPrix: deps.grandPrix, profiles: deps.profiles })
-  // L'Invasion, dans l'onglet des sentiers : tout le serveur contre une invasion ; sa saison au QG, derrière la même porte.
+  // L'Invasion, sa page (`/invasion`) : tout le serveur contre une invasion ; sa saison au QG, derrière la même porte.
   mountInvasion(app, { invasion: deps.invasion, profiles: deps.profiles })
   // Le classement des collectionneurs, avec son profil aussi : la mémoire du relevé, et sa fiche de l'instant.
   mountCollectionneurs(app, { collectionneurs: deps.collectionneurs, profiles: deps.profiles })

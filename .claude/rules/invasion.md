@@ -3,10 +3,9 @@ paths:
   - "shared/invasion.ts"
   - "server/src/invasion.ts"
   - "server/src/core/invasion.ts"
-  - "client/src/views/{Invasion,TutorielDeLInvasion}.tsx"
+  - "client/src/views/{Invasion,InvasionApp,TutorielDeLInvasion}.tsx"
   - "client/src/components/{QgInvasion,BandeauDeLInvasion,FigureDeLInvasion}.tsx"
   - "client/src/components/invasion-peinte.ts"
-  - "client/src/invasionEnVue.ts"
   - "server/scripts/anime/croquis-de-l-invasion.ts"
   - "server/test/{invasion,invasion-regles}.test.ts"
   - "server/scripts/{rendu-invasion,calibrage-invasion}.ts"
@@ -17,17 +16,17 @@ paths:
 Tout le serveur ensemble contre les Amnésiens, qui dévorent le savoir du
 monde : une carte de vingt-cinq pays autour de la France, puis le
 vaisseau-mère, à reprendre en assauts de dix questions, une saison
-programmée au QG (`/admin#invasion`). Dans l'onglet des sentiers de la
-campagne (`/campagne#invasion`), aux profils seulement. La page produit :
+programmée au QG (`/admin#invasion`). Sur sa page (`/invasion`), aux
+profils seulement, qu'une épingle de l'accueil ouvre. La page produit :
 `docs/produit/l-invasion.md` ; la maquette, le plan et les décisions du
 propriétaire : `retours/2026-12-06/l-invasion/`.
 
 ## Les fichiers
 
 - `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), l'appel du Général (`APPEL`, celui qui tient les douze maîtres), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses appels
-- `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les appels, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
-- `client/src/views/Invasion.tsx` — le volet de la campagne, la carte habitée, un territoire, l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx`, le QG
-- `client/src/views/TutorielDeLInvasion.tsx` — le tutoriel en six images, plein écran, une phrase chacune, animé en CSS seul (`.inv-tuto`, `.tuto-*`) ; `client/src/components/BandeauDeLInvasion.tsx`, l'annonce de l'accueil ; `client/src/invasionEnVue.ts`, l'onglet retenu sur ce téléphone
+- `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les appels, la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
+- `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) et ses trois onglets — les fronts (la carte habitée, un territoire et son tableau d'honneur, l'assaut, sa fin, l'appel), la chronique, les héros —, la plaque ; `client/src/components/QgInvasion.tsx`, le QG
+- `client/src/views/TutorielDeLInvasion.tsx` — le tutoriel en six images, plein écran, une phrase chacune, animé en CSS seul (`.inv-tuto`, `.tuto-*`) ; `client/src/components/BandeauDeLInvasion.tsx`, l'annonce et l'épingle de l'accueil (`EpingleDeLInvasion`)
 - `client/src/components/FigureDeLInvasion.tsx` · `invasion-peinte.ts` · `server/scripts/anime/croquis-de-l-invasion.ts` — les figures de l'ennemi (l'Amnésien, le Colosse d'un bastion, le vaisseau-mère) et la carte de nuit, peintes ; `invasion-peinte.ts` est écrit par `decors.ts --livrer`, la carte se peint sur son croquis
 
 ## Les pièges
@@ -78,21 +77,57 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   après sa fin ; le choix du propriétaire du 6 décembre 2026 — une surprise,
   « un évènement en saison qui revient quand je le lance »). Une saison
   programmée ne se dit à personne : `VueDeLInvasion.saison` est null avant,
-  `EtatDesSentiers.invasion` et `ProfilDAccueil.invasion` absents
-  (`InvasionStore.enVuePour`). Close, elle se montre trois jours, la carte
-  figée à sa fin (`etatDe` s'arrête à `fin`), et ses gestes disent « La
-  saison est finie », jamais « pas commencé » (`refusHorsSaison`). La page des
-  sentiers n'a la barre des volets que si l'Invasion se montre — retenue sur
-  le téléphone pour ne pas sauter (`invasionEnVue.ts`, que l'accueil écrit
-  aussi) —, et `#invasion` hors de ses jours ramène aux sentiers.
-  `rendu-invasion.ts` sort en erreur si l'onglet paraît la veille ou passé
-  trois jours.
-- **L'accueil lit l'Invasion de mémoire, sans son point d'or**
-  (`enVuePour(id, { sansLePoint: true })`) : l'accueil se lit d'un lot par
-  magasin (règle `profil.md`), et ses assauts du jour en seraient un de plus.
-  Son annonce (`BandeauDeLInvasion`) prend la place de l'affiche d'une
-  nouveauté — le Grand Prix passe devant —, tant que la saison tourne et
-  qu'il n'a pas vu le tutoriel.
+  `ProfilDAccueil.invasion` absent (`InvasionStore.enVuePour`). Close, elle
+  se montre trois jours, la carte figée à sa fin (`etatDe` s'arrête à
+  `fin`), et ses gestes disent « La saison est finie », jamais « pas
+  commencé » (`refusHorsSaison`). Hors de ses jours, `/invasion` dit « Hors
+  saison » et ramène à l'accueil (`HorsDeSesJours`), la chronique et les
+  héros répondent 404. `rendu-invasion.ts` sort en erreur si l'épingle paraît
+  la veille ou passé trois jours.
+- **Sa page vit à part, pas dans les sentiers** (le choix du propriétaire du
+  7 décembre 2026 : « Ce que je ne veux pas c'est surcharger l'accueil »).
+  Elle a vécu un jour en second volet des sentiers, sous une barre de volets
+  retenue sur le téléphone ; `/campagne#invasion` mène à `/invasion` avant
+  tout rendu (`main.tsx`, `ANCIENNE_ADRESSE_DE_L_INVASION`), et la page des
+  sentiers ne lit plus rien de l'Invasion. Elle se ferme avec la campagne
+  (`pageDeLAdresse`, `'invasion'` → `'campagne'`). Ses onglets ont leur
+  adresse (`#chronique`, `#heros`, `ADRESSES_DES_ONGLETS`) : le choix d'un
+  onglet la remplace, ouvrir un territoire en pousse une, que le geste
+  retour referme.
+- **L'épingle de l'accueil ne lui prend pas une ligne** (`EpingleDeLInvasion`,
+  à droite du titre « Seul », `AccueilDesRoles.epingleSeul`) : 44 × 44, son
+  haut remonte de l'écart de la section (`--accueil-ecart`), et le titre
+  « Seul » prend juste la hauteur qui reste ; avec l'annonce en plus,
+  l'accueil resserre ses écarts (le bloc de l'épingle, `styles.css`).
+  `rendu-invasion.ts` la mesure en 360 × 640, 360 × 740, 390 × 844 et
+  412 × 915, avec et sans l'annonce : il sort en erreur si elle couvre un
+  bouton ou si l'accueil défile.
+- **L'accueil lit l'Invasion de mémoire, son point d'or compris**
+  (`enVuePour`, synchrone) : l'accueil se lit d'un lot par magasin (règle
+  `profil.md`). Le point se tire du journal en mémoire (`pointDeMemoire` :
+  un assaut laissé en route, ou moins de `ASSAUTS_PAR_JOUR` commencés
+  aujourd'hui) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
+  il s'allume — la page dira le reste. Son annonce (`BandeauDeLInvasion`)
+  prend la place de l'affiche d'une nouveauté — le Grand Prix passe devant
+  —, tant que la saison tourne et qu'il n'a pas vu le tutoriel.
+- **Qui a aidé se nomme, à son rang partagé** (le propriétaire, le
+  7 décembre 2026 : « mettre en valeur justement les actions des gens qui
+  aident à l'effort de guerre ») : le pli compte la part de chacun
+  (`PartDUnResistant`, `reprisSur`) et la chronique (`evenements`) ; le
+  tableau d'honneur d'un territoire, les héros et la plaque passent par
+  `tableauDHonneur`, donc `classer` (invariant 15), l'emprise lue à l'unité
+  (`repriseMontree` : jamais 0 pour qui en a repris). Les ex æquo se rangent
+  sur le **nom affiché**, qu'on ne connaît qu'une fois les profils lus : on
+  lit tous ceux qui atteignent la valeur du dernier montré, jamais les N
+  premiers par identifiant. Un masqué (`JourStore.estMasque`) n'y prend la
+  place de personne et se dit « Un résistant » 👤 aux autres, jamais à
+  lui-même (`masquePour`) ; les homonymes se marquent dans l'ordre d'arrivée
+  de la saison (`etat.parts.keys()`), la même marque sur toute la page
+  (`resistantsDe`, gardés dix minutes). Rien n'y rapporte rien : ni trophée,
+  ni objet de collection (invariant 8). **La plaque nomme ses héros à la
+  lecture**, du pli figé à la fin (`plaqueVue`, `vaisseauDeLaSaison`) : la
+  plaque écrite en base ne garde que jusqu'où le front est allé — le QG la
+  lit —, et une saison close avant les héros les a aussi.
 - **Le tutoriel vu se retient par saison, au serveur** (`invasion_tutoriels`,
   `voirLeTutoriel`, `POST /api/campagne/invasion/tutoriel`) : il s'ouvre de
   lui-même à la première visite d'une saison ouverte, sur aucun autre

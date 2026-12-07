@@ -6,8 +6,10 @@ Née le 6 décembre 2026 : le propriétaire voulait « un mode collaboratif où 
 
 ## Quand elle se montre
 
-- **Dans l'onglet des sentiers de la campagne** (`/campagne#invasion`), aux profils seulement : une barre fine sous les onglets, « Les sentiers » et « L'Invasion » — **seulement dans ses jours**, de la première minute de la saison à trois jours après sa fin (« que l'onglet ne soit pas visible pour permettre la surprise […] et surtout de pouvoir le faire disparaître lorsqu'il n'y a pas d'invasion. C'est un évènement en saison qui revient quand je le lance », le propriétaire). Une saison programmée ne se dit à personne avant de commencer ; hors de ses jours, ni barre ni adresse : `#invasion` ramène aux sentiers. Les trois jours d'après, la carte reste figée sous sa plaque.
-- **L'accueil l'annonce** quand elle commence, à la place de l'affiche d'une nouveauté (le Grand Prix du jour passe devant) : « L'Invasion a commencé », jusqu'à ce qu'on ait vu son tutoriel.
+- **Sur sa page, `/invasion`**, aux profils seulement — **seulement dans ses jours**, de la première minute de la saison à trois jours après sa fin (« que l'onglet ne soit pas visible pour permettre la surprise […] et surtout de pouvoir le faire disparaître lorsqu'il n'y a pas d'invasion. C'est un évènement en saison qui revient quand je le lance », le propriétaire). Une saison programmée ne se dit à personne avant de commencer ; hors de ses jours, la page le dit et ramène à l'accueil. Les trois jours d'après, la carte reste figée sous sa plaque. Elle a vécu un jour dans l'onglet des sentiers (`/campagne#invasion`, qui mène maintenant à sa page) : sa page lui laisse toute la hauteur, sans barre ni sous-barre (le 7 décembre 2026).
+- **Une épingle sur l'accueil**, à droite du titre « Seul » — l'Amnésien dans son rond, comme la pastille du Sphinx (« Ce que je ne veux pas c'est surcharger l'accueil […] si c'est une pastille comme par exemple le sphinx, ça pourrait m'aller », le propriétaire) —, un point d'or quand un assaut l'attend. Elle n'ajoute pas une ligne à l'accueil : il tient toujours sur un écran.
+- **L'accueil l'annonce** aussi quand elle commence, à la place de l'affiche d'une nouveauté (le Grand Prix du jour passe devant) : « L'Invasion a commencé », jusqu'à ce qu'on ait vu son tutoriel.
+- **Trois onglets** : les **Fronts** — la carte, les territoires à reprendre —, d'office ; la **Chronique** — chaque libération, brèche, escouade complète, appel du Général et le plus gros assaut de chaque jour, nommés et datés, regroupés par jour ; les **Héros**. Chacun a son adresse (`#chronique`, `#heros`), que le geste retour suit.
 - **Le tutoriel, en six images** : il s'ouvre de lui-même à la première visite de chaque saison — les Amnésiens tombent sur la Terre ; choisis un pays au front ; chaque bonne réponse les repousse, d'autant plus fort qu'elle est dure ; tous ensemble, trois assauts par jour chacun, chacun sur ses thèmes forts ; suivez l'appel du Général (qui tient les douze maîtres des sentiers désigne chaque soir deux pays, +50 % le lendemain) ; cinq assauts, le butin. Une phrase par image, le doigt qui glisse pour passer à la suivante, « Revoir le tuto » en tête de la carte pour le rejouer. Vu ou passé, il ne revient plus de lui-même, sur aucun appareil. Il remplace « Comment ça marche ? », replié sous les fronts, que personne n'ouvrait.
 
 ## La carte
@@ -16,6 +18,8 @@ Née le 6 décembre 2026 : le propriétaire voulait « un mode collaboratif où 
 - **Vingt-cinq pays et le vaisseau-mère**, en anneaux autour de la France, la base : des questions faciles près d'elle, expertes au cinquième anneau. On n'attaque qu'un territoire voisin d'un territoire libéré — **le front**.
 - **Trois fronts par territoire** : son pays et deux thèmes de la base de la campagne qui lui vont ; chacun sa couleur de piste.
 - **L'emprise** : la jauge des Amnésiens sur un territoire. À zéro, il est libéré, son nom et ceux qui l'ont libéré restent sur la carte — jamais dans la collection.
+- **Le tableau d'honneur de chaque territoire** : les cinq qui y ont repris le plus d'emprise, à leur rang partagé, puis combien d'autres y ont porté leurs coups, et sa propre ligne s'il n'y est pas — sur un territoire libéré, sous le bouton d'un territoire encore tenu, à la fin d'un assaut qui libère. La bulle de la carte en nomme les trois premiers.
+- **Le Général se nomme** : « Appel du Général Ben » sur la carte et sur un territoire appelé.
 - **Le vaisseau-mère** s'ouvre à vingt territoires libérés.
 
 ## Un assaut
@@ -41,7 +45,19 @@ Rien de plus dans la collection (« Je ne veux pas rajouter de drapeaux ou chose
 
 ## La fin de saison
 
-La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis l'onglet s'en va jusqu'à la saison suivante.
+La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de chaque façon d'aider (« et 9 autres ex æquo »), le merci à tous ceux qui ont mené un assaut, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis la page et son épingle s'en vont jusqu'à la saison suivante.
+
+## Les héros
+
+Le mode est coopératif : ce qui se montre, c'est qui a aidé (« je veux mettre en valeur justement les actions des gens qui aident à l'effort de guerre », le propriétaire, le 7 décembre 2026). L'onglet des héros ouvre sur **sa part de l'effort de guerre** — l'emprise qu'il a reprise et sur combien de territoires, ses coups de grâce, ses brèches, ses escouades, ses jours au front, et son rang dans chacun —, puis **cinq façons d'aider**, dix premiers chacune, parmi tous ou parmi ses amis :
+
+- **Le Bélier** — l'emprise reprise ;
+- **Le Libérateur** — les coups de grâce ;
+- **L'Éclaireur** — les brèches ouvertes ;
+- **L'Escouade** — les escouades complètes ;
+- **Le Fidèle** — les jours au front.
+
+Rien n'y rapporte rien : ni trophée, ni objet de collection, ni avantage — un merci. Un joueur masqué du classement par l'administrateur n'y prend la place de personne et se lit « Un résistant » sur la carte et dans la chronique, sauf pour lui-même ; deux homonymes s'y marquent « Léa (2) », dans l'ordre où ils sont arrivés dans la saison.
 
 ## Au QG
 
@@ -51,5 +67,5 @@ La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la car
 
 - `shared/invasion.ts` — les règles pures : la carte, un assaut, les bonus, le butin, et le pli (`etatDeLaSaison`) qui refait toute la saison de ses assauts et de ses appels — rien de la carte n'est écrit.
 - `server/src/core/invasion.ts` — le magasin (`InvasionStore`) : les saisons, la carte gardée tant que le journal ne bouge pas, les assauts — des parties de la campagne au mode `invasion` —, les appels, la plaque, et la distribution du butin, une voie rangée par objet (`invasion:<objet>`, sous `#invasion:<saison>`). Les tables : `invasion_saisons`, `invasion_appels`, `invasion_tutoriels` ([la base](../reference/base-de-donnees.md#invasion_saisons)). Les routes : [l'API](../reference/api-http.md#linvasion).
-- `client/src/views/Invasion.tsx` — le volet, la carte, un territoire, l'assaut, sa fin, l'appel ; `TutorielDeLInvasion.tsx`, le tutoriel ; `components/BandeauDeLInvasion.tsx`, l'annonce de l'accueil ; `components/FigureDeLInvasion.tsx`, les figures de l'ennemi, peintes (`invasion-peinte.ts`, écrit par `server/scripts/anime/decors.ts --livrer`, la carte sur son croquis : `croquis-de-l-invasion.ts`) ; `client/src/components/QgInvasion.tsx` au QG.
+- `client/src/views/InvasionApp.tsx` et `Invasion.tsx` — sa page et ses trois onglets, la carte, un territoire et son tableau d'honneur, l'assaut, sa fin, l'appel, la chronique, les héros, la plaque ; `TutorielDeLInvasion.tsx`, le tutoriel ; `components/BandeauDeLInvasion.tsx`, l'annonce et l'épingle de l'accueil ; `components/FigureDeLInvasion.tsx`, les figures de l'ennemi, peintes (`invasion-peinte.ts`, écrit par `server/scripts/anime/decors.ts --livrer`, la carte sur son croquis : `croquis-de-l-invasion.ts`) ; `client/src/components/QgInvasion.tsx` au QG.
 - `server/test/invasion.test.ts`, `invasion-regles.test.ts` ; `server/scripts/rendu-invasion.ts` photographie chaque écran, `calibrage-invasion.ts` joue des saisons de joueurs inventés.

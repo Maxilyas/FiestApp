@@ -727,8 +727,8 @@ export const api = {
       acheterVies: (nombre: number) => req<EtatDesSentiers>('/api/campagne/vies', { method: 'POST', body: JSON.stringify({ nombre }) }),
     },
     /**
-     * L'Invasion (`shared/invasion.ts`), le second volet des sentiers : un
-     * assaut est une série d'un autre mode — sa correction et ses signalements
+     * L'Invasion (`shared/invasion.ts`), sa page (`/invasion`) : un assaut
+     * est une série d'un autre mode — sa correction et ses signalements
      * passent par celles de la série.
      */
     invasion: {
