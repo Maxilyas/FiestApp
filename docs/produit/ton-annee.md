@@ -31,13 +31,13 @@ jour en a cinq, pas douze écrans à zéro.
 |---|---|
 | L'ouverture | son avatar, depuis quand il joue, combien de jours |
 | Le grand chiffre | les questions répondues dans l'année, mode par mode, la part des joueurs qui en ont répondu moins, et la plus grosse borne ronde de bonnes réponses franchie |
-| La base | les questions de la campagne jouables aujourd'hui et la part qu'il en a déjà vues, de toujours ; les réponses données sur FiestApp dans l'année, par tous les joueurs, et les siennes |
+| La base | les questions de la campagne jouables aujourd'hui et la part qu'il en a déjà vues, de toujours, dans tous les modes qui les posent — la campagne, le Cabinet, les soirées du quiz tout prêt, le Grand Prix ; les réponses données sur FiestApp dans l'année, par tous les joueurs, et les siennes |
 | Tes soirées | combien, mois par mois, les quiz gagnés et les podiums, « ton QG » — l'hôte chez qui il a le plus joué —, la plus grande |
 | Ton réflexe | sa bonne réponse la plus rapide et sa question, son réflexe moyen, ses réponses seconde par seconde |
 | Ta reine, ta bête noire | la catégorie la plus et la moins réussie aux QCM, et le progrès de l'une d'un mois à l'autre |
-| Tes niches | le sous-thème de la campagne qu'il réussit le mieux, et celui qu'il réussit le moins — chacun sur huit réponses au moins |
+| Tes niches | le sous-thème qu'il réussit le mieux, et celui qu'il réussit le moins, tous les modes confondus — un même sous-thème joué en campagne, au Cabinet, au quiz du jour, en soirée ou au Grand Prix n'en fait qu'un, la somme de ses réponses. Seulement parmi ses sous-thèmes les plus joués — la moitié haute, et quinze réponses au moins : à sept mille réponses, quinze ne disent rien d'un angle mort —, et jugés au regard de leur nombre : 92 % sur trois cents passe devant 100 % sur vingt. L'écran montre la part brute, « 46 sur 50 » |
 | Ton coup de génie | la question qu'il a trouvée quand presque toute la salle l'a ratée — et le piège de l'année, l'inverse |
-| Ton niveau, façon Kaamelott | un personnage de Kaamelott sur une échelle de treize, du roi des Huns à Arthur, selon la part des joueurs qu'il dépasse au savoir : ses QCM de campagne et de duel, comparés à ce que tous réussissent à la même difficulté — une difficile trouvée compte plus qu'une facile. Dès cinquante réponses, et dix joueurs à comparer |
+| Ton niveau, façon Kaamelott | un personnage de Kaamelott sur une échelle de treize, du roi des Huns à Arthur, selon la part des joueurs qu'il dépasse au savoir : ses réponses dont la difficulté est connue, chacune comparée à ce que tous réussissent à la même difficulté du même mode — une difficile trouvée compte plus qu'une facile, et une difficile du quiz du jour n'est pas une difficile de la campagne. Dès cinquante réponses, tous modes ensemble — un joueur du seul quiz du jour a son personnage —, et dix joueurs à comparer |
 | Ton quiz du jour | ses jours joués en carte de chaleur, sa plus longue série, son heure et son jour préférés |
 | Ton adversaire | l'adversaire de duel le plus fréquent, le score, et sa plus haute cote |
 | Ton acolyte | le joueur à profil croisé le plus souvent en soirée, leurs podiums côte à côte |
@@ -49,6 +49,15 @@ jour en a cinq, pas douze écrans à zéro.
 
 Une précision ne compte que les QCM ; rien n'y dit un Divin. Un joueur masqué des classements ou suspendu n'y est
 jamais nommé — ni rival, ni jumeau, ni détenteur d'un record —, et ne compte pas dans leurs places.
+
+**D'où viennent les chiffres qui comparent.** Les écrans qui le comparent aux autres lisent la même source, tous les
+modes : sa reine et sa bête noire, son jumeau et les personnalités du savoir comptent ses QCM de soirée, du quiz du
+jour et de la campagne — ni révision, ni réponse aidée — et, au Cabinet, le Pari et le Mot mystère, jugés juste ou
+faux sur une question de la base ; son niveau façon Kaamelott, ses réponses dont la difficulté est connue — la
+campagne et les duels, le Pari et le Mot mystère, le quiz du jour, sa difficulté estimée par la réserve ramenée aux
+marches de la campagne —, chacune à la réussite de tous dans le même mode. Une estimation n'y entre jamais : le Filet
+du Cabinet, une estimation de soirée. Les soirées ne comptent pas au niveau façon Kaamelott : la difficulté de leurs
+questions ne se lit que dans leurs archives, que la lecture de tous n'ouvre pas.
 
 ## La personnalité
 

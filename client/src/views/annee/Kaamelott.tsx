@@ -69,7 +69,7 @@ export function EcranKaamelott({ a }: { a: AnneeDUnJoueur }) {
         Tu dépasses <b>{partEcrite(k.plusQue)}</b> des joueurs de l’année.
       </p>
       <p className="an-petit an-v an-pousse" style={d(0.6)}>
-        Estimé sur tes réponses de la campagne et des duels, au regard de la difficulté de chaque question.
+        Estimé sur tes réponses de la campagne, des duels, du quiz du jour et du Cabinet, au regard de la difficulté de chaque question.
       </p>
       {/* Le lecteur d'écran l'entend d'emblée, en une phrase : le repère qui monte lui est caché. */}
       <p className="sr-only">{`Ton personnage : ${perso.nom}, ${rangEcrit(rang + 1)} sur ${sur}. ${perso.phrase} Tu dépasses ${partEcrite(k.plusQue)} des joueurs de l’année.`}</p>

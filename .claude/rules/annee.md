@@ -51,6 +51,23 @@ des joueurs qui l'ont. La maquette, ses choix et le plan :
   suspendus que le solde de tous dit — ne tiennent rien et ne comptent nulle part, sauf pour eux-mêmes, qui se
   voient comme dans tout classement (`EntreeDeLAnnee.exclus`). À égalité en tête d'un record, le lecteur passe
   devant : il se voit détenteur.
+- **Tous les modes, une seule source, pour tout ce qui compare** (le propriétaire, le 7 décembre 2026, après le
+  second lot). Les niches additionnent, sous la clé `categorie|sousTheme` du catalogue (`sousThemesDesLignes`), la
+  campagne et ses duels, le Pari et le Mot mystère du Cabinet (lus au jeu que la pièce garde, `$[pos].cabinet.jeu`),
+  le quiz du jour (le sous-thème de la réserve, s'il est de sa catégorie — comme `reclasser`), les QCM de soirée
+  tirés de la base (`base-…`, `lectureDeLaBaseEnSoiree` : ses soirées de toujours lues dans leurs archives par
+  `profile_xp`, ses réponses jointes à la question de leur partie, rien ne voyage ; l'année et les soirées qui
+  comptent filtrées au serveur, `lignesDeSoireeALaBase`) et le Grand Prix (`reserveId` du vivier, ni la source
+  `jour` ni les essais du QG). Elles ne se jugent que parmi ses sous-thèmes les plus joués (`seuilDesNiches` : la
+  médiane, et `NICHE_QUESTIONS_MIN`, 15, au moins) et au regard de leur nombre (`borneDeWilson`) ; un angle mort
+  mieux réussi que la niche se tait. **Dans le relevé** : les catégories (reine, bête noire, jumeau, personnalités)
+  comptent aussi le Pari et le Mot mystère sans pouvoir (`nue`) ; le niveau façon Kaamelott range chaque réponse
+  sous `source|marche` (`cleDuNiveau` : `campagne` — duels compris —, `cabinet`, `jour`, sa difficulté estimée
+  ramenée par `niveauDeQuestion`, lue une fois par question tirée de l'année, jamais par réponse). Les soirées n'y
+  entrent pas : la marche de leurs questions ne se lit que dans leurs archives. `base.vues` : la campagne et le
+  Cabinet (`deplier`), les soirées et le Grand Prix, de toujours (`vuesDeLaBase`). **Une estimation n'entre
+  nulle part** — le Filet, une estimation de soirée (`kind = 'choice'`, et le juge de chaque soirée ne range
+  que ses QCM dans ses catégories).
 - `client/src/views/AnneeApp.tsx` — la page (`/annee`) : l'année lue, fermée
   (`MaintenanceApp`), sans profil, puis le lecteur d'histoires (`Histoires`) —
   les barres en tête, l'écran qui avance seul (`DUREE_D_UN_ECRAN_MS`), toucher

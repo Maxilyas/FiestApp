@@ -36,6 +36,8 @@ import {
   bornesDeLAnnee,
   cleDeSoiree,
   cleDuJour,
+  lignesDeSoireeALaBase,
+  nichesDe,
   releveDeLAnnee,
   sousThemesDesLignes,
   type EntreeDeLAnnee,
@@ -44,8 +46,9 @@ import {
 import { gainVide, releveVide, type ProfilDAccueil, type ReleveSoiree } from '../../shared/profil'
 import { DIVINS } from '../../shared/divins'
 import { jourDe } from '../../shared/jour'
+import { SOUS_THEMES } from '../../shared/sousThemes'
 import { minuitDe } from '../../shared/qg'
-import { ECHELLE_DE_KAAMELOTT, rangDeKaamelott, type AnneeDUnJoueur } from '../../shared/annee'
+import { ECHELLE_DE_KAAMELOTT, NICHE_QUESTIONS_MIN, borneDeWilson, rangDeKaamelott, seuilDesNiches, type AnneeDUnJoueur } from '../../shared/annee'
 import type { DuelRaconte, ReleveDesDuels } from '../../shared/duels'
 
 ProfileStore.tirageEclat = () => false
@@ -426,11 +429,11 @@ function entreeDuSecondLot(profil: string, exclus: readonly string[]): EntreeDeL
     masques: new Set(),
     collection: { avatars: 0, legendaires: [], compagnon: null, achats: [] },
     sousThemes: [
-      { sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 },
-      { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 12, justes: 3 },
-      // Sous `NICHE_QUESTIONS_MIN` réponses : cinq sur cinq ne font pas une niche.
-      { sousTheme: 'Rugby', categorie: 'Sport', questions: 5, justes: 5 },
-      { sousTheme: 'Tennis', categorie: 'Sport', questions: 8, justes: 4 },
+      { sousTheme: 'Football', categorie: 'Sport', questions: 30, justes: 27 },
+      { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 36, justes: 9 },
+      // Sous le seuil — la médiane de ses sous-thèmes, 27 — : quinze sur quinze ne font pas une niche, ni la moitié de vingt-quatre un angle mort.
+      { sousTheme: 'Rugby', categorie: 'Sport', questions: 15, justes: 15 },
+      { sousTheme: 'Tennis', categorie: 'Sport', questions: 24, justes: 12 },
     ],
     base: { questions: 1000, vues: 120 },
     exclus: new Set(exclus),
@@ -440,8 +443,8 @@ function entreeDuSecondLot(profil: string, exclus: readonly string[]): EntreeDeL
 test('le second lot : ses niches, la base, son jumeau et les records — ni un masqué ni un suspendu n’y paraît', () => {
   const a = anneeDe(entreeDuSecondLot('p-moi', ['p-max', 'p-sam']))
   assert.deepEqual(a.niches, {
-    forte: { sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 },
-    faible: { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 12, justes: 3 },
+    forte: { sousTheme: 'Football', categorie: 'Sport', questions: 30, justes: 27 },
+    faible: { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 36, justes: 9 },
   })
   assert.deepEqual(a.base, { questions: 1000, vues: 120, reponsesDeTous: 6 * 100 - 20, siennes: 100 })
 
@@ -476,7 +479,7 @@ test('le second lot : ses niches, la base, son jumeau et les records — ni un m
   assert.equal(max.records?.eclats?.rang, null, 'aucun Éclat : sur aucune marche')
 
   // Une seule niche jugée, pas de faible ; aucune, pas d'écran.
-  const seule = anneeDe({ ...entreeDuSecondLot('p-moi', []), sousThemes: [{ sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 }] })
+  const seule = anneeDe({ ...entreeDuSecondLot('p-moi', []), sousThemes: [{ sousTheme: 'Football', categorie: 'Sport', questions: 20, justes: 18 }] })
   assert.deepEqual(seule.niches?.faible, null)
   assert.equal(anneeDe({ ...entreeDuSecondLot('p-moi', []), sousThemes: [{ sousTheme: 'Rugby', categorie: 'Sport', questions: 7, justes: 7 }] }).niches, null)
   // Une base qui ne se lit pas, ou vide : pas d'écran.
@@ -504,6 +507,115 @@ test('ses sous-thèmes : celui que la série a gardé, sinon celui que la base d
     ],
   )
   assert.deepEqual(sousThemesDesLignes([['essai001', null, null, 4, 1]], null), [], 'sans base, une série d’avant ne dit rien')
+  // Le même sous-thème, d'un mode à l'autre — la série, le quiz du jour, une soirée, le Grand Prix — : une seule niche, leur somme.
+  assert.deepEqual(
+    sousThemesDesLignes(
+      [
+        [null, 'football', 'Sport', 6, 5],
+        [null, 'football', 'Sport', 5, 5],
+        ['essai003', null, null, 3, 2],
+        ...lignesDeSoireeALaBase(
+          [
+            ['e1|soiree-1', 'base-essai004', 1, 2, 1],
+            // Une estimation de la base, une soirée d'une autre année, une question écrite à la main : rien.
+            ['e1|soiree-1', 'base-essai005', 0, 1, 0],
+            ['e1|soiree-0', 'base-essai006', 1, 1, 1],
+            ['e1|soiree-1', 'q-ecrite', 1, 1, 1],
+          ],
+          new Set(['e1|soiree-1']),
+        ),
+      ],
+      { laQuestion: (id: string) => (id.startsWith('essai') ? { categorie: 'Sport', sousTheme: 'football' } : null) },
+    ),
+    [{ sousTheme: 'Football', categorie: 'Sport', questions: 16, justes: 13 }],
+  )
+})
+
+// ── Les niches : un seuil qui suit son volume, un classement qui tient compte du nombre ──
+
+const niche = (sousTheme: string, questions: number, justes: number, categorie = 'Sport') => ({ sousTheme, categorie, questions, justes })
+
+test('les niches : à sept mille réponses, un sous-thème de quinze n’est pas son angle mort ; à cent, quinze suffisent', () => {
+  // Quarante-neuf sous-thèmes de 143 réponses, autour de 70 %, et un de quinze à 20 % : 7 022 réponses.
+  const beaucoup = Array.from({ length: 49 }, (_, i) => niche(`Sous-thème ${String(i).padStart(2, '0')}`, 143, 93 + (i % 15)))
+  const tous = [...beaucoup, niche('Rugby', 15, 3)]
+  assert.equal(seuilDesNiches(tous.map(n => n.questions)), 143, 'la médiane de ses sous-thèmes')
+  const n = nichesDe(tous)
+  assert.ok(n?.faible)
+  assert.notEqual(n.faible.sousTheme, 'Rugby', 'quinze réponses ne sont pas représentatives')
+  assert.equal(n.faible.justes, 93, 'l’angle mort, le moins réussi des plus joués')
+  assert.equal(n.forte.justes, 107)
+
+  // À cent réponses, le seuil est le plancher : la médiane (10) est en dessous.
+  const cent = [niche('Football', 50, 40), niche('Tennis', 15, 6), niche('Rugby', 10, 10), niche('Golf', 10, 2), niche('Voile', 8, 8), niche('Judo', 7, 0)]
+  assert.equal(
+    cent.reduce((s, x) => s + x.questions, 0),
+    100,
+  )
+  assert.equal(seuilDesNiches(cent.map(x => x.questions)), NICHE_QUESTIONS_MIN)
+  assert.equal(NICHE_QUESTIONS_MIN, 15)
+  // Dix sur dix au rugby ne font pas une niche : sous quinze, même fort.
+  assert.deepEqual(nichesDe(cent), { forte: niche('Football', 50, 40), faible: niche('Tennis', 15, 6) })
+
+  // Rien joué, le plancher ; un seul sous-thème au seuil, sa niche sans angle mort.
+  assert.equal(seuilDesNiches([]), NICHE_QUESTIONS_MIN)
+  assert.equal(nichesDe([]), null)
+  assert.deepEqual(nichesDe([niche('Football', 15, 9)]), { forte: niche('Football', 15, 9), faible: null })
+  assert.equal(nichesDe([niche('Football', 14, 14)]), null)
+  // Une médiane entre deux comptes se lit au-dessus : au moins 17,5 réponses, c'est 18.
+  assert.equal(seuilDesNiches([15, 20, 30, 5]), 18)
+})
+
+test('les niches : 92 % sur trois cents passent devant 100 % sur vingt, 45 % sur quatre cents est plus sûrement faible que 40 % sur vingt', () => {
+  assert.ok(borneDeWilson(276, 300, 'basse') > borneDeWilson(20, 20, 'basse'))
+  assert.ok(borneDeWilson(180, 400, 'haute') < borneDeWilson(8, 20, 'haute'))
+  assert.deepEqual([borneDeWilson(0, 0, 'basse'), borneDeWilson(0, 0, 'haute')], [0, 1], 'sans réponse, tout est possible')
+  for (const [j, q] of [
+    [0, 10],
+    [10, 10],
+    [7, 30],
+  ]) {
+    const [bas, haut] = [borneDeWilson(j, q, 'basse'), borneDeWilson(j, q, 'haute')]
+    assert.ok(bas >= 0 && bas <= j / q && j / q <= haut && haut <= 1, `${j} sur ${q} : ${bas} ≤ ${j / q} ≤ ${haut}`)
+  }
+  const n = nichesDe([niche('Histoire', 300, 276), niche('Cinéma', 20, 20), niche('Golf', 20, 8), niche('Chimie', 400, 180), niche('Voile', 15, 7)])
+  assert.equal(n?.forte.sousTheme, 'Histoire', '100 % sur vingt peut être de la chance')
+  assert.equal(n?.faible?.sousTheme, 'Chimie', '40 % sur vingt peut être de la malchance')
+  // Un angle mort mieux réussi que la niche n'en est pas un.
+  assert.deepEqual(nichesDe([niche('Histoire', 300, 276), niche('Cinéma', 20, 20), niche('Voile', 15, 15), niche('Golf', 15, 15)]), {
+    forte: niche('Histoire', 300, 276),
+    faible: null,
+  })
+})
+
+// ── Kaamelott : chaque réponse à sa source et à sa marche ──
+
+test('Kaamelott : un joueur du seul quiz du jour a son personnage, comparé au quiz du jour à la même marche', () => {
+  const jour = (profil: string, difficulte: number, repondues: number, justes: number) => ({ profil, categorie: 'Histoire', mois: 3, difficulte, repondues, justes, chrono: 0, ms: 0 })
+  const lignes: LignesDeTous = {
+    ...lignesDuSecondLot(),
+    duJour: [
+      // Lui : le quiz du jour seul, soixante réponses « difficiles » (une 4 de la réserve), la moitié trouvées.
+      jour('p-seul', 4, 60, 30),
+      // Dix autres au même niveau du quiz du jour, de 24 à 51 sur 60.
+      ...Array.from({ length: 10 }, (_, i) => jour(`p-j${i}`, 4, 60, 24 + 3 * i)),
+      // Sans difficulté connue, rien pour le niveau.
+      { profil: 'p-seul', categorie: 'Sport', mois: 3, difficulte: null, repondues: 40, justes: 40, chrono: 0, ms: 0 },
+    ],
+    // La campagne, à la même marche, ne se trouve qu'à 10 % : elle ne fait pas l'attendu du quiz du jour.
+    campagne: Array.from({ length: 5 }, (_, i) => ({ profil: `p-c${i}`, mode: 'serie', categorie: 'Histoire', niveau: 'difficile', mois: 3, repondues: 60, justes: 6, nues: 60, nuesJustes: 6 })),
+  }
+  const r = releveDeLAnnee(lignes)
+  // L'attendu de « jour|difficile » : 30 + (24 + … + 51) sur 660 réponses.
+  const attendu = (30 + Array.from({ length: 10 }, (_, i) => 24 + 3 * i).reduce((a, b) => a + b, 0)) / 660
+  assert.ok(Math.abs((r.joueurs.get('p-seul')?.savoir ?? NaN) - (0.5 - attendu)) < 1e-12, 'comparé au quiz du jour, pas à la campagne')
+  assert.ok(Math.abs((r.joueurs.get('p-c0')?.savoir ?? NaN) - 0) < 1e-12, 'la campagne, à sa propre réussite')
+  const a = anneeDe({ ...entreeDuSecondLot('p-seul', []), releve: r })
+  assert.ok(a.kaamelott, 'le seul quiz du jour suffit')
+  // Deux des dix autres font moins bien que lui (24 et 27), un autant (30), sept mieux ; les cinq de la campagne, à
+  // zéro de leur attendu, au-dessus de lui.
+  assert.equal(a.kaamelott.plusQue, 2 / 16)
+  assert.equal(a.kaamelott.rang, rangDeKaamelott(2 / 16))
 })
 
 test('l’année montrée : celle du calendrier, celle d’avant en janvier', () => {
@@ -623,14 +735,19 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
     const tomCookie = await inscrireProfil(banc.url, 'tom', 'Tom', '🐸')
     assert.equal((await changer(banc, animateur, 'ouverte')).status, 200)
 
-    // Une soirée de quatre : Léa seule à trouver la première, seule à rater la deuxième.
-    const quiz = await creerQuiz(banc.url, animateur, [
-      qcm('Le premier épisode des Simpson ?', ['1989', '1995']),
-      qcm('Combien de pattes à une araignée ?', ['Huit', 'Six']),
-      qcm('La capitale du Canada ?', ['Ottawa', 'Toronto']),
-      qcm('Le plus long fleuve de France ?', ['La Loire', 'La Seine']),
-      qcm('Le symbole chimique de l’or ?', ['Au', 'Ag']),
-    ])
+    // Une soirée de quatre : Léa seule à trouver la première, seule à rater la deuxième. Ses questions viennent de la
+    // base, comme d'un quiz tout prêt (`base-…`) : la base d'essai les range, et ses niches les comptent.
+    const quiz = await creerQuiz(
+      banc.url,
+      animateur,
+      [
+        qcm('Le premier épisode des Simpson ?', ['1989', '1995']),
+        qcm('Combien de pattes à une araignée ?', ['Huit', 'Six']),
+        qcm('La capitale du Canada ?', ['Ottawa', 'Toronto']),
+        qcm('Le plus long fleuve de France ?', ['La Loire', 'La Seine']),
+        qcm('Le symbole chimique de l’or ?', ['Au', 'Ag']),
+      ].map((q, i) => ({ ...q, id: `base-essai01${i}` })),
+    )
     const host = await ecranCommun(banc.url, animateur)
     const lea = await invite(banc.url, 'Léa', '🦊', { cookie: leaCookie })
     const tom = await invite(banc.url, 'Tom', '🐸', { cookie: tomCookie })
@@ -670,6 +787,62 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
         const juste = i < 7 || i === 8 || i === 9
         reponse.run('serie-de-l-annee', i, q.id, juste ? 0 : 1, juste ? 1 : 0, quand + i)
       })
+
+      // Une partie du Cabinet : le Pari et le Mot mystère sur deux questions de football, trouvées ; le Filet sur une
+      // troisième — une estimation, qui ne compte nulle part — ; et le Quiz, une pièce composée de deux questions de la
+      // base, qu'elle a vues.
+      const piece = (id: string, jeu: string, sousTheme?: string) => ({
+        id,
+        texte: `${id} ?`,
+        reponses: ['A'],
+        bonne: 0,
+        categorie: 'Sport',
+        anecdote: null,
+        niveau: 'moyen',
+        ...(sousTheme && { sousTheme }),
+        ...(jeu !== 'pari' && { forme: jeu }),
+        cabinet: { jeu, manche: 0, tirage: 0 },
+      })
+      const cabinet = (serie: string, qui: string, pieces: ReturnType<typeof piece>[], juste: boolean) => {
+        permanente
+          .prepare('INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(serie, qui, JSON.stringify(pieces), pieces.length, 3, juste ? pieces.length : 0, quand, quand, 'cabinet')
+        const ligne = permanente.prepare('INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, forme) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        pieces.forEach((p, i) => ligne.run(serie, i, p.id, juste ? 0 : -1, juste ? 1 : 0, quand + i, p.forme ?? null))
+      }
+      cabinet('cabinet-de-l-annee', leaId, [piece('foot8', 'pari', 'football'), piece('foot9', 'mot', 'football'), piece('foot10', 'filet', 'football'), piece('cab:quiz:essai030+essai031', 'quiz')], true)
+      // Tom au Cabinet : vingt Paris de géographie et vingt Filets d'art, tous ratés — sa reine sera la géographie, jamais l'art.
+      cabinet(
+        'cabinet-de-tom',
+        await idDe(banc, tomCookie),
+        [
+          ...Array.from({ length: 20 }, (_, i) => ({ ...piece(`geo${i}`, 'pari'), categorie: 'Géographie' })),
+          ...Array.from({ length: 20 }, (_, i) => ({ ...piece(`art${i}`, 'filet'), categorie: 'Arts' })),
+        ],
+        false,
+      )
+
+      // Un Grand Prix : trois sauts sur des questions de la base, deux justes ; un obstacle tiré du quiz du jour, et une
+      // course d'essai du QG, qui ne comptent pas.
+      const vivier = permanente.prepare('INSERT INTO grand_prix_questions (grand_prix_id, rang, source, question, choix, juste, ms, mesure) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      ;['essai020', 'essai021', 'essai022', 'essai023', 'essai024'].forEach((reserveId, rang) =>
+        vivier.run('gp-de-l-annee', rang, rang === 3 ? 'jour' : 'campagne', JSON.stringify({ texte: `${reserveId} ?`, reponses: ['A', 'B'], bonne: 0, categorie: 'Histoire', theme: null, reserveId, anecdote: null, duree: 20 }), 0, 1, 3000, 'reelle'),
+      )
+      const course = permanente.prepare('INSERT INTO grand_prix_courses (id, grand_prix_id, profile_id, obstacles, commencee_le, essai) VALUES (?, ?, ?, ?, ?, ?)')
+      const saut = permanente.prepare('INSERT INTO grand_prix_reponses (course_id, position, rang, choix, juste, ms, repondue_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      course.run('course-de-l-annee', 'gp-de-l-annee', leaId, '[0,1,2,3]', quand, 0)
+      ;[1, 1, 0, 1].forEach((juste, rang) => saut.run('course-de-l-annee', rang, rang, juste ? 0 : 1, juste, 3000, quand + rang))
+      course.run('course-d-essai', 'gp-de-l-annee', leaId, '[4]', quand, 1)
+      saut.run('course-d-essai', 0, 4, 0, 1, 3000, quand)
+
+      // Le quiz du jour : six de ses dix questions sont du football pour la réserve ; une septième dit un sous-thème
+      // d'une autre catégorie que la sienne, une huitième est hors de la base — ni l'une ni l'autre ne compte.
+      const reserve = permanente.prepare('UPDATE jour_reserve SET categorie = ?, metadonnees = ? WHERE id = ?')
+      const meta = (categorie: string, sousTheme: string, horsBase = false) => JSON.stringify({ categorie, sousTheme, difficulte: 4, ...(horsBase && { horsBase: true }) })
+      const tiree = questions as unknown as { reserveId: string }[]
+      tiree.slice(0, 6).forEach(q => reserve.run('Sport', meta('Sport', 'football'), q.reserveId))
+      reserve.run('Sport', meta('Histoire', SOUS_THEMES.Histoire[0].cle), tiree[6].reserveId)
+      reserve.run('Sport', meta('Sport', 'football', true), tiree[7].reserveId)
     } finally {
       permanente.close()
     }
@@ -692,23 +865,29 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
     assert.equal(sienne.soirees?.hotes, 1)
     assert.equal(sienne.soirees?.plusGrande?.invites, 4)
     assert.equal(sienne.soirees?.plusGrande?.chez, ADMIN.name, 'chez l’hôte, par le nom de son espace')
-    assert.equal(sienne.total.questions, 31, 'cinq en soirée, dix au quiz du jour, seize en campagne')
+    assert.equal(sienne.total.questions, 35, 'cinq en soirée, dix au quiz du jour, seize en campagne, quatre au Cabinet')
     assert.deepEqual(
       sienne.total.parMode.map(m => [m.mode, m.questions]),
       [
         ['soirees', 5],
         ['jour', 10],
         ['campagne', 16],
+        ['cabinet', 4],
       ],
     )
-    // Ses niches : le football, du sous-thème que la série a gardé ; l'histoire d'avant, de la base qui range sa question.
+    // Ses niches, de tous les modes fondus sous la clé du catalogue : le football de la série (8, 7 justes), du quiz du
+    // jour (6) et du Pari et du Mot mystère (2) — jamais le Filet — ; l'histoire de la série d'avant (8, 2 justes), de la
+    // soirée (5, 4 justes) et du Grand Prix (3, 2 justes) — ni l'obstacle du quiz du jour, ni la course d'essai. Seize
+    // chacun : le seuil, leur médiane, les prend tous deux.
     assert.deepEqual(sienne.niches, {
-      forte: { sousTheme: 'Football', categorie: 'Sport', questions: 8, justes: 7 },
-      faible: { sousTheme: 'Civilisations anciennes', categorie: 'Histoire', questions: 8, justes: 2 },
+      forte: { sousTheme: 'Football', categorie: 'Sport', questions: 16, justes: 15 },
+      faible: { sousTheme: 'Civilisations anciennes', categorie: 'Histoire', questions: 16, justes: 8 },
     })
-    // La base : ses quarante questions, et les huit qu'elle en a vues — ses questions de football n'en sont pas.
-    assert.deepEqual(sienne.base, { questions: 40, vues: 8, reponsesDeTous: 31 + 5, siennes: 31 })
-    assert.equal(sienne.kaamelott, null, 'seize réponses de difficulté connue : trop peu pour un niveau')
+    // La base : ses quarante questions, et les dix-huit qu'elle en a vues — huit en série, deux du Quiz du Cabinet, cinq en
+    // soirée, trois au Grand Prix ; ses questions de football n'en sont pas. Les réponses de tous : les siennes, et les
+    // cinq de soirée et quarante du Cabinet de Tom.
+    assert.deepEqual(sienne.base, { questions: 40, vues: 18, reponsesDeTous: 35 + 45, siennes: 35 })
+    assert.equal(sienne.kaamelott, null, 'vingt-quatre réponses de difficulté connue, deux joueurs : trop peu pour un niveau')
     assert.equal(sienne.jumeau, null)
     // Le plus riche : Léa, devant Tom ; ni dépense ni Éclat dans l'année, pas de record.
     assert.deepEqual(sienne.records?.riche && { ...sienne.records.riche, valeur: undefined }, {
@@ -737,6 +916,8 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
     assert.deepEqual([sienne.personnalite.sur, sienne.personnalite.rarete], [2, null], 'Léa et Tom : trop peu pour comparer')
     assert.equal(deTom.corps.soirees?.nombre, 1)
     assert.equal(deTom.corps.calendrier, null, 'pas de quiz du jour, pas de calendrier')
+    // Ses catégories : ses vingt Paris de géographie comptent, ses vingt Filets d'art — des estimations — jamais.
+    assert.deepEqual(deTom.corps.categories, { reine: { categorie: 'Géographie', qcm: 20, justes: 0 }, beteNoire: null })
     // Tom : la moitié de la salle avec lui, au mieux — un coup de génie encore ; aucune réponse fausse où la salle trouvait.
     assert.deepEqual([deTom.corps.genie?.coup?.justes, deTom.corps.genie?.coup?.salle], [2, 4])
     assert.equal(deTom.corps.genie?.piege, null)
