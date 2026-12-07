@@ -11,61 +11,91 @@
     "petits": [],
     "libre": 22
   },
-  "lea-03-soirees": {
+  "lea-03-base": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-04-reflexe": {
+  "lea-04-soirees": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-05-reflexe": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 0
   },
-  "lea-05-categories": {
+  "lea-06-categories": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-06-genie": {
+  "lea-07-niches": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-07-calendrier": {
+  "lea-08-genie": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-08-rival": {
+  "lea-09-kaamelott": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-09-acolyte": {
+  "lea-10-calendrier": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-10-collection": {
+  "lea-11-rival": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 22
   },
-  "lea-11-personnalite": {
+  "lea-12-acolyte": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-13-jumeau": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-14-collection": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-15-records": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 79
+  },
+  "lea-16-personnalite": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 0
   },
-  "lea-12-recap": {
+  "lea-17-recap": {
     "defile": 0,
     "large": false,
     "petits": [],
@@ -83,19 +113,67 @@
     "petits": [],
     "libre": 22
   },
-  "tom-03-calendrier": {
+  "tom-03-base": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "tom-04-niches": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 332
+  },
+  "tom-05-calendrier": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 225
   },
-  "tom-04-personnalite": {
+  "tom-06-personnalite": {
     "defile": 0,
     "large": false,
     "petits": [],
     "libre": 0
   },
-  "tom-05-recap": {
+  "tom-07-recap": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-premier": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-paire": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-milieu": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-arthur": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-arthur-montee": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "kaamelott-arthur-arrive": {
     "defile": 0,
     "large": false,
     "petits": [],
@@ -141,7 +219,7 @@
     "defile": 0,
     "large": false,
     "petits": [],
-    "libre": -43
+    "libre": -42
   },
   "perso-unique-descente": {
     "defile": 0,

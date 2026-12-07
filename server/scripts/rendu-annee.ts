@@ -6,12 +6,17 @@
 // base en ait de quoi le remplir. Puis :
 //
 //   - chaque écran à son état final (« moins de mouvement » : rien n'avance seul,
-//     chaque écran est sa dernière image), et l'affiche à partager ;
+//     chaque écran est sa dernière image) — le deuxième lot compris : la base,
+//     ses niches, Kaamelott, son jumeau, les records, dont un à elle —, et
+//     l'affiche à partager ;
+//   - Kaamelott à quatre de ses treize marches (la première, une marche à deux
+//     personnages, le milieu, Arthur), puis Arthur en mouvement : le repère à
+//     mi-échelle, et arrivé ;
 //   - la révélation de la personnalité à chaque rareté — commune, peu commune,
 //     rare, épique, légendaire, unique — une fois la barre arrêtée, ses effets
 //     en mouvement ; la descente en cours et l'impact, pour la légendaire et
 //     l'unique ; puis sans part à comparer ;
-//   - l'année de Tom, qui n'a joué qu'au quiz du jour : cinq écrans, pas douze ;
+//   - l'année de Tom, qui n'a joué qu'au quiz du jour : sept écrans, pas dix-sept ;
 //   - le lien « Revoir ton année » sous « Ma carrière ».
 //
 // À chaque photo, ce que l'écran fait : s'il défile, s'il déborde de côté, un
@@ -27,8 +32,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
-import type { AnneeDUnJoueur, RareteDeLAnnee } from '../../shared/annee'
-import { planDeLaDescente, verdictDe } from '../../client/src/views/annee/recit'
+import { ECHELLE_DE_KAAMELOTT, type AnneeDUnJoueur, type RareteDeLAnnee } from '../../shared/annee'
+import { arriveeDuPersonnage, AVANT_LA_MONTEE_MS, ecransDe, planDeLaDescente, planDeLaMontee, verdictDe, type CleDEcran } from '../../client/src/views/annee/recit'
 
 const sortie = path.resolve(process.argv[2] ?? '../retours/2026-12-07/retrospective/rendu')
 mkdirSync(sortie, { recursive: true })
@@ -117,6 +122,32 @@ const LEA: AnneeDUnJoueur = {
     sur: 100,
     rarete: 'rare',
   },
+  // Le deuxième lot : la base, ses niches, son rang façon Kaamelott, son jumeau, les records — dont un à elle.
+  niches: {
+    forte: { sousTheme: 'Les films de Miyazaki', categorie: 'Cinéma & séries', questions: 23, justes: 22 },
+    faible: { sousTheme: 'La chimie organique', categorie: 'Sciences', questions: 14, justes: 4 },
+  },
+  base: { questions: 27412, vues: 4120, reponsesDeTous: 182340, siennes: 2392 },
+  kaamelott: { rang: 6, plusQue: 0.51 },
+  jumeau: {
+    ami: { nom: 'Inès', avatar: '🐬' },
+    ressemblance: 0.87,
+    categories: [
+      { categorie: 'Cinéma & séries', toi: 0.81, lui: 0.77 },
+      { categorie: 'Musique', toi: 0.74, lui: 0.7 },
+      { categorie: 'Géographie', toi: 0.69, lui: 0.72 },
+      { categorie: 'Jeux & pop culture', toi: 0.64, lui: 0.58 },
+      { categorie: 'Histoire', toi: 0.58, lui: 0.61 },
+      { categorie: 'Cuisine', toi: 0.55, lui: 0.49 },
+      { categorie: 'Sport', toi: 0.47, lui: 0.52 },
+      { categorie: 'Sciences', toi: 0.38, lui: 0.35 },
+    ],
+  },
+  records: {
+    riche: { detenteur: { nom: 'Marie-Charlotte (2)', avatar: '🦁', legendaire: 'lg:dragon' }, valeur: 12480, toi: false, rang: 12, sur: 87 },
+    depensier: { detenteur: { nom: 'Léa', avatar: '🦄', legendaire: 'lg:phenix', finition: 'or' }, valeur: 8200, toi: true, rang: 1, sur: 87 },
+    eclats: { detenteur: { nom: 'Hugo', avatar: '🦊' }, valeur: 14, toi: false, rang: null, sur: 87 },
+  },
 }
 
 /** Tom, qui n'a joué qu'au quiz du jour : ni soirée, ni duel, ni acolyte — et trop peu de joueurs pour une part. */
@@ -135,6 +166,12 @@ const TOM: AnneeDUnJoueur = {
   acolyte: null,
   collection: null,
   personnalite: { cle: 'pousse', emoji: '🌱', nom: 'La Jeune Pousse', phrase: 'Ton année ne fait que commencer. La prochaine sera la tienne.', traits: [{ emoji: '🌱', label: 'Découverte' }], ont: 3, sur: 6, rarete: null },
+  // Sa niche seule — pas assez de sous-thèmes pour un angle mort —, et la base ; ni Kaamelott, ni jumeau, ni record.
+  niches: { forte: { sousTheme: 'Les capitales d’Europe', categorie: 'Géographie', questions: 11, justes: 10 }, faible: null },
+  base: { questions: 27412, vues: 190, reponsesDeTous: 182340, siennes: 190 },
+  kaamelott: null,
+  jumeau: null,
+  records: null,
 }
 
 /** La personnalité de Léa à chaque rareté : la même carte, ses semblables plus ou moins nombreux. */
@@ -225,16 +262,46 @@ try {
   await tousLesEcrans(LEA, 'lea')
   await tousLesEcrans(TOM, 'tom')
 
+  /** Ouvre l'année et file, aux flèches, jusqu'à l'écran voulu — la page mise en pause d'abord, si elle bouge. */
+  const ouvrirSur = async (annee: AnneeDUnJoueur, cle: CleDEcran, calme: boolean) => {
+    const { ctx, page } = await contexte(annee, calme)
+    await page.goto(`${banc.url}/annee`)
+    await page.waitForSelector('.an-ecran')
+    if (!calme) await page.locator('.an-geste-pause').click()
+    for (let k = 0; k < ecransDe(annee).indexOf(cle); k++) await page.keyboard.press('ArrowRight')
+    await page.waitForSelector(`.an-e-${cle}`)
+    return { ctx, page }
+  }
+
+  // Kaamelott à ses treize marches : la première, le milieu, Arthur — et une marche à deux personnages, le nom le plus
+  // long dans la carte —, à leur dernière image ; puis Arthur en route, le repère à mi-échelle, et arrivé.
+  const sommet = ECHELLE_DE_KAAMELOTT.length - 1
+  for (const [rang, plusQue, nom] of [
+    [0, 0.04, 'premier'],
+    [2, 0.2, 'paire'],
+    [6, 0.51, 'milieu'],
+    [sommet, 0.97, 'arthur'],
+  ] as const) {
+    const { ctx, page } = await ouvrirSur({ ...LEA, kaamelott: { rang, plusQue } }, 'kaamelott', true)
+    await page.waitForTimeout(400)
+    await photo(page, `kaamelott-${nom}`)
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await ouvrirSur({ ...LEA, kaamelott: { rang: sommet, plusQue: 0.97 } }, 'kaamelott', false)
+    const montee = planDeLaMontee(sommet)
+    await page.waitForTimeout(AVANT_LA_MONTEE_MS + montee[Math.floor(sommet / 2)])
+    await photo(page, 'kaamelott-arthur-montee')
+    await page.waitForTimeout(arriveeDuPersonnage(sommet) - AVANT_LA_MONTEE_MS - montee[Math.floor(sommet / 2)] + 1200)
+    await photo(page, 'kaamelott-arthur-arrive')
+    await ctx.close()
+  }
+
   // La révélation, à chaque rareté, en mouvement : la page mise en pause (elle n'avance pas d'elle-même), on file à la
   // personnalité aux flèches, puis on la regarde se jouer.
   for (const [rarete, p] of RARETES) {
     const annee: AnneeDUnJoueur = { ...LEA, personnalite: { ...LEA.personnalite, ...p, rarete } }
-    const { ctx, page } = await contexte(annee, false)
-    await page.goto(`${banc.url}/annee`)
-    await page.waitForSelector('.an-ecran')
-    await page.locator('.an-geste-pause').click()
-    for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowRight')
-    await page.waitForSelector('.an-e-personnalite')
+    const { ctx, page } = await ouvrirSur(annee, 'personnalite', false)
     // Le temps de la carte (1,3 s), de la question (0,9 s), puis celui de la descente, cran par cran.
     const descente = planDeLaDescente(verdictDe(annee.personnalite)!.position).dureeMs
     if (rarete === 'legendaire' || rarete === 'unique') {
@@ -250,10 +317,7 @@ try {
   // Sous « moins de mouvement » : l'état final d'emblée, effets compris, immobiles.
   {
     const annee: AnneeDUnJoueur = { ...LEA, personnalite: { ...LEA.personnalite, ...RARETES[4][1], rarete: 'legendaire' } }
-    const { ctx, page } = await contexte(annee, true)
-    await page.goto(`${banc.url}/annee`)
-    await page.waitForSelector('.an-ecran')
-    for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowRight')
+    const { ctx, page } = await ouvrirSur(annee, 'personnalite', true)
     await page.waitForSelector('.an-e-personnalite .an-badge')
     await page.waitForTimeout(300)
     await photo(page, 'perso-legendaire-calme')
@@ -262,11 +326,7 @@ try {
   // Sans part : trop peu de joueurs pour comparer.
   {
     const annee: AnneeDUnJoueur = { ...LEA, personnalite: { ...LEA.personnalite, ont: 2, sur: 6, rarete: null } }
-    const { ctx, page } = await contexte(annee, false)
-    await page.goto(`${banc.url}/annee`)
-    await page.waitForSelector('.an-ecran')
-    await page.locator('.an-geste-pause').click()
-    for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowRight')
+    const { ctx, page } = await ouvrirSur(annee, 'personnalite', false)
     await page.waitForTimeout(2400)
     await photo(page, 'perso-sans-part')
     await ctx.close()

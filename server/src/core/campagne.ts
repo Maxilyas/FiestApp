@@ -6386,6 +6386,22 @@ export class CampagneStore {
    * rival et sa plus haute cote (`core/annee.ts`). Un aller-retour — la lecture des adversaires, celle de la page —, le
    * journal des duels de front, en mémoire ; rien des rencontres en route ni du classement, que l'année ne montre pas.
    */
+  /**
+   * La base jouable d'aujourd'hui, pour l'année d'un joueur : combien de questions, et la catégorie et le sous-thème de
+   * chacune — de la mémoire, par la table que leur liste garde (`parIdDe`) : rien ne se relit.
+   */
+  async baseDeLAnnee(): Promise<{ questions: number; laQuestion: (id: string) => { categorie: string; sousTheme: string } | null }> {
+    const jouables = await this.jouables()
+    const parId = this.parIdDe(jouables)
+    return {
+      questions: jouables.length,
+      laQuestion: id => {
+        const q = parId.get(id)
+        return q ? { categorie: q.meta.categorie, sousTheme: q.meta.sousTheme } : null
+      },
+    }
+  }
+
   async duelsRacontesDe(profileId: string): Promise<{ releve: ReleveDesDuels; racontes: DuelRaconte[] }> {
     const [adversaires, duels] = await Promise.all([this.client.execute(lectureDesAdversaires(profileId)), this.lesDuels()])
     const joues = duels.duelsDe(profileId)

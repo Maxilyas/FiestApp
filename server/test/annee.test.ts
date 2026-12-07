@@ -12,6 +12,7 @@ import { Sqlite3Client } from '@libsql/client/sqlite3'
 import {
   ADMIN,
   attendre,
+  baseDEssai,
   connexionAnimateur,
   cookieDe,
   creerQuiz,
@@ -36,6 +37,7 @@ import {
   cleDeSoiree,
   cleDuJour,
   releveDeLAnnee,
+  sousThemesDesLignes,
   type EntreeDeLAnnee,
   type LignesDeTous,
 } from '../src/core/annee'
@@ -43,7 +45,7 @@ import { gainVide, releveVide, type ProfilDAccueil, type ReleveSoiree } from '..
 import { DIVINS } from '../../shared/divins'
 import { jourDe } from '../../shared/jour'
 import { minuitDe } from '../../shared/qg'
-import type { AnneeDUnJoueur } from '../../shared/annee'
+import { ECHELLE_DE_KAAMELOTT, rangDeKaamelott, type AnneeDUnJoueur } from '../../shared/annee'
 import type { DuelRaconte, ReleveDesDuels } from '../../shared/duels'
 
 ProfileStore.tirageEclat = () => false
@@ -121,11 +123,13 @@ function lignesDeLEssai(): LignesDeTous {
       ...figurants.map((profil, i) => ({ profil, categorie: 'Sport', mois: 5, repondues: i + 1, justes: 0, chrono: 0, ms: 0 })),
     ],
     campagne: [
-      { profil: 'p-lea', mode: 'serie', categorie: 'Sciences', mois: 2, repondues: 30, justes: 9, nues: 30, nuesJustes: 9 },
-      { profil: 'p-lea', mode: 'serie', categorie: 'Sciences', mois: 10, repondues: 30, justes: 18, nues: 30, nuesJustes: 18 },
-      { profil: 'p-lea', mode: 'duel', categorie: 'Sport', mois: 10, repondues: 20, justes: 10, nues: 20, nuesJustes: 10 },
+      { profil: 'p-lea', mode: 'serie', categorie: 'Sciences', niveau: 'moyen', mois: 2, repondues: 30, justes: 9, nues: 30, nuesJustes: 9 },
+      { profil: 'p-lea', mode: 'serie', categorie: 'Sciences', niveau: 'moyen', mois: 10, repondues: 30, justes: 18, nues: 30, nuesJustes: 18 },
+      { profil: 'p-lea', mode: 'duel', categorie: 'Sport', niveau: 'facile', mois: 10, repondues: 20, justes: 10, nues: 20, nuesJustes: 10 },
       // Une révision ne mesure rien de son savoir : ses réponses comptent, pas sa précision.
-      { profil: 'p-lea', mode: 'revision', categorie: null, mois: 10, repondues: 10, justes: 10, nues: 0, nuesJustes: 0 },
+      { profil: 'p-lea', mode: 'revision', categorie: null, niveau: null, mois: 10, repondues: 10, justes: 10, nues: 0, nuesJustes: 0 },
+      // Les figurants, chacun soixante QCM faciles, de 10 à 34 bonnes : de quoi classer dix savoirs.
+      ...figurants.map((profil, i) => ({ profil, mode: 'serie', categorie: 'Sport', niveau: 'facile', mois: 5, repondues: 60, justes: 10 + 3 * i, nues: 60, nuesJustes: 10 + 3 * i })),
     ],
     heures: [],
     duels: [{ profil: 'p-lea', n: 4 }],
@@ -134,6 +138,9 @@ function lignesDeLEssai(): LignesDeTous {
       { jour: '2026-11-05', qui: 'p-lea', premiere: 600 },
       { jour: '2025-12-31', qui: 'p-lea', premiere: 600 },
     ],
+    depenses: [],
+    eclats: [],
+    soldes: [],
   }
 }
 
@@ -242,6 +249,9 @@ function entreeDeLea(maj: Partial<EntreeDeLAnnee> = {}): EntreeDeLAnnee {
         { nom: 'Un sablier', prix: 200 },
       ],
     },
+    sousThemes: [],
+    base: null,
+    exclus: new Set(),
     ...maj,
   }
 }
@@ -317,6 +327,14 @@ test('l’année d’un joueur, de ses lectures : chaque écran dit ce qu’il a
 
   assert.equal(a.personnalite.sur, 12)
   assert.equal(a.personnalite.ont, entreeDeLea().releve.personnalites.get(a.personnalite.cle))
+
+  // Son niveau façon Kaamelott : dix savoirs classés — les neuf figurants et elle —, et elle en dépasse cinq. Ses QCM
+  // faciles (10 sur 20) battent ce que tous y font (208 sur 560) ; ses moyens, à elle seule, en sont l'attendu.
+  assert.deepEqual(a.kaamelott, { rang: rangDeKaamelott(0.5), plusQue: 0.5 })
+  assert.equal(ECHELLE_DE_KAAMELOTT[a.kaamelott!.rang].nom, 'Bohort')
+  // Rien à dire des autres écrans du second lot : ni sous-thème, ni base lue, ni savoir assez proche, ni record.
+  assert.deepEqual([a.niches, a.base, a.jumeau, a.records], [null, null, null, null])
+  assert.equal(entreeDeLea().releve.reponsesDeTous, 160 + 30 + 10 + 9 * 60 + 45, 'les réponses de tous, comptées comme le total de chacun')
 })
 
 test('un rival masqué cède sa place, un acolyte qu’on ne peut nommer aussi ; sans rien, les écrans se taisent', () => {
@@ -330,14 +348,161 @@ test('un rival masqué cède sa place, un acolyte qu’on ne peut nommer aussi ;
   // Une joueuse qui n'a rien fait de l'année : ses écrans se taisent, sa personnalité reste.
   const rien = anneeDe({ ...entreeDeLea(), profil: 'p-personne', reponsesDuJour: [], justesDeCampagne: [], questionsDeSoiree: [], duels: null, champion: 0, collection: { avatars: 0, legendaires: [], compagnon: null, achats: [] } })
   assert.deepEqual(
-    [rien.soirees, rien.reflexe, rien.categories, rien.genie, rien.calendrier, rien.rival, rien.duels, rien.acolyte, rien.collection],
-    [null, null, null, null, null, null, null, null, null],
+    [rien.soirees, rien.reflexe, rien.categories, rien.genie, rien.calendrier, rien.rival, rien.duels, rien.acolyte, rien.collection, rien.niches, rien.base, rien.kaamelott, rien.jumeau, rien.records],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null],
   )
   assert.deepEqual(rien.ouverture, { depuis: '2026-02-01', joursActifs: 0 })
   assert.equal(rien.personnalite.cle, 'pousse')
   assert.equal(rien.personnalite.ont, 0)
   assert.equal(rien.personnalite.rarete, null)
   assert.equal(rien.total.questions, 0)
+})
+
+// ── Le second lot : niches, base, jumeau, records ─────────────────────────
+
+/** Ses QCM du quiz du jour, catégorie par catégorie : vingt chacune, ses bonnes réponses dans l'ordre de `CINQ`. */
+const CINQ = ['Histoire', 'Géographie', 'Sciences', 'Sport', 'Musique']
+const savoirDe = (profil: string, justes: readonly number[]) => justes.map((j, i) => ({ profil, categorie: CINQ[i], mois: 10, repondues: 20, justes: j, chrono: 0, ms: 0 }))
+
+function lignesDuSecondLot(): LignesDeTous {
+  return {
+    annee: ANNEE,
+    soirees: [],
+    fiches: [],
+    parties: [],
+    duJour: [
+      ...savoirDe('p-moi', [16, 12, 8, 10, 14]),
+      // Ana, à un point près ici et là ; Max et Sam, au point près — mais l'un masqué, l'autre suspendu.
+      ...savoirDe('p-ana', [15, 12, 9, 10, 13]),
+      ...savoirDe('p-max', [16, 12, 8, 10, 14]),
+      ...savoirDe('p-sam', [16, 12, 8, 10, 14]),
+      // Quatre catégories en commun seulement : rien à comparer.
+      ...savoirDe('p-loin', [16, 12, 8, 10]),
+      ...savoirDe('p-autre', [4, 20, 20, 0, 2]),
+    ],
+    campagne: [],
+    heures: [],
+    duels: [],
+    cabinet: [],
+    presences: [],
+    depenses: [
+      { profil: 'p-moi', n: 1200 },
+      { profil: 'p-ana', n: 300 },
+      { profil: 'p-max', n: 5000 },
+    ],
+    eclats: [
+      { profil: 'p-ana', n: 3 },
+      { profil: 'p-moi', n: 3 },
+      { profil: 'p-sam', n: 9 },
+    ],
+    soldes: [
+      { profil: 'p-moi', solde: 500, suspendu: false },
+      { profil: 'p-ana', solde: 700, suspendu: false },
+      { profil: 'p-max', solde: 9000, suspendu: false },
+      { profil: 'p-sam', solde: 8000, suspendu: true },
+      { profil: 'p-loin', solde: 0, suspendu: false },
+    ],
+  }
+}
+
+function entreeDuSecondLot(profil: string, exclus: readonly string[]): EntreeDeLAnnee {
+  const releve = releveDeLAnnee(lignesDuSecondLot())
+  const montre = (nom: string) => ({ nom, avatar: '🦊' })
+  return {
+    ...entreeDeLea(),
+    releve,
+    profil,
+    moi: montre(profil),
+    reponsesDuJour: [],
+    justesDeCampagne: [],
+    questionsDeSoiree: [],
+    textes: new Map(),
+    champion: 0,
+    hotes: new Map(),
+    duels: null,
+    // Max est nommable — c'est le masque qui l'écarte, pas l'absence de sa fiche.
+    joueurs: new Map(['p-ana', 'p-max', 'p-autre', 'p-moi'].filter(id => id !== profil).map(id => [id, montre(id)])),
+    masques: new Set(),
+    collection: { avatars: 0, legendaires: [], compagnon: null, achats: [] },
+    sousThemes: [
+      { sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 },
+      { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 12, justes: 3 },
+      // Sous `NICHE_QUESTIONS_MIN` réponses : cinq sur cinq ne font pas une niche.
+      { sousTheme: 'Rugby', categorie: 'Sport', questions: 5, justes: 5 },
+      { sousTheme: 'Tennis', categorie: 'Sport', questions: 8, justes: 4 },
+    ],
+    base: { questions: 1000, vues: 120 },
+    exclus: new Set(exclus),
+  }
+}
+
+test('le second lot : ses niches, la base, son jumeau et les records — ni un masqué ni un suspendu n’y paraît', () => {
+  const a = anneeDe(entreeDuSecondLot('p-moi', ['p-max', 'p-sam']))
+  assert.deepEqual(a.niches, {
+    forte: { sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 },
+    faible: { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 12, justes: 3 },
+  })
+  assert.deepEqual(a.base, { questions: 1000, vues: 120, reponsesDeTous: 6 * 100 - 20, siennes: 100 })
+
+  // Son jumeau : Ana, pas Max ni Sam qui lui ressemblent au point près.
+  assert.equal(a.jumeau?.ami.nom, 'p-ana')
+  assert.ok(Math.abs((a.jumeau?.ressemblance ?? 0) - (1 - 0.15 / 5)) < 1e-9)
+  assert.deepEqual(
+    a.jumeau?.categories.map(c => [c.categorie, c.toi, c.lui]),
+    [
+      ['Histoire', 0.8, 0.75],
+      ['Musique', 0.7, 0.65],
+      ['Géographie', 0.6, 0.6],
+      ['Sport', 0.5, 0.5],
+      ['Sciences', 0.4, 0.45],
+    ],
+    'de sa plus forte à sa plus faible',
+  )
+
+  // Les records : Max (masqué) et Sam (suspendu) ne les tiennent pas, et n'y comptent pas.
+  assert.deepEqual(a.records, {
+    riche: { detenteur: { nom: 'p-ana', avatar: '🦊' }, valeur: 700, toi: false, rang: 2, sur: 2 },
+    depensier: { detenteur: { nom: 'p-moi', avatar: '🦊' }, valeur: 1200, toi: true, rang: 1, sur: 2 },
+    // Trois Éclats chacun, Ana et lui : à égalité en tête, il se voit en tête.
+    eclats: { detenteur: { nom: 'p-moi', avatar: '🦊' }, valeur: 3, toi: true, rang: 1, sur: 2 },
+  })
+  assert.equal(a.kaamelott, null, 'aucun savoir classé : ni campagne ni duel')
+
+  // Le masqué se voit lui-même, comme dans tout classement : sa place, parmi les autres qu'on compte.
+  const max = anneeDe(entreeDuSecondLot('p-max', ['p-sam']))
+  assert.deepEqual(max.records?.riche, { detenteur: { nom: 'p-max', avatar: '🦊' }, valeur: 9000, toi: true, rang: 1, sur: 3 })
+  assert.deepEqual(max.records?.depensier, { detenteur: { nom: 'p-max', avatar: '🦊' }, valeur: 5000, toi: true, rang: 1, sur: 3 })
+  assert.equal(max.records?.eclats?.rang, null, 'aucun Éclat : sur aucune marche')
+
+  // Une seule niche jugée, pas de faible ; aucune, pas d'écran.
+  const seule = anneeDe({ ...entreeDuSecondLot('p-moi', []), sousThemes: [{ sousTheme: 'Football', categorie: 'Sport', questions: 10, justes: 9 }] })
+  assert.deepEqual(seule.niches?.faible, null)
+  assert.equal(anneeDe({ ...entreeDuSecondLot('p-moi', []), sousThemes: [{ sousTheme: 'Rugby', categorie: 'Sport', questions: 7, justes: 7 }] }).niches, null)
+  // Une base qui ne se lit pas, ou vide : pas d'écran.
+  assert.equal(anneeDe({ ...entreeDuSecondLot('p-moi', []), base: null }).base, null)
+  assert.equal(anneeDe({ ...entreeDuSecondLot('p-moi', []), base: { questions: 0, vues: 0 } }).base, null)
+})
+
+test('ses sous-thèmes : celui que la série a gardé, sinon celui que la base dit de la question, sous son nom du catalogue', () => {
+  const base = { laQuestion: (id: string) => (id.startsWith('essai') ? { categorie: 'Histoire', sousTheme: 'guerres' } : null) }
+  assert.deepEqual(
+    sousThemesDesLignes(
+      [
+        [null, 'football', 'Sport', 6, 5],
+        [null, 'football', 'Sport', 2, 2],
+        ['essai001', null, null, 4, 1],
+        ['essai002', null, 'Histoire', 4, 3],
+        // Retirée de la base, et sa série ne disait rien : elle ne se range nulle part.
+        ['partie', null, null, 3, 3],
+      ],
+      base,
+    ),
+    [
+      { sousTheme: 'Football', categorie: 'Sport', questions: 8, justes: 7 },
+      { sousTheme: 'Guerres et batailles', categorie: 'Histoire', questions: 8, justes: 4 },
+    ],
+  )
+  assert.deepEqual(sousThemesDesLignes([['essai001', null, null, 4, 1]], null), [], 'sans base, une série d’avant ne dit rien')
 })
 
 test('l’année montrée : celle du calendrier, celle d’avant en janvier', () => {
@@ -449,7 +614,8 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
   const annee = Number(jourDe(Date.now()).slice(0, 4))
   const horloge = { t: Date.UTC(annee, 11, 15, 11) }
   const JOUR = jourDe(horloge.t)
-  const banc = await demarrer({ horlogeDuJour: () => horloge.t })
+  // Une base de la campagne d'essai, quarante questions d'histoire : la base que l'écran compare, et ce qu'il en a vu.
+  const banc = await demarrer({ horlogeDuJour: () => horloge.t, baseDeLaCampagne: baseDEssai(40) })
   try {
     const animateur = await connexionAnimateur(banc.url)
     const leaCookie = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
@@ -487,6 +653,26 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
       etat = (await (await ecrire(banc.url, '/api/jour/suivante', {}, leaCookie)).json()) as any
     }
 
+    // Et une série de campagne, écrite à la main : huit questions de football — le sous-thème que sa série garde —, sept
+    // trouvées ; huit de la base d'essai, d'une série d'avant qui ne gardait pas le sous-thème, deux trouvées.
+    const leaId = await idDe(banc, leaCookie)
+    const quand = Date.now()
+    const foot = Array.from({ length: 8 }, (_, i) => ({ id: `foot${i}`, texte: `Football ${i} ?`, reponses: ['A', 'B'], bonne: 0, categorie: 'Sport', niveau: 'facile', sousTheme: 'football' }))
+    const histoire = Array.from({ length: 8 }, (_, i) => ({ id: `essai00${i}`, texte: `Histoire ${i} ?`, reponses: ['A', 'B'], bonne: 0, categorie: 'Histoire', niveau: 'moyen' }))
+    const permanente = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    try {
+      permanente
+        .prepare('INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run('serie-de-l-annee', leaId, JSON.stringify([...foot, ...histoire]), 16, 3, 9, quand, quand, 'serie')
+      const reponse = permanente.prepare('INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le) VALUES (?, ?, ?, ?, ?, ?)')
+      ;[...foot, ...histoire].forEach((q, i) => {
+        const juste = i < 7 || i === 8 || i === 9
+        reponse.run('serie-de-l-annee', i, q.id, juste ? 0 : 1, juste ? 1 : 0, quand + i)
+      })
+    } finally {
+      permanente.close()
+    }
+
     // L'accueil l'annonce, à elle comme à Tom, tant que leur page n'est pas vue.
     assert.deepEqual(await annoncesDe(banc, leaCookie), [{ id: `annee:${annee}`, sorte: 'annee', annee }])
 
@@ -505,14 +691,34 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
     assert.equal(sienne.soirees?.hotes, 1)
     assert.equal(sienne.soirees?.plusGrande?.invites, 4)
     assert.equal(sienne.soirees?.plusGrande?.chez, ADMIN.name, 'chez l’hôte, par le nom de son espace')
-    assert.equal(sienne.total.questions, 15, 'cinq en soirée, dix au quiz du jour')
+    assert.equal(sienne.total.questions, 31, 'cinq en soirée, dix au quiz du jour, seize en campagne')
     assert.deepEqual(
       sienne.total.parMode.map(m => [m.mode, m.questions]),
       [
         ['soirees', 5],
         ['jour', 10],
+        ['campagne', 16],
       ],
     )
+    // Ses niches : le football, du sous-thème que la série a gardé ; l'histoire d'avant, de la base qui range sa question.
+    assert.deepEqual(sienne.niches, {
+      forte: { sousTheme: 'Football', categorie: 'Sport', questions: 8, justes: 7 },
+      faible: { sousTheme: 'Civilisations anciennes', categorie: 'Histoire', questions: 8, justes: 2 },
+    })
+    // La base : ses quarante questions, et les huit qu'elle en a vues — ses questions de football n'en sont pas.
+    assert.deepEqual(sienne.base, { questions: 40, vues: 8, reponsesDeTous: 31 + 5, siennes: 31 })
+    assert.equal(sienne.kaamelott, null, 'seize réponses de difficulté connue : trop peu pour un niveau')
+    assert.equal(sienne.jumeau, null)
+    // Le plus riche : Léa, devant Tom ; ni dépense ni Éclat dans l'année, pas de record.
+    assert.deepEqual(sienne.records?.riche && { ...sienne.records.riche, valeur: undefined }, {
+      detenteur: sienne.joueur,
+      valeur: undefined,
+      toi: true,
+      rang: 1,
+      sur: 2,
+    })
+    assert.ok((sienne.records?.riche?.valeur ?? 0) > 0)
+    assert.deepEqual([sienne.records?.depensier, sienne.records?.eclats], [null, null])
     assert.deepEqual(sienne.calendrier?.jours, [JOUR])
     assert.equal(sienne.calendrier?.serie, 1)
     assert.equal(sienne.ouverture.joursActifs, new Set([jourDe(Date.now()), JOUR]).size)
@@ -541,9 +747,14 @@ test('ouverte, une année cohérente après une soirée et un quiz du jour ; l�
     // Rouverte, elle ne relit rien de tous ; passé six heures, le relevé se refait.
     await lire(banc, leaCookie, '/api/joueur/annee')
     assert.equal(releves.n, 1)
+    // Tom masqué du classement entre-temps : il ne compte plus parmi ceux du record — sauf pour lui-même.
+    assert.equal((await ecrire(banc.url, '/api/admin/jour/masquer', { profileId: await idDe(banc, tomCookie), masque: true }, animateur)).status, 200)
     horloge.t += RELEVE_DE_L_ANNEE_GARDE_MS + 1
-    await lire(banc, leaCookie, '/api/joueur/annee')
+    const apres = (await lire<AnneeDUnJoueur>(banc, leaCookie, '/api/joueur/annee')).corps
     assert.equal(releves.n, 2, 'six heures passées, une lecture de plus')
+    assert.deepEqual([apres.records?.riche?.rang, apres.records?.riche?.sur], [1, 1])
+    const deTomMasque = (await lire<AnneeDUnJoueur>(banc, tomCookie, '/api/joueur/annee')).corps
+    assert.deepEqual([deTomMasque.records?.riche?.toi, deTomMasque.records?.riche?.rang, deTomMasque.records?.riche?.sur], [false, 2, 2])
 
     // La page vue, l'accueil ne l'annonce plus — sur aucun de ses appareils ; à Tom, si.
     assert.deepEqual((await (await ecrire(banc.url, '/api/joueur/annee/vue', {}, leaCookie)).json()) as any, { accuse: true })

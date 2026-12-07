@@ -6,8 +6,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ECHELLE_DE_KAAMELOTT,
   JOUEURS_POUR_COMPARER,
+  JUMEAU_CATEGORIES_MIN,
+  JUMEAU_QCM_PAR_CATEGORIE,
+  KAAMELOTT_QCM_MIN,
   PALIERS_DE_RARETE,
+  rangDeKaamelott,
+  ressemblanceDeSavoir,
+  scoreDeSavoir,
   PERSONNALITES,
   SEUILS_DES_PERSONNALITES,
   TRAITS_VIDES,
@@ -145,6 +152,63 @@ test('la rareté d’une personnalité, à ses bornes', () => {
   const sous = PALIERS_DE_RARETE.map(p => p.sous)
   assert.deepEqual([...sous].sort((a, b) => a - b), sous)
   assert.equal(sous[sous.length - 1], Infinity)
+})
+
+test('le niveau façon Kaamelott : treize marches dans l’ordre du propriétaire, un treizième des joueurs chacune', () => {
+  const n = ECHELLE_DE_KAAMELOTT.length
+  // L'ordre du propriétaire, du 7 décembre 2026, du moins savant au plus savant.
+  assert.deepEqual(ECHELLE_DE_KAAMELOTT.map(p => p.nom), [
+    'Le roi des Huns', 'Kadoc', 'Roparzh et Guethenoc', 'Yvain et Gauvain', 'Perceval et Karadoc', 'Merlin', 'Guenièvre',
+    'Bohort', 'Le Maître d’armes', 'Dame Séli', 'Léodagan', 'Lancelot', 'Arthur',
+  ])
+  assert.equal(rangDeKaamelott(0), 0)
+  assert.equal(rangDeKaamelott(1 / 13 - 0.001), 0)
+  assert.equal(rangDeKaamelott(1 / 13 + 0.001), 1)
+  assert.equal(rangDeKaamelott(0.5), 6)
+  assert.equal(rangDeKaamelott(12 / 13 + 0.001), 12)
+  // Plus que tous : le dernier personnage, jamais au-delà ; hors de l'échelle, ramené dedans.
+  assert.equal(rangDeKaamelott(1), n - 1)
+  assert.equal(rangDeKaamelott(1.5), n - 1)
+  assert.equal(rangDeKaamelott(-0.2), 0)
+  assert.equal(rangDeKaamelott(Number.NaN), 0, 'une part illisible ne sort pas de l’échelle')
+  // Croissant : dépasser plus de joueurs ne fait jamais descendre.
+  for (let i = 1; i <= 100; i++) assert.ok(rangDeKaamelott(i / 100) >= rangDeKaamelott((i - 1) / 100))
+  // Chaque personnage a son mot, et aucun ne se répète.
+  assert.equal(new Set(ECHELLE_DE_KAAMELOTT.map(p => p.nom)).size, n)
+})
+
+test('le savoir, au-delà de ce qu’on attendait : à sa borne, et sur la réussite de tous à chaque marche', () => {
+  const attendu = { facile: 0.8, difficile: 0.3 }
+  // Sous `KAAMELOTT_QCM_MIN` réponses de difficulté connue : rien à dire.
+  assert.equal(scoreDeSavoir({ facile: { qcm: KAAMELOTT_QCM_MIN - 1, justes: KAAMELOTT_QCM_MIN - 1 } }, attendu), null)
+  // Pile au seuil : il se dit.
+  assert.ok(Math.abs(scoreDeSavoir({ facile: { qcm: KAAMELOTT_QCM_MIN, justes: KAAMELOTT_QCM_MIN } }, attendu)! - 0.2) < 1e-9)
+  // Une marche que personne d'autre ne mesure ne compte pas : ni pour lui, ni contre lui.
+  assert.equal(scoreDeSavoir({ facile: { qcm: 10, justes: 10 }, inconnue: { qcm: 90, justes: 90 } }, attendu), null)
+  // Faire ce que tous font, c'est zéro ; mieux que tous aux difficiles vaut plus que mieux aux faciles.
+  assert.ok(Math.abs(scoreDeSavoir({ facile: { qcm: 50, justes: 40 }, difficile: { qcm: 50, justes: 15 } }, attendu)!) < 1e-9)
+  const auxDifficiles = scoreDeSavoir({ facile: { qcm: 50, justes: 40 }, difficile: { qcm: 50, justes: 25 } }, attendu)!
+  const auxFaciles = scoreDeSavoir({ facile: { qcm: 50, justes: 45 }, difficile: { qcm: 50, justes: 15 } }, attendu)!
+  assert.ok(auxDifficiles > auxFaciles, `${auxDifficiles} contre ${auxFaciles}`)
+})
+
+test('la ressemblance de deux savoirs : un pour les mêmes réussites, null sous cinq catégories communes', () => {
+  const cinq = ['Histoire', 'Géographie', 'Sciences', 'Sport', 'Musique']
+  const savoir = (parts: readonly number[], qcm = JUMEAU_QCM_PAR_CATEGORIE) => Object.fromEntries(parts.map((p, i) => [cinq[i], { qcm, justes: p * qcm }]))
+  assert.equal(JUMEAU_CATEGORIES_MIN, 5)
+  assert.equal(ressemblanceDeSavoir(savoir([0.5, 0.6, 0.7, 0.8, 0.9]), savoir([0.5, 0.6, 0.7, 0.8, 0.9])), 1)
+  // Tout l'inverse : zéro.
+  assert.equal(ressemblanceDeSavoir(savoir([1, 1, 1, 1, 1]), savoir([0, 0, 0, 0, 0])), 0)
+  // Quatre catégories communes seulement : rien.
+  assert.equal(ressemblanceDeSavoir(savoir([0.5, 0.5, 0.5, 0.5]), savoir([0.5, 0.5, 0.5, 0.5, 0.5])), null)
+  // Une catégorie sous `JUMEAU_QCM_PAR_CATEGORIE` QCM, chez l'un ou chez l'autre, ne compte pas.
+  const moins = { ...savoir([0.5, 0.5, 0.5, 0.5, 0.5]), Musique: { qcm: JUMEAU_QCM_PAR_CATEGORIE - 1, justes: 4 } }
+  assert.equal(ressemblanceDeSavoir(moins, savoir([0.5, 0.5, 0.5, 0.5, 0.5])), null)
+  // Symétrique, et l'écart moyen : un dixième d'écart partout, 0,9.
+  const a = savoir([0.5, 0.6, 0.7, 0.8, 0.9])
+  const b = savoir([0.6, 0.5, 0.8, 0.7, 1])
+  assert.ok(Math.abs(ressemblanceDeSavoir(a, b)! - 0.9) < 1e-9)
+  assert.equal(ressemblanceDeSavoir(a, b), ressemblanceDeSavoir(b, a))
 })
 
 test('la barre de la révélation descend avec la part, de 1 à 0, et ne remonte jamais', () => {

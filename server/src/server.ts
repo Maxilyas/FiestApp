@@ -36,6 +36,7 @@ import { SanteDuServeur } from './core/santeDuServeur'
 import { veille, type EvenementDeLaVeille, type ReglagesDeLaVeille } from './core/veille'
 import { AlertesDuQg } from './core/alertes'
 import { messageDePanne, messageDeRetour } from '../../shared/pannes'
+import { minuitsDeParis } from '../../shared/qg'
 import { Maintenance } from './core/maintenance'
 import { quiEstCe } from './maintenance'
 import type { BadgeLookup } from './core/party'
@@ -61,7 +62,7 @@ import { ProfileStore, cleDeSoiree } from './auth/profiles'
 import { mountApi } from './api'
 import { lesSoireesDepuis } from './qg'
 import { audienceDuQg } from './joueursDuQg'
-import { mouvementsEntre } from './economie'
+import { mouvementsEntre, soldesDeTous } from './economie'
 import { LePointDuMatin } from './core/pointDuMatin'
 import { animateursDuQg } from './animateursDuQg'
 import { MemoireDuQg } from './core/memoireDuQg'
@@ -683,6 +684,19 @@ export async function createQuizServer(opts: QuizServerOptions) {
   const memoireDuQg = new MemoireDuQg(opts.quizDbUrl, opts.quizDbToken)
   // L'année des joueurs, leur rétrospective (le 7 décembre 2026) : rien en base à elle, rien au démarrage — le relevé de tous
   // ne se lit qu'à la première page ouverte, et se garde six heures au plus (`core/annee.ts`).
+  let soldesGardes: { minuit: number; lus: ReturnType<typeof soldesDeTous> } | null = null
+  const soldesDuJour = (): ReturnType<typeof soldesDeTous> => {
+    const minuits = minuitsDeParis(maintenantDuJour(), 1)
+    const minuit = minuits[minuits.length - 1]
+    if (soldesGardes?.minuit === minuit) return soldesGardes.lus
+    const lus = soldesDeTous({ profiles, jour, campagne })
+    soldesGardes = { minuit, lus }
+    // Une lecture qui tombe ne se garde pas : la suivante la refait.
+    lus.catch(() => {
+      if (soldesGardes?.lus === lus) soldesGardes = null
+    })
+    return lus
+  }
   const annee = new AnneeStore(opts.quizDbUrl, opts.quizDbToken, {
     maintenant: maintenantDuJour,
     profils: profiles,
@@ -691,6 +705,11 @@ export async function createQuizServer(opts: QuizServerOptions) {
     duels: profileId => campagne.duelsRacontesDe(profileId),
     paliers: profileId => campagne.paliersDe(profileId),
     masque: profileId => jour.estMasque(profileId),
+    // Le plus riche : les soldes de tous, aux règles de la circulation du QG — et comme elle, lus une fois par jour de
+    // Paris (`soldesDuJour`) : c'est la lecture la plus lourde du serveur (chaque profil, toutes ses soirées, tout son quiz
+    // du jour), et le relevé, refait toutes les six heures, l'aurait payée quatre fois par jour au quota de Turso.
+    soldes: () => soldesDuJour(),
+    base: () => campagne.baseDeLAnnee(),
   })
   // Les règles des alertes du QG (le QG 2, lot 8) : leurs réglages et leurs incidents dans la base permanente, jugées
   // chaque minute sur ce que le serveur sait déjà. Ce qu'elles lisent naît plus bas : elles ne lisent qu'une fois

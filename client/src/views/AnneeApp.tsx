@@ -9,8 +9,11 @@ import type { AnneeDUnJoueur } from '../../../shared/annee'
 import { MaintenanceApp } from './MaintenanceApp'
 import { donneesDeLAffiche, dessinerLAffiche, enFichier, texteDeLAffiche } from './annee/affiche'
 import { Calme, EcranAcolyte, EcranCalendrier, EcranCategories, EcranCollection, EcranGenie, EcranOuverture, EcranRival, EcranReflexe, EcranSoirees, EcranTotal, SonAvatar } from './annee/Ecrans'
+import { EcranKaamelott } from './annee/Kaamelott'
 import { EcranPersonnalite } from './annee/Personnalite'
-import { NOMS_DES_ECRANS, ecransDe, type CleDEcran } from './annee/recit'
+import { EcranRecords } from './annee/Records'
+import { EcranBase, EcranJumeau, EcranNiches } from './annee/Savoir'
+import { NOMS_DES_ECRANS, dureeDeLEcran, ecransDe, type CleDEcran } from './annee/recit'
 
 // « Ton année » (`/annee`) : la rétrospective d'un joueur à profil, en
 // histoires plein écran au téléphone (le souhait du propriétaire du
@@ -166,6 +169,7 @@ export function Histoires({ annee: a }: { annee: AnneeDUnJoueur }) {
   // L'écran qui avance seul, image par image : sa barre se remplit, puis le suivant. Jamais sous « moins de
   // mouvement », jamais au dernier, ni pendant une pause, ni avant la fin de la révélation de la personnalité.
   const bloque = cle === 'personnalite' && !revele
+  const duree = dureeDeLEcran(cle, a, DUREE_D_UN_ECRAN_MS)
   useEffect(() => {
     if (calme || dernier || bloque || pause || tenu) return
     let raf = 0
@@ -173,14 +177,14 @@ export function Histoires({ annee: a }: { annee: AnneeDUnJoueur }) {
     const pas = (t: number) => {
       if (avant) ecoule.current += t - avant
       avant = t
-      const part = Math.min(1, ecoule.current / DUREE_D_UN_ECRAN_MS)
+      const part = Math.min(1, ecoule.current / duree)
       if (barre.current) barre.current.style.width = `${(part * 100).toFixed(2)}%`
       if (part >= 1) aller(i + 1)
       else raf = requestAnimationFrame(pas)
     }
     raf = requestAnimationFrame(pas)
     return () => cancelAnimationFrame(raf)
-  }, [calme, dernier, bloque, pause, tenu, aller, i, visite])
+  }, [calme, dernier, bloque, pause, tenu, aller, i, visite, duree])
 
   // Les flèches du clavier tournent les écrans, l'espace met en pause — hors d'un bouton, qu'elle presse.
   useEffect(() => {
@@ -259,6 +263,21 @@ export function Histoires({ annee: a }: { annee: AnneeDUnJoueur }) {
       break
     case 'collection':
       ecran = <EcranCollection a={a} />
+      break
+    case 'base':
+      ecran = <EcranBase a={a} />
+      break
+    case 'niches':
+      ecran = <EcranNiches a={a} />
+      break
+    case 'kaamelott':
+      ecran = <EcranKaamelott a={a} />
+      break
+    case 'jumeau':
+      ecran = <EcranJumeau a={a} />
+      break
+    case 'records':
+      ecran = <EcranRecords a={a} />
       break
     case 'personnalite':
       ecran = <EcranPersonnalite a={a} onFini={auReveal} poserLaRetenue={poserLaRetenue} />
