@@ -331,7 +331,8 @@ test('l’année d’un joueur, de ses lectures : chaque écran dit ce qu’il a
   // Son niveau façon Kaamelott : dix savoirs classés — les neuf figurants et elle —, et elle en dépasse cinq. Ses QCM
   // faciles (10 sur 20) battent ce que tous y font (208 sur 560) ; ses moyens, à elle seule, en sont l'attendu.
   assert.deepEqual(a.kaamelott, { rang: rangDeKaamelott(0.5), plusQue: 0.5 })
-  assert.equal(ECHELLE_DE_KAAMELOTT[a.kaamelott!.rang].nom, 'Bohort')
+  // La moitié des joueurs dépassée : la septième des treize marches du propriétaire.
+  assert.equal(ECHELLE_DE_KAAMELOTT[a.kaamelott!.rang].nom, 'Guenièvre')
   // Rien à dire des autres écrans du second lot : ni sous-thème, ni base lue, ni savoir assez proche, ni record.
   assert.deepEqual([a.niches, a.base, a.jumeau, a.records], [null, null, null, null])
   assert.equal(entreeDeLea().releve.reponsesDeTous, 160 + 30 + 10 + 9 * 60 + 45, 'les réponses de tous, comptées comme le total de chacun')
