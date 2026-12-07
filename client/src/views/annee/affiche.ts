@@ -15,6 +15,7 @@
 
 import type { AnneeDUnJoueur } from '../../../../shared/annee'
 import { IMAGES } from '../../components/legendaires-peints'
+import { ecrire } from '../cabinet/toile'
 import { COULEURS_DES_RARETES, chiffresDeLAffiche, nomDeLaRarete, partEcrite, verdictDe, type ChiffreDeLAffiche } from './recit'
 
 export const LARGEUR_DE_L_AFFICHE = 1080
@@ -181,7 +182,7 @@ export async function dessinerLAffiche(canvas: HTMLCanvasElement, d: DonneesDeLA
   ctx.fillStyle = OR_VIF
   ctx.font = `800 34px ${SANS}`
   espace(ctx, 7)
-  ctx.fillText('MON ANNÉE FIESTAPP', L / 2, 150)
+  ecrire(ctx, 'MON ANNÉE FIESTAPP', L / 2, 150, OR_VIF)
   espace(ctx, 0)
 
   // L'avatar : son emoji dans un cercle d'or, la peinture de son légendaire, ou l'initiale de son prénom.
@@ -209,25 +210,19 @@ export async function dessinerLAffiche(canvas: HTMLCanvasElement, d: DonneesDeLA
     // Rien par-dessus la peinture.
   } else if (d.emoji) {
     ctx.font = `150px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', ${SANS}`
-    ctx.fillText(d.emoji, cx, cy + 8)
+    ecrire(ctx, d.emoji, cx, cy + 8, '#ffffff')
   } else {
-    ctx.fillStyle = OR_VIF
     ctx.font = `600 160px ${SERIF}`
-    ctx.fillText(Array.from(d.prenom)[0]?.toUpperCase() ?? '★', cx, cy + 6)
+    ecrire(ctx, Array.from(d.prenom)[0]?.toUpperCase() ?? '★', cx, cy + 6, OR_VIF)
   }
   ctx.textBaseline = 'alphabetic'
 
-  // Son prénom, et l'année en grand, dorée.
-  ctx.fillStyle = '#ffffff'
+  // Son prénom, et l'année en grand, dorée — d'un or uni : une encre en dégradé, WebKit en fait un pochoir, et tout
+  // texte passe par `ecrire`, en couleur (`cabinet-toile.test.ts`).
   ajuste(ctx, d.prenom, L - 240, 92, t => `600 ${t}px ${SERIF}`)
-  ctx.fillText(d.prenom, L / 2, 540)
-  const annee = ctx.createLinearGradient(0, 580, 0, 770)
-  annee.addColorStop(0, '#fff3d6')
-  annee.addColorStop(0.6, OR)
-  annee.addColorStop(1, '#a77b2f')
-  ctx.fillStyle = annee
+  ecrire(ctx, d.prenom, L / 2, 540, '#ffffff')
   ctx.font = `600 220px ${SERIF}`
-  ctx.fillText(String(d.annee), L / 2, 760)
+  ecrire(ctx, String(d.annee), L / 2, 760, OR)
 
   // La personnalité, dans sa carte à la couleur de sa rareté.
   const carte = { x: 110, y: 815, l: L - 220, h: 360 }
@@ -241,21 +236,18 @@ export async function dessinerLAffiche(canvas: HTMLCanvasElement, d: DonneesDeLA
   ctx.stroke()
   ctx.shadowBlur = 0
   ctx.font = `110px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', ${SANS}`
-  ctx.fillStyle = '#ffffff'
   ctx.textBaseline = 'middle'
-  ctx.fillText(d.personnalite.emoji, L / 2, carte.y + 88)
+  ecrire(ctx, d.personnalite.emoji, L / 2, carte.y + 88, '#ffffff')
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = OR_VIF
   // Son nom sur une ligne s'il tient à 64 px au moins, sinon sur deux, plus petit.
   const tailleDuNom = ajuste(ctx, d.personnalite.nom, carte.l - 80, 76, t => `600 ${t}px ${SERIF}`, 64)
   ctx.font = `600 ${tailleDuNom}px ${SERIF}`
   const lignes = enLignes(ctx, d.personnalite.nom, carte.l - 80)
   const interligne = tailleDuNom * 0.95
-  lignes.forEach((ligne, i) => ctx.fillText(ligne, L / 2, carte.y + 215 + i * interligne - ((lignes.length - 1) * interligne) / 2))
+  lignes.forEach((ligne, i) => ecrire(ctx, ligne, L / 2, carte.y + 215 + i * interligne - ((lignes.length - 1) * interligne) / 2, OR_VIF))
   if (d.personnalite.rarete) {
-    ctx.fillStyle = d.personnalite.couleur
     ajuste(ctx, d.personnalite.rarete, carte.l - 80, 38, t => `800 ${t}px ${SANS}`)
-    ctx.fillText(d.personnalite.rarete, L / 2, carte.y + carte.h - 40)
+    ecrire(ctx, d.personnalite.rarete, L / 2, carte.y + carte.h - 40, d.personnalite.couleur)
   }
 
   // Ses chiffres, en deux colonnes, au-dessus de la marque du pied.
@@ -263,23 +255,19 @@ export async function dessinerLAffiche(canvas: HTMLCanvasElement, d: DonneesDeLA
   d.chiffres.slice(0, 6).forEach((c, i) => {
     const x = colonnes[i % 2]
     const y = 1260 + Math.floor(i / 2) * 158
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)'
     ctx.font = `800 26px ${SANS}`
     espace(ctx, 4)
-    ctx.fillText(c.titre.toUpperCase(), x, y)
+    ecrire(ctx, c.titre.toUpperCase(), x, y, 'rgba(255, 255, 255, 0.62)')
     espace(ctx, 0)
-    ctx.fillStyle = '#ffffff'
     ajuste(ctx, c.valeur, 400, 64, t => `600 ${t}px ${SERIF}, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`, 36)
-    ctx.fillText(c.valeur, x, y + 66)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)'
+    ecrire(ctx, c.valeur, x, y + 66, '#ffffff')
     ajuste(ctx, c.sous, 400, 30, t => `500 ${t}px ${SANS}`, 22)
-    ctx.fillText(c.sous, x, y + 108)
+    ecrire(ctx, c.sous, x, y + 108, 'rgba(255, 255, 255, 0.72)')
   })
 
   // Au pied, la marque.
-  ctx.fillStyle = OR
   ctx.font = `600 64px ${SERIF}`
-  ctx.fillText('FiestApp', L / 2, H - 100)
+  ecrire(ctx, 'FiestApp', L / 2, H - 100, OR)
 }
 
 /** L'affiche en fichier PNG, prête à partager ou à enregistrer. */
