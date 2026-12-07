@@ -183,8 +183,15 @@ test('« Le Sphinx en invente une » : une énigme tirée à la mesure du palier
     assert.equal(deux.id, une.id)
     assert.deepEqual(deux.corde, une.corde)
 
-    // « D'autres cordes » la change, avec les trois autres.
-    const autres = (await poster(banc, lea, '/api/puits/cordes')).corps
+    // « D'autres cordes » la change, avec les trois autres. Le nouveau tirage peut retomber sur la même énigme — un genre
+    // a peu d'énigmes à un niveau : `cruches-8-11-6` deux fois de suite, le 7 décembre 2026 — : on retire jusqu'à en
+    // avoir une autre, jamais un nombre fixe de fois (règle `tests.md`) : une redite est rare, trente d'affilée voudraient
+    // dire que « D'autres cordes » ne retire plus rien.
+    let autres = (await poster(banc, lea, '/api/puits/cordes')).corps
+    for (let essais = 0; autres.inventee?.enigme === p.inventee.enigme; essais++) {
+      assert.ok(essais < 30, 'trente tirages de « D’autres cordes » sur la même énigme inventée')
+      autres = (await poster(banc, lea, '/api/puits/cordes')).corps
+    }
     assert.ok(autres.inventee)
     assert.notEqual(autres.inventee.enigme, p.inventee.enigme)
     const trois = (await poster(banc, lea, '/api/puits/parties', { invente: true })).corps as PartieDuPuits
