@@ -127,12 +127,14 @@ function SceneDeLaReponse() {
  * 4. Chacun ses forces, tous ensemble (le propriétaire, le 7 décembre 2026 : « dire ici que les assauts sont
  * limités par personne et qu'il faut se coordonner pour que chacun affronte [selon ses] forces ») : trois fronts,
  * chacun son thème ; trois résistants, chacun ses trois assauts du jour et son thème fort, qui vont chacun au sien —
- * leurs chemins se croisent : on se répartit —, et les trois fronts passent à l'or.
+ * leurs chemins se croisent : on se répartit —, et les trois fronts passent à l'or. Des figurants inventés, pas des
+ * joueurs : leur emoji n'est l'avatar de personne (`figurant`, que `un-seul-avatar.test.ts` ne prend pas pour un joueur
+ * dessiné par son seul emoji — un vrai joueur, ici, passerait par `AvatarEnLigne`).
  */
-const FORCES: readonly { avatar: string; theme: IconName; front: number; depart: number }[] = [
-  { avatar: '🦊', theme: 'music', front: 2, depart: 0 },
-  { avatar: '🐼', theme: 'telescope', front: 0, depart: 1 },
-  { avatar: '🦉', theme: 'gamepad', front: 1, depart: 2 },
+const FORCES: readonly { figurant: string; theme: IconName; front: number; depart: number }[] = [
+  { figurant: '🦊', theme: 'music', front: 2, depart: 0 },
+  { figurant: '🐼', theme: 'telescope', front: 0, depart: 1 },
+  { figurant: '🦉', theme: 'gamepad', front: 1, depart: 2 },
 ]
 /** Les trois fronts en haut de la scène, les trois résistants en bas, en pourcentages du cadre. */
 const X_DES_COLONNES = [20, 50, 80]
@@ -148,7 +150,7 @@ function SceneDesForces() {
       ))}
       {FORCES.map((f, i) => (
         <span
-          key={f.avatar}
+          key={f.figurant}
           className="tuto-force"
           style={
             {
@@ -163,7 +165,7 @@ function SceneDesForces() {
           <span className="tuto-force-theme">
             <Icon name={f.theme} />
           </span>
-          <span className="tuto-force-avatar">{f.avatar}</span>
+          <span className="tuto-force-avatar">{f.figurant}</span>
           <span className="tuto-force-pions">
             <i />
             <i />
