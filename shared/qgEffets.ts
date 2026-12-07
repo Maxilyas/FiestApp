@@ -322,6 +322,7 @@ const COURT_D_UNE_PAGE: Record<PageALAffiche | PageEnMaintenance, string> = {
   defi: 'le défi',
   sphinx: 'le Sphinx',
   puits: 'le puits du Sphinx',
+  annee: 'ton année',
 }
 // Le Sphinx n'est pas un mode du QG : il ne se joue que sur l'accueil. Son puits l'est depuis le 1er décembre 2026, et sa
 // page fermée ou rouverte se pose sur sa courbe.
@@ -334,6 +335,7 @@ const MODE_D_UNE_PAGE_FERMABLE: Record<PageEnMaintenance, ModeDuQg | null> = {
   boutique: null,
   sphinx: null,
   puits: 'puits',
+  annee: null,
 }
 const estUnePageFermable = (x: unknown): x is PageEnMaintenance => (PAGES_EN_MAINTENANCE as readonly unknown[]).includes(x)
 

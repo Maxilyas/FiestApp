@@ -38,6 +38,8 @@ export const RESERVED_SLUGS = new Set([
   'grand-prix',
   // Le puits du Sphinx : réservé avec sa page, un espace à son nom n'aurait plus d'adresse.
   'puits',
+  // L'année d'un joueur, sa rétrospective (`shared/annee.ts`).
+  'annee',
   'deconnexion',
   'stats',
   'souvenir',

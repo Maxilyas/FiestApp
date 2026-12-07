@@ -1268,6 +1268,13 @@ export type AnnonceDeLAdministrateur =
    * Le geste mène à `/puits`. Jamais un mot d'une énigme.
    */
   | { id: string; sorte: 'puits'; par: string | null; toi: boolean; le: number }
+  /**
+   * L'année d'un joueur est prête (le 7 décembre 2026, `shared/annee.ts`) : annoncée sur l'accueil **tant qu'il ne l'a pas
+   * ouverte** — pas seulement montrée : « il faut que ce soit discret pour l'ouvrir une fois que l'utilisateur l'a vu une
+   * fois », le propriétaire —, là où sa page s'ouvre à lui. Le serveur la retient quand la page lui rend son année
+   * (`POST /api/joueur/annee/vue`), jamais le téléphone. Le geste mène à `/annee`.
+   */
+  | { id: string; sorte: 'annee'; annee: number }
   | {
       id: string
       sorte: 'proposition'

@@ -67,7 +67,7 @@ Dans les règles, `core/`, `games/` et `auth/` sont sous `server/src/` ; `compon
 | Les deux bases, les journaux, le miroir Turso, le démarrage | `journaux-et-miroir.md` |
 | L'expérience, les hauts faits, les légendaires, les Divins, le recalcul | `recompenses.md` |
 | Les avatars peints, la lumière, les portraits des branches | `medaillons.md` |
-| Le profil, l'accueil, la carte d'un joueur, la collection | `profil.md` |
+| Le profil, l'accueil, la carte, la collection · ton année | `profil.md` · `annee.md` |
 | Les thèmes, les fonds, les gerbes, la boutique · le CSS | `themes.md` · `css.md` |
 | Les missions, le coffre, le trésor, « À la une » · le Sphinx, son puits | `missions.md` · `sphinx.md` · `puits.md` |
 | L'écran commun (`/host`) | `ecran-commun.md` |
@@ -110,7 +110,7 @@ Dans les règles, `core/`, `games/` et `auth/` sont sous `server/src/` ; `compon
 ## Les conventions
 
 - **Commentaires en français**, et ils disent **pourquoi**, pas *quoi*. Un commentaire qui paraphrase le code est du bruit ; un commentaire qui raconte la décision ou le bug évité vaut de l'or. C'est la marque du dépôt : garde-la.
-- Noms : anglais pour l'infrastructure historique (`Party`, `ScoreLedger`), français pour le domaine récent (`Finition`, `niveauPour`, `Carriere`).
+- Noms : anglais pour l'infrastructure historique (`Party`, `ScoreLedger`), français pour le domaine récent (`Finition`, `niveauPour`).
 - **Très peu de dépendances**, et c'est voulu. N'en ajoute pas sans raison forte.
 - **Emojis antérieurs à Unicode 13 uniquement** : l'écran commun tourne sous Windows 10, les plus récents s'y affichent en carré vide (`emojis.test.ts` relit le client, `shared/`, le serveur et `server/content/`).
 - Les messages d'erreur sont lus par des invités dans le noir : courts, en français, et ils disent quoi faire.

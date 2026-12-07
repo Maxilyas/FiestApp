@@ -28,6 +28,8 @@ const ICONE: Record<PageEnMaintenance, IconName> = {
   sphinx: 'help',
   // Les énigmes du Sphinx aussi : la même question, faute d'une icône de puits.
   puits: 'help',
+  // L'année d'un joueur : l'étoile de ce qui se fête.
+  annee: 'sparkles',
 }
 
 /** Les gestes d'une page : vers chacun des deux autres états, le plus attendu d'abord. */

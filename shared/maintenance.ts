@@ -29,7 +29,7 @@ import type { Route } from './adresses'
  * ne fermait plus rien. Une ligne `expedition` restée dans `qg_maintenance` ou
  * `qg_testeurs` se tait à la lecture (`estUnePageEnMaintenance`).
  */
-export const PAGES_EN_MAINTENANCE = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'boutique', 'sphinx', 'puits'] as const
+export const PAGES_EN_MAINTENANCE = ['jour', 'campagne', 'defi', 'duels', 'cabinet', 'boutique', 'sphinx', 'puits', 'annee'] as const
 export type PageEnMaintenance = (typeof PAGES_EN_MAINTENANCE)[number]
 
 export const estUnePageEnMaintenance = (x: unknown): x is PageEnMaintenance => (PAGES_EN_MAINTENANCE as readonly unknown[]).includes(x)
@@ -102,6 +102,16 @@ export const PAGES_FERMABLES: Record<PageEnMaintenance, { nom: string; ferme: st
     bientot: 'Le puits est encore scellé',
     attente: 'Il s’ouvrira à tous le jour où un joueur tiendra ses douze maîtres des sentiers.',
   },
+  // L'année d'un joueur (le 7 décembre 2026) : sa rétrospective, que l'administrateur ouvre quand il veut (« j'aimerais
+  // avoir la main dessus », le propriétaire). Elle naît « bientôt » une fois par base (`Maintenance.init`) : lui et ses
+  // testeurs la regardent en avant-première, puis il l'ouvre à tous, et la referme quand l'année est passée.
+  annee: {
+    nom: 'Ton année',
+    ferme: 'Sa page et son annonce sur l’accueil',
+    titre: 'Ton année est en maintenance',
+    bientot: 'Ton année arrive bientôt',
+    attente: 'Ta rétrospective de l’année s’ouvrira à la fin de l’année.',
+  },
 }
 
 /**
@@ -162,6 +172,7 @@ export function pageDeLAdresse(route: Route): PageEnMaintenance | null {
     case 'cabinet':
     case 'boutique':
     case 'puits':
+    case 'annee':
       return route.page
     default:
       return null
