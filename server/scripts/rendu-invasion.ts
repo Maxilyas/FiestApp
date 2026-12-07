@@ -206,10 +206,10 @@ try {
   await page.waitForSelector('.volets-sentiers .onglet-point')
   await photo(page, '02-sentiers-et-son-point')
 
-  // Sa première visite de la saison : le tutoriel s'ouvre de lui-même, cinq images.
+  // Sa première visite de la saison : le tutoriel s'ouvre de lui-même, six images.
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-tuto')
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= (await page.locator('.inv-tuto-points button').count()); i++) {
     await page.waitForTimeout(2600)
     await photo(page, `02-tuto-${i}`)
     await page.click('.inv-tuto-suivant')

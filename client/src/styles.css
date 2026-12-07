@@ -11907,7 +11907,7 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 }
 
 /* ── Le tutoriel (`TutorielDeLInvasion.tsx`) ──
-   Cinq images plein écran, une phrase chacune, sur la nuit de la carte : un objet peint qu'aucun thème ne repeint. Un
+   Six images plein écran, une phrase chacune, sur la nuit de la carte : un objet peint qu'aucun thème ne repeint. Un
    voile plein, modal (`useModale`), qui ne laisse passer aucun geste (`touch-action`) : le doigt qui glisse passe
    d'une image à l'autre. Chaque figure est posée à son état final, et son animation part de l'état d'avant
    (`backwards`) : sous « moins de mouvement », chaque scène est d'emblée sa dernière image, qui dit tout. */
@@ -11937,7 +11937,7 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 
 /* Ses scènes. */
 .tuto-scene { position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 40%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630; }
-.tuto-scene-invasion, .tuto-scene-ensemble, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
+.tuto-scene-invasion, .tuto-scene-forces, .tuto-scene-general, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
 .tuto-figure { position: absolute; translate: -50% -72%; width: 15%; }
 .tuto-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; }
 /* 1. L'invasion : le vaisseau descend, les Amnésiens tombent, la brume monte, les lumières s'éteignent. */
@@ -12006,22 +12006,44 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 @keyframes tuto-moins {
   from { opacity: 0; transform: translateY(14px); }
 }
-/* 4. Ensemble : les résistants accourent de partout, le territoire passe à l'or, l'Amnésien s'enfuit. */
-.tuto-reconquis { width: 34px; height: 34px; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 1.1s backwards; }
-.tuto-reconquis .icon { width: 18px; height: 18px; }
+/* 4. Chacun ses forces : trois fronts à thème, trois résistants et leurs trois assauts du jour, qui montent chacun au
+   front de son thème — leurs chemins se croisent —, puis les fronts passent à l'or. Leur départ se compte en parts de
+   la scène (`cqw`, `cqh` : la scène est leur conteneur). */
+.tuto-scene-forces { container-type: size; }
+.tuto-front-theme { width: 44px; height: 44px; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out backwards; }
+.tuto-front-theme .icon { width: 22px; height: 22px; }
 @keyframes tuto-or {
-  from { background: #35a58f; box-shadow: 0 0 14px rgba(53, 165, 143, 0.9); color: transparent; }
+  from { background: #35a58f; box-shadow: 0 0 14px rgba(53, 165, 143, 0.9); color: #04201c; }
 }
-.tuto-resistant { position: absolute; translate: -50% -50%; font-size: 1.7rem; line-height: 1; animation: tuto-accourt 0.8s ease-out backwards; }
-@keyframes tuto-accourt {
-  from { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+.tuto-force { position: absolute; translate: -50% 26px; display: grid; justify-items: center; gap: 3px; animation: tuto-monte 1s ease-in-out backwards; }
+@keyframes tuto-monte {
+  from { transform: translate(var(--dx, 0), 40cqh); }
 }
-.tuto-fuit { width: 20%; opacity: 0; animation: tuto-fuit 0.9s ease-in 1.1s backwards; }
-@keyframes tuto-fuit {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translate(50%, -150%) scale(0.5); }
+.tuto-force-avatar { font-size: 1.7rem; line-height: 1; }
+.tuto-force-theme { position: absolute; top: -4px; right: -14px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #f3d488; background: #14203d; box-shadow: 0 0 0 1.5px #e9c46a; }
+.tuto-force-theme .icon { width: 12px; height: 12px; }
+.tuto-force-pions { display: flex; gap: 3px; }
+.tuto-force-pions i { width: 7px; height: 7px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); }
+/* 5. Le Général : ses douze maîtres en couronne autour de lui, puis son appel — deux pays qui s'allument, +50 %. */
+.tuto-general { position: absolute; translate: -50% -50%; width: 30%; aspect-ratio: 1; display: grid; place-items: center; container-type: inline-size; }
+.tuto-general > i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 13%; aspect-ratio: 1; color: #f3d488; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-44cqw); animation: tuto-maitre 0.25s ease-out backwards; }
+.tuto-general > i .icon { width: 100%; height: 100%; rotate: calc(-1 * var(--a)); }
+@keyframes tuto-maitre {
+  from { opacity: 0; scale: 0.2; }
 }
-/* 5. Le butin : cinq assauts qui s'allument, puis les quatre surprises. */
+.tuto-general > b { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; font-size: 1.9rem; line-height: 1; background: radial-gradient(circle at 35% 30%, #4a3768, #1a1326 70%); box-shadow: 0 0 0 2px #e9c46a, 0 0 18px rgba(233, 196, 106, 0.7); }
+.tuto-general-appel { position: absolute; right: -30%; top: 30%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #2a1d08; background: #e9c46a; animation: tuto-appel 0.5s ease-out 1.1s 2 alternate backwards; }
+.tuto-general-appel .icon { width: 14px; height: 14px; }
+@keyframes tuto-appel {
+  from { scale: 1; }
+  to { scale: 1.35; }
+}
+.tuto-appels { animation: tuto-apparait 0.4s ease-out 1.3s backwards; }
+@keyframes tuto-apparait {
+  from { opacity: 0; }
+}
+.tuto-appele { position: absolute; translate: -50% -50%; padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: lining-nums; white-space: nowrap; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-allume 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+/* 6. Le butin : cinq assauts qui s'allument, puis les quatre surprises. */
 .tuto-scene-butin { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%; background: radial-gradient(70% 60% at 50% 55%, rgba(233, 196, 106, 0.22), transparent 70%), #0b1630; }
 .tuto-pions { display: flex; gap: 10px; }
 .tuto-pions i { width: 22px; height: 22px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 10px rgba(233, 196, 106, 0.8); animation: tuto-pion 0.3s ease-out backwards; }

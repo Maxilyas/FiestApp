@@ -1213,7 +1213,7 @@ Les appels des Généraux — ceux qui tiennent les douze maîtres des sentiers 
 
 ### `invasion_tutoriels`
 
-Le tutoriel en cinq images vu (ou passé) par un profil, saison par saison : il ne se rouvre plus de lui-même sur aucun de ses appareils, et l'annonce de l'accueil s'efface. Une saison qui revient se raconte de nouveau.
+Le tutoriel en six images vu (ou passé) par un profil, saison par saison : il ne se rouvre plus de lui-même sur aucun de ses appareils, et l'annonce de l'accueil s'efface. Une saison qui revient se raconte de nouveau.
 
 - **Colonnes clés** : `saison` et `profile_id` (la clé), `vu_le`.
 - **Espace** : non.
