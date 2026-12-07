@@ -70,6 +70,7 @@ const CabinetApp = () => import('./views/CabinetApp').then(m => m.CabinetApp)
 const CollectionneursApp = () => import('./views/Collectionneurs').then(m => m.CollectionneursApp)
 const GrandPrixApp = () => import('./views/GrandPrixApp').then(m => m.GrandPrixApp)
 const PuitsApp = () => import('./views/PuitsApp').then(m => m.PuitsApp)
+const AnneeApp = () => import('./views/AnneeApp').then(m => m.AnneeApp)
 
 /** Une page, à charger : son code vient à part. */
 type PageACharger = () => Promise<ComponentType>
@@ -94,6 +95,7 @@ const ACCOUNT: Record<AccountPage, PageACharger> = {
   collectionneurs: CollectionneursApp,
   'grand-prix': GrandPrixApp,
   puits: PuitsApp,
+  annee: AnneeApp,
 }
 const PUBLIC: Record<PublicPage, PageACharger> = {
   souvenir: RecapApp,

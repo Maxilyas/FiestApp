@@ -45,6 +45,8 @@ import { mountMissions } from './missions'
 import type { Missions } from './core/missions'
 import { mountSphinx, sphinxFermePour } from './sphinx'
 import { mountPuits, puitsFermePour } from './puits'
+import { anneeFermeePour, mountAnnee } from './annee'
+import type { AnneeStore } from './core/annee'
 import type { PuitsStore } from './core/puits'
 import { ClassementDesProfonds } from './core/puitsClassement'
 import { maitresDe } from '../../shared/sentiers'
@@ -118,6 +120,8 @@ interface ApiDeps {
   cabinet: { magasin: CabinetStore; ouvert: boolean }
   /** Le puits du Sphinx : son magasin, et s'il existe sur ce serveur (`puitsIci`, calculé une fois au démarrage). */
   puits: { magasin: PuitsStore; ici: boolean }
+  /** L'année des joueurs, leur rétrospective (`core/annee.ts`) : le relevé de tous et l'année de chacun, lus à la demande. */
+  annee: AnneeStore
   /** Les missions du jour et le coffre de la semaine, qui lisent les trois magasins. */
   missions: Missions
   /** Le Sphinx de l'accueil : ses visites, ses énigmes, la phrase du Divin du moment. */
@@ -212,9 +216,12 @@ export function mountApi(app: Express, deps: ApiDeps) {
       })
     },
   }
+  // L'année d'un joueur : sa page, sa lecture et l'annonce de l'accueil suivent la même règle de la maintenance.
+  const deLAnnee = { annee: deps.annee, profiles: deps.profiles, auth: deps.auth, maintenance: deps.maintenance, maintenant: deps.maintenant }
   // Les routes du profil joueur passent AVANT la porte : un invité n'a pas
   // de compte d'animateur, et n'a pas à en avoir un pour s'inscrire.
   mountProfileApi(app, {
+    annee: { anneeDuJour: () => deps.annee.anneeDuJour(), ouverte: req => anneeFermeePour(deLAnnee, req) === null },
     sphinx: { sphinx: deps.sphinx, ferme: req => sphinxFermePour(duSphinx, req) !== null },
     profiles: deps.profiles,
     auth: deps.auth,
@@ -265,6 +272,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
   mountSphinx(app, duSphinx)
   // Le puits du Sphinx, seul avec son profil, devant la porte des animateurs ; sans puits ici, ses routes répondent 404.
   mountPuits(app, duPuits)
+  // L'année d'un joueur, avec son profil, devant la porte des animateurs.
+  mountAnnee(app, deLAnnee)
   // Les soins de son compagnon aussi : un profil et son compagnon, pas un animateur.
   mountSoins(app, { soins: deps.soins, profiles: deps.profiles })
   // Sa réserve se remplit par une routine, avec son jeton — pas un animateur non plus.

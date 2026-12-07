@@ -33,6 +33,7 @@ import type { CabinetDAccueil } from '../../../shared/cabinet/vues'
 import type { PuitsStore } from '../core/puits'
 import type { PuitsDAccueil } from '../../../shared/puits/vues'
 import { annonceDuPuits, descellerLePuits, type DepsDesRoutesDuPuits } from '../puits'
+import { annonceDeLAnnee } from '../annee'
 import { jourDe } from '../../../shared/jour'
 import { lireEnvie } from '../../../shared/envie'
 import { millesimeDe, periodeDu } from '../../../shared/saisons'
@@ -99,6 +100,11 @@ interface ProfileApiDeps {
    * mènerait à un album qui n'en dit rien.
    */
   sphinx?: { sphinx: Pick<Sphinx, 'annoncesDeLAccueil' | 'annoncesDesDescentes'>; ferme: (req: Request) => boolean }
+  /**
+   * L'année d'un joueur (`shared/annee.ts`) : l'année que la page montre, et si sa page s'ouvre à qui demande — l'accueil
+   * l'annonce tant qu'il ne l'a pas ouverte (`annonceDeLAnnee`), de mémoire.
+   */
+  annee?: { anneeDuJour: () => number; ouverte: (req: Request) => boolean }
 }
 
 /**
@@ -225,7 +231,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
    * comme le détail : le podium d'hier dans le niveau, le laurier sur le
    * prénom.
    */
-  const accueilDe = async (me: ProfileRec, sphinxOuvert = false): Promise<ProfilDAccueil> => {
+  const accueilDe = async (me: ProfileRec, sphinxOuvert = false, anneeOuverte = false): Promise<ProfilDAccueil> => {
     const aujourdhui = jourDe(deps.maintenant())
     await deps.jour.clorePasses(aujourdhui)
     const rec = (await profiles.byId(me.id)) ?? me
@@ -331,6 +337,13 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
       } catch (e) {
         console.error('[profil] descentes de l’accueil illisibles :', e)
       }
+    }
+    // Et son année, tant qu'il ne l'a pas ouverte, là où sa page s'ouvre à lui : de mémoire — ce qu'il a déjà ouvert vient
+    // du même lot que ses phrases annoncées —, sans un aller-retour de plus. Jamais sur un autre bandeau — une phrase
+    // retrouvée, le puits descellé, une descente — : eux ne se disent qu'une fois, elle revient à l'accueil d'après.
+    if (lue && deps.annee && anneeOuverte && !annonces.some(a => a.sorte === 'phrase' || a.sorte === 'puits' || a.sorte === 'divin')) {
+      const annonce = annonceDeLAnnee(deps.annee.anneeDuJour(), new Set(lue.phrasesAnnoncees), true)
+      if (annonce) annonces.unshift(annonce)
     }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.
     // Ce qui y tomberait n'ôte que lui.
@@ -579,7 +592,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
       // c'est lui qui fait apparaître « Animer ma soirée » sur l'accueil.
       const espace = me ? deps.auth.byProfile(me.id) : undefined
       res.json({
-        profile: me ? await (req.query.accueil !== undefined ? accueilDe(me, !!deps.sphinx && !deps.sphinx.ferme(req)) : detailDe(me)) : null,
+        profile: me ? await (req.query.accueil !== undefined ? accueilDe(me, !!deps.sphinx && !deps.sphinx.ferme(req), !!deps.annee?.ouverte(req)) : detailDe(me)) : null,
         espace: espace && !espace.disabledAt ? deps.auth.publicSpace(espace) : null,
         // La soirée où il joue déjà, en tête de « Ce soir » : un nom, une
         // adresse, rien de plus — et seulement les siennes.

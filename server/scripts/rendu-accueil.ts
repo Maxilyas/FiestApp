@@ -177,7 +177,7 @@ const rapport: Record<string, any> = {}
  * L'affiche d'une nouveauté en est depuis le 10 novembre 2026 : couchée en bandeau sur un téléphone, elle tient à la
  * place d'« À la une » ; en grand, là où l'écran a sa hauteur.
  */
-const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche', 'puits']
+const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche', 'puits', 'annee']
 try {
   const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
   const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
@@ -239,6 +239,8 @@ try {
     affiche?: { page: PageALAffiche; titre: string; phrase: string; confettis: number }
     /** L'annonce du descellement du puits (sorte `puits`), en bandeau à la place d'« À la une » : nommé, pour qui l'a descellé, ou sans nom (le QG l'a ouvert). */
     puits?: { par: string | null; toi: boolean }
+    /** L'annonce de son année (sorte `annee`), en bandeau à la place d'« À la une », tant que la page ne l'a pas rendue. */
+    annee?: number
     /** Le texte agrandi, en pour cent. */
     texte?: number
     /** Un jeudi sans duel de la semaine : la ligne des duels dit ce que sa semaine attend encore — sa relance, la plus longue des lignes (33 caractères). */
@@ -298,7 +300,7 @@ try {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: ENCOCHE, topMax: ENCOCHE, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } })
       }
       page.on('pageerror', (e: Error) => console.error('[page]', e.message))
-      if (cas.chargee || cas.affiche || cas.relance || cas.puits) {
+      if (cas.chargee || cas.affiche || cas.relance || cas.puits || cas.annee) {
         await page.route(/\/api\/joueur\/moi\?accueil/, async (route: any) => {
           const reponse = await route.fetch()
           const j = await reponse.json()
@@ -314,6 +316,8 @@ try {
           if (cas.affiche) j.profile.affiches = [{ id: 'rendu', ...cas.affiche, rangee: false }]
           // Le bandeau du puits tel que le serveur le dit (`annonceDuPuits`) : le serveur du rendu n'a pas de puits ouvert.
           if (cas.puits) j.profile.annonces = [{ id: 'puits:puits', sorte: 'puits', ...cas.puits, le: Date.now() }, ...(j.profile.annonces ?? [])]
+          // Son année prête, telle que le serveur l'annonce (`accueilDe`) : la page `annee` n'est pas ouverte au banc.
+          if (cas.annee) j.profile.annonces = [{ id: `annee:${cas.annee}`, sorte: 'annee', annee: cas.annee }, ...(j.profile.annonces ?? [])]
           await route.fulfill({ response: reponse, json: j })
         })
       }
@@ -366,6 +370,9 @@ try {
     // tablée du 30 novembre 2026, lisait « Le puits du Sphinx e… »). La page défile, comme `agrandi` : son nom ne commence
     // pas par celui d'un cas qui doit tenir.
     ['agrandi-puits', { cookie: lea, puits: { par: 'Marie-Charlotte (2)', toi: false }, texte: 130 }, PETIT],
+    // Son année prête, en bandeau : « Ton année 2026 est prête », « Voir mon année » — elle revient à chaque accueil tant
+    // que la page ne l'a pas rendue, et doit tenir comme celle du puits.
+    ['annee', { cookie: lea, annee: 2026 }, TOUS_LES_ECRANS],
     ['tablette', { cookie: lea }, TABLETTE],
     ['agrandi', { cookie: lea, texte: 130 }, PETIT],
   ]

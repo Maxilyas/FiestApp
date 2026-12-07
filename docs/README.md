@@ -40,6 +40,7 @@ Ce que fait FiestApp, mode par mode, pour tout le monde — le code n'y vient qu
 - [Les missions du jour](produit/les-missions.md) — trois missions par jour, la carte à tampons, le coffre de la semaine et son trésor, « À la une »
 - [Le Sphinx de l'accueil](produit/le-sphinx.md) — parfois, chez un habitué : la visite, son énigme de 1858, le mot qu'elle souffle de la phrase du Divin du moment, l'épingle, l'album
 - [Le puits du Sphinx](produit/le-puits.md) — un puits sans fond : trois cordes par palier et celle que le Sphinx invente, des énigmes qu'on joue sur un plateau, des étoiles, de l'expérience, des confettis et des trophées ; scellé jusqu'à ce qu'un joueur tienne ses douze maîtres, et l'atelier pour les rejouer
+- [Ton année](produit/ton-annee.md) — la rétrospective de l'année d'un joueur, en histoires : ses chiffres de tous les modes, sa personnalité de joueur et sa rareté, une image à partager ; ouverte par l'administrateur
 
 ## Les guides
 

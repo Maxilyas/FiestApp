@@ -6381,6 +6381,17 @@ export class CampagneStore {
    * allers-retours l'un derrière l'autre à chaque ouverture de la page (le
    * 13 octobre 2026 ; `duels-attente.test.ts`).
    */
+  /**
+   * Ses duels joués, chacun contre qui, et ce que la cote en a dit (`releve.ecarts`) : l'année d'un joueur en tire son
+   * rival et sa plus haute cote (`core/annee.ts`). Un aller-retour — la lecture des adversaires, celle de la page —, le
+   * journal des duels de front, en mémoire ; rien des rencontres en route ni du classement, que l'année ne montre pas.
+   */
+  async duelsRacontesDe(profileId: string): Promise<{ releve: ReleveDesDuels; racontes: DuelRaconte[] }> {
+    const [adversaires, duels] = await Promise.all([this.client.execute(lectureDesAdversaires(profileId)), this.lesDuels()])
+    const joues = duels.duelsDe(profileId)
+    return { releve: releverLesDuels(joues, semaineDeLInstant), racontes: duelsRacontes(joues, adversaires.rows) }
+  }
+
   async etatDesDuels(profileId: string): Promise<EtatDesDuels> {
     const maintenant = this.maintenant()
     const [{ rencontres, releve, racontes }, classement, sesDuels] = await Promise.all([

@@ -59,6 +59,7 @@ import type { CategorieDeCollection, ClassementDesCollections, SuiteDuClassement
 import type { DirectDuQg, JournalDuQg, PageDesSoirees, SorteDeGeste, VueDEnsemble } from '../../shared/qg'
 import type { AccuseDeReponse, PageDesAnnonces, QuestionDAnnonce } from '../../shared/annonces'
 import type { DemandeDAffiche, PageDesAffiches } from '../../shared/affiches'
+import type { AnneeDUnJoueur } from '../../shared/annee'
 import type { ApercuDuFantome, EtatDuGrandPrix, FlotDuCarnet, PageDesGrandsPrix, RevelationDObstacle } from '../../shared/grandPrix'
 import type { EffetsDesAffiches, EffetsDesAnnonces, JoursDeLAvantApres, ReperesDuQg } from '../../shared/qgEffets'
 import type { BaseDuQg, PageDuServeur, PeriodeDuServeur } from '../../shared/santeDuServeur'
@@ -477,6 +478,13 @@ export const api = {
     /** Sa réponse à la question d'une annonce : l'indice d'un choix, une note, ou quelques mots. Rend les confettis qu'elle lui rapporte. */
     repondreALAnnonce: (id: string, reponse: number | string) =>
       req<AccuseDeReponse>(`/api/joueur/annonces/${encodeURIComponent(id)}/reponse`, { method: 'POST', body: JSON.stringify({ reponse }) }),
+    /**
+     * Son année (`shared/annee.ts`, la page `/annee`), ou ce qui la ferme pour lui — bientôt disponible, en
+     * maintenance. 401 sans profil : un anonyme n'a pas d'année (invariant 8).
+     */
+    annee: () => req<AnneeDUnJoueur | { fermee: 'bientot' | 'maintenance' }>('/api/joueur/annee'),
+    /** Il a vu son année : l'annonce de l'accueil s'éteint, sur tous ses appareils. 423 si la page s'est fermée entre-temps. */
+    anneeVue: () => req<{ accuse: true }>('/api/joueur/annee/vue', { method: 'POST', body: '{}' }),
     /** « Plus tard », sous l'affiche d'une nouveauté : rangée pour lui, sur tous ses appareils ; la pastille de son bouton reste. */
     rangerLAffiche: (id: string) => req<Record<string, never>>(`/api/joueur/affiches/${encodeURIComponent(id)}/ranger`, { method: 'POST', body: '{}' }),
     /** Ce qu'il vient de voir dans sa loge, retenu pour tous ses appareils. */

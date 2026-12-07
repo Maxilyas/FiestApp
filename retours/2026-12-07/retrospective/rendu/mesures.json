@@ -1,0 +1,176 @@
+{
+  "lea-01-ouverture": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 97
+  },
+  "lea-02-total": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-03-soirees": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-04-reflexe": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "lea-05-categories": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-06-genie": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-07-calendrier": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-08-rival": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-09-acolyte": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-10-collection": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "lea-11-personnalite": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "lea-12-recap": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "tom-01-ouverture": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 108
+  },
+  "tom-02-total": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "tom-03-calendrier": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 225
+  },
+  "tom-04-personnalite": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "tom-05-recap": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 22
+  },
+  "perso-commune": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-peucommune": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-rare": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-epique": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-legendaire-descente": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-legendaire-impact": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-legendaire": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": -43
+  },
+  "perso-unique-descente": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-unique-impact": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-unique": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": -43
+  },
+  "perso-legendaire-calme": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  },
+  "perso-sans-part": {
+    "defile": 0,
+    "large": false,
+    "petits": [],
+    "libre": 0
+  }
+}
