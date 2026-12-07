@@ -4,9 +4,15 @@
 
 Née le 6 décembre 2026 : le propriétaire voulait « un mode collaboratif où tout le serveur peut participer […] une invasion d'extraterrestres […] une map monde où il y a pleins de nodes avec des thèmes et des difficultés à faire », des essais limités, et choisir où porter l'effort. La saison 1 : les vacances de Noël, du samedi 19 décembre 2026 au dimanche 3 janvier 2027. La maquette, le plan et ses décisions : `retours/2026-12-06/l-invasion/`.
 
+## Quand elle se montre
+
+- **Dans l'onglet des sentiers de la campagne** (`/campagne#invasion`), aux profils seulement : une barre fine sous les onglets, « Les sentiers » et « L'Invasion » — **seulement dans ses jours**, de la première minute de la saison à trois jours après sa fin (« que l'onglet ne soit pas visible pour permettre la surprise […] et surtout de pouvoir le faire disparaître lorsqu'il n'y a pas d'invasion. C'est un évènement en saison qui revient quand je le lance », le propriétaire). Une saison programmée ne se dit à personne avant de commencer ; hors de ses jours, ni barre ni adresse : `#invasion` ramène aux sentiers. Les trois jours d'après, la carte reste figée sous sa plaque.
+- **L'accueil l'annonce** quand elle commence, à la place de l'affiche d'une nouveauté (le Grand Prix du jour passe devant) : « L'Invasion a commencé », jusqu'à ce qu'on ait vu son tutoriel.
+- **Le tutoriel, en cinq images** : il s'ouvre de lui-même à la première visite de chaque saison — les Amnésiens tombent sur la Terre ; choisis un pays au front ; chaque bonne réponse les repousse ; tous ensemble, on reprend la Terre ; cinq assauts, le butin. Une phrase par image, le doigt qui glisse pour passer à la suivante, « Revoir le tuto » en tête de la carte pour le rejouer. Vu ou passé, il ne revient plus de lui-même, sur aucun appareil. Il remplace « Comment ça marche ? », replié sous les fronts, que personne n'ouvrait.
+
 ## La carte
 
-- **Dans l'onglet des sentiers de la campagne** (`/campagne#invasion`), aux profils seulement : une barre fine sous les onglets, « Les sentiers » et « L'Invasion ».
+- **Une carte habitée** (« j'aimerais pouvoir me projeter sur qui je combats ! et surtout qui a repoussé et à quel endroit »), peinte de nuit, ses terres posées sous les points des territoires : la brume de l'oubli sur ce que les Amnésiens tiennent encore, plus dense où ils sont forts ; un Amnésien sur chaque territoire envahi — debout et numéroté au front, en retrait ailleurs —, un Colosse sur chaque bastion, le vaisseau-mère dans son coin du ciel ; sur chaque territoire repris, l'or et l'avatar de qui y a porté le dernier coup. Toucher un territoire au front l'ouvre ; un autre dit ce qu'il en est — qui l'a libéré, avec combien de résistants, quand —, et ce qui a été repris depuis la dernière visite éclate une fois, « Repris depuis ta visite » au-dessus de la carte. Dessous, « Ils les ont repoussés » : les trois derniers territoires repris et qui les a libérés. Sur l'écran d'un territoire, l'ennemi en grand ; pendant l'assaut, en petit à côté de sa jauge, il recule sous chaque bonne réponse.
 - **Vingt-cinq pays et le vaisseau-mère**, en anneaux autour de la France, la base : des questions faciles près d'elle, expertes au cinquième anneau. On n'attaque qu'un territoire voisin d'un territoire libéré — **le front**.
 - **Trois fronts par territoire** : son pays et deux thèmes de la base de la campagne qui lui vont ; chacun sa couleur de piste.
 - **L'emprise** : la jauge des Amnésiens sur un territoire. À zéro, il est libéré, son nom et ceux qui l'ont libéré restent sur la carte — jamais dans la collection.
@@ -35,7 +41,7 @@ Rien de plus dans la collection (« Je ne veux pas rajouter de drapeaux ou chose
 
 ## La fin de saison
 
-La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la carte telle qu'elle est restée, ce que chacun a reçu.
+La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis l'onglet s'en va jusqu'à la saison suivante.
 
 ## Au QG
 
@@ -44,6 +50,6 @@ La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, la car
 ## Comment c'est construit
 
 - `shared/invasion.ts` — les règles pures : la carte, un assaut, les bonus, le butin, et le pli (`etatDeLaSaison`) qui refait toute la saison de ses assauts et de ses appels — rien de la carte n'est écrit.
-- `server/src/core/invasion.ts` — le magasin (`InvasionStore`) : les saisons, la carte gardée tant que le journal ne bouge pas, les assauts — des parties de la campagne au mode `invasion` —, les appels, la plaque, et la distribution du butin, une voie rangée par objet (`invasion:<objet>`, sous `#invasion:<saison>`). Les tables : `invasion_saisons`, `invasion_appels` ([la base](../reference/base-de-donnees.md#invasion_saisons)). Les routes : [l'API](../reference/api-http.md#linvasion).
-- `client/src/views/Invasion.tsx` — le volet, la carte, un territoire, l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx` au QG.
+- `server/src/core/invasion.ts` — le magasin (`InvasionStore`) : les saisons, la carte gardée tant que le journal ne bouge pas, les assauts — des parties de la campagne au mode `invasion` —, les appels, la plaque, et la distribution du butin, une voie rangée par objet (`invasion:<objet>`, sous `#invasion:<saison>`). Les tables : `invasion_saisons`, `invasion_appels`, `invasion_tutoriels` ([la base](../reference/base-de-donnees.md#invasion_saisons)). Les routes : [l'API](../reference/api-http.md#linvasion).
+- `client/src/views/Invasion.tsx` — le volet, la carte, un territoire, l'assaut, sa fin, l'appel ; `TutorielDeLInvasion.tsx`, le tutoriel ; `components/BandeauDeLInvasion.tsx`, l'annonce de l'accueil ; `components/FigureDeLInvasion.tsx`, les figures de l'ennemi, peintes (`invasion-peinte.ts`, écrit par `server/scripts/anime/decors.ts --livrer`, la carte sur son croquis : `croquis-de-l-invasion.ts`) ; `client/src/components/QgInvasion.tsx` au QG.
 - `server/test/invasion.test.ts`, `invasion-regles.test.ts` ; `server/scripts/rendu-invasion.ts` photographie chaque écran, `calibrage-invasion.ts` joue des saisons de joueurs inventés.

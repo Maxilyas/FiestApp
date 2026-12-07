@@ -35,6 +35,17 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
+  // Le tutoriel de la saison vu (ou passé) : il ne se rouvre plus de lui-même, et l'annonce de l'accueil s'efface.
+  app.post(
+    '/api/campagne/invasion/tutoriel',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      await deps.invasion.voirLeTutoriel(profil.id)
+      res.json({ ok: true })
+    }),
+  )
+
   // `{ territoire, front }` : un assaut, ou celui laissé sur ce front.
   app.post(
     '/api/campagne/invasion/assaut',

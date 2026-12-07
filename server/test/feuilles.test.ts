@@ -235,12 +235,13 @@ test('une feuille, une carte ou un dialogue ouvert retire le décor du thème : 
   // elle ne se dessinait pas, ou à moitié. Le temps qu'elle reste ouverte, le
   // décor se retire — assombri aux trois quarts, couvert presque partout, il
   // ne s'y voyait guère.
-  const OUVERTS = ['.carte-voile', '.dialog-backdrop', '.coffre-scene']
-  // Les voiles d'une feuille, d'une carte, d'un dialogue, et la scène du coffre de la semaine.
+  const OUVERTS = ['.carte-voile', '.dialog-backdrop', '.coffre-scene', '.inv-tuto-voile']
+  // Les voiles d'une feuille, d'une carte, d'un dialogue, la scène du coffre de la semaine, et le tutoriel de l'Invasion.
   assert.match(source('components/Pieces.tsx'), /<div className="carte-voile"/)
   assert.match(source('components/Dialog.tsx'), /<div className="dialog-backdrop"/)
   assert.match(source('components/CarteJoueur.tsx'), /<div className="dialog-backdrop"/)
   assert.match(source('components/Coffre.tsx'), /<div className=\{`coffre-scene /)
+  assert.match(source('views/TutorielDeLInvasion.tsx'), /<div className="inv-tuto-voile">/)
   // Retiré, quelle que soit la force de la règle du thème qui le pose.
   const sous = `:root[data-theme]:has(${OUVERTS.join(', ')})`
   const retrait = reglesDe(css).find(r => r.selecteurs.some(s => s.startsWith(sous)))

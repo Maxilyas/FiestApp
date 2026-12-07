@@ -138,14 +138,24 @@ try {
     await p.waitForFunction(() => !(globalThis as { document?: { querySelector(s: string): unknown } }).document?.querySelector('[aria-busy="true"]'))
   }
 
-  // Sans saison : la page le dit.
-  await ouvrirLInvasion(page)
-  await photo(page, '00-sans-saison')
+  /** Hors de ses jours, l'Invasion n'existe pas : son adresse ramène aux sentiers, sans la barre des volets. */
+  const sansLInvasion = async (p: any, nom: string) => {
+    await p.goto('about:blank')
+    await p.goto(`${banc.url}/campagne#invasion`)
+    await p.waitForSelector('.sentiers-haut, .sentiers-tuile', { timeout: 15_000 })
+    await p.waitForTimeout(800)
+    if (await p.$('.volets-sentiers')) throw new Error(`${nom} : l'onglet de l'Invasion se montre hors de ses jours`)
+    if (!(await p.evaluate(() => (globalThis as unknown as { location: { hash: string } }).location.hash !== '#invasion'))) throw new Error(`${nom} : l'adresse de l'Invasion n'a pas ramené aux sentiers`)
+    await photo(p, nom)
+  }
 
-  // Le QG programme la saison de Noël, l'Europe à cent d'emprise, le deuxième anneau à soixante.
+  // Sans saison : pas d'onglet.
+  await sansLInvasion(page, '00-sans-saison')
+
+  // Le QG programme la saison de Noël, l'Europe à cent d'emprise, le deuxième anneau à soixante. La veille, rien encore :
+  // c'est une surprise.
   await poster('/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 100, 2: 60 } }, admin)
-  await ouvrirLInvasion(page)
-  await photo(page, '01-la-veille')
+  await sansLInvasion(page, '01-la-veille')
 
   // ── Le premier jour, joué par d'autres ──────────────────────────────────
   horloge.t = a(1, 10)
@@ -186,15 +196,45 @@ try {
   await assaut(figurants[14], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6])
   await assaut(figurants[15], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6, 7])
 
-  // Le volet des sentiers : le point d'or de l'Invasion.
+  // L'accueil l'annonce, tant qu'elle n'a pas vu le tutoriel.
+  await page.goto(`${banc.url}/`)
+  await page.waitForSelector('.inv-bandeau')
+  await photo(page, '02-accueil-annonce')
+
+  // Le volet des sentiers : l'onglet a paru, son point d'or.
   await page.goto(`${banc.url}/campagne#sentiers`)
   await page.waitForSelector('.volets-sentiers .onglet-point')
   await photo(page, '02-sentiers-et-son-point')
 
+  // Sa première visite de la saison : le tutoriel s'ouvre de lui-même, cinq images.
   await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-tuto')
+  for (let i = 1; i <= 5; i++) {
+    await page.waitForTimeout(2600)
+    await photo(page, `02-tuto-${i}`)
+    await page.click('.inv-tuto-suivant')
+  }
+  await page.waitForSelector('.inv-tuto', { state: 'detached' })
   await page.waitForSelector('.inv-ligne')
   await photo(page, '03-carte')
   await photo(page, '03-carte-entiere', true)
+  // Un territoire repris, touché sur la carte : qui l'a libéré.
+  {
+    const carte = await page.$('.inv-carte')
+    const boite = await carte.boundingBox()
+    await page.mouse.click(boite.x + boite.width * 0.279, boite.y + boite.height * 0.187)
+    await page.waitForSelector('.inv-bulle')
+    await photo(page, '03-carte-bulle')
+  }
+  // Vu, le tutoriel ne revient plus — ni l'annonce de l'accueil.
+  await page.goto(`${banc.url}/`)
+  await page.waitForSelector('.accueil-gestes')
+  await page.waitForTimeout(800)
+  if (await page.$('.inv-bandeau')) throw new Error('l’annonce de l’Invasion reste sur l’accueil après le tutoriel')
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-ligne')
+  await page.waitForTimeout(600)
+  if (await page.$('.inv-tuto')) throw new Error('le tutoriel s’est rouvert de lui-même')
 
   // Un territoire à brèche, puis le bastion et son escouade.
   await page.click('.inv-ligne >> text=Les Pays-Bas')
@@ -256,6 +296,8 @@ try {
   // Ben, le Général : l'appel du lendemain.
   const { page: pageDeBen } = await contexte(ben)
   await ouvrirLInvasion(pageDeBen)
+  // Sa première visite aussi : il passe le tutoriel.
+  await pageDeBen.click('.inv-tuto-passer')
   await pageDeBen.waitForSelector('.inv-ligne')
   await pageDeBen.click('.btn >> text=Lancer l’appel de demain')
   await pageDeBen.waitForSelector('.inv-fronts .inv-ligne')
@@ -283,10 +325,14 @@ try {
     await ctx.close()
   }
 
-  // La saison close : la plaque, pour tous.
+  // La saison close : la carte figée et sa plaque, trois jours encore.
   horloge.t = a(17, 10)
   await ouvrirLInvasion(page)
   await photo(page, '14-plaque')
+  await photo(page, '14-plaque-entiere', true)
+  // Passé ses trois jours, l'onglet s'en va.
+  horloge.t = a(20, 10)
+  await sansLInvasion(page, '16-apres-trois-jours')
 } finally {
   await navigateur.close()
   await banc.close()

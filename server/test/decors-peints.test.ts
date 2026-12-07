@@ -193,12 +193,27 @@ test('les quatre coffres de la semaine sont peints, fermés et ouverts sur le m�
   }
 })
 
+test('la carte habitée de l’Invasion est peinte : la carte de nuit et les trois figures de l’ennemi', async () => {
+  // La carte et ses figures (`decors.ts`, l'image `invasion-carte` sur son croquis) : l'Amnésien, le Colosse d'un
+  // bastion, le vaisseau-mère — détourés, leur rapport pour réserver leur place, aucun plus haut que trois fois large.
+  const { INVASION_PEINTE } = await import(client('components/invasion-peinte.ts').href)
+  assert.ok(INVASION_PEINTE, 'la carte de l’Invasion est livrée')
+  verifierFichier(INVASION_PEINTE.carte, /^invasion-carte-1074\./)
+  for (const qui of ['amnesien', 'colosse', 'vaisseau']) {
+    const f = INVASION_PEINTE[qui]
+    verifierFichier(f.src, new RegExp(`^invasion-${qui}-320\\.`))
+    assert.ok(f.rapport > 0.3 && f.rapport < 3, `${qui} : son rapport ${f.rapport}`)
+  }
+})
+
 test('les décors sont tous cités : un décor repeint emporte l’ancien', async () => {
   const { PAGES_PEINTES } = await import(client('components/calendrier-peint.ts').href)
   const { COFFRES_PEINTS } = await import(client('components/coffres-peints.ts').href)
+  const { INVASION_PEINTE } = await import(client('components/invasion-peinte.ts').href)
   const cites = new Set<string>()
   for (const { page, doree } of Object.values<any>(PAGES_PEINTES)) for (const f of [...page, ...doree]) cites.add(f)
   for (const { ferme, ouvert } of Object.values<any>(COFFRES_PEINTS)) for (const f of [ferme, ouvert]) cites.add(f)
+  if (INVASION_PEINTE) for (const f of [INVASION_PEINTE.carte, INVASION_PEINTE.amnesien.src, INVASION_PEINTE.colosse.src, INVASION_PEINTE.vaisseau.src]) cites.add(f)
   for (const feuille of [...Object.keys(THEMES_PEINTS).map(c => `themes/${c}.css`), 'styles.css']) {
     for (const a of adresses(readFileSync(client(feuille), 'utf8'))) cites.add(a)
   }

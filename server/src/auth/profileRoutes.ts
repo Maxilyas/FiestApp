@@ -1,4 +1,5 @@
 import type { GrandPrixStore } from '../core/grandPrix'
+import type { InvasionStore } from '../core/invasion'
 import express, { type Express, type Request } from 'express'
 import type { Sphinx } from '../core/sphinx'
 import { wrap } from '../core/http'
@@ -79,6 +80,12 @@ interface ProfileApiDeps {
   puits?: Pick<DepsDesRoutesDuPuits, 'puits' | 'maintenance' | 'ici' | 'ouvrirATous'> & { puits: Pick<PuitsStore, 'accueil' | 'noterLOuverture' | 'ouvertureEnMemoire'> }
   /** Le Grand Prix du jour, pour l'accueil : rien de la mémoire les jours où rien ne court (`core/grandPrix.ts`). */
   grandPrix?: Pick<GrandPrixStore, 'accueilDe'>
+  /**
+   * L'Invasion, de l'ouverture de sa saison à trois jours après sa fin
+   * (`InvasionStore.enVuePour`) : l'accueil l'annonce tant qu'il n'a pas vu
+   * son tutoriel, et la page retient que son onglet existe.
+   */
+  invasion?: Pick<InvasionStore, 'enVuePour'>
   /**
    * Sa place parmi les collectionneurs, pour le gros bouton de sa page
    * (`Collectionneurs.resume`) : de mémoire seule, au dernier relevé — rien
@@ -327,10 +334,17 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     }
     // Le Grand Prix du jour, s'il y en a un : de la mémoire les jours où rien ne court, son bilan gardé un instant sinon.
     // Ce qui y tomberait n'ôte que lui.
-    const grandPrix = await (deps.grandPrix?.accueilDe(rec.id) ?? Promise.resolve(null)).catch(e => {
-      console.error('[profil] Grand Prix de l’accueil illisible :', e)
-      return null
-    })
+    // Et l'Invasion, dans ses jours, de la mémoire seule : l'accueil ne montre pas son point d'or. Ce qui y tomberait n'ôte qu'elle.
+    const [grandPrix, invasion] = await Promise.all([
+      (deps.grandPrix?.accueilDe(rec.id) ?? Promise.resolve(null)).catch(e => {
+        console.error('[profil] Grand Prix de l’accueil illisible :', e)
+        return null
+      }),
+      (deps.invasion?.enVuePour(rec.id, { sansLePoint: true }) ?? Promise.resolve(null)).catch(e => {
+        console.error('[profil] Invasion de l’accueil illisible :', e)
+        return null
+      }),
+    ])
     // La fête du jour, et son timbre de l'année : de la mémoire de ses récompenses, comme le quiz du jour dit la sienne.
     const periode = periodeDu(aujourdhui)
     const fete = periode && {
@@ -351,6 +365,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
       ...(annonces.length > 0 && { annonces }),
       ...(affiches.length > 0 && { affiches }),
       ...(grandPrix && { grandPrix }),
+      ...(invasion && { invasion }),
     }
   }
 

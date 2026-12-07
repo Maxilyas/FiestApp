@@ -857,6 +857,7 @@ Tout le serveur repousse ensemble une invasion sur une carte du monde, une saiso
 | `VAISSEAU_A` | 20 | `shared/invasion.ts` | Les territoires libérés qui ouvrent le vaisseau-mère | Relu dans le pli |
 | `PALIERS_DU_BUTIN` | le fond à 7 territoires, le thème à 13, le compagnon à 19, l'avatar au vaisseau tombé | `shared/invasion.ts` | Le butin du serveur, palier par palier | Relu dans le pli pour dire ce qui est atteint ; un objet rangé ne se reprend pas. Un choix de produit, à dire |
 | `ASSAUTS_POUR_AVOIR_AIDE` | 5 | `shared/invasion.ts` | Les assauts d'une saison qui donnent le butin atteint | Un choix de produit, à dire |
+| `JOURS_APRES_LA_SAISON` | 3 | `shared/invasion.ts` | Les jours où l'onglet de l'Invasion reste après la fin d'une saison — la carte figée, sa plaque (`saisonEnVue`). Avant sa première minute, une saison programmée ne se montre jamais : c'est une surprise | Relu à chaque lecture : l'onglet paraît ou s'en va d'un coup pour tous. Un choix de produit (« laisser même 3 jours c'est bien pour la fin d'une saison », le propriétaire, le 6 décembre 2026) |
 
 ## Les duels
 

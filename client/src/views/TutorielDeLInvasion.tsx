@@ -1,0 +1,246 @@
+// Le tutoriel de l'Invasion : cinq images plein écran, une phrase chacune
+// (le propriétaire, le 6 décembre 2026 : « un tutoriel expliqué simplement et
+// très visuel pour permettre à tous de comprendre. Il faut pas qu'il y ait
+// trop de texte car ça risque de perdre les gens. Le "Comment ça marche"
+// n'est jamais utilisé […] quitte à pouvoir le rejouer après via un bouton »).
+// Il s'ouvre de lui-même à la première visite d'une saison ouverte — vu, le
+// serveur le retient pour tous ses appareils (`POST /api/campagne/invasion/
+// tutoriel`) —, puis se rejoue de « Revoir le tuto », en tête de la carte.
+//
+// Chaque scène s'anime en CSS seul (`.inv-tuto`, `styles.css`) : ses figures
+// sont posées à leur état final, et l'animation part de l'état d'avant — sous
+// « moins de mouvement », la scène est d'emblée sa dernière image, qui dit
+// tout. Les figures peintes de la carte (`invasion-peinte.ts`) s'y montrent
+// quand elles sont livrées ; sans elles, des formes à leurs couleurs.
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useModale } from '../modale'
+import { Icon } from '../components/Icon'
+import { INVASION_PEINTE } from '../components/invasion-peinte'
+import { FigureDeLInvasion } from '../components/FigureDeLInvasion'
+import { BASE, territoire, voisinsDe } from '../../../shared/invasion'
+
+const Amnesien = ({ className, style }: { className?: string; style?: CSSProperties }) => (
+  <FigureDeLInvasion qui="amnesien" className={'tuto-figure' + (className ? ` ${className}` : '')} style={style} />
+)
+const Vaisseau = ({ className }: { className?: string }) => <FigureDeLInvasion qui="vaisseau" className={'tuto-figure' + (className ? ` ${className}` : '')} />
+
+/** Le fond d'une scène : la carte peinte, ou sa nuit. */
+const fondDeLaCarte = (): CSSProperties => (INVASION_PEINTE ? ({ '--tuto-carte': `url(${INVASION_PEINTE.carte})` } as CSSProperties) : {})
+
+// ── Les cinq scènes ───────────────────────────────────────────────────────
+
+/** Une place de la carte, en pourcentages : le cadre d'une scène a la proportion de la carte (358 × 300). */
+const ici = (cle: string): CSSProperties => {
+  const t = cle === BASE.cle ? BASE : territoire(cle)
+  return t ? { left: `${t.x}%`, top: `${t.y}%` } : {}
+}
+
+/** 1. Le vaisseau descend, les Amnésiens tombent sur la carte, les lumières du savoir s'éteignent sous eux. */
+function SceneDeLInvasion() {
+  const tombes = ['allemagne', 'italie', 'russie', 'afrique', 'chine', 'etats-unis']
+  return (
+    <div className="tuto-scene tuto-scene-invasion" style={fondDeLaCarte()}>
+      {tombes.map((c, i) => (
+        <i key={c} className="tuto-lumiere" style={{ ...ici(c), animationDelay: `${0.9 + i * 0.2}s` }} />
+      ))}
+      <Vaisseau className="tuto-vaisseau" />
+      {tombes.map((c, i) => (
+        <Amnesien key={c} className="tuto-tombe" style={{ ...ici(c), animationDelay: `${0.6 + i * 0.2}s` }} />
+      ))}
+    </div>
+  )
+}
+
+/** 2. La France libre et ses voisins au front, la carte qui s'approche : le doigt touche l'Italie. */
+function SceneDuFront() {
+  const voisins = voisinsDe(BASE.cle)
+  return (
+    <div className="tuto-scene tuto-scene-front" style={fondDeLaCarte()}>
+      <div className="tuto-zoom" style={{ transformOrigin: `${BASE.x}% ${BASE.y}%` }}>
+        <svg className="tuto-routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {voisins.map(v => {
+            const t = territoire(v)
+            return t ? <line key={v} x1={BASE.x} y1={BASE.y} x2={t.x} y2={t.y} vectorEffect="non-scaling-stroke" /> : null
+          })}
+        </svg>
+        <span className="tuto-noeud tuto-libre" style={ici(BASE.cle)}>
+          <Icon name="star" />
+        </span>
+        {voisins.map(v => (
+          <span key={v} className={'tuto-noeud tuto-front' + (v === 'italie' ? ' tuto-choisi' : '')} style={ici(v)} />
+        ))}
+        <Amnesien className="tuto-sur-front" style={ici('italie')} />
+        <span className="tuto-doigt" style={ici('italie')}>
+          <i />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** 3. Une question, la bonne réponse, et l'emprise des Amnésiens qui recule. */
+function SceneDeLaReponse() {
+  return (
+    <div className="tuto-scene tuto-scene-reponse">
+      <div className="tuto-question">
+        <span className="tuto-ligne-texte" />
+        <span className="tuto-ligne-texte court" />
+        <div className="tuto-reponses">
+          <span />
+          <span className="tuto-juste">
+            <Icon name="check" />
+          </span>
+          <span />
+          <span />
+        </div>
+      </div>
+      <div className="tuto-ennemi">
+        <Amnesien className="tuto-recule" />
+        <span className="tuto-emprise" aria-hidden="true">
+          <i />
+        </span>
+        <b className="tuto-moins">−3</b>
+      </div>
+    </div>
+  )
+}
+
+/** 4. Les résistants affluent de partout, le territoire passe à l'or, l'Amnésien s'enfuit. */
+function SceneEnsemble() {
+  const resistants = ['🦊', '🐼', '🦁', '🐸', '🐙', '🦉', '🐯', '🐨']
+  return (
+    <div className="tuto-scene tuto-scene-ensemble" style={fondDeLaCarte()}>
+      <Amnesien className="tuto-fuit" style={{ left: '50%', top: '42%' }} />
+      <span className="tuto-noeud tuto-reconquis" style={{ left: '50%', top: '52%' }}>
+        <Icon name="star" />
+      </span>
+      {resistants.map((r, i) => {
+        const a = (i / resistants.length) * Math.PI * 2
+        return (
+          <span
+            key={r}
+            className="tuto-resistant"
+            style={{ '--dx': `${Math.cos(a) * 40}vmin`, '--dy': `${Math.sin(a) * 40}vmin`, left: `${50 + Math.cos(a) * 26}%`, top: `${52 + Math.sin(a) * 30}%`, animationDelay: `${i * 0.08}s` } as CSSProperties}
+          >
+            {r}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 5. Cinq assauts, puis les quatre surprises du butin qui s'allument au fil de la reconquête. */
+function SceneDuButin() {
+  return (
+    <div className="tuto-scene tuto-scene-butin">
+      <div className="tuto-pions" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map(i => (
+          <i key={i} style={{ animationDelay: `${0.2 + i * 0.22}s` }} />
+        ))}
+      </div>
+      <div className="tuto-surprises" aria-hidden="true">
+        {['7', '13', '19', ''].map((n, i) => (
+          <span key={i} className="tuto-surprise" style={{ animationDelay: `${1.5 + i * 0.35}s` }}>
+            <b>
+              <Icon name={n ? 'sparkles' : 'crown'} />
+            </b>
+            <small>{n || <Icon name="target" />}</small>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface CarteDuTuto {
+  titre: string
+  sous: string
+  scene: () => ReactNode
+}
+
+/** Les cinq images : une phrase chacune, et une ligne sous elle. */
+export const CARTES_DU_TUTO: readonly CarteDuTuto[] = [
+  { titre: 'Les Amnésiens ont envahi la Terre', sous: 'Ils dévorent le savoir du monde, pays après pays.', scene: SceneDeLInvasion },
+  { titre: 'Choisis un pays au front', sous: 'Juste à côté d’un pays déjà libre.', scene: SceneDuFront },
+  { titre: 'Chaque bonne réponse les repousse', sous: 'Trois assauts de dix questions, chaque jour.', scene: SceneDeLaReponse },
+  { titre: 'Tous ensemble, on reprend la Terre', sous: 'Tout le serveur joue sur la même carte.', scene: SceneEnsemble },
+  { titre: 'Mène 5 assauts : le butin est à toi', sous: 'Quatre surprises, débloquées ensemble.', scene: SceneDuButin },
+]
+
+/** Le doigt qui glisse de côté passe d'une image à l'autre ; au-delà de ce seuil, en pixels. */
+const GLISSE = 40
+
+export function TutorielDeLInvasion({ onFini }: { onFini: () => void }) {
+  const boite = useRef<HTMLDivElement>(null)
+  const [i, setI] = useState(0)
+  const [sens, setSens] = useState<'avant' | 'arriere'>('avant')
+  const depart = useRef<number | null>(null)
+  useModale(boite, onFini)
+  const dernier = i === CARTES_DU_TUTO.length - 1
+  const aller = (k: number) => {
+    if (k < 0 || k >= CARTES_DU_TUTO.length) return
+    setSens(k > i ? 'avant' : 'arriere')
+    setI(k)
+  }
+  const suivant = () => (dernier ? onFini() : aller(i + 1))
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') aller(i + 1)
+      if (e.key === 'ArrowLeft') aller(i - 1)
+    }
+    document.addEventListener('keydown', touche)
+    return () => document.removeEventListener('keydown', touche)
+  })
+  const carte = CARTES_DU_TUTO[i]
+  const Scene = carte.scene
+  return (
+    <div className="inv-tuto-voile">
+      <div
+        ref={boite}
+        className="inv-tuto"
+        role="dialog"
+        aria-modal="true"
+        aria-label="L’Invasion en cinq images"
+        tabIndex={-1}
+        onPointerDown={e => {
+          depart.current = e.clientX
+        }}
+        onPointerUp={e => {
+          if (depart.current === null) return
+          const dx = e.clientX - depart.current
+          depart.current = null
+          if (dx <= -GLISSE) aller(i + 1)
+          else if (dx >= GLISSE) aller(i - 1)
+        }}
+        onPointerCancel={() => {
+          depart.current = null
+        }}
+      >
+        <button type="button" className="inv-tuto-passer" onClick={onFini}>
+          Passer
+        </button>
+        <section key={i} className={`inv-tuto-carte inv-tuto-${sens}`} aria-live="polite">
+          <div className="inv-tuto-cadre" aria-hidden="true">
+            <Scene />
+          </div>
+          <span className="inv-tuto-numero">{`${i + 1} sur ${CARTES_DU_TUTO.length}`}</span>
+          <h2>{carte.titre}</h2>
+          <p>{carte.sous}</p>
+        </section>
+        <div className="inv-tuto-pied">
+          <div className="inv-tuto-points">
+            {CARTES_DU_TUTO.map((c, k) => (
+              <button key={k} type="button" className={k === i ? 'actif' : undefined} aria-label={`Image ${k + 1} : ${c.titre}`} aria-current={k === i || undefined} onClick={() => aller(k)} />
+            ))}
+          </div>
+          <button type="button" className="btn btn-primary btn-big inv-tuto-suivant" onClick={suivant}>
+            {dernier ? 'À l’assaut !' : 'Suivant'}
+            <Icon name={dernier ? 'swords' : 'arrow-right'} />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

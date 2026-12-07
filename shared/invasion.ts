@@ -751,9 +751,15 @@ export interface VueDeLInvasion {
    * chronomètre.
    */
   maintenant: number
-  /** La saison qui tourne, ou la prochaine ; null s'il n'y en a pas. */
+  /**
+   * La saison qui tourne, ou celle qui vient de finir, trois jours encore
+   * (`saisonEnVue`) ; null sinon. Jamais la prochaine : elle reste une
+   * surprise jusqu'à sa première minute.
+   */
   saison: { id: string; debut: number; fin: number; jour: number; sur: number } | null
   ouverte: boolean
+  /** A-t-il vu le tutoriel de cette saison (`POST /api/campagne/invasion/tutoriel`) : sinon, la carte l'ouvre d'abord. */
+  tutorielVu: boolean
   territoires: TerritoireVu[]
   liberes: number
   vaisseauOuvert: boolean
@@ -829,6 +835,36 @@ export const butinDe = (etat: Pick<EtatDeLaSaison, 'assautsDe' | 'butin'>, qui: 
 
 /** La saison tourne-t-elle à cet instant. */
 export const saisonOuverte = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): boolean => maintenant >= saison.debut && maintenant < saison.fin
+
+/**
+ * Les jours où l'onglet reste après la fin d'une saison : la carte figée,
+ * sa plaque, ce qu'on a gagné (« laisser même 3 jours c'est bien pour la fin
+ * d'une saison », le propriétaire, le 6 décembre 2026). Un choix de produit.
+ */
+export const JOURS_APRES_LA_SAISON = 3
+
+/**
+ * L'Invasion se montre-t-elle : de l'ouverture de la saison à trois jours
+ * après sa fin. Jamais avant — c'est une surprise, « un évènement en saison
+ * qui revient quand je le lance » (le propriétaire) — : une saison
+ * programmée ne se dit à personne avant sa première minute.
+ */
+export const saisonEnVue = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): boolean =>
+  maintenant >= saison.debut && maintenant < saison.fin + JOURS_APRES_LA_SAISON * 86_400_000
+
+/**
+ * Ce que l'accueil et la page des sentiers savent de l'Invasion, quand elle
+ * se montre (`ProfilDAccueil.invasion`, `EtatDesSentiers.invasion`) : son
+ * onglet, son point d'or quand un assaut l'attend, et son annonce tant
+ * qu'il n'a pas vu le tutoriel de la saison. Hors de ses jours, rien.
+ */
+export interface InvasionEnVue {
+  saison: string
+  ouverte: boolean
+  /** Un assaut l'attend : la saison tourne, il lui en reste un du jour, ou un laissé en route. */
+  point: boolean
+  tutorielVu: boolean
+}
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */
 export function jourDeLaSaison(saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): { jour: number; sur: number } {

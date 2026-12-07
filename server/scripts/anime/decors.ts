@@ -9,7 +9,10 @@
 // Et les Deux Bannières (le groupe `bannieres`) : les emblèmes de ses deux
 // camps, la frontière repeinte à leurs couleurs sur l'esquisse de la maquette
 // validée, et une marche par camp. Et l'Invasion (le groupe `invasion`, le
-// 6 décembre 2026) : le fond de carte de son butin, La Terre rallumée.
+// 6 décembre 2026) : le fond de carte de son butin, La Terre rallumée ; et sa
+// carte habitée — la carte de nuit, peinte sur le croquis de ses terres
+// (`croquis-de-l-invasion.ts`), et les trois figures de l'ennemi, détourées
+// (`invasion-peinte.ts`, que `--livrer` écrit).
 //
 //   NODE_USE_ENV_PROXY=1 npx tsx scripts/anime/decors.ts --groupe=calendrier,horloge [--lot]
 //   … --seulement=horloge-cadran            # un essai, une image
@@ -37,6 +40,7 @@ import path from 'node:path'
 import { coutEstime, enPartie, formatDe, generer, lancerLot, lireLot, type FormatDImage, type Partie, type Rendu } from './gemini'
 import { dansLaPage, deDataUrl, pagePixels } from './pixels'
 import { FACE, FONDS_DES_MARCHES, GABARIT_DE_LA_MARCHE, croquisDeLaMarche, type FondDUneMarche } from './gabarit-marche'
+import { CADRE_DE_LA_CARTE, croquisDeLaCarte } from './croquis-de-l-invasion'
 import { PAGES } from '../../../shared/calendrier'
 import { PAGES_DE_L_ALMANACH, type CleDeLaPage } from '../../../shared/almanach'
 import { THEMES } from '../../../shared/themes'
@@ -95,6 +99,12 @@ interface Travail {
    * qu'elles existent, comme sa source ; elles suivent la source ou le croquis.
    */
   references?: string[]
+  /**
+   * Le croquis dessiné par le code sur lequel il se peint, quand ce n'est pas
+   * une marche : la carte de l'Invasion, ses terres autour des points des
+   * territoires (`croquis-de-l-invasion.ts`).
+   */
+  esquisse?: 'carte-de-l-invasion'
 }
 
 /**
@@ -702,6 +712,64 @@ export const FONDS_DE_L_INVASION: { cle: string; sujet: string }[] = [
 ]
 
 /**
+ * La carte habitée de l'Invasion (le 6 décembre 2026 ; le propriétaire : « la carte, on ne sait pas trop ce que l'on
+ * fait et ce n'est pas assez "habité" […] j'aimerais pouvoir me projeter sur qui je combats ! »). Quatre images : la
+ * carte de nuit, peinte sur son croquis — ses terres tracées autour des points des territoires
+ * (`croquis-de-l-invasion.ts`) : un planisphère peint d'après des mots les aurait mis ailleurs —, et les trois
+ * figures de l'ennemi, détourées, que la carte pose sur ses territoires : l'Amnésien sur un territoire envahi, le
+ * Colosse sur un bastion, le vaisseau-mère dans son coin du ciel. Les Amnésiens sont de l'espèce du Transfuge, le
+ * compagnon du butin (`compagnons.ts`) — un des leurs, passé de notre côté — : son vert d'eau, sans sa douceur. Leur
+ * vert interdit le fond vert : magenta.
+ */
+const CARTE_DE_L_INVASION =
+  'The first attached image is a rough layout sketch of a map: the pale grey shapes are the lands, the dark blue is the sea. Repaint it as a ' +
+  'beautiful painted map of a stylized world at night, seen straight from above, like the board of a premium board game about an alien ' +
+  'invasion of Earth: keep every land exactly where the sketch puts it, at the same size and with roughly the same outline, only softened into ' +
+  'natural coastlines with small bays, capes and a few tiny islands; add no land in the sea, remove none, and keep the sea between the lands. ' +
+  'The sea: deep midnight navy, with a very subtle painted swell and faint starlight glints. The lands: dark slate-blue and charcoal terrain with ' +
+  'soft painted relief — low mountain ridges, dark forests as texture, a dusting of snow on the northern lands (it is winter, at Christmas) —, ' +
+  'their coastlines traced by a thin, soft, warm golden glow, and very faint tiny warm city lights scattered sparsely inland. A few thin wisps ' +
+  'of night cloud drift over the sea. The whole map stays dark, calm and low in contrast, so that small markers placed on it later remain ' +
+  'readable: no bright spot, no glare. Painted in a luminous matte painting style. No text, no letters, no labels, no names, no borders between ' +
+  'countries, no grid, no compass rose, no markers, no pins, no icons, no characters, no creatures, no ships, no frame, no border, no vignette. ' +
+  'Output one image (5:4 aspect ratio).'
+
+/** Ce que les trois figures partagent : un style, un fond, et qu'elles se lisent en icône sur la carte. */
+const FIGURE_DE_L_INVASION = (sujet: string) =>
+  `${sujet}\n\nA bold, readable silhouette that still reads when shrunk to a tiny icon on a map: crisp edges, strong cyan rim light, no thin ` +
+  'trailing details reaching the edges of the canvas. Painted in a luminous matte painting style, like a premium board game piece. Background: ' +
+  'a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the entire canvas edge to edge — no ground, no cast shadow, no glow or ' +
+  'mist spilling onto the background. Do not use any pink, magenta or violet on the subject. No text, no letters. Output one square image ' +
+  '(1:1 aspect ratio).'
+
+const AMNESIEN = FIGURE_DE_L_INVASION(
+  'One menacing alien invader, an original design: an Amnésien, of the swarm that devours the memory of the world. It is of the same species as ' +
+    'a small, cute, round sea-green alien with axolotl-like frills — but this one is a grown, hostile soldier of the swarm: a hovering, hunched ' +
+    'creature with smooth dark teal-green skin (from #1f6f63 to #35a58f), its body tapering below into a short tail of dense teal mist instead of ' +
+    'legs; a big round head with two large glowing eyes of cold pale cyan, without pupils, menacing but never gory; six long tattered frills ' +
+    'spread around its head like dark fins, their edges glowing faint cyan; two long thin arms with three clawed fingers reaching forward, one ' +
+    'claw clutching a small swirling orb of warm golden light — a stolen memory, held close to its body. Three-quarter front view, facing the ' +
+    'viewer, the whole creature centered and filling about 80% of the canvas.',
+)
+
+const COLOSSE = FIGURE_DE_L_INVASION(
+  'One colossal alien warlord guarding a stronghold, an original design: an Amnésien colossus, of the same teal-green alien species with ' +
+    'axolotl-like frills, but immense and armored — its massive body clad in dark angular alien armor plates with thin glowing cyan seams, a ' +
+    'crown of six huge frills raised behind its head like a spiked collar, two glowing cold pale-cyan eyes without pupils, its arms crossed, ' +
+    'immovable; it rises out of a wide, solid fortress of jagged dark obsidian-teal crystal spires that forms its base. Front view, the whole ' +
+    'figure and its crystal base centered and inside the canvas, filling about 85% of its height.',
+)
+
+/** Les trois figures, dans l'ordre de `invasion-peinte.ts`. */
+const FIGURES_DE_L_INVASION = ['invasion-amnesien', 'invasion-colosse', 'invasion-vaisseau'] as const
+
+const VAISSEAU_MERE = FIGURE_DE_L_INVASION(
+  'One huge alien mothership, an original design, seen from slightly below in three-quarter view: a dark angular hull of layered black-teal ' +
+    'metal plates, like a great flattened shell crowned by jagged spires, rows of tiny cold cyan lights along its rims, and underneath a large ' +
+    'glowing teal core, like a cold eye. The whole ship centered, filling about 85% of the width of the canvas.',
+)
+
+/**
  * Les fonds des savoirs, que la boutique vend (le souhait du propriétaire du
  * 15 octobre 2026 : « de la variété par rapport à ce que l'on a déjà », « en
  * rapport avec les thèmes des catégories ») : un par catégorie
@@ -1299,6 +1367,10 @@ const TRAVAUX: Travail[] = [
   ...FONDS_DES_SAVOIRS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'savoirs' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DE_L_INVASION.map(f => ({ nom: `fond-${f.cle}`, groupe: 'invasion' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
+  { nom: 'invasion-carte', groupe: 'invasion', format: '5:4', taille: '2K', esquisse: 'carte-de-l-invasion', consigne: CARTE_DE_L_INVASION },
+  { nom: 'invasion-amnesien', groupe: 'invasion', format: '1:1', taille: '1K', consigne: AMNESIEN },
+  { nom: 'invasion-colosse', groupe: 'invasion', format: '1:1', taille: '1K', consigne: COLOSSE },
+  { nom: 'invasion-vaisseau', groupe: 'invasion', format: '1:1', taille: '1K', consigne: VAISSEAU_MERE },
   ...COFFRES_A_PEINDRE.flatMap(c => [
     { nom: `coffre-${c.rang}-ferme`, groupe: 'tresor' as const, format: '1:1' as const, taille: '1K' as const, consigne: COFFRE_FERME(c.matiere) },
     {
@@ -1443,6 +1515,25 @@ async function poserLesCroquis(fonds: FondDUneMarche[]) {
   }
 }
 
+/** Le croquis d'une esquisse dessinée par le code, rendu en PNG une fois, comme celui d'une marche. */
+const cheminDeLEsquisse = (nom: NonNullable<Travail['esquisse']>) => fichier(`croquis-${nom}.png`)
+async function poserLesEsquisses(noms: NonNullable<Travail['esquisse']>[]) {
+  const manquantes = [...new Set(noms)].filter(n => !existsSync(cheminDeLEsquisse(n)))
+  if (!manquantes.length) return
+  const { chromium } = chargerPlaywright()
+  const nav = await chromium.launch({ headless: true })
+  try {
+    const { largeur, hauteur } = CADRE_DE_LA_CARTE
+    const page = await nav.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: 1 })
+    for (const n of manquantes) {
+      await page.setContent(`<!doctype html><body style="margin:0">${croquisDeLaCarte()}</body>`)
+      await page.screenshot({ path: cheminDeLEsquisse(n), clip: { x: 0, y: 0, width: largeur, height: hauteur } })
+    }
+  } finally {
+    await nav.close()
+  }
+}
+
 const enCours = existsSync(cheminLots) ? JSON.parse(readFileSync(cheminLots, 'utf8') || '[]') : []
 if (enCours.length && !(await attendre(enCours))) process.exit(0)
 
@@ -1456,6 +1547,7 @@ for (let passe = 1; GENERER && passe <= 3; passe++) {
     throw new Error(`Budget : ${depense().toFixed(2)} $ dépensés, ${prevu.toFixed(2)} $ prévus pour ${aFaire.length} image(s) — au-delà de ${BUDGET} $.`)
   }
   await poserLesCroquis(aFaire.flatMap(t => (t.croquis ? [t.croquis] : [])))
+  await poserLesEsquisses(aFaire.flatMap(t => (t.esquisse ? [t.esquisse] : [])))
   const demandes = aFaire.map(t => {
     writeFileSync(fichier(`consigne-${t.nom}.txt`), t.consigne + '\n')
     const references = (t.references ?? []).map(r => enPartie(existant(r)!))
@@ -1463,7 +1555,9 @@ for (let passe = 1; GENERER && passe <= 3; passe++) {
       ? [enPartie(existant(t.source)!), ...references, { text: t.consigne }]
       : t.croquis
         ? [enPartie(cheminDuCroquis(t.croquis)), ...references, { text: t.consigne }]
-        : [...references, { text: t.consigne }]
+        : t.esquisse
+          ? [enPartie(cheminDeLEsquisse(t.esquisse)), ...references, { text: t.consigne }]
+          : [...references, { text: t.consigne }]
     return { cle: t.nom, parties, format: t.format, taille: t.taille }
   })
   console.log(`Passe ${passe} : ${aFaire.map(t => t.nom).join(', ')}`)
@@ -1826,6 +1920,25 @@ try {
     mesuresDesCoffres[c.rang] = { rapport: Math.round(r.rapport * 1000) / 1000, fente: Math.round((haut + (1 - haut) * 0.4) * 1000) / 1000 }
   }
   writeFileSync(path.join(app, 'coffres.json'), JSON.stringify(mesuresDesCoffres) + '\n')
+  // L'Invasion : la carte découpée à la bande du croquis (358 × 300, `CADRE_DE_LA_CARTE`), en 1074 de large — trois
+  // pixels par point d'une carte de 358 — ; ses trois figures détourées sur leur magenta, rognées à ce qu'elles
+  // montrent, en 320 de large : la carte les pose à une trentaine de points, le tutoriel à une centaine. Leur rapport
+  // (hauteur sur largeur) part avec elles, pour réserver leur place.
+  const mesuresDeLInvasion: Record<string, number> = {}
+  if (existant('invasion-carte')) {
+    const { largeur, gauche, carte } = CADRE_DE_LA_CARTE
+    poser('invasion-carte-1074', await dansLaPage<string>(page, 'redimensionner', enDataUrl(existant('invasion-carte')!), 1074, 900, 0.8, [gauche / largeur, 0, carte / largeur, 1]))
+  }
+  for (const nom of FIGURES_DE_L_INVASION) {
+    const f = existant(nom)
+    if (!f) continue
+    const d = await dansLaPage<any>(page, 'detourer', enDataUrl(f), null, [255, 0, 255])
+    const r = await dansLaPage<any>(page, 'rogner', d.plein, 320, 0.86)
+    poser(`${nom}-320`, r.data)
+    mesuresDeLInvasion[nom] = Math.round(r.rapport * 1000) / 1000
+    console.log(`  ${d.bordFaux || d.transparents < 0.3 ? '⚠ ' : ''}${nom} : ${(d.transparents * 100).toFixed(0)} % transparent, ${(1 / r.rapport).toFixed(2)}:1`)
+  }
+  writeFileSync(path.join(app, 'invasion.json'), JSON.stringify(mesuresDeLInvasion) + '\n')
   // Les marches du podium : détourées sur leur fond, gardées dans le cadre du
   // croquis — la feuille pose chacune par les mesures du gabarit, jamais par
   // les siennes —, en 360 de large : une marche fait 118 points au plus, deux
@@ -2098,6 +2211,35 @@ function livrer() {
   } else {
     if (existsSync(moduleDesCoffres)) for (const [, f] of readFileSync(moduleDesCoffres, 'utf8').matchAll(/\/decors\/([^']+)/g)) garder.add(f)
     console.log('  coffres : incomplets, rien de livré')
+  }
+
+  // La carte habitée de l'Invasion : la table que lisent la carte et le tutoriel. Rien tant qu'une des quatre images
+  // manque — la carte se dessine alors par le code —, et un ensemble incomplet garde le module d'avant.
+  const moduleDeLInvasion = path.join(depot, 'client/src/components/invasion-peinte.ts')
+  const rapports: Record<string, number> = existsSync(path.join(app, 'invasion.json')) ? JSON.parse(readFileSync(path.join(app, 'invasion.json'), 'utf8')) : {}
+  if (complet('invasion-carte-1074', ...FIGURES_DE_L_INVASION.map(n => `${n}-320`)) && FIGURES_DE_L_INVASION.every(n => rapports[n] > 0)) {
+    const figure = (n: (typeof FIGURES_DE_L_INVASION)[number]) => `{ src: '${adresse(`${n}-320`)}', rapport: ${rapports[n]} }`
+    writeFileSync(
+      moduleDeLInvasion,
+      "// La carte habitée de l'Invasion, peinte : la carte de nuit, et les trois\n" +
+        "// figures de l'ennemi que la carte pose sur ses territoires — l'Amnésien, le\n" +
+        '// Colosse des bastions, le vaisseau-mère. Leurs fichiers vivent dans\n' +
+        '// `client/public/decors`, détourés et rognés pour les figures. `rapport` : la\n' +
+        '// hauteur sur la largeur, pour réserver leur place.\n//\n' +
+        '// Écrit par `server/scripts/anime/decors.ts --livrer` : on ne le retouche pas\n' +
+        '// à la main, on relance la chaîne. Rien tant qu’une des quatre manque : la\n' +
+        '// carte se dessine alors par le code, comme avant.\n\n' +
+        'export interface InvasionPeinte {\n  carte: string\n  amnesien: { src: string; rapport: number }\n  colosse: { src: string; rapport: number }\n  vaisseau: { src: string; rapport: number }\n}\n\n' +
+        'export const INVASION_PEINTE: InvasionPeinte | null = {\n' +
+        `  carte: '${adresse('invasion-carte-1074')}',\n` +
+        `  amnesien: ${figure('invasion-amnesien')},\n` +
+        `  colosse: ${figure('invasion-colosse')},\n` +
+        `  vaisseau: ${figure('invasion-vaisseau')},\n` +
+        '}\n',
+    )
+  } else {
+    if (existsSync(moduleDeLInvasion)) for (const [, f] of readFileSync(moduleDeLInvasion, 'utf8').matchAll(/\/decors\/([^']+)/g)) garder.add(f)
+    console.log('  invasion : incomplète, rien de livré')
   }
 
   // Les fichiers que plus rien ne cite : ceux d'avant un repeint.

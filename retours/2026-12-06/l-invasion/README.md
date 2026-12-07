@@ -63,6 +63,24 @@ exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
   dimanche 3 janvier 2027 — seize jours, les mêmes pour les trois zones
   (education.gouv.fr ; reprise des cours le lundi 4 janvier).
 - « Sinon les recommandations me vont » : elles suivent.
+- **Une surprise, en saison seulement** (le soir même, après les lots 1 à 4) :
+  « que l'onglet "L'Invasion" ne soit pas visible pour permettre la surprise
+  dans quelques jours, et surtout de pouvoir le faire disparaître lorsqu'il
+  n'y a pas d'invasion. C'est un évènement en saison qui revient quand je le
+  lance », puis « Onglet qui apparaît et annonce sur l'accueil […] laisser
+  même 3 jours c'est bien pour la fin d'une saison » — l'onglet de la
+  première minute de la saison à trois jours après sa fin, l'annonce sur
+  l'accueil jusqu'au tutoriel.
+- **Un tutoriel en images** : « simplement et très visuel […] Il faut pas
+  qu'il y ait trop de texte […] Le "Comment ça marche" n'est jamais utilisé
+  […] quitte à pouvoir le rejouer après via un bouton » — cinq images, une
+  phrase chacune, « Revoir le tuto ».
+- **Une carte habitée** : « on ne sait pas trop ce que l'on fait et ce n'est
+  pas assez "habité" […] j'aimerais pouvoir me projeter sur qui je combats !
+  et surtout qui a repoussé et à quel endroit » — la carte peinte, les figures
+  de l'ennemi, l'avatar de qui a libéré chaque territoire. « Tu peux
+  enchaîner tout de suite, je te fais confiance pour la nouvelle carte et les
+  cartes tuto » : construits sans maquette à valider.
 
 ## Les recommandations retenues
 

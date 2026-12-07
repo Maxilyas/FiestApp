@@ -229,6 +229,8 @@ export function mountApi(app: Express, deps: ApiDeps) {
     collectionneurs: deps.collectionneurs,
     // Le Grand Prix du jour, sur l'accueil à la place de l'affiche d'une nouveauté.
     grandPrix: deps.grandPrix,
+    // L'Invasion qui commence s'annonce sur l'accueil, tant qu'il n'a pas vu son tutoriel ; l'accueil retient aussi son onglet.
+    invasion: deps.invasion,
     // Le bouton du Cabinet sur l'accueil dit son musée, là où le Cabinet répond : ailleurs, l'accueil n'a pas de bouton pour lui.
     ...(deps.cabinet.ouvert && { cabinet: deps.cabinet.magasin }),
     ...(deps.puits.ici && { puits: duPuits }),

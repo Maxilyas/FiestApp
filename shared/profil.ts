@@ -18,6 +18,7 @@
 // performance.
 
 import type { GrandPrixDAccueil } from './grandPrix'
+import type { InvasionEnVue } from './invasion'
 import type { QuestionAPoser } from './annonces'
 import type { DefisTenus } from './cabinet/sceaux'
 import type { ResumeDuCollectionneur } from './collectionneurs'
@@ -1543,6 +1544,13 @@ export type ProfilDAccueil = PublicProfile &
      * les autres jours — presque tous.
      */
     grandPrix?: GrandPrixDAccueil
+    /**
+     * L'Invasion, de l'ouverture de sa saison à trois jours après sa fin
+     * (`saisonEnVue`) : sa saison ouverte, l'accueil l'annonce tant qu'il n'a
+     * pas vu son tutoriel ; la page retient que l'onglet existe. Absente les
+     * autres jours — presque tous. Sans son point d'or : l'accueil ne le lit pas.
+     */
+    invasion?: InvasionEnVue
   }
 
 /** Un prix de soirée dans la collection d'un profil : zéro fois, il manque encore. */

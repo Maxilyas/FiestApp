@@ -20,6 +20,7 @@ import { BRANCHES } from '../../shared/branches'
 import { DEGATS, ASSAUT_REUSSI, CLES_DU_BUTIN, rangementDeLInvasion, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssautALaCarte, type VueDeLInvasion } from '../../shared/invasion'
 import type { Niveau } from '../../shared/campagne'
 import type { EtatDesSentiers } from '../../shared/sentiers'
+import type { ProfilDAccueil } from '../../shared/profil'
 
 const H = 3_600_000
 // Le vendredi 18 décembre 2026 à midi, heure de Paris (UTC+1 l'hiver) : la veille de la saison de Noël.
@@ -119,9 +120,9 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(vide.corps.saison, null)
     // La vue porte l'heure du serveur : la page dit « encore 31 h » sans lire celle du téléphone (invariant 6).
     assert.ok(vide.corps.maintenant > VEILLE && vide.corps.maintenant < VEILLE + 60_000, String(vide.corps.maintenant - VEILLE))
-    // Hors saison, pas de point d'or sur le volet des sentiers.
-    const pointDe = async (cookie: string) => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', cookie)).corps.invasion
-    assert.equal(await pointDe(lea), undefined)
+    // Hors saison, pas de volet de l'Invasion sur la page des sentiers — ni son point d'or.
+    const pointDe = async (cookie: string) => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', cookie)).corps.invasion?.point
+    assert.equal((await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion, undefined)
     const tropTot = await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
     assert.equal(tropTot.status, 400)
     assert.match(tropTot.corps.error, /pas commencé/)
@@ -136,9 +137,11 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-17', jours: 3 }, admin)).status, 400, 'un jour passé')
     assert.equal((await lire(banc, '/api/admin/invasion', lea)).status, 401, 'le QG n’est pas à un joueur')
 
+    // Programmée, elle reste une surprise jusqu'à sa première minute : rien ne la dit (`saisonEnVue`).
     const avant = await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
     assert.equal(avant.corps.ouverte, false)
-    assert.ok(avant.corps.saison)
+    assert.equal(avant.corps.saison, null)
+    assert.equal((await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion, undefined)
 
     // Le premier jour : l'Europe proche au front.
     horloge.t = a(1, 10)
@@ -175,7 +178,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     await jouer(banc, lea, trois.corps, [0, 1, 2, 3, 5])
     // Trois par jour de Paris : le quatrième attend minuit.
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, lea)).corps.error, /reviennent à minuit/)
-    assert.equal(await pointDe(lea), undefined, 'ses assauts du jour faits, le point s’éteint')
+    assert.equal(await pointDe(lea), false, 'ses assauts du jour faits, le point s’éteint — le volet reste')
 
     // Nina finit l'Irlande : libre, son nom sur la carte, et l'Atlantique s'ouvre.
     const sien = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)
@@ -228,10 +231,14 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(qg.saisons[0].assauts, 5)
     assert.equal((await poster(banc, `/api/admin/invasion/${qg.saisons[0].id}`, undefined, admin, 'DELETE')).status, 400, 'commencée, elle va au bout')
 
+    // Close, elle se montre encore trois jours : la carte figée, sa plaque. Plus un assaut.
     horloge.t = a(17, 10)
     const close = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps
-    assert.equal(close.saison, null)
+    assert.equal(close.ouverte, false)
+    assert.equal(close.saison?.id, qg.saisons[0].id)
+    assert.equal(territoireDe(close, 'irlande').libere?.dernier?.prenom, 'Nina', 'la carte figée dit encore qui a libéré quoi')
     assert.deepEqual(close.plaque && { liberes: close.plaque.liberes, dernier: close.plaque.dernier }, { liberes: 1, dernier: 'irlande' })
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, nina)).corps.error, /saison est finie/)
     assert.equal((await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].etat, 'close')
   } finally {
     await banc.close()
@@ -274,11 +281,12 @@ test('le QG lance une saison à l’instant, puis l’arrête : l’essai de la 
     assert.equal((await poster(banc, '/api/admin/invasion/inconnue/arret', undefined, admin)).status, 404)
     assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, lea)).status, 401, 'le QG n’est pas à un joueur')
 
-    // Close : plus d'assaut, sa plaque pour tous, et la place libre pour la vraie saison, dès demain.
+    // Close : plus d'assaut, sa carte et sa plaque pour tous, et la place libre pour la vraie saison, dès demain.
     const apres = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
-    assert.equal(apres.saison, null)
+    assert.equal(apres.saison?.id, saison.id)
+    assert.equal(apres.ouverte, false)
     assert.equal(apres.plaque?.liberes, 0)
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)).corps.error, /pas commencé/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)).corps.error, /saison est finie/)
     assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16 }, admin)).status, 200)
     // Une saison à venir ne s'arrête pas : elle se retire.
     const avenir = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons.find(s => s.etat === 'a-venir')!
@@ -390,5 +398,71 @@ test('le thème du butin n’existe pas pour qui ne l’a pas, et se porte une f
     await assert.rejects(profils.acheterTheme(id, 'lesignal', jour), /déjà à toi/)
   } finally {
     profils.close()
+  }
+})
+
+// Le propriétaire, le 6 décembre 2026 : « que l'onglet "L'Invasion" ne soit pas visible pour permettre la surprise […] et
+// surtout de pouvoir le faire disparaître lorsqu'il n'y a pas d'invasion », puis « Onglet qui apparaît et annonce sur
+// l'accueil […] laisser même 3 jours c'est bien pour la fin d'une saison » — et un tutoriel à la première visite.
+test('l’onglet de l’Invasion ne se montre que dans ses jours, et l’accueil l’annonce jusqu’au tutoriel', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const accueil = async () => (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', lea)).corps.profile.invasion
+    const sentiers = async () => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion
+    const vue = async () => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    const voir = () => poster<{ ok: true }>(banc, '/api/campagne/invasion/tutoriel', undefined, lea)
+
+    // Sans saison, ni onglet ni annonce ; une saison programmée non plus : c'est une surprise.
+    assert.equal(await accueil(), undefined)
+    assert.equal(await sentiers(), undefined)
+    await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16 }, admin)
+    assert.equal(await accueil(), undefined, 'la veille, l’accueil ne dit rien')
+    assert.equal(await sentiers(), undefined, 'la veille, pas d’onglet')
+    assert.equal((await vue()).saison, null)
+    // Voir le tutoriel hors de ses jours ne retient rien.
+    assert.equal((await voir()).status, 200)
+
+    // La saison ouvre : l'onglet paraît, son point d'or ; l'accueil l'annonce, sans le point (rien de plus en base).
+    horloge.t = a(1, 10)
+    const premier = await accueil()
+    assert.equal(premier?.ouverte, true)
+    assert.equal(premier?.tutorielVu, false)
+    assert.equal(premier?.point, false, 'l’accueil ne lit pas les assauts du jour')
+    assert.equal((await sentiers())?.point, true)
+    assert.equal((await vue()).tutorielVu, false)
+
+    // Le tutoriel vu : l'annonce s'efface, la carte ne le rouvre plus — sur tous ses appareils, et après un réveil.
+    assert.equal((await fetch(`${banc.url}/api/campagne/invasion/tutoriel`, { method: 'POST', headers: { 'X-Requested-With': 'quizz' } })).status, 401)
+    assert.equal((await voir()).status, 200)
+    assert.equal((await voir()).status, 200, 'une seconde fois, rien de plus')
+    assert.equal((await accueil())?.tutorielVu, true)
+    assert.equal((await vue()).tutorielVu, true)
+    await banc.redemarrer()
+    assert.equal((await vue()).tutorielVu, true, 'retenu en base')
+
+    // Close, l'onglet reste trois jours : la carte figée, sans point ni annonce de début.
+    horloge.t = a(17, 10)
+    const finie = await accueil()
+    assert.equal(finie?.ouverte, false)
+    assert.equal((await sentiers())?.point, false)
+    assert.equal((await vue()).saison !== null, true)
+    // Trois jours après sa fin — elle finit à minuit le 4 janvier —, plus rien.
+    horloge.t = a(19, 23)
+    assert.ok(await sentiers(), 'le troisième jour, encore')
+    horloge.t = a(20, 1)
+    assert.equal(await accueil(), undefined)
+    assert.equal(await sentiers(), undefined)
+    assert.equal((await vue()).saison, null)
+
+    // La saison suivante se raconte de nouveau : le tutoriel vu l'était pour l'autre.
+    await poster(banc, '/api/admin/invasion', { jour: '2027-01-10', jours: 3 }, admin)
+    horloge.t = Date.UTC(2027, 0, 10, 9, 0)
+    assert.equal((await accueil())?.tutorielVu, false)
+    assert.equal((await vue()).tutorielVu, false)
+  } finally {
+    await banc.close()
   }
 })
