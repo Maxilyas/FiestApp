@@ -26,7 +26,6 @@ import { NOM_PALIER, ceQuIlAFallu, cleRangee, hautFait, palierDe } from './hauts
 import { moisDuChampion, titreDuChampion } from './jour'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { DivinDescendu } from './divins'
-import type { InvasionEnVue } from './invasion'
 
 /** Les paliers d'un sentier ; le treizième est celui du maître. */
 export const PALIERS_DU_SENTIER = 12
@@ -489,12 +488,6 @@ export interface EtatDesSentiers {
   epreuve: EpreuveDeSentier | null
   /** Son solde de confettis, pour racheter des vies ; absent si la base s'est tue. */
   confettis?: number
-  /**
-   * L'Invasion se montre (`saisonEnVue` : de l'ouverture de sa saison à trois
-   * jours après sa fin) : son volet paraît, son point d'or quand un assaut
-   * l'attend (`PageDesSentiers`). Absente, la page n'a que ses sentiers.
-   */
-  invasion?: InvasionEnVue
   /** Les mélanges réglés depuis le QG : la difficulté d'un palier se lit dessus. Absent : ceux du code. */
   melanges?: MelangesRegles
   /**

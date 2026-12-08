@@ -328,6 +328,7 @@ export function AccueilJouer({
   puits,
   nouvelles = RIEN_DE_NOUVEAU,
   epingle,
+  epingleSeul,
 }: {
   enCours: { nom: string; slug: string }[]
   onRejoindre: () => void
@@ -363,6 +364,11 @@ export function AccueilJouer({
    * d'« Entre amis », entre deux cartes — sur aucun bouton, loin de la niche du compagnon.
    */
   epingle?: ReactNode
+  /**
+   * L'Invasion dans ses jours (`EpingleDeLInvasion`) : à droite du nom de « Seul », comme le Sphinx à « Entre amis » —
+   * une épingle plutôt qu'une ligne de plus, sur un accueil qui tient à quelques pixels.
+   */
+  epingleSeul?: ReactNode
 }) {
   // Joué aujourd'hui (à l'heure de Paris) : le bouton le dit, sans pastille.
   // Le jour vient du serveur : calculé ici, son `Intl` chargeait les données
@@ -413,6 +419,8 @@ export function AccueilJouer({
         <span className="label" id="jouer-seul">
           Seul
         </span>
+        {/* Hors de son nom, qui nomme la section au lecteur d'écran : à côté, posé en absolu par sa feuille. */}
+        {epingleSeul}
         <div className="jouer-carte">
           {eteinte('campagne') ? (
             <GrosBouton icone={<Icon name="target" />} titre="La campagne" {...pourquoi('campagne')} ferme={eteinte('campagne')} href="/campagne" />

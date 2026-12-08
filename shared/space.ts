@@ -40,6 +40,8 @@ export const RESERVED_SLUGS = new Set([
   'puits',
   // L'année d'un joueur, sa rétrospective (`shared/annee.ts`).
   'annee',
+  // L'Invasion, sa page dans les jours de sa saison (`shared/invasion.ts`).
+  'invasion',
   'deconnexion',
   'stats',
   'souvenir',

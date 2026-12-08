@@ -21,7 +21,7 @@ import { PAGES_EN_MAINTENANCE, PAGES_FERMABLES, type EtatDUnePage, type EtatDeLa
  */
 export const PORTES_DES_PAGES: Record<PageEnMaintenance, readonly string[]> = {
   jour: ['POST /api/jour/commencer'],
-  // L'Invasion vit dans l'onglet des sentiers : fermer la campagne ferme ses assauts, jamais celui en route.
+  // L'Invasion se ferme avec la campagne (`pageDeLAdresse`) : fermer la campagne ferme ses assauts, jamais celui en route.
   campagne: ['POST /api/campagne/serie', 'POST /api/campagne/revision', 'POST /api/campagne/sentiers/epreuve', 'POST /api/campagne/sujets/epreuve', 'POST /api/campagne/defi', 'POST /api/campagne/invasion/assaut'],
   defi: ['POST /api/campagne/defi'],
   duels: ['POST /api/campagne/duel', 'POST /api/campagne/duel/:code', 'POST /api/campagne/rencontre'],

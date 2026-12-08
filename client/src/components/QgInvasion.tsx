@@ -87,7 +87,7 @@ export function QgInvasion() {
       message: espacesFines(
         deSuite
           ? `Elle commence à l’instant, pour tous les profils de ce serveur, et finit le ${jourEnToutesLettres(dernierJour!)} à minuit. Une fois commencée, elle ne se retire plus : « Arrêter » la ferme.`
-          : `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour, et le volet de l’Invasion s’ouvrira dans l’onglet des sentiers.`,
+          : `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour, et l’épingle de l’Invasion paraîtra sur son accueil.`,
       ),
       confirmLabel: deSuite ? 'Lancer' : form.id ? 'Enregistrer' : 'Programmer',
     })

@@ -11746,16 +11746,14 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .volet-apprendre { display: flex; flex-direction: column; gap: 18px; }
 
 /* ── L'Invasion (`views/Invasion.tsx`, le 6 décembre 2026) ───────────────────
-   Le second volet des sentiers, sous la barre fine d'« Apprendre », serrée de
-   même entre les onglets de la campagne et ce qu'elle montre. La carte se
-   dessine par le code : ses places en pourcentages (`shared/invasion.ts`), à
-   toutes les tailles, comme le panorama des sentiers ; les routes en SVG
-   étiré, au trait qui ne s'étire pas (`vector-effect`). Les Amnésiens ont
-   leur couleur, une convention qu'aucun thème ne repeint — sur des points et
-   des jauges, jamais sur un texte. Le volet garde l'écart de la colonne. */
-.volets-sentiers.onglets { margin: -12px 0 -8px; }
-.volets-sentiers .onglet { position: relative; gap: 7px; font-size: 0.92rem; }
-.volets-sentiers .onglet::after { content: ''; position: absolute; inset: -3px 0; }
+   Sa page (`/invasion`, depuis le 7 décembre 2026 — le second volet des
+   sentiers la veille) : sa tête, ses trois onglets, ceux des modes de la
+   campagne, puis ce que l'onglet montre. La carte se dessine par le code : ses
+   places en pourcentages (`shared/invasion.ts`), à toutes les tailles, comme
+   le panorama des sentiers ; les routes en SVG étiré, au trait qui ne s'étire
+   pas (`vector-effect`). Les Amnésiens ont leur couleur, une convention
+   qu'aucun thème ne repeint — sur des points et des jauges, jamais sur un
+   texte. Le volet garde l'écart de la colonne. */
 .inv-page { --inv-ennemi: #35a58f; }
 .inv-volet { display: flex; flex-direction: column; gap: 16px; }
 .inv-tete { display: flex; flex-direction: column; gap: 4px; }
@@ -11867,6 +11865,10 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-bulle.dessous { translate: calc(var(--x, 50) * -1%) 20px; }
 .inv-bulle-nom { font-family: var(--serif); font-size: 1rem; color: #fbe7b5; }
 .inv-bulle-detail { display: block; color: #c9bfae; font-size: 0.75rem; }
+/* Ses trois premiers au tableau d'honneur, leurs avatars serrés devant leurs prénoms. */
+.inv-bulle-honneurs { display: flex; align-items: center; gap: 2px; margin-top: 2px; color: #c9bfae; font-size: 0.75rem; }
+.inv-bulle-honneurs > .av-en-ligne { flex: none; font-size: 1.2em; }
+.inv-bulle-honneurs > span:last-child { margin-left: 4px; }
 @keyframes inv-bulle {
   from { opacity: 0; transform: scale(0.92); }
 }
@@ -11887,6 +11889,23 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-exploits li { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; line-height: 1.3; }
 .inv-exploits li > .av-en-ligne { flex: none; font-size: 1.35em; }
 .inv-exploits li > .icon { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
+/* Le tableau d'honneur d'un territoire : un rang, un avatar, un prénom, ce qu'il a repris ; sa ligne à lui sur l'or pâle. */
+.inv-honneurs { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.inv-honneurs h2, .inv-honneurs p { margin: 0; }
+/* Les héros de la saison prennent les mêmes lignes (`.inv-honneurs-liste`). */
+.inv-honneurs ol, .inv-honneurs-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.inv-honneurs li, .inv-honneurs-liste li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-honneurs li > .av-en-ligne, .inv-honneurs-liste li > .av-en-ligne { flex: none; font-size: 1.35em; }
+.inv-honneurs-liste .inv-moi { background: var(--accent-soft); }
+.inv-honneurs-liste .inv-moi .inv-honneur-repris, .inv-honneurs-liste .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
+.inv-honneur-rang { flex: none; min-width: 1.4em; color: var(--muted); font-weight: 700; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+.inv-honneur-nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.inv-honneur-repris { flex: none; color: var(--accent-text); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.inv-honneurs .inv-moi { background: var(--accent-soft); }
+.inv-honneurs .inv-moi .inv-honneur-repris, .inv-honneurs .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
+.inv-toi { color: var(--accent-text-hover); font-weight: 400; }
+/* Sa ligne quand il n'est pas parmi les cinq : sans avatar, la place du rang gardée pour qu'elle s'aligne. */
+.inv-honneur-sienne { margin-top: 4px; }
 /* Un territoire, en grand : qui le tient, sur sa brume — repris, l'or de qui l'a libéré. */
 .inv-occupant { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: var(--radius); background: radial-gradient(60% 70% at 50% 45%, rgba(53, 165, 143, 0.38), transparent 70%), #0b1630; overflow: hidden; }
 .inv-occupant .inv-figure { width: 108px; animation: inv-flotte 3.2s ease-in-out infinite alternate; }
@@ -12065,6 +12084,84 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-bandeau .affiche-scene::before { background: radial-gradient(closest-side, rgba(53, 165, 143, 0.5), rgba(53, 165, 143, 0) 75%); }
 .inv-bandeau-vaisseau { position: absolute; left: 0; top: -8%; width: 86%; }
 .inv-bandeau-amnesien { position: absolute; right: -4%; bottom: -10%; width: 46%; }
+
+/* ── L'épingle de l'Invasion, dans l'accueil (le 7 décembre 2026) ──
+   Un Amnésien dans son médaillon, à droite du nom de « Seul », entre deux blocs — sur aucun bouton : celle du Sphinx est
+   à « Entre amis » (`sphinx.css`), et cette règle-ci est sa jumelle. La section lui fait sa place : le nom grandit de ce
+   qu'il faut pour que la cible, 44 px, tienne de ce qui est au-dessus jusqu'à la carte, sans rien toucher. Un objet de
+   l'Invasion, sa nuit et son vert, qu'aucun thème ne repeint ; un point d'or quand un assaut l'attend. */
+/* Au-dessus d'elle, la ligne des missions — un bouton, quand celle du Sphinx a une carte et son filet : elle part du bas
+   de cette ligne, pas d'un pixel plus haut, et son pied se pose sur le filet de la carte de « Seul ». */
+.inv-epingle {
+  position: absolute;
+  right: 2px;
+  top: calc(0px - var(--accueil-ecart, 10px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.inv-epingle-rond {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #35a58f;
+  border-radius: 50%;
+  background: radial-gradient(60% 60% at 50% 40%, rgba(53, 165, 143, 0.45), transparent 70%), #0b1630;
+  box-shadow: 0 0 0 3px rgba(53, 165, 143, 0.18);
+  overflow: hidden;
+}
+.inv-epingle-figure { width: 80%; margin-bottom: -3px; }
+.inv-epingle-point { position: absolute; top: 1px; right: 0; width: 13px; height: 13px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 0 2px var(--bg); }
+.jouer-section:has(> .inv-epingle) { position: relative; }
+.jouer-section:has(> .inv-epingle) > .label { display: flex; align-items: center; min-height: calc(44px - 1px - var(--accueil-ecart, 10px) - var(--accueil-serre, 10px)); }
+/* Les pixels que le nom gagne, l'accueil les rend ailleurs, comme pour le Sphinx : sa marge du bas, et un peu de l'écart
+   entre « À la une » et les missions (`rendu-accueil.ts`). */
+body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
+.accueil:has(.inv-epingle) { --accueil-haut-ecart: 6px; }
+@media (min-height: 820px) {
+  .accueil:has(.inv-epingle) { --accueil-haut-ecart: 8px; }
+}
+/* Et l'annonce de la saison en plus, couchée en bandeau (`BandeauDeLInvasion`, le temps qu'il n'a pas vu le tutoriel) :
+   deux pixels de moins entre chaque bloc, un dans une section, comme l'affiche d'une nouveauté se resserre déjà —
+   sans eux, l'accueil défilait de 5 px en 360 × 640, et d'un encore à un pixel de moins. */
+@media (max-height: 719px) {
+  .accueil:has(.inv-epingle):has(.affiche-bandeau) { --accueil-ecart: 6px; --accueil-serre: 4px; }
+}
+@media (min-height: 720px) and (max-height: 819px) {
+  .accueil:has(.inv-epingle):has(.affiche-bandeau) { --accueil-ecart: 9px; --accueil-serre: 5px; }
+}
+
+/* ── La chronique et les héros, deux onglets de sa page ── */
+.inv-attente { margin: 0; }
+.inv-chronique { display: flex; flex-direction: column; gap: 8px; }
+.inv-chronique h2, .inv-chronique-jour h3 { margin: 0; }
+.inv-faits { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.inv-faits.card { padding: 6px; }
+.inv-fait { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-fait-qui { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 1.6em; }
+.inv-fait-qui > .av-en-ligne { font-size: 1.35em; }
+.inv-fait-qui > .av-en-ligne + .av-en-ligne { margin-left: -0.35em; }
+.inv-fait-qui > .icon { width: 18px; height: 18px; color: var(--accent-text); }
+.inv-fait-texte { min-width: 0; overflow-wrap: anywhere; }
+.inv-chronique-jour { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.inv-faits .inv-moi { background: var(--accent-soft); }
+.inv-puces { flex-wrap: wrap; }
+.inv-heros { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.inv-heros h2 { margin: 0; }
+.inv-heros > p { margin: 0; }
+.inv-heros-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.inv-part { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.inv-part h2, .inv-part p { margin: 0; }
+.inv-part-repris { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+.inv-part-repris > b { font-family: var(--serif); font-size: 2rem; line-height: 1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.inv-part-chiffres li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--edge); border-radius: var(--radius-sm); font-size: var(--t-label); line-height: 1.2; }
+.inv-part-chiffres b { font-size: 1.25rem; font-variant-numeric: lining-nums tabular-nums; }
 .inv-bandeau .affiche-sur { background: #35a58f; background: linear-gradient(180deg, #8ff3e2, #35a58f); color: #04201c; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -12113,7 +12210,23 @@ button.inv-annonce { width: 100%; cursor: pointer; }
 .inv-jauge > i { display: block; height: 100%; border-radius: inherit; background: var(--inv-ennemi); }
 .inv-jauge-grande { height: 8px; }
 .inv-plaque { display: flex; flex-direction: column; gap: 4px; }
-.inv-plaque b { font-family: var(--serif); font-size: 1.3rem; }
+.inv-plaque h2 { margin: 0; }
+.inv-plaque-loin { font-family: var(--serif); font-size: 1.3rem; }
+/* Ses noms : qui a ouvert et abattu le vaisseau-mère, puis les trois premiers de chaque façon d'aider, une ligne chacune. */
+.inv-plaque-vaisseau, .inv-plaque-heros ol { margin: 0; padding: 0; list-style: none; }
+.inv-plaque-vaisseau { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.inv-plaque-vaisseau li { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-plaque .av-en-ligne { flex: none; font-size: 1.25em; }
+/* La catégorie au-dessus de ses noms : à côté, en 360 de large, ses trois noms passaient sur deux lignes. */
+.inv-plaque-heros { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 2px; }
+.inv-plaque-heros dt { color: var(--muted); font-size: 0.8125rem; font-weight: 700; }
+.inv-plaque-heros dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+.inv-plaque-heros ol { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -2px; }
+.inv-plaque-heros li { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 2px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.inv-plaque-heros .inv-honneur-rang { min-width: 1em; font-size: 0.8125rem; }
+/* Sa propre ligne, sur l'or pâle : l'or du survol (règle `css.md`). */
+.inv-plaque .inv-moi { background: var(--accent-soft); color: var(--accent-text-hover); }
+.inv-plaque .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
 
 /* Un territoire : son emprise, ses fronts à choisir, son escouade. */
 .inv-emprise { display: flex; flex-direction: column; gap: 6px; }

@@ -16,6 +16,7 @@
 // montre. Les nombres sont des choix de produit (`docs/reference/baremes.md`) ;
 // l'emprise des anneaux se règle au QG, sur le calibrage.
 
+import { classer } from './classement'
 import { jourAvant, jourDe } from './jour'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
@@ -375,6 +376,45 @@ export interface BrecheOuverte {
   jusqua: number
 }
 
+/**
+ * Ce qu'un résistant a fait dans la saison (le propriétaire, le 7 décembre
+ * 2026 : « mettre en valeur justement les actions des gens qui aident à
+ * l'effort de guerre ») : sa part, que lisent les héros de la saison et le
+ * tableau d'honneur de chaque territoire. Le dernier coup seul ne disait rien
+ * de qui avait usé un territoire de 100 à 5.
+ */
+export interface PartDUnResistant {
+  /** L'emprise qu'il a vraiment reprise : ce qui est tombé de ses assauts sur un territoire encore envahi, tir groupé et escouade compris. */
+  repris: number
+  /** Les territoires où il a porté le dernier coup. */
+  coups: number
+  /** Les brèches qu'il a ouvertes. */
+  breches: number
+  /** Les escouades complètes où il a réussi son assaut. */
+  escouades: number
+  /** Les jours de Paris où il a commencé un assaut. */
+  jours: number
+  assauts: number
+  /** Les territoires où il a repris de l'emprise, dans l'ordre où la carte les a vus tomber pour la première fois. */
+  territoires: readonly string[]
+}
+
+/**
+ * Ce qui s'est passé dans la saison, daté : sa chronique. Chaque libération,
+ * chaque brèche, chaque escouade complète, chaque appel qui vaut, le plus gros
+ * assaut de chaque jour, l'ouverture du vaisseau-mère et chaque palier du
+ * butin — jamais une réponse : la chronique dit les faits d'armes, pas le
+ * détail.
+ */
+export type EvenementDeLaSaison =
+  | { sorte: 'liberation'; le: number; territoire: string; qui: string; par: number }
+  | { sorte: 'breche'; le: number; territoire: string; front: string; qui: string }
+  | { sorte: 'escouade'; le: number; territoire: string; quis: readonly string[] }
+  | { sorte: 'appel'; le: number; jour: string; territoire: string; qui: string }
+  | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: string; repris: number }
+  | { sorte: 'vaisseau-ouvert'; le: number }
+  | { sorte: 'butin'; le: number; objet: ObjetDuButin }
+
 export interface EtatDeLaSaison {
   territoires: ReadonlyMap<string, EtatDUnTerritoire>
   /** Les territoires libérés, sans le vaisseau-mère. */
@@ -388,6 +428,12 @@ export interface EtatDeLaSaison {
   /** Les assauts commencés par chacun, pour dire qui a aidé. */
   assautsDe: ReadonlyMap<string, number>
   parAssaut: ReadonlyMap<string, DetailDUnAssaut>
+  /** La part de chaque résistant (`PartDUnResistant`). */
+  parts: ReadonlyMap<string, PartDUnResistant>
+  /** L'emprise reprise sur chaque territoire, résistant par résistant : son tableau d'honneur. */
+  reprisSur: ReadonlyMap<string, ReadonlyMap<string, number>>
+  /** La chronique, dans l'ordre du temps. */
+  evenements: readonly EvenementDeLaSaison[]
 }
 
 // ── La dérivation ─────────────────────────────────────────────────────────
@@ -470,6 +516,15 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   const justesDe = new Map<string, number>()
   let liberes = 0
   let vaisseauTombe = false
+  // Ce qui tombe revient à l'assaut qui l'a porté, et à son résistant : le tir groupé que le troisième fait tomber sur
+  // les coups des deux premiers est à eux, pas à lui.
+  const quiDe = new Map(assauts.map(a => [a.id, a.qui]))
+  const reprisSur = new Map<string, Map<string, number>>()
+  const evenements: EvenementDeLaSaison[] = []
+  const coupsDe = new Map<string, number>()
+  const brechesDe = new Map<string, number>()
+  const escouadesDe = new Map<string, number>()
+  const plus = (m: Map<string, number>, qui: string, n = 1) => m.set(qui, (m.get(qui) ?? 0) + n)
 
   const detail = (id: string): DetailMutable => {
     let d = parAssaut.get(id)
@@ -495,9 +550,15 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     e.escouade = null
     if (e.cle === VAISSEAU) vaisseauTombe = true
     else liberes += 1
+    evenements.push({ sorte: 'liberation', le, territoire: e.cle, qui, par: e.par.length })
+    plus(coupsDe, qui)
+    if (e.cle !== VAISSEAU && liberes === VAISSEAU_A) evenements.push({ sorte: 'vaisseau-ouvert', le })
     for (const p of PALIERS_DU_BUTIN) {
       if (butin.some(b => b.objet === p.objet)) continue
-      if (p.liberes === null ? vaisseauTombe : liberes >= p.liberes) butin.push({ objet: p.objet, le })
+      if (p.liberes === null ? vaisseauTombe : liberes >= p.liberes) {
+        butin.push({ objet: p.objet, le })
+        evenements.push({ sorte: 'butin', le, objet: p.objet })
+      }
     }
   }
 
@@ -508,6 +569,8 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const avant = e.emprise
     e.emprise = Math.max(0, e.emprise - valeur)
     detail(id).tombe += avant - e.emprise
+    const sur = reprisSur.get(e.cle) ?? new Map<string, number>()
+    reprisSur.set(e.cle, plus(sur, quiDe.get(id) ?? qui, avant - e.emprise))
     if (!e.par.includes(qui)) e.par.push(qui)
     if (e.emprise <= 0) liberer(e, qui, le)
   }
@@ -533,6 +596,10 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const s = e.escouade
     if (!s) return
     e.escouade = null
+    if (complete) {
+      evenements.push({ sorte: 'escouade', le, territoire: e.cle, quis: [...s.reussis] })
+      for (const qui of s.reussis) plus(escouadesDe, qui)
+    }
     for (const c of s.contributions) {
       detail(c.assaut).enAttente -= valeurDe(c)
       const fort = 1 + c.bonus / c.base
@@ -598,6 +665,8 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     // que soit sa dernière réponse.
     if (a.breche && a.fin !== null && p.rang === a.reponses.length - 1) {
       breches.push({ territoire: a.territoire, front: a.front, par: a.qui, depuis: a.fin, jusqua: a.fin + BRECHE_MS })
+      evenements.push({ sorte: 'breche', le: a.fin, territoire: a.territoire, front: a.front, qui: a.qui })
+      plus(brechesDe, a.qui)
     }
 
     if (!r.juste || !auFront(a.territoire)) continue
@@ -641,6 +710,50 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       toucheLe: e.toucheLe,
     })
   }
+  // Les appels qui valent — les deux premiers posés d'un jour —, à l'instant où le Général les a posés.
+  for (const a of [...appels].sort((p, q) => p.pose - q.pose)) {
+    if (a.pose <= fin && appelsDuJour.get(a.jour)?.has(a.territoire) && !evenements.some(e => e.sorte === 'appel' && e.jour === a.jour && e.territoire === a.territoire)) {
+      evenements.push({ sorte: 'appel', le: a.pose, jour: a.jour, territoire: a.territoire, qui: a.general })
+    }
+  }
+  // Le coup du jour : chaque jour, l'assaut fini qui a repris le plus — un seul, pour que la chronique dise les faits
+  // d'armes sans se noyer dans les assauts. À égalité, le premier fini.
+  const coupDuJour = new Map<string, { a: AssautLu; repris: number }>()
+  for (const a of assauts) {
+    if (a.fin === null || a.fin > fin) continue
+    const repris = parAssaut.get(a.id)?.tombe ?? 0
+    if (repris <= 0) continue
+    const jour = jourDe(a.fin)
+    const avant = coupDuJour.get(jour)
+    if (!avant || repris > avant.repris || (repris === avant.repris && a.fin < avant.a.fin!)) coupDuJour.set(jour, { a, repris })
+  }
+  for (const [jour, { a, repris }] of coupDuJour) evenements.push({ sorte: 'coup-du-jour', le: a.fin!, jour, territoire: a.territoire, qui: a.qui, repris })
+  evenements.sort((p, q) => p.le - q.le)
+
+  // La part de chacun : ce qu'il a repris, partout, ses coups, ses brèches, ses escouades et ses jours.
+  const parts = new Map<string, { repris: number; coups: number; breches: number; escouades: number; jours: Set<string>; assauts: number; territoires: string[] }>()
+  const partDe = (qui: string) => {
+    let p = parts.get(qui)
+    if (!p) parts.set(qui, (p = { repris: 0, coups: 0, breches: 0, escouades: 0, jours: new Set(), assauts: 0, territoires: [] }))
+    return p
+  }
+  for (const a of assauts) {
+    if (a.debut > fin) continue
+    const p = partDe(a.qui)
+    p.assauts += 1
+    p.jours.add(jourDe(a.debut))
+  }
+  for (const [cle, sur] of reprisSur) {
+    for (const [qui, n] of sur) {
+      const p = partDe(qui)
+      p.repris += n
+      if (n > 0 && !p.territoires.includes(cle)) p.territoires.push(cle)
+    }
+  }
+  for (const [qui, n] of coupsDe) partDe(qui).coups = n
+  for (const [qui, n] of brechesDe) partDe(qui).breches = n
+  for (const [qui, n] of escouadesDe) partDe(qui).escouades = n
+
   return {
     territoires,
     liberes,
@@ -650,6 +763,9 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     butin,
     assautsDe,
     parAssaut,
+    parts: new Map([...parts].map(([qui, p]) => [qui, { ...p, jours: p.jours.size }])),
+    reprisSur,
+    evenements,
   }
 }
 
@@ -727,6 +843,18 @@ export interface TerritoireVu {
   resistantsDuJour: number
   /** Appelé aujourd'hui par un Général. */
   appele: boolean
+  /** Le Général qui l'a appelé aujourd'hui : l'appel se dit avec son nom (« Appel du Général Ben »). */
+  appelePar: ResistantVu | null
+  /**
+   * Son tableau d'honneur : ceux qui y ont repris le plus d'emprise, à leur
+   * rang partagé (`tableauDHonneur`), `HONNEURS_MONTRES` au plus — un masqué
+   * n'y paraît que pour lui-même.
+   */
+  honneurs: { resistant: ResistantVu; repris: number; rang: number }[]
+  /** Tous ceux qui y ont repris de l'emprise : « et 12 autres ». */
+  contributeurs: number
+  /** Sa part ici, et son rang, quand il y a repris quelque chose : sa ligne sous le tableau s'il n'y est pas. */
+  sienne: { repris: number; rang: number } | null
   /** Les fronts où une brèche est ouverte, et jusqu'à quand. */
   breches: { front: string; jusqua: number; par: ResistantVu | null }[]
   /** Sa dernière réponse : un front que personne n'a touché depuis longtemps riposte (`RIPOSTE`). */
@@ -743,6 +871,26 @@ export interface PlaqueDeLaSaison {
   auBord: string | null
 }
 
+/** Les héros qu'une plaque nomme dans chaque catégorie : les trois premiers, puis « et 4 autres ex æquo ». */
+export const HEROS_DE_LA_PLAQUE = 3
+
+/**
+ * La plaque telle que la page la lit, ses noms posés (le propriétaire, le
+ * 7 décembre 2026 : « mettre en valeur justement les actions des gens qui
+ * aident à l'effort de guerre ») : les trois premiers de chaque catégorie de
+ * héros, qui a ouvert le vaisseau-mère et qui l'a abattu, combien ont aidé.
+ * Tirés à la lecture du pli figé à la fin de la saison, comme la carte — pas
+ * écrits dans la plaque : une saison close avant eux les a aussi, et un
+ * masqué ne s'y nomme qu'à lui-même.
+ */
+export interface PlaqueVue extends PlaqueDeLaSaison {
+  heros: { cle: CategorieDeHeros; lignes: LigneDeHeros[]; exAequo: number }[]
+  /** Qui a porté le vingtième coup de grâce : le vaisseau-mère s'est ouvert sous ses coups. */
+  ouvertPar: ResistantVu | null
+  tombePar: ResistantVu | null
+  resistants: number
+}
+
 /** L'Invasion pour un joueur (`GET /api/campagne/invasion`). */
 export interface VueDeLInvasion {
   /**
@@ -751,6 +899,8 @@ export interface VueDeLInvasion {
    * chronomètre.
    */
   maintenant: number
+  /** Son identifiant : la page allume sa ligne dans un tableau d'honneur. */
+  moi: string
   /**
    * La saison qui tourne, ou celle qui vient de finir, trois jours encore
    * (`saisonEnVue`) ; null sinon. Jamais la prochaine : elle reste une
@@ -774,8 +924,104 @@ export interface VueDeLInvasion {
   general: boolean
   /** Les territoires appelés pour demain, déjà posés. */
   appelsDeDemain: string[]
-  /** La plaque de la dernière saison close. */
-  plaque: PlaqueDeLaSaison | null
+  /** La plaque de la saison en vue, une fois close ; null tant qu'elle tourne. */
+  plaque: PlaqueVue | null
+}
+
+// ── La chronique et les héros, à la demande ──────────────────────────────
+//
+// Deux onglets de sa page (`/invasion`), lus à leur ouverture : la carte se
+// relit après chaque assaut, et la chronique d'une saison — chaque brèche
+// d'un maître, chaque libération — la grossirait de dizaines de lignes.
+
+/** Un fait d'armes de la chronique (`EvenementDeLaSaison`), ses résistants nommés. */
+export type EvenementVu =
+  | { sorte: 'liberation'; le: number; territoire: string; qui: ResistantVu; par: number }
+  | { sorte: 'breche'; le: number; territoire: string; front: string; qui: ResistantVu }
+  | { sorte: 'escouade'; le: number; territoire: string; quis: ResistantVu[] }
+  | { sorte: 'appel'; le: number; jour: string; territoire: string; qui: ResistantVu }
+  | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: ResistantVu; repris: number }
+  | { sorte: 'vaisseau-ouvert'; le: number }
+  | { sorte: 'butin'; le: number; objet: ObjetDuButin }
+
+/** La chronique de la saison en vue (`GET /api/campagne/invasion/chronique`) : ses faits d'armes, du plus récent au plus ancien. */
+export interface ChroniqueDeLaSaison {
+  /** L'heure du serveur : « il y a 2 h » se lit sans l'horloge du téléphone (invariant 6). */
+  maintenant: number
+  moi: string
+  evenements: EvenementVu[]
+}
+
+/** Sa part de l'effort de guerre, telle que la page la lit : l'emprise à l'unité (`repriseMontree`). */
+export interface PartVue {
+  repris: number
+  /** Les territoires où il a repris de l'emprise, dans l'ordre où il y a frappé pour la première fois. */
+  territoires: string[]
+  coups: number
+  breches: number
+  escouades: number
+  jours: number
+  assauts: number
+}
+
+export type CategorieDeHeros = 'belier' | 'liberateur' | 'eclaireur' | 'escouade' | 'fidele'
+
+/**
+ * Les héros de la saison, cinq façons d'aider (le choix du propriétaire du
+ * 7 décembre 2026 : « mettre en valeur les actions des gens qui aident à
+ * l'effort de guerre ») — chacune sa part du pli (`PartDUnResistant`), aucune
+ * ne rapporte rien : ni trophée, ni objet de collection, ni avantage (invariant 8).
+ */
+export const CATEGORIES_DE_HEROS: readonly { cle: CategorieDeHeros; nom: string; ce: string }[] = [
+  { cle: 'belier', nom: 'Le Bélier', ce: 'L’emprise reprise' },
+  { cle: 'liberateur', nom: 'Le Libérateur', ce: 'Les coups de grâce' },
+  { cle: 'eclaireur', nom: 'L’Éclaireur', ce: 'Les brèches ouvertes' },
+  { cle: 'escouade', nom: 'L’Escouade', ce: 'Les escouades complètes' },
+  { cle: 'fidele', nom: 'Le Fidèle', ce: 'Les jours au front' },
+]
+
+/** Ce qu'une catégorie de héros compte, sur une part du pli ou sur ce que la page en lit. */
+export function valeurDuHeros(cle: CategorieDeHeros, p: Pick<PartDUnResistant, 'repris' | 'coups' | 'breches' | 'escouades' | 'jours'>): number {
+  switch (cle) {
+    case 'belier':
+      return repriseMontree(p.repris)
+    case 'liberateur':
+      return p.coups
+    case 'eclaireur':
+      return p.breches
+    case 'escouade':
+      return p.escouades
+    case 'fidele':
+      return p.jours
+  }
+}
+
+/** Les héros qu'une catégorie montre : dix, puis sa propre place. */
+export const HEROS_MONTRES = 10
+
+export interface LigneDeHeros {
+  resistant: ResistantVu
+  valeur: number
+  rang: number
+}
+
+export interface HerosDUneCategorie {
+  cle: CategorieDeHeros
+  tous: LigneDeHeros[]
+  /** Parmi ses amis et lui (`CampagneStore.amisDe`), à leur rang entre eux. */
+  amis: LigneDeHeros[]
+  /** Sa place, quand il y compte : parmi tous, et parmi ses amis. */
+  moi: { valeur: number; rang: number; rangParmiSesAmis: number } | null
+}
+
+/** Les héros de la saison en vue (`GET /api/campagne/invasion/heros`) : sa part, puis chaque catégorie. */
+export interface HerosDeLaSaison {
+  moi: string
+  part: PartVue | null
+  /** Ceux qui ont mené un assaut dans la saison : « Merci aux 84 résistants ». */
+  resistants: number
+  aDesAmis: boolean
+  categories: HerosDUneCategorie[]
 }
 
 /** Une saison au QG : ce qu'elle a réglé, et où elle en est. */
@@ -833,8 +1079,55 @@ export const aAide = (etat: Pick<EtatDeLaSaison, 'assautsDe'>, qui: string): boo
 export const butinDe = (etat: Pick<EtatDeLaSaison, 'assautsDe' | 'butin'>, qui: string): readonly ObjetDuButin[] =>
   aAide(etat, qui) ? etat.butin.map(b => b.objet) : []
 
+/**
+ * Qui a ouvert le vaisseau-mère — le vingtième coup de grâce, que le pli fait
+ * suivre de son ouverture — et qui l'a abattu : la plaque les nomme.
+ */
+export function vaisseauDeLaSaison(etat: Pick<EtatDeLaSaison, 'evenements'>): { ouvertPar: string | null; tombePar: string | null } {
+  let dernierCoup: string | null = null
+  let ouvertPar: string | null = null
+  let tombePar: string | null = null
+  for (const e of etat.evenements) {
+    if (e.sorte === 'liberation') {
+      dernierCoup = e.qui
+      if (e.territoire === VAISSEAU) tombePar = e.qui
+    }
+    if (e.sorte === 'vaisseau-ouvert') ouvertPar = dernierCoup
+  }
+  return { ouvertPar, tombePar }
+}
+
+/** Les noms qu'un tableau d'honneur montre : cinq, puis « et 12 autres ». */
+export const HONNEURS_MONTRES = 5
+
+/**
+ * L'emprise reprise telle qu'on la lit : à l'unité, jamais zéro pour qui en
+ * a repris — le tir groupé et les bonus la coupent en quarts, et « 0 » ne
+ * dirait pas qu'il a aidé. Le rang se lit sur ce nombre-là : deux résistants
+ * qui montrent 15 sont ex æquo (invariant 15).
+ */
+export const repriseMontree = (n: number): number => (n > 0 ? Math.max(1, Math.round(n)) : 0)
+
+/**
+ * Le tableau d'honneur d'un territoire — ou d'une catégorie de héros : ceux
+ * qui ont le plus, à leur rang partagé (`classer`), `combien` au plus. Un
+ * exclu — un masqué pour un autre que lui — n'y prend pas de place, et ne
+ * repousse personne.
+ */
+export function tableauDHonneur(
+  valeurs: ReadonlyMap<string, number>,
+  nom: (id: string) => string,
+  exclu: (id: string) => boolean,
+  combien: number,
+): { id: string; valeur: number; rang: number }[] {
+  const lignes = [...valeurs].filter(([id, n]) => n > 0 && !exclu(id)).map(([id, n]) => ({ id, valeur: n }))
+  return classer(lignes, l => l.valeur, l => nom(l.id), l => l.id)
+    .slice(0, combien)
+    .map(({ item, rang }) => ({ ...item, rang }))
+}
+
 /** La saison tourne-t-elle à cet instant. */
-export const saisonOuverte = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): boolean => maintenant >= saison.debut && maintenant < saison.fin
+export const saisonOuverte =(saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant: number): boolean => maintenant >= saison.debut && maintenant < saison.fin
 
 /**
  * Les jours où l'onglet reste après la fin d'une saison : la carte figée,
@@ -853,10 +1146,10 @@ export const saisonEnVue = (saison: Pick<SaisonLue, 'debut' | 'fin'>, maintenant
   maintenant >= saison.debut && maintenant < saison.fin + JOURS_APRES_LA_SAISON * 86_400_000
 
 /**
- * Ce que l'accueil et la page des sentiers savent de l'Invasion, quand elle
- * se montre (`ProfilDAccueil.invasion`, `EtatDesSentiers.invasion`) : son
- * onglet, son point d'or quand un assaut l'attend, et son annonce tant
- * qu'il n'a pas vu le tutoriel de la saison. Hors de ses jours, rien.
+ * Ce que l'accueil sait de l'Invasion, quand elle se montre
+ * (`ProfilDAccueil.invasion`) : son épingle, son point d'or quand un assaut
+ * l'attend, et son annonce tant qu'il n'a pas vu le tutoriel de la saison.
+ * Hors de ses jours, rien.
  */
 export interface InvasionEnVue {
   saison: string

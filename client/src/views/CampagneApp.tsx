@@ -2,8 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, motifDe } from '../api'
 import { Icon } from '../components/Icon'
 import { Onglets } from '../components/Onglets'
-import { ADRESSE_DES_SENTIERS, demanderLesSentiers } from './Sentiers'
-import { PageDesSentiers, PageDesSentiersEnChemin } from './Invasion'
+import { ADRESSE_DES_SENTIERS, Sentiers, SentiersEnChemin, demanderLesSentiers } from './Sentiers'
 import { ADRESSE_DU_DEFI, PageDuDefi } from './Defi'
 import { ADRESSE_DU_LANCEMENT, PAGE_DES_DUELS, adresseDuDuel, adresseDuLancementContre, estLeLancement, profilDuLancement } from './adressesDesDuels'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
@@ -35,7 +34,7 @@ import { nicheRetientSonSouffle, porterNiche } from '../niche'
 import { answersSizeClass, questionSizeClass } from '../games/quiz/questionSize'
 import { toucher } from '../toucher'
 import { placeDuJour } from '../../../shared/course'
-import { ADRESSE_DE_L_INVASION, versApprendre, versLesSentiers } from '../../../shared/depart'
+import { versApprendre, versLesSentiers } from '../../../shared/depart'
 import { CHANCE_ECLAT_DU_DEFI, eclatChez, type PublicProfile } from '../../../shared/profil'
 import { sonAvatar } from '../../../shared/sonAvatar'
 import { cibleEclat } from '../../../shared/legendaires'
@@ -437,8 +436,7 @@ export function CampagneApp() {
     // Les duels lisent le leur dans leur page (`PageDesDuels`), préchargé.
     const etat = DUELS ? null : api.campagne.etat()
     etat?.catch(() => {})
-    // Ouverte sur l'Invasion, son volet lit sa carte seule : les sentiers ne se demandent qu'au leur (`donneesDuFragment`).
-    if (!DUELS && modeDe(window.location.hash) === 'sentiers' && window.location.hash !== ADRESSE_DE_L_INVASION) demanderLesSentiers()
+    if (!DUELS && modeDe(window.location.hash) === 'sentiers') demanderLesSentiers()
     ;(async () => {
       const moi = await api.joueur.moiLeger()
       if (!vivant) return
@@ -948,7 +946,7 @@ export function CampagneApp() {
     return laPageDesDuels && laPageDesDuels !== 'perdu' ? <laPageDesDuels.DuelsEnChemin /> : <DuelsSansLeurCode perdu={laPageDesDuels === 'perdu'} />
   }
   // Ouverte sur les sentiers, la page n'attend pas la série pour s'esquisser.
-  if (ecran.e === 'chargement' && mode === 'sentiers') return <PageDesSentiersEnChemin onglets={onglets} />
+  if (ecran.e === 'chargement' && mode === 'sentiers') return <SentiersEnChemin onglets={onglets} />
   // Sur le défi ou le carnet, non plus : leur page s'esquisse d'elle-même,
   // ses chiffres en attente, et demande les siens tout de suite. L'attente de
   // la série — « Jusqu'où iras-tu ? » et son gros bouton — passait 60 à 90 ms
@@ -989,7 +987,7 @@ export function CampagneApp() {
   if (ecran.e !== 'anonyme' && ecran.e !== 'erreur' && mode === 'sentiers') {
     return (
       <>
-        <PageDesSentiers onglets={onglets} onSerie={() => choisirMode('serie')} />
+        <Sentiers onglets={onglets} onSerie={() => choisirMode('serie')} />
         {toastVu}
       </>
     )

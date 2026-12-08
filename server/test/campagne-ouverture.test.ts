@@ -58,11 +58,8 @@ test('la campagne s’ouvre sur sa page, pas sur « Chargement… » : le défi 
     /if \(ecran\.e === 'chargement'\) return <CampagneEnChemin onglets=\{onglets\} choix=\{<LigneDuChoix categories=\{categories\} sujet=\{sujet\} sur uneLigne onChanger=\{\(\) => setChoixOuvert\(true\)\} \/>\} \/>/,
     'la page en attente : ses onglets, et son choix retenu — « Changer » touché en l’attendant ouvre la feuille à son arrivée',
   )
-  // Les sentiers ont deux volets depuis le 6 décembre 2026 : l'attente prend celui de l'adresse — les tuiles des
-  // sentiers, ou la place de la carte de l'Invasion —, sous la même barre (`PageDesSentiersEnChemin`).
-  assert.match(page, /if \(ecran\.e === 'chargement' && mode === 'sentiers'\) return <PageDesSentiersEnChemin onglets=\{onglets\} \/>/)
-  const volets = readFileSync(client('views/Invasion.tsx'), 'utf8')
-  assert.match(volets, /return volet === 'invasion' \? <InvasionEnChemin entete=\{entete\} \/> : <SentiersEnChemin onglets=\{entete\} \/>/)
+  // L'Invasion a eu deux volets dans les sentiers du 6 au 7 décembre 2026, puis sa page : l'attente est de nouveau leurs tuiles.
+  assert.match(page, /if \(ecran\.e === 'chargement' && mode === 'sentiers'\) return <SentiersEnChemin onglets=\{onglets\} \/>/)
 })
 
 // Ouverte sur le carnet ou le défi, la campagne montrait d'abord la série —

@@ -10,7 +10,7 @@ import { installerClavier } from './clavier'
 import { ecouterLInstallation } from './installation'
 import { Patience } from './annonce'
 import { route, type AccountPage, type PublicPage } from './routes'
-import { donneesDuFragment } from '../../shared/depart'
+import { ANCIENNE_ADRESSE_DE_L_INVASION, PAGE_DE_L_INVASION, donneesDuFragment } from '../../shared/depart'
 import { pageDeLAdresse } from '../../shared/maintenance'
 import { fermeePourMoi } from './maintenance'
 import { titreDePage } from './titres'
@@ -71,6 +71,7 @@ const CollectionneursApp = () => import('./views/Collectionneurs').then(m => m.C
 const GrandPrixApp = () => import('./views/GrandPrixApp').then(m => m.GrandPrixApp)
 const PuitsApp = () => import('./views/PuitsApp').then(m => m.PuitsApp)
 const AnneeApp = () => import('./views/AnneeApp').then(m => m.AnneeApp)
+const InvasionApp = () => import('./views/InvasionApp').then(m => m.InvasionApp)
 
 /** Une page, à charger : son code vient à part. */
 type PageACharger = () => Promise<ComponentType>
@@ -96,6 +97,7 @@ const ACCOUNT: Record<AccountPage, PageACharger> = {
   'grand-prix': GrandPrixApp,
   puits: PuitsApp,
   annee: AnneeApp,
+  invasion: InvasionApp,
 }
 const PUBLIC: Record<PublicPage, PageACharger> = {
   souvenir: RecapApp,
@@ -113,11 +115,18 @@ const fermee = pageDeLAdresse(route)
 const pourquoi = fermee ? fermeePourMoi(fermee) : null
 const EnMaintenance = fermee && pourquoi ? () => import('./views/MaintenanceApp').then(m => m.pageFermee(fermee, pourquoi)) : null
 
+// L'Invasion vivait dans l'onglet des sentiers (`/campagne#invasion`, du 6 au 7 décembre 2026) : un lien d'avant — une
+// annonce, un favori — mène à sa page, sans télécharger la campagne pour rien.
+const versLInvasion = route.kind === 'account' && route.page === 'campagne' && window.location.hash === ANCIENNE_ADRESSE_DE_L_INVASION
+if (versLInvasion) window.location.replace(PAGE_DE_L_INVASION)
+const EnRoute: PageACharger = () => new Promise(() => {})
+
 // L'accueil et `/profil` sont la même page : on se connecte avec son profil,
 // et c'est de là qu'on anime sa soirée ou qu'on en rejoint une. `LandingApp`
 // ne sert plus qu'aux adresses qui ne mènent nulle part.
-const App =
-  EnMaintenance ??
+const App = versLInvasion
+  ? EnRoute
+  : (EnMaintenance ??
   (route.kind === 'account'
     ? ACCOUNT[route.page]
     : route.kind === 'join'
@@ -126,7 +135,7 @@ const App =
         ? PUBLIC[route.page]
         : route.kind === 'landing'
           ? ProfilApp
-          : LandingApp)
+          : LandingApp))
 // Demandé d'emblée : le code de la page part avant tout le reste du démarrage.
 const code = App()
 
@@ -160,7 +169,7 @@ else if (route.kind === 'unknown') document.title = 'Adresse introuvable · Fies
  * (`porterTheme`), sans le redemander. La soirée en tête — toute la salle y
  * arrive d'un coup.
  */
-const LISENT_LE_PROFIL = new Set<unknown>([PlayerApp, ProfilApp, JourApp, CampagneApp, SalonApp, CabinetApp])
+const LISENT_LE_PROFIL = new Set<unknown>([PlayerApp, ProfilApp, JourApp, CampagneApp, SalonApp, CabinetApp, InvasionApp])
 
 // L'écran commun se projette parfois sur fond clair (mode « Ivoire ») : le
 // choix est posé avant le premier rendu, pour que le noir ne clignote pas au

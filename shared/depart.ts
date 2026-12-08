@@ -55,7 +55,7 @@ export const DEPART = {
   carnet: '/api/campagne/carnet',
   /** Les parcours de thème, le second volet d'« Apprendre » — préchargés avec le carnet. */
   sujets: '/api/campagne/sujets',
-  /** L'Invasion, le second volet des sentiers (`shared/invasion.ts`) — préchargée à son adresse, `#invasion`. */
+  /** La carte de l'Invasion (`shared/invasion.ts`), que sa page (`/invasion`) lit en s'ouvrant. */
   invasion: '/api/campagne/invasion',
   /** Les quiz de l'espace (« Mes quiz »). */
   quiz: '/api/quizzes',
@@ -121,6 +121,8 @@ export function donneesDeDepart(route: Route): string[] {
         return [DEPART.collectionneurs, DEPART.theme]
       case 'cabinet':
         return [DEPART.cabinet, DEPART.moiLeger]
+      case 'invasion':
+        return [DEPART.invasion, DEPART.moiLeger]
       case 'edit':
         return [DEPART.quiz, DEPART.console, DEPART.theme]
       default:
@@ -148,15 +150,20 @@ export function donneesDeDepart(route: Route): string[] {
  * chaque page n'emporte pas.
  */
 export function versLesSentiers(hash: string): boolean {
-  return hash === '#sentiers' || hash === ADRESSE_DE_L_INVASION || hash.startsWith('#sentier-')
+  return hash === '#sentiers' || hash.startsWith('#sentier-')
 }
 
 /**
- * L'adresse du second volet des sentiers, l'Invasion (le 6 décembre 2026 :
- * « Je mettrais le jeu dans l'onglet sentier ») : la campagne s'y ouvre sur
- * ses sentiers, le volet de l'Invasion choisi (`PageDesSentiers`).
+ * L'adresse d'avant de l'Invasion, le second volet des sentiers (du 6 au
+ * 7 décembre 2026) : elle a pris sa page (`/invasion`) et son épingle sur
+ * l'accueil — sous les sentiers, ses volets ajoutaient une barre à la page
+ * qu'on vient jouer, et ses trois onglets n'y tenaient plus. Le premier
+ * script y renvoie les liens d'avant (`main.tsx`).
  */
-export const ADRESSE_DE_L_INVASION = '#invasion'
+export const ANCIENNE_ADRESSE_DE_L_INVASION = '#invasion'
+
+/** La page de l'Invasion. */
+export const PAGE_DE_L_INVASION = '/invasion'
 
 /** L'adresse de l'onglet « Apprendre », ouvert sur son carnet — son volet d'office (`ADRESSE_DU_CARNET`, `Carnet.tsx`). */
 export const ADRESSE_D_APPRENDRE = '#carnet'
@@ -193,8 +200,6 @@ export function versApprendre(hash: string): boolean {
  */
 export function donneesDuFragment(route: Route, hash: string): string[] {
   if (route.kind !== 'account' || route.page !== 'campagne') return []
-  // Le volet de l'Invasion lit sa carte seule : les sentiers ne se demandent qu'à leur volet.
-  if (hash === ADRESSE_DE_L_INVASION) return [DEPART.invasion]
   if (versLesSentiers(hash)) return [DEPART.sentiers]
   return versApprendre(hash) ? [DEPART.carnet, DEPART.sujets] : []
 }

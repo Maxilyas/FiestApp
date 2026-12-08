@@ -86,6 +86,24 @@ exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
   de l'ennemi, l'avatar de qui a libéré chaque territoire. « Tu peux
   enchaîner tout de suite, je te fais confiance pour la nouvelle carte et les
   cartes tuto » : construits sans maquette à valider.
+- **Mettre en valeur ceux qui aident** (le 7 décembre 2026 : « Vu que c'est
+  coopératif, je veux mettre en valeur justement les actions des gens qui
+  aident à l'effort de guerre […] Il faut aussi que l'interface soit
+  ergonomique et pratique à utiliser pour chercher les infos », puis « Fais
+  tout dans l'ordre que tu proposes ») : le Général nommé à chaque appel, le
+  tableau d'honneur de chaque territoire, la chronique de la saison, les
+  héros — cinq façons d'aider, parmi tous ou parmi ses amis, et sa part —,
+  et la plaque qui nomme les siens. Un merci, jamais une récompense : ni
+  trophée, ni objet de collection. « Pas de classement », plus bas, ne vaut
+  plus que pour ce qui rapporterait quelque chose.
+- **Sa page, et une épingle sur l'accueil** (le même jour : « Ce que je ne
+  veux pas c'est surcharger l'accueil qui je trouve est déjà bien rempli
+  pour un néophyte. Par contre si c'est une pastille comme par exemple le
+  sphinx, ça pourrait m'aller », puis « Ok go » sur la proposition) :
+  l'Invasion quitte l'onglet des sentiers pour `/invasion`, trois onglets
+  — Fronts, Chronique, Héros — et toute la hauteur ; une épingle à droite du
+  titre « Seul » de l'accueil, son point d'or quand un assaut attend,
+  seulement dans ses jours ; l'annonce reste jusqu'au tutoriel vu.
 
 ## Les recommandations retenues
 
@@ -123,7 +141,8 @@ exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
   novembre 2026, `retours/2026-11-08/`).
 - **Pas de classement** : les noms restent sur la carte. Ceux qui n'ont pas
   joué n'ont que la plaque de la saison.
-- **L'accueil** : le point d'or sur l'onglet Sentiers, rien de plus.
+- **L'accueil** : le point d'or sur l'onglet Sentiers, rien de plus — sur
+  l'épingle de l'Invasion depuis le 7 décembre 2026.
 - Plus tard : une mission du jour sur l'Invasion ; un quiz de soirée qui
   compterait comme l'assaut de la salle.
 

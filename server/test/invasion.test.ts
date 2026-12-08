@@ -17,7 +17,19 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
-import { DEGATS, ASSAUT_REUSSI, CLES_DU_BUTIN, rangementDeLInvasion, type AssautVu, type PageDeLInvasionAuQg, type ReponseDAssautALaCarte, type VueDeLInvasion } from '../../shared/invasion'
+import {
+  DEGATS,
+  ASSAUT_REUSSI,
+  CLES_DU_BUTIN,
+  rangementDeLInvasion,
+  type AssautVu,
+  type ChroniqueDeLaSaison,
+  type EvenementVu,
+  type HerosDeLaSaison,
+  type PageDeLInvasionAuQg,
+  type ReponseDAssautALaCarte,
+  type VueDeLInvasion,
+} from '../../shared/invasion'
 import type { Niveau } from '../../shared/campagne'
 import type { EtatDesSentiers } from '../../shared/sentiers'
 import type { ProfilDAccueil } from '../../shared/profil'
@@ -120,9 +132,10 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(vide.corps.saison, null)
     // La vue porte l'heure du serveur : la page dit « encore 31 h » sans lire celle du téléphone (invariant 6).
     assert.ok(vide.corps.maintenant > VEILLE && vide.corps.maintenant < VEILLE + 60_000, String(vide.corps.maintenant - VEILLE))
-    // Hors saison, pas de volet de l'Invasion sur la page des sentiers — ni son point d'or.
-    const pointDe = async (cookie: string) => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', cookie)).corps.invasion?.point
-    assert.equal((await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion, undefined)
+    // Hors saison, pas d'épingle de l'Invasion sur l'accueil — ni son point d'or.
+    const enVue = async (cookie: string) => (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', cookie)).corps.profile.invasion
+    const pointDe = async (cookie: string) => (await enVue(cookie))?.point
+    assert.equal(await enVue(lea), undefined)
     const tropTot = await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
     assert.equal(tropTot.status, 400)
     assert.match(tropTot.corps.error, /pas commencé/)
@@ -141,7 +154,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const avant = await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
     assert.equal(avant.corps.ouverte, false)
     assert.equal(avant.corps.saison, null)
-    assert.equal((await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion, undefined)
+    assert.equal(await enVue(lea), undefined)
 
     // Le premier jour : l'Europe proche au front.
     horloge.t = a(1, 10)
@@ -178,7 +191,8 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     await jouer(banc, lea, trois.corps, [0, 1, 2, 3, 5])
     // Trois par jour de Paris : le quatrième attend minuit.
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, lea)).corps.error, /reviennent à minuit/)
-    assert.equal(await pointDe(lea), false, 'ses assauts du jour faits, le point s’éteint — le volet reste')
+    assert.equal(await pointDe(lea), false, 'ses assauts du jour faits, le point s’éteint — l’épingle reste')
+    assert.equal(await pointDe(nina), true, 'Nina, qui n’a rien joué, a les siens')
 
     // Nina finit l'Irlande : libre, son nom sur la carte, et l'Atlantique s'ouvre.
     const sien = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)
@@ -193,6 +207,32 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(territoireDe(liberee, 'canada').auFront, true)
     assert.equal(liberee.liberes, 1)
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'halloween' }, nina)).corps.error, /déjà libre/)
+
+    // Son tableau d'honneur : Léa y a repris le plus — ses bonnes réponses et son assaut réussi —, Nina le reste ; « leurs
+    // noms restent sur la carte » se promettait sans qu'un seul n'y reste.
+    assert.deepEqual(
+      irlande.honneurs.map(h => ({ qui: h.resistant.prenom, repris: h.repris, rang: h.rang })),
+      [
+        { qui: 'Léa', repris: base + ASSAUT_REUSSI, rang: 1 },
+        { qui: 'Nina', repris: 30 - base - ASSAUT_REUSSI, rang: 2 },
+      ],
+    )
+    assert.equal(irlande.contributeurs, 2)
+    assert.equal(irlande.honneurs[0].resistant.avatar, '🦊', 'chacun y porte son avatar')
+    assert.deepEqual(irlande.sienne, { repris: 30 - base - ASSAUT_REUSSI, rang: 2 }, 'sa part à lui, et son rang')
+    assert.equal(liberee.moi, irlande.honneurs[1].resistant.id, 'la page allume sa ligne')
+    assert.equal(territoireDe(liberee, 'canada').sienne, null, 'rien repris là-bas')
+
+    // Masquée du classement par l'administrateur, Léa n'y prend plus de place pour les autres — Nina passe première —, et
+    // s'y voit encore elle-même, comme dans toute liste de joueurs.
+    const idDeLea = irlande.honneurs[0].resistant.id
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea }, admin)).status, 200)
+    const sansElle = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps, 'irlande')
+    assert.deepEqual(sansElle.honneurs.map(h => ({ qui: h.resistant.prenom, rang: h.rang })), [{ qui: 'Nina', rang: 1 }])
+    assert.equal(sansElle.contributeurs, 2, 'elle compte encore parmi ceux qui y ont porté leurs coups')
+    const pourElle = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'irlande')
+    assert.deepEqual(pourElle.honneurs.map(h => h.resistant.prenom), ['Léa', 'Nina'])
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea, masque: false }, admin)).status, 200)
 
     // Ben tient les douze maîtres : un Général. Il appelle pour demain ; Léa, non.
     const base1 = new Database(banc.quizDbUrl.replace(/^file:/, ''))
@@ -222,6 +262,9 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const jour2 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3 })
     assert.equal(territoireDe(jour2, 'espagne').appele, true)
+    // L'appel se dit avec son Général : « Appel du Général Ben ».
+    assert.equal(territoireDe(jour2, 'espagne').appelePar?.prenom, 'Ben')
+    assert.equal(territoireDe(jour2, 'pays-bas').appelePar, null)
 
     // Au QG, la saison en cours ; après sa fin, la plaque, pour tous.
     const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
@@ -231,6 +274,56 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(qg.saisons[0].assauts, 5)
     assert.equal((await poster(banc, `/api/admin/invasion/${qg.saisons[0].id}`, undefined, admin, 'DELETE')).status, 400, 'commencée, elle va au bout')
 
+    // Une seconde Léa sous le même renard repousse l'Espagne, où la première a joué hier : arrivée après elle dans la
+    // saison, c'est elle qui porte la marque (invariant 17), et la même partout où la page la nomme.
+    const autreLea = await inscrireProfil(banc.url, 'lea2', 'Léa', '🦊')
+    const sonEspagne = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'espagne', front: 'espagne' }, autreLea)
+    // Une seule bonne réponse : l'Espagne doit tenir, la plaque d'après n'en compte qu'un de libre.
+    await jouer(banc, autreLea, sonEspagne.corps, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+    const espagne = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps, 'espagne')
+    assert.deepEqual(espagne.honneurs.map(h => h.resistant.prenom).sort(), ['Léa', 'Léa (2)'])
+    assert.equal(espagne.honneurs.find(h => h.resistant.prenom === 'Léa')?.resistant.id, idDeLea, 'la première arrivée garde son prénom nu')
+
+    // La chronique : chaque fait d'armes, ses résistants nommés, du plus récent au plus ancien.
+    const chronique = (await lire<ChroniqueDeLaSaison>(banc, '/api/campagne/invasion/chronique', nina)).corps
+    assert.ok(
+      chronique.evenements.every((e, i, t) => i === 0 || t[i - 1].le >= e.le),
+      'du plus récent au plus ancien',
+    )
+    const fait = <S extends EvenementVu['sorte']>(sorte: S) => chronique.evenements.find((e): e is Extract<EvenementVu, { sorte: S }> => e.sorte === sorte)
+    assert.deepEqual(fait('liberation') && { ou: fait('liberation')!.territoire, qui: fait('liberation')!.qui.prenom }, { ou: 'irlande', qui: 'Nina' })
+    assert.deepEqual(fait('breche') && { ou: fait('breche')!.territoire, qui: fait('breche')!.qui.prenom }, { ou: 'pays-bas', qui: 'Ben' })
+    assert.deepEqual(
+      chronique.evenements.filter(e => e.sorte === 'appel').map(e => e.sorte === 'appel' && `${e.territoire} · ${e.qui.prenom} · ${e.jour}`).sort(),
+      ['espagne · Ben · 2026-12-20', 'italie · Ben · 2026-12-20'],
+    )
+    assert.ok(fait('coup-du-jour'), 'le plus gros assaut de chaque jour')
+    assert.equal(chronique.moi, irlande.honneurs[1].resistant.id)
+
+    // Les héros : sa part de l'effort de guerre, et chaque catégorie à son rang partagé.
+    const heros = (await lire<HerosDeLaSaison>(banc, '/api/campagne/invasion/heros', lea)).corps
+    assert.equal(heros.resistants, 4, 'Léa, Nina, Ben, et l’autre Léa')
+    assert.equal(heros.aDesAmis, false)
+    assert.deepEqual(heros.part && { assauts: heros.part.assauts, coups: heros.part.coups, jours: heros.part.jours }, { assauts: 3, coups: 0, jours: 1 })
+    assert.ok(heros.part!.territoires.includes('irlande'))
+    const categorie = (cle: string) => heros.categories.find(c => c.cle === cle)!
+    assert.deepEqual(
+      categorie('liberateur').tous.map(l => [l.resistant.prenom, l.valeur, l.rang]),
+      [['Nina', 1, 1]],
+      'un seul coup de grâce : celui de Nina',
+    )
+    assert.equal(categorie('liberateur').moi, null, 'rien pour Léa dans une catégorie où elle n’a rien')
+    assert.deepEqual(
+      categorie('eclaireur').tous.map(l => l.resistant.prenom),
+      ['Ben'],
+    )
+    // Au Fidèle, tous ex æquo à un jour : le même rang, et la liste dans l'ordre des noms affichés.
+    assert.deepEqual(
+      categorie('fidele').tous.map(l => l.rang),
+      [1, 1, 1, 1],
+    )
+    assert.equal(categorie('belier').moi?.rang, categorie('belier').tous.find(l => l.resistant.id === idDeLea)?.rang)
+
     // Close, elle se montre encore trois jours : la carte figée, sa plaque. Plus un assaut.
     horloge.t = a(17, 10)
     const close = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps
@@ -238,6 +331,28 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(close.saison?.id, qg.saisons[0].id)
     assert.equal(territoireDe(close, 'irlande').libere?.dernier?.prenom, 'Nina', 'la carte figée dit encore qui a libéré quoi')
     assert.deepEqual(close.plaque && { liberes: close.plaque.liberes, dernier: close.plaque.dernier }, { liberes: 1, dernier: 'irlande' })
+    // Sa plaque nomme ses héros (le propriétaire, le 7 décembre 2026) : les trois premiers de chaque catégorie, à leur rang
+    // partagé, ceux du vaisseau-mère, et le merci à tous. Une catégorie où personne n'a rien — l'Escouade — n'a pas de ligne.
+    const plaque = close.plaque!
+    assert.equal(plaque.resistants, 4)
+    assert.deepEqual(plaque.heros.map(h => h.cle), ['belier', 'liberateur', 'eclaireur', 'fidele'])
+    const surLaPlaque = (cle: string) => plaque.heros.find(h => h.cle === cle)!
+    assert.deepEqual(
+      surLaPlaque('belier').lignes.map(l => [l.resistant.id, l.valeur, l.rang]),
+      categorie('belier').tous.slice(0, 3).map(l => [l.resistant.id, l.valeur, l.rang]),
+      'les trois premiers Béliers, comme à l’onglet des héros',
+    )
+    assert.deepEqual(surLaPlaque('liberateur').lignes.map(l => [l.resistant.prenom, l.rang]), [['Nina', 1]])
+    assert.deepEqual([surLaPlaque('fidele').lignes.map(l => l.rang), surLaPlaque('fidele').exAequo], [[1, 1, 1], 1], 'quatre ex æquo : trois nommés, « et un autre »')
+    assert.deepEqual([plaque.ouvertPar, plaque.tombePar], [null, null], 'le vaisseau-mère ne s’est pas ouvert')
+    // Masqué, Ben n'y prend plus de place pour les autres — l'Éclaireur reste sans personne —, et s'y voit lui-même.
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeBen }, admin)).status, 200)
+    const sansLui = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', nina)).corps.plaque!
+    assert.equal(sansLui.heros.find(h => h.cle === 'eclaireur'), undefined)
+    assert.equal(sansLui.resistants, 4, 'il compte encore parmi ceux qu’elle remercie')
+    const pourLui = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps.plaque!
+    assert.deepEqual(pourLui.heros.find(h => h.cle === 'eclaireur')?.lignes.map(l => l.resistant.prenom), ['Ben'])
+    assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeBen, masque: false }, admin)).status, 200)
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, nina)).corps.error, /saison est finie/)
     assert.equal((await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].etat, 'close')
   } finally {
@@ -403,36 +518,37 @@ test('le thème du butin n’existe pas pour qui ne l’a pas, et se porte une f
 
 // Le propriétaire, le 6 décembre 2026 : « que l'onglet "L'Invasion" ne soit pas visible pour permettre la surprise […] et
 // surtout de pouvoir le faire disparaître lorsqu'il n'y a pas d'invasion », puis « Onglet qui apparaît et annonce sur
-// l'accueil […] laisser même 3 jours c'est bien pour la fin d'une saison » — et un tutoriel à la première visite.
-test('l’onglet de l’Invasion ne se montre que dans ses jours, et l’accueil l’annonce jusqu’au tutoriel', async () => {
+// l'accueil […] laisser même 3 jours c'est bien pour la fin d'une saison » — et un tutoriel à la première visite. Depuis le
+// 7 décembre 2026, une page à elle et son épingle sur l'accueil : la page des sentiers n'en dit plus rien.
+test('l’épingle de l’Invasion ne se montre que dans ses jours, et l’accueil l’annonce jusqu’au tutoriel', async () => {
   const horloge = { t: VEILLE }
   const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
   try {
     const admin = await connexionAnimateur(banc.url)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const accueil = async () => (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', lea)).corps.profile.invasion
-    const sentiers = async () => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps.invasion
+    const sentiers = async () => (await lire<EtatDesSentiers>(banc, '/api/campagne/sentiers', lea)).corps
     const vue = async () => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     const voir = () => poster<{ ok: true }>(banc, '/api/campagne/invasion/tutoriel', undefined, lea)
 
-    // Sans saison, ni onglet ni annonce ; une saison programmée non plus : c'est une surprise.
+    // Sans saison, ni épingle ni annonce ; une saison programmée non plus : c'est une surprise.
     assert.equal(await accueil(), undefined)
-    assert.equal(await sentiers(), undefined)
     await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16 }, admin)
     assert.equal(await accueil(), undefined, 'la veille, l’accueil ne dit rien')
-    assert.equal(await sentiers(), undefined, 'la veille, pas d’onglet')
     assert.equal((await vue()).saison, null)
     // Voir le tutoriel hors de ses jours ne retient rien.
     assert.equal((await voir()).status, 200)
 
-    // La saison ouvre : l'onglet paraît, son point d'or ; l'accueil l'annonce, sans le point (rien de plus en base).
+    // La saison ouvre : l'épingle paraît, et son point d'or — de mémoire, sans un aller-retour de plus (`pointDeMemoire`).
     horloge.t = a(1, 10)
     const premier = await accueil()
     assert.equal(premier?.ouverte, true)
     assert.equal(premier?.tutorielVu, false)
-    assert.equal(premier?.point, false, 'l’accueil ne lit pas les assauts du jour')
-    assert.equal((await sentiers())?.point, true)
+    assert.equal(premier?.point, true, 'trois assauts l’attendent')
     assert.equal((await vue()).tutorielVu, false)
+    assert.equal((await accueil())?.point, true, 'la carte lue, la mémoire le dit encore')
+    // La page des sentiers n'en dit plus rien : l'Invasion a la sienne.
+    assert.equal('invasion' in (await sentiers()), false)
 
     // Le tutoriel vu : l'annonce s'efface, la carte ne le rouvre plus — sur tous ses appareils, et après un réveil.
     assert.equal((await fetch(`${banc.url}/api/campagne/invasion/tutoriel`, { method: 'POST', headers: { 'X-Requested-With': 'quizz' } })).status, 401)
@@ -443,19 +559,21 @@ test('l’onglet de l’Invasion ne se montre que dans ses jours, et l’accueil
     await banc.redemarrer()
     assert.equal((await vue()).tutorielVu, true, 'retenu en base')
 
-    // Close, l'onglet reste trois jours : la carte figée, sans point ni annonce de début.
+    // Close, l'épingle reste trois jours : la carte figée, sans point ni annonce de début.
     horloge.t = a(17, 10)
     const finie = await accueil()
     assert.equal(finie?.ouverte, false)
-    assert.equal((await sentiers())?.point, false)
+    assert.equal(finie?.point, false)
     assert.equal((await vue()).saison !== null, true)
     // Trois jours après sa fin — elle finit à minuit le 4 janvier —, plus rien.
     horloge.t = a(19, 23)
-    assert.ok(await sentiers(), 'le troisième jour, encore')
+    assert.ok(await accueil(), 'le troisième jour, encore')
     horloge.t = a(20, 1)
     assert.equal(await accueil(), undefined)
-    assert.equal(await sentiers(), undefined)
     assert.equal((await vue()).saison, null)
+    // Sa chronique et ses héros non plus : hors de ses jours, l'Invasion n'existe pas.
+    assert.equal((await lire(banc, '/api/campagne/invasion/chronique', lea)).status, 404)
+    assert.equal((await lire(banc, '/api/campagne/invasion/heros', lea)).status, 404)
 
     // La saison suivante se raconte de nouveau : le tutoriel vu l'était pour l'autre.
     await poster(banc, '/api/admin/invasion', { jour: '2027-01-10', jours: 3 }, admin)
