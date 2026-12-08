@@ -647,6 +647,9 @@ export function ProfilApp() {
     // tutoriel, à la même place (`BandeauDeLInvasion`).
     const invasion = 'invasion' in profil ? profil.invasion : undefined
     const annonceDeLInvasion = !grandPrix && !!invasion?.ouverte && !invasion.tutorielVu
+    // Son épingle, à droite de « Seul » ; la campagne fermée pour lui, l'Invasion avec : ses assauts en sont des parties
+    // (`pageDeLAdresse`).
+    const epingleDeLInvasion = invasion && pageOuverte('campagne', etats) ? <EpingleDeLInvasion point={invasion.point} /> : undefined
     const rangerLAffiche = (id: string) => {
       setAffichesRangees(r => new Set([...r, id]))
       // Pas écrite — le réseau, un serveur qui redort —, elle reviendra au prochain accueil : rien d'autre ne se perd.
@@ -713,8 +716,7 @@ export function ProfilApp() {
           cabinet={cabinetIci()}
           nouvelles={nouvelles}
           epingle={epingleDuSphinx}
-          // La campagne fermée pour lui, l'Invasion avec : ses assauts en sont des parties (`pageDeLAdresse`).
-          epingleSeul={invasion && pageOuverte('campagne', etats) ? <EpingleDeLInvasion point={invasion.point} /> : undefined}
+          epingleSeul={epingleDeLInvasion}
         />
         {/* Sous ce qu'on vient faire : l'application à installer — et, installée, le rappel du soir. */}
         <Installer avecProfil />
