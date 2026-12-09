@@ -17672,6 +17672,21 @@ button.annonce-phrase-ligne { cursor: pointer; }
 @media (max-width: 399px) {
   .annonce-phrase-voir-mot { display: none; }
 }
+/* La phrase retrouvée reste jusqu'à ce qu'on la touche (le 9 décembre 2026 : « pas assez visible ») : ses étincelles
+   luisent, celles de « Nouveau » (`affiche-etincelle`, plus bas), et sa croix la ferme sans passer par l'album. La croix
+   est un second bouton posé sur le bout de la ligne — un bouton ne va pas dans un autre — : la ligne lui garde sa place,
+   et sa cible fait 44 px dans ses 48. Centrée par sa marge, pas par `transform`. */
+.annonce-retrouvee .annonce-phrase-icone .icon { animation: affiche-etincelle 2.4s ease-in-out infinite; }
+/* Son titre passe à la ligne plutôt que de se couper : c'est lui qui dit la nouvelle, et à côté de la croix, « La phrase
+   d'Osiris est retrouvée » perdait déjà « retrouvée » en 360 de large (`rendu-accueil.ts`, le cas `phrase`). */
+.annonce-retrouvee .annonce-phrase-texte b { white-space: normal; }
+.annonce-a-fermer { position: relative; }
+.annonce-a-fermer .annonce-phrase-ligne { padding-right: 46px; }
+.annonce-phrase-fermer { position: absolute; top: 50%; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--accent-text-hover); cursor: pointer; }
+.annonce-phrase-fermer .icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .annonce-retrouvee .annonce-phrase-icone .icon { animation: none; }
+}
 /* Le titre du descellement passe à la ligne plutôt que de se couper : au texte agrandi, sur le petit téléphone, il se
    lisait « Le puits du Sphinx e… » (Jeanne, la tablée du 30 novembre 2026), et c'est lui qui dit la nouvelle. Il tient
    sur une ligne à 100 % dès 360 de large : seul le texte agrandi le fait passer sur deux, quand la page défile déjà. */
@@ -20374,19 +20389,22 @@ body.avec-menu .accueil {
   .accueil:has(.gros-principal) .une-cadre { display: none; }
   .accueil:has(.gros-principal) .haut-en-chemin { height: var(--accueil-missions); }
 }
-/* La phrase d'un Divin retrouvée par tous, annoncée une fois (`.annonce-phrase`) : son bandeau prend la place
-   d'« À la une » le temps qu'il se montre, à toutes les tailles, comme l'affiche d'une nouveauté — sa place gardée
-   aussi, sans quoi les boutons sauteraient à l'arrivée d'« À la une » cachée. */
+/* La phrase d'un Divin retrouvée par tous (`.annonce-phrase`), et les bandeaux qui ont pris sa forme — le puits, son
+   année, une descente : son bandeau prend la place d'« À la une » le temps qu'il se montre, à toutes les tailles, comme
+   l'affiche d'une nouveauté — sa place gardée aussi, sans quoi les boutons sauteraient à l'arrivée d'« À la une » cachée. */
 .accueil:has(.annonce-phrase) .une-cadre { display: none; }
 .accueil:has(.annonce-phrase) .haut-en-chemin { height: var(--accueil-missions); }
 /* L'affiche d'une nouveauté, couchée en bandeau à la place d'« À la une » (`.affiche-bandeau`, plus haut), est un peu plus
    haute qu'elle : la page se resserre de deux pixels entre ses blocs plutôt que de défiler — sur le petit téléphone et
-   l'écran moyen ; un grand a la place. */
+   l'écran moyen ; un grand a la place. La phrase retrouvée de même, son titre sur deux lignes à côté de sa croix (le
+   9 décembre 2026) : sans eux, l'accueil défilait de 6 px en 360 × 640. */
 @media (max-height: 819px) {
   .accueil:has(.affiche-bandeau) { --accueil-ecart: 8px; --accueil-serre: 5px; }
+  .accueil:has(.annonce-retrouvee) { --accueil-ecart: 8px; --accueil-serre: 5px; }
 }
 @media (min-height: 720px) and (max-height: 819px) {
   .accueil:has(.affiche-bandeau) { --accueil-ecart: 10px; --accueil-serre: 6px; }
+  .accueil:has(.annonce-retrouvee) { --accueil-ecart: 10px; --accueil-serre: 6px; }
 }
 /* « Nouveau », sur la ligne d'une page à l'affiche : sans son étincelle sous 412 px de large. Avec elle, « Le Cabinet de
    curiosités » passait sur deux lignes à côté de sa pastille, et sa rangée, plus haute que les autres, poussait « Entre

@@ -28,7 +28,8 @@ haut-parleur — **puis le QG** (`/admin#sphinx`). L'ouverture est au
 propriétaire : testeurs en préproduction, puis en production, puis tous — les
 étapes et ce qu'il vérifie, `docs/guides/administrer.md` (« Le Sphinx de
 l'accueil »). Le même jour, une phrase retrouvée par tous ne s'impose plus :
-chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
+chacun la lit s'il le choisit, et l'accueil l'annonce — jusqu'à ce qu'on la
+touche, depuis le 9 décembre 2026 (plus bas).
 
 ## Les fichiers
 
@@ -304,7 +305,7 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   trouvé chaque mot, ou s'il l'a choisie (`lue`, `phraseVue` : `legende` et
   `aDevoiler`). `reconstituees` passe par la même vue par profil : la légende
   n'arrive plus dans le navigateur de qui ne l'a pas choisie. Le choix
-  (`POST /api/joueur/sphinx/phrase`, sa porte avec la page) et l'annonce vue
+  (`POST /api/joueur/sphinx/phrase`, sa porte avec la page) et l'annonce touchée
   (`POST /api/joueur/sphinx/annonce`) vivent dans `profile_sphinx`, en lignes
   à part (`lue:<Divin>`, `annonce:<Divin>`, `LIGNES_A_PART_DU_SPHINX` avec
   `vue`) : une ligne de plus qui n'est pas une visite rejoint cette liste, que
@@ -369,6 +370,24 @@ chacun la lit s'il le choisit, et l'accueil l'annonce une fois (plus bas).
   descellement du puits s'annonce par la même carte, sa sorte `puits`
   (règle `puits.md`) : il prend la même place, et sa ligne `annoncee` porte
   la clé `puits`, qui n'est celle d'aucun Divin.
+- **La phrase retrouvée reste jusqu'à son geste** (le retour du 9 décembre
+  2026 : montrée une fois, retenue dès qu'elle paraissait, elle passait
+  inaperçue ; la décision « La phrase retrouvée reste sur l'accueil jusqu'à
+  ce qu'on la touche ») : le téléphone ne la retient jamais (`seRetientIci`,
+  `AccueilDesRoles.tsx`, comme son année), et seuls « La voir » — sous
+  `keepalive`, la page part derrière — et sa croix (`onFermer`,
+  `.annonce-phrase-fermer`, un second bouton à côté de la ligne, jamais
+  dedans) écrivent sa ligne `annoncee`. **Une à la fois, la plus récente
+  d'abord** (`annoncesDeLAccueil`) : deux bandeaux qui restent feraient
+  défiler l'accueil. Ses étincelles luisent (`.annonce-retrouvee`,
+  `affiche-etincelle`, immobiles sous moins de mouvement), et son titre passe
+  à la ligne : à côté de la croix, il perdait « retrouvée » dès 360 de large,
+  quel que soit le Divin ; l'accueil se resserre alors comme sous l'affiche
+  d'une nouveauté (`.accueil:has(.annonce-retrouvee)`) — sans quoi il
+  défilait de 6 px en 360 × 640. `rendu-accueil.ts` le mesure (les cas
+  `phrase`, `phrase-courte`, qui doivent tenir, la croix touchée comprise).
+  Un nom de Divin à article passe par `duNom`, jamais `deNom` (« de Le Lotus
+  Sacré »).
 - **Les habitués du QG sont ceux que le Sphinx a vus aujourd'hui**, en
   mémoire (`noterLHabitue`) — la ligne des missions juge leurs jours de toute
   façon, sa page fermée pour eux comprise : ils se comptent avant l'ouverture —

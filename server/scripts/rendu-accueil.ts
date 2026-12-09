@@ -177,7 +177,7 @@ const rapport: Record<string, any> = {}
  * L'affiche d'une nouveauté en est depuis le 10 novembre 2026 : couchée en bandeau sur un téléphone, elle tient à la
  * place d'« À la une » ; en grand, là où l'écran a sa hauteur.
  */
-const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche', 'puits', 'annee']
+const DOIVENT_TENIR = ['habituee', 'debutant', 'ivoire', 'affiche', 'puits', 'annee', 'phrase']
 try {
   const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
   const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
@@ -241,6 +241,11 @@ try {
     puits?: { par: string | null; toi: boolean }
     /** L'annonce de son année (sorte `annee`), en bandeau à la place d'« À la une », tant que la page ne l'a pas rendue. */
     annee?: number
+    /**
+     * La phrase d'un Divin retrouvée par tous (sorte `phrase`), en bandeau à la place d'« À la une », sa croix au bout,
+     * jusqu'à ce qu'il la touche : la photo, puis la croix touchée, « À la une » revenue.
+     */
+    phrase?: { divin: { key: string; nom: string }; grace: string[]; autres: number }
     /** Le texte agrandi, en pour cent. */
     texte?: number
     /** Un jeudi sans duel de la semaine : la ligne des duels dit ce que sa semaine attend encore — sa relance, la plus longue des lignes (33 caractères). */
@@ -300,7 +305,7 @@ try {
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: ENCOCHE, topMax: ENCOCHE, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } })
       }
       page.on('pageerror', (e: Error) => console.error('[page]', e.message))
-      if (cas.chargee || cas.affiche || cas.relance || cas.puits || cas.annee) {
+      if (cas.chargee || cas.affiche || cas.relance || cas.puits || cas.annee || cas.phrase) {
         await page.route(/\/api\/joueur\/moi\?accueil/, async (route: any) => {
           const reponse = await route.fetch()
           const j = await reponse.json()
@@ -318,6 +323,8 @@ try {
           if (cas.puits) j.profile.annonces = [{ id: 'puits:puits', sorte: 'puits', ...cas.puits, le: Date.now() }, ...(j.profile.annonces ?? [])]
           // Son année prête, telle que le serveur l'annonce (`accueilDe`) : la page `annee` n'est pas ouverte au banc.
           if (cas.annee) j.profile.annonces = [{ id: `annee:${cas.annee}`, sorte: 'annee', annee: cas.annee }, ...(j.profile.annonces ?? [])]
+          // La phrase retrouvée telle que le serveur l'annonce (`annoncesDeLAccueil`) : le banc du rendu n'en a reconstitué aucune.
+          if (cas.phrase) j.profile.annonces = [{ id: `phrase:${cas.phrase.divin.key}`, sorte: 'phrase', ...cas.phrase, le: Date.now() }, ...(j.profile.annonces ?? [])]
           await route.fulfill({ response: reponse, json: j })
         })
       }
@@ -332,6 +339,22 @@ try {
       const n = `${nom}-${largeur}x${hauteur}`
       await page.screenshot({ path: path.join(sortie, `${n}.png`) })
       rapport[n] = { ...((await page.evaluate(MESURES)) as object), hauts }
+      // La croix de la phrase retrouvée : sa cible, telle que le doigt la touche, puis touchée — le bandeau s'en va, « À la
+      // une » revient. Avant toute photo entière : elle rendrait à la page un pointeur de souris (skill `regarder-le-rendu`).
+      if (cas.phrase) {
+        rapport[n].croix = await page.evaluate(`(() => {
+          const b = document.querySelector('.annonce-phrase-fermer')
+          if (!b) return null
+          const r = b.getBoundingClientRect()
+          const sonde = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return { taille: Math.round(r.width) + ' × ' + Math.round(r.height), touchee: !!sonde && b.contains(sonde) }
+        })()`)
+        await page.locator('.annonce-phrase-fermer').tap()
+        await page.waitForSelector('.annonce-phrase', { state: 'detached' })
+        await page.waitForTimeout(500)
+        await page.screenshot({ path: path.join(sortie, `${n}-fermee.png`) })
+        rapport[n].fermee = await page.evaluate(`!!document.querySelector('.une-cadre') && document.querySelector('.une-cadre').getBoundingClientRect().height > 0`)
+      }
       // Ce qui dépasse se photographie aussi en entier — la barre du menu, fixe, se poserait au milieu : elle s'efface.
       if (rapport[n].defile > 0) {
         const style = await page.addStyleTag({ content: '.menu-barre { display: none !important; }' })
@@ -373,6 +396,11 @@ try {
     // Son année prête, en bandeau : « Ton année 2026 est prête », « Voir mon année » — elle revient à chaque accueil tant
     // que la page ne l'a pas rendue, et doit tenir comme celle du puits.
     ['annee', { cookie: lea, annee: 2026 }, TOUS_LES_ECRANS],
+    // La phrase d'un Divin retrouvée par tous, en bandeau jusqu'à ce qu'il la touche (le 9 décembre 2026) : le plus long
+    // nom de Divin, sa croix au bout de la ligne — elle doit tenir comme celle du puits, son titre entier.
+    ['phrase', { cookie: lea, phrase: { divin: { key: 'dv:arbre', nom: 'L’Arbre-Monde' }, grace: ['Marie-Charlotte (2)', 'Tom', 'Inès'], autres: 12 } }, TOUS_LES_ECRANS],
+    // Un nom court, le cas de tous les jours : son titre tient-il sur une ligne ?
+    ['phrase-courte', { cookie: lea, phrase: { divin: { key: 'dv:thot', nom: 'Thot' }, grace: ['Léa', 'Tom'], autres: 0 } }, DEUX_ECRANS],
     ['tablette', { cookie: lea }, TABLETTE],
     ['agrandi', { cookie: lea, texte: 130 }, PETIT],
   ]
@@ -405,6 +433,14 @@ try {
       const a = m.laffiche
       console.log(
         `   l'affiche : ${a.forme === 'bandeau' ? 'en bandeau' : 'en grand'}, ${a.haut} px${a.forme === 'bandeau' && a.lignesDuTitre > 2 ? ` · son titre sur ${a.lignesDuTitre} lignes` : ''}${a.confettis ? ` · ses confettis : « ${a.confettis} »` : ''} · « Plus tard » : ${a.plusTard} px`,
+      )
+    }
+    // La croix de la phrase retrouvée : une cible de 44 px que rien ne couvre, et qui rend sa place à « À la une ».
+    if (m.croix !== undefined) {
+      const bonne = !!m.croix?.touchee && m.croix.taille === '44 × 44' && m.fermee
+      if (!bonne) rate++
+      console.log(
+        `   la croix : ${m.croix ? `${m.croix.taille} px, ${m.croix.touchee ? 'sous le doigt' : 'COUVERTE'}` : 'ABSENTE'} · touchée, « À la une » ${m.fermee ? 'revient' : 'NE REVIENT PAS'}${bonne ? '' : ' — DEVAIT MARCHER'}`,
       )
     }
     // Ce qui précède peut changer de hauteur sans rien pousser (la place gardée devient le haut) : seul compte où tombe la section.

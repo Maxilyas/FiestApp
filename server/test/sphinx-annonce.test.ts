@@ -1,9 +1,10 @@
 // La phrase d'un Divin retrouvée par tous, annoncée sur l'accueil (la décision
 // du propriétaire du 24 novembre 2026, la décision 2 du plan adaptée) : chaque
-// profil la voit une fois, en tête de son accueil — son Divin, ceux qui y ont
-// trouvé un mot, les trois premiers nommés comme on les lit (invariant 17),
-// puis combien d'autres —, jamais un mot de la phrase ; ce qu'il a vu, le
-// serveur le retient, pour tous ses appareils.
+// profil la voit en tête de son accueil — son Divin, ceux qui y ont trouvé un
+// mot, les trois premiers nommés comme on les lit (invariant 17), puis combien
+// d'autres —, jamais un mot de la phrase. Depuis le 9 décembre 2026, elle
+// reste jusqu'à ce qu'il la touche — « La voir » ou sa croix —, une à la fois ;
+// ce geste, le serveur le retient, pour tous ses appareils.
 //
 // Le propriétaire joue aussi : aucun message d'assertion ne cite un mot d'une
 // légende — une place, un nom de Divin, un prénom inventé.
@@ -49,7 +50,7 @@ function rienDeLaPhrase(reponse: unknown, ou: string) {
   })
 }
 
-test('une phrase retrouvée par tous s’annonce une fois sur l’accueil : son Divin, ses trois premiers trouveurs et combien d’autres, jamais un mot', async () => {
+test('une phrase retrouvée par tous s’annonce sur l’accueil : son Divin, ses trois premiers trouveurs et combien d’autres, jamais un mot', async () => {
   const banc = await demarrer({ horlogeDuJour: () => MIDI, tirageDuSphinx: () => 0 })
   try {
     const admin = await connexionAnimateur(banc.url)
@@ -92,7 +93,9 @@ test('une phrase retrouvée par tous s’annonce une fois sur l’accueil : son 
     rienDeLaPhrase(carte, 'la carte')
     rienDeLaPhrase(annonces, 'l’accueil')
 
-    // Montrée, il la retient au serveur : elle ne revient plus, sur aucun de ses appareils.
+    // Montrée sans qu'il la touche, elle revient à l'accueil suivant.
+    assert.deepEqual((await sesAnnonces(banc, lea)).map(a => a.id), [`phrase:${DIVIN}`], 'pas touchée, elle reste')
+    // Touchée — « La voir » ou sa croix —, il la retient au serveur : elle ne revient plus, sur aucun de ses appareils.
     assert.equal((await ecrire(banc.url, '/api/joueur/sphinx/annonce', { divin: DIVIN }, lea)).status, 200)
     assert.deepEqual(await sesAnnonces(banc, lea), [])
     // Les autres l'ont encore, Camille compris.
@@ -107,6 +110,44 @@ test('une phrase retrouvée par tous s’annonce une fois sur l’accueil : son 
     assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'maintenance' }, admin, 'PUT')).status, 200)
     const fermee = await lire(banc, cam1, '/api/joueur/moi?accueil')
     assert.ok(!((fermee.corps.profile.annonces ?? []) as AnnonceDeLAdministrateur[]).some(a => a.sorte === 'phrase'))
+  } finally {
+    await banc.close()
+  }
+})
+
+test('deux phrases retrouvées s’annoncent une à la fois, la plus récente d’abord, la suivante une fois la première touchée', async () => {
+  // Elle reste jusqu'à ce qu'il la touche : deux bandeaux l'un sur l'autre feraient défiler l'accueil en 360 × 640.
+  const banc = await demarrer({ horlogeDuJour: () => MIDI, tirageDuSphinx: () => 0 })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
+    await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🐙')
+    const [ancienne, recente] = [ORDRE_DU_SPHINX[0], ORDRE_DU_SPHINX[1]]
+    // L'une retrouvée il y a dix jours, l'autre avant-hier — chacune ses visites, à des jours qui ne se croisent pas.
+    base(banc, db => {
+      const poser = db.prepare(
+        `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, mot, proposee_le, close_le) VALUES (?, ?, ?, ?, 'resolue', 1, ?, ?, ?)`,
+      )
+      for (const [divin, ilYa, depuis] of [
+        [ancienne, 10, '2026-09-01'],
+        [recente, 2, '2026-08-01'],
+      ] as const) {
+        const quand = MIDI - ilYa * 86_400_000
+        motsDeLaLegende(legendeDe(divin)!).forEach((m, i) => {
+          if (m.cache) poser.run(idDe(banc, 'tom'), jourAvant(depuis, i), `${divin}-${i}`, divin, i, quand, quand)
+        })
+      }
+    })
+    await banc.redemarrer()
+
+    const annoncees = async () => (await sesAnnonces(banc, lea)).map(a => a.divin.key)
+    assert.deepEqual(await annoncees(), [recente], 'une à la fois, la plus récente d’abord')
+    assert.deepEqual(await annoncees(), [recente], 'pas touchée, elle reste')
+    assert.equal((await ecrire(banc.url, '/api/joueur/sphinx/annonce', { divin: recente }, lea)).status, 200)
+    assert.deepEqual(await annoncees(), [ancienne], 'touchée, la suivante vient')
+    assert.equal((await ecrire(banc.url, '/api/joueur/sphinx/annonce', { divin: ancienne }, lea)).status, 200)
+    assert.deepEqual(await annoncees(), [])
   } finally {
     await banc.close()
   }

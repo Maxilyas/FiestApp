@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon, type IconName } from './Icon'
-import { deNom, espacesFines } from '../format'
+import { duNom, espacesFines } from '../format'
 import { formatNumber } from '../../../shared/typographie'
 import { phraseDeLaProposition, phraseDuMerci, type AnnonceDeLAdministrateur } from '../../../shared/profil'
 import { MOT_MAX, NOTE_MAX, type QuestionDAnnonce } from '../../../shared/annonces'
@@ -14,7 +14,7 @@ const ICONE: Record<AnnonceDeLAdministrateur['sorte'], IconName> = {
   prenom: 'edit',
   annonce: 'megaphone',
   proposition: 'edit',
-  phrase: 'help',
+  phrase: 'sparkles',
   puits: 'arrow-down',
   legendaire: 'heart',
   divin: 'sparkles',
@@ -86,21 +86,24 @@ function AnnonceDuCadeau({ annonce: a, onRanger }: { annonce: Extract<AnnonceDeL
 }
 
 /**
- * La phrase d'un Divin retrouvée par tous, annoncée une fois en tête de
- * l'accueil (le Sphinx, le 24 novembre 2026) : couchée en bandeau, à la
- * place d'« À la une » le temps qu'elle se montre — en carte, elle faisait
- * défiler l'accueil de 190 px en 360 × 640. Toute la ligne mène à la fiche
- * du Divin dans l'album, où il choisit de la lire. Jamais un mot de la
- * phrase ; ceux qui l'ont retrouvée, oui — coupés au bout de la ligne, entiers
- * au lecteur d'écran.
+ * La phrase d'un Divin retrouvée par tous, en tête de l'accueil (le Sphinx,
+ * le 24 novembre 2026) : couchée en bandeau, à la place d'« À la une » le
+ * temps qu'elle se montre — en carte, elle faisait défiler l'accueil de
+ * 190 px en 360 × 640. Toute la ligne mène à la fiche du Divin dans l'album,
+ * où il choisit de la lire. **Elle reste tant qu'il ne l'a pas touchée**, ou
+ * fermée de sa croix (`onFermer`), et ses étincelles luisent (le retour du
+ * propriétaire du 9 décembre 2026 : « pas assez visible », elle ne paraissait
+ * qu'à un seul accueil, qu'on l'ait lue ou non). Jamais un mot de la phrase ;
+ * ceux qui l'ont retrouvée, oui — coupés au bout de la ligne, entiers au
+ * lecteur d'écran.
  */
-function AnnonceDeLaPhrase({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeLAdministrateur, { sorte: 'phrase' }>; onVoir?: () => void }) {
-  const titre = espacesFines(`La phrase ${deNom(a.divin.nom)} est retrouvée`)
+function AnnonceDeLaPhrase({ annonce: a, onVoir, onFermer }: { annonce: Extract<AnnonceDeLAdministrateur, { sorte: 'phrase' }>; onVoir?: () => void; onFermer?: () => void }) {
+  const titre = espacesFines(`La phrase ${duNom(a.divin.nom)} est retrouvée`)
   const grace = espacesFines(graceA(a.grace, a.autres))
   const contenu = (
     <>
       <span className="annonce-phrase-icone" aria-hidden="true">
-        <Icon name="help" />
+        <Icon name="sparkles" />
       </span>
       <span className="annonce-phrase-texte">
         <b>{titre}</b>
@@ -113,13 +116,19 @@ function AnnonceDeLaPhrase({ annonce: a, onVoir }: { annonce: Extract<AnnonceDeL
     </>
   )
   return (
-    <li className="annonce-phrase">
+    // La croix est un second bouton, à côté de la ligne et non dedans : un bouton ne se pose pas dans un autre.
+    <li className={'annonce-phrase annonce-retrouvee' + (onFermer ? ' annonce-a-fermer' : '')}>
       {onVoir ? (
         <button type="button" className="annonce-phrase-ligne" aria-label={`${titre}, ${grace}. La voir dans ton album`} onClick={onVoir}>
           {contenu}
         </button>
       ) : (
         <span className="annonce-phrase-ligne">{contenu}</span>
+      )}
+      {onFermer && (
+        <button type="button" className="annonce-phrase-fermer" aria-label={`Fermer l’annonce de la phrase ${duNom(a.divin.nom)}`} onClick={onFermer}>
+          <Icon name="x" />
+        </button>
       )}
     </li>
   )
@@ -364,15 +373,18 @@ export function CarteDeLAdministrateur({
   prenom,
   onRanger,
   onRepondre,
+  onFermer,
 }: {
   annonce: AnnonceDeLAdministrateur
   prenom: string
   onRanger?: () => void
   /** Sa réponse à la question de l'annonce, s'il y en a une : rend les confettis qu'elle rapporte. Sans elle, l'aperçu. */
   onRepondre?: (reponse: number | string) => Promise<number>
+  /** La croix d'une phrase retrouvée, qui reste jusqu'à ce qu'on la touche : la fermer sans passer par l'album. */
+  onFermer?: () => void
 }) {
   const [merci, setMerci] = useState<number | null>(null)
-  if (a.sorte === 'phrase') return <AnnonceDeLaPhrase annonce={a} onVoir={onRanger} />
+  if (a.sorte === 'phrase') return <AnnonceDeLaPhrase annonce={a} onVoir={onRanger} onFermer={onFermer} />
   if (a.sorte === 'puits') return <AnnonceDuPuits annonce={a} onVoir={onRanger} />
   if (a.sorte === 'annee') return <AnnonceDeLAnnee annonce={a} onVoir={onRanger} />
   if (a.sorte === 'divin') return <AnnonceDuDivin annonce={a} onVoir={onRanger} />

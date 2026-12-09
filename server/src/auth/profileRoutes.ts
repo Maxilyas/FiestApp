@@ -95,8 +95,8 @@ interface ProfileApiDeps {
    */
   collectionneurs?: Pick<Collectionneurs, 'resume'>
   /**
-   * Le Sphinx de l'accueil : les phrases retrouvées par tous qu'il annonce,
-   * une fois, en tête de l'accueil (`annoncesDeLAccueil`, de sa mémoire) — sa
+   * Le Sphinx de l'accueil : la phrase retrouvée par tous qu'il annonce en tête
+   * de l'accueil, jusqu'à ce qu'il la touche (`annoncesDeLAccueil`, de sa mémoire) — sa
    * page ouverte pour ce profil seulement (`ferme`), sans quoi la carte
    * mènerait à un album qui n'en dit rien.
    */
@@ -288,8 +288,8 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     // signalements qui ont servi, ses annonces à tous — dits une fois, son
     // téléphone retient le reste.
     const annonces = profiles.annoncesDe(rec, lue?.dons ?? [], Date.now(), mercis, lue?.aTous ?? [], lue?.cadeaux ?? [])
-    // Et les phrases retrouvées par tous, une fois chacune — celles déjà annoncées lues dans le même lot ; de la mémoire du
-    // Sphinx, sans un aller-retour de plus. Ce qui y tomberait n'ôte qu'elles.
+    // Et la phrase retrouvée par tous, jusqu'à ce qu'il la touche — celles qu'il a touchées lues dans le même lot ; de la
+    // mémoire du Sphinx, sans un aller-retour de plus. Ce qui y tomberait n'ôte qu'elle.
     if (lue && deps.sphinx && sphinxOuvert) {
       try {
         annonces.unshift(...deps.sphinx.sphinx.annoncesDeLAccueil(new Set(lue.phrasesAnnoncees), deps.maintenant(), ANNONCE_MS))
@@ -330,7 +330,8 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     }
     // Et la première descente d'un Divin, une fois — à tous, le Sphinx ouvert ou non : un Divin descendu se voit dans la
     // collection de chacun (le 6 décembre 2026). Une seule à la fois, et pas sur un autre bandeau — une phrase retrouvée,
-    // le puits descellé — : l'un sur l'autre, ils faisaient défiler l'accueil ; elle attend l'accueil d'après. Sans la
+    // le puits descellé — : l'un sur l'autre, ils faisaient défiler l'accueil ; elle attend un accueil sans eux — celui
+    // d'après le puits, celui d'après la phrase touchée (elle reste jusque-là). Sans la
     // lecture de ses annonces déjà vues, rien : elle reviendrait à chaque accueil. Ce qui y tomberait n'ôte qu'elle.
     if (lue && deps.sphinx && !annonces.some(a => a.sorte === 'phrase' || a.sorte === 'puits')) {
       try {
@@ -341,7 +342,7 @@ export function mountProfileApi(app: Express, deps: ProfileApiDeps) {
     }
     // Et son année, tant qu'il ne l'a pas ouverte, là où sa page s'ouvre à lui : de mémoire — ce qu'il a déjà ouvert vient
     // du même lot que ses phrases annoncées —, sans un aller-retour de plus. Jamais sur un autre bandeau — une phrase
-    // retrouvée, le puits descellé, une descente — : eux ne se disent qu'une fois, elle revient à l'accueil d'après.
+    // retrouvée, le puits descellé, une descente — : elle revient à un accueil sans eux.
     if (lue && deps.annee && anneeOuverte && !annonces.some(a => a.sorte === 'phrase' || a.sorte === 'puits' || a.sorte === 'divin')) {
       const annonce = annonceDeLAnnee(deps.annee.anneeDuJour(), new Set(lue.phrasesAnnoncees), true)
       if (annonce) annonces.unshift(annonce)

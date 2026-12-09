@@ -7,7 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { de, deNom, espacesFines, formatNumber, place, rang } from '../../shared/typographie'
+import { de, deNom, duNom, espacesFines, formatNumber, place, rang } from '../../shared/typographie'
 import { defaultSettings, normalizeSettings, reglagesAuNom, titreChoisi, titreDeCloture } from '../../shared/space'
 
 const FINE = ' '
@@ -22,6 +22,19 @@ test('« de » s’élide devant une voyelle et un h, pas devant une consonne ni
   assert.equal(deNom('Yann'), 'de Yann')
   assert.equal(de('🎉 Team'), 'de ', 'ce qui n’est pas une lettre garde « de »')
   assert.equal(de(''), 'de ')
+})
+
+test('« du Lotus Sacré », « de l’Arbre-Monde » : l’article d’un nom se contracte, un nom sans article passe par « de »', () => {
+  // Les noms des Divins (`shared/divins.ts`) : la phrase retrouvée s'annonçait « de Le Lotus Sacré ».
+  assert.equal(duNom('Le Lotus Sacré'), 'du Lotus Sacré')
+  assert.equal(duNom('L’Arbre-Monde'), 'de l’Arbre-Monde')
+  assert.equal(duNom("L'Ange Déchu"), 'de l’Ange Déchu', 'l’apostrophe droite aussi')
+  assert.equal(duNom('La Licorne'), 'de la Licorne')
+  assert.equal(duNom('Les Gémeaux'), 'des Gémeaux')
+  assert.equal(duNom('Osiris'), 'd’Osiris')
+  assert.equal(duNom('Thot'), 'de Thot')
+  assert.equal(duNom('Lea'), 'de Lea', 'un prénom qui commence comme un article n’en est pas un')
+  assert.equal(duNom('Lena'), 'de Lena')
 })
 
 test('un espace neuf s’appelle « La soirée d’Antoine », et l’ancien défaut suit', () => {
