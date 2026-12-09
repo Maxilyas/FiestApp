@@ -437,7 +437,7 @@ L'énigme déchirée du Sphinx (le plan du 9 décembre 2026, `server/src/core/en
 
 - **Colonnes clés** : `rang` (la clé, de 1 en 1), `enigme` (le numéro de sa pièce dans la réserve), `ouverte` (le jour de Paris de son ouverture), `ouverte_le`, `close_le`, `issue` (`resolue`, ou `reprise` : sept jours sans réponse), `par` (le profil qui l'a dite au Sphinx), `divin` et `mot` (le mot soufflé à tous : son Divin et sa place dans la légende).
 - **Espace** : non.
-- **Écrite par** : `ProfileStore.poserLaCommuneDuSphinx` — ouverte par la première lecture d'un habitué qui la tire, un jour où la précédente est close (`ON CONFLICT(rang) DO NOTHING` : deux serveurs tirent la même), reprise par la lecture qui s'aperçoit de ses sept jours (à l'heure de sa reprise, jamais à celle de la lecture) — ; `resoudreLaCommuneDuSphinx`, une fois, par la bonne réponse (`WHERE close_le IS NULL`). Éteinte en ligne tant que ses écrans ne sont pas prêts (`ENIGME_DECHIREE_EN_LIGNE`) : seuls le banc et les photos l'écrivent.
+- **Écrite par** : `ProfileStore.poserLaCommuneDuSphinx` — ouverte par la première lecture d'un habitué qui la tire, un jour où la précédente est close (`ON CONFLICT(rang) DO NOTHING` : deux serveurs tirent la même), reprise par la lecture qui s'aperçoit de ses sept jours (à l'heure de sa reprise, jamais à celle de la lecture) — ; `resoudreLaCommuneDuSphinx`, une fois, par la bonne réponse (`WHERE close_le IS NULL`). Allumée en ligne avec ses écrans (`ENIGME_DECHIREE_EN_LIGNE`, le 9 décembre 2026).
 - **Lue par** : `ProfileStore.communeDuSphinx` (la dernière, ses parts et les pièces déjà posées à quelqu'un, d'un lot, puis tenue en mémoire par `Sphinx`, relue au plus toutes les minutes).
 - **Effacée par** : jamais.
 

@@ -174,8 +174,9 @@ export interface QuizServerOptions {
    */
   phraseInventeeDuSphinx?: string
   /**
-   * L'énigme déchirée du Sphinx (`core/enigmeDechiree.ts`, le plan du 9 décembre 2026) : les épreuves et les photos
-   * l'allument ; en ligne, elle attend ses écrans (`ENIGME_DECHIREE_EN_LIGNE`).
+   * L'énigme déchirée du Sphinx (`core/enigmeDechiree.ts`, le plan du 9 décembre 2026) : allumée en ligne
+   * (`ENIGME_DECHIREE_EN_LIGNE`) ; le banc l'éteint d'office, pour les épreuves des visites seul à seul, et les siennes
+   * l'allument.
    */
   enigmeDechiree?: boolean
   /**

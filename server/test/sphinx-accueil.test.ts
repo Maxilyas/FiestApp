@@ -945,9 +945,9 @@ test('un problème à choisir se joue d’un seul toucher : une mauvaise proposi
 //
 // Le plan du 9 décembre 2026 (`retours/2026-12-09/l-enigme-dechiree/`) : une
 // seule énigme à la fois, la même pour tous les habitués, déchirée en
-// morceaux. Le banc l'allume (`enigmeDechiree`) ; en ligne, elle attend ses
-// écrans. Les pièces en vers qui se déchirent seulement : celles d'un problème
-// ne répondent pas par `acceptees`.
+// morceaux. Allumée en ligne avec ses écrans ; le banc l'éteint d'office, et
+// ces épreuves l'allument (`enigmeDechiree`). Les pièces en vers qui se
+// déchirent seulement : celles d'un problème ne répondent pas par `acceptees`.
 
 const COMMUNES = enigmesDuSphinx().filter(e => e.sorte !== 'probleme' && morceauxDe(e))
 

@@ -4,6 +4,19 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
+## L'énigme déchirée (depuis le 9 décembre 2026)
+
+Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan et sa maquette, `retours/2026-12-09/l-enigme-dechiree/` ; la décision, « L'énigme déchirée », `docs/architecture/decisions.md`). Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finit sous ses règles, puis le Sphinx ne pose plus que l'énigme déchirée.
+
+- **Une seule énigme à la fois, la même pour tous les habitués, déchirée en morceaux** : trois pour une charade et un problème à un nombre, trois ou quatre pour une énigme en vers. Seules celles qu'un morceau seul ne résout pas, au test à l'aveugle.
+- **L'intro, une fois** : « Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec. » — puis le parchemin paraît déchiré, son morceau parmi les autres. À qui ne l'a jamais vu, la présentation des Divins d'abord, sans le reproche. Ensuite, d'une réplique : « Ton morceau du jour. Les autres t'attendent quelque part… »
+- **Son morceau en clair, les autres chez qui ils sont** : « chez Tom et Inès », ses amis d'abord, ou « personne encore » ; un morceau de plus chaque jour où il passe, tant qu'il lui en manque — seul, il la tient entière en trois ou quatre jours ; à plusieurs, dès le premier.
+- **Trois essais chacun**, et **ce que le groupe a tenté**, sous le parchemin, la plus récente d'abord, avec le prénom de chacun : « non », ou « ça brûle ». Une réponse déjà tentée, par lui ou par un autre, ne coûte rien. Pas de langue au chat : l'énigme est à tous.
+- **« Envoyer mon morceau »** : le partage du téléphone, sinon la copie — ses vers seuls, sans numéro ni livre, et le lien de l'appli. Une image du morceau viendra ensuite.
+- **Résolue, le même mot pour tous ceux qui la tenaient** — un mot que personne n'avait dans la phrase du Divin du moment. « Exact » chez qui l'a dite ; chez les autres, à leur prochain accueil, une fois : « Inès me l'a dite. C'était … », le mot qui vole, « Vous étiez six : chacun reçoit le mot. » La suivante s'ouvre le lendemain.
+- **Sept jours sans que personne la dise** : le Sphinx la reprend, dit sa réponse à chacun, et pas de mot ce jour-là ; une autre s'ouvre le jour même.
+- Son numéro, son livre et le lien de sa page ne paraissent qu'avec sa solution, comme ceux d'une visite.
+
 ## Qui il visite, et quand
 
 - **Un habitué** : un profil qui a joué au moins quatre des sept derniers jours (heure de Paris), tous modes confondus — quiz du jour, campagne, Cabinet, soirées qui comptent. Les nombres vivent dans [les barèmes](../reference/baremes.md).

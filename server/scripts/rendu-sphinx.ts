@@ -64,6 +64,34 @@ const enigme = (numero: (typeof DE_LA_MAQUETTE)[number]): Enigme => {
   if (!e) throw new Error(`l’énigme n° ${numero} n’est plus dans la réserve`)
   return e
 }
+/**
+ * L'énigme déchirée (le plan du 9 décembre 2026) se photographie sur des pièces inventées, jamais sur une du livre :
+ * l'ombre, celle de sa maquette, que le propriétaire a vue ; puis la bougie, inventée pour sa reprise.
+ */
+const inventee = (numero: string, vers: string[], solution: string, presque: string[]): Enigme => ({
+  numero,
+  sorte: 'enigme',
+  difficulte: 'moyenne',
+  vers,
+  solution,
+  acceptees: [],
+  presque,
+  page: '1',
+  facSimile: 'https://fr.wikisource.org/',
+})
+const L_OMBRE = inventee(
+  '9001',
+  ['Je te suis pas à pas sans jamais te toucher,', 'Plus grande le matin, je rapetisse à midi,', 'Le soir je m’allonge, et la nuit je m’enfuis.', 'Éteins la lumière : tu ne me verras plus.'],
+  'L’ombre',
+  ['le reflet'],
+)
+const LA_BOUGIE = inventee(
+  '9002',
+  ['Plus je vis, plus je rapetisse,', 'Je pleure sans avoir de chagrin,', 'On m’allume quand le jour finit,', 'Et un souffle suffit à ma fin.'],
+  'La bougie',
+  ['la chandelle'],
+)
+
 /** Une réponse qui brûle (elle ne coûte pas d'essai), une fausse, la juste : lues dans la réserve, jamais écrites au journal. */
 const reponses = (e: Enigme) => ({ brule: e.presque[0], fausse: 'la pluie', juste: e.acceptees[0] ?? e.solution })
 
@@ -939,6 +967,125 @@ try {
       await page.locator('.album-phrase').scrollIntoViewIfNeeded()
       await page.waitForTimeout(1600)
       await photo(page, cas, 'l-album', PETIT)
+      await ctx.close()
+    }
+  }
+
+  // ── L'énigme déchirée (le plan du 9 décembre 2026) : la même pour tous, un morceau chacun. Oscar, que le Sphinx connaît,
+  // entend l'intro — il sait leurs petits messages —, tente deux réponses et la remet à plus tard ; Jade, qui ne l'a
+  // jamais vu, entend les Divins d'abord, lit ce qu'Oscar a tenté et la résout ; Oscar apprend la fin et reçoit le même
+  // mot ; puis une autre, que personne ne dit en sept jours, et le Sphinx la reprend. Toujours en dernier : le banc garde
+  // l'énigme déchirée allumée pour tout ce qui suivrait. ──
+  if (veut('dechiree')) {
+    const oscar = await inscrireProfil(banc.url, 'oscar', 'Oscar', '🐯')
+    const jade = await inscrireProfil(banc.url, 'jade', 'Jade', '🐰')
+    habitue('oscar')
+    habitue('jade')
+    sonLoup('oscar')
+    // Le Sphinx lui est déjà apparu : une visite d'il y a un mois, résolue.
+    motsDeTous('oscar', [caches[0]])
+    await banc.redemarrer({ reglages: { enigmeDechiree: true, enigmesDuSphinx: [L_OMBRE] } })
+    {
+      const cas = 'dechiree-oscar'
+      const { ctx, page } = await telephone({ cookie: oscar, ecran: PETIT })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      await replique(page, cas, 'psst', PETIT)
+      await replique(page, cas, 'je-sais-tout', PETIT)
+      await replique(page, cas, null, PETIT)
+      await replique(page, cas, 'une-seule', PETIT)
+      await page.waitForSelector('.sx-dechiree.sx-montre', { timeout: 15000 })
+      await page.waitForTimeout(700)
+      await replique(page, cas, 'dechiree', PETIT)
+      await page.waitForTimeout(300)
+      await replique(page, cas, 'ton-morceau', PETIT)
+      await page.waitForTimeout(600)
+      await replique(page, cas, 'rassemblez', PETIT)
+      await page.waitForSelector('#sx-reponse', { timeout: 15000 })
+      await quandIlADit(page, 'Qui suis-je')
+      await photo(page, cas, 'le-parchemin', PETIT)
+      await repondre(page, 'la lune')
+      await quandIlADit(page, 'Encore')
+      await photo(page, cas, 'une-fausse', PETIT)
+      await repondre(page, 'le reflet')
+      await quandIlADit(page, 'Tu brûles')
+      await photo(page, cas, 'ca-brule', PETIT)
+      await page.locator('.sx-dechiree .sx-plus-tard').tap()
+      await quandIlADit(page, 'Prends ton temps')
+      await replique(page, cas, 'plus-tard', PETIT)
+      await page.waitForSelector('.sx-epingle', { timeout: 20000 })
+      await page.waitForTimeout(600)
+      await photo(page, cas, 'l-epingle', PETIT, { surAccueil: true })
+      await ctx.close()
+    }
+    // Une minute plus tard : l'horloge du banc ne bouge pas seule, et l'écoute d'Oscar tomberait à la milliseconde de la
+    // réponse de Jade — sa fin passerait pour déjà dite.
+    horloge.t += 60_000
+    {
+      const cas = 'dechiree-jade'
+      const { ctx, page } = await telephone({ cookie: jade, ecran: MOYEN })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      // Elle ne l'a jamais vu : la présentation des Divins, puis la règle, sans le reproche.
+      for (let i = 0; i < 6; i++) await replique(page, cas, i === 5 ? 'le-divin-du-moment' : null, MOYEN)
+      await replique(page, cas, 'une-seule', MOYEN)
+      await replique(page, cas, null, MOYEN)
+      await replique(page, cas, null, MOYEN)
+      await replique(page, cas, null, MOYEN)
+      await page.waitForSelector('#sx-reponse', { timeout: 15000 })
+      await page.waitForTimeout(600)
+      await photo(page, cas, 'ce-qu-oscar-a-tente', MOYEN)
+      await page.locator('.sx-tente').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      await photo(page, cas, 'la-liste', MOYEN)
+      await repondre(page, L_OMBRE.solution)
+      await quandIlADit(page, 'Exact')
+      await photo(page, cas, 'exact', MOYEN)
+      await page.waitForSelector('.sx-mot-vole.sx-montre', { timeout: 15000 })
+      await page.waitForTimeout(500)
+      await photo(page, cas, 'le-mot', MOYEN)
+      await page.waitForFunction(() => !!(globalThis as any).document.querySelector('.sx-focus .phrase-sien'), null, { timeout: 15000 })
+      // Le mot rangé, puis combien ils étaient — chacun reçoit le même —, puis l'énigme de demain.
+      await replique(page, cas, 'pour-tous', MOYEN)
+      await replique(page, cas, 'demain', MOYEN)
+      await page.waitForURL(/\/profil#collection-avatars-divin/, { timeout: 20000 })
+      await ctx.close()
+    }
+    horloge.t += 60_000
+    {
+      const cas = 'dechiree-la-fin'
+      const { ctx, page } = await telephone({ cookie: oscar, ecran: PETIT })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      await quandIlADit(page, 'me l’a dite')
+      await replique(page, cas, 'jade-l-a-dite', PETIT)
+      await page.waitForFunction(() => !!(globalThis as any).document.querySelector('.sx-focus .phrase-sien'), null, { timeout: 15000 })
+      await replique(page, cas, 'pour-tous', PETIT)
+      await replique(page, cas, 'demain', PETIT)
+      await page.waitForURL(/\/profil#collection-avatars-divin/, { timeout: 20000 })
+      await ctx.close()
+    }
+    // Le lendemain, une autre ; puis huit jours sans que personne la dise : le Sphinx la reprend.
+    horloge.t += 24 * 3_600_000
+    habitue('oscar')
+    await banc.redemarrer({ reglages: { enigmesDuSphinx: [L_OMBRE, LA_BOUGIE] } })
+    {
+      const { ctx, page } = await telephone({ cookie: oscar, ecran: PETIT })
+      await accueil(page)
+      await quandIlADit(page, 'Ton morceau du jour')
+      await photo(page, 'dechiree-lendemain', 'son-morceau', PETIT)
+      await ctx.close()
+    }
+    horloge.t += 8 * 24 * 3_600_000
+    habitue('oscar')
+    await banc.redemarrer()
+    {
+      const cas = 'dechiree-reprise'
+      const { ctx, page } = await telephone({ cookie: oscar, ecran: PETIT })
+      await accueil(page)
+      await quandIlADit(page, 'Je la reprends')
+      await replique(page, cas, 'je-la-reprends', PETIT)
+      await replique(page, cas, 'pas-de-mot', PETIT)
       await ctx.close()
     }
   }

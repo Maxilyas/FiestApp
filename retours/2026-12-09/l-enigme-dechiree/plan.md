@@ -271,6 +271,17 @@ ligne.
   le mot de personne ; une phrase dévoilée se lit (« La lire »).
 - **Éteinte en ligne jusqu'au lot 3** (`ENIGME_DECHIREE_EN_LIGNE`) : le
   serveur est prêt et joué au banc, les écrans viennent ensuite.
+- **Le lot 3, les écrans, l'allume** : l'intro, le parchemin déchiré, ce que
+  le groupe a tenté, la fin dite à chacun, la reprise, l'épingle, et
+  « Envoyer mon morceau » en texte (son image reste au lot 4, avec les
+  charades morceau par morceau). Regardés au téléphone sur deux pièces
+  inventées (`rendu-sphinx.ts`, le cas `dechiree`) : le livre de l'énigme ne
+  paraît qu'une fois close — ses deux lignes poussaient les gestes sous le
+  Sphinx en 360 × 640. Le Sphinx dit « Inès me l'a dite » plutôt que
+  « l'a dit au Sphinx » : c'est lui qui parle.
+- **Reste à faire** : le QG ne montre pas encore les énigmes communes (leurs
+  morceaux, leurs participants, leur issue) — ses comptes les écartent des
+  visites ; l'image du morceau ; plus de pièces du livre à déchirer.
 
 ## Les questions au propriétaire
 

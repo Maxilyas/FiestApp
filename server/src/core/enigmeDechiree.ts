@@ -16,11 +16,14 @@ import { minuitDe } from '../../../shared/qg'
 import { JOURS_AVANT_LA_REPRISE } from '../../../shared/sphinx'
 
 /**
- * Le code de l'énigme déchirée part éteint en ligne, tant que ses écrans ne sont
- * pas prêts (le lot 3 du plan) : le Sphinx pose ses énigmes seul à seul. Les
- * épreuves et les photos l'allument (`enigmeDechiree`, `QuizServerOptions`).
+ * L'énigme déchirée, allumée en ligne avec ses écrans (le lot 3 du plan, le
+ * 9 décembre 2026) : le Sphinx ne pose plus de visite seul à seul — celle qui
+ * reste ouverte finit sous ses règles. Le banc garde les visites seul à seul,
+ * que ses épreuves jouent encore ; celles de l'énigme déchirée l'allument
+ * (`enigmeDechiree`, `QuizServerOptions`). Éteinte ici, tout revient comme avant :
+ * ses lignes restent en base, sans lecteur.
  */
-export const ENIGME_DECHIREE_EN_LIGNE = false
+export const ENIGME_DECHIREE_EN_LIGNE = true
 
 /**
  * Les lignes d'une pièce, dans l'ordre où ses morceaux les découpent : les vers
