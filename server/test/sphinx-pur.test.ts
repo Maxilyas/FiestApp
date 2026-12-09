@@ -48,6 +48,7 @@ import { DIVINS } from '../../shared/divins'
 import { AUCUNE_ACTIVITE, type ActiviteDuJour } from '../../shared/missions'
 import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, essaisDe, pourToiDAbord, visagesDe } from '../../shared/sphinx'
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
+import { enMorceaux, lignesDe, lireLesMorceaux, morceauxDe } from '../src/core/enigmeDechiree'
 import { jourAvant } from '../../shared/jour'
 import { hasardDe } from '../../shared/missions'
 
@@ -704,4 +705,51 @@ test('un problème sur trois est redoutable, passé ses premières visites ; les
   assert.ok(enVers > 0.17 && enVers < 0.23, `énigmes en vers : ${enVers.toFixed(3)} de difficiles`)
   // Ses premières visites, un problème facile quand même.
   for (let i = 0; i < 50; i++) assert.equal(choisirLEnigme(trois('probleme'), new Set(), VISITES_FACILES - 1, hasardDe(`f|${i}`))?.difficulte, 'facile')
+})
+
+// ── L'énigme déchirée : ses morceaux ────────────────────────────────────────
+//
+// Le plan du 9 décembre 2026 (`retours/2026-12-09/l-enigme-dechiree/`) : une
+// seule énigme pour tous, déchirée — trois morceaux pour une charade et un
+// problème, trois ou quatre pour une énigme en vers. Aucune réponse ici : des
+// places de lignes.
+
+test('une pièce se déchire en morceaux d’un seul tenant, les plus longs d’abord, chaque ligne une fois', () => {
+  assert.deepEqual(enMorceaux(4, 4), [[0], [1], [2], [3]])
+  assert.deepEqual(enMorceaux(5, 3), [[0, 1], [2, 3], [4]])
+  assert.deepEqual(enMorceaux(6, 3), [[0, 1], [2, 3], [4, 5]])
+  assert.deepEqual(enMorceaux(7, 4), [[0, 1], [2, 3], [4, 5], [6]])
+  assert.deepEqual(enMorceaux(3, 2), [[0, 1], [2]])
+  const vers = (n: number, sorte: Enigme['sorte'] = 'enigme'): Enigme => ({ ...enigme('32'), sorte, vers: Array.from({ length: n }, (_, i) => `Vers ${i}`) })
+  // Une énigme : quatre vers, quatre morceaux ; cinq ou six, trois ; sept ou huit, quatre — un couplet au plus chacun.
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(n => morceauxDe(vers(n))?.length ?? 0), [0, 0, 0, 4, 3, 3, 4, 4])
+  assert.ok([4, 5, 6, 7, 8].every(n => morceauxDe(vers(n))!.every(m => m.length <= 2)))
+  // Une charade : trois morceaux dès trois vers.
+  assert.deepEqual([2, 3, 4, 6].map(n => morceauxDe(vers(n, 'charade'))?.length ?? 0), [0, 3, 3, 3])
+  // Un problème à nombre : ses paragraphes en deux, sa question à part ; à choisir, jamais en commun.
+  assert.deepEqual(lignesDe(PASSEUR), [...PASSEUR.probleme!.recit, PASSEUR.probleme!.question])
+  assert.deepEqual(morceauxDe(PASSEUR), [[0, 1], [2], [3]])
+  assert.equal(morceauxDe(PASSEUR_A_CHOISIR), null, 'trois essais chacun essaieraient toutes ses propositions')
+  // Jugée à l'aveugle, elle ne se déchire pas ; un découpage écrit à la main passe devant la règle.
+  assert.equal(morceauxDe({ ...vers(6), commune: false }), null)
+  assert.deepEqual(morceauxDe({ ...vers(6), morceaux: [[0], [1, 2, 3], [4, 5]] }), [[0], [1, 2, 3], [4, 5]])
+})
+
+test('un découpage écrit à la main se vérifie : chaque ligne une fois, dans l’ordre, deux morceaux au moins', () => {
+  assert.deepEqual(lireLesMorceaux([[0, 1], [2], [3]], 4), [[0, 1], [2], [3]])
+  for (const faux of [[[0, 1, 2, 3]], [[0, 1], [1, 2, 3]], [[0], [2, 3]], [[0, 1], [3, 2]], [[0, 1], []], 'tout', null, [[0, 1], ['2', 3]]]) {
+    assert.equal(lireLesMorceaux(faux, 4), undefined, JSON.stringify(faux))
+  }
+})
+
+test('la réserve livrée : chaque pièce en commun se déchire sur toutes ses lignes, et assez restent pour plusieurs semaines', () => {
+  const communes = enigmesDuSphinx().filter(e => morceauxDe(e))
+  for (const e of communes) {
+    const m = morceauxDe(e)!
+    assert.ok(m.length >= 3 && m.length <= 4, `pièce ${e.numero} : ${m.length} morceaux`)
+    assert.deepEqual(m.flat(), lignesDe(e).map((_, i) => i), `pièce ${e.numero} : chaque ligne une fois`)
+  }
+  // Le test à l'aveugle du 9 décembre 2026 en a écarté trente-huit : un morceau seul les résolvait.
+  assert.ok(communes.length >= 60, `${communes.length} pièces en commun`)
+  assert.ok(enigmesDuSphinx().filter(e => e.commune === false).length >= 30)
 })

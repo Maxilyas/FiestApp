@@ -5,6 +5,7 @@ import { LIGNES_A_PART_DU_SPHINX, type DescenteDUnDivin, type LigneDuSphinx, typ
 import type { CampagneStore } from './campagne'
 import type { JourStore } from './jour'
 import { legendeDe } from './divins'
+import { lireLesMorceaux } from './enigmeDechiree'
 import { tronquer } from '../../../shared/avatars'
 import { DIVINS, divin as leDivin, type DivinDeTous, type DivinsDeTous, type LegendeLue } from '../../../shared/divins'
 import { jourAvant, jourDe } from '../../../shared/jour'
@@ -180,6 +181,13 @@ export interface Enigme {
   facSimile: string
   /** Un problème : son récit, sa question, sa réponse et sa solution. */
   probleme?: ProblemeDeLaReserve
+  /**
+   * L'énigme déchirée (le 9 décembre 2026, `core/enigmeDechiree.ts`) : un découpage écrit à la main, qui passe devant la
+   * règle (`morceauxDe`) — les places de ses lignes, morceau par morceau.
+   */
+  morceaux?: number[][]
+  /** Jugée à l'aveugle, un morceau seul la résout : elle ne se pose pas en commun (`server/scripts/sphinx-morceaux.ts`). */
+  commune?: false
 }
 
 const FICHIER_DES_ENIGMES = path.join(SERVEUR, 'content/sphinx/enigmes.json')
@@ -204,18 +212,20 @@ function laReserve(): { recueil: string; enigmes: Enigme[] } {
       const x = e as Record<string, unknown>
       const difficulte = x.difficulte === 'facile' || x.difficulte === 'moyenne' || x.difficulte === 'difficile' ? x.difficulte : null
       if (!texte(x.numero) || !difficulte || !texte(x.solution)) return []
+      const vers = textes(x.vers)
       return [
         {
           numero: texte(x.numero),
           sorte: x.sorte === 'charade' ? 'charade' : 'enigme',
           difficulte,
-          vers: textes(x.vers),
+          vers,
           solution: texte(x.solution),
           ...(texte(x.cle) && { cle: texte(x.cle) }),
           acceptees: textes(x.acceptees),
           presque: textes(x.presque),
           page: texte(x.page),
           facSimile: texte(x.fac_simile),
+          ...enCommun(x, vers.length),
         },
       ]
     })
@@ -249,9 +259,28 @@ function lesProblemes(): Enigme[] {
     const difficulte = x.difficulte === 'facile' || x.difficulte === 'moyenne' || x.difficulte === 'difficile' ? x.difficulte : null
     if (!probleme || !texte(x.numero) || !difficulte || !texte(x.solution)) return []
     return [
-      { numero: texte(x.numero), sorte: 'probleme', difficulte, vers: [], solution: texte(x.solution), acceptees: [], presque: [], page: '', facSimile: probleme.source.lien ?? '', probleme },
+      {
+        numero: texte(x.numero),
+        sorte: 'probleme',
+        difficulte,
+        vers: [],
+        solution: texte(x.solution),
+        acceptees: [],
+        presque: [],
+        page: '',
+        facSimile: probleme.source.lien ?? '',
+        probleme,
+        // Ses lignes à déchirer : ses paragraphes, puis sa question (`lignesDe`).
+        ...enCommun(x, probleme.recit.length + 1),
+      },
     ]
   })
+}
+
+/** Ce que la réserve dit d'une pièce pour l'énigme déchirée : son découpage écrit à la main, vérifié, et son exclusion. */
+function enCommun(x: Record<string, unknown>, lignes: number): Pick<Enigme, 'morceaux' | 'commune'> {
+  const morceaux = lireLesMorceaux(x.morceaux, lignes)
+  return { ...(morceaux && { morceaux }), ...(x.commune === false && { commune: false as const }) }
 }
 
 /** Un problème tel que le fichier le dit, vérifié champ par champ ; null s'il ne se pose pas. */

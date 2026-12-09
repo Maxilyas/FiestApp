@@ -245,6 +245,17 @@ de joueurs par énigme (tenu un morceau, tenté, résolu), qui la résout seul
 grâce au filet, si les inscriptions de mots continuent, et si le noyau
 grandit.
 
+## Les décisions du propriétaire (le 9 décembre 2026)
+
+« D'accord pour toutes tes recommandations. La 6 on accepte, on part du
+principe que les gens vont jouer le jeu. » Donc : trois essais par personne et
+par énigme ; chaque réponse fausse visible de tous, avec son prénom ; une
+énigme que personne ne résout en sept jours, le Sphinx la reprend et dit sa
+réponse, sans mot ce jour-là ; trois morceaux pour une charade et un problème,
+trois ou quatre pour une énigme en vers ; les habitués seuls, comme
+aujourd'hui ; et les vers restent ceux du livre, même s'ils se retrouvent en
+ligne.
+
 ## Les questions au propriétaire
 
 Chacune avec ma recommandation — la maquette la montre.
