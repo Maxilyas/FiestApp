@@ -48,7 +48,26 @@ import { DIVINS } from '../../shared/divins'
 import { AUCUNE_ACTIVITE, type ActiviteDuJour } from '../../shared/missions'
 import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, essaisDe, pourToiDAbord, visagesDe } from '../../shared/sphinx'
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
-import { enMorceaux, lignesDe, lireLesMorceaux, morceauxDe } from '../src/core/enigmeDechiree'
+import {
+  POIDS_EN_COMMUN,
+  choisirLaCommune,
+  dejaTentee,
+  enMorceaux,
+  estOuverte,
+  finDe,
+  lignesDe,
+  lireLesMorceaux,
+  lireLesTentatives,
+  morceauADonner,
+  morceauxDe,
+  motDeLaCommune,
+  repriseDue,
+  repriseLe,
+  uneNeuvePeutSOuvrir,
+  type CommuneLue,
+  type PartDUnHabitue,
+  type TentativeLue,
+} from '../src/core/enigmeDechiree'
 import { jourAvant } from '../../shared/jour'
 import { hasardDe } from '../../shared/missions'
 
@@ -752,4 +771,95 @@ test('la réserve livrée : chaque pièce en commun se déchire sur toutes ses l
   // Le test à l'aveugle du 9 décembre 2026 en a écarté trente-huit : un morceau seul les résolvait.
   assert.ok(communes.length >= 60, `${communes.length} pièces en commun`)
   assert.ok(enigmesDuSphinx().filter(e => e.commune === false).length >= 30)
+})
+
+// ── L'énigme déchirée : l'énigme du moment ──────────────────────────────────
+
+/** Une énigme du moment, ouverte le 26 septembre 2026 à midi (Paris). */
+const commune = (c: Partial<CommuneLue> = {}): CommuneLue => ({
+  rang: 1,
+  enigme: '32',
+  ouverte: '2026-09-26',
+  ouverteLe: Date.UTC(2026, 8, 26, 10),
+  closeLe: null,
+  issue: null,
+  par: null,
+  divin: null,
+  mot: null,
+  ...c,
+})
+const aMidi = (jour: number) => Date.UTC(2026, 8, jour, 10)
+
+test('l’énigme du moment : reprise sept jours après son ouverture, à minuit ; la suivante le lendemain d’une réponse, le jour même d’une reprise', () => {
+  const c = commune()
+  // Sept jours : ouverte le 26, reprise au premier instant du 3 octobre (Paris, UTC+2).
+  assert.equal(repriseLe(c), Date.UTC(2026, 9, 2, 22))
+  assert.deepEqual([estOuverte(c, aMidi(32)), repriseDue(c, aMidi(32))], [true, false])
+  assert.deepEqual([estOuverte(c, aMidi(33)), repriseDue(c, aMidi(33))], [false, true])
+  assert.equal(finDe(c, aMidi(30)), null)
+  assert.equal(finDe(c, aMidi(33)), repriseLe(c), 'passée, sa fin est sa reprise, même pas encore écrite')
+  // Aucune encore : la première s'ouvre ; ouverte, pas d'autre.
+  assert.equal(uneNeuvePeutSOuvrir(null, '2026-09-26', aMidi(26)), true)
+  assert.equal(uneNeuvePeutSOuvrir(c, '2026-09-27', aMidi(27)), false)
+  // Résolue le 27 : rien le 27, la suivante le 28 — une énigme par jour au plus.
+  const resolue = commune({ closeLe: aMidi(27), issue: 'resolue', par: 'lea' })
+  assert.equal(finDe(resolue, aMidi(40)), aMidi(27))
+  assert.deepEqual([uneNeuvePeutSOuvrir(resolue, '2026-09-27', aMidi(27)), uneNeuvePeutSOuvrir(resolue, '2026-09-28', aMidi(28))], [false, true])
+  // Reprise : la suivante le jour même, qu'elle soit écrite ou seulement due.
+  assert.equal(uneNeuvePeutSOuvrir(c, '2026-10-03', aMidi(33)), true)
+  assert.equal(uneNeuvePeutSOuvrir(commune({ closeLe: repriseLe(c), issue: 'reprise' }), '2026-10-03', aMidi(33)), true)
+})
+
+test('l’énigme du moment : une pièce jamais vue de personne, tirée à ses poids — les difficiles deux fois plus que les faciles', () => {
+  const reserve = enigmesDuSphinx().filter(e => morceauxDe(e))
+  const toutes = new Set(reserve.map(e => e.numero))
+  assert.equal(choisirLaCommune(reserve, toutes, hasardDe('x')), null, 'toutes vues : plus rien')
+  const vues = new Set(reserve.slice(1).map(e => e.numero))
+  assert.equal(choisirLaCommune(reserve, vues, hasardDe('x'))?.numero, reserve[0].numero, 'la seule que personne n’a vue')
+  // Deux serveurs, la même graine : la même pièce.
+  assert.equal(choisirLaCommune(reserve, new Set(), hasardDe('commune|3'))?.numero, choisirLaCommune(reserve, new Set(), hasardDe('commune|3'))?.numero)
+  assert.deepEqual(POIDS_EN_COMMUN, { facile: 1, moyenne: 2, difficile: 2 })
+  const deux = [
+    { ...enigme('32'), numero: 'f', difficulte: 'facile' as const },
+    { ...enigme('32'), numero: 'd', difficulte: 'difficile' as const },
+  ]
+  let difficiles = 0
+  for (let i = 0; i < 3000; i++) if (choisirLaCommune(deux, new Set(), hasardDe(`p|${i}`))?.numero === 'd') difficiles++
+  assert.ok(difficiles / 3000 > 0.63 && difficiles / 3000 < 0.7, `${difficiles} difficiles sur 3000`)
+  // Un problème à choisir, une pièce jugée trop facile : jamais.
+  assert.equal(choisirLaCommune([PASSEUR_A_CHOISIR, { ...enigme('32'), commune: false }], new Set(), hasardDe('y')), null)
+})
+
+test('l’énigme du moment : son premier morceau, le moins tenu ; puis un de plus chaque jour où il passe, tant qu’il en reste', () => {
+  const part = (id: string, ks: number[], jour = 26): PartDUnHabitue => ({
+    profileId: id,
+    morceaux: ks.map(k => ({ k, le: aMidi(jour), vuLe: null })),
+    essais: 0,
+    tentatives: [],
+    ecouteeLe: null,
+    mot: null,
+  })
+  const parts = new Map([
+    ['lea', part('lea', [0])],
+    ['tom', part('tom', [1])],
+    ['ines', part('ines', [0])],
+  ])
+  // Zoé arrive : le morceau 2 ou 3, que personne ne tient — jamais le 0, tenu deux fois.
+  for (let i = 0; i < 20; i++) assert.ok([2, 3].includes(morceauADonner(4, parts, 'zoe', '2026-09-26', hasardDe(`z|${i}`))!))
+  // Léa a reçu le sien aujourd'hui : rien de plus. Demain, un de plus, le moins tenu de ceux qu'elle n'a pas.
+  assert.equal(morceauADonner(4, parts, 'lea', '2026-09-26', hasardDe('l')), null)
+  for (let i = 0; i < 20; i++) assert.ok([2, 3].includes(morceauADonner(4, parts, 'lea', '2026-09-27', hasardDe(`l|${i}`))!))
+  // Elle les a tous : plus rien.
+  assert.equal(morceauADonner(4, new Map([['lea', part('lea', [0, 1, 2, 3], 20)]]), 'lea', '2026-09-27', hasardDe('l')), null)
+})
+
+test('l’énigme du moment : le mot de tous, un que personne n’a ; une réponse déjà tentée se retrouve ; les tentatives se lisent avec méfiance', () => {
+  assert.equal(motDeLaCommune([1, 4, 6], new Set([1, 6]), hasardDe('m')), 4)
+  assert.equal(motDeLaCommune([1, 4], new Set([1, 4]), hasardDe('m')), null, 'tous trouvés : la phrase est retrouvée')
+  const tentative: TentativeLue = { texte: 'La lune', lue: 'lune', verdict: 'faux', le: 1 }
+  const parts = new Map([['tom', { profileId: 'tom', morceaux: [], essais: 1, tentatives: [tentative], ecouteeLe: null, mot: null }]])
+  assert.deepEqual(dejaTentee(parts, 'lune'), tentative)
+  assert.equal(dejaTentee(parts, 'soleil'), undefined)
+  assert.deepEqual(lireLesTentatives([tentative, { texte: 'x' }, 'lune', null, { ...tentative, verdict: 'juste' }]), [tentative])
+  assert.deepEqual(lireLesTentatives('{}'), [])
 })

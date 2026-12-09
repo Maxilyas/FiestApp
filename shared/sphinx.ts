@@ -288,6 +288,87 @@ export interface VisiteDuSphinx {
   phrase: PhraseDuSphinx
 }
 
+// ── L'énigme déchirée ───────────────────────────────────────────────────────
+//
+// Le plan du 9 décembre 2026 (`retours/2026-12-09/l-enigme-dechiree/`) : une
+// seule énigme à la fois, la même pour tous les habitués, déchirée en
+// morceaux. Chacun n'en reçoit qu'un, puis un de plus chaque jour où il passe ;
+// le groupe la rassemble. Résolue, elle souffle le même mot à tous ceux qui en
+// tenaient un morceau. Ce que la page reçoit : ses morceaux à lui en clair, des
+// autres seulement qui les tient, et ce que chacun a tenté — rien de la
+// réponse avant la fin.
+
+/** Les essais de chacun sur l'énigme du moment : trois, la décision du propriétaire du 9 décembre 2026. */
+export const ESSAIS_PAR_HABITUE = 3
+/** Une énigme que personne n'a résolue en sept jours, le Sphinx la reprend et dit sa réponse, sans mot ce jour-là. */
+export const JOURS_AVANT_LA_REPRISE = 7
+
+/** Un habitué tel que la page le nomme : son prénom tel qu'on le lit (`nomsAffiches`), l'avatar qu'il porte. */
+export type HabitueDuSphinx = { id: string; nom: string; avatar: string; ami?: true } & ApparenceDeLAvatar
+
+/** Un morceau de l'énigme du moment, tel qu'il le voit. */
+export interface MorceauDuSphinx {
+  /** Sa place, de 1 au nombre de morceaux. */
+  rang: number
+  /** Ses lignes, s'il le tient — ou l'énigme close : alors tous. */
+  lignes?: string[]
+  /** Il le tient. */
+  sien?: true
+  /** Reçu et pas encore montré par le Sphinx : « Ton morceau du jour ». */
+  neuf?: true
+  /** Combien d'autres le tiennent, et les premiers d'entre eux, ses amis d'abord. */
+  combien: number
+  qui: HabitueDuSphinx[]
+}
+
+/** Ce qu'un habitué a tenté : une réponse fausse, ou qui brûle — elles se lisent de tous, avec son prénom. */
+export type TentativeDuSphinx = HabitueDuSphinx & { texte: string; verdict: 'faux' | 'brulant'; le: number }
+
+/** L'énigme déchirée, telle qu'il la voit. */
+export interface CommuneDuSphinx {
+  /** Son rang depuis la première : le geste le redit (`commune`), une page d'avant ne répond pas à la suivante. */
+  rang: number
+  etat: 'ouverte' | 'resolue' | 'reprise'
+  sorte: SorteDePiece
+  /** Un problème : son titre et sa figure, qui posent la scène pour tous — sa question est un de ses morceaux. */
+  probleme?: { titre: string; figure?: string; aide?: string }
+  morceaux: MorceauDuSphinx[]
+  essaisRestants: number
+  /** Ce que tous ont tenté, la plus récente d'abord. */
+  tentatives: TentativeDuSphinx[]
+  /** Combien la tiennent, lui compris. */
+  participants: number
+  /** Le Divin dont elle soufflera le mot — celui du moment —, ou dont elle l'a soufflé. */
+  divin: { key: string; nom: string }
+  /** Le livre d'où elle vient ; sa page et son lien une fois close, avec son numéro et sa solution. */
+  source: { recueil: string; page?: string; facSimile?: string }
+  numero?: string
+  solution?: string
+  cle?: string
+  explication?: EtapeDeLaSolution[]
+  /** Close : qui l'a dite au Sphinx. */
+  par?: HabitueDuSphinx
+  /** Close et résolue : le mot qu'elle lui a soufflé. */
+  mot?: { index: number; texte: string }
+  /** Close, et sa fin ne lui est pas encore dite : le Sphinx surgit pour la lui dire, une fois. */
+  finADire?: true
+}
+
+/** Ce qu'un geste sur l'énigme déchirée rend (`POST /api/joueur/sphinx`, `{ geste, commune, reponse? }`). */
+export interface VerdictDeLaCommune {
+  accuse: true
+  geste: GesteDuSphinx
+  verdict?: 'juste' | 'brulant' | 'faux'
+  /** Une réponse déjà tentée — par lui ou par un autre : elle ne coûte pas d'essai. */
+  dejaDite?: true
+  /** Juste, mais un autre l'avait dite avant lui, à l'instant. */
+  parUnAutre?: true
+  /** Son mot était le dernier qui manquait à tous : avec lui, la phrase est retrouvée. */
+  retrouvee?: true
+  commune: CommuneDuSphinx
+  phrase: PhraseDuSphinx | null
+}
+
 /** Ce que `GET /api/joueur/sphinx` rend à un profil : sa page fermée pour lui, rien d'autre ne part. */
 export type LeSphinx = SphinxFerme | SphinxOuvert
 
@@ -309,6 +390,13 @@ export interface SphinxOuvert {
    */
   dejaApparu?: true
   visite: VisiteDuSphinx | null
+  /**
+   * L'énigme déchirée qu'il tient — celle du moment, ou la dernière, close, dont la fin ne lui est pas encore dite —,
+   * absente s'il n'en tient aucun morceau (le plan du 9 décembre 2026).
+   */
+  commune?: CommuneDuSphinx
+  /** Le Sphinx lui a déjà dit qu'il déchire ses énigmes : sa présentation se passe. */
+  dechireeConnue?: true
   /** La phrase du Divin du moment ; null quand tous les Divins sont dévoilés — leur phrase reconstituée, ou descendus. */
   phrase: PhraseDuSphinx | null
   /**

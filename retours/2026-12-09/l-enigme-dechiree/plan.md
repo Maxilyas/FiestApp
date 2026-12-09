@@ -256,6 +256,22 @@ trois ou quatre pour une énigme en vers ; les habitués seuls, comme
 aujourd'hui ; et les vers restent ceux du livre, même s'ils se retrouvent en
 ligne.
 
+## Ce que la construction a précisé
+
+- **Un problème à choisir ne se pose pas en commun** : trois essais chacun,
+  à plusieurs, essaieraient toutes ses propositions. Seuls les problèmes à
+  nombre se déchirent.
+- **Le test à l'aveugle** (lot 1, le 9 décembre 2026) : 107 pièces
+  déchirées, 38 qu'un morceau seul résout ; 69 restent en commun, 52 en vers
+  et 17 problèmes — moins celles déjà vues de quelqu'un en production.
+  Quelques semaines à un ou deux mois de réserve : le livre de 1858 compte
+  des centaines de pièces plus longues, qui se déchirent mieux, à ajouter
+  ensuite.
+- **Un seul mot pour tous** : « La finir avec le Sphinx » ne change plus
+  le mot de personne ; une phrase dévoilée se lit (« La lire »).
+- **Éteinte en ligne jusqu'au lot 3** (`ENIGME_DECHIREE_EN_LIGNE`) : le
+  serveur est prêt et joué au banc, les écrans viennent ensuite.
+
 ## Les questions au propriétaire
 
 Chacune avec ma recommandation — la maquette la montre.

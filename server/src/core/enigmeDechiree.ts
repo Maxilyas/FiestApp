@@ -11,6 +11,16 @@
 // lignes de chaque morceau.
 
 import type { Enigme } from './sphinx'
+import { jourAvant, jourDe } from '../../../shared/jour'
+import { minuitDe } from '../../../shared/qg'
+import { JOURS_AVANT_LA_REPRISE } from '../../../shared/sphinx'
+
+/**
+ * Le code de l'énigme déchirée part éteint en ligne, tant que ses écrans ne sont
+ * pas prêts (le lot 3 du plan) : le Sphinx pose ses énigmes seul à seul. Les
+ * épreuves et les photos l'allument (`enigmeDechiree`, `QuizServerOptions`).
+ */
+export const ENIGME_DECHIREE_EN_LIGNE = false
 
 /**
  * Les lignes d'une pièce, dans l'ordre où ses morceaux les découpent : les vers
@@ -80,4 +90,171 @@ export function lireLesMorceaux(brut: unknown, lignes: number): number[][] | und
   const toutes = morceaux.flat()
   if (morceaux.some(m => m.length === 0) || toutes.length !== lignes || toutes.some((i, k) => i !== k)) return undefined
   return morceaux
+}
+
+// ── L'énigme du moment ──────────────────────────────────────────────────────
+
+/** L'énigme du moment telle que la base la garde (`sphinx_communes`) : une ligne par énigme, la dernière en cours. */
+export interface CommuneLue {
+  rang: number
+  enigme: string
+  /** Le jour de Paris où elle s'est ouverte. */
+  ouverte: string
+  ouverteLe: number
+  closeLe: number | null
+  issue: 'resolue' | 'reprise' | null
+  /** Le profil qui l'a dite au Sphinx. */
+  par: string | null
+  /** Le Divin et la place du mot qu'elle a soufflé à tous. */
+  divin: string | null
+  mot: number | null
+}
+
+/** Une réponse qu'un habitué a tentée : sa lettre telle qu'il l'a tapée, et telle que le Sphinx la lit (`normaliser`). */
+export interface TentativeLue {
+  texte: string
+  lue: string
+  verdict: 'faux' | 'brulant'
+  le: number
+}
+
+/** Ce qu'un habitué tient de l'énigme du moment : ses morceaux, ses essais, ce qu'il a tenté, et la dernière fois que le Sphinx lui a parlé. */
+export interface PartDUnHabitue {
+  profileId: string
+  /** Ses morceaux : leur place (de 0), quand il les a reçus, quand le Sphinx les lui a montrés. */
+  morceaux: { k: number; le: number; vuLe: number | null }[]
+  essais: number
+  tentatives: TentativeLue[]
+  /** La dernière fois que le Sphinx lui a parlé de cette énigme : une fin plus récente reste à lui dire. */
+  ecouteeLe: number | null
+  /** Le mot qu'elle lui a soufflé, close et résolue. */
+  mot: number | null
+}
+
+/** L'énigme du moment et tout ce que ses habitués en tiennent, en mémoire : la base le relit au plus toutes les minutes. */
+export interface EtatDeLaCommune {
+  commune: CommuneLue | null
+  parts: ReadonlyMap<string, PartDUnHabitue>
+  /** Les pièces déjà posées à quelqu'un, seule à seul ou en commun, ou comptées pour vues : jamais reposées en commun. */
+  posees: ReadonlySet<string>
+}
+
+/** Minuit d'un jour de Paris. */
+function minuitDuJour(jour: string): number {
+  const [a, m, j] = jour.split('-').map(Number)
+  return minuitDe(Date.UTC(a, m - 1, j, 12))
+}
+
+/**
+ * L'instant où le Sphinx la reprend, faute qu'on l'ait résolue — le choix du
+ * propriétaire du 9 décembre 2026 : sept jours. Le premier instant du septième
+ * jour après son ouverture, jamais l'heure de la lecture qui s'en aperçoit :
+ * deux serveurs l'écrivent pareil.
+ */
+export const repriseLe = (c: Pick<CommuneLue, 'ouverte'>): number => minuitDuJour(jourAvant(c.ouverte, -JOURS_AVANT_LA_REPRISE))
+
+/** Ouverte à cet instant : ni close, ni passée son heure de reprise. */
+export const estOuverte = (c: CommuneLue | null, maintenant: number): boolean => !!c && c.closeLe === null && maintenant < repriseLe(c)
+
+/** Due à la reprise : ouverte en base, son heure passée. La lecture qui s'en aperçoit l'écrit (`aReprendre`). */
+export const repriseDue = (c: CommuneLue | null, maintenant: number): c is CommuneLue => !!c && c.closeLe === null && maintenant >= repriseLe(c)
+
+/**
+ * Son instant de fin, écrit ou dû : résolue, celui de sa réponse ; passée sa
+ * reprise sans être écrite, celui de sa reprise ; ouverte, null.
+ */
+export function finDe(c: CommuneLue, maintenant: number): number | null {
+  if (c.closeLe !== null) return c.closeLe
+  return maintenant >= repriseLe(c) ? repriseLe(c) : null
+}
+
+/**
+ * Une neuve peut-elle s'ouvrir aujourd'hui ? Aucune encore, ou la dernière close
+ * avant aujourd'hui — une énigme par jour au plus : résolue ce matin, la
+ * suivante vient demain. Reprise, la suivante vient le jour même de la reprise :
+ * sept jours sans rien, c'est assez.
+ */
+export function uneNeuvePeutSOuvrir(c: CommuneLue | null, aujourdhui: string, maintenant: number): boolean {
+  if (!c) return true
+  const fin = finDe(c, maintenant)
+  if (fin === null) return false
+  const resolue = c.closeLe !== null && c.issue === 'resolue'
+  return resolue ? jourDe(fin) < aujourdhui : jourDe(fin) <= aujourdhui
+}
+
+/**
+ * À plusieurs on est plus fort (le propriétaire, le 9 décembre 2026) : une
+ * énigme commune se tire aussi parmi les plus dures. Une facile pèse moitié
+ * moins qu'une moyenne ou une difficile.
+ */
+export const POIDS_EN_COMMUN = { facile: 1, moyenne: 2, difficile: 2 } as const
+
+/**
+ * La pièce de l'énigme du moment : parmi celles qui se déchirent et que
+ * personne n'a déjà vues — seul à seul, en commun, ou comptées pour vues
+ * (celles que le propriétaire connaissait) : qui l'a eue saurait sa réponse —,
+ * tirée à leurs poids sur la graine de son rang. Deux serveurs qui lisent la
+ * même base tirent la même. Plus aucune : null.
+ */
+export function choisirLaCommune(enigmes: readonly Enigme[], posees: ReadonlySet<string>, hasard: () => number): Enigme | null {
+  const candidates = enigmes.filter(e => !posees.has(e.numero) && morceauxDe(e))
+  if (candidates.length === 0) return null
+  const poids = candidates.map(e => POIDS_EN_COMMUN[e.difficulte])
+  let tire = hasard() * poids.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < candidates.length; i++) {
+    tire -= poids[i]
+    if (tire < 0) return candidates[i]
+  }
+  return candidates[candidates.length - 1]
+}
+
+/**
+ * Le morceau qu'il reçoit en passant aujourd'hui, ou null : le premier qu'il
+ * voit, puis un de plus chaque jour où il passe, tant qu'il en reste (le
+ * filet : seul, il tient toute l'énigme en trois ou quatre jours ; à
+ * plusieurs, dès le premier). Le moins tenu d'abord — chaque morceau finit
+ * chez plusieurs, un absent ne bloque personne —, à égalité sur sa graine.
+ */
+export function morceauADonner(
+  combien: number,
+  parts: ReadonlyMap<string, PartDUnHabitue>,
+  profileId: string,
+  aujourdhui: string,
+  hasard: () => number,
+): number | null {
+  const sienne = parts.get(profileId)
+  if (sienne?.morceaux.some(m => jourDe(m.le) === aujourdhui)) return null
+  const tenus = new Set(sienne?.morceaux.map(m => m.k) ?? [])
+  const restants = Array.from({ length: combien }, (_, k) => k).filter(k => !tenus.has(k))
+  if (restants.length === 0) return null
+  const tenue = (k: number) => [...parts.values()].filter(p => p.morceaux.some(m => m.k === k)).length
+  const moins = Math.min(...restants.map(tenue))
+  const parmi = restants.filter(k => tenue(k) === moins)
+  return parmi[Math.floor(hasard() * parmi.length)]
+}
+
+/**
+ * Le mot qu'une énigme résolue souffle à tous ceux qui en tenaient un
+ * morceau : un mot caché que personne n'a encore dans la phrase du Divin du
+ * moment, sur la graine de l'énigme. Tous déjà trouvés : null — la phrase est
+ * retrouvée, le Divin du moment a changé.
+ */
+export function motDeLaCommune(caches: readonly number[], deTous: ReadonlySet<number>, hasard: () => number): number | null {
+  const neufs = caches.filter(i => !deTous.has(i))
+  return neufs.length === 0 ? null : neufs[Math.floor(hasard() * neufs.length)]
+}
+
+/** Une réponse déjà tentée — par lui ou par un autre —, telle que le Sphinx la lit, ou undefined : redite, elle ne coûte rien. */
+export const dejaTentee = (parts: ReadonlyMap<string, PartDUnHabitue>, lue: string): TentativeLue | undefined =>
+  [...parts.values()].flatMap(p => p.tentatives).find(t => t.lue === lue)
+
+/** Les tentatives lues d'une colonne : un objet par réponse, tout autre chose se tait. */
+export function lireLesTentatives(brut: unknown): TentativeLue[] {
+  if (!Array.isArray(brut)) return []
+  return brut.flatMap(x => {
+    const t = (x ?? {}) as Record<string, unknown>
+    if (typeof t.texte !== 'string' || typeof t.lue !== 'string' || typeof t.le !== 'number') return []
+    if (t.verdict !== 'faux' && t.verdict !== 'brulant') return []
+    return [{ texte: t.texte, lue: t.lue, verdict: t.verdict, le: t.le }]
+  })
 }
