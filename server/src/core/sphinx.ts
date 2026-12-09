@@ -1595,7 +1595,10 @@ export class Sphinx {
     })
   }
 
-  /** L'accueil a annoncé la phrase retrouvée d'un Divin : elle ne s'y redira plus, sur aucun de ses appareils. */
+  /**
+   * Il a touché l'annonce de la phrase retrouvée d'un Divin — « La voir » ou sa croix : elle ne s'y redira plus, sur aucun
+   * de ses appareils. Jusque-là, l'accueil la redit (`annoncesDeLAccueil`).
+   */
   async annoncerLaPhrase(profileId: string, brut: unknown): Promise<{ accuse: true } | RefusDuSphinx> {
     await this.pret()
     const cle = this.retrouvee(((brut ?? {}) as { divin?: unknown }).divin)
@@ -1804,26 +1807,34 @@ export class Sphinx {
 
   /**
    * Ce que l'accueil annonce des phrases retrouvées par tous ce dernier mois
-   * (`fenetre`) : une carte chacune, une fois — celles déjà annoncées à ce
-   * profil écartées (`deja`, ses lignes `annoncee`, lues dans le lot de
-   * l'accueil) —, son Divin et ceux qui y ont trouvé un mot, les trois
+   * (`fenetre`) : son Divin et ceux qui y ont trouvé un mot, les trois
    * premiers nommés comme on les lit (`nomsAffiches`, invariant 17), puis
-   * combien d'autres. Jamais un mot de la phrase. De mémoire seulement : les
-   * mots de tous pas encore lus sur ce processus — la ligne des missions les
-   * lit, partie avec l'accueil —, rien ; l'accueil suivant la dira.
+   * combien d'autres. Jamais un mot de la phrase. **Jusqu'à ce qu'il la
+   * touche** — « La voir » ou sa croix écrivent sa ligne `annoncee`
+   * (`annoncerLaPhrase`), et celles-là s'écartent (`deja`, lues dans le lot de
+   * l'accueil) : montrée une fois, elle passait inaperçue (le retour du
+   * propriétaire du 9 décembre 2026). Une à la fois, la plus récente d'abord :
+   * elle reste, et deux bandeaux l'un sur l'autre feraient défiler l'accueil
+   * (comme les descentes, `annoncesDesDescentes`) ; la suivante vient une fois
+   * celle-ci touchée. De mémoire seulement : les mots de tous pas encore lus
+   * sur ce processus — la ligne des missions les lit, partie avec
+   * l'accueil —, rien ; l'accueil suivant la dira.
    */
   annoncesDeLAccueil(deja: ReadonlySet<string>, maintenant: number, fenetre: number): Extract<AnnonceDeLAdministrateur, { sorte: 'phrase' }>[] {
     if (!this.mots) return []
-    return phrasesReconstituees(this.mots, undefined, this.legende).flatMap(({ divin }) => {
-      if (deja.has(divin.key)) return []
-      const dates = cachesDe(this.legende(divin.key)!).map(i => this.premiers.get(`${divin.key}|${i}`) ?? 0)
-      const le = Math.max(0, ...dates)
-      if (maintenant - le >= fenetre) return []
-      const qui = this.trouveurs.get(divin.key) ?? []
-      const marques = nomsAffiches(qui.map(t => ({ id: t.id, name: t.name, avatar: t.avatar, legendaire: t.legendaire })))
-      const grace = qui.slice(0, GRACE_A).map(t => marques.get(t.id) ?? t.name)
-      return [{ id: `phrase:${divin.key}`, sorte: 'phrase' as const, divin, grace, autres: Math.max(0, qui.length - GRACE_A), le }]
-    })
+    return phrasesReconstituees(this.mots, undefined, this.legende)
+      .flatMap(({ divin }) => {
+        if (deja.has(divin.key)) return []
+        const dates = cachesDe(this.legende(divin.key)!).map(i => this.premiers.get(`${divin.key}|${i}`) ?? 0)
+        const le = Math.max(0, ...dates)
+        if (maintenant - le >= fenetre) return []
+        const qui = this.trouveurs.get(divin.key) ?? []
+        const marques = nomsAffiches(qui.map(t => ({ id: t.id, name: t.name, avatar: t.avatar, legendaire: t.legendaire })))
+        const grace = qui.slice(0, GRACE_A).map(t => marques.get(t.id) ?? t.name)
+        return [{ id: `phrase:${divin.key}`, sorte: 'phrase' as const, divin, grace, autres: Math.max(0, qui.length - GRACE_A), le }]
+      })
+      .sort((a, b) => b.le - a.le)
+      .slice(0, 1)
   }
 
   // ── Au QG ─────────────────────────────────────────────────────────────────

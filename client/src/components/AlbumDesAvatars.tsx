@@ -8,7 +8,7 @@ import { EtapeDuChemin } from './LigneDeCollection'
 import { Gemmes } from './Gemmes'
 import { useFiche } from './Boutique'
 import { dessinDuCompagnon, dessinDuPortrait, useDessins } from './medaillons'
-import { deNom, espacesFines } from '../format'
+import { duNom, espacesFines } from '../format'
 import { gemmeDAvatar } from '../gemmes'
 import {
   NOM_COURT_DE_RARETE_D_AVATAR,
@@ -696,7 +696,7 @@ export function AlbumDesAvatars({
         title: parSaDescente ? 'Lire sa légende ?' : 'Lire la phrase entière ?',
         message: parSaDescente
           ? `${avant.divin.nom} est descendu : sa légende se lit. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`
-          : `Tous ensemble, vous avez retrouvé la phrase ${deNom(avant.divin.nom)}. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`,
+          : `Tous ensemble, vous avez retrouvé la phrase ${duNom(avant.divin.nom)}. Tu la verras entière, les mots que tu n’as pas trouvés compris — pour de bon, sur tous tes appareils.`,
         confirmLabel: 'La lire',
         cancelLabel: 'Pas maintenant',
       })

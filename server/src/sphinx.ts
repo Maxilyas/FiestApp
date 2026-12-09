@@ -140,8 +140,9 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
     }),
   )
 
-  // L'accueil a montré la carte d'une phrase retrouvée (`{ divin }`) : elle ne s'y redira plus, sur aucun de ses appareils.
-  // Rien ne s'y joue : pas de porte. Sa page fermée pour lui, la carte ne paraît pas.
+  // Il a touché l'annonce d'une phrase retrouvée (`{ divin }`) — « La voir » ou sa croix : elle ne s'y redira plus, sur
+  // aucun de ses appareils ; jusque-là, l'accueil la redit. Rien ne s'y joue : pas de porte. Sa page fermée pour lui, la
+  // carte ne paraît pas.
   app.post(
     '/api/joueur/sphinx/annonce',
     petit,

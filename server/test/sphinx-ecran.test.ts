@@ -475,18 +475,67 @@ test('une phrase retrouvée se dévoile à la demande : l’album la propose, la
   // Ce qui s'y dévoile : seulement ce que la phrase d'après dit de plus.
   const { placesDevoilees } = await import(url('components/PhraseDuDivin.tsx'))
   assert.deepEqual(placesDevoilees(phrase(), phrase({ mots: [...phrase().mots.slice(0, 1), { forme: '_______', texte: 'Tsdfghj' }, ...phrase().mots.slice(2)] })), [1])
-  // L'accueil : son Divin et ceux qui l'ont retrouvée, à la place d'« À la une », et toute la ligne mène à l'album.
-  const html = await rendu('components/CarteDeLAdministrateur.tsx', 'CarteDeLAdministrateur', {
-    annonce: { id: 'phrase:dv:osiris', sorte: 'phrase', divin: { key: 'dv:osiris', nom: 'Osiris' }, grace: ['Léa', 'Tom', 'Camille (2)'], autres: 4, le: 1 },
-    prenom: 'Nina',
-    onRanger: () => {},
-  })
-  assert.match(blancs(html), /<li class="annonce-phrase"><button type="button" class="annonce-phrase-ligne" aria-label="La phrase d’Osiris est retrouvée, grâce à Léa, Tom, Camille \(2\) et 4 autres\. La voir dans ton album">/)
+  // L'accueil : son Divin et ceux qui l'ont retrouvée, à la place d'« À la une », et toute la ligne mène à l'album ; sa
+  // croix, un second bouton à côté de la ligne, la ferme sans y passer.
+  const annonce = { id: 'phrase:dv:osiris', sorte: 'phrase', divin: { key: 'dv:osiris', nom: 'Osiris' }, grace: ['Léa', 'Tom', 'Camille (2)'], autres: 4, le: 1 }
+  const html = blancs(await rendu('components/CarteDeLAdministrateur.tsx', 'CarteDeLAdministrateur', { annonce, prenom: 'Nina', onRanger: () => {}, onFermer: () => {} }))
+  assert.match(
+    html,
+    /<li class="annonce-phrase annonce-retrouvee annonce-a-fermer"><button type="button" class="annonce-phrase-ligne" aria-label="La phrase d’Osiris est retrouvée, grâce à Léa, Tom, Camille \(2\) et 4 autres\. La voir dans ton album">/,
+  )
+  assert.match(html, /<\/button><button type="button" class="annonce-phrase-fermer" aria-label="Fermer l’annonce de la phrase d’Osiris">/, 'sa croix, hors de la ligne')
+  // Sans geste pour la fermer, pas de croix.
+  const sansCroix = await rendu('components/CarteDeLAdministrateur.tsx', 'CarteDeLAdministrateur', { annonce, prenom: 'Nina', onRanger: () => {} })
+  assert.match(sansCroix, /<li class="annonce-phrase annonce-retrouvee">/)
+  assert.doesNotMatch(sansCroix, /annonce-phrase-fermer/)
   const feuille = lire('client/src/styles.css')
   assert.match(feuille, /\.accueil:has\(\.annonce-phrase\) \.une-cadre \{ display: none; \}/)
   assert.match(feuille, /\.accueil:has\(\.annonce-phrase\) \.haut-en-chemin \{ height: var\(--accueil-missions\); \}/)
-  // Ce qui est vu se retient au serveur, une fois montré.
-  assert.match(lire('client/src/components/AccueilDesRoles.tsx'), /if \(a\.sorte === 'phrase'\) api\.joueur\.phraseAnnoncee\(a\.divin\.key\)/)
+  // Ses étincelles luisent — immobiles sous moins de mouvement —, et sa croix se touche sur 44 px.
+  assert.match(feuille, /\.annonce-retrouvee \.annonce-phrase-icone \.icon \{ animation: affiche-etincelle /)
+  assert.match(feuille, /@media \(prefers-reduced-motion: reduce\) \{\s*\.annonce-retrouvee \.annonce-phrase-icone \.icon \{ animation: none; \}/)
+  assert.match(feuille, /\.annonce-phrase-fermer \{[^}]*width: 44px; height: 44px;/)
+})
+
+test('la phrase retrouvée reste sur l’accueil jusqu’à ce qu’il la touche : jamais retenue en paraissant, retenue au serveur à son geste', async () => {
+  // Le retour du propriétaire du 9 décembre 2026 : montrée une fois, retenue dès qu'elle paraissait, elle passait inaperçue.
+  if (!('window' in globalThis)) {
+    Object.assign(globalThis, { window: { location: { pathname: '/', search: '', hash: '', origin: 'http://banc', host: 'banc' }, addEventListener: () => {} } })
+  }
+  const memoire = new Map<string, string>()
+  const avant = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (k: string) => memoire.get(k) ?? null, setItem: (k: string, v: string) => void memoire.set(k, v), removeItem: (k: string) => memoire.delete(k) },
+  })
+  try {
+    const { annoncesPasVues, retenirCommeVues } = await import(url('components/AccueilDesRoles.tsx'))
+    const laPhrase = { id: 'phrase:dv:osiris', sorte: 'phrase', divin: { key: 'dv:osiris', nom: 'Osiris' }, grace: ['Léa'], autres: 0, le: 1 }
+    const leDon = { id: 'don:1', sorte: 'confettis', confettis: 20, mot: null, le: 1 }
+    // Montrée sur ce téléphone, elle ne s'y retient pas — le don, si.
+    retenirCommeVues('p1', [laPhrase, leDon])
+    assert.deepEqual(JSON.parse(memoire.get('quizz.annonces.vues.p1')!), ['don:1'])
+    assert.deepEqual(
+      annoncesPasVues('p1', [laPhrase, leDon]).map((a: { id: string }) => a.id),
+      ['phrase:dv:osiris'],
+      'elle revient à l’accueil suivant',
+    )
+    // Même retenue par une page d'avant : c'est le serveur qui la tait.
+    memoire.set('quizz.annonces.vues.p1', JSON.stringify(['phrase:dv:osiris', 'don:1']))
+    assert.deepEqual(
+      annoncesPasVues('p1', [laPhrase, leDon]).map((a: { id: string }) => a.id),
+      ['phrase:dv:osiris'],
+    )
+  } finally {
+    if (avant) Object.defineProperty(globalThis, 'localStorage', avant)
+    else delete (globalThis as { localStorage?: unknown }).localStorage
+  }
+  // Rien ne la dit vue au serveur en paraissant ; « La voir » — la requête part avec la page — et sa croix, si.
+  const accueil = lire('client/src/components/AccueilDesRoles.tsx')
+  assert.doesNotMatch(accueil, /for \(const a of lues\.montrees\) if \(a\.sorte === 'phrase'\)/, 'pas en paraissant')
+  assert.match(accueil, /if \(a\.sorte === 'phrase'\) api\.joueur\.phraseAnnoncee\(a\.divin\.key, true\)\.catch\(\(\) => \{\}\)\s*\/\/[^\n]*\n\s*retenirPourLAlbum/, '« La voir »')
+  assert.match(accueil, /onFermer=\{\s*\/\/[^\n]*\n\s*a\.sorte === 'phrase'\s*\? \(\) => \{\s*api\.joueur\.phraseAnnoncee\(a\.divin\.key\)/, 'sa croix')
+  assert.match(lire('client/src/api.ts'), /'\/api\/joueur\/sphinx\/annonce', \{ method: 'POST', body: JSON\.stringify\(\{ divin \}\), keepalive: enPartant \}/)
 })
 
 // ── La phrase inventée des photos ─────────────────────────────────────────

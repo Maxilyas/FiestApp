@@ -34,6 +34,20 @@ export function de(nom: string): string {
 /** « d’Antoine », « de Bob » : la préposition collée au prénom. */
 export const deNom = (nom: string) => `${de(nom)}${nom.trim()}`
 
+/**
+ * « du Lotus Sacré », « de l’Arbre-Monde », « d’Osiris » : la préposition devant un nom qui peut porter son article —
+ * celui d'un Divin, d'un légendaire. `deNom` ne connaît que les prénoms, et la phrase retrouvée s'annonçait « de Le
+ * Lotus Sacré » à l'accueil. L'article contracté prend sa minuscule ; sans article, c'est `deNom`.
+ */
+export function duNom(nom: string): string {
+  const n = nom.trim()
+  // « Le », « La », « Les » suivis d'une espace, « L’ » collé : « Lea » et « Lena » restent des prénoms.
+  const article = n.match(/^(?:(Les|Le|La)\s+|L[’'])(.+)$/)
+  if (!article) return deNom(n)
+  const [, le, reste] = article
+  return le === 'Le' ? `du ${reste}` : le === 'Les' ? `des ${reste}` : le === 'La' ? `de la ${reste}` : `de l’${reste}`
+}
+
 /** L'espace fine insécable qui groupe les milliers, celle qu'écrit `toLocaleString('fr-FR')`. */
 const MILLIERS = '\u202f'
 

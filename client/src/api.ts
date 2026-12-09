@@ -516,8 +516,12 @@ export const api = {
       req<PhraseAFinirDuSphinx>('/api/joueur/sphinx/finir', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** Le descellement du puits a été annoncé à ce profil : il ne se redira plus (`POST /api/puits/annonce`). */
     puitsAnnonce: () => req<{ accuse: true }>('/api/puits/annonce', { method: 'POST', body: '{}' }),
-    /** L'accueil a montré la carte d'une phrase retrouvée : le serveur ne la redira plus, sur aucun de ses appareils. */
-    phraseAnnoncee: (divin: string) => req<{ accuse: true }>('/api/joueur/sphinx/annonce', { method: 'POST', body: JSON.stringify({ divin }) }),
+    /**
+     * Il a touché l'annonce d'une phrase retrouvée — « La voir » ou sa croix : le serveur ne la redira plus, sur aucun de
+     * ses appareils. `enPartant` quand la page part derrière elle (`keepalive`), sans quoi le départ l'emporterait.
+     */
+    phraseAnnoncee: (divin: string, enPartant = false) =>
+      req<{ accuse: true }>('/api/joueur/sphinx/annonce', { method: 'POST', body: JSON.stringify({ divin }), keepalive: enPartant }),
     /**
      * Les Divins descendus sur quelqu'un (le 6 décembre 2026) : chez qui, et leur légende s'il l'a choisie. Hors de la porte
      * du Sphinx : demandé par l'album quand sa page des Divins s'ouvre, le Sphinx fermé ou non.

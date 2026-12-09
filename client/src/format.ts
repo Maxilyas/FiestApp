@@ -2,7 +2,7 @@
 // masculin la victoire de n'importe qui. Voir `shared/typographie.ts`.
 import { formatNumber, place, pts } from '../../shared/typographie'
 import { rangPartage } from '../../shared/classement'
-export { deNom, espacesFines, formatNumber, place, pts, rang } from '../../shared/typographie'
+export { deNom, duNom, espacesFines, formatNumber, place, pts, rang } from '../../shared/typographie'
 
 /** Une part en pour cent, « — » tant qu'il n'y a rien à diviser. */
 export const pourcent = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)} %`)

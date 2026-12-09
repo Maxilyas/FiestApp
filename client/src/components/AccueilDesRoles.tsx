@@ -552,9 +552,11 @@ const cleDesAnnoncesVues = (profileId: string) => `quizz.annonces.vues.${profile
 /**
  * Son année ne se retient jamais sur le téléphone : le serveur la renvoie tant que la page `/annee` ne lui a pas rendu
  * son année (`POST /api/joueur/annee/vue`), et c'est lui seul qui l'éteint, sur tous ses appareils — retenue ici dès
- * qu'elle paraît, elle se serait tue après un seul accueil, sans qu'il l'ait ouverte.
+ * qu'elle paraît, elle se serait tue après un seul accueil, sans qu'il l'ait ouverte. La phrase retrouvée de même, depuis
+ * le 9 décembre 2026 : le serveur la renvoie tant qu'il ne l'a pas touchée — « La voir » ou sa croix
+ * (`POST /api/joueur/sphinx/annonce`) ; retenue à son premier accueil, elle passait inaperçue.
  */
-const seRetientIci = (a: AnnonceDeLAdministrateur) => a.sorte !== 'annee'
+const seRetientIci = (a: AnnonceDeLAdministrateur) => a.sorte !== 'annee' && a.sorte !== 'phrase'
 
 /**
  * Celles qu'il n'a pas encore vues ici, lues sans rien écrire : l'accueil les montre dès sa première image
@@ -602,7 +604,9 @@ function retenirUneAnnonce(profileId: string, id: string) {
  * octobre 2026, « Remercier le joueur »), ce qu'il a annoncé à tous (le 19
  * octobre 2026) —, en tête de l'accueil, une fois : sur ce téléphone, elles
  * sont retenues dès qu'elles paraissent, et leur bouton les range
- * (`CarteDeLAdministrateur`).
+ * (`CarteDeLAdministrateur`). Son année et la phrase retrouvée d'un Divin,
+ * jamais ici : le serveur les renvoie jusqu'à ce qu'il les ouvre
+ * (`seRetientIci`).
  */
 export function AnnoncesDeLAdministrateur({
   profileId,
@@ -631,9 +635,8 @@ export function AnnoncesDeLAdministrateur({
   useEffect(() => {
     if (!annonces || lues.montrees.length === 0) return
     retenirCommeVues(profileId, annonces)
-    // Une phrase retrouvée par tous ne s'annonce qu'une fois, sur tous ses appareils : le serveur retient qu'elle a paru.
-    for (const a of lues.montrees) if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
-    // La descente d'un Divin de même : une fois, sur tous ses appareils.
+    // Une phrase retrouvée par tous, elle, ne se retient pas en paraissant : elle reste jusqu'à ce qu'il la touche (plus bas).
+    // La descente d'un Divin ne s'annonce qu'une fois, sur tous ses appareils : le serveur retient qu'elle a paru.
     for (const a of lues.montrees) if (a.sorte === 'divin') api.joueur.descenteAnnoncee(a.divin.key).catch(() => {})
     // Le descellement du puits de même : une fois, sur tous ses appareils.
     if (lues.montrees.some(a => a.sorte === 'puits')) api.joueur.puitsAnnonce().catch(() => {})
@@ -652,6 +655,9 @@ export function AnnoncesDeLAdministrateur({
             // « La voir », « Le voir » : la fiche du Divin s'ouvre dans l'album — sa phrase à lire, ou son bijou et chez qui.
             a.sorte === 'phrase' || a.sorte === 'divin'
               ? () => {
+                  // Touchée, la phrase retrouvée a servi : le serveur ne la redira plus, sur aucun de ses appareils. La
+                  // requête part avec la page qu'on quitte (`keepalive`) ; tombée, l'annonce revient à l'accueil suivant.
+                  if (a.sorte === 'phrase') api.joueur.phraseAnnoncee(a.divin.key, true).catch(() => {})
                   // « La voir » : la fiche du Divin s'ouvre dans l'album, où il choisit de la lire — ou pas.
                   retenirPourLAlbum({ divin: a.divin.key })
                   window.location.assign('/profil#collection-avatars-divin')
@@ -669,6 +675,15 @@ export function AnnoncesDeLAdministrateur({
                   retenirUneAnnonce(profileId, a.id)
                   onRepondu?.()
                   return confettis
+                }
+              : undefined
+          }
+          onFermer={
+            // Sa croix : il ne veut pas la voir — elle ne revient plus, sur aucun de ses appareils, et « À la une » reprend sa place.
+            a.sorte === 'phrase'
+              ? () => {
+                  api.joueur.phraseAnnoncee(a.divin.key).catch(() => {})
+                  setMontrees(m => m.filter(x => x.id !== a.id))
                 }
               : undefined
           }
