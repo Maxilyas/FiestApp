@@ -229,7 +229,7 @@ export interface ProblemeDuSphinx {
   /** Une ligne d'emojis qui montre la situation — jamais la solution. */
   figure?: string
   reponse: ReponseDUnProbleme
-  /** D'où il vient : un livre du domaine public, raconté avec nos mots. */
+  /** D'où il vient : un livre du domaine public, raconté avec nos mots — son lien, une fois la visite close (`EnigmeDuSphinx.source`). */
   source: { texte: string; lien?: string }
 }
 
@@ -241,11 +241,16 @@ export interface EtapeDeLaSolution {
 
 /** Une énigme, telle que la page la reçoit : sa réponse seulement une fois la visite close. */
 export interface EnigmeDuSphinx {
-  numero: string
+  /**
+   * Son numéro dans le livre, une fois la visite close — avec le recueil, il menait au livre, et le livre a sa clé :
+   * un morceau partagé suffisait à retrouver l'énigme entière, réponse comprise (le 9 décembre 2026).
+   */
+  numero?: string
   sorte: SorteDePiece
   /** Les vers d'une énigme ou d'une charade ; un problème n'en a pas. */
   vers: string[]
-  source: { recueil: string; page: string; facSimile: string }
+  /** Le livre d'où elle vient, toujours ; sa page et le lien de son fac-similé, une fois la visite close, comme son numéro. */
+  source: { recueil: string; page?: string; facSimile?: string }
   /** Un problème : son récit, sa question et comment s'y répond. */
   probleme?: ProblemeDuSphinx
   /**

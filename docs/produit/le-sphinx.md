@@ -32,7 +32,9 @@ L'accueil s'assombrit, l'écran frissonne, du sable se lève ; la boîte monte d
 
 ## L'énigme
 
-En haut de l'écran — le clavier du téléphone monte par le bas : son numéro (« L'énigme n° … », ou « La charade n° … »), ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public, via Wikisource, le lien vers la page du fac-similé), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+En haut de l'écran — le clavier du téléphone monte par le bas : « L'énigme » ou « La charade », ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+
+Son numéro dans le livre (« L'énigme n° … ») et le lien vers sa page du fac-similé, sur Wikisource, ne paraissent qu'une fois l'énigme résolue, perdue ou abandonnée, avec sa solution — le serveur ne les envoie pas avant. Jusqu'au 9 décembre 2026, ils se montraient dès l'énigme posée : le lien menait à la page du livre, et le livre a sa clé ; les joueurs se partagent les énigmes, et un vers suffisait à retrouver l'énigme entière, réponse comprise. Un problème garde de même le lien de son livre pour la fin.
 
 - **Trois essais**, en trois losanges d'or qui s'éteignent un à un.
 - Une réponse **qui brûle** — proche, sans être la bonne — ne coûte pas d'essai : « Tu brûles… ». Une réponse déjà dite non plus.

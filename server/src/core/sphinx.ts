@@ -310,7 +310,8 @@ function problemeVu(p: ProblemeDeLaReserve): ProblemeDuSphinx {
     ...(p.aide && { aide: p.aide }),
     ...(p.figure && { figure: p.figure }),
     reponse: p.reponse.sorte === 'nombre' ? { sorte: 'nombre' } : { sorte: 'choix', propositions: p.reponse.propositions },
-    source: p.source,
+    // Son livre, pas son lien : le livre a sa solution. Le lien part avec elle, une fois la visite close (`visiteDe`).
+    source: { texte: p.source.texte },
   }
 }
 
@@ -1389,12 +1390,20 @@ export class Sphinx {
     if (!e || !phrase) return null
     const close = estClose(ligne)
     const p = e.probleme
+    // Son numéro, sa page et le lien du fac-similé ne partent qu'avec sa solution (le 9 décembre 2026) : avec le recueil,
+    // ils menaient au livre, et le livre a sa clé — un vers partagé suffisait à retrouver l'énigme entière, réponse
+    // comprise. Le livre lui-même se dit toujours : il est du domaine public, et le Sphinx dit déjà « écrite en 1858 ».
+    const lien = p ? p.source.lien : e.facSimile
     const enigme: EnigmeDuSphinx = {
-      numero: e.numero,
+      ...(close && { numero: e.numero }),
       sorte: e.sorte,
       vers: e.vers,
       // Un problème dit sa source à lui — un livre du domaine public, raconté avec nos mots —, pas le recueil de 1858.
-      source: p ? { recueil: p.source.texte, page: '', facSimile: p.source.lien ?? '' } : { recueil: laReserve().recueil, page: e.page, facSimile: e.facSimile },
+      source: {
+        recueil: p ? p.source.texte : laReserve().recueil,
+        ...(close && !p && e.page && { page: e.page }),
+        ...(close && lien && { facSimile: lien }),
+      },
       ...(p && { probleme: problemeVu(p) }),
       ...(p && e.difficulte === 'difficile' && { redoutable: true as const }),
       // La réponse ne part qu'une fois la visite close — d'un problème, avec sa solution pas à pas, et la bonne proposition.

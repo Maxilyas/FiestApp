@@ -21,6 +21,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
+import { laPieceDe } from '../test/passeur'
 import { ProfileStore } from '../src/auth/profiles'
 import { enigmesDuSphinx, type Enigme } from '../src/core/sphinx'
 
@@ -115,7 +116,7 @@ for (let jour = 29; jour >= 0; jour--) {
     if (issue === 'plus-tard') await geste(cookie, { geste: 'plus-tard' })
     else if (issue === 'chat') await geste(cookie, { geste: 'chat' })
     else if (issue === 'perdue') for (const faux of ['zzz un', 'zzz deux', 'zzz trois']) await geste(cookie, { geste: 'repondre', reponse: faux })
-    else await geste(cookie, { geste: 'repondre', reponse: reserve.find(e => e.numero === visite.enigme.numero)!.solution })
+    else await geste(cookie, { geste: 'repondre', reponse: laPieceDe(visite.enigme, reserve).solution })
   }
 }
 horloge.t = AUJOURDHUI

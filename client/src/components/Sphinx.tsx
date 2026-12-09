@@ -458,7 +458,8 @@ export function ParcheminDeLEnigme({
   return (
     <section className={'sx-parchemin' + (montre ? ' sx-montre' : '')} aria-label="L’énigme du Sphinx">
       <div className="sx-parchemin-tete">
-        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'} n° ${enigme.numero}`}</p>
+        {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
+        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'}${enigme.numero ? ` n° ${enigme.numero}` : ''}`}</p>
         <EssaisDuSphinx total={essaisDe(enigme)} restants={essaisRestants} />
       </div>
       <p className="sx-vers">
@@ -471,10 +472,16 @@ export function ParcheminDeLEnigme({
       <p className="sx-source">
         <i>{source.titre}</i>
         {source.auteur && `, ${source.auteur}`}
-        {source.annee && `, ${source.annee}`} · domaine public, via{' '}
-        <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-          Wikisource
-        </a>
+        {source.annee && `, ${source.annee}`} · domaine public
+        {/* Le lien vers sa page du livre, une fois qu'elle a sa solution : avant, il y menait, et à sa clé. */}
+        {enigme.source.facSimile && (
+          <>
+            , via{' '}
+            <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
+              Wikisource
+            </a>
+          </>
+        )}
       </p>
       <form className={'sx-reponse' + (faux ? ' sx-faux' : '')} onSubmit={soumettre} autoComplete="off">
         <label className="sr-only" htmlFor="sx-reponse">

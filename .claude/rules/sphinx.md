@@ -65,6 +65,12 @@ touche, depuis le 9 décembre 2026 (plus bas).
   seuil d'une règle.
 - **La réponse ne part qu'une fois la visite close** (`visiteDe`) : ni la
   solution ni la clé avant, ni jamais les réponses acceptées ou qui brûlent.
+  **Ni rien qui y mène** : le numéro de la pièce, sa page et le lien de son
+  fac-similé (celui du livre d'un problème aussi, `problemeVu`) partent avec
+  la solution (le 9 décembre 2026 — les joueurs se partagent les énigmes, et
+  le lien menait au livre, qui a sa clé). Le recueil se dit toujours. Une
+  épreuve qui veut la pièce d'une visite ouverte la retrouve par ses vers
+  (`laPieceDe`, `server/test/passeur.ts`), jamais par `enigme.numero`.
   Les deux côtés se lisent par `normaliser`, sans espaces (`jugerLaReponse`) :
   « pente-côte » et « pentecôte » sont la même réponse. Une acceptée qui
   brûle aussi est juste.
