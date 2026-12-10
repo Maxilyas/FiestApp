@@ -625,7 +625,11 @@ export async function createQuizServer(opts: QuizServerOptions) {
     campagne,
     resistants: async ids =>
       new Map(
-        (await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)) }] as const] : [])),
+        (await profiles.byIds(ids)).flatMap(p => {
+          if (!p) return []
+          const plaque = profiles.plaqueDe(p)
+          return [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)), ...(plaque ? { plaque } : {}) }] as const]
+        }),
       ),
     butin: {
       ranger: (id, sous, cles, quand) => profiles.ranger(id, sous, cles, quand),

@@ -232,6 +232,8 @@ test('l’écrin et le podium : des images aux couleurs écrites dedans, jamais 
     ['views/Joueurs.tsx', 1],
     ['views/Collectionneurs.tsx', 1],
     ['components/MaPlaque.tsx', 1],
+    // Les héros de l'Invasion, depuis le 10 décembre 2026 : un classement de plus hors d'une soirée.
+    ['views/Invasion.tsx', 1],
   ] as const) {
     const source = lu(fichier)
     assert.equal((source.match(/<Ecrin (?:key=\{[^}]+\} )?plaque=\{/g) ?? []).length, n, `${fichier} : ${n} écrin(s)`)
@@ -242,6 +244,7 @@ test('l’écrin et le podium : des images aux couleurs écrites dedans, jamais 
   assert.match(lu('views/Defi.tsx'), /<ClassementDuDefi lignes=\{defi\.lignes\}/)
   assert.match(lu('views/Duel.tsx'), /<ClassementDuDefi lignes=\{duel\.lignes\}/)
   assert.match(lu('views/Duels.tsx'), /const \{ podium, liste \} = surLePodium\(classement\.lignes\)/)
+  assert.match(lu('views/Invasion.tsx'), /const \{ podium, liste \} = surLePodium\(lignes\)/)
   // Les collections gardent leur podium en cartes : l'illustration de la carte est l'écrin.
   assert.match(lu('views/Collectionneurs.tsx'), /className=\{'cl-carte-illu' \+ classeDeLaPlaque\(f\.plaque\)\}/)
 })

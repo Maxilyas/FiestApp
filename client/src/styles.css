@@ -11952,12 +11952,10 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 /* Le tableau d'honneur d'un territoire : un rang, un avatar, un prénom, ce qu'il a repris ; sa ligne à lui sur l'or pâle. */
 .inv-honneurs { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .inv-honneurs h2, .inv-honneurs p { margin: 0; }
-/* Les héros de la saison prennent les mêmes lignes (`.inv-honneurs-liste`). */
-.inv-honneurs ol, .inv-honneurs-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.inv-honneurs li, .inv-honneurs-liste li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
-.inv-honneurs li > .av-en-ligne, .inv-honneurs-liste li > .av-en-ligne { flex: none; font-size: 1.35em; }
-.inv-honneurs-liste .inv-moi { background: var(--accent-soft); }
-.inv-honneurs-liste .inv-moi .inv-honneur-repris, .inv-honneurs-liste .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
+/* Les héros de la saison ont quitté ces lignes pour celles des classements, leur podium et leurs écrins (le 10 décembre 2026). */
+.inv-honneurs ol { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.inv-honneurs li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-honneurs li > .av-en-ligne { flex: none; font-size: 1.35em; }
 .inv-honneur-rang { flex: none; min-width: 1.4em; color: var(--muted); font-weight: 700; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .inv-honneur-nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .inv-honneur-repris { flex: none; color: var(--accent-text); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
@@ -12201,17 +12199,50 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-chronique-jour { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .inv-faits .inv-moi { background: var(--accent-soft); }
 .inv-puces { flex-wrap: wrap; }
-.inv-heros { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+/* Les héros de la saison (le 10 décembre 2026, « si par exemple il y a 20 personnes ») : à même la feuille, sans carte
+   — une carte dans la feuille aurait pris 36 px de large à la rangée des catégories —, le podium peint des trois
+   premiers, puis la liste des classements, chacun dans son écrin. */
+.inv-heros { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .inv-heros h2 { margin: 0; }
 .inv-heros > p { margin: 0; }
-.inv-heros-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-.inv-part { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.inv-heros-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 36px; }
+/* Les cinq façons d'aider, une rangée : l'icône sur son nom, le choisi en or. Ni puces sur deux lignes, ni défilement de
+   côté. */
+.onglets.inv-heros-categories { flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: var(--radius); }
+.inv-heros-categories .onglet { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; min-height: 52px; padding: 5px 2px; border-radius: var(--radius-sm); font-size: var(--t-label); font-weight: 600; line-height: 1.1; }
+.inv-heros-categories .onglet .icon { width: 18px; height: 18px; }
+.inv-heros-panneau { display: flex; flex-direction: column; }
+.inv-heros-ce { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.inv-heros-ce b { color: var(--ink); font-family: var(--serif); font-size: 1.1rem; font-weight: 600; }
+.inv-heros-liste { margin-top: 10px; }
+.inv-heros-valeur { white-space: nowrap; }
+/* L'unité au bout d'une valeur, en petit : sur la marche comme dans la ligne. */
+.inv-heros-unite { color: var(--muted); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; }
+.inv-heros-autres { margin: 10px 0 0; }
+/* Une place partagée par quatre ou plus : leurs avatars en éventail, chacun mordant sur le précédent, leurs prénoms
+   dessous, sur une ligne coupée au bout. */
+.inv-heros-foule { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.inv-heros-eventail { display: flex; align-items: center; }
+.inv-heros-eventail > .av-en-ligne { flex: none; font-size: 1.45rem; }
+.inv-heros-eventail > .av-en-ligne + .av-en-ligne { margin-left: -0.3em; }
+.inv-heros-noms { overflow: hidden; font-size: 0.8125rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.inv-heros-ex-aequo.me .inv-heros-noms { color: var(--accent-text-hover); }
+/* Sa part : l'emprise reprise en grand, ce qu'elle couvre dessous, sa place de Bélier au bout ; puis les quatre autres
+   façons d'aider, une icône chacune. */
+.inv-part { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .inv-part h2, .inv-part p { margin: 0; }
-.inv-part-repris { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
-.inv-part-repris > b { font-family: var(--serif); font-size: 2rem; line-height: 1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-repris { display: flex; align-items: center; gap: 10px; }
+.inv-part-repris > b { flex: none; font-family: var(--serif); font-size: 2.2rem; line-height: 1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-quoi { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
+.inv-part-repris > .inv-pastille { flex: none; }
 .inv-part-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .inv-part-chiffres li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--edge); border-radius: var(--radius-sm); font-size: var(--t-label); line-height: 1.2; }
-.inv-part-chiffres b { font-size: 1.25rem; font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-chiffres li.vide { color: var(--muted); }
+.inv-part-chiffre { display: inline-flex; align-items: center; gap: 4px; }
+.inv-part-chiffre .icon { width: 14px; height: 14px; color: var(--accent-text); }
+.inv-part-chiffres li.vide .icon { color: var(--muted); }
+.inv-part-chiffres b { font-size: 1.15rem; font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-rang { color: var(--accent-text); font-weight: 700; }
 .inv-bandeau .affiche-sur { background: #35a58f; background: linear-gradient(180deg, #8ff3e2, #35a58f); color: #04201c; }
 
 @media (prefers-reduced-motion: reduce) {

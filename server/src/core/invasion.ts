@@ -27,6 +27,7 @@ import {
   HEROS_DE_LA_PLAQUE,
   HEROS_MONTRES,
   HONNEURS_MONTRES,
+  aLaPlaceDuDernier,
   JOURS_D_UNE_SAISON_MAX,
   PALIERS_DU_BUTIN,
   TERRITOIRES,
@@ -613,6 +614,7 @@ export class InvasionStore {
     const sienne = etat.parts.get(profileId)
     return {
       moi: profileId,
+      toi: vu(profileId),
       part: sienne ? { ...sienne, repris: repriseMontree(sienne.repris), territoires: [...sienne.territoires] } : null,
       resistants: etat.parts.size,
       aDesAmis: amisLus.length > 0,
@@ -620,11 +622,16 @@ export class InvasionStore {
         const v = valeurs.get(c.cle)!
         const lui = rangDe(v)
         const entreAmis = rangDe(parmiSesAmis(v))
+        // Ce que la page ne montre pas se compte comme ce qu'elle montre : sans les masqués, sauf lui pour lui-même. Le rang
+        // ne dépend que des valeurs : celui du dixième, lu sur le tableau entier, est celui que la page montre.
+        const classes = (w: ReadonlyMap<string, number>) => [...w].filter(([id, n]) => n > 0 && !masque(id)).length
+        const aLaDerniere = (w: ReadonlyMap<string, number>) => aLaPlaceDuDernier(tableauDHonneur(w, id => id, masque, Infinity), HEROS_MONTRES)
         return {
           cle: c.cle,
           tous: lignes(v),
           amis: lignes(parmiSesAmis(v)),
           moi: lui && entreAmis ? { valeur: lui.valeur, rang: lui.rang, rangParmiSesAmis: entreAmis.rang } : null,
+          combien: { tous: classes(v), amis: classes(parmiSesAmis(v)), derniers: { tous: aLaDerniere(v), amis: aLaDerniere(parmiSesAmis(v)) } },
         }
       }),
     }

@@ -62,6 +62,8 @@ Le mode est coopératif : ce qui se montre, c'est qui a aidé (« je veux mettre
 - **L'Escouade** — les escouades complètes ;
 - **Le Fidèle** — les jours au front.
 
+**Elle tient à vingt comme à deux cents** (le 10 décembre 2026 : « si par exemple il y a 20 personnes est ce que c'est encore possible ? Comment faire pour que ça soit esthétique ? ») : sa part tient en une carte, les cinq façons d'aider sur une rangée, une icône chacune ; les trois premiers montent sur le podium peint de leur plaque, comme à tout classement hors d'une soirée — sauf quand plus de trois se partagent ces places —, la liste reprend dessous, chacun dans son écrin ; une place partagée par quatre ou plus tient en une ligne, leurs avatars en éventail (« Toi, Adam, Ben et 8 autres · 1 jour ») — au début d'une saison, au Fidèle, tout le monde est à un jour — ; sa propre ligne au bout s'il n'est pas dans les dix, puis « Et 12 autres y ont aidé ».
+
 Rien n'y rapporte rien : ni trophée, ni objet de collection, ni avantage — un merci. Un joueur masqué du classement par l'administrateur n'y prend la place de personne et se lit « Un résistant » sur la carte et dans la chronique, sauf pour lui-même ; deux homonymes s'y marquent « Léa (2) », dans l'ordre où ils sont arrivés dans la saison.
 
 ## Au QG

@@ -132,6 +132,20 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   lecture**, du pli figé à la fin (`plaqueVue`, `vaisseauDeLaSaison`) : la
   plaque écrite en base ne garde que jusqu'où le front est allé — le QG la
   lit —, et une saison close avant les héros les a aussi.
+- **Les héros sont un classement comme les autres** (le 10 décembre 2026 :
+  « si par exemple il y a 20 personnes ») : le podium peint des trois
+  premiers (`surLePodium`, `PodiumDuClassement`), chacun dans son écrin —
+  la plaque d'un résistant vient avec lui (`ResistantVu.plaque`,
+  `ProfileStore.plaqueDe`, lue par `resistants` dans `server.ts`) —, et
+  `plaques.test.ts` les compte. La liste n'en reçoit que dix : ce qu'elle
+  tait se compte au serveur (`combien`), et la place du dixième entière
+  (`derniers`, `aLaPlaceDuDernier`) — au Fidèle, au début d'une saison,
+  vingt à un jour, la ligne des ex æquo (`ExAequoDesHeros`, dès quatre)
+  disait « et 6 autres » sous dix reçus, puis « Et 12 autres y ont aidé ».
+  Sa propre ligne rejoint la foule de sa place plutôt que de se poser seule
+  dessous (`toi`). `rendu-invasion.ts` les photographie à une vingtaine, son
+  podium départagé par un assaut d'Hugo : à deux pour la troisième place, la
+  scène s'effaçait.
 - **Le tutoriel vu se retient par saison, au serveur** (`invasion_tutoriels`,
   `voirLeTutoriel`, `POST /api/campagne/invasion/tutoriel`) : il s'ouvre de
   lui-même à la première visite d'une saison ouverte, sur aucun autre

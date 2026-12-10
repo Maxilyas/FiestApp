@@ -829,6 +829,11 @@ export interface ResistantVu extends ApparenceDeLAvatar {
   id: string
   prenom: string
   avatar: string
+  /**
+   * La plaque de son nom (`ProfileStore.plaqueDe`), absente sans plaque : aux héros de la saison, son avatar se pose
+   * dans son écrin et sur la marche de sa plaque, comme dans tout classement hors d'une soirée (règle `themes.md`).
+   */
+  plaque?: string
 }
 
 export interface TerritoireVu {
@@ -1010,6 +1015,13 @@ export interface HerosDUneCategorie {
   tous: LigneDeHeros[]
   /** Parmi ses amis et lui (`CampagneStore.amisDe`), à leur rang entre eux. */
   amis: LigneDeHeros[]
+  /**
+   * Combien la catégorie classe en tout — qui y a fait quelque chose, sans les masqués —, parmi tous et parmi ses
+   * amis : la page ne montre que les dix premiers, et dit « Et 12 autres » sous eux. `derniers` : combien partagent
+   * la place du dernier montré, montrés ou non — au début d'une saison, au Fidèle, vingt à un jour : la ligne des ex
+   * æquo les compte tous, pas les seuls dix que la liste a reçus.
+   */
+  combien?: { tous: number; amis: number; derniers: { tous: number; amis: number } }
   /** Sa place, quand il y compte : parmi tous, et parmi ses amis. */
   moi: { valeur: number; rang: number; rangParmiSesAmis: number } | null
 }
@@ -1017,6 +1029,8 @@ export interface HerosDUneCategorie {
 /** Les héros de la saison en vue (`GET /api/campagne/invasion/heros`) : sa part, puis chaque catégorie. */
 export interface HerosDeLaSaison {
   moi: string
+  /** Lui, tel que la page le montre : sa ligne au bout d'une catégorie où il n'est pas dans les dix, avec son avatar. */
+  toi?: ResistantVu
   part: PartVue | null
   /** Ceux qui ont mené un assaut dans la saison : « Merci aux 84 résistants ». */
   resistants: number
@@ -1124,6 +1138,15 @@ export function tableauDHonneur(
   return classer(lignes, l => l.valeur, l => nom(l.id), l => l.id)
     .slice(0, combien)
     .map(({ item, rang }) => ({ ...item, rang }))
+}
+
+/**
+ * Combien partagent la place du dernier montré d'un tableau entier (`tableauDHonneur(…, Infinity)`), montrés ou non :
+ * vingt ex æquo à un jour, dont la liste n'a reçu que dix, se comptent vingt (les héros de la saison, `combien`).
+ */
+export function aLaPlaceDuDernier(tableau: readonly { rang: number }[], montres: number): number {
+  const rang = tableau[Math.min(montres, tableau.length) - 1]?.rang
+  return rang === undefined ? 0 : tableau.filter(l => l.rang === rang).length
 }
 
 /** La saison tourne-t-elle à cet instant. */
