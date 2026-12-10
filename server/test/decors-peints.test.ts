@@ -204,6 +204,9 @@ test('la carte habitée de l’Invasion est peinte : la carte de nuit et les tro
     verifierFichier(f.src, new RegExp(`^invasion-${qui}-320\\.`))
     assert.ok(f.rapport > 0.3 && f.rapport < 3, `${qui} : son rapport ${f.rapport}`)
   }
+  // Le monde de la carte plein écran (le 10 décembre 2026), peint sur le croquis de ses vrais contours : la page
+  // l'étire sous les traits qu'elle redessine, et sans lui elle garde ses terres tracées par le code.
+  verifierFichier(INVASION_PEINTE.monde, /^invasion-monde-2560\./)
 })
 
 test('les décors sont tous cités : un décor repeint emporte l’ancien', async () => {
@@ -213,7 +216,7 @@ test('les décors sont tous cités : un décor repeint emporte l’ancien', asyn
   const cites = new Set<string>()
   for (const { page, doree } of Object.values<any>(PAGES_PEINTES)) for (const f of [...page, ...doree]) cites.add(f)
   for (const { ferme, ouvert } of Object.values<any>(COFFRES_PEINTS)) for (const f of [ferme, ouvert]) cites.add(f)
-  if (INVASION_PEINTE) for (const f of [INVASION_PEINTE.carte, INVASION_PEINTE.amnesien.src, INVASION_PEINTE.colosse.src, INVASION_PEINTE.vaisseau.src]) cites.add(f)
+  if (INVASION_PEINTE) for (const f of [INVASION_PEINTE.carte, INVASION_PEINTE.monde, INVASION_PEINTE.amnesien.src, INVASION_PEINTE.colosse.src, INVASION_PEINTE.vaisseau.src]) if (f) cites.add(f)
   for (const feuille of [...Object.keys(THEMES_PEINTS).map(c => `themes/${c}.css`), 'styles.css']) {
     for (const a of adresses(readFileSync(client(feuille), 'utf8'))) cites.add(a)
   }
