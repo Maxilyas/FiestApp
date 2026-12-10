@@ -353,6 +353,34 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   sur les révélations de l'intrigue (ni mort d'un personnage principal, ni
   traître, ni fin) se dit dans la consigne **et** dans la mission de
   relecture, et se relit quand même (deux de plus retirées).
+- **L'architecture a quitté la sculpture, et son thème la géographie** (le
+  10 décembre 2026 ; le retour d'une joueuse : « plus de questions sur les
+  sculpteurs que sur les bâtiments », « moins de quelle hauteur fait telle
+  tour »). Un parcours de thème tire ses sous-thèmes à tour de rôle (règle
+  `sentiers.md`) : lu sur deux sous-thèmes, il en prend la moitié de chacun,
+  quoi qu'ils pèsent — mesure ce qu'un sous-thème pose vraiment avant de le
+  donner à un thème (les sites : 242 « Dans quelle ville… ? » sur 291). Le
+  sous-thème neuf `architecture` a repris sous leur identifiant 259
+  questions de `sculpture-archi` (`reclasser`, triées une à une : une
+  gargouille, une cariatide, le stuc sont de l'architecture), qui garde sa
+  clé — les rubriques retenues la citent — sous le nom « Sculpture ». Les
+  vingt questions chiffrées sont restées en Arts & lettres : le Filet du
+  Cabinet les pose et compte ses valeurs par catégorie
+  (`cabinet-filet-en-deux-temps.test.ts`). Puis 300 écrites d'après
+  l'inventaire (`--inventaire=monuments`), 274 rangées, 29 054. Ce qu'on en
+  a appris : le périmètre d'un inventaire suffit à tenir un interdit (aucun
+  « où », aucune mesure, aucun sculpteur sur 300), mais pas la redite entre
+  familles d'une même vague — les tuyaux du Centre Pompidou trois fois, les
+  haubans de Millau deux, les muqarnas deux, chacune posée par le style, le
+  chef-d'œuvre et la technique ; le recueil n'en refuse que six sur
+  quatorze, le reste se lit bonne réponse par bonne réponse, lots de la
+  vague et base ensemble, avant chaque relecture — les relecteurs, prévenus,
+  n'en voient qu'une partie, et retirent parfois l'autre moitié de la
+  paire : fusionne ses retraits aux leurs plutôt qu'à la place. La section
+  « CE LOT EN PARTICULIER » s'ajoute à chaque consigne d'une vague après
+  `preparer` et après chaque `suite`, qui écrit celles de la suivante. Une
+  famille de personnes (les architectes) sort plus dure que demandé : leurs
+  faits faciles sont déjà dans la base.
 - **Un sous-thème sans thème s'étoffe par familles, à la main** (« Langues
   et écritures du monde », le même jour : 55 questions, 150 écrites, 137
   rangées, 192). `--inventaire` ne commande que l'inventaire d'un thème

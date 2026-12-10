@@ -383,8 +383,10 @@ test('dans la base livrée, l’architecture ne demande ni où est un monument, 
   const ouEstCe = part(/^(dans|sur|près de) (quel|quelle) (ville|pays|département|région|capitale|île|colline|état|land)\b/i)
   assert.ok(ouEstCe < 0.03, `« où est-ce ? » : ${Math.round(ouEstCe * 100)} %`)
   assert.equal(part(/\b(quel sculpteur|quelle sculptrice|qui a sculpté)\b/i), 0, 'un sculpteur en réponse')
+  // Les mesures d'un édifice qui lui restent servent au Filet du Cabinet, qui compte ses valeurs par catégorie : elles
+  // sont restées en Arts & lettres, noyées depuis par les questions écrites pour elle (13 sur 259, puis 14 sur 533).
   const mesure = part(/^(quelle (est la )?(hauteur|longueur)|quel est le diamètre|combien d)/i)
-  assert.ok(mesure < 0.06, `une mesure : ${Math.round(mesure * 100)} %`)
+  assert.ok(mesure < 0.03, `une mesure : ${Math.round(mesure * 100)} %`)
 })
 
 // La règle d'avant, sujet par sujet : la référence. Elle passait les
