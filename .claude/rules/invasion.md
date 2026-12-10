@@ -175,12 +175,24 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   sont hors du geste, sinon la capture leur prenait le clic. **Elle vole au
   territoire une fois sa fiche posée** (`CarteEnGrand`, l'effet sur `choisi`
   et `marges.bas`) : avant, elle ne savait pas ce que la fiche couvrirait.
+  **La fiche d'un front tient sans défiler** (le propriétaire, le soir même :
+  « les fronts et lancer l'assaut tienne sans avoir besoin de Scroll […] un
+  petit bouton "i" […] les gens ne lisent pas ») : la figure et le nom,
+  l'emprise en une barre, des pastilles (`PastillesDuTerritoire`), les trois
+  fronts à l'icône de leur sujet (`iconeDuFront`) et le bouton — 380 px en
+  360 × 640, 196 de carte au-dessus ; tout le texte derrière le « i »
+  (`InfosDuTerritoire`), qu'une pastille touchée ouvre aussi. Une ligne de
+  plus à l'œil la ferait défiler : elle va derrière le « i ». Son bouton collé
+  y prend `bottom: 0` — à 12 px, Chromium le comptait depuis le haut de la
+  marge intérieure, et il mordait sur le troisième front.
   **L'ouverture cadre la France et les fronts les plus proches** jusqu'à
   l'échelle d'ouverture (`ECHELLE_D_OUVERTURE`), ce qui a été libéré depuis
   sa visite compris (`regardDuFront(true)`) : c'est là que l'avancée se
   rejoue. Le coin haut droit reste à la niche (`.inv-hud-tete`). La liste des
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
-  `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, et dit
+  `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, ou si la
+  fiche d'un front défile (`mesurerLaFiche` : une brèche, le plus long nom de
+  front, un bastion et son escouade, l'appel et le tir groupé), et dit
   quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
   le monde, le regard et le brouillard — un nom choisi pour son rang, le
   dernier de la suite : `invasion-carte` décalait d'une tranche tous les
