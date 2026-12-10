@@ -104,8 +104,11 @@ test('une question est d’un thème par son sous-thème, dans sa catégorie, ou
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Jeux & pop culture', 'jeux-video')), ['jeux-video'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'bd')), ['bd'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Cinéma & séries', 'sagas')), [], 'Harry Potter n’est pas de la BD')
-  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Géographie', 'sites')), ['monuments'])
-  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'sculpture-archi')), ['monuments'])
+  // Les monuments sont devenus l'architecture (le 10 décembre 2026) : son seul sous-thème, ni les sites de la
+  // géographie — où se trouve un monument —, ni la sculpture.
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'architecture')), ['monuments'])
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Géographie', 'sites')), [], 'dans quelle ville se trouve un monument')
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'sculpture-archi')), [], 'un sculpteur n’est pas un architecte')
   // La langue française (le 17 octobre 2026) : son sous-thème, et l'étiquette pour une expression rangée ailleurs.
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Culture générale', 'francais')), ['francais'])
   assert.deepEqual(sujetsDe(meta(null, ['francais'], 'monde', 'Autour de la fête', 'bal')), ['danse', 'francais'], '« ouvrir le bal »')
@@ -335,8 +338,9 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
     }
   }
   const communes = (a: Set<string>, b: Set<string>) => [...a].filter(id => b.has(id)).length
-  // Les quatre cinquièmes de leurs questions en commun, ensemble : le même sujet sous deux noms. Les monuments en ont
-  // trois cinquièmes avec la sculpture et l'architecture — ils réunissent deux rubriques —, les jeux vidéo en avaient tout.
+  // Les quatre cinquièmes de leurs questions en commun, ensemble : le même sujet sous deux noms. Les monuments en
+  // avaient trois cinquièmes avec la sculpture et l'architecture — ils réunissaient deux rubriques —, les jeux vidéo
+  // tout ; l'architecture tient la sienne depuis le 10 décembre 2026.
   for (const s of SUJETS) {
     const siennes = membres.get(s.cle)!
     for (const r of RUBRIQUES) {
@@ -363,6 +367,24 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
       assert.ok(part < 0.5, `${transverses[i].cle} et ${transverses[j].cle} se recoupent à ${Math.round(part * 100)} %`)
     }
   }
+})
+
+// L'architecture, sur la base livrée (le 10 décembre 2026). Une joueuse, sur son parcours « Monuments et
+// architecture » : « plus de questions sur les sculpteurs que sur les bâtiments », « moins de quelle hauteur fait
+// telle tour », « moins de dans quelle ville est construit le temple machin chose ». Il en posait alors 242 « où
+// est-ce ? » sur 686, un sculpteur en réponse 85 fois et 51 dimensions — la moitié de chaque étape venait des sites
+// de la géographie, l'autre d'un sous-thème qui mêlait la sculpture à l'architecture.
+test('dans la base livrée, l’architecture ne demande ni où est un monument, ni un sculpteur, et rarement une mesure', () => {
+  const { questions } = lireLaBase()
+  const siennes = questions.filter(q => sujetsDe(q.meta).includes('monuments'))
+  assert.ok(siennes.length >= 250, `${siennes.length} questions`)
+  for (const q of siennes) assert.deepEqual([q.meta.categorie, q.meta.sousTheme], ['Arts & lettres', 'architecture'], q.id)
+  const part = (re: RegExp) => siennes.filter(q => re.test(q.texte)).length / siennes.length
+  const ouEstCe = part(/^(dans|sur|près de) (quel|quelle) (ville|pays|département|région|capitale|île|colline|état|land)\b/i)
+  assert.ok(ouEstCe < 0.03, `« où est-ce ? » : ${Math.round(ouEstCe * 100)} %`)
+  assert.equal(part(/\b(quel sculpteur|quelle sculptrice|qui a sculpté)\b/i), 0, 'un sculpteur en réponse')
+  const mesure = part(/^(quelle (est la )?(hauteur|longueur)|quel est le diamètre|combien d)/i)
+  assert.ok(mesure < 0.06, `une mesure : ${Math.round(mesure * 100)} %`)
 })
 
 // La règle d'avant, sujet par sujet : la référence. Elle passait les

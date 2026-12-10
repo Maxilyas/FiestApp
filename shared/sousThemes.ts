@@ -29,6 +29,14 @@
 // trente questions en auraient fait plus du tiers. À tour égal, une série de
 // Sport leur donnait deux tours sur onze.
 //
+// L'architecture (le 10 décembre 2026) a quitté la sculpture, qu'elle
+// partageait depuis l'écriture de la base : le parcours « Monuments et
+// architecture » mêlait à ses bâtiments un tiers de sculpteurs, et une
+// joueuse les y a trouvés plus nombreux que les bâtiments. Elle a repris sous
+// leur identifiant les questions d'un édifice — son architecte, son style,
+// ses éléments, ses matériaux, les jardins —, et la sculpture garde les
+// statues, les sculpteurs et les installations.
+//
 // Les spécialités (le 10 novembre 2026). Un sous-thème par savoir a un
 // revers : chacun prend un tour entier dans sa catégorie, et sept d'entre eux
 // sont des savoirs qu'on vient chercher — l'équitation, la plongée, l'anglais,
@@ -145,7 +153,10 @@ export const SOUS_THEMES: Record<Categorie, readonly SousTheme[]> = {
     { cle: "ballet", nom: "Ballet et danse de scène", specialite: true },
     { cle: "bd", nom: "Bande dessinée et manga" },
     { cle: "peinture", nom: "Peinture et dessin" },
-    { cle: "sculpture-archi", nom: "Sculpture et architecture" },
+    // La sculpture garde sa clé d'avant : les rubriques retenues, les chapitres et
+    // les mesures la citent. L'architecture l'a quittée le 10 décembre 2026, plus bas.
+    { cle: "sculpture-archi", nom: "Sculpture" },
+    { cle: "architecture", nom: "Architecture" },
     { cle: "philo", nom: "Philosophie et idées" },
   ],
   "Sport": [
