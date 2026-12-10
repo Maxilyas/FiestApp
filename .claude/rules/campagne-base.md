@@ -303,7 +303,23 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   (le barrel racing, le reining), sans place nulle part, sont sorties. La
   règle de partage de la consigne (`consigneCampagne.ts`, la routine du matin
   aussi) le dit, et une épreuve équestre des Jeux d'avant 1980 va désormais
-  en `olympisme`. 108 questions sont restées.
+  en `olympisme`. 108 questions sont restées. Puis cinq lots à la main, un
+  par famille (`consigne Sport equitation:N --lot=…`), dosés sur ce que
+  `couverture` disait sans question — la vie du cheval n'avait que 4 sujets
+  sur 14 — plutôt qu'à proportion des poids : 108 sur les Galops, 12 de
+  sport. Chaque consigne portait sa section « CE LOT EN PARTICULIER » (les
+  cinq familles et ce que chacune laisse aux autres, le Galop qui dose la
+  difficulté) et un fichier de faits, le programme résumé
+  (`.lots-campagne/programme-des-galops.md`). Rédacteurs Sonnet en effort
+  bas, le lot du sport en Opus à effort moyen ; relecteurs Opus ; le lot du
+  sport vérifié nom propre par nom propre sur Wikipédia par un agent à part
+  (deux anecdotes corrigées, Rodrigo Pessoa né à Neuilly). 120 écrites, une
+  retirée (la robe souris donnée comme un bai), 119 rangées : 227 questions,
+  71 sujets sur 72 abordés, 28 897. Ce qu'on en a appris : « la difficulté
+  suit le Galop » a fait noter par les relecteurs « un cheval qui boite a mal
+  à un membre » en 4 (Galop 6) — la difficulté se juge pour le public d'un
+  quiz, le Galop ne dit que l'ordre d'apprentissage ; quatre ont été
+  ramenées à la main, et une consigne à venir le dit.
 - **Quatre licences étoffées, quatre univers ouverts** (le 10 novembre
   2026, « des thèmes que les gens ont envie de tester ») : Harry Potter,
   Star Wars, Marvel et le Seigneur des anneaux, 80 de plus chacun

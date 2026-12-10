@@ -245,9 +245,12 @@ import { sansAccent } from '../../shared/homonymes'
  * paire sortie, 28 780. Le 10 décembre 2026, l'équitation s'est recentrée sur
  * le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
  * quitté son sous-thème sous leur identifiant (`reclasser`), et deux d'équitation
- * western, qui n'avaient de place nulle part, sont sorties : 28 778.
+ * western, qui n'avaient de place nulle part, sont sorties : 28 778. Puis
+ * cinq lots écrits pour elle, un par famille de son inventaire refait — le
+ * cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120 écrites,
+ * une retirée à la relecture, 119 rangées, 28 897.
  */
-const AU_MOINS = 28778
+const AU_MOINS = 28897
 
 const { questions, refusees } = lireLaBase()
 
