@@ -309,8 +309,8 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   sur 14 — plutôt qu'à proportion des poids : 108 sur les Galops, 12 de
   sport. Chaque consigne portait sa section « CE LOT EN PARTICULIER » (les
   cinq familles et ce que chacune laisse aux autres, le Galop qui dose la
-  difficulté) et un fichier de faits, le programme résumé
-  (`.lots-campagne/programme-des-galops.md`). Rédacteurs Sonnet en effort
+  difficulté) et un fichier de faits, le programme résumé, rangé dans le
+  dossier des lots. Rédacteurs Sonnet en effort
   bas, le lot du sport en Opus à effort moyen ; relecteurs Opus ; le lot du
   sport vérifié nom propre par nom propre sur Wikipédia par un agent à part
   (deux anecdotes corrigées, Rodrigo Pessoa né à Neuilly). 120 écrites, une
