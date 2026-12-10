@@ -11783,7 +11783,11 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-monde:focus-visible { outline-offset: -4px; }
 .inv-monde-plan { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .inv-monde-plan.en-mouvement { will-change: transform; }
-.inv-monde-plan > svg, .inv-monde-calque { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.inv-monde-plan > svg, .inv-monde-calque, .inv-monde-peinture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.inv-monde-peinture { display: block; user-select: none; -webkit-user-drag: none; }
+/* Peint, le monde garde ses couleurs : les terres dessinées ne font plus que leurs bords, sous la lumière et les contours. */
+.inv-monde-terres.peint .inv-terre, .inv-monde-terres.peint .inv-terre-sans-nom { fill: none; }
+.inv-monde-terres.peint .inv-terre-sans-nom { stroke: rgba(233, 196, 106, 0.18); stroke-width: 1.5; }
 .inv-monde-calque { image-rendering: auto; }
 /* Les terres : sans nom d'un gris de nuit, les territoires un peu plus clairs ; la lumière, sous les contours, dit ce qui
    est libre. */

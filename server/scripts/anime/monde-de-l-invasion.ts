@@ -380,6 +380,36 @@ export function construireLeMonde(topo: Topologie): MondeConstruit {
   return { largeur, hauteur, formes, sansNom, ancres }
 }
 
+/**
+ * Le cadre du croquis que la chaîne des décors peint (`decors.ts`, l'image `invasion-monde`) : le monde au milieu d'un
+ * 3:2, le format du modèle le plus proche du sien — l'assemblage en redécoupe le monde (`MONDE_DANS_LE_CROQUIS`).
+ */
+export const CADRE_DU_CROQUIS = { largeur: 1536, hauteur: 1024 }
+export function mondeDansLeCroquis(monde: { largeur: number; hauteur: number }): { gauche: number; haut: number; largeur: number; hauteur: number } {
+  const k = Math.min(CADRE_DU_CROQUIS.largeur / monde.largeur, CADRE_DU_CROQUIS.hauteur / monde.hauteur)
+  const largeur = monde.largeur * k
+  const hauteur = monde.hauteur * k
+  return { gauche: (CADRE_DU_CROQUIS.largeur - largeur) / 2, haut: (CADRE_DU_CROQUIS.hauteur - hauteur) / 2, largeur, hauteur }
+}
+
+/**
+ * Le croquis du monde : la mer bleu nuit, toutes ses terres d'un gris pâle — celles des territoires et les autres —,
+ * rien d'autre : ni frontière, ni point, ni nom, que le modèle peindrait. La carte de la page en redessine les
+ * contours par-dessus la peinture : ses côtes doivent tomber où le croquis les met.
+ */
+export function croquisDuMonde(monde: { largeur: number; hauteur: number }, chemins: readonly string[]): string {
+  const { largeur, hauteur } = CADRE_DU_CROQUIS
+  const m = mondeDansLeCroquis(monde)
+  const k = m.largeur / monde.largeur
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${largeur}" height="${hauteur}" viewBox="0 0 ${largeur} ${hauteur}">` +
+    `<rect width="${largeur}" height="${hauteur}" fill="#0b1630"/>` +
+    `<g transform="translate(${m.gauche.toFixed(2)} ${m.haut.toFixed(2)}) scale(${k.toFixed(6)})">` +
+    chemins.map(d => `<path d="${d}" fill="#8b98a8" stroke="#8b98a8" stroke-width="2" stroke-linejoin="round"/>`).join('') +
+    '</g></svg>'
+  )
+}
+
 /** Le module que la page lit : écrit tel quel, jamais retouché à la main. */
 export function moduleDuMonde(m: MondeConstruit): string {
   const cles = [BASE.cle, ...TERRITOIRES.map(t => t.cle)]

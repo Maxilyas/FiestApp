@@ -26,6 +26,9 @@ import { FINESSE, avanceeDeLaLumiere, bruit, composerLaLumiere, composerLeBrouil
 import { AvatarEnLigne } from './Avatar'
 import { FigureDeLInvasion, type Occupant } from './FigureDeLInvasion'
 import { Icon } from './Icon'
+import { INVASION_PEINTE } from './invasion-peinte'
+
+const MONDE_PEINT = INVASION_PEINTE?.monde ?? null
 
 /** Ce qu'est un territoire sur la carte : la base, libre, au front, ou encore caché dans le brouillard. */
 export type EtatSurLaCarte = 'base' | 'libre' | 'front' | 'cache'
@@ -504,7 +507,9 @@ export const MondeDeLInvasion = forwardRef<PiloteDuMonde, Props>(function MondeD
       onKeyDown={surTouche}
     >
       <div ref={plan} className="inv-monde-plan" style={{ width: MONDE.largeur, height: MONDE.hauteur }} aria-hidden="true">
-        <svg className="inv-monde-terres" viewBox={`0 0 ${MONDE.largeur} ${MONDE.hauteur}`} width={MONDE.largeur} height={MONDE.hauteur}>
+        {/* Le monde peint sur le croquis de ses contours (`decors.ts`, `invasion-monde`) ; sans lui, ses terres se dessinent. */}
+        {MONDE_PEINT && <img className="inv-monde-peinture" src={MONDE_PEINT} alt="" draggable={false} decoding="async" />}
+        <svg className={'inv-monde-terres' + (MONDE_PEINT ? ' peint' : '')} viewBox={`0 0 ${MONDE.largeur} ${MONDE.hauteur}`} width={MONDE.largeur} height={MONDE.hauteur}>
           <path className="inv-terre-sans-nom" d={TERRES_SANS_NOM} />
           {CLES.filter(c => FORMES_DU_MONDE[c]).map(c => (
             <path key={c} className={`inv-terre inv-terre-${etats.get(c)}`} d={FORMES_DU_MONDE[c]} />
