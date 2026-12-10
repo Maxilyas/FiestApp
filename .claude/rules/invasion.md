@@ -8,7 +8,7 @@ paths:
   - "client/src/components/{invasion-peinte,monde-de-l-invasion}.ts"
   - "client/src/{regardSurLeMonde,brumeDuMonde}.ts"
   - "server/scripts/anime/{croquis-de-l-invasion,monde-de-l-invasion}.ts"
-  - "server/test/{invasion,invasion-regles,invasion-carte}.test.ts"
+  - "server/test/{invasion,invasion-regles,vue-du-monde}.test.ts"
   - "server/scripts/{rendu-invasion,calibrage-invasion}.ts"
 ---
 
@@ -181,8 +181,11 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   rejoue. Le coin haut droit reste à la niche (`.inv-hud-tete`). La liste des
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
   `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, et dit
-  quels repères la tête ou le bas couvrent ; `invasion-carte.test.ts` garde
-  le monde, le regard et le brouillard.
+  quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
+  le monde, le regard et le brouillard — un nom choisi pour son rang, le
+  dernier de la suite : `invasion-carte` décalait d'une tranche tous les
+  fichiers d'après, et la mise et la tablée tombaient avec deux calibrages
+  du Cabinet (règle `tests.md`).
 - **Chaque carte se peint sur son croquis, jamais d'après des mots.** Le
   monde de la carte plein écran, sur le croquis de ses vrais contours
   (`croquisDuMonde`, l'image `invasion-monde`, 3:2, 4K) : ses côtes doivent
