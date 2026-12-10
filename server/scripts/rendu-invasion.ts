@@ -285,6 +285,9 @@ try {
   // Deux résistants sont déjà passés en Italie : Léa sera la troisième, le tir groupé.
   await assaut(figurants[14], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6])
   await assaut(figurants[15], 'italie', 'italie', [0, 1, 2, 3, 4, 5, 6, 7])
+  // Hugo revient sur l'Espagne : deux bonnes réponses le sortent de l'égalité avec Inès, et les héros ont leur podium —
+  // à deux pour la troisième place, la scène s'effaçait (`surLePodium`).
+  await assaut(figurants[4], 'espagne', 'espagne', [0, 1])
 
   // L'accueil l'annonce, tant qu'elle n'a pas vu le tutoriel ; son épingle, à côté de « Seul », et son point d'or.
   await page.goto(`${banc.url}/`)
@@ -444,7 +447,16 @@ try {
   await page.click('.inv-bord-volets button >> text=Héros')
   await page.waitForSelector('.inv-part')
   await photo(page, '12-heros')
+  // Une vingtaine de résistants (le propriétaire : « si par exemple il y a 20 personnes ») : le podium des trois premiers,
+  // la liste dessous, « Et N autres » au bout — la feuille défilée jusqu'à eux.
+  const defiler = async (selecteur: string, bloc: 'start' | 'end') =>
+    page.evaluate(([s, b]: string[]) => (globalThis as any).document.querySelector(s)?.scrollIntoView({ block: b }), [selecteur, bloc])
+  await defiler('.inv-heros', 'start')
+  await photo(page, '12-heros-podium')
+  await defiler('.inv-heros-panneau > :last-child', 'end')
+  await photo(page, '12-heros-liste')
   await page.click('#heros-fidele')
+  await defiler('.inv-heros', 'start')
   await photo(page, '12-heros-fidele')
   // La chronique et les héros ont leur adresse : rechargée, la page rouvre la feuille.
   await ouvrirLInvasion(page, '#heros')

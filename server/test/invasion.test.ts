@@ -323,6 +323,12 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
       [1, 1, 1, 1],
     )
     assert.equal(categorie('belier').moi?.rang, categorie('belier').tous.find(l => l.resistant.id === idDeLea)?.rang)
+    // Ce que la page ne nomme pas se compte (le 10 décembre 2026 : « si par exemple il y a 20 personnes ») — la catégorie
+    // entière, parmi tous et parmi ses amis, lui compris —, et lui, tel que sa ligne le montre au bout d'une catégorie.
+    // `derniers` : ceux qui partagent la place du dernier montré — au Fidèle, les quatre à un jour.
+    assert.deepEqual(categorie('fidele').combien, { tous: 4, amis: 1, derniers: { tous: 4, amis: 1 } })
+    assert.deepEqual(categorie('liberateur').combien, { tous: 1, amis: 0, derniers: { tous: 1, amis: 0 } })
+    assert.equal(heros.toi?.id, idDeLea)
 
     // Close, elle se montre encore trois jours : la carte figée, sa plaque. Plus un assaut.
     horloge.t = a(17, 10)

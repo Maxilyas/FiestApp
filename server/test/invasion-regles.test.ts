@@ -20,6 +20,9 @@ import {
   ASSAUT_REUSSI,
   BASE,
   CLES_DU_BUTIN,
+  HEROS_MONTRES,
+  aLaPlaceDuDernier,
+  tableauDHonneur,
   NOMS_DU_BUTIN,
   PALIERS_DU_BUTIN,
   ROUTES_DE_LA_CARTE,
@@ -439,4 +442,22 @@ test('le thème du butin : le Signal, ouvert par sa ligne rangée, tu à qui ne 
   // Aucune étape d'aucune piste ne le donne : elle le nommerait à qui ne l'a pas.
   const surUnePiste = [...HAUTS_FAITS_DE_CARRIERE.map(h => h.key), 'maitres', 'pages'].flatMap(p => etapesDeLaPiste(p)).filter(e => e.recompenses.some(r => r.cle === t.key))
   assert.equal(surUnePiste.length, 0)
+})
+
+test('les héros : la place du dernier montré se compte entière, ses ex æquo cachés compris', () => {
+  // Au début d'une saison, au Fidèle : vingt à un jour, deux à deux jours. La liste en reçoit dix — les deux premiers et
+  // huit ex æquo —, et la ligne des ex æquo doit en dire vingt (le propriétaire, le 10 décembre 2026 : « si par exemple
+  // il y a 20 personnes »).
+  const jours = new Map<string, number>([['a', 2], ['b', 2], ...Array.from({ length: 20 }, (_, i) => [`r${i}`, 1] as [string, number])])
+  const tout = tableauDHonneur(jours, id => id, () => false, Infinity)
+  assert.equal(tableauDHonneur(jours, id => id, () => false, HEROS_MONTRES).length, HEROS_MONTRES)
+  assert.equal(aLaPlaceDuDernier(tout, HEROS_MONTRES), 20)
+  // Moins de dix : le dernier est le dernier de tous.
+  const peu = tableauDHonneur(new Map([['a', 5], ['b', 3], ['c', 3]]), id => id, () => false, Infinity)
+  assert.equal(aLaPlaceDuDernier(peu, HEROS_MONTRES), 2)
+  // Le dixième seul à sa place : lui seul.
+  const distincts = tableauDHonneur(new Map(Array.from({ length: 14 }, (_, i) => [`d${i}`, 100 - i] as [string, number])), id => id, () => false, Infinity)
+  assert.equal(aLaPlaceDuDernier(distincts, HEROS_MONTRES), 1)
+  // Personne : rien.
+  assert.equal(aLaPlaceDuDernier([], HEROS_MONTRES), 0)
 })

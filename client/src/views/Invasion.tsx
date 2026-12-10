@@ -20,7 +20,11 @@ import { Icon, type IconName } from '../components/Icon'
 import { Shape } from '../components/Shape'
 import { Feuille, Sortie, SousLePouce } from '../components/Pieces'
 import { Onglets } from '../components/Onglets'
-import { AvatarEnLigne } from '../components/Avatar'
+import { Avatar, AvatarEnLigne } from '../components/Avatar'
+import { Ecrin } from '../components/Plaque'
+import { PodiumDuClassement, surLePodium } from '../components/PodiumDuClassement'
+import { Rank } from '../components/Rank'
+import { NomLaure } from '../components/Laurier'
 import { CeQueTuGagnes, MissionsAccomplies, useNiveauRelu } from '../components/Gains'
 import { GerbeDeJuste } from '../components/Gerbe'
 import { NicheALaRevelation } from '../components/NicheReagit'
@@ -1177,12 +1181,129 @@ function valeurDite(cle: CategorieDeHeros, n: number): string {
   }
 }
 
+/** L'icône de chaque façon d'aider — celle que la carte lui donne déjà, quand elle en a une : la brèche, l'escouade. */
+const ICONE_DU_HEROS: Record<CategorieDeHeros, IconName> = { belier: 'swords', liberateur: 'flag', eclaireur: 'zap', escouade: 'shield', fidele: 'calendar' }
+/** « Le Bélier » → « Bélier » : cinq noms sous leur icône, sur une rangée de téléphone. */
+const nomCourt = (nom: string) => nom.replace(/^(?:Le |La |L’)/, '')
+
+/** Ce qu'une ligne de héros dit au bout, en court : le nombre, et son unité en petit (« −75 », « 3 jours »). */
+function ValeurDuHeros({ cle, n }: { cle: CategorieDeHeros; n: number }) {
+  const s = n > 1 ? 's' : ''
+  const unite = { belier: 'emprise', liberateur: `libéré${s}`, eclaireur: `brèche${s}`, escouade: `escouade${s}`, fidele: `jour${s}` }[cle]
+  return (
+    <>
+      {cle === 'belier' ? `−${n}` : n}
+      <span className="inv-heros-unite" aria-hidden="true">
+        {` ${unite}`}
+      </span>
+      <span className="sr-only">{`, ${valeurDite(cle, n)}`}</span>
+    </>
+  )
+}
+
+/** Son avatar tel qu'il le porte, sur sa marche comme dans sa ligne (`un-seul-avatar.test.ts`). */
+const avatarDuHeros = (r: ResistantVu) => <Avatar className="lb-avatar" avatar={r.avatar} finition={r.finition} legendaire={r.legendaire} sceau={r.sceau} eclat={r.eclat} />
+
+/** Une ligne des héros, sous le podium : son rang, son avatar dans son écrin, son prénom, ce qu'il a fait. */
+function LigneDeHerosVue({ r, rang, valeur, cle, moi }: { r: ResistantVu; rang: number; valeur: number; cle: CategorieDeHeros; moi: boolean }) {
+  return (
+    <div className={'lb-row' + (moi ? ' me' : '')} role="listitem">
+      <Rank n={rang} />
+      <Ecrin plaque={r.plaque}>{avatarDuHeros(r)}</Ecrin>
+      <span className="lb-name">
+        {/* Sa marque d'homonyme reste lisible quand le prénom se coupe (« Camille (2) ») : `NomLaure`, comme tout classement. */}
+        <NomLaure nom={r.prenom} />
+        {moi && <span className="inv-toi"> · toi</span>}
+      </span>
+      <span className="lb-score inv-heros-valeur">
+        <ValeurDuHeros cle={cle} n={valeur} />
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Les ex æquo d'une même place, à partir de quatre, tiennent en une ligne :
+ * leurs avatars en éventail, leurs prénoms dessous. Au début d'une saison,
+ * au Fidèle, tous à un jour, dix lignes pareilles faisaient un mur.
+ */
+const EX_AEQUO_EN_UNE_LIGNE = 4
+const EN_EVENTAIL = 5
+
+type LigneVue = { resistant: ResistantVu; valeur: number; rang: number }
+
+/**
+ * Une place partagée par beaucoup : son rang, leurs avatars en éventail, « Adam, Ben, Hugo et 17 autres », leur
+ * valeur. `combien` : tous ceux de la place, nommés ou non — la liste n'en reçoit que dix.
+ */
+function ExAequoDesHeros({ lignes, combien, cle, moi }: { lignes: readonly LigneVue[]; combien: number; cle: CategorieDeHeros; moi: string }) {
+  const { rang, valeur } = lignes[0]
+  const lui = lignes.find(l => l.resistant.id === moi)
+  // Lui d'abord s'il y est : c'est lui qu'il cherche dans la foule.
+  const ordre = lui ? [lui, ...lignes.filter(l => l !== lui)] : [...lignes]
+  const noms = ordre.map(l => (l === lui ? 'toi' : l.resistant.prenom))
+  const dits = noms.slice(0, 3)
+  const reste = Math.max(noms.length, combien) - dits.length
+  const autres = reste > 0 ? [`${reste} autre${reste > 1 ? 's' : ''}`] : []
+  return (
+    <div className={'lb-row inv-heros-ex-aequo' + (lui ? ' me' : '')} role="listitem" aria-label={`Rang ${rang}, ex æquo : ${enUneListe([...noms, ...(combien > noms.length ? [`${combien - noms.length} autres`] : [])])} — ${valeurDite(cle, valeur)}`}>
+      <Rank n={rang} />
+      <span className="inv-heros-foule" aria-hidden="true">
+        <span className="inv-heros-eventail">
+          {ordre.slice(0, EN_EVENTAIL).map(l => (
+            <AvatarEnLigne key={l.resistant.id} de={l.resistant} />
+          ))}
+        </span>
+        <span className="inv-heros-noms">{enCapitale(enUneListe([...dits, ...autres]))}</span>
+      </span>
+      <span className="lb-score inv-heros-valeur" aria-hidden="true">
+        <ValeurDuHeros cle={cle} n={valeur} />
+      </span>
+    </div>
+  )
+}
+
+/**
+ * La liste sous le podium, les ex æquo nombreux d'une même place en une ligne. La dernière place peut compter plus de
+ * monde que la liste n'en a reçu (`derniers`) : sa ligne les compte tous.
+ */
+function ListeDesHeros({ lignes, derniers, cle, moi }: { lignes: readonly LigneVue[]; derniers: { rang: number; combien: number } | null; cle: CategorieDeHeros; moi: string }) {
+  const groupes: LigneVue[][] = []
+  for (const l of lignes) {
+    const dernier = groupes[groupes.length - 1]
+    if (dernier && dernier[0].rang === l.rang) dernier.push(l)
+    else groupes.push([l])
+  }
+  return (
+    <>
+      {groupes.flatMap(g => {
+        const combien = derniers && g[0].rang === derniers.rang ? Math.max(g.length, derniers.combien) : g.length
+        return combien >= EX_AEQUO_EN_UNE_LIGNE ? (
+          <ExAequoDesHeros key={`${g[0].rang}-ex-aequo`} lignes={g} combien={combien} cle={cle} moi={moi} />
+        ) : (
+          g.map(l => <LigneDeHerosVue key={l.resistant.id} r={l.resistant} rang={l.rang} valeur={l.valeur} cle={cle} moi={l.resistant.id === moi} />)
+        )
+      })}
+    </>
+  )
+}
+
 /**
  * Les héros de la saison (`HerosDeLaSaison`) : sa part de l'effort de
- * guerre d'abord — ce qu'il a fait, chiffre par chiffre, et où il se classe
- * —, puis, catégorie par catégorie, les dix premiers parmi tous ou parmi
- * ses amis, à leur rang partagé, et sa ligne s'il n'y est pas. Rien n'y
- * rapporte rien : c'est un merci, pas un trophée.
+ * guerre d'abord, puis, catégorie par catégorie, les dix premiers parmi tous
+ * ou parmi ses amis, à leur rang partagé, et sa ligne s'il n'y est pas. Rien
+ * n'y rapporte rien : c'est un merci, pas un trophée.
+ *
+ * **Elle tient à vingt comme à deux cents** (le propriétaire, le
+ * 10 décembre 2026 : « si par exemple il y a 20 personnes est ce que c'est
+ * encore possible ? Comment faire pour que ça soit esthétique ? ») : les
+ * trois premiers montent sur le podium peint de leur plaque, comme à tout
+ * classement hors d'une soirée (`PodiumDuClassement`, règle `themes.md`) —
+ * sauf quand plus de trois se partagent ces places, au début d'une saison :
+ * la liste les garde tous —, la liste reprend dessous, chacun dans son écrin,
+ * les ex æquo nombreux d'une place en une ligne (`ExAequoDesHeros`), sa
+ * propre ligne au bout, puis « Et 12 autres » (`combien`). Les cinq façons
+ * d'aider tiennent sur une rangée, une icône chacune.
  */
 function HerosDeLInvasion() {
   const { lu: heros, refus } = useLecture(() => api.campagne.invasion.heros())
@@ -1197,27 +1318,34 @@ function HerosDeLInvasion() {
   }
   if (!heros) return <p className="muted inv-attente">Chargement des héros…</p>
   const c = heros.categories.find(x => x.cle === categorie)!
+  const cat = CATEGORIES_DE_HEROS.find(x => x.cle === categorie)!
   const lignes = cercle === 'amis' ? c.amis : c.tous
   const rangDuMoi = cercle === 'amis' ? c.moi?.rangParmiSesAmis : c.moi?.rang
   const dedans = lignes.some(l => l.resistant.id === heros.moi)
+  const sienne = !dedans && c.moi && rangDuMoi !== undefined ? { rang: rangDuMoi, valeur: c.moi.valeur } : null
+  // Ceux qu'on ne nomme pas : la catégorie entière, moins les dix et sa ligne. Une page d'avant le serveur n'en sait rien.
+  const total = c.combien ? (cercle === 'amis' ? c.combien.amis : c.combien.tous) : 0
+  // La dernière place montrée peut en compter plus que la liste n'en a reçu : sa ligne d'ex æquo les compte tous, et sa
+  // propre ligne la rejoint s'il en est (« Toi, Adam, Ben et 17 autres ») plutôt que de se poser seule dessous.
+  const dernierRang = lignes.length > 0 ? lignes[lignes.length - 1].rang : null
+  const aLaDerniere = c.combien ? (cercle === 'amis' ? c.combien.derniers.amis : c.combien.derniers.tous) : 0
+  const montresALaDerniere = lignes.filter(l => l.rang === dernierRang).length
+  const enFoule = dernierRang !== null && Math.max(montresALaDerniere, aLaDerniere) >= EX_AEQUO_EN_UNE_LIGNE
+  const dansLaFoule = !!sienne && enFoule && sienne.rang === dernierRang && !!heros.toi
+  const cachesALaDerniere = enFoule ? Math.max(0, aLaDerniere - montresALaDerniere - (dansLaFoule ? 1 : 0)) : 0
+  const autres = Math.max(0, total - lignes.length - (sienne ? 1 : 0) - cachesALaDerniere)
+  const { podium, liste } = surLePodium(lignes)
+  const listeVue = dansLaFoule && sienne && heros.toi ? [...liste, { resistant: heros.toi, valeur: sienne.valeur, rang: sienne.rang }] : liste
+  const sienneSeule = dansLaFoule ? null : sienne
+  const moi = (r: ResistantVu) => r.id === heros.moi
   return (
     <>
       <TaPart heros={heros} />
-      <section className="card inv-heros" aria-labelledby="inv-heros-titre">
-        <h2 id="inv-heros-titre" className="label">
-          Les héros de la saison
-        </h2>
-        <Onglets
-          onglets={CATEGORIES_DE_HEROS.map(x => ({ id: x.cle, nom: x.nom }))}
-          actif={categorie}
-          onChoisir={setCategorie}
-          label="Les catégories de héros"
-          idOnglet={x => `heros-${x}`}
-          idPanneau={() => 'heros-panneau'}
-          className="onglets-puces inv-puces"
-        />
+      <section className="inv-heros" aria-labelledby="inv-heros-titre">
         <div className="inv-heros-tete">
-          <span className="small muted">{CATEGORIES_DE_HEROS.find(x => x.cle === categorie)!.ce}</span>
+          <h2 id="inv-heros-titre" className="label">
+            Les héros de la saison
+          </h2>
           {heros.aDesAmis && (
             <Onglets
               onglets={[
@@ -1233,39 +1361,57 @@ function HerosDeLInvasion() {
             />
           )}
         </div>
-        <div id="heros-panneau" role="tabpanel" aria-labelledby={`heros-${categorie}`}>
+        <Onglets
+          onglets={CATEGORIES_DE_HEROS.map(x => ({ id: x.cle, nom: nomCourt(x.nom), icone: ICONE_DU_HEROS[x.cle] }))}
+          actif={categorie}
+          onChoisir={setCategorie}
+          label="Les catégories de héros"
+          idOnglet={x => `heros-${x}`}
+          idPanneau={() => 'heros-panneau'}
+          className="inv-heros-categories"
+        />
+        <div id="heros-panneau" className="inv-heros-panneau" role="tabpanel" aria-labelledby={`heros-${categorie}`}>
+          <p className="inv-heros-ce">
+            <b>{cat.nom}</b>
+            {` · ${cat.ce.charAt(0).toLowerCase()}${cat.ce.slice(1)}`}
+          </p>
           {lignes.length === 0 ? (
             <p className="small muted">Personne encore : la place est à prendre.</p>
           ) : (
-            <ol className="inv-honneurs-liste">
-              {lignes.map(l => (
-                <li key={l.resistant.id} className={l.resistant.id === heros.moi ? 'inv-moi' : undefined}>
-                  <span className="inv-honneur-rang">{l.rang}</span>
-                  <AvatarEnLigne de={l.resistant} />
-                  <b className="inv-honneur-nom">
-                    {l.resistant.prenom}
-                    {l.resistant.id === heros.moi && <span className="inv-toi"> · toi</span>}
-                  </b>
-                  <span className="inv-honneur-repris">{valeurDite(categorie, l.valeur)}</span>
-                </li>
-              ))}
-              {!dedans && c.moi && rangDuMoi !== undefined && (
-                <li className="inv-moi inv-honneur-sienne">
-                  <span className="inv-honneur-rang">{rangDuMoi}</span>
-                  <b className="inv-honneur-nom">Toi</b>
-                  <span className="inv-honneur-repris">{valeurDite(categorie, c.moi.valeur)}</span>
-                </li>
+            <>
+              <PodiumDuClassement
+                marches={podium.map(l => ({
+                  profileId: l.resistant.id,
+                  rang: l.rang,
+                  plaque: l.resistant.plaque,
+                  moi: moi(l.resistant),
+                  label: `${l.resistant.prenom} — rang ${l.rang}, ${valeurDite(categorie, l.valeur)}`,
+                  visage: avatarDuHeros(l.resistant),
+                  nom: <NomLaure nom={l.resistant.prenom} />,
+                  valeur: <ValeurDuHeros cle={categorie} n={l.valeur} />,
+                }))}
+              />
+              {(listeVue.length > 0 || sienneSeule) && (
+                <div className="leaderboard inv-heros-liste" role="list" aria-label={podium.length > 0 ? 'La suite du classement' : 'Le classement'}>
+                  <ListeDesHeros lignes={listeVue} derniers={dernierRang !== null ? { rang: dernierRang, combien: aLaDerniere } : null} cle={categorie} moi={heros.moi} />
+                  {sienneSeule && heros.toi && <LigneDeHerosVue r={heros.toi} rang={sienneSeule.rang} valeur={sienneSeule.valeur} cle={categorie} moi />}
+                </div>
               )}
-            </ol>
+              {autres > 0 && <p className="small muted centre inv-heros-autres">{`Et ${autres} autre${autres > 1 ? 's' : ''} ${autres > 1 ? 'y ont' : 'y a'} aidé.`}</p>}
+            </>
           )}
         </div>
-        {heros.resistants > 0 && <p className="small muted">{merciAuxResistants(heros.resistants)}</p>}
+        {heros.resistants > 0 && <p className="small muted centre">{merciAuxResistants(heros.resistants)}</p>}
       </section>
     </>
   )
 }
 
-/** Sa part de l'effort de guerre : ce qu'il a repris et où, puis chaque façon d'aider, et sa place quand il en a une. */
+/**
+ * Sa part de l'effort de guerre, d'un coup d'œil : l'emprise reprise en
+ * grand et sa place de Bélier, puis les quatre autres façons d'aider, une
+ * icône chacune, et sa place quand il en a une.
+ */
 function TaPart({ heros }: { heros: HerosDeLaSaison }) {
   const p = heros.part
   if (!p || p.assauts === 0) {
@@ -1279,28 +1425,32 @@ function TaPart({ heros }: { heros: HerosDeLaSaison }) {
     { cle: 'fidele', n: p.jours, nom: p.jours > 1 ? 'jours au front' : 'jour au front' },
   ]
   const s = p.territoires.length > 1 ? 's' : ''
+  const belier = rang('belier')
   return (
     <section className="card inv-part" aria-labelledby="inv-part-titre">
       <h2 id="inv-part-titre" className="label">
         Ta part de l’effort de guerre
       </h2>
-      <p className="inv-part-repris">
+      <div className="inv-part-repris">
         <b>{`−${p.repris}`}</b>
-        <span>
-          {` d’emprise reprise${p.territoires.length > 0 ? ` sur ${p.territoires.length} territoire${s}` : ''}`}
-          {rang('belier') !== undefined && <span className="muted">{` · ${rangEnLettres(rang('belier')!)} Bélier`}</span>}
+        <span className="inv-part-quoi">
+          d’emprise reprise
+          <span className="small muted">{`${p.territoires.length > 0 ? `${p.territoires.length} territoire${s} · ` : ''}${p.assauts} assaut${p.assauts > 1 ? 's' : ''}`}</span>
         </span>
-      </p>
+        {belier !== undefined && <span className="inv-pastille or">{`${rangEnLettres(belier)} Bélier`}</span>}
+      </div>
       <ul className="inv-part-chiffres">
         {chiffres.map(x => (
-          <li key={x.cle}>
-            <b>{x.n}</b>
+          <li key={x.cle} className={x.n > 0 ? undefined : 'vide'}>
+            <span className="inv-part-chiffre">
+              <Icon name={ICONE_DU_HEROS[x.cle]} />
+              <b>{x.n}</b>
+            </span>
             <span>{x.nom}</span>
-            {x.n > 0 && rang(x.cle) !== undefined && <span className="muted small">{rangEnLettres(rang(x.cle)!)}</span>}
+            {x.n > 0 && rang(x.cle) !== undefined && <span className="inv-part-rang">{rangEnLettres(rang(x.cle)!)}</span>}
           </li>
         ))}
       </ul>
-      <p className="small muted">{`${p.assauts} assaut${p.assauts > 1 ? 's' : ''} mené${p.assauts > 1 ? 's' : ''} cette saison.`}</p>
     </section>
   )
 }
