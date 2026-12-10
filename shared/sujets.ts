@@ -146,7 +146,7 @@ export const SUJETS: readonly Sujet[] = [
     cle: 'equitation',
     nom: 'L’équitation',
     famille: 'theme',
-    description: 'Dressage, saut d’obstacles, concours complet et chevaux de légende',
+    description: 'Le savoir des Galops et le sport équestre depuis 1980',
     sousThemes: { Sport: ['equitation'] },
     categorie: 'Sport',
   },

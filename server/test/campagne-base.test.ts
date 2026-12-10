@@ -248,9 +248,15 @@ import { sansAccent } from '../../shared/homonymes'
  * célèbres, le vocabulaire — d'après son inventaire : 300 écrites, 7
  * refusées entre lots, 19 retirées à la relecture et au coup d'œil (des
  * redites d'un lot à l'autre surtout : trois fois les tuyaux du Centre
- * Pompidou), 274 rangées, 29 054.
+ * Pompidou), 274 rangées, 29 054. Le même jour, l'équitation s'est recentrée
+ * sur le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
+ * quitté son sous-thème sous leur identifiant (`reclasser`), et deux
+ * d'équitation western, qui n'avaient de place nulle part, sont sorties ;
+ * puis cinq lots écrits pour elle, un par famille de son inventaire refait —
+ * le cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120
+ * écrites, une retirée à la relecture, 119 rangées, 29 171.
  */
-const AU_MOINS = 29054
+const AU_MOINS = 29171
 
 const { questions, refusees } = lireLaBase()
 

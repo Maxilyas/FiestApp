@@ -280,7 +280,46 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   propre, en ont trouvé trois — avec « le » Kür, qui est féminin, et le
   cheval « monté » du ski-joëring, que le skieur mène aux longues rênes. Une
   réponse se corrige à la main dans le lot avant `ranger` : `appliquer` n'y
-  touche jamais.
+  touche jamais. **Le 10 décembre 2026, l'équitation s'est recentrée** sur
+  le retour d'un joueur : « se fier aux questions de la partie théorique des
+  Galops », et pour le sport, l'international, « équitation classique et
+  actuelle (> 1980) ». Son inventaire suit les modules du programme officiel
+  des Galops 1 à 7 (FFE, version du 31 juillet 2012, toujours en vigueur ;
+  lu sur ffe.com, que l'environnement « FiestApp » autorise depuis) —
+  connaître le cheval, sa vie, s'en occuper, à cheval —, plus le sport
+  depuis 1980, et le Galop y dose la difficulté (1-2, 3, 4-5). « Classique »
+  s'est lu comme l'équitation de tradition européenne codifiée par la FEI
+  et les grandes écoles, par opposition au western et aux traditions
+  d'ailleurs : le Cadre noir, l'École espagnole et les airs relevés sont
+  restés. Ce qui sortait du périmètre n'a pas été retiré mais **reclassé
+  sous son identifiant** (`reclasser`, vingt-huit questions) : les Jeux et
+  les champions d'avant 1980 en `olympisme` (le record de Huaso aux
+  records), les maîtres écuyers en Histoire (`personnages`), le polo et le
+  horse-ball en `equipes`, le ski-joëring en `glisse`, les cowboys, gauchos,
+  fantasia, bouzkachi et Mounties en Géographie (`peuples`), Zingaro en
+  Arts & lettres (`poesie-theatre`), la Garde républicaine aux `symboles`,
+  le bardot à la nature, l'équithérapie à la `sante`, le jeu vidéo
+  d'Alexandra Ledermann aux `jeux-video` ; seules deux questions de western
+  (le barrel racing, le reining), sans place nulle part, sont sorties. La
+  règle de partage de la consigne (`consigneCampagne.ts`, la routine du matin
+  aussi) le dit, et une épreuve équestre des Jeux d'avant 1980 va désormais
+  en `olympisme`. 108 questions sont restées. Puis cinq lots à la main, un
+  par famille (`consigne Sport equitation:N --lot=…`), dosés sur ce que
+  `couverture` disait sans question — la vie du cheval n'avait que 4 sujets
+  sur 14 — plutôt qu'à proportion des poids : 108 sur les Galops, 12 de
+  sport. Chaque consigne portait sa section « CE LOT EN PARTICULIER » (les
+  cinq familles et ce que chacune laisse aux autres, le Galop qui dose la
+  difficulté) et un fichier de faits, le programme résumé, rangé dans le
+  dossier des lots. Rédacteurs Sonnet en effort
+  bas, le lot du sport en Opus à effort moyen ; relecteurs Opus ; le lot du
+  sport vérifié nom propre par nom propre sur Wikipédia par un agent à part
+  (deux anecdotes corrigées, Rodrigo Pessoa né à Neuilly). 120 écrites, une
+  retirée (la robe souris donnée comme un bai), 119 rangées : 227 questions,
+  71 sujets sur 72 abordés, 28 897. Ce qu'on en a appris : « la difficulté
+  suit le Galop » a fait noter par les relecteurs « un cheval qui boite a mal
+  à un membre » en 4 (Galop 6) — la difficulté se juge pour le public d'un
+  quiz, le Galop ne dit que l'ordre d'apprentissage ; quatre ont été
+  ramenées à la main, et une consigne à venir le dit.
 - **Quatre licences étoffées, quatre univers ouverts** (le 10 novembre
   2026, « des thèmes que les gens ont envie de tester ») : Harry Potter,
   Star Wars, Marvel et le Seigneur des anneaux, 80 de plus chacun

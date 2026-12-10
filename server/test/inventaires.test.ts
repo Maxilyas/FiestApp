@@ -257,6 +257,12 @@ test('l’équitation et la plongée : un inventaire chacune, en Sport ; cent tr
   assert.match(equitation.perimetre, /LES COURSES HIPPIQUES NE S'ÉCRIVENT PLUS ICI/)
   const sujets = equitation.familles.flatMap(f => f.sujets).join('\n')
   assert.doesNotMatch(sujets, /hippodrome|jockey|tierc|PMU|Kentucky|Grand National|Melbourne Cup|sulky/i)
+  // Depuis le 10 décembre 2026, le savoir des Galops et le sport depuis 1980 : ni champion d'avant, ni maître écuyer
+  // d'autrefois, ni western, ni traditions d'ailleurs — reclassés ailleurs, et le périmètre dit où.
+  assert.match(equitation.perimetre, /Galops 1 à 7 de la FFE/)
+  assert.match(equitation.perimetre, /DEPUIS 1980/)
+  assert.match(equitation.perimetre, /AVANT 1980, RIEN[^.]*→ Sport \(olympisme\)/)
+  assert.doesNotMatch(sujets, /huaso|winkler|hartel|oriola|inzeo|xenophon|pluvinel|gueriniere|baucher|horse ball|western|rodeo|reining|barrel|gaucho|bouzkachi|fantasia|zingaro|ski joering/i)
   const commandes = new Map<Categorie, QuotaDEcriture[]>()
   for (const cle of ['equitation', 'plongee']) for (const [c, lignes] of commandeDeLInventaire(sujetParCle(cle)!, 130)) commandes.set(c, [...(commandes.get(c) ?? []), ...lignes])
   const vagues = planDeLaGeneration([], { nom: 'ep', questions: 0, commandes })
