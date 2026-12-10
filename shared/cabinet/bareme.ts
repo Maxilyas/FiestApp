@@ -757,6 +757,15 @@ export const COEURS_DU_SECOND_SOUFFLE: Readonly<Record<Force, number | null>> = 
  * 1er novembre 2026 : « C'est possible que les QCM, ce soit des nodes où on doit choisir entre plusieurs thèmes ? »).
  */
 export const THEMES_AU_CHOIX_DU_QUIZ = 3
+/**
+ * Ce qu'une famille de thèmes pèse au plus, quand une épreuve du Quiz en tire une (`themeDuQuiz`) : autant que ses
+ * thèmes encore libres, jusqu'à ce nombre. Tirées à parts égales, les cinq fêtes pesaient autant que les quatre-vingts
+ * rubriques : chacune revenait cinq fois plus que n'importe quel autre thème, et deux épreuves du Quiz sur cinq en
+ * proposaient une (le retour d'un joueur, le 10 décembre 2026 : « toujours les mêmes thèmes, toujours autour de la
+ * fête »). Plafonné, chaque thème a à peu près la même chance — sauf les rubriques, des morceaux de catégorie, qui ne
+ * prennent pas la carte pour autant.
+ */
+export const POIDS_D_UNE_FAMILLE_MAX = 25
 /** Ce qu'un jeu peut faire d'épreuves dans une traversée, au plus — le contenu écrit à la main ; les autres n'ont pas de plafond. */
 export const EPREUVES_D_UN_JEU_MAX: Readonly<Partial<Record<CleDeJeu, number>>> = { frise: 3, epingle: 4, detail: 3, indices: 3, replique: 3 }
 
