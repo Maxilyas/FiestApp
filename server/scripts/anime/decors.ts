@@ -41,6 +41,8 @@ import { coutEstime, enPartie, formatDe, generer, lancerLot, lireLot, type Forma
 import { dansLaPage, deDataUrl, pagePixels } from './pixels'
 import { FACE, FONDS_DES_MARCHES, GABARIT_DE_LA_MARCHE, croquisDeLaMarche, type FondDUneMarche } from './gabarit-marche'
 import { CADRE_DE_LA_CARTE, croquisDeLaCarte } from './croquis-de-l-invasion'
+import { CADRE_DU_CROQUIS, croquisDuMonde, mondeDansLeCroquis } from './monde-de-l-invasion'
+import { FORMES_DU_MONDE, MONDE, TERRES_SANS_NOM } from '../../../client/src/components/monde-de-l-invasion'
 import { PAGES } from '../../../shared/calendrier'
 import { PAGES_DE_L_ALMANACH, type CleDeLaPage } from '../../../shared/almanach'
 import { THEMES } from '../../../shared/themes'
@@ -85,9 +87,10 @@ interface Travail {
    * 2K pour ce qui se montre en grand — un décor plein écran, le cadran — :
    * Nano Banana Pro facture une image 1K ou 2K au même prix (1 120 jetons),
    * et l'assemblage réduit ensuite. 1K pour les pages du calendrier, livrées
-   * en 512, et les pièces détourées.
+   * en 512, et les pièces détourées. 4K pour le monde de la carte plein écran
+   * de l'Invasion, qu'on regarde de près (environ 0,24 $ l'image).
    */
-  taille: '1K' | '2K'
+  taille: '1K' | '2K' | '4K'
   /** L'image dont il part (repeinte) : il attend qu'elle existe. */
   source?: string
   /** Le croquis sur lequel il se peint, sur son fond uni (`gabarit-marche.ts`) : une marche du podium. */
@@ -101,10 +104,11 @@ interface Travail {
   references?: string[]
   /**
    * Le croquis dessiné par le code sur lequel il se peint, quand ce n'est pas
-   * une marche : la carte de l'Invasion, ses terres autour des points des
-   * territoires (`croquis-de-l-invasion.ts`).
+   * une marche : la carte de l'Invasion d'avant, ses terres autour des points
+   * des territoires (`croquis-de-l-invasion.ts`), que le tutoriel garde ; le
+   * monde de la carte plein écran, ses vrais contours (`monde-de-l-invasion.ts`).
    */
-  esquisse?: 'carte-de-l-invasion'
+  esquisse?: 'carte-de-l-invasion' | 'monde-de-l-invasion'
 }
 
 /**
@@ -733,6 +737,27 @@ const CARTE_DE_L_INVASION =
   'readable: no bright spot, no glare. Painted in a luminous matte painting style. No text, no letters, no labels, no names, no borders between ' +
   'countries, no grid, no compass rose, no markers, no pins, no icons, no characters, no creatures, no ships, no frame, no border, no vignette. ' +
   'Output one image (5:4 aspect ratio).'
+
+/**
+ * Le monde de la carte plein écran (le 10 décembre 2026 ; le propriétaire : « lorsque l'on clique sur l'invasion on
+ * soit vraiment dans la carte, et que l'on bouge pour voir les pays », puis, parmi les propositions, un fond peint sous
+ * des contours tracés par le code). Ses vrais contours, resserrés autour de la France (`monde-de-l-invasion.ts`) : la
+ * page redessine leurs traits par-dessus la peinture, nets à tout zoom — ses côtes doivent tomber où le croquis les met.
+ * La même nuit que la carte d'avant, plus sombre encore : le brouillard et la lumière se posent dessus.
+ */
+const MONDE_DE_L_INVASION =
+  'The first attached image is a precise layout sketch of a world map: the pale grey shapes are the lands, the dark blue is the sea. Repaint it ' +
+  'as a beautiful painted map of the world at night, seen straight from above, like the board of a premium board game about an alien invasion of ' +
+  'Earth. This painting will sit exactly under thin coastline outlines drawn on top of it, so trace every coastline exactly along the edge of ' +
+  'the grey shapes of the sketch — the same place, the same size, the same outline, every peninsula, gulf and island where the sketch draws it; ' +
+  'do not move, enlarge, shrink, simplify or reshape any land, add no land in the sea, remove none. The sea: deep midnight navy, with a very ' +
+  'subtle painted swell and faint starlight glints, a little lighter near the coasts. The lands: dark slate-blue and charcoal terrain with soft ' +
+  'painted relief — mountain ranges where real mountains are, dark forests and plains as texture, deserts slightly warmer, a dusting of snow on ' +
+  'the northern lands (it is winter, at Christmas) —, and very faint tiny warm city lights scattered sparsely inland. A few thin wisps of night ' +
+  'cloud drift over the oceans. The whole map stays dark, calm and low in contrast, so that a fog, a golden light and small markers placed on it ' +
+  'later remain readable: no bright spot, no glare, no glow along the coasts. Painted in a luminous matte painting style. No text, no letters, no ' +
+  'labels, no names, no borders between countries, no grid, no meridians, no compass rose, no markers, no pins, no icons, no characters, no ' +
+  'creatures, no ships, no frame, no border, no vignette. Output one image (3:2 aspect ratio).'
 
 /** Ce que les trois figures partagent : un style, un fond, et qu'elles se lisent en icône sur la carte. */
 const FIGURE_DE_L_INVASION = (sujet: string) =>
@@ -1368,6 +1393,7 @@ const TRAVAUX: Travail[] = [
   ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DE_L_INVASION.map(f => ({ nom: `fond-${f.cle}`, groupe: 'invasion' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   { nom: 'invasion-carte', groupe: 'invasion', format: '5:4', taille: '2K', esquisse: 'carte-de-l-invasion', consigne: CARTE_DE_L_INVASION },
+  { nom: 'invasion-monde', groupe: 'invasion', format: '3:2', taille: '4K', esquisse: 'monde-de-l-invasion', consigne: MONDE_DE_L_INVASION },
   { nom: 'invasion-amnesien', groupe: 'invasion', format: '1:1', taille: '1K', consigne: AMNESIEN },
   { nom: 'invasion-colosse', groupe: 'invasion', format: '1:1', taille: '1K', consigne: COLOSSE },
   { nom: 'invasion-vaisseau', groupe: 'invasion', format: '1:1', taille: '1K', consigne: VAISSEAU_MERE },
@@ -1523,11 +1549,13 @@ async function poserLesEsquisses(noms: NonNullable<Travail['esquisse']>[]) {
   const { chromium } = chargerPlaywright()
   const nav = await chromium.launch({ headless: true })
   try {
-    const { largeur, hauteur } = CADRE_DE_LA_CARTE
-    const page = await nav.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: 1 })
     for (const n of manquantes) {
-      await page.setContent(`<!doctype html><body style="margin:0">${croquisDeLaCarte()}</body>`)
+      const { largeur, hauteur } = n === 'monde-de-l-invasion' ? CADRE_DU_CROQUIS : CADRE_DE_LA_CARTE
+      const svg = n === 'monde-de-l-invasion' ? croquisDuMonde(MONDE, [TERRES_SANS_NOM, ...Object.values(FORMES_DU_MONDE)]) : croquisDeLaCarte()
+      const page = await nav.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: 1 })
+      await page.setContent(`<!doctype html><body style="margin:0">${svg}</body>`)
       await page.screenshot({ path: cheminDeLEsquisse(n), clip: { x: 0, y: 0, width: largeur, height: hauteur } })
+      await page.close()
     }
   } finally {
     await nav.close()
@@ -1929,6 +1957,15 @@ try {
     const { largeur, gauche, carte } = CADRE_DE_LA_CARTE
     poser('invasion-carte-1074', await dansLaPage<string>(page, 'redimensionner', enDataUrl(existant('invasion-carte')!), 1074, 900, 0.8, [gauche / largeur, 0, carte / largeur, 1]))
   }
+  // Le monde de la carte plein écran : découpé au monde dans son croquis (`mondeDansLeCroquis`), en 2560 de large — un
+  // peu plus d'un pixel par point au zoom d'ouverture d'un téléphone ; plus près, la peinture s'adoucit sous des traits
+  // qui restent nets. Plus grand, il pèserait trop pour une page qu'on ouvre en 4G.
+  if (existant('invasion-monde')) {
+    const m = mondeDansLeCroquis(MONDE)
+    const { largeur, hauteur } = CADRE_DU_CROQUIS
+    const cadrage = [m.gauche / largeur, m.haut / hauteur, m.largeur / largeur, m.hauteur / hauteur]
+    poser('invasion-monde-2560', await dansLaPage<string>(page, 'redimensionner', enDataUrl(existant('invasion-monde')!), 2560, Math.round((2560 * MONDE.hauteur) / MONDE.largeur), 0.78, cadrage))
+  }
   for (const nom of FIGURES_DE_L_INVASION) {
     const f = existant(nom)
     if (!f) continue
@@ -2228,10 +2265,13 @@ function livrer() {
         '// hauteur sur la largeur, pour réserver leur place.\n//\n' +
         '// Écrit par `server/scripts/anime/decors.ts --livrer` : on ne le retouche pas\n' +
         '// à la main, on relance la chaîne. Rien tant qu’une des quatre manque : la\n' +
-        '// carte se dessine alors par le code, comme avant.\n\n' +
-        'export interface InvasionPeinte {\n  carte: string\n  amnesien: { src: string; rapport: number }\n  colosse: { src: string; rapport: number }\n  vaisseau: { src: string; rapport: number }\n}\n\n' +
+        '// carte se dessine alors par le code, comme avant. `monde` : le fond peint de\n' +
+        '// la carte plein écran, sous ses contours (`MondeDeLInvasion`) ; sans lui,\n' +
+        '// ses terres se dessinent par le code.\n\n' +
+        'export interface InvasionPeinte {\n  carte: string\n  monde?: string\n  amnesien: { src: string; rapport: number }\n  colosse: { src: string; rapport: number }\n  vaisseau: { src: string; rapport: number }\n}\n\n' +
         'export const INVASION_PEINTE: InvasionPeinte | null = {\n' +
         `  carte: '${adresse('invasion-carte-1074')}',\n` +
+        (complet('invasion-monde-2560') ? `  monde: '${adresse('invasion-monde-2560')}',\n` : '') +
         `  amnesien: ${figure('invasion-amnesien')},\n` +
         `  colosse: ${figure('invasion-colosse')},\n` +
         `  vaisseau: ${figure('invasion-vaisseau')},\n` +

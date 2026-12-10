@@ -60,6 +60,7 @@ export type IconName =
   | 'pause'
   | 'play'
   | 'plus'
+  | 'moins'
   | 'plus-square'
   | 'rotate'
   | 'annuler'
@@ -460,6 +461,8 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
   },
   play: { paths: <path d="M6 4l14 8-14 8V4Z" />, filled: true },
   plus: { paths: <path d="M12 5v14M5 12h14" /> },
+  // Le zoom arrière de la carte de l'Invasion, à côté du plus.
+  moins: { paths: <path d="M5 12h14" /> },
   rotate: {
     paths: (
       <>

@@ -11755,7 +11755,6 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
    qu'aucun thème ne repeint — sur des points et des jauges, jamais sur un
    texte. Le volet garde l'écart de la colonne. */
 .inv-page { --inv-ennemi: #35a58f; }
-.inv-volet { display: flex; flex-direction: column; gap: 16px; }
 .inv-tete { display: flex; flex-direction: column; gap: 4px; }
 .inv-tete h1, .inv-tete p { margin: 0; }
 .inv-signe-or { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--accent-text); }
@@ -11769,115 +11768,148 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-depuis { display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text-hover); font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
 .inv-depuis .icon { flex: none; width: 16px; height: 16px; }
 
-/* ── La carte habitée (le 6 décembre 2026) ──
-   Un objet peint, sa nuit et son or, qu'aucun thème ne repeint — comme la course du Grand Prix : sa peinture
-   (`--inv-carte`, `invasion-peinte.ts`) sous un voile de nuit, ou, sans elle, sa nuit seule ; la brume de l'oubli sur ce
-   que les Amnésiens tiennent, plus dense où leur emprise est forte ; leurs figures, debout au front, en retrait ailleurs ;
-   l'or et l'avatar de qui a repris. Ses places en pourcentages (`shared/invasion.ts`), à toutes les tailles ; les routes
-   en SVG étiré, au trait qui ne s'étire pas (`vector-effect`). Rien n'y bouge que le vaisseau-mère, qui flotte, et ce qui
-   vient d'être repris, une fois — par `transform` seul, figés sous « moins de mouvement ». Un cadre à la proportion de
-   la maquette (358 × 300) : la peinture en est la bande du milieu (`croquis-de-l-invasion.ts`). */
-.inv-carte-bloc { display: flex; flex-direction: column; gap: 6px; }
-.inv-carte {
-  --inv-or: #e9c46a;
-  position: relative;
-  margin: 0;
-  aspect-ratio: 358 / 300;
-  border: 1px solid rgba(233, 196, 106, 0.35);
-  border-radius: var(--radius);
-  background: radial-gradient(120% 90% at 34% 35%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630;
-  overflow: hidden;
+/* ── La carte plein écran (le 10 décembre 2026) ──
+   « Lorsque l'on clique sur l'invasion on soit vraiment dans la carte » (le propriétaire) : la page est la carte
+   (`MondeDeLInvasion`), et ce qui la sert se pose dessus — sa tête en haut, le tableau de bord ou la fiche d'un territoire
+   en bas, les feuilles par-dessus. Un objet peint, sa nuit et son or, qu'aucun thème ne repeint — comme la course du
+   Grand Prix. Le monde se pose d'un bloc sous une seule transformation (`.inv-monde-plan`) ; il ne garde son calque que
+   le temps d'un geste (`.en-mouvement`), pour être rastérisé de nouveau à sa taille, net au zoom. Le brouillard et la
+   lumière sont deux petites images étirées sur lui (`brumeDuMonde.ts`) ; les traits ne s'étirent pas
+   (`vector-effect`) ; les repères gardent leur taille, posés par-dessus à leur place à l'écran. */
+.inv-plein-ecran { --inv-or: #e9c46a; --inv-ennemi: #35a58f; --inv-nuit: #070d1f; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--inv-nuit); color: #f3ece2; }
+/* Sa propre pile (`z-index: 0`) : les repères s'y rangent entre eux, toujours sous la tête et le bas de la page. */
+.inv-monde { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(70% 60% at 45% 40%, #0d1a36, var(--inv-nuit) 75%); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.inv-monde:active { cursor: grabbing; }
+.inv-monde:focus-visible { outline-offset: -4px; }
+.inv-monde-plan { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.inv-monde-plan.en-mouvement { will-change: transform; }
+.inv-monde-plan > svg, .inv-monde-calque, .inv-monde-peinture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.inv-monde-peinture { display: block; user-select: none; -webkit-user-drag: none; }
+/* Peint, le monde garde ses couleurs : les terres dessinées ne font plus que leurs bords, sous la lumière et les contours. */
+.inv-monde-terres.peint .inv-terre, .inv-monde-terres.peint .inv-terre-sans-nom { fill: none; }
+.inv-monde-terres.peint .inv-terre-sans-nom { stroke: rgba(233, 196, 106, 0.18); stroke-width: 1.5; }
+.inv-monde-calque { image-rendering: auto; }
+/* Les terres : sans nom d'un gris de nuit, les territoires un peu plus clairs ; la lumière, sous les contours, dit ce qui
+   est libre. */
+.inv-terre-sans-nom { fill: #17233a; stroke: #24344f; stroke-width: 2; stroke-linejoin: round; }
+.inv-terre { fill: #1f2e4b; }
+.inv-terre-libre, .inv-terre-base { fill: #2a3550; }
+.inv-contour { fill: none; stroke-width: 1; stroke-linejoin: round; }
+.inv-contour-front { stroke: rgba(126, 230, 210, 0.75); }
+.inv-contour-libre, .inv-contour-base { stroke: rgba(233, 196, 106, 0.7); }
+.inv-contour.choisi { stroke: #fbe7b5; stroke-width: 2.5; }
+.inv-route { stroke: rgba(126, 230, 210, 0.45); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.inv-route-libre { stroke: rgba(233, 196, 106, 0.75); stroke-dasharray: none; }
+.inv-monde-vide { cursor: default; }
+/* Les repères : à taille constante, leur figure posée sur l'ancre de leur territoire (le milieu de sa marque, 40 px). */
+.inv-monde-reperes { position: absolute; inset: 0; pointer-events: none; }
+.inv-repere {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f3ece2;
+  font: inherit;
+  pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.inv-carte-peinte { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--inv-carte) center / cover no-repeat, #0b1630; }
-.inv-carte-vide { background: #0b1630; cursor: default; }
-.inv-brume { position: absolute; width: 21%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(53, 165, 143, 0.55), rgba(53, 165, 143, 0) 100%); opacity: calc(0.35 + var(--force, 1) * 0.65); pointer-events: none; }
-.inv-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.inv-routes line { stroke: rgba(190, 205, 230, 0.3); stroke-width: 1; stroke-dasharray: 3 3; }
-.inv-routes .inv-route-front { stroke: var(--inv-or); stroke-opacity: 0.6; }
-.inv-routes .inv-route-libre { stroke: var(--inv-or); stroke-opacity: 0.9; stroke-width: 1.5; stroke-dasharray: none; }
-.inv-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; line-height: 1; pointer-events: none; }
-.inv-noeud > .icon { width: 14px; height: 14px; }
-.inv-base { width: 26px; height: 26px; color: #2a1d08; background: var(--inv-or); box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.25), 0 0 16px rgba(233, 196, 106, 0.7); }
-/* Repris : un disque d'or, l'avatar de qui y a porté le dernier coup. */
-.inv-libre { width: 22px; height: 22px; font-size: 14px; color: var(--inv-or); background: radial-gradient(circle, rgba(233, 196, 106, 0.5), rgba(233, 196, 106, 0.08) 70%); box-shadow: 0 0 0 1.5px var(--inv-or), 0 0 12px rgba(233, 196, 106, 0.75); }
-.inv-libre > .icon { width: 12px; height: 12px; }
-.inv-vient-de-tomber { animation: inv-repris 1.4s ease-out 0.5s backwards; }
-@keyframes inv-repris {
-  from { transform: scale(2.6); opacity: 0.4; }
-}
-/* Tenu : sa figure, pieds sur sa place ; au front, debout et numérotée — l'anneau de son numéro dit l'emprise qui reste
-   en couleur des Amnésiens, la reprise en or —, ailleurs en retrait. */
-.inv-occupe { position: absolute; translate: -50% -72%; display: grid; justify-items: center; pointer-events: none; }
-.inv-occupe .inv-figure { width: 30px; }
-.inv-occupe-colosse .inv-figure { width: 34px; }
-.inv-en-retrait .inv-figure { width: 19px; opacity: 0.72; }
-.inv-occupe-colosse.inv-en-retrait .inv-figure { width: 23px; }
-/* Le vaisseau-mère dans son coin du ciel, derrière les figures : le Colosse de Russie, son voisin, passe devant lui. */
-.inv-occupe { z-index: 1; }
-.inv-occupe-vaisseau { z-index: 0; translate: -58% -42%; }
-.inv-occupe-vaisseau .inv-figure,
-.inv-occupe-vaisseau.inv-en-retrait .inv-figure { width: 56px; opacity: 0.9; animation: inv-flotte 4.5s ease-in-out infinite alternate; }
+.inv-repere:focus-visible { outline-offset: 2px; border-radius: 12px; }
+.inv-repere-marque { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.inv-repere-marque > .icon { width: 18px; height: 18px; }
+.inv-repere-marque .inv-figure { width: 34px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.inv-repere-base .inv-repere-marque { width: 32px; height: 32px; margin: 4px; color: #2a1d08; background: var(--inv-or); box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.25), 0 0 18px rgba(233, 196, 106, 0.7); }
+/* Libre : un disque d'or, l'avatar de qui y a porté le dernier coup. */
+.inv-repere-libre .inv-repere-marque { width: 30px; height: 30px; margin: 5px; font-size: 18px; color: var(--inv-or); background: radial-gradient(circle, rgba(233, 196, 106, 0.55), rgba(233, 196, 106, 0.1) 70%); box-shadow: 0 0 0 1.5px var(--inv-or), 0 0 14px rgba(233, 196, 106, 0.8); }
+.inv-repere-libre .inv-repere-marque > .icon { width: 14px; height: 14px; }
+.inv-repere-appele .inv-repere-marque { box-shadow: 0 0 0 2px var(--inv-or), 0 0 14px rgba(233, 196, 106, 0.6); }
+.inv-repere.choisi .inv-repere-marque { box-shadow: 0 0 0 2.5px #fbe7b5, 0 0 18px rgba(251, 231, 181, 0.7); }
+.inv-repere-signe { position: absolute; right: -4px; top: -2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #2a1d08; background: var(--inv-or); }
+.inv-repere-signe .icon { width: 11px; height: 11px; }
+.inv-repere-vaisseau .inv-repere-marque { width: 76px; }
+.inv-repere-vaisseau .inv-figure { width: 72px; animation: inv-flotte 4.5s ease-in-out infinite alternate; }
 @keyframes inv-flotte {
   from { transform: translateY(-2px); }
   to { transform: translateY(2px); }
 }
-.inv-marque {
-  position: absolute;
-  right: -9px;
-  bottom: -5px;
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  font-size: var(--t-label);
-  font-weight: 800;
-  line-height: 1;
-  color: #f3ece2;
-  font-variant-numeric: lining-nums;
-  background: radial-gradient(closest-side, #0b1630 72%, transparent 75%), conic-gradient(var(--inv-ennemi) var(--prise, 100%), var(--inv-or) 0);
+.inv-repere-nom { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 1px 6px 2px; border-radius: var(--radius-pill); background: rgba(7, 13, 31, 0.72); font-size: var(--t-label); font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.inv-repere-libre .inv-repere-nom, .inv-repere-base .inv-repere-nom { color: #fbe7b5; }
+.inv-repere-jauge { display: block; height: 3px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--inv-ennemi) var(--prise, 100%), rgba(233, 196, 106, 0.6) 0); }
+/* Loin, les noms se taisent ; plus loin encore, les figures rapetissent : le monde entier tient l'écran. Un repère qui
+   tomberait sur un plus important se serre de même (`.serre`, posé par la carte à chaque image). */
+.inv-monde-loin .inv-repere-nom, .inv-repere.serre .inv-repere-nom { display: none; }
+.inv-monde-tres-loin .inv-repere-marque { scale: 0.7; }
+.inv-repere.serre .inv-repere-marque { scale: 0.55; }
+/* Ce qui vient d'être libéré éclate une fois. */
+.inv-repere-neuf .inv-repere-marque { animation: inv-repris 1.4s ease-out 1.8s backwards; }
+@keyframes inv-repris {
+  from { transform: scale(2.6); opacity: 0.4; }
 }
-.inv-appele .inv-marque { box-shadow: 0 0 0 2px var(--inv-or); }
-.inv-touche { z-index: 2; }
-/* La bulle d'un territoire touché : au-dessus de lui, au-dessous en haut de la carte. */
-.inv-bulle {
-  position: absolute;
-  z-index: 3;
-  translate: calc(var(--x, 50) * -1%) calc(-100% - 18px);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: max-content;
-  max-width: 64%;
-  padding: 7px 10px;
-  border: 1px solid rgba(233, 196, 106, 0.55);
-  border-radius: 12px;
-  background: #14203d;
-  color: #f3ece2;
-  font-size: 0.8rem;
-  line-height: 1.3;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-  animation: inv-bulle 0.18s ease-out backwards;
+/* Au coin bas droit, au-dessus du bas de la page : revenir au front, et zoomer à la souris — au doigt, on pince. */
+.inv-monde-zoom { position: absolute; right: 12px; bottom: calc(var(--inv-bas, 0px) + 12px); display: flex; flex-direction: column; gap: 6px; }
+.inv-monde-zoom button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(233, 196, 106, 0.4); border-radius: 50%; background: rgba(7, 13, 31, 0.82); color: #f3ece2; cursor: pointer; }
+.inv-monde-zoom .icon { width: 18px; height: 18px; }
+@media (hover: none) {
+  .inv-monde-zoom-souris { display: none; }
 }
-.inv-bulle.dessous { translate: calc(var(--x, 50) * -1%) 20px; }
-.inv-bulle-nom { font-family: var(--serif); font-size: 1rem; color: #fbe7b5; }
-.inv-bulle-detail { display: block; color: #c9bfae; font-size: 0.75rem; }
-/* Ses trois premiers au tableau d'honneur, leurs avatars serrés devant leurs prénoms. */
-.inv-bulle-honneurs { display: flex; align-items: center; gap: 2px; margin-top: 2px; color: #c9bfae; font-size: 0.75rem; }
-.inv-bulle-honneurs > .av-en-ligne { flex: none; font-size: 1.2em; }
-.inv-bulle-honneurs > span:last-child { margin-left: 4px; }
-@keyframes inv-bulle {
-  from { opacity: 0; transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) {
+  .inv-repere-vaisseau .inv-figure, .inv-repere-neuf .inv-repere-marque { animation: none; }
 }
-/* Sa légende, sous elle : qui l'on combat, et l'or de ce qui est repris. */
-.inv-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-label); color: var(--muted); }
-.inv-legende span { display: inline-flex; align-items: center; gap: 4px; }
-.inv-legende .inv-figure { width: 18px; }
-.inv-legende i { width: 9px; height: 9px; border-radius: 50%; }
-.inv-pastille-libre { background: #e9c46a; box-shadow: 0 0 6px rgba(233, 196, 106, 0.8); }
+
+/* La tête et le bas, posés sur la carte : la tête laisse son coin droit à la niche du compagnon (règle `css.md`). */
+.inv-hud-tete { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; padding: max(10px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
+.inv-hud-tete > * { pointer-events: auto; }
+body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
+.inv-hud-haut { display: flex; align-items: center; gap: 8px; }
+.inv-hud-titre { display: flex; flex-direction: column; min-width: 0; padding: 4px 12px; border-radius: var(--radius-sm); background: rgba(7, 13, 31, 0.72); }
+.inv-hud-titre h1 { margin: 0; font-family: var(--serif); font-size: 1.15rem; line-height: 1.15; color: #fbe7b5; }
+.inv-hud-titre span { font-size: var(--t-label); color: #c9bfae; }
+.inv-hud-rond { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(233, 196, 106, 0.4); border-radius: 50%; background: rgba(7, 13, 31, 0.82); color: #f3ece2; cursor: pointer; }
+.inv-hud-rond .icon { width: 18px; height: 18px; }
+.inv-hud-tete .inv-depuis { align-self: flex-start; max-width: 100%; }
+.inv-hud-bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 10px max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+.inv-hud-bas > * { pointer-events: auto; width: 100%; max-width: 560px; }
+/* Le tableau de bord : une carte de nuit, ses assauts et le butin sur une ligne, le geste du moment, les feuilles. */
+.inv-bord { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 12px 8px; border: 1px solid rgba(233, 196, 106, 0.3); border-radius: var(--radius); background: rgba(10, 18, 40, 0.94); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45); color: #f3ece2; }
+.inv-bord-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inv-bord-assauts { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
+.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.inv-bord-butin b { font-variant-numeric: lining-nums; }
+.inv-bord-butin .icon { width: 16px; height: 16px; }
+.inv-bord-appel { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.82rem; color: #fbe7b5; }
+.inv-bord-appel .icon { flex: none; width: 16px; height: 16px; }
+.inv-bord .sous-le-pouce { margin: 0; }
+.inv-bord-volets { display: flex; gap: 4px; }
+.inv-bord-volets button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 4px 2px; border: 0; border-radius: var(--radius-sm); background: none; color: #c9bfae; font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
+.inv-bord-volets .icon { width: 18px; height: 18px; color: #fbe7b5; }
+/* La fiche d'un territoire : elle monte du bas, défile seule, et laisse la carte au-dessus d'elle. */
+.inv-fiche { display: flex; flex-direction: column; max-height: min(56svh, 520px); border: 1px solid rgba(233, 196, 106, 0.35); border-radius: var(--radius) var(--radius) var(--radius-sm) var(--radius-sm); background: var(--bg-raised); color: var(--ink); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5); animation: inv-fiche-monte 0.22s ease-out backwards; }
+@keyframes inv-fiche-monte {
+  from { transform: translateY(24px); opacity: 0; }
+}
+.inv-fiche-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 10px 6px 14px; }
+.inv-fiche-tete h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; line-height: 1.15; }
+.inv-fiche-tete .inv-hud-rond { width: 40px; height: 40px; background: var(--surface); color: var(--ink); border-color: var(--edge-strong); }
+.inv-fiche-corps { display: flex; flex-direction: column; gap: 12px; padding: 0 14px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.inv-fiche-occupant { display: flex; align-items: center; gap: 10px; }
+.inv-fiche-figure { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #0b1630; }
+.inv-fiche-figure .inv-figure { width: 36px; }
+.inv-fiche-figure.libre { font-size: 22px; color: var(--inv-or); box-shadow: 0 0 0 1.5px var(--inv-or); }
+.inv-fiche-figure .icon { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .inv-fiche { animation: none; }
+}
+/* Les feuilles de la carte : la chronique, les héros, les fronts, la saison. */
+.inv-feuille .inv-chronique, .inv-saison { display: flex; flex-direction: column; gap: 14px; }
+.inv-ligne-figure { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #0b1630; }
+.inv-ligne-figure .inv-figure { width: 26px; }
 /* Les figures de l'ennemi : peintes, ou une forme à leurs couleurs en attendant. */
 .inv-figure { display: block; height: auto; user-select: none; }
 .inv-figure-forme { aspect-ratio: 1; border-radius: 50% 50% 44% 44%; background: radial-gradient(circle at 38% 40%, #c9fbff 0 7%, transparent 8%), radial-gradient(circle at 62% 40%, #c9fbff 0 7%, transparent 8%), radial-gradient(circle at 50% 50%, #35a58f, #1f6f63 70%); }
@@ -11906,16 +11938,6 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-toi { color: var(--accent-text-hover); font-weight: 400; }
 /* Sa ligne quand il n'est pas parmi les cinq : sans avatar, la place du rang gardée pour qu'elle s'aligne. */
 .inv-honneur-sienne { margin-top: 4px; }
-/* Un territoire, en grand : qui le tient, sur sa brume — repris, l'or de qui l'a libéré. */
-.inv-occupant { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: var(--radius); background: radial-gradient(60% 70% at 50% 45%, rgba(53, 165, 143, 0.38), transparent 70%), #0b1630; overflow: hidden; }
-.inv-occupant .inv-figure { width: 108px; animation: inv-flotte 3.2s ease-in-out infinite alternate; }
-.inv-occupant .inv-figure-colosse { width: 116px; }
-.inv-occupant .inv-figure-vaisseau { width: 180px; }
-.inv-occupant-libere { background: radial-gradient(60% 70% at 50% 45%, rgba(233, 196, 106, 0.32), transparent 70%), #0b1630; }
-.inv-occupant-or { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; font-size: 46px; color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a, 0 0 24px rgba(233, 196, 106, 0.7); }
-.inv-occupant-or > .icon { width: 36px; height: 36px; }
-.inv-occupant-nom { font-size: var(--t-label); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #9fe8da; }
-.inv-occupant-libere .inv-occupant-nom { color: #fbe7b5; }
 /* Pendant l'assaut : l'ennemi d'en face, petit, qui recule sous chaque bonne réponse. */
 .inv-adversaire { grid-row: span 2; width: 46px; }
 .inv-adversaire.inv-figure-vaisseau { width: 70px; }
@@ -12166,7 +12188,7 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .inv-tuto, .inv-tuto *, .inv-tuto *::before, .inv-tuto *::after, .tuto-scene::after { animation: none !important; }
-  .inv-vient-de-tomber, .inv-occupe-vaisseau .inv-figure, .inv-occupant .inv-figure, .inv-frappe { animation: none !important; }
+  .inv-frappe { animation: none !important; }
 }
 
 /* Le butin : la jauge des territoires libérés, ses crans, et ce que chacun ouvre. */
@@ -12182,26 +12204,21 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-paliers b { color: var(--ink); font-variant-numeric: lining-nums; }
 .inv-paliers .atteint, .inv-paliers .atteint b { color: var(--accent-text); }
 
-/* Ce qui attend : l'appel du Général, une escouade à rejoindre. */
-.inv-annonce { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; text-align: left; font: inherit; color: inherit; }
-.inv-annonce > span:not(.inv-rejoindre) { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.inv-annonce .icon { flex: none; color: var(--accent-text); }
-button.inv-annonce { width: 100%; cursor: pointer; }
-.inv-rejoindre { flex: none; font-size: 0.82rem; font-weight: 700; color: var(--accent-text); }
 .inv-assauts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .inv-pions { display: inline-flex; gap: 5px; }
 .inv-pions i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); }
 .inv-pions i.reste { background: var(--accent); }
+/* Sur la nuit de la carte, l'or de la carte, qu'aucun thème ne repeint. */
+.inv-bord .inv-pions i { border-color: var(--inv-or); }
+.inv-bord .inv-pions i.reste { background: var(--inv-or); }
 .inv-en-route { flex-basis: 100%; color: var(--accent-text); }
 
-/* Les fronts : une ligne par territoire, son numéro de la carte, sa jauge. */
+/* Les fronts : une ligne par territoire, sa figure, sa jauge. */
 .inv-fronts { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 12px; }
 .inv-fronts h2 { margin: 0 0 2px; }
 .inv-ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
 .inv-ligne[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
 .inv-ligne > .icon { flex: none; color: var(--muted); }
-.inv-numero { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: var(--t-label); font-weight: 700; color: var(--ink); box-shadow: inset 0 0 0 2px var(--inv-ennemi); }
-.inv-numero.inv-bastion { border-radius: 28%; }
 .inv-coche { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); border: 2px solid var(--edge-strong); color: var(--accent-text-hover); }
 .inv-ligne-corps { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .inv-ligne-signes { font-size: 0.78rem; color: var(--muted); }

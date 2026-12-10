@@ -4,10 +4,11 @@ paths:
   - "server/src/invasion.ts"
   - "server/src/core/invasion.ts"
   - "client/src/views/{Invasion,InvasionApp,TutorielDeLInvasion}.tsx"
-  - "client/src/components/{QgInvasion,BandeauDeLInvasion,FigureDeLInvasion}.tsx"
-  - "client/src/components/invasion-peinte.ts"
-  - "server/scripts/anime/croquis-de-l-invasion.ts"
-  - "server/test/{invasion,invasion-regles}.test.ts"
+  - "client/src/components/{QgInvasion,BandeauDeLInvasion,FigureDeLInvasion,MondeDeLInvasion}.tsx"
+  - "client/src/components/{invasion-peinte,monde-de-l-invasion}.ts"
+  - "client/src/{regardSurLeMonde,brumeDuMonde}.ts"
+  - "server/scripts/anime/{croquis-de-l-invasion,monde-de-l-invasion}.ts"
+  - "server/test/{invasion,invasion-regles,vue-du-monde}.test.ts"
   - "server/scripts/{rendu-invasion,calibrage-invasion}.ts"
 ---
 
@@ -16,8 +17,9 @@ paths:
 Tout le serveur ensemble contre les Amnésiens, qui dévorent le savoir du
 monde : une carte de vingt-cinq pays autour de la France, puis le
 vaisseau-mère, à reprendre en assauts de dix questions, une saison
-programmée au QG (`/admin#invasion`). Sur sa page (`/invasion`), aux
-profils seulement, qu'une épingle de l'accueil ouvre. La page produit :
+programmée au QG (`/admin#invasion`). Sur sa page (`/invasion`), une carte
+plein écran où l'on se promène, aux profils seulement, qu'une épingle de
+l'accueil ouvre. La page produit :
 `docs/produit/l-invasion.md` ; la maquette, le plan et les décisions du
 propriétaire : `retours/2026-12-06/l-invasion/`.
 
@@ -25,9 +27,11 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 
 - `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), l'appel du Général (`APPEL`, celui qui tient les douze maîtres), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses appels
 - `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les appels, la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
-- `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) et ses trois onglets — les fronts (la carte habitée, un territoire et son tableau d'honneur, l'assaut, sa fin, l'appel), la chronique, les héros —, la plaque ; `client/src/components/QgInvasion.tsx`, le QG
+- `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) posée sur la carte plein écran (`CarteEnGrand`) : sa tête (`TeteDeLaCarte`), le tableau de bord du bas (`TableauDeBord`), la fiche d'un territoire touché (`FicheDuTerritoire`, son tableau d'honneur), les feuilles — les fronts (`LesFronts`), la chronique, les héros, la saison (`LaSaison` : le butin, la plaque) —, puis l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx`, le QG
+- `client/src/components/MondeDeLInvasion.tsx` · `client/src/regardSurLeMonde.ts` · `client/src/brumeDuMonde.ts` — la carte plein écran (le 10 décembre 2026) : le monde sous une transformation, les gestes, les repères à taille constante, le brouillard et la lumière ; le regard (pur : borner, zoomer autour d'un point, cadrer, l'envol, l'élan) ; le flou et la composition des deux calques (purs)
+- `server/scripts/anime/monde-de-l-invasion.ts` · `client/src/components/monde-de-l-invasion.ts` — le monde aux vrais contours, que le script écrit : Natural Earth projeté autour de la France (`projeter`), les pays de chaque territoire (`PAYS`), ses ancres ; et le croquis que `decors.ts` peint (`croquisDuMonde`)
 - `client/src/views/TutorielDeLInvasion.tsx` — le tutoriel en six images, plein écran, une phrase chacune, animé en CSS seul (`.inv-tuto`, `.tuto-*`) ; `client/src/components/BandeauDeLInvasion.tsx`, l'annonce et l'épingle de l'accueil (`EpingleDeLInvasion`)
-- `client/src/components/FigureDeLInvasion.tsx` · `invasion-peinte.ts` · `server/scripts/anime/croquis-de-l-invasion.ts` — les figures de l'ennemi (l'Amnésien, le Colosse d'un bastion, le vaisseau-mère) et la carte de nuit, peintes ; `invasion-peinte.ts` est écrit par `decors.ts --livrer`, la carte se peint sur son croquis
+- `client/src/components/FigureDeLInvasion.tsx` · `invasion-peinte.ts` · `server/scripts/anime/croquis-de-l-invasion.ts` — les figures de l'ennemi (l'Amnésien, le Colosse d'un bastion, le vaisseau-mère), le monde de nuit de la carte plein écran (`monde`) et la carte d'avant, que le tutoriel garde, peints ; `invasion-peinte.ts` est écrit par `decors.ts --livrer`, chaque carte se peint sur son croquis
 
 ## Les pièges
 
@@ -90,10 +94,10 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   retenue sur le téléphone ; `/campagne#invasion` mène à `/invasion` avant
   tout rendu (`main.tsx`, `ANCIENNE_ADRESSE_DE_L_INVASION`), et la page des
   sentiers ne lit plus rien de l'Invasion. Elle se ferme avec la campagne
-  (`pageDeLAdresse`, `'invasion'` → `'campagne'`). Ses onglets ont leur
-  adresse (`#chronique`, `#heros`, `ADRESSES_DES_ONGLETS`) : le choix d'un
-  onglet la remplace, ouvrir un territoire en pousse une, que le geste
-  retour referme.
+  (`pageDeLAdresse`, `'invasion'` → `'campagne'`). La chronique et les
+  héros ont leur adresse (`#chronique`, `#heros`, `ADRESSES_DES_VOLETS`), et
+  ce qu'on ouvre sur la carte — une fiche, une feuille, l'appel — pousse une
+  seule entrée d'historique (`empiler`), que le geste retour referme.
 - **L'épingle de l'accueil ne lui prend pas une ligne** (`EpingleDeLInvasion`,
   à droite du titre « Seul », `AccueilDesRoles.epingleSeul`) : 44 × 44, son
   haut remonte de l'écart de la section (`--accueil-ecart`), et le titre
@@ -137,23 +141,71 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   dernière image. Le cadre d'une scène a la proportion de la carte (358 × 300)
   — ses figures se posent aux places de `TERRITOIRES`. Un voile plein, modal,
   qui retire le décor du thème (`.inv-tuto-voile`, règle `css.md`).
-- **La carte se peint sur son croquis, jamais d'après des mots** : elle n'est
-  pas un planisphère — l'Europe au milieu, les Amériques serrées à gauche —, et
-  ses terres sont tracées autour des points des territoires
-  (`croquis-de-l-invasion.ts`, `TERRES`, qui refuse un territoire en mer). Un
-  territoire déplacé dans `TERRITOIRES` redemande la carte : le croquis, puis
-  `decors.ts --repeindre=invasion-carte`. La carte et ses figures sont un objet
-  peint qu'aucun thème ne repeint (le bloc « La carte habitée » de
-  `styles.css`). Toucher la carte prend le territoire le plus proche
-  (`PORTEE_DU_DOIGT`) ; la liste des fronts reste le chemin du clavier et du
-  lecteur d'écran.
+- **La carte plein écran : on est dans la carte** (le propriétaire, le
+  10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
+  dans la carte, et que l'on bouge pour voir les pays », puis, parmi les
+  propositions : carte plein écran, vrais contours resserrés, brouillard qui
+  cache l'inconnu, lumière qui gagne animée, une fiche qui monte du bas, un
+  fond peint sous des contours du code). Ce qui la tient :
+  **une projection cylindrique, pas azimutale** — une azimutale centrée sur
+  Paris aurait mis le Japon au-dessus de la Chine — : Miller, puis les
+  distances à la France resserrées en puissance (`resserrer`, `P`, `R0` :
+  essayé à 0,6 et 0,7, l'Europe y était petite). L'Alaska, les outre-mer et
+  Svalbard n'y sont pas ; l'Extrême-Orient russe passe le 180e à droite
+  (déroulé pour la Russie seule : déroulé partout, l'Alaska traversait le
+  monde). **Un arc fermé se coupe avant Douglas-Peucker** : simplifié
+  d'un bout à l'autre, il tombait entier (le Japon et l'Australie avaient
+  disparu). **Les ancres** sont le point le plus loin des côtes, sauf celles
+  qu'on choisit (`PAYS_DE_L_ANCRE`, `ANCRE_EN_DEGRES`) : la Russie au pôle
+  tombait en Sibérie, et le cadrage d'ouverture ne tenait plus l'Europe et
+  elle ensemble. **Le monde se pose sous une seule transformation**
+  (`transformationDuMonde`), son calque gardé le temps d'un geste seulement
+  (`.en-mouvement`) : gardé, il resterait flou au zoom. **Le brouillard et la
+  lumière sont deux petites images** (`FINESSE`, un pixel pour huit unités),
+  floutées en JavaScript — le `filter` des canvas manque à Safari — et
+  étirées : un calque du monde à la définition de l'écran pèserait des
+  dizaines de mégaoctets au plus près (règle `css.md`). **Les repères sont
+  posés à la main à chaque image** (`poser`), jamais par React, et se serrent
+  par priorité quand ils se couvrent (`prioriteDuRepere`, `.serre`) — la
+  largeur de leur nom lue une fois par rendu, jamais en plein glissé. **La
+  carte capture le doigt** : un repère ne reçoit pas le clic, la carte trouve
+  ce qu'il y a dessous (`toucher`, `elementsFromPoint`, puis
+  `isPointInPath`) ; un repère n'ouvre au clic que du clavier
+  (`detail === 0`) ; et ses propres boutons — zoomer, « Revenir au front » —
+  sont hors du geste, sinon la capture leur prenait le clic. **Elle vole au
+  territoire une fois sa fiche posée** (`CarteEnGrand`, l'effet sur `choisi`
+  et `marges.bas`) : avant, elle ne savait pas ce que la fiche couvrirait.
+  **L'ouverture cadre la France et les fronts les plus proches** jusqu'à
+  l'échelle d'ouverture (`ECHELLE_D_OUVERTURE`), ce qui a été libéré depuis
+  sa visite compris (`regardDuFront(true)`) : c'est là que l'avancée se
+  rejoue. Le coin haut droit reste à la niche (`.inv-hud-tete`). La liste des
+  fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
+  `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, et dit
+  quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
+  le monde, le regard et le brouillard — un nom choisi pour son rang, le
+  dernier de la suite : `invasion-carte` décalait d'une tranche tous les
+  fichiers d'après, et la mise et la tablée tombaient avec deux calibrages
+  du Cabinet (règle `tests.md`).
+- **Chaque carte se peint sur son croquis, jamais d'après des mots.** Le
+  monde de la carte plein écran, sur le croquis de ses vrais contours
+  (`croquisDuMonde`, l'image `invasion-monde`, 3:2, 4K) : ses côtes doivent
+  tomber sous les traits que la page redessine — qu'on vérifie en les
+  superposant. Le monde redessiné (`monde-de-l-invasion.ts` relancé) le
+  redemande : `decors.ts --repeindre=invasion-monde`. La carte d'avant, que
+  le tutoriel garde, n'est pas un planisphère : ses terres sont tracées
+  autour des points de `TERRITOIRES` (`croquis-de-l-invasion.ts`, `TERRES`) ;
+  un territoire déplacé là redemande sa peinture
+  (`--repeindre=invasion-carte`). La carte et ses figures sont un objet peint
+  qu'aucun thème ne repeint (le bloc « La carte plein écran » de
+  `styles.css`).
 - **La préproduction essaie une saison à l'instant** : « Commencer
   maintenant » au QG la fait partir aujourd'hui, « Arrêter » la clôt sur
   l'heure (sa plaque, son butin). Une saison de la production se programme
   au plus tôt pour le lendemain.
 - **Ses peintures** passent par leurs chaînes (skill `peindre`) : la
-  Mémoire du monde par `legendaires.ts`, la Terre rallumée et la marche du
-  Signal par `decors.ts` (son groupe `invasion`), le Transfuge par
+  Mémoire du monde par `legendaires.ts`, la Terre rallumée, la marche du
+  Signal, les figures et les deux cartes par `decors.ts` (son groupe
+  `invasion` : `invasion-monde`, 0,25 $, le 10 décembre 2026), le Transfuge par
   `compagnons.ts transfuge --style=lumineux` — sa métamorphose de l'Éclat,
   le transfuge-nébuleuse, par `--eclat=nebuleuse`, son cristal et son
   éclipse essayés et gardés de côté (`ecartee`) — ; leurs originaux, gardés sous

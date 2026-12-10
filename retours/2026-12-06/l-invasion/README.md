@@ -104,6 +104,19 @@ exemples, cohérents d'un écran à l'autre ; ceux de la saison se calculent
   — Fronts, Chronique, Héros — et toute la hauteur ; une épingle à droite du
   titre « Seul » de l'accueil, son point d'or quand un assaut attend,
   seulement dans ses jours ; l'annonce reste jusqu'au tutoriel vu.
+- **On est dans la carte** (le 10 décembre 2026 : « lorsque l'on clique sur
+  l'invasion on soit vraiment dans la carte, et que l'on bouge pour voir les
+  pays etc. Ca doit être vraiment différents, et on peut se balader dessus et
+  voir les différents fronts et les territoire à libérer avec un brouillard de
+  guerre et une zone qui avance ») — puis, parmi les propositions : la carte
+  plein écran, le reste par-dessus ; les vrais contours, le monde resserré
+  autour de la France ; le brouillard qui cache ce qu'on ne peut pas encore
+  attaquer ; la lumière qui gagne, et rejoue ce qui a avancé depuis la
+  dernière visite ; une fiche qui monte du bas au toucher d'un territoire ; un
+  fond peint sous des contours tracés par le code ; et la page s'ouvre
+  directement dans le jeu. Les trois onglets deviennent un tableau de bord et
+  des feuilles. « Je te laisse être juge au niveau de la visibilité et des
+  infos nécessaires à avoir ».
 
 ## Les recommandations retenues
 

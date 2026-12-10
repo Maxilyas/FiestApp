@@ -141,7 +141,7 @@ try {
     // Une page neuve : à la même adresse, seul le fragment changerait, et rien ne se relirait.
     await p.goto('about:blank')
     await p.goto(`${banc.url}/invasion${onglet}`)
-    await p.waitForSelector('.inv-tete')
+    await p.waitForSelector('.inv-hud-haut')
     // Une fonction, jamais un texte : la politique de sécurité des pages refuse `eval`. Le serveur ne se type pas avec le DOM.
     await p.waitForFunction(() => !(globalThis as { document?: { querySelector(s: string): unknown } }).document?.querySelector('[aria-busy="true"]'))
   }
@@ -178,6 +178,34 @@ try {
     console.log(`  épingle ${quand} : ${m.taille}, l’accueil défile de ${m.defile} px${m.sous.length ? ` — SUR ${m.sous.join(', ')}` : ''}`)
     if (m.sous.length > 0) throw new Error(`l’épingle de l’Invasion passe sur un bouton de l’accueil (${quand})`)
     if (m.defile > 0) throw new Error(`l’accueil défile de ${m.defile} px avec l’épingle de l’Invasion (${quand})`)
+  }
+
+  /**
+   * La carte plein écran : la page ne défile pas et ne déborde pas de côté ; les repères à l'écran, et ceux que la tête
+   * ou le bas couvrent — un front sous le tableau de bord ne se toucherait pas.
+   */
+  const mesurerLaCarte = async (p: any, quand: string) => {
+    const m = await p.evaluate(() => {
+      const d = (globalThis as any).document
+      const w = globalThis as any
+      const tete = d.querySelector('.inv-hud-tete').getBoundingClientRect()
+      const bas = d.querySelector('.inv-hud-bas').getBoundingClientRect()
+      const vus: string[] = []
+      const couverts: string[] = []
+      for (const el of d.querySelectorAll('.inv-repere')) {
+        if (el.style.visibility === 'hidden') continue
+        const r = el.querySelector('.inv-repere-marque').getBoundingClientRect()
+        const cx = r.left + r.width / 2
+        const cy = r.top + r.height / 2
+        if (cx < 0 || cx > w.innerWidth || cy < 0 || cy > w.innerHeight) continue
+        vus.push(el.dataset.cle)
+        if (cy < tete.bottom || cy > bas.top) couverts.push(el.dataset.cle)
+      }
+      return { vus, couverts, defile: d.documentElement.scrollHeight - w.innerHeight, large: d.documentElement.scrollWidth - w.innerWidth }
+    })
+    console.log(`  la carte, ${quand} : ${m.vus.length} repères à l’écran${m.couverts.length ? `, sous la tête ou le bas : ${m.couverts.join(', ')}` : ''}`)
+    if (m.defile > 0) throw new Error(`la carte défile de ${m.defile} px (${quand})`)
+    if (m.large > 0) throw new Error(`la carte déborde de ${m.large} px de côté (${quand})`)
   }
 
   /** Hors de ses jours, l'Invasion n'existe pas : ni épingle sur l'accueil, et sa page le dit et ramène à l'accueil. */
@@ -260,16 +288,26 @@ try {
     await page.click('.inv-tuto-suivant')
   }
   await page.waitForSelector('.inv-tuto', { state: 'detached' })
-  await page.waitForSelector('.inv-ligne')
+  await page.waitForSelector('.inv-repere')
+  // L'avancée depuis sa dernière visite se rejoue : on la laisse finir.
+  await page.waitForTimeout(2800)
   await photo(page, '03-carte')
-  await photo(page, '03-carte-entiere', true)
-  // Un territoire repris, touché sur la carte : qui l'a libéré.
+  await mesurerLaCarte(page, 'à l’ouverture')
+  // Un territoire repris, touché sur la carte : sa fiche monte, qui l'a libéré et son tableau d'honneur.
+  await page.click('.inv-repere[data-cle="irlande"]')
+  await page.waitForSelector('.inv-fiche .inv-honneurs')
+  await photo(page, '03-carte-fiche-libre')
+  await page.click('.inv-fiche-tete .inv-hud-rond')
+  await page.waitForSelector('.inv-bord')
+  // De près, à la molette, sur la France ; puis le monde entier, d'un pas en arrière.
   {
-    const carte = await page.$('.inv-carte')
-    const boite = await carte.boundingBox()
-    await page.mouse.click(boite.x + boite.width * 0.279, boite.y + boite.height * 0.187)
-    await page.waitForSelector('.inv-bulle')
-    await photo(page, '03-carte-bulle')
+    const ou = await (await page.$('.inv-repere[data-cle="france"]')).boundingBox()
+    await page.mouse.move(ou.x + ou.width / 2, ou.y + 20)
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -240)
+    await photo(page, '03-carte-de-pres')
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+    await photo(page, '03-carte-le-monde')
+    await mesurerLaCarte(page, 'le monde entier')
   }
   // Vu, le tutoriel ne revient plus — ni l'annonce de l'accueil.
   await page.goto(`${banc.url}/`)
@@ -280,29 +318,35 @@ try {
   await photo(page, '03-accueil-epingle')
   await mesurerLEpingle(page, 'sans l’annonce')
   await ouvrirLInvasion(page)
-  await page.waitForSelector('.inv-ligne')
+  await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(600)
   if (await page.$('.inv-tuto')) throw new Error('le tutoriel s’est rouvert de lui-même')
 
-  // Un territoire à brèche, puis le bastion et son escouade.
-  await page.click('.inv-ligne >> text=Les Pays-Bas')
+  // Un territoire à brèche, touché sur la carte ; puis le bastion et son escouade, par la liste des fronts.
+  await page.click('.inv-repere[data-cle="pays-bas"]')
   await page.waitForSelector('.inv-choix')
+  await page.waitForTimeout(1300)
   await photo(page, '04-territoire-breche')
-  await photo(page, '04-territoire-breche-entier', true)
-  await page.click('.jour-sortie')
-  await page.waitForSelector('.inv-ligne')
-  await page.click('.inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-escouade')
+  await mesurerLaCarte(page, 'la fiche des Pays-Bas')
+  await page.click('.inv-fiche-tete .inv-hud-rond')
+  await page.click('.inv-bord-volets button >> text=Fronts')
+  await page.waitForSelector('.carte-feuille .inv-ligne')
+  await photo(page, '04-les-fronts')
+  await page.click('.carte-feuille .inv-ligne >> text=La Russie')
+  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await page.waitForTimeout(1300)
   await photo(page, '05-bastion')
-  await photo(page, '05-bastion-entier', true)
-  await page.click('.jour-sortie')
+  await page.click('.inv-fiche-tete .inv-hud-rond')
 
-  // L'Italie, appelée par le Général, deux résistants déjà passés : l'assaut.
-  await page.waitForSelector('.inv-ligne')
-  await page.click('.inv-ligne >> text=L’Italie')
+  // Revenu au front d'un toucher, l'Italie, appelée par le Général, deux résistants déjà passés : l'assaut.
+  await page.click('[aria-label="Revenir au front"]')
+  await page.waitForTimeout(1400)
+  await photo(page, '05-revenu-au-front')
+  await page.click('.inv-repere[data-cle="italie"]')
   await page.waitForSelector('.inv-choix')
+  await page.waitForTimeout(1300)
   await photo(page, '06-territoire-appel')
-  await page.click('.sous-le-pouce .btn-primary')
+  await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await page.waitForSelector('.epreuve .ans-btn')
   await photo(page, '07-assaut-question')
 
@@ -328,46 +372,58 @@ try {
 
   // La Russie : son assaut complète l'escouade, tout tombe d'un coup — libérée.
   await page.click('.btn >> text=Retour à la carte')
-  await page.waitForSelector('.inv-ligne')
-  await page.click('.inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-escouade')
-  await page.click('.sous-le-pouce .btn-primary')
+  await page.waitForSelector('.inv-repere')
+  await page.click('.inv-bord-volets button >> text=Fronts')
+  await page.click('.carte-feuille .inv-ligne >> text=La Russie')
+  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await jouer([])
   await page.waitForSelector('.inv-detail')
   await photo(page, '11-russie-liberee')
   await photo(page, '11-russie-liberee-entiere', true)
   if (!(await page.$('.inv-libere-neuf'))) throw new Error('la Russie aurait dû tomber : l’escouade complète fait tout tomber')
   await page.click('.btn >> text=Retour à la carte')
-  await page.waitForSelector('.inv-ligne')
+  await page.waitForSelector('.inv-repere')
+  await page.waitForTimeout(1300)
   await photo(page, '12-carte-apres')
+  // Rouverte, la carte rejoue ce que d'autres ont libéré depuis : on le simule, sa mémoire effacée de la Russie.
+  await page.evaluate(() => {
+    const ls = (globalThis as any).localStorage
+    for (let i = 0; i < ls.length; i++) {
+      const cle = ls.key(i)
+      if (cle?.startsWith('quizz.invasion.vus.')) ls.setItem(cle, JSON.stringify(JSON.parse(ls.getItem(cle)).filter((c: string) => c !== 'russie' && c !== 'italie')))
+    }
+  })
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-depuis')
+  await page.waitForTimeout(900)
+  await photo(page, '12-avancee-en-cours')
+  await page.waitForTimeout(2600)
+  await photo(page, '12-avancee-finie')
 
-  // La chronique de la saison, puis toute la chronique jour par jour ; les héros et sa part.
-  await page.click('#onglet-chronique')
-  await page.waitForSelector('.inv-faits')
-  await photo(page, '12-chronique')
-  await page.click('.btn >> text=Toute la chronique')
+  // La chronique de la saison, jour par jour ; les héros et sa part — chacun dans sa feuille, sur la carte.
+  await page.click('.inv-bord-volets button >> text=Chronique')
   await page.waitForSelector('.carte-feuille .inv-chronique-jour')
-  await photo(page, '12-chronique-toute')
+  await photo(page, '12-chronique')
   await page.keyboard.press('Escape')
-  await page.click('#onglet-heros')
+  await page.click('.inv-bord-volets button >> text=Héros')
   await page.waitForSelector('.inv-part')
   await photo(page, '12-heros')
-  await photo(page, '12-heros-entier', true)
   await page.click('#heros-fidele')
   await photo(page, '12-heros-fidele')
-  // Les onglets s'écrivent dans l'adresse : rechargée, la page rouvre celui-ci.
+  // La chronique et les héros ont leur adresse : rechargée, la page rouvre la feuille.
   await ouvrirLInvasion(page, '#heros')
   await page.waitForSelector('.inv-part')
-  await page.click('#onglet-fronts')
-  await page.waitForSelector('.inv-ligne')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.inv-bord')
 
   // Ben, le Général : l'appel du lendemain.
   const { page: pageDeBen } = await contexte(ben)
   await ouvrirLInvasion(pageDeBen)
   // Sa première visite aussi : il passe le tutoriel.
   await pageDeBen.click('.inv-tuto-passer')
-  await pageDeBen.waitForSelector('.inv-ligne')
-  await pageDeBen.click('.btn >> text=Lancer l’appel de demain')
+  await pageDeBen.waitForSelector('.inv-repere')
+  await pageDeBen.click('.inv-bord-volets button >> text=Appel')
   await pageDeBen.waitForSelector('.inv-fronts .inv-ligne')
   await pageDeBen.locator('.inv-fronts .inv-ligne').nth(0).click()
   await pageDeBen.locator('.inv-fronts .inv-ligne').nth(2).click()
@@ -396,8 +452,11 @@ try {
   // La saison close : la carte figée et sa plaque, trois jours encore.
   horloge.t = a(17, 10)
   await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-repere')
+  await photo(page, '14-carte-close')
+  await page.click('.btn >> text=La plaque de la saison')
+  await page.waitForSelector('.carte-feuille .inv-plaque')
   await photo(page, '14-plaque')
-  await photo(page, '14-plaque-entiere', true)
   // Passé ses trois jours, l'épingle s'en va.
   horloge.t = a(20, 10)
   await sansLInvasion(page, '16-apres-trois-jours')

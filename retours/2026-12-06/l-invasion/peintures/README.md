@@ -3,7 +3,7 @@
 Les originaux payés, gardés ici : la chaîne les range dans `export/`, hors du
 dépôt, sur la machine qui les a peints — un conteneur qu'on rend. Recopiés
 dans `export/…/production/`, ils évitent de repayer une version rare ou une
-découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 5,91 $, la carte habitée comprise.
+découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 6,16 $, la carte habitée et le monde de la carte plein écran compris.
 
 ## L'avatar, « La Mémoire du monde » (`lg:memoire`) — 0,42 $
 
@@ -80,4 +80,19 @@ d'hiver, la neige au nord, des côtes d'or. Les trois figures, sur le magenta :
 l'Amnésien, de l'espèce du Transfuge mais hostile, un souvenir d'or volé dans la
 griffe ; le Colosse des bastions, sur ses flèches de cristal ; le vaisseau-mère.
 `carte/` se recopie dans `export/decors/originaux/` avant d'en repeindre une.
-Les peintures de l'Invasion font 5,91 $ en tout.
+
+## Le monde de la carte plein écran — 0,25 $
+
+Le 10 décembre 2026 (« lorsque l'on clique sur l'invasion on soit vraiment dans
+la carte, et que l'on bouge pour voir les pays », puis, parmi les propositions,
+« vrais contours » et « les deux mêlés » : un fond peint sous des contours
+tracés par le code) : `decors.ts --seulement=invasion-monde`, en direct, 4K,
+3:2, du premier coup. Il se peint sur le croquis des vrais contours
+(`croquis-monde-de-l-invasion.png`, tracé par `monde-de-l-invasion.ts` d'après
+Natural Earth) — les contours que la page redessine par-dessus tombent sur ses
+côtes, vérifié en les superposant. Une nuit satellite : les déserts plus
+chauds, la neige au nord, de rares lumières. Gardé ici en WebP (qualité 90,
+`invasion-monde.webp`) plutôt qu'en JPEG de 6,6 Mo : la chaîne lit l'un comme
+l'autre. Livré en 2560 de large.
+
+Les peintures de l'Invasion font 6,16 $ en tout.
