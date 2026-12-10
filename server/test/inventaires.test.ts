@@ -285,7 +285,7 @@ test('préparer par l’inventaire : --questions ou --manques, jamais avec --the
     assert.throws(() => preparer(contexte(), { inventaire: 'danse' }), /--questions=<nombre>, ou avec --manques/)
     assert.throws(() => preparer(contexte(), { inventaire: 'danse', questions: 10, manques: true }), /l’un ou l’autre/)
     assert.throws(() => preparer(contexte(), { manques: true, questions: 10 }), /--manques ne va qu’avec --inventaire/)
-    assert.throws(() => preparer(contexte(), { inventaire: 'animaux', questions: 10 }), /des thèmes qui ont un inventaire \(equitation, plongee, danse, sante, francais, anglais, espagnol\)/)
+    assert.throws(() => preparer(contexte(), { inventaire: 'animaux', questions: 10 }), /des thèmes qui ont un inventaire \(equitation, plongee, danse, sante, monuments, francais, anglais, espagnol\)/)
     assert.throws(() => preparer(contexte(), { inventaire: 'danse,animaux', questions: 10 }), /des thèmes qui ont un inventaire/)
     const manques = preparer(contexte(), { inventaire: 'danse', manques: true, nom: 'm1' })
     assert.equal(manques.generation.demandees, inventairesDuTheme(danse).flatMap(i => i.familles.flatMap(f => f.sujets)).length)

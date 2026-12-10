@@ -242,15 +242,21 @@ import { sansAccent } from '../../shared/homonymes'
  * restent, que la description d'un épisode laisse deviner. Nommées, deux
  * redites que la base gardait se sont vues (`voisines`) — Bohort qui
  * organise les fêtes, la spécialité de Juliet Burke — : une de chaque
- * paire sortie, 28 780. Le 10 décembre 2026, l'équitation s'est recentrée sur
- * le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
- * quitté son sous-thème sous leur identifiant (`reclasser`), et deux d'équitation
- * western, qui n'avaient de place nulle part, sont sorties : 28 778. Puis
- * cinq lots écrits pour elle, un par famille de son inventaire refait — le
- * cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120 écrites,
- * une retirée à la relecture, 119 rangées, 28 897.
+ * paire sortie, 28 780. Le 10 décembre 2026, l'architecture, quittée par la
+ * sculpture, a reçu ce qu'une joueuse demandait à son parcours — les
+ * courants, les idées des architectes, les chefs-d'œuvre et ce qui les rend
+ * célèbres, le vocabulaire — d'après son inventaire : 300 écrites, 7
+ * refusées entre lots, 19 retirées à la relecture et au coup d'œil (des
+ * redites d'un lot à l'autre surtout : trois fois les tuyaux du Centre
+ * Pompidou), 274 rangées, 29 054. Le même jour, l'équitation s'est recentrée
+ * sur le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
+ * quitté son sous-thème sous leur identifiant (`reclasser`), et deux
+ * d'équitation western, qui n'avaient de place nulle part, sont sorties ;
+ * puis cinq lots écrits pour elle, un par famille de son inventaire refait —
+ * le cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120
+ * écrites, une retirée à la relecture, 119 rangées, 29 171.
  */
-const AU_MOINS = 28897
+const AU_MOINS = 29171
 
 const { questions, refusees } = lireLaBase()
 

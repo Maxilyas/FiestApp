@@ -221,9 +221,19 @@ export const SUJETS: readonly Sujet[] = [
   },
   // Puis trois de plus le même jour, chacun sur des sous-thèmes que la base
   // tenait déjà à plus de deux cents questions. La BD laisse les sagas au
-  // cinéma : Harry Potter et James Bond n'en sont pas. Les monuments prennent
-  // la sculpture avec l'architecture — un tiers de son sous-thème, mais la
-  // statue de la Liberté, le Sphinx et les moaïs se visitent.
+  // cinéma : Harry Potter et James Bond n'en sont pas.
+  //
+  // L'architecture (le 10 décembre 2026) ne lit plus que son sous-thème. Née
+  // « Monuments et architecture » sur les sites de la géographie et la
+  // sculpture, elle tirait à tour de rôle dans les deux : une étape sur deux
+  // posait « Dans quelle ville se trouve… ? » — 242 des 291 sites —, une
+  // hauteur, ou le Grand Canyon, et l'autre moitié un sculpteur une fois sur
+  // trois. Le retour d'une joueuse, le même jour : « plus de questions sur les
+  // sculpteurs que sur les bâtiments », « moins de quelle hauteur fait telle
+  // tour », « cibler les réalisations d'archi connues, leur philosophie, les
+  // courants architecturaux, le vocabulaire ». Les sites restent à la
+  // géographie et la sculpture à sa rubrique ; la clé garde les parcours
+  // commencés.
   {
     cle: 'jeux-video',
     nom: 'Les jeux vidéo',
@@ -242,10 +252,11 @@ export const SUJETS: readonly Sujet[] = [
   },
   {
     cle: 'monuments',
-    nom: 'Monuments et architecture',
+    nom: 'L’architecture',
     famille: 'theme',
-    description: 'Des pyramides aux gratte-ciel, et les statues qu’on visite',
-    sousThemes: { Géographie: ['sites'], 'Arts & lettres': ['sculpture-archi'] },
+    description: 'Styles, architectes et chefs-d’œuvre, des pyramides aux gratte-ciel',
+    sousThemes: { 'Arts & lettres': ['architecture'] },
+    categorie: 'Arts & lettres',
   },
   // Les thèmes de leur seule étiquette (le 17 octobre 2026, au soir : « n'hésite pas à compléter et rajouter des
   // questions si ça permet d'avoir d'autres thèmes ») : aucun sous-thème ne les dit, la base les posait sans qu'on
