@@ -242,9 +242,12 @@ import { sansAccent } from '../../shared/homonymes'
  * restent, que la description d'un épisode laisse deviner. Nommées, deux
  * redites que la base gardait se sont vues (`voisines`) — Bohort qui
  * organise les fêtes, la spécialité de Juliet Burke — : une de chaque
- * paire sortie, 28 780.
+ * paire sortie, 28 780. Le 10 décembre 2026, l'équitation s'est recentrée sur
+ * le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
+ * quitté son sous-thème sous leur identifiant (`reclasser`), et deux d'équitation
+ * western, qui n'avaient de place nulle part, sont sorties : 28 778.
  */
-const AU_MOINS = 28780
+const AU_MOINS = 28778
 
 const { questions, refusees } = lireLaBase()
 
