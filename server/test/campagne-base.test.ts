@@ -242,9 +242,15 @@ import { sansAccent } from '../../shared/homonymes'
  * restent, que la description d'un épisode laisse deviner. Nommées, deux
  * redites que la base gardait se sont vues (`voisines`) — Bohort qui
  * organise les fêtes, la spécialité de Juliet Burke — : une de chaque
- * paire sortie, 28 780.
+ * paire sortie, 28 780. Le 10 décembre 2026, l'architecture, quittée par la
+ * sculpture, a reçu ce qu'une joueuse demandait à son parcours — les
+ * courants, les idées des architectes, les chefs-d'œuvre et ce qui les rend
+ * célèbres, le vocabulaire — d'après son inventaire : 300 écrites, 7
+ * refusées entre lots, 19 retirées à la relecture et au coup d'œil (des
+ * redites d'un lot à l'autre surtout : trois fois les tuyaux du Centre
+ * Pompidou), 274 rangées, 29 054.
  */
-const AU_MOINS = 28780
+const AU_MOINS = 29054
 
 const { questions, refusees } = lireLaBase()
 

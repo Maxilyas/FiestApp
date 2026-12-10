@@ -80,7 +80,7 @@ const THEMES: Readonly<Record<CleDeBranche, readonly (readonly [string, readonly
     ['BD et peinture', ['bd', 'peinture']],
     ['Littérature, théâtre et danse', ['litterature-fr', 'poesie-theatre', 'ballet']],
     ['Littérature du monde', ['litterature-monde']],
-    ['Architecture et grandes idées', ['sculpture-archi', 'philo']],
+    ['Architecture et grandes idées', ['architecture', 'sculpture-archi', 'philo']],
   ],
   stade: [
     ['Football et rugby', ['football', 'rugby']],
