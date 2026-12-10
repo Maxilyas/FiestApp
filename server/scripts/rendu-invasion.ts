@@ -208,6 +208,25 @@ try {
     if (m.large > 0) throw new Error(`la carte déborde de ${m.large} px de côté (${quand})`)
   }
 
+  /**
+   * La fiche d'un front tient sans défiler (le propriétaire, le 10 décembre 2026 au soir : « que les fronts et lancer
+   * l'assaut tienne sans avoir besoin de Scroll ») : ses fronts et « Lancer l'assaut » entiers à l'écran. Elle dit
+   * aussi ce qu'il reste de carte au-dessus d'elle, sous la tête.
+   */
+  const mesurerLaFiche = async (p: any, quand: string) => {
+    const m = await p.evaluate(() => {
+      const d = (globalThis as any).document
+      const corps = d.querySelector('.inv-fiche-corps')
+      const bouton = d.querySelector('.inv-fiche .sous-le-pouce .btn-primary')?.getBoundingClientRect()
+      const fiche = d.querySelector('.inv-fiche').getBoundingClientRect()
+      const tete = d.querySelector('.inv-hud-tete').getBoundingClientRect()
+      return { defile: corps.scrollHeight - corps.clientHeight, bas: bouton ? bouton.bottom : null, ecran: (globalThis as any).innerHeight, fiche: fiche.height, carte: fiche.top - tete.bottom }
+    })
+    console.log(`  la fiche, ${quand} : ${Math.round(m.fiche)} px de haut, ${Math.round(m.carte)} px de carte au-dessus`)
+    if (m.defile > 1) throw new Error(`la fiche défile de ${m.defile} px (${quand}) : ses fronts et « Lancer l’assaut » doivent tenir sans`)
+    if (m.bas === null || m.bas > m.ecran) throw new Error(`« Lancer l’assaut » n’est pas entier à l’écran (${quand})`)
+  }
+
   /** Hors de ses jours, l'Invasion n'existe pas : ni épingle sur l'accueil, et sa page le dit et ramène à l'accueil. */
   const sansLInvasion = async (p: any, nom: string) => {
     await p.goto(`${banc.url}/`)
@@ -297,7 +316,7 @@ try {
   await page.click('.inv-repere[data-cle="irlande"]')
   await page.waitForSelector('.inv-fiche .inv-honneurs')
   await photo(page, '03-carte-fiche-libre')
-  await page.click('.inv-fiche-tete .inv-hud-rond')
+  await page.click('.inv-fiche-fermer')
   await page.waitForSelector('.inv-bord')
   // De près, à la molette, sur la France ; puis le monde entier, d'un pas en arrière.
   {
@@ -328,15 +347,30 @@ try {
   await page.waitForTimeout(1300)
   await photo(page, '04-territoire-breche')
   await mesurerLaCarte(page, 'la fiche des Pays-Bas')
-  await page.click('.inv-fiche-tete .inv-hud-rond')
+  await mesurerLaFiche(page, 'les Pays-Bas, une brèche')
+  // Ses détails, derrière le « i » : la fiche peut défiler, on est venu lire.
+  await page.click('.inv-fiche-i')
+  await page.waitForSelector('.inv-fiche .inv-infos')
+  await photo(page, '04-territoire-details')
+  await page.click('.inv-fiche-fermer')
+  // L'Allemagne, son front au plus long nom : « La Seconde Guerre mondiale ».
+  await page.click('.inv-repere[data-cle="allemagne"]')
+  await page.waitForSelector('.inv-choix')
+  await page.waitForTimeout(1300)
+  await mesurerLaFiche(page, 'l’Allemagne')
+  await page.click('.inv-fiche-fermer')
   await page.click('.inv-bord-volets button >> text=Fronts')
   await page.waitForSelector('.carte-feuille .inv-ligne')
   await photo(page, '04-les-fronts')
   await page.click('.carte-feuille .inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await page.waitForSelector('.inv-fiche .inv-pastille-escouade')
   await page.waitForTimeout(1300)
   await photo(page, '05-bastion')
-  await page.click('.inv-fiche-tete .inv-hud-rond')
+  await mesurerLaFiche(page, 'la Russie, un bastion et son escouade')
+  await page.click('.inv-fiche-i')
+  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await photo(page, '05-bastion-details')
+  await page.click('.inv-fiche-fermer')
 
   // Revenu au front d'un toucher, l'Italie, appelée par le Général, deux résistants déjà passés : l'assaut.
   await page.click('[aria-label="Revenir au front"]')
@@ -346,6 +380,7 @@ try {
   await page.waitForSelector('.inv-choix')
   await page.waitForTimeout(1300)
   await photo(page, '06-territoire-appel')
+  await mesurerLaFiche(page, 'l’Italie, l’appel du Général et le tir groupé')
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await page.waitForSelector('.epreuve .ans-btn')
   await photo(page, '07-assaut-question')
@@ -375,7 +410,7 @@ try {
   await page.waitForSelector('.inv-repere')
   await page.click('.inv-bord-volets button >> text=Fronts')
   await page.click('.carte-feuille .inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await page.waitForSelector('.inv-fiche .inv-pastille-escouade')
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await jouer([])
   await page.waitForSelector('.inv-detail')

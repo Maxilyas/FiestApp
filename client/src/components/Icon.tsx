@@ -146,6 +146,7 @@ export type IconName =
   | 'hourglass'
   | 'infinity'
   | 'help'
+  | 'info'
   | 'heart'
   | 'spark'
   // L'album des avatars : où chacun se gagne — sur les sentiers, à sa saison, en boutique.
@@ -1049,6 +1050,15 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
       <>
         <circle cx="12" cy="12" r="9.5" />
         <path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 16.8h.01" />
+      </>
+    ),
+  },
+  // Le « i » des détails d'un territoire de l'Invasion : la fiche ne garde à l'œil que ses fronts et l'assaut.
+  info: {
+    paths: (
+      <>
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 11v5.5M12 7.6h.01" />
       </>
     ),
   },

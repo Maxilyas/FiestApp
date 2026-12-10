@@ -35,6 +35,7 @@ import { BarreDEpreuve } from './Sentiers'
 import { FigureDeLInvasion, type Occupant } from '../components/FigureDeLInvasion'
 import { MondeDeLInvasion, type PiloteDuMonde } from '../components/MondeDeLInvasion'
 import { TutorielDeLInvasion } from './TutorielDeLInvasion'
+import { iconeDuSujet } from '../iconeDuSujet'
 import { PAGE_DE_L_INVASION } from '../../../shared/depart'
 import { rareEnCampagne, reactionDuSolo } from '../../../shared/niche'
 import { partsDeLXp } from '../../../shared/gains'
@@ -136,7 +137,8 @@ function jusqua(nom: string): string {
 function heureDe(instant: number): string {
   const m = minutesDeParis(instant)
   const minutes = m % 60
-  return `${Math.floor(m / 60)} h${minutes > 0 ? ` ${String(minutes).padStart(2, '0')}` : ''}`
+  // Insécables : « jusqu'à 10 » en bout de ligne et « h. » seul dessous, dans les détails d'un territoire.
+  return `${Math.floor(m / 60)} h${minutes > 0 ? ` ${String(minutes).padStart(2, '0')}` : ''}`
 }
 
 /** « jusqu'à 21 h », « jusqu'à demain 9 h » : lu à l'heure du serveur que la vue porte (invariant 6). */
@@ -1443,62 +1445,97 @@ function JaugeDEmprise({ t, titre, avant }: { t: TerritoireVu; titre: string; av
   )
 }
 
+/** L'icône d'un front, celle de son sujet — la série et les parcours de thème la montrent déjà : un drapeau, un ballon. */
+const iconeDuFront = (front: string): IconName => {
+  const s = sujetParCle(front)
+  return s ? iconeDuSujet(s) : 'flag'
+}
+
+type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur: string; onFermer: () => void; onLancer: (cle: string, front: string) => void }
+
 /**
  * La fiche d'un territoire touché sur la carte, qui monte du bas sans la
  * cacher (le choix du propriétaire du 10 décembre 2026 : « une fiche monte du
- * bas ») : son nom et son anneau, son emprise, ses fronts à choisir et
- * « Lancer l'assaut », puis, en descendant, qui le repousse ; libre, qui l'a
- * libéré et son tableau d'honneur. Elle défile seule : la carte reste en
- * place au-dessus.
+ * bas »). **Elle tient sans défiler** (le même, le soir : « que les fronts et
+ * lancer l'assaut tienne sans avoir besoin de Scroll […] mettre les détails
+ * dans un petit bouton "i" […] favoriser l'esthétique et la compréhension
+ * rapide visuel car en général trop de texte et les gens ne lisent pas ») : à
+ * l'œil, sa figure et son nom, l'emprise en une barre, ce qui la porte en
+ * pastilles, ses trois fronts et « Lancer l'assaut » — la fiche d'avant les
+ * passait sous le bouton collé, en 360 × 640. Le reste — les règles,
+ * l'escouade, ce qu'elle ouvre, qui le repousse — derrière le « i ». Libre,
+ * qui l'a libéré et son tableau d'honneur.
  */
-function FicheDuTerritoire(props: { vue: VueDeLInvasion; cle: string; busy: boolean; erreur: string; onFermer: () => void; onLancer: (cle: string, front: string) => void }) {
+function FicheDuTerritoire(props: PropsDeLaFiche) {
   const x = territoire(props.cle)
   const t = props.vue.territoires.find(v => v.cle === props.cle)
   const nom = x?.nom ?? BASE.nom
+  const [infos, setInfos] = useState(false)
+  const enJeu = !!x && !!t && !t.libere
+  // « Libre depuis », jamais « Libéré le » : le participe ne s'accorderait ni avec l'Irlande ni avec les Pays-Bas.
+  const sous = !x || !t ? 'Ta base' : t.libere ? `Libre depuis le ${jourEnToutesLettres(jourDe(t.libere.le))}` : `Anneau ${x.anneau} · ${difficulteDuMelange(regleDeLAnneau(x.anneau).melange)}`
   return (
     <section className="inv-fiche" aria-labelledby="inv-fiche-nom">
       <header className="inv-fiche-tete">
-        <div>
-          <span className="label">{x ? `Anneau ${x.anneau} · ${NOM_DE_L_ANNEAU[x.anneau]}${x.bastion ? ' · bastion' : ''}` : 'Ta base'}</span>
+        {/* Qui on y combat, petit — la carte le montre en grand au-dessus ; libre, qui l'a libéré. */}
+        <span className={'inv-fiche-figure' + (!x || t?.libere ? ' libre' : '')} aria-hidden="true">
+          {!x || !t ? <Icon name="star" /> : t.libere ? t.libere.dernier ? <AvatarEnLigne de={t.libere.dernier} /> : <Icon name="star" /> : <FigureDeLInvasion qui={occupantDe(props.cle)} />}
+        </span>
+        <div className="inv-fiche-titre">
           <h2 id="inv-fiche-nom">{nom}</h2>
+          <span className="inv-fiche-sous">{sous}</span>
         </div>
-        <button type="button" className="inv-hud-rond" aria-label="Fermer la fiche" onClick={props.onFermer}>
+        {enJeu && (
+          <button type="button" className={'inv-hud-rond inv-fiche-i' + (infos ? ' actif' : '')} aria-pressed={infos} aria-label="Les détails du territoire" onClick={() => setInfos(i => !i)}>
+            <Icon name="info" />
+          </button>
+        )}
+        <button type="button" className="inv-hud-rond inv-fiche-fermer" aria-label="Fermer la fiche" onClick={props.onFermer}>
           <Icon name="x" />
         </button>
       </header>
       <div className="inv-fiche-corps">
-        {x && t ? <CorpsDuTerritoire {...props} /> : <p className="small muted">La base des résistants : d’ici partent tous les assauts. Les Amnésiens ne l’ont jamais prise.</p>}
+        {!x || !t ? (
+          <p className="small muted">La base des résistants : d’ici partent tous les assauts. Les Amnésiens ne l’ont jamais prise.</p>
+        ) : t.libere ? (
+          <TerritoireLibre vue={props.vue} t={t} />
+        ) : (
+          <CorpsDuTerritoire {...props} infos={infos} onInfos={setInfos} />
+        )}
       </div>
     </section>
   )
 }
 
-function CorpsDuTerritoire({
-  vue,
-  cle,
-  busy,
-  erreur,
-  onLancer,
-}: {
-  vue: VueDeLInvasion
-  cle: string
-  busy: boolean
-  erreur: string
-  onLancer: (cle: string, front: string) => void
-}) {
+/** Un territoire libre : le dernier coup, et qui l'a repris. */
+function TerritoireLibre({ vue, t }: { vue: VueDeLInvasion; t: TerritoireVu }) {
+  return (
+    <section className="inv-libere">
+      <p className="small">
+        {'Le dernier coup est venu de '}
+        {t.libere?.dernier ? (
+          <>
+            <AvatarEnLigne de={t.libere.dernier} /> <b>{t.libere.dernier.prenom}</b>
+          </>
+        ) : (
+          'un résistant'
+        )}
+        .
+      </p>
+      <TableauDHonneur t={t} moi={vue.moi} titre="Son tableau d’honneur" dansUneCarte />
+    </section>
+  )
+}
+
+function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }: PropsDeLaFiche & { infos: boolean; onInfos: (infos: boolean) => void }) {
   const x = territoire(cle)!
   const t = vue.territoires.find(v => v.cle === cle)!
   const enCours = vue.enCours?.question ? vue.enCours : null
   const ici = enCours?.territoire === cle ? enCours : null
   const ailleurs = enCours && !ici ? enCours : null
-  // L'assaut laissé ici reprend son front ; sinon celui d'une brèche ouverte, qui double tout.
+  // L'assaut laissé ici reprend son front ; sinon celui d'une brèche ouverte, qui double tout. Il survit aux détails.
   const [front, setFront] = useState(() => ici?.front ?? t.breches[0]?.front ?? x.fronts[0])
   const reste = Math.max(0, vue.assautsDuJour.parJour - vue.assautsDuJour.faits)
-  const difficulte = difficulteDuMelange(regleDeLAnneau(x.anneau).melange)
-  const ouvre = voisinsDe(cle).filter(v => {
-    const w = vue.territoires.find(y => y.cle === v)
-    return !!w && !w.libere && !w.auFront
-  })
   const empeche = !vue.ouverte
     ? 'La saison est finie : rendez-vous à la prochaine'
     : !t.auFront && !ici
@@ -1508,100 +1545,182 @@ function CorpsDuTerritoire({
       : !ici && !ailleurs && reste === 0
         ? 'Tes assauts du jour sont faits : trois de plus à minuit'
         : null
+  if (infos) return <InfosDuTerritoire vue={vue} t={t} onRetour={() => onInfos(false)} />
   return (
     <>
-      {t.appele && !t.libere && (
-        <span className="inv-signe-or">
-          {t.appelePar && <AvatarEnLigne de={t.appelePar} />}
-          {` ${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} · +50 % aujourd’hui`}
+      <div className="inv-fiche-etat">
+        <span className="inv-fiche-etat-nom" aria-hidden="true">
+          Emprise
         </span>
-      )}
-      {/* Qui on y combat : sa figure, petite — la carte la montre déjà en grand au-dessus de la fiche —, et son emprise. */}
-      <div className="inv-fiche-occupant">
-        <span className={'inv-fiche-figure' + (t.libere ? ' libre' : '')} aria-hidden="true">
-          {t.libere ? t.libere.dernier ? <AvatarEnLigne de={t.libere.dernier} /> : <Icon name="star" /> : <FigureDeLInvasion qui={occupantDe(cle)} />}
+        <span className="inv-jauge inv-jauge-grande" aria-hidden="true">
+          <i style={{ width: `${pourcent(t)}%` }} />
         </span>
-        <span className="small muted">{t.libere ? 'Libre' : x.cle === VAISSEAU ? 'Le vaisseau-mère' : x.bastion ? 'Un Colosse le tient' : 'Les Amnésiens le tiennent'}</span>
+        <b className="inv-fiche-pct">
+          {`${pourcent(t)} %`}
+          <span className="sr-only"> d’emprise des Amnésiens</span>
+        </b>
       </div>
-      <JaugeDEmprise t={t} titre="Emprise des Amnésiens" />
-      {t.libere ? (
-        <section className="card inv-libere">
-          <span className="label">Territoire libéré</span>
-          <p>
-            {'Le dernier coup est venu de '}
-            {t.libere.dernier ? (
-              <>
-                <AvatarEnLigne de={t.libere.dernier} /> {t.libere.dernier.prenom}
-              </>
-            ) : (
-              'un résistant'
-            )}
-            {`, le ${jourEnToutesLettres(jourDe(t.libere.le))}.`}
-          </p>
-          <TableauDHonneur t={t} moi={vue.moi} titre="Son tableau d’honneur" dansUneCarte />
-        </section>
-      ) : (
-        <>
-          <p className="small inv-tir-groupe">{phraseDuTirGroupe(t.resistantsDuJour)}</p>
-          {x.bastion && <EscouadeVue t={t} maintenant={vue.maintenant} />}
-          <fieldset className="inv-choix">
-            <legend className="label">Choisis ton front</legend>
-            {x.fronts.map(f => {
-              const b = t.breches.find(y => y.front === f)
-              const verrouille = !!ici && ici.front !== f
-              return (
-                <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '')}>
-                  <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
-                  <span className="inv-choix-corps">
-                    <b>{nomDuFront(f)}</b>
-                    <span className="small muted">{ici?.front === f ? 'ton assaut t’y attend' : difficulte}</span>
-                    {b && (
-                      <span className="inv-signe-or">
-                        {b.par && <AvatarEnLigne de={b.par} />}
-                        {` Brèche${b.par ? ` de ${b.par.prenom}` : ''} · ×2 ${jusquaLHeure(b.jusqua, vue.maintenant)}`}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              )
-            })}
-          </fieldset>
-          {/* La riposte se dit ici depuis que « Comment ça marche ? » est parti : nulle part ailleurs elle ne se lisait. */}
-          <p className="small muted">Une bonne réponse retire 1 d’emprise si elle est facile, 2 moyenne, 3 difficile, 5 experte. Laissé deux jours, un front en regagne 5 % la nuit.</p>
-          {ouvre.length > 0 && (
-            <p className="small">{`Une fois libre, ${enUneListe(ouvre.map(v => dansUnePhrase(nomDe(v))))} ${ouvre.length > 1 ? 'passent' : 'passe'} au front.`}</p>
-          )}
-          {erreur && (
-            <p className="error" role="alert">
-              {erreur}
-            </p>
-          )}
-          <SousLePouce>
-            <button
-              type="button"
-              className="btn btn-primary btn-big btn-block"
-              aria-disabled={busy || !!empeche || undefined}
-              onClick={() => {
-                if (busy || empeche) return
-                if (ailleurs) onLancer(ailleurs.territoire, ailleurs.front)
-                else onLancer(cle, ici?.front ?? front)
-              }}
-            >
-              <Icon name={ici || ailleurs ? 'play' : 'swords'} />
-              {/* Le front se dit dessous : « Les grands rendez-vous du sport » ne tient pas dans un gros bouton. */}
-              {ici || ailleurs ? 'Reprendre l’assaut' : 'Lancer l’assaut'}
-            </button>
-          </SousLePouce>
-          <p className="small muted centre">
-            {empeche ??
-              (ailleurs
-                ? `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs.territoire))} t’attend : finis-le d’abord`
-                : `${nomDuFront(ici?.front ?? front)} · ${QUESTIONS_PAR_ASSAUT} questions, ${SEUIL_D_UN_ASSAUT} bonnes pour le réussir`)}
-          </p>
-          {/* Sous le geste : qui le repousse déjà se lit en descendant, sans pousser « Lancer l'assaut » sous le pouce. */}
-          <TableauDHonneur t={t} moi={vue.moi} titre="Ils le repoussent" />
-        </>
+      <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
+      <fieldset className="inv-choix">
+        <legend className="label">Choisis ton front</legend>
+        {x.fronts.map(f => {
+          const b = t.breches.find(y => y.front === f)
+          const verrouille = !!ici && ici.front !== f
+          return (
+            <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '')}>
+              <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
+              <span className="inv-choix-icone" aria-hidden="true">
+                <Icon name={iconeDuFront(f)} />
+              </span>
+              <b className="inv-choix-nom">{nomDuFront(f)}</b>
+              {ici?.front === f && (
+                <span className="inv-pastille or">
+                  <Icon name="play" />
+                  En cours
+                </span>
+              )}
+              {b && (
+                <span className="inv-pastille or">
+                  {b.par && <AvatarEnLigne de={b.par} />}
+                  {'×2'}
+                  <span className="sr-only">{`, brèche${b.par ? ` de ${b.par.prenom}` : ''} ${jusquaLHeure(b.jusqua, vue.maintenant)}`}</span>
+                </span>
+              )}
+            </label>
+          )
+        })}
+      </fieldset>
+      {erreur && (
+        <p className="error" role="alert">
+          {erreur}
+        </p>
       )}
+      <SousLePouce>
+        <button
+          type="button"
+          className="btn btn-primary btn-big btn-block"
+          aria-disabled={busy || !!empeche || undefined}
+          onClick={() => {
+            if (busy || empeche) return
+            if (ailleurs) onLancer(ailleurs.territoire, ailleurs.front)
+            else onLancer(cle, ici?.front ?? front)
+          }}
+        >
+          <Icon name={ici || ailleurs ? 'play' : 'swords'} />
+          {ici || ailleurs ? 'Reprendre l’assaut' : 'Lancer l’assaut'}
+        </button>
+      </SousLePouce>
+      {/* Une ligne, seulement quand le geste ne part pas d'ici : ce qui va de soi se lit derrière le « i ». */}
+      {(empeche || ailleurs) && <p className="small muted centre inv-fiche-raison">{empeche ?? `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs!.territoire))} t’attend : finis-le d’abord`}</p>}
+    </>
+  )
+}
+
+/**
+ * Ce qui porte un front, en pastilles qu'on lit d'un coup d'œil : l'appel du
+ * Général (+50 %), le tir groupé du jour (combien y sont passés, sur trois,
+ * puis +25 %), l'escouade d'un bastion. Chacune se dit en entier à l'oreille,
+ * et se touche : elle ouvre les détails, où sa phrase l'explique.
+ */
+function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: TerritoireVu; onInfos: () => void }) {
+  const x = territoire(t.cle)!
+  const groupe = t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE
+  const e = t.escouade
+  return (
+    <ul className="inv-pastilles">
+      {t.appele && (
+        <li>
+          <button type="button" className="inv-pastille or" onClick={onInfos}>
+            <Icon name="megaphone" />
+            {t.appelePar && <AvatarEnLigne de={t.appelePar} />}
+            {'+50 %'}
+            <span className="sr-only">{`, ${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} aujourd’hui`}</span>
+          </button>
+        </li>
+      )}
+      <li>
+        <button type="button" className={'inv-pastille' + (groupe ? ' or' : '')} onClick={onInfos}>
+          <Icon name="users" />
+          {/* Le mot reste : « 2/3 » seul ne disait rien à qui n'a pas lu les règles. */}
+          {`Tir groupé ${groupe ? '+25 %' : `${t.resistantsDuJour}/${RESISTANTS_DU_TIR_GROUPE}`}`}
+          <span className="sr-only">{`, ${phraseDuTirGroupe(t.resistantsDuJour)}`}</span>
+        </button>
+      </li>
+      {x.bastion && (
+        <li>
+          <button type="button" className="inv-pastille inv-pastille-escouade" onClick={onInfos}>
+            <Icon name="shield" />
+            {e && e.reussis.map(r => <AvatarEnLigne key={r.id} de={r} />)}
+            {`${e?.reussis.length ?? 0}/${ESCOUADE.resistants}`}
+            {e && ` · ${Math.max(1, Math.ceil((e.echeance - vue.maintenant) / 3_600_000))} h`}
+            <span className="sr-only">{`, l’escouade d’un bastion : ${ESCOUADE.resistants} résistants qui réussissent leur assaut en 48 h`}</span>
+          </button>
+        </li>
+      )}
+    </ul>
+  )
+}
+
+/**
+ * Le « i » d'un territoire : tout ce que la fiche tait, une ligne et son
+ * icône chacun — qui le tient et son emprise exacte, l'appel, le tir groupé,
+ * les brèches, l'assaut et ce que vaut une bonne réponse, la riposte, ce que
+ * sa libération ouvre, l'escouade d'un bastion, qui le repousse. Ici, la
+ * fiche peut défiler : on est venu lire.
+ */
+function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: TerritoireVu; onRetour: () => void }) {
+  const x = territoire(t.cle)!
+  const difficulte = difficulteDuMelange(regleDeLAnneau(x.anneau).melange)
+  const ouvre = voisinsDe(t.cle).filter(v => {
+    const w = vue.territoires.find(y => y.cle === v)
+    return !!w && !w.libere && !w.auFront
+  })
+  return (
+    <>
+      <JaugeDEmprise t={t} titre={x.cle === VAISSEAU ? 'Le vaisseau-mère' : x.bastion ? 'Un Colosse le tient' : 'Les Amnésiens le tiennent'} />
+      <ul className="inv-infos">
+        {t.appele && (
+          <li className="or">
+            <Icon name="megaphone" />
+            <span>{`${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} : +50 % aujourd’hui ici.`}</span>
+          </li>
+        )}
+        <li className={t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE ? 'or' : undefined}>
+          <Icon name="users" />
+          <span>{phraseDuTirGroupe(t.resistantsDuJour)}</span>
+        </li>
+        {t.breches.map(b => (
+          <li key={b.front} className="or">
+            <Icon name="zap" />
+            <span>{`Brèche${b.par ? ` de ${b.par.prenom}` : ''} sur ${dansUnePhrase(nomDuFront(b.front))} : ×2 ${jusquaLHeure(b.jusqua, vue.maintenant)}.`}</span>
+          </li>
+        ))}
+        <li>
+          <Icon name="swords" />
+          <span>{`${QUESTIONS_PAR_ASSAUT} questions par assaut, ${SEUIL_D_UN_ASSAUT} bonnes pour le réussir · anneau ${x.anneau}, ${NOM_DE_L_ANNEAU[x.anneau]} : ${difficulte}.`}</span>
+        </li>
+        <li>
+          <Icon name="target" />
+          <span>Une bonne réponse retire 1 d’emprise si elle est facile, 2 moyenne, 3 difficile, 5 experte — même dans un assaut raté.</span>
+        </li>
+        {/* La riposte ne se dit que là depuis que « Comment ça marche ? » est parti. */}
+        <li>
+          <Icon name="moon" />
+          <span>Laissé deux jours, un front en regagne 5 % la nuit.</span>
+        </li>
+        {ouvre.length > 0 && (
+          <li>
+            <Icon name="flag" />
+            <span>{`Une fois libre, ${enUneListe(ouvre.map(v => dansUnePhrase(nomDe(v))))} ${ouvre.length > 1 ? 'passent' : 'passe'} au front.`}</span>
+          </li>
+        )}
+      </ul>
+      {x.bastion && <EscouadeVue t={t} maintenant={vue.maintenant} />}
+      <TableauDHonneur t={t} moi={vue.moi} titre="Ils le repoussent" />
+      <button type="button" className="btn btn-block" onClick={onRetour}>
+        <Icon name="swords" />
+        Revenir aux fronts
+      </button>
     </>
   )
 }
