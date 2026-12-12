@@ -1180,6 +1180,11 @@ export interface InvasionEnVue {
   /** Un assaut l'attend : la saison tourne, il lui en reste un du jour, ou un laissé en route. */
   point: boolean
   tutorielVu: boolean
+  /**
+   * A-t-il vu l'arrivée des Amnésiens de cette saison (`POST /api/campagne/invasion/arrivee`) : sinon, l'accueil au repos
+   * la joue, une fois — retenu au serveur, pas sur le téléphone, pour qu'elle ne rejoue sur aucun autre appareil.
+   */
+  arriveeVue: boolean
 }
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */

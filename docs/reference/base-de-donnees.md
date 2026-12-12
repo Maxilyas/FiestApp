@@ -1211,6 +1211,16 @@ Les appels des Généraux — ceux qui tiennent les douze maîtres des sentiers 
 - **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire.
 - **Effacée par** : la suppression du profil qui l'a posé (`InvasionStore.oublierProfil`).
 
+### `invasion_arrivees`
+
+L'arrivée des Amnésiens — l'animation qui présente l'Invasion — vue par un profil, saison par saison : l'accueil la joue une fois, à sa première ouverture pendant la saison ouverte, et plus jamais d'elle-même, sur aucun de ses appareils. Une saison qui revient la rejoue.
+
+- **Colonnes clés** : `saison` et `profile_id` (la clé), `vue_le`.
+- **Espace** : non.
+- **Écrite par** : `InvasionStore.voirLArrivee` (`POST /api/campagne/invasion/arrivee`), dès que l'animation commence, dans la saison ouverte seulement, une fois (`ON CONFLICT DO NOTHING`).
+- **Lue par** : `InvasionStore`, tout entière au démarrage — une ligne par joueur et par saison —, puis de mémoire (`InvasionEnVue.arriveeVue`).
+- **Effacée par** : la suppression du profil (`InvasionStore.oublierProfil`).
+
 ### `invasion_tutoriels`
 
 Le tutoriel en six images vu (ou passé) par un profil, saison par saison : il ne se rouvre plus de lui-même sur aucun de ses appareils, et l'annonce de l'accueil s'efface. Une saison qui revient se raconte de nouveau.

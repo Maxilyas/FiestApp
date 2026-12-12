@@ -73,6 +73,17 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
+  // L'arrivée des Amnésiens commencée sur l'accueil : marquée vue dès son début, elle ne se rejoue plus d'elle-même.
+  app.post(
+    '/api/campagne/invasion/arrivee',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      await deps.invasion.voirLArrivee(profil.id)
+      res.json({ ok: true })
+    }),
+  )
+
   // `{ territoire, front }` : un assaut, ou celui laissé sur ce front.
   app.post(
     '/api/campagne/invasion/assaut',
