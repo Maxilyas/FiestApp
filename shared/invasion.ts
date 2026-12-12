@@ -72,33 +72,47 @@ const t = (cle: string, nom: string, court: string, anneau: Anneau, fronts: read
  * les tailles, comme le panorama des sentiers. Les bastions — la Russie, les
  * États-Unis, la Chine, l'Australie et le vaisseau — ne cèdent qu'à une
  * escouade.
+ *
+ * Les fronts, revus le 12 décembre 2026, une semaine avant la première
+ * saison (du 19 décembre au 3 janvier) : le pays d'abord, toujours (« est-ce
+ * que l'on garde le thème du pays ? Je trouve ça bien », le propriétaire),
+ * puis deux thèmes qui lui vont. En production, trente fronts sur
+ * soixante-dix-huit n'avaient jamais été choisis comme sujet — les époques
+ * surtout (les années 70, le Grand Siècle, 1919-1938) : elles ont laissé
+ * leur place à ce que les joueurs choisissent (Disney, le Seigneur des
+ * anneaux, Astérix, Lost, Game of Thrones, la langue française) et aux
+ * thèmes de Noël, que la saison traverse — le père Noël et l'hiver chez les
+ * Nordiques, le sapin et les marchés en Allemagne, « Douce nuit » en
+ * Autriche, le panettone en Italie, Casse-Noisette en Russie, les films de
+ * Noël aux États-Unis, le Nouvel An en Chine. Une saison d'une autre
+ * époque de l'année les reverra.
  */
 export const TERRITOIRES: readonly Territoire[] = [
-  t('irlande', 'L’Irlande', 'Irlande', 1, ['irlande', 'halloween', 'annees-90'], 27.9, 18.7),
+  t('irlande', 'L’Irlande', 'Irlande', 1, ['irlande', 'halloween', 'game-of-thrones'], 27.9, 18.7),
   t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, ['royaume-uni', 'harry-potter', 'james-bond'], 38.5, 14.7),
-  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, ['pays-nordiques', 'noel', 'annees-70'], 53.1, 7.3),
-  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, ['pays-bas', 'grand-siecle', 'sante'], 45.3, 26.7),
-  t('allemagne', 'L’Allemagne', 'Allemagne', 1, ['allemagne', 'seconde-guerre-mondiale', 'marques'], 58.1, 29.3),
-  t('pologne', 'La Pologne', 'Pologne', 1, ['pologne', 'pionnieres', '1919-1938'], 68.2, 22),
-  t('autriche', 'L’Autriche', 'Autriche', 1, ['autriche', 'lumieres', 'xixe'], 59.8, 38.7),
+  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, ['pays-nordiques', 'pere-noel', 'hiver'], 53.1, 7.3),
+  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, ['pays-bas', 'sante', 'cadeaux'], 45.3, 26.7),
+  t('allemagne', 'L’Allemagne', 'Allemagne', 1, ['allemagne', 'noel-decors', 'seconde-guerre-mondiale'], 58.1, 29.3),
+  t('pologne', 'La Pologne', 'Pologne', 1, ['pologne', 'pionnieres', 'noel-monde'], 68.2, 22),
+  t('autriche', 'L’Autriche', 'Autriche', 1, ['autriche', 'noel-chants', 'famille'], 59.8, 38.7),
   t('espagne', 'L’Espagne', 'Espagne', 1, ['espagne', 'espagnol', 'monuments'], 29.1, 50),
   t('portugal', 'Le Portugal', 'Portugal', 1, ['portugal', 'mer', 'premieres'], 17.9, 55.3),
-  t('italie', 'L’Italie', 'Italie', 1, ['italie', 'renaissance', 'moyen-age'], 49.2, 48),
+  t('italie', 'L’Italie', 'Italie', 1, ['italie', 'renaissance', 'noel-table'], 49.2, 48),
   t('grece', 'La Grèce', 'Grèce', 1, ['grece', 'mythes-legendes', 'grands-rendez-vous'], 62, 54),
-  t('russie', 'La Russie', 'Russie', 2, ['russie', 'danse', 'annees-50'], 79.9, 15.3, true),
-  t('turquie', 'La Turquie', 'Turquie', 2, ['turquie', 'antiquite', 'insolite'], 73.7, 44),
-  t('egypte', 'L’Égypte', 'Égypte', 2, ['egypte', 'mysteres', 'tintin'], 65.9, 68),
+  t('russie', 'La Russie', 'Russie', 2, ['russie', 'danse', 'contes-hiver'], 79.9, 15.3, true),
+  t('turquie', 'La Turquie', 'Turquie', 2, ['turquie', 'antiquite', 'moyen-age'], 73.7, 44),
+  t('egypte', 'L’Égypte', 'Égypte', 2, ['egypte', 'asterix', 'tintin'], 65.9, 68),
   t('afrique', 'L’Afrique', 'Afrique', 2, ['afrique', 'animaux', 'francophonie'], 49.2, 80),
-  t('canada', 'Le Canada', 'Canada', 3, ['canada', 'anglais', 'annees-80'], 9.5, 20.7),
-  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, ['etats-unis', 'marvel', 'petit-ecran'], 10.1, 38.7, true),
-  t('mexique', 'Le Mexique', 'Mexique', 3, ['mexique', 'terre-espace', 'calcul-mental'], 8.4, 62),
+  t('canada', 'Le Canada', 'Canada', 3, ['canada', 'anglais', 'francais'], 9.5, 20.7),
+  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, ['etats-unis', 'marvel', 'noel-films'], 10.1, 38.7, true),
+  t('mexique', 'Le Mexique', 'Mexique', 3, ['mexique', 'terre-espace', 'mysteres'], 8.4, 62),
   t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, ['amerique-du-sud', 'dinosaures', 'aviation'], 19, 80),
-  t('chine', 'La Chine', 'Chine', 4, ['chine', 'inventions', 'annees-2010'], 88.8, 30.7, true),
-  t('coree', 'La Corée', 'Corée', 4, ['coree', 'jeux-video', 'depuis-2020'], 83.8, 42.7),
+  t('chine', 'La Chine', 'Chine', 4, ['chine', 'inventions', 'nouvel-an'], 88.8, 30.7, true),
+  t('coree', 'La Corée', 'Corée', 4, ['coree', 'jeux-video', 'petit-ecran'], 83.8, 42.7),
   t('japon', 'Le Japon', 'Japon', 4, ['japon', 'pokemon', 'nintendo'], 95, 46.7),
-  t('inde', 'L’Inde', 'Inde', 4, ['inde', 'informatique', '1939-1949'], 80.4, 63.3),
-  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, ['asie-du-sud-est', 'plongee', 'annees-60'], 89.9, 75.3),
-  t('australie', 'L’Australie', 'Australie', 4, ['australie', 'records', 'disney'], 88.3, 89.3, true),
+  t('inde', 'L’Inde', 'Inde', 4, ['inde', 'informatique', 'calcul-mental'], 80.4, 63.3),
+  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, ['asie-du-sud-est', 'plongee', 'lost'], 89.9, 75.3),
+  t('australie', 'L’Australie', 'Australie', 4, ['australie', 'seigneur-des-anneaux', 'disney'], 88.3, 89.3, true),
   t(VAISSEAU, 'Le vaisseau-mère', 'Vaisseau-mère', 5, ['astronomie', 'star-wars', 'stargate'], 91.1, 6.7, true),
 ]
 

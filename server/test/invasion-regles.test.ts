@@ -181,7 +181,7 @@ test('les bonus d’un front ne s’additionnent pas : la brèche d’un maître
   const appels: AppelLu[] = [{ jour: jourDe(a(1, 0)), territoire: 'irlande', general: 'ben', pose: a(0, 20) }]
   const maitre = assaut('ines', 'irlande', a(1, 9), reussi(), { front: 'halloween', breche: true })
   const apres = assaut('malik', 'irlande', a(1, 12), justes(3), { front: 'halloween' })
-  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'annees-90' })
+  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'game-of-thrones' })
   const etat = etatDeLaSaison(saison(), [maitre, apres, ailleurs], appels, a(1, 18))
   // L'assaut du maître, sous l'appel : 7 × 1,5, et sa réussite sans bonus.
   assert.equal(etat.parAssaut.get(maitre.id)!.tombe, 7 * 1.5 + ASSAUT_REUSSI)

@@ -283,9 +283,13 @@ import { sansAccent } from '../../shared/homonymes'
  * bas de chaque consigne, et les deux premiers lots de l'hiver (la nature, la
  * science) : 251 écrites, 28 retirées — les contes et légendes surtout, où
  * les rédacteurs à court d'hiver ont glissé l'igloo, les Samis et le
- * Sasquatch —, 223 rangées, 30 510.
+ * Sasquatch —, 223 rangées, 30 510. Enfin les trois derniers lots de
+ * l'hiver (les sports, les pays du froid, les hivers de l'histoire) : 47
+ * écrites, 2 retirées, 45 rangées, 30 555 — et trente-quatre questions de
+ * plus sous « contes-hiver », par un second tri (La Reine des neiges, Narnia,
+ * Scrooge, que le premier n'avait pas cherchés hors de Noël).
  */
-const AU_MOINS = 30510
+const AU_MOINS = 30555
 
 const { questions, refusees } = lireLaBase()
 

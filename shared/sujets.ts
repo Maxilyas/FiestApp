@@ -312,6 +312,24 @@ export const SUJETS: readonly Sujet[] = [
     etiquettes: ['espagnol'],
     categorie: 'Culture générale',
   },
+  // Noël et l'hiver en thèmes (le 12 décembre 2026, « toutes les thématiques
+  // autour de Noël », puis « les cadeaux, la fête, la famille », le
+  // propriétaire, à une semaine de la première saison de l'Invasion, qui en
+  // fait des fronts) : chacun sa seule étiquette (`ETIQUETTES`, « Noël et
+  // l'hiver »), posée par un tri sur ce que la base avait, puis sur plus de
+  // six cents questions écrites pour eux, un lot par facette. Les six premiers
+  // sont des facettes de Noël — la fête lit leurs étiquettes : un zoom sur
+  // elle, comme un univers dans son thème (`campagne-sujets.test.ts`).
+  { cle: 'noel-films', nom: 'Les films de Noël', famille: 'theme', description: 'Le Grinch, « Maman, j’ai raté l’avion ! » et les dessins animés du 24 décembre', etiquettes: ['noel-films'] },
+  { cle: 'noel-chants', nom: 'Les chants de Noël', famille: 'theme', description: 'Les cantiques, les tubes et tous ceux qui ont chanté Noël', etiquettes: ['noel-chants'] },
+  { cle: 'pere-noel', nom: 'Le père Noël', famille: 'theme', description: 'Ses rennes, ses lutins, saint Nicolas et ses cousins du monde', etiquettes: ['pere-noel'] },
+  { cle: 'noel-table', nom: 'La table de Noël', famille: 'theme', description: 'La bûche, les treize desserts, le panettone et le vin chaud', etiquettes: ['noel-table'] },
+  { cle: 'noel-monde', nom: 'Noël autour du monde', famille: 'theme', description: 'La Sainte-Lucie, les posadas et Noël en plein été', etiquettes: ['noel-monde'] },
+  { cle: 'noel-decors', nom: 'Le sapin, la crèche et les marchés', famille: 'theme', description: 'Boules, santons, calendrier de l’Avent et marchés de Noël', etiquettes: ['noel-decors'] },
+  { cle: 'contes-hiver', nom: 'Contes et légendes d’hiver', famille: 'theme', description: 'Scrooge, Casse-Noisette, la Reine des neiges et le yéti', etiquettes: ['contes-hiver'] },
+  { cle: 'hiver', nom: 'L’hiver', famille: 'theme', description: 'La neige, la glace, les sports d’hiver et les pays du froid', etiquettes: ['hiver'] },
+  { cle: 'cadeaux', nom: 'Les cadeaux', famille: 'theme', description: 'Jouets de Noël, étrennes et grands cadeaux de l’histoire', etiquettes: ['cadeaux'] },
+  { cle: 'famille', nom: 'La famille', famille: 'theme', description: 'Fratries célèbres, dynasties, familles de fiction et fêtes de famille', etiquettes: ['famille'] },
   // Les fêtes (le 17 octobre 2026) : celles qu'« Autour de la fête » tenait
   // déjà, chacune son sous-thème — plus de deux cents questions — et
   // l'étiquette qui la nomme ailleurs (« Le père Noël est une ordure »).

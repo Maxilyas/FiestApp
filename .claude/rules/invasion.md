@@ -281,6 +281,20 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   mouvement », une seule image (`ArriveeFixe`) : le chef, trois répliques
   mot pour mot — « Nous allons voler tout votre… », « Savoir, chef. »,
   « Voilà ! Tout votre SAVOIR ! » —, le halo, la chute, le bouton.
+- **Les fronts se revoient d'une saison à l'autre, sur ce que les joueurs
+  choisissent** (le 12 décembre 2026, avant la première saison). Le pays
+  d'abord, toujours ; puis deux thèmes qui lui vont. En production, trente
+  fronts sur soixante-dix-huit n'avaient jamais été choisis comme sujet —
+  les époques surtout — : ils ont laissé leur place à Disney, au Seigneur des
+  anneaux, à Astérix, à Lost, à Game of Thrones, à la langue française, et
+  aux thèmes de Noël que la saison traverse (le père Noël et l'hiver chez les
+  Nordiques, les films de Noël aux États-Unis, le Nouvel An en Chine…).
+  Ce qui borne un échange : chaque front est une clé de `SUJETS`, un thème
+  ne sert qu'une fois, et la base livrée a deux fois le mélange de l'anneau à
+  chaque marche (`invasion-regles.test.ts`) — un univers sans expertes
+  (Friends) ne tient pas un anneau 4. Un front change sans rien rejouer tant
+  que la saison n'a pas commencé ; en cours de saison, les assauts menés sur
+  l'ancien front le citent encore.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les

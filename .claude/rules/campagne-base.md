@@ -488,3 +488,60 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   faits moins courus »), sans rien lâcher de ce qu'elle garde : un petit
   entier facile ne se joue pas au plus près (`lireLEstimation`), et une
   question d'alcool (`aRelire: ["sensible"]`) n'entre pas au Cabinet.
+- **Dix thèmes ouverts en une journée, un lot par facette** (Noël et
+  l'hiver, le 12 décembre 2026, « toutes les thématiques autour de Noël »,
+  le propriétaire ; 1 384 questions rangées ce jour-là, pays et Disney
+  compris, 30 555). L'ordre qui a tenu : **les étiquettes d'abord**
+  (`ETIQUETTES`, « Noël et l'hiver »), posées sur ce que la base avait déjà
+  par un tri — des candidates de mots-clés, un agent par fichier de 150 à
+  260 lignes, qui rend `{ id, poser }`, puis `reclasser` ; une question qui
+  porte déjà trois étiquettes garde les siennes — ; **puis les lots**, à la
+  main, un par facette et par catégorie (`base-campagne.ts consigne`),
+  chacun sa section « CE LOT EN PARTICULIER » ; **puis la mesure**, étiquette
+  par étiquette, et des compléments pour celles sous cent questions ; **le
+  sujet en dernier** (`shared/sujets.ts`), quand la base le tient. Ce qu'on
+  en a appris :
+  - **Les difficultés se tiennent quand la section les compte.** « 5 de
+    difficulté 1, 8 de 2, 8 de 3, 6 de 4, 3 de 5 » et « si le vérificateur
+    refuse un fait facile, remplace-le par un autre aussi facile, pas par un
+    fait pointu » : presque tous les lots ont rendu la répartition demandée,
+    quand la vague des pays, le même jour, sans cette phrase, rendait
+    181 faciles sur 727.
+  - **Un complément rappelle tout ce que la base pose sous l'étiquette**, au
+    bas de sa section (une centaine de lignes « intitulé → réponse ») : la
+    consigne ne rappelle que les intitulés de ses sous-thèmes, et une facette
+    en traverse plusieurs. Sans la liste, huit refus sur vingt-cinq.
+  - **Les faits : `index.php?action=raw`, une page toutes les trois
+    secondes**, pas l'API (`api.php` répond 429 dès la deuxième demande
+    depuis le cloud, une page ou cinquante). Coupée à 75 Ko par lot ; la
+    seconde moitié des mêmes pages nourrit les compléments sans rien
+    redemander. Un rédacteur à qui le fichier ne dit pas un fait l'écrit de
+    mémoire et le dit dans son bilan : ces lignes vont dans un fichier de
+    notes que la mission du relecteur nomme.
+  - **Un relecteur qui n'ouvre pas le fichier de faits retire ce dont il
+    doute — à raison presque toujours** (les « trois couleurs de Noël »,
+    l'arbre des Celtes, le premier timbre de Noël, un hymne abrogé en 2021),
+    **à tort parfois** : les « cardes » du gros souper provençal sont bien
+    des cardons. Relis ses retraits avant `appliquer`.
+  - **Un thème mince fait déborder ses rédacteurs.** À court de contes
+    d'hiver, ils ont écrit l'igloo, les Samis, le Sasquatch, « La Belle au
+    bois dormant ». La mission du relecteur demande, dans son rapport, la
+    liste des questions hors du thème : elles perdent l'étiquette (dans le
+    lot, avant `appliquer` — les références comptent sur l'ordre d'origine)
+    ou sortent du lot.
+  - **Une étiquette qui tient à un mot de l'intitulé se revérifie après la
+    relecture** : « cadeaux » veut que la question dise qu'on l'offre, et le
+    relecteur, qui ne voit pas les étiquettes, avait ôté « offert à Noël »
+    de trois intitulés faute de preuve.
+  - **Le forfait a coupé deux fois** (la limite de cinq heures) : un
+    rédacteur arrêté laisse son lot écrit, pas vérifié. `verifier` sur chaque
+    lot dit qui a fini ; les autres se reprennent par un message qui nomme
+    leurs refus (`SendMessage`), sans relire la consigne.
+  - **La phrase d'un sujet commence par des mots** : des guillemets en tête
+    prennent leur espace fine à l'affichage, et la phrase affichée ne
+    commence plus comme elle s'écrit (`quiz-tout-pret-apercu.test.ts`).
+    **Une facette d'une fête vit dans sa fête** : un thème dont la fête lit
+    toutes les étiquettes passe la règle des recoupements
+    (`campagne-sujets.test.ts`), comme un univers dans son thème ; une
+    facette dit sa fête à elle seule — `noel` à côté de `noel-films` prendrait
+    une des trois étiquettes pour rien.
