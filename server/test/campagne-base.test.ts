@@ -254,9 +254,21 @@ import { sansAccent } from '../../shared/homonymes'
  * d'équitation western, qui n'avaient de place nulle part, sont sorties ;
  * puis cinq lots écrits pour elle, un par famille de son inventaire refait —
  * le cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120
- * écrites, une retirée à la relecture, 119 rangées, 29 171.
+ * écrites, une retirée à la relecture, 119 rangées, 29 171. Le 12 décembre
+ * 2026, à une semaine de la première saison de l'Invasion, dont chaque
+ * territoire a son pays pour front (« je veux plus de questions pour les
+ * pays », le propriétaire) : quatorze pays et Disney et Pixar étoffés
+ * (`--sujet=autriche:60,…,disney:120`, trois vagues), 735 écrites, 26
+ * refusées entre lots, 3 retirées et 66 corrigées à la relecture, 6 doublons
+ * de plus retirés au coup d'œil (la Malinche sous deux noms, les frères
+ * Sherman, Alan Menken deux fois) ; et « La Planète au trésor », que le
+ * propriétaire voulait et que la base ne posait pas, un lot écrit d'après ses
+ * pages de Wikipédia, 27 gardées sur 30 : 727 rangées, 29 898. Les rédacteurs
+ * peinent à trouver des faciles — les faits les plus connus d'un pays sont
+ * déjà là, et le juge les refuse — : 181 de difficulté 1 ou 2 sur 727, les
+ * relecteurs priés d'en redescendre.
  */
-const AU_MOINS = 29171
+const AU_MOINS = 29898
 
 const { questions, refusees } = lireLaBase()
 

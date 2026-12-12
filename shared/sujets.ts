@@ -325,7 +325,8 @@ export const SUJETS: readonly Sujet[] = [
     famille: 'fete',
     description: 'Le Père Noël, le sapin, les marchés et les Noëls du monde',
     sousThemes: { 'Autour de la fête': ['noel'] },
-    etiquettes: ['noel'],
+    // Et ses facettes (le 12 décembre 2026) : chacune dit Noël à elle seule (`ETIQUETTES`, « Noël et l'hiver »).
+    etiquettes: ['noel', 'noel-films', 'noel-chants', 'pere-noel', 'noel-table', 'noel-monde', 'noel-decors'],
     categorie: 'Autour de la fête',
     jour: [12, 25],
   },
