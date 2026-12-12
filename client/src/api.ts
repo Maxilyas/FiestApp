@@ -745,6 +745,8 @@ export const api = {
       appeler: (territoires: readonly string[]) => req<VueDeLInvasion>('/api/campagne/invasion/appel', { method: 'POST', body: JSON.stringify({ territoires }) }),
       /** Le tutoriel de la saison vu ou passé : il ne se rouvre plus de lui-même, et l'annonce de l'accueil s'efface. */
       tutoriel: () => req<{ ok: true }>('/api/campagne/invasion/tutoriel', { method: 'POST' }),
+      /** L'arrivée des Amnésiens commencée : le serveur la retient, l'accueil ne la rejoue plus sur aucun appareil. */
+      arrivee: () => req<{ ok: true }>('/api/campagne/invasion/arrivee', { method: 'POST' }),
       /** Ses deux onglets, lus à leur ouverture : la chronique de la saison, et ses héros. */
       chronique: () => req<ChroniqueDeLaSaison>('/api/campagne/invasion/chronique'),
       heros: () => req<HerosDeLaSaison>('/api/campagne/invasion/heros'),

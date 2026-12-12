@@ -263,6 +263,37 @@ try {
     if (m.large > 0) throw new Error(`la ligne des assauts déborde de ${m.large} px (${quand})`)
   }
 
+  /**
+   * L'arrivée des Amnésiens, sur l'accueil qui vient de s'ouvrir : ses instants clés — ceux des planches de la maquette
+   * (`retours/2026-12-12/l-arrivee-des-amnesiens/`) —, chacun figé par la fonction du temps (`window.__arrivee`, posé
+   * sous Playwright seulement). À chaque instant, rien ne déborde de côté ; puis « Passer », et l'accueil doit être rendu
+   * tel quel : aucun style laissé sur ses blocs, ni sur lui, ni l'animation dans la page.
+   */
+  const INSTANTS_DE_L_ARRIVEE = [1.2, 3, 8.5, 10.5, 12.5, 15, 19, 24.5, 26.8, 29, 31, 32, 33, 34, 36.9]
+  const regarderLArrivee = async (p: any, nom: string, instants: readonly number[] = INSTANTS_DE_L_ARRIVEE) => {
+    await p.waitForSelector('.arr-voile', { timeout: 20_000 })
+    await p.waitForFunction(() => !!(globalThis as any).__arrivee)
+    const styles = () =>
+      p.evaluate(() => [...(globalThis as any).document.querySelectorAll('.accueil, .accueil *, .menu-barre')].filter((el: any) => !el.closest('.arr-voile')).map((el: any) => el.getAttribute('style') ?? ''))
+    for (const t of instants) {
+      await p.evaluate((x: number) => (globalThis as any).__arrivee.aller(x), t)
+      await p.waitForTimeout(120)
+      const m = await p.evaluate(() => ({ large: (globalThis as any).document.documentElement.scrollWidth, largeur: (globalThis as any).innerWidth }))
+      await p.screenshot({ path: path.join(sortie, `${nom}-${String(t).replace('.', '_')}.png`) })
+      if (m.large > m.largeur) throw new Error(`l’arrivée élargit la page à ${t} s : ${m.large} px pour ${m.largeur}`)
+    }
+    const blocs = await p.evaluate(() => (globalThis as any).__arrivee.blocs)
+    console.log(`${nom} : ${instants.length} instants photographiés, ${blocs} blocs de l’accueil aspirés, rien ne déborde`)
+    // « Passer » paraît avec la transmission : on le touche à 10 s, la page de dessous doit revenir telle qu'avant.
+    await p.evaluate(() => (globalThis as any).__arrivee.aller(10))
+    await p.click('.arr-passer')
+    await p.waitForSelector('.arr-voile', { state: 'detached' })
+    const apres = await styles()
+    const laisses = apres.filter((s: string) => /transform|opacity|filter|overflow-x|transition|background-image/.test(s))
+    if (laisses.length) throw new Error(`« Passer » laisse des styles sur l’accueil : ${laisses.join(' | ')}`)
+    await photo(p, `${nom}-passee`)
+  }
+
   /** Hors de ses jours, l'Invasion n'existe pas : ni épingle sur l'accueil, et sa page le dit et ramène à l'accueil. */
   const sansLInvasion = async (p: any, nom: string) => {
     await p.goto(`${banc.url}/`)
@@ -325,6 +356,38 @@ try {
   // à deux pour la troisième place, la scène s'effaçait (`surLePodium`).
   await assaut(figurants[4], 'espagne', 'espagne', [0, 1])
 
+  // Son premier accueil de la saison : l'arrivée des Amnésiens s'y joue, une fois (`ArriveeDesAmnesiens`).
+  await page.goto(`${banc.url}/`)
+  await regarderLArrivee(page, '20-arrivee')
+  await page.setViewportSize({ width: 412, height: 915 })
+  // Vue, elle ne revient plus — ni ici, ni sur un autre téléphone : le serveur la retient.
+  await page.reload()
+  await page.waitForSelector('.inv-epingle')
+  await page.waitForTimeout(2500)
+  if (await page.$('.arr-voile')) throw new Error('l’arrivée des Amnésiens s’est rejouée au second accueil')
+  await page.setViewportSize({ width: 360, height: 640 })
+  // Nina, en 412 × 915, puis en moins de mouvement : une seule image qui dit tout.
+  {
+    const { ctx, page: grande } = await contexte(nina)
+    await grande.setViewportSize({ width: 412, height: 915 })
+    await grande.goto(`${banc.url}/`)
+    await regarderLArrivee(grande, '21-arrivee-412', [3, 10.5, 15, 24.5, 32, 36.9])
+    await ctx.close()
+  }
+  {
+    const fixe = await navigateur.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+    const [nom, valeur] = figurants[0].split('=')
+    await fixe.addCookies([{ name: nom, value: valeur, url: banc.url }])
+    const p = await fixe.newPage()
+    p.on('pageerror', (e: Error) => console.error('[page]', e.message))
+    await p.goto(`${banc.url}/`)
+    await p.waitForSelector('.arr-fixe .arr-geste')
+    await photo(p, '22-arrivee-moins-de-mouvement')
+    await p.setViewportSize({ width: 412, height: 915 })
+    await photo(p, '22-arrivee-moins-de-mouvement-412')
+    await fixe.close()
+  }
+  if (process.env.SEULEMENT !== 'arrivee') {
   // L'accueil l'annonce, tant qu'elle n'a pas vu le tutoriel ; son épingle, à côté de « Seul », et son point d'or.
   await page.goto(`${banc.url}/`)
   await page.waitForSelector('.inv-bandeau')
@@ -379,6 +442,35 @@ try {
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(600)
   if (await page.$('.inv-tuto')) throw new Error('le tutoriel s’est rouvert de lui-même')
+  // Sa tête a quatre pièces depuis l'arrivée : avec la niche d'un compagnon (60 px au coin), rien n'y passe dessous, et le
+  // titre de la saison s'y serre — on dit de combien.
+  for (const niche of [false, true]) {
+    const m = await page.evaluate((avec: boolean) => {
+      const d = (globalThis as any).document
+      d.body.classList.toggle('avec-niche', avec)
+      const ronds = [...d.querySelectorAll('.inv-hud-haut .inv-hud-rond')].map((r: any) => r.getBoundingClientRect().right)
+      const titre = d.querySelector('.inv-hud-titre').getBoundingClientRect()
+      const ligne = d.querySelector('.inv-hud-titre span').getBoundingClientRect()
+      const res = { droite: Math.max(...ronds), largeur: (globalThis as any).innerWidth, titre: Math.round(titre.width), lignes: Math.round(ligne.height / 13) }
+      d.body.classList.remove('avec-niche')
+      return res
+    }, niche)
+    console.log(`  la tête de la carte${niche ? ', avec la niche' : ''} : le titre sur ${m.titre} px, sa saison sur ${m.lignes} ligne(s), le dernier rond à ${Math.round(m.largeur - m.droite)} px du bord`)
+    if (niche && m.droite > m.largeur - 60) throw new Error('la tête de la carte passe sous la niche du compagnon')
+  }
+  // L'arrivée se revoit d'ici, à côté du tutoriel : la tête et le tableau de bord de la carte s'engouffrent dans l'épingle,
+  // et « Défendre la Terre » rend la carte.
+  await page.click('[aria-label="Revoir l’arrivée des Amnésiens"]')
+  await page.waitForSelector('.arr-voile')
+  await page.waitForFunction(() => !!(globalThis as any).__arrivee)
+  for (const t of [32, 36.9]) {
+    await page.evaluate((x: number) => (globalThis as any).__arrivee.aller(x), t)
+    await page.waitForTimeout(150)
+    await page.screenshot({ path: path.join(sortie, `23-arrivee-revue-${String(t).replace('.', '_')}.png`) })
+  }
+  await page.click('.arr-geste')
+  await page.waitForSelector('.arr-voile', { state: 'detached' })
+  await mesurerLaCarte(page, 'après l’arrivée revue')
 
   // Un territoire à brèche, touché sur la carte ; puis le bastion et son escouade, par la liste des fronts.
   await page.click('.inv-repere[data-cle="pays-bas"]')
@@ -608,6 +700,7 @@ try {
   // Passé ses trois jours, l'épingle s'en va.
   horloge.t = a(20, 10)
   await sansLInvasion(page, '16-apres-trois-jours')
+  } // `SEULEMENT=arrivee` : la suite n'est pas photographiée.
 } finally {
   await navigateur.close()
   await banc.close()

@@ -41,6 +41,7 @@ import { BarreDEpreuve } from './Sentiers'
 import { FigureDeLInvasion, type Occupant } from '../components/FigureDeLInvasion'
 import { MondeDeLInvasion, type PiloteDuMonde } from '../components/MondeDeLInvasion'
 import { TutorielDeLInvasion } from './TutorielDeLInvasion'
+import { RevoirLArrivee } from '../components/RevoirLArrivee'
 import { iconeDuSujet } from '../iconeDuSujet'
 import { PAGE_DE_L_INVASION } from '../../../shared/depart'
 import { rareEnCampagne, reactionDuSolo } from '../../../shared/niche'
@@ -567,6 +568,8 @@ function TeteDeLaCarte({ etiquette, onTuto }: { etiquette: string; onTuto?: () =
           <Icon name="play" />
         </button>
       )}
+      {/* L'arrivée des Amnésiens, à côté du tutoriel : elle se revoit d'ici (`RevoirLArrivee`), à la demande. */}
+      {onTuto && <RevoirLArrivee />}
     </header>
   )
 }

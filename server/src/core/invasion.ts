@@ -162,6 +162,8 @@ export class InvasionStore {
   private distribution: Promise<void> | null = null
   /** Les tutoriels vus, `<saison>|<profil>` : lus au réveil — une ligne par joueur et par saison, quelques centaines. */
   private tutoriels = new Set<string>()
+  /** Les arrivées des Amnésiens vues, `<saison>|<profil>` : lues au réveil comme les tutoriels, autant de lignes au plus. */
+  private arrivees = new Set<string>()
   /** Le journal des réponses tel que la dernière carte l'a lu : le point d'or de l'accueil s'y lit sans aller-retour. */
   private journalLu: { assautsDeLaSaison(saison: string): readonly AssautLu[] } | null = null
   /**
@@ -212,26 +214,40 @@ export class InvasionStore {
            vu_le      INTEGER NOT NULL,
            PRIMARY KEY (saison, profile_id)
          )`,
+        // L'arrivée des Amnésiens vue, par saison, comme le tutoriel : marquée dès qu'elle commence — une page qui plante en
+        // route ne la rejoue pas en boucle —, elle ne se rejoue plus d'elle-même sur aucun de ses appareils.
+        `CREATE TABLE IF NOT EXISTS invasion_arrivees (
+           saison     TEXT NOT NULL,
+           profile_id TEXT NOT NULL,
+           vue_le     INTEGER NOT NULL,
+           PRIMARY KEY (saison, profile_id)
+         )`,
       ],
       'write',
     )
-    const [saisons, appels, tutoriels] = await this.client.batch(['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels', 'SELECT saison, profile_id FROM invasion_tutoriels'], 'read')
+    const [saisons, appels, tutoriels, arrivees] = await this.client.batch(
+      ['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels', 'SELECT saison, profile_id FROM invasion_tutoriels', 'SELECT saison, profile_id FROM invasion_arrivees'],
+      'read',
+    )
     this.saisons = new Map(saisons.rows.map(r => [String(r.id), saisonDe(r)]))
     this.appels = new Map()
     for (const r of appels.rows) this.ajouterLAppel(String(r.saison), { jour: String(r.jour), territoire: String(r.territoire), general: String(r.general), pose: Number(r.pose_le) })
     this.tutoriels = new Set(tutoriels.rows.map(r => `${String(r.saison)}|${String(r.profile_id)}`))
+    this.arrivees = new Set(arrivees.rows.map(r => `${String(r.saison)}|${String(r.profile_id)}`))
   }
 
-  /** Un profil supprimé : ses appels et ses tutoriels vus s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
+  /** Un profil supprimé : ses appels, ses tutoriels et ses arrivées vus s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
   async oublierProfil(profileId: string): Promise<void> {
     await this.client.batch(
       [
         { sql: 'DELETE FROM invasion_appels WHERE general = ?', args: [profileId] },
         { sql: 'DELETE FROM invasion_tutoriels WHERE profile_id = ?', args: [profileId] },
+        { sql: 'DELETE FROM invasion_arrivees WHERE profile_id = ?', args: [profileId] },
       ],
       'write',
     )
     for (const cle of this.tutoriels) if (cle.endsWith(`|${profileId}`)) this.tutoriels.delete(cle)
+    for (const cle of this.arrivees) if (cle.endsWith(`|${profileId}`)) this.arrivees.delete(cle)
     for (const [saison, liste] of this.appels) this.appels.set(saison, liste.filter(a => a.general !== profileId))
     this.versionDesAppels++
     this.carte = null
@@ -269,7 +285,13 @@ export class InvasionStore {
     const s = this.enVue(maintenant)
     if (!s) return null
     const ouverte = s.debut <= maintenant && maintenant < s.fin
-    return { saison: s.id, ouverte, point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant), tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`) }
+    return {
+      saison: s.id,
+      ouverte,
+      point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant),
+      tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
+      arriveeVue: this.arrivees.has(`${s.id}|${profileId}`),
+    }
   }
 
   /**
@@ -314,6 +336,24 @@ export class InvasionStore {
     if (this.tutoriels.has(cle)) return
     await this.client.execute({ sql: 'INSERT INTO invasion_tutoriels (saison, profile_id, vu_le) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, profileId, maintenant] })
     this.tutoriels.add(cle)
+  }
+
+  /**
+   * L'arrivée des Amnésiens vue, pour la saison qui tourne : l'accueil ne la
+   * rejoue plus d'elle-même, sur aucun de ses appareils (le propriétaire, le
+   * 12 décembre 2026 : « Elle se lance au déclenchement de la saison,
+   * passable »). La page l'écrit dès qu'elle commence, pas à sa fin : une page
+   * qui plante en route ne la rejoue pas en boucle. Rien hors de la saison
+   * ouverte — close, l'accueil ne la joue plus ; une seconde fois, rien de plus.
+   */
+  async voirLArrivee(profileId: string): Promise<void> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) return
+    const cle = `${s.id}|${profileId}`
+    if (this.arrivees.has(cle)) return
+    await this.client.execute({ sql: 'INSERT INTO invasion_arrivees (saison, profile_id, vue_le) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, profileId, maintenant] })
+    this.arrivees.add(cle)
   }
 
   /**

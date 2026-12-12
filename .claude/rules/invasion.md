@@ -4,11 +4,12 @@ paths:
   - "server/src/invasion.ts"
   - "server/src/core/invasion.ts"
   - "client/src/views/{Invasion,InvasionApp,TutorielDeLInvasion}.tsx"
-  - "client/src/components/{QgInvasion,BandeauDeLInvasion,FigureDeLInvasion,MondeDeLInvasion}.tsx"
-  - "client/src/components/{invasion-peinte,monde-de-l-invasion}.ts"
-  - "client/src/{regardSurLeMonde,brumeDuMonde}.ts"
+  - "client/src/components/{QgInvasion,BandeauDeLInvasion,FigureDeLInvasion,MondeDeLInvasion,ArriveeDesAmnesiens,RevoirLArrivee}.tsx"
+  - "client/src/components/{invasion-peinte,monde-de-l-invasion,arrivee-des-amnesiens}.ts"
+  - "client/src/components/arrivee.css"
+  - "client/src/{regardSurLeMonde,brumeDuMonde,arrivee}.ts"
   - "server/scripts/anime/{croquis-de-l-invasion,monde-de-l-invasion}.ts"
-  - "server/test/{invasion,invasion-regles,vue-du-monde}.test.ts"
+  - "server/test/{invasion,invasion-regles,vue-du-monde,vortex-des-amnesiens}.test.ts"
   - "server/scripts/{rendu-invasion,calibrage-invasion}.ts"
 ---
 
@@ -31,6 +32,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - `client/src/components/MondeDeLInvasion.tsx` · `client/src/regardSurLeMonde.ts` · `client/src/brumeDuMonde.ts` — la carte plein écran (le 10 décembre 2026) : le monde sous une transformation, les gestes, les repères à taille constante, le brouillard et la lumière ; le regard (pur : borner, zoomer autour d'un point, cadrer, l'envol, l'élan) ; le flou et la composition des deux calques (purs)
 - `server/scripts/anime/monde-de-l-invasion.ts` · `client/src/components/monde-de-l-invasion.ts` — le monde aux vrais contours, que le script écrit : Natural Earth projeté autour de la France (`projeter`), les pays de chaque territoire (`PAYS`), ses ancres ; et le croquis que `decors.ts` peint (`croquisDuMonde`)
 - `client/src/views/TutorielDeLInvasion.tsx` — le tutoriel en six images, plein écran, une phrase chacune, animé en CSS seul (`.inv-tuto`, `.tuto-*`) ; `client/src/components/BandeauDeLInvasion.tsx`, l'annonce et l'épingle de l'accueil (`EpingleDeLInvasion`)
+- `client/src/components/ArriveeDesAmnesiens.tsx` · `arrivee-des-amnesiens.ts` · `arrivee.css` · `client/src/arrivee.ts` · `components/RevoirLArrivee.tsx` — l'arrivée des Amnésiens (le 12 décembre 2026, la maquette validée : `retours/2026-12-12/l-arrivee-des-amnesiens/`, ce qu'elle est devenue dans l'application : `dans-l-application/`) : sa trame, une fonction pure du temps (`poser`) ; le composant qui l'applique image par image ; sa feuille ; ce que l'accueil en sait sans la charger (`arriveeAJouer`, `lArrivee`) ; son rond sur la carte, qui la rejoue
 - `client/src/components/FigureDeLInvasion.tsx` · `invasion-peinte.ts` · `server/scripts/anime/croquis-de-l-invasion.ts` — les figures de l'ennemi (l'Amnésien, le Colosse d'un bastion, le vaisseau-mère), le monde de nuit de la carte plein écran (`monde`) et la carte d'avant, que le tutoriel garde, peints ; `invasion-peinte.ts` est écrit par `decors.ts --livrer`, chaque carte se peint sur son croquis
 
 ## Les pièges
@@ -206,6 +208,79 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   dernière image. Le cadre d'une scène a la proportion de la carte (358 × 300)
   — ses figures se posent aux places de `TERRITOIRES`. Un voile plein, modal,
   qui retire le décor du thème (`.inv-tuto-voile`, règle `css.md`).
+- **L'arrivée des Amnésiens se joue une fois par saison et par profil,
+  retenue au serveur dès qu'elle commence** (`invasion_arrivees`,
+  `voirLArrivee`, `POST /api/campagne/invasion/arrivee`,
+  `InvasionEnVue.arriveeVue`) — pas à sa fin : une page qui plante en route
+  ne la rejoue pas en boucle ; pas sur le téléphone : elle ne rejoue sur aucun
+  autre appareil. Rien ne se retient hors de la saison ouverte. L'accueil la
+  décide **une fois par page**, ses missions lues (elles disent si le Sphinx
+  passe), puis la tient (`arriveeAJouer`, l'état `arrivee` de `ProfilApp`) :
+  une annonce de l'administrateur se retient vue dans un effet juste après sa
+  première image, et une décision relue l'aurait fait partir par-dessus elle.
+  Jamais par-dessus une soirée, le Sphinx, la fête d'un Grand Prix, une
+  annonce pas lue ou une fenêtre ouverte : elle attend l'accueil suivant.
+  Sans l'épingle (la campagne fermée), rien à aspirer, rien ne joue ; sans ses
+  poses (`INVASION_PEINTE.arrivee`), non plus. Son code, sa feuille et ses
+  images ne partent que si elle joue (`lArrivee`, `vortex-des-amnesiens.test.ts`
+  relit le chemin des imports) : 23 Ko de script (8 compressés), 8 Ko de
+  feuille, ses dix poses et le monde peint, décodés avant la première image
+  (six secondes au plus). Ce qui reste sur l'accueil — la décision — pèse
+  0,7 Ko de plus au morceau de `ProfilApp` (0,3 compressé) ; mesuré le
+  12 décembre 2026 (`npm run mesure --pages=accueil`, 4G, cinq essais, en
+  séries entrelacées avec le client d'avant, `--client`) : l'écran utile à
+  1 155–1 174 ms contre 1 134–1 175 à froid, 564–565 contre 599–615 à chaud,
+  les mêmes requêtes — rien de mesurable.
+- **L'arrivée est une fonction pure du temps, appliquée à la main** — comme
+  les repères de la carte, jamais par React : `poser(t, blocs)` rend l'état de
+  chaque pièce, le composant le pose à chaque image. Le repère est celui de la
+  maquette (360 × 640), mis à l'échelle de l'écran (`--k`, la plus petite des
+  deux échelles) et **posé en bas** de sa colonne : les figures ont les pieds
+  au sol en 412 × 915 ; la jauge, le lieu et « Passer » restent en haut, à
+  leur taille. Sur un grand écran, une colonne de 430 px au plus, centrée
+  (`--w`). Les rendus la figent à l'instant voulu par `window.__arrivee`,
+  posé seulement sous un navigateur piloté (`navigator.webdriver`).
+- **C'est le vrai accueil qui est aspiré, pas une capture** (« comme si même
+  l'application du savoir se faisait absorber », le propriétaire) : ses
+  blocs — sa tête, l'annonce, « À la une », les missions, chaque titre de
+  section, chaque ligne des cartes, le menu — se lisent dans la page
+  (`blocsDeLaPage` : les cadres `.jouer-carte`, `.jouer-paire` se parcourent,
+  leurs lignes partent seules) et se mesurent au début du vortex, l'accueil
+  reposé, par rapport à l'épingle. Leur brouillage est le même que celui des
+  bandes de la maquette, bloc par bloc. **Une ligne qui part emporte son
+  morceau de la carte** : le fond de la carte passe sur elle, et le cadre se
+  tait (sans quoi une carte vide restait derrière les lignes envolées).
+  **Tout ce qu'elle pose sur l'accueil, elle le rend** : chaque propriété
+  empruntée (`emprunter`, `rendre`) — transformée, son opacité, son filtre,
+  sa transition coupée, le fond prêté — retrouve sa valeur, ou s'en va si
+  elle n'y était pas, à « Passer », à Échap, à la fin comme au démontage :
+  aucun calque ne reste. Le débordement de côté est coupé le temps de
+  l'animation (`overflow-x: clip` sur `.accueil`, rendu aussi) : un bloc qui
+  saute de 23 px ou tourne en partant élargissait la page (règle `css.md`) ;
+  le menu, fixe, ne compte pas. L'épingle qui avale n'est pas déplacée : la
+  même pièce (`.inv-epingle-rond`) est posée sur elle dans le voile, et
+  c'est elle qui grossit. `rendu-invasion.ts` sort en erreur si la page
+  déborde à un instant, ou si « Passer » laisse un style sur l'accueil.
+- **Rejouée depuis la carte** (`RevoirLArrivee`, un rond à côté de « Revoir
+  le tuto »), elle aspire la tête et le tableau de bord de la carte vers la
+  place de l'épingle de la maquette, et « Défendre la Terre » rend la carte ;
+  rien ne se retient. Elle est portée au corps de la page (`createPortal`),
+  et le profil léger se lit au toucher, pour le halo. **Avec un compagnon, la
+  tête de la carte a quatre pièces dans 300 px** (la niche en prend 60) :
+  son titre passe de 169 à 132 px, et « Saison en cours · jour 2 sur 16 »
+  sur deux lignes — rien sous la niche (`rendu-invasion.ts` le mesure et
+  sort en erreur sinon). Une pièce de plus dans cette tête ne tiendrait pas.
+- **Ce qu'elle a changé à la maquette**
+  (`retours/2026-12-12/l-arrivee-des-amnesiens/dans-l-application/README.md`) :
+  « Passer » se touche sur 44 px (36 sur la maquette) et revient avec le
+  bouton de la fin — sans lui, qui ne veut pas défendre la Terre tout de
+  suite n'avait qu'Échap ; la carte qui s'ouvre est le monde peint cadré sur
+  la France, sa lumière dessus, pas la capture de la page de l'Invasion, et
+  le voile de la chute en est plus léger ; son avatar est celui qu'il porte
+  (`Avatar`, sa finition et son Éclat), pas le 🦊 de Léa ; sous « moins de
+  mouvement », une seule image (`ArriveeFixe`) : le chef, trois répliques
+  mot pour mot — « Nous allons voler tout votre… », « Savoir, chef. »,
+  « Voilà ! Tout votre SAVOIR ! » —, le halo, la chute, le bouton.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les

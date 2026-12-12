@@ -27,7 +27,10 @@ import { hautFait } from '../../../shared/hautsfaits'
 import { route } from '../routes'
 import { derniereSoireeGardee } from '../state'
 import { Lendemain } from '../components/Lendemain'
-import { AccueilJouer, AnnoncesDeLAdministrateur, BanniereDuResultat, JAnime } from '../components/AccueilDesRoles'
+import { AccueilJouer, AnnoncesDeLAdministrateur, BanniereDuResultat, JAnime, annoncesPasVues } from '../components/AccueilDesRoles'
+import { arriveeAJouer, lArrivee } from '../arrivee'
+import { sonAvatar } from '../../../shared/sonAvatar'
+import { sceauVisible } from '../../../shared/profil'
 import { Installer } from '../components/Installer'
 import type { PublicSpace } from '../../../shared/space'
 import { porterTheme } from '../themeJoueur'
@@ -392,6 +395,28 @@ export function ProfilApp() {
   const leSphinxDit = ceQueMontreLeSphinx(sphinxIci ?? (lesMissions && lesMissions !== 'perdu' ? lesMissions.sphinx : undefined), enCours.length)
   const leCodeDuSphinx = useALaDemande(leSphinx, VUE === 'accueil' && aUnProfil && (leSphinxDit.surgit || leSphinxDit.epingle))
   const codeDuSphinx = leCodeDuSphinx && leCodeDuSphinx !== 'perdu' ? leCodeDuSphinx : null
+  // L'arrivée des Amnésiens : une fois par saison et par profil, sur l'accueil au repos (`arriveeAJouer`). Décidée une
+  // fois par page, ses missions lues — elles disent si le Sphinx passe —, puis tenue : ce qui arrive ensuite (une annonce
+  // retenue vue, le Sphinx rangé) ne la fait ni partir ni venir. Son code et ses images ne partent que si elle se joue.
+  const [arrivee, setArrivee] = useState<'attend' | 'joue' | 'finie'>('attend')
+  useEffect(() => {
+    if (arrivee !== 'attend' || VUE !== 'accueil' || chargement || !profil || lesMissions === null) return
+    const invasion = 'invasion' in profil ? profil.invasion : undefined
+    const gp = 'grandPrix' in profil ? profil.grandPrix : undefined
+    const joue = arriveeAJouer({
+      invasion,
+      epingle: !!invasion && pageOuverte('campagne', boutonsDesPages()),
+      soireesEnCours: enCours.length,
+      missionsLues: true,
+      sphinx: leSphinxDit.surgit || sphinxTouche,
+      fete: !!gp?.fete && !feteVue(gp.id) && !feteRangee,
+      annonces: annoncesPasVues(profil.id, ('annonces' in profil ? profil.annonces : undefined) ?? []).length,
+      fenetre: carteOuverte || rejoindre,
+    })
+    setArrivee(joue ? 'joue' : 'finie')
+  }, [arrivee, chargement, profil, lesMissions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const leCodeDeLArrivee = useALaDemande(lArrivee, arrivee === 'joue')
+  const codeDeLArrivee = leCodeDeLArrivee && leCodeDeLArrivee !== 'perdu' ? leCodeDeLArrivee : null
   useEffect(() => {
     if (VUE !== 'accueil' || !aUnProfil) return
     const precharger = () => {
@@ -735,6 +760,15 @@ export function ProfilApp() {
               setSphinxTouche(false)
               setSphinxIci(issue === 'epingle' ? 'epingle' : 'parti')
             }}
+          />
+        )}
+        {/* L'arrivée des Amnésiens, par-dessus l'accueil comme le Sphinx : c'est lui qu'elle aspire. Marquée vue dès
+            qu'elle commence — une page qui plante ne la rejoue pas en boucle. */}
+        {arrivee === 'joue' && codeDeLArrivee && (
+          <codeDeLArrivee.ArriveeDesAmnesiens
+            avatar={{ ...sonAvatar(profil), finition: profil.finition, sceau: sceauVisible(profil) }}
+            onCommence={() => void api.campagne.invasion.arrivee().catch(() => {})}
+            onFini={() => setArrivee('finie')}
           />
         )}
       </div>
