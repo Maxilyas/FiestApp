@@ -92,7 +92,7 @@ export const ETIQUETTES: readonly FamilleDEtiquettes[] = [
   },
   {
     famille: "Le calendrier",
-    regle: "la question nomme cette fête, cette saison ou cet événement, quelle que soit sa catégorie (un bonhomme de neige ne suffit pas pour hiver)",
+    regle: "la question nomme cette fête, cette saison ou cet événement, quelle que soit sa catégorie",
     etiquettes: [
       { cle: "noel", nom: "Noël", definition: "" },
       { cle: "nouvel-an", nom: "Nouvel An", definition: "" },
@@ -101,7 +101,9 @@ export const ETIQUETTES: readonly FamilleDEtiquettes[] = [
       { cle: "fete-nationale", nom: "14 Juillet", definition: "" },
       { cle: "halloween", nom: "Halloween", definition: "" },
       { cle: "ete", nom: "Été et vacances", definition: "" },
-      { cle: "hiver", nom: "Hiver et neige", definition: "" },
+      // Le 12 décembre 2026, l'hiver devient un thème : de la saison nommée à tout ce dont le froid est le sujet —
+      // vingt-six questions la portaient, quand la base en posait des centaines sur la neige, la glace et les pôles.
+      { cle: "hiver", nom: "Hiver et neige", definition: "l'hiver, la neige, la glace ou le grand froid est le sujet même de la question, quelle que soit sa catégorie : les sports d'hiver, l'hibernation, un record de froid, les pôles et leurs peuples. Pas une question où la neige n'est qu'un décor (un bonhomme de neige, un film à la montagne)" },
       { cle: "rentree", nom: "Rentrée", definition: "" },
       { cle: "coupe-du-monde", nom: "Coupe du monde", definition: "" },
       { cle: "jeux-olympiques", nom: "Jeux olympiques", definition: "" },
