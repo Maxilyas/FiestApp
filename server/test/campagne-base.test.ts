@@ -266,9 +266,20 @@ import { sansAccent } from '../../shared/homonymes'
  * pages de Wikipédia, 27 gardées sur 30 : 727 rangées, 29 898. Les rédacteurs
  * peinent à trouver des faciles — les faits les plus connus d'un pays sont
  * déjà là, et le juge les refuse — : 181 de difficulté 1 ou 2 sur 727, les
- * relecteurs priés d'en redescendre.
+ * relecteurs priés d'en redescendre. Le même jour, les thèmes de Noël
+ * (« toutes les thématiques autour de Noël », puis « les cadeaux, la fête, la
+ * famille », le propriétaire) : dix étiquettes neuves posées sur 754
+ * questions que la base avait déjà, par un tri (`reclasser`), puis dix-sept
+ * lots écrits à la main, un par facette — les films, les chants, le père
+ * Noël, la table, Noël autour du monde, le sapin, la crèche et les marchés,
+ * les cadeaux, le Nouvel An, les contes et légendes d'hiver —, chacun son
+ * fichier de faits tiré de Wikipédia et sa section « CE LOT EN PARTICULIER »,
+ * dont les difficultés : cette fois les rédacteurs ont tenu les faciles. 425
+ * écrites, 36 retirées à la relecture ou comme redites de la base (les
+ * « trois couleurs de Noël », l'arbre des Celtes, le premier timbre de Noël :
+ * des réponses qui se discutent), 389 rangées, 30 287.
  */
-const AU_MOINS = 29898
+const AU_MOINS = 30287
 
 const { questions, refusees } = lireLaBase()
 
