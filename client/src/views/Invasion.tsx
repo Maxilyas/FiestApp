@@ -31,7 +31,9 @@ import { NicheALaRevelation } from '../components/NicheReagit'
 import { SignalerLaQuestion } from '../components/SignalerLaQuestion'
 import { SerieCorrigee } from '../components/SerieCorrigee'
 import { nicheRetientSonSouffle } from '../niche'
+import { relireLesMissions } from '../missions'
 import { espacesFines } from '../format'
+import { formatNumber } from '../../../shared/typographie'
 import { showToast } from '../state'
 import { answersSizeClass, questionSizeClass } from '../games/quiz/questionSize'
 import { toucher } from '../toucher'
@@ -51,6 +53,7 @@ import type { QuestionSignalee } from '../../../shared/signalement'
 import {
   APPEL,
   APPELS_PAR_JOUR,
+  ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
   BASE,
   BRECHE,
@@ -279,8 +282,17 @@ export function PageDeLInvasion() {
     api.campagne.invasion.etat().then(setVue, e => {
       setRefus(motifDe(e))
     })
+  const renfortVu = useRef(false)
+  renfortVu.current = !!vue?.assautsDuJour.renfort
   useEffect(() => {
     void relire()
+    // Le renfort tient au tampon de ses trois missions, qui ne s'écrit qu'à une lecture des missions : relues ici, elles
+    // le posent, et la carte se relit s'il vient d'être gagné — sinon « j'ai fini mes missions, où est mon renfort ? ».
+    void relireLesMissions()
+      .then(m => {
+        if (m.trois && !renfortVu.current) void relire()
+      })
+      .catch(() => {})
     // Le retour du téléphone, d'une fiche, d'une feuille ou de l'appel : la carte. Un assaut, lui, reste à l'écran —
     // « ← Partir » le laisse.
     const suivre = () => {
@@ -330,16 +342,22 @@ export function PageDeLInvasion() {
     setEcran({ e: 'carte' })
   }
 
-  const lancer = async (cle: string, front: string) => {
+  const lancer = async (cle: string, front: string, achat = false) => {
     if (busy || !vue) return
     setBusy(true)
     setErreur('')
     try {
-      const assaut = await api.campagne.invasion.commencer(cle, front)
+      const assaut = await api.campagne.invasion.commencer(cle, front, achat)
       const t = vue.territoires.find(x => x.cle === cle) ?? null
-      // Un assaut neuf compte parmi ceux du jour ; repris, non.
+      // Un assaut neuf compte parmi ceux du jour ; repris, non. Acheté, il élargit le jour d'autant ; le solde se relira.
       const neuf = vue.enCours?.id !== assaut.id
-      setVue({ ...vue, enCours: assaut, assautsDuJour: { ...vue.assautsDuJour, faits: vue.assautsDuJour.faits + (neuf ? 1 : 0) } })
+      const j = vue.assautsDuJour
+      const paye = neuf && achat
+      setVue({
+        ...vue,
+        enCours: assaut,
+        assautsDuJour: { ...j, faits: j.faits + (neuf ? 1 : 0), parJour: j.parJour + (paye ? 1 : 0), achetes: j.achetes + (paye ? 1 : 0), solde: undefined },
+      })
       if (!assaut.question) {
         void relire()
         return setEcran({ e: 'carte' })
@@ -519,7 +537,7 @@ export function PageDeLInvasion() {
         onTerritoire={ouvrirLeTerritoire}
         onVolet={ouvrirLeVolet}
         onFermer={fermer}
-        onLancer={(cle, front) => void lancer(cle, front)}
+        onLancer={(cle, front, achat) => void lancer(cle, front, achat)}
         onAppel={() => ouvrir({ e: 'appel' })}
         onTuto={() => setTuto(true)}
       />
@@ -582,7 +600,7 @@ function CarteEnGrand({
   onTerritoire: (cle: string) => void
   onVolet: (quoi: Volet) => void
   onFermer: () => void
-  onLancer: (cle: string, front: string) => void
+  onLancer: (cle: string, front: string, achat?: boolean) => void
   onAppel: () => void
   onTuto: () => void
 }) {
@@ -711,7 +729,7 @@ function TableauDeBord({
   onAppel: () => void
 }) {
   const enCours = vue.enCours?.question ? vue.enCours : null
-  const { faits, parJour } = vue.assautsDuJour
+  const { faits, parJour, renfort } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
   const appeles = vue.territoires.filter(t => t.appele && !t.libere)
   return (
@@ -719,12 +737,19 @@ function TableauDeBord({
       <div className="inv-bord-ligne">
         {vue.ouverte ? (
           <span className="inv-bord-assauts">
-            <span className="inv-pions" aria-hidden="true">
-              {Array.from({ length: parJour }, (_, i) => (
-                <i key={i} className={i < reste ? 'reste' : undefined} />
-              ))}
-            </span>
-            {reste > 0 ? `${reste} assaut${reste > 1 ? 's' : ''} aujourd’hui` : 'Assauts faits · à minuit'}
+            <PionsDuJour vue={vue} />
+            {/* Ses trois faits sans renfort : il se gagne aux missions, où la ligne mène — seuls ceux qui vont au bout de
+                leurs trois la lisent ; le renfort pris, minuit. Jamais un pion gris pour ce qu'il n'a pas. */}
+            {reste > 0 ? (
+              `${reste} assaut${reste > 1 ? 's' : ''} aujourd’hui`
+            ) : renfort ? (
+              // Court : avec le losange du renfort et les achetés, « Assauts faits · à minuit » passait sur deux lignes.
+              <span className="inv-bord-minuit">Faits · à minuit</span>
+            ) : (
+              <a className="inv-bord-renfort" href="/#missions">
+                Renfort aux missions
+              </a>
+            )}
           </span>
         ) : (
           <span className="inv-bord-assauts">Saison finie</span>
@@ -1521,18 +1546,37 @@ function Butin({ vue }: { vue: VueDeLInvasion }) {
   )
 }
 
+/**
+ * Ses assauts du jour en pions : les trois, puis le renfort, d'or en losange,
+ * une fois gagné — jamais une case grise pour ce qu'il n'a pas (invariant 8 :
+ * l'absence, pas l'infériorité) —, les faits d'abord, creux. Les assauts
+ * achetés, déjà menés, se comptent à la suite (« +2 ») : un pion chacun
+ * allongerait la ligne sans fin.
+ */
+function PionsDuJour({ vue }: { vue: VueDeLInvasion }) {
+  const { faits, parJour, renfort, achetes } = vue.assautsDuJour
+  const gratuits = parJour - achetes
+  const menes = Math.min(gratuits, Math.max(0, faits - achetes))
+  return (
+    <span className="inv-pions" aria-hidden="true">
+      {Array.from({ length: gratuits }, (_, i) => (
+        <i key={i} className={[i >= menes ? 'reste' : '', renfort && i === gratuits - 1 ? 'renfort' : ''].filter(Boolean).join(' ') || undefined} />
+      ))}
+      {achetes > 0 && <b className="inv-pions-achetes">{`+${achetes}`}</b>}
+    </span>
+  )
+}
+
 function SesAssauts({ vue }: { vue: VueDeLInvasion }) {
-  const { faits, parJour } = vue.assautsDuJour
+  const { faits, parJour, renfort } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
   return (
     <div className="inv-assauts">
       <span className="label">Tes assauts</span>
-      <span className="inv-pions" aria-hidden="true">
-        {Array.from({ length: parJour }, (_, i) => (
-          <i key={i} className={i < reste ? 'reste' : undefined} />
-        ))}
+      <PionsDuJour vue={vue} />
+      <span className="small muted">
+        {`${reste > 0 ? `Encore ${reste} aujourd’hui` : 'Faits pour aujourd’hui'} · ${ASSAUTS_PAR_JOUR} de nouveau à minuit${renfort ? '' : ' · un de plus, tes trois missions du jour faites'}`}
       </span>
-      <span className="small muted">{reste > 0 ? `Encore ${reste} aujourd’hui · ${parJour} de nouveau à minuit` : `Faits pour aujourd’hui · ${parJour} de nouveau à minuit`}</span>
       {vue.enCours?.question && (
         <span className="small inv-en-route">{`Ton assaut sur ${dansUnePhrase(nomDe(vue.enCours.territoire))} t’attend · question ${vue.enCours.question.index + 1} sur ${vue.enCours.total}`}</span>
       )}
@@ -1601,7 +1645,7 @@ const iconeDuFront = (front: string): IconName => {
   return s ? iconeDuSujet(s) : 'flag'
 }
 
-type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur: string; onFermer: () => void; onLancer: (cle: string, front: string) => void }
+type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur: string; onFermer: () => void; onLancer: (cle: string, front: string, achat?: boolean) => void }
 
 /**
  * La fiche d'un territoire touché sur la carte, qui monte du bas sans la
@@ -1685,16 +1729,24 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   const ailleurs = enCours && !ici ? enCours : null
   // L'assaut laissé ici reprend son front ; sinon celui d'une brèche ouverte, qui double tout. Il survit aux détails.
   const [front, setFront] = useState(() => ici?.front ?? t.breches[0]?.front ?? x.fronts[0])
-  const reste = Math.max(0, vue.assautsDuJour.parJour - vue.assautsDuJour.faits)
+  const { faits, parJour, prix, solde } = vue.assautsDuJour
+  const reste = Math.max(0, parJour - faits)
   const empeche = !vue.ouverte
     ? 'La saison est finie : rendez-vous à la prochaine'
     : !t.auFront && !ici
       ? x.cle === VAISSEAU
         ? `Le vaisseau-mère s’ouvre à ${VAISSEAU_A} territoires libres`
         : 'Pas encore au front : libère d’abord un de ses voisins'
-      : !ici && !ailleurs && reste === 0
-        ? 'Tes assauts du jour sont faits : trois de plus à minuit'
-        : null
+      : null
+  // Ses assauts du jour faits, renfort compris (le choix du propriétaire du 12 décembre 2026) : le geste devient l'achat,
+  // son prix écrit dessus, puis sa confirmation — deux touchers, comme à la boutique : rien ne se dépense au premier.
+  // Sans le solde, il dit ce qui manque plutôt qu'un geste éteint sans un mot.
+  const aAcheter = !empeche && !ici && !ailleurs && reste === 0
+  const manque = aAcheter && solde !== undefined ? Math.max(0, prix - solde) : 0
+  const [confirmer, setConfirmer] = useState(false)
+  // L'achat n'a pas de ligne à lui : son prix sur le bouton dit déjà pourquoi, et une ligne de plus rallongeait la fiche
+  // de 26 px (380 en 360 × 640) ; le renfort à gagner, le tableau de bord le dit.
+  const raison = empeche ?? (ailleurs ? `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs.territoire))} t’attend : finis-le d’abord` : null)
   if (infos) return <InfosDuTerritoire vue={vue} t={t} onRetour={() => onInfos(false)} />
   return (
     <>
@@ -1745,26 +1797,60 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
           {erreur}
         </p>
       )}
-      <SousLePouce>
-        <button
-          type="button"
-          className="btn btn-primary btn-big btn-block"
-          aria-disabled={busy || !!empeche || undefined}
-          onClick={() => {
-            if (busy || empeche) return
-            if (ailleurs) onLancer(ailleurs.territoire, ailleurs.front)
-            else onLancer(cle, ici?.front ?? front)
-          }}
-        >
-          <Icon name={ici || ailleurs ? 'play' : 'swords'} />
-          {ici || ailleurs ? 'Reprendre l’assaut' : 'Lancer l’assaut'}
-        </button>
-      </SousLePouce>
-      {/* Une ligne, seulement quand le geste ne part pas d'ici : ce qui va de soi se lit derrière le « i ». */}
-      {(empeche || ailleurs) && <p className="small muted centre inv-fiche-raison">{empeche ?? `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs!.territoire))} t’attend : finis-le d’abord`}</p>}
+      {aAcheter && confirmer ? (
+        // La confirmation, un choix d'un instant comme un dialogue : deux gestes côte à côte, hors du cadre collé — un
+        // seul geste par cadre (`sous-le-pouce.test.ts`) —, à la place exacte du bouton qu'elle remplace ; la fiche ne
+        // défile pas en 360 × 640 (`rendu-invasion.ts`).
+        <div className="inv-achat">
+          <button type="button" className="btn btn-big" onClick={() => setConfirmer(false)}>
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-big"
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (busy) return
+              setConfirmer(false)
+              onLancer(cle, front, true)
+            }}
+          >
+            {`Confirmer · ${enConfettis(prix)}`}
+          </button>
+        </div>
+      ) : (
+        <SousLePouce>
+          <button
+            type="button"
+            className={'btn btn-big btn-block' + (aAcheter && manque > 0 ? '' : ' btn-primary')}
+            aria-disabled={busy || !!empeche || (aAcheter && manque > 0) || undefined}
+            onClick={() => {
+              if (busy || empeche) return
+              if (aAcheter) {
+                if (manque === 0) setConfirmer(true)
+              } else if (ailleurs) onLancer(ailleurs.territoire, ailleurs.front)
+              else onLancer(cle, ici?.front ?? front)
+            }}
+          >
+            <Icon name={ici || ailleurs ? 'play' : 'swords'} />
+            {aAcheter
+              ? manque > 0
+                ? `Il te manque ${manque > 1 ? `${formatNumber(manque)} confettis` : 'un confetti'}`
+                : `Un assaut de plus · ${enConfettis(prix)}`
+              : ici || ailleurs
+                ? 'Reprendre l’assaut'
+                : 'Lancer l’assaut'}
+          </button>
+        </SousLePouce>
+      )}
+      {/* Une ligne, seulement quand le geste ne part pas d'ici, ou qu'il se paie : ce qui va de soi se lit derrière le « i ». */}
+      {raison && <p className="small muted centre inv-fiche-raison">{raison}</p>}
     </>
   )
 }
+
+/** « 🎊 200 », le prix tel que la boutique l'écrit (`enConfettis`, `shared/rayons.ts`, que la carte n'importe pas : ses catalogues). */
+const enConfettis = (n: number) => `🎊 ${formatNumber(n)}`
 
 /**
  * Ce qui porte un front, en pastilles qu'on lit d'un coup d'œil : l'appel du

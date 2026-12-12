@@ -550,7 +550,14 @@ export interface DemandeDAssaut {
   front: string
   regle: RegleDuPalier
   depuisMinuit: number
+  /** Les assauts que ce jour permet — les trois, le renfort, les achetés, et celui qu'on achète, s'il y en a un (`assautsPermis`). */
   parJour: number
+  /**
+   * L'achat de cet assaut, s'il s'achète (`ProfileStore.acheterUnAssaut`) :
+   * sa ligne s'écrit dans le lot même de l'assaut, et seulement s'il part —
+   * pas s'il ne restait pas que lui à acheter, ni s'il en reprend un.
+   */
+  achat?: InStatement
 }
 
 /**
@@ -7615,7 +7622,11 @@ export class CampagneStore {
         sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?",
         args: [profileId, demande.depuisMinuit],
       })
-      if (Number(duJour.rows[0]?.n ?? 0) >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
+      const faits = Number(duJour.rows[0]?.n ?? 0)
+      if (faits >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
+      // Un assaut ne s'achète que s'il n'en reste aucun à lancer sans payer : compté ici, sous le verrou, deux touchers
+      // ne paient pas celui qui était encore gratuit.
+      if (demande.achat && faits < demande.parJour - 1) throw new Error('Il te reste un assaut du jour : lance-le d’abord, sans payer')
       const [jouables, mesure, vues] = await Promise.all([this.jouablesDuSujet(demande.front), this.mesures(), this.vuesPar(profileId)])
       const tirees = await enTranches(tirerUneEpreuveEnTranches(jouables, demande.regle, vues, mesure, this.maintenant()))
       const questions = tirees.map(x => versQuestionDeSerie(x.question, x.niveau))
@@ -7639,11 +7650,14 @@ export class CampagneStore {
         territoire: demande.territoire,
         breche: false,
       }
-      await this.client.execute({
+      const depart: InStatement = {
         sql: `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, palier, seuil, rejeu, issue, sujet, saison, territoire)
               VALUES (?, ?, ?, 0, 0, 0, ?, NULL, 'invasion', ?, ?, 0, NULL, ?, ?, ?)`,
         args: [e.id, profileId, JSON.stringify(questions), this.maintenant(), demande.regle.n, demande.regle.seuil, demande.front, demande.saison, demande.territoire],
-      })
+      }
+      // Acheté, il part avec son achat, d'un seul lot : un lot tombé n'écrit ni l'un ni l'autre.
+      if (demande.achat) await this.client.batch([demande.achat, depart], 'write')
+      else await this.client.execute(depart)
       this.garderEnCours(e)
       return vueDAssaut(e)
     })

@@ -17,9 +17,13 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
+import { RANG_DES_TROIS } from '../../shared/missions'
 import {
   DEGATS,
   ASSAUT_REUSSI,
+  ASSAUTS_DE_RENFORT,
+  ASSAUTS_PAR_JOUR,
+  PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
   rangementDeLInvasion,
   type AssautVu,
@@ -178,7 +182,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(derniere.territoire?.emprise, Math.ceil(30 - base - ASSAUT_REUSSI))
     const apres = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.equal(apres.sesAssauts, 1)
-    assert.deepEqual(apres.assautsDuJour, { faits: 1, parJour: 3 })
+    assert.deepEqual(apres.assautsDuJour, { faits: 1, parJour: 3, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT })
 
     // Un deuxième assaut laissé en route en refuse un autre ; repris sur son front, il se finit.
     const deux = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'royaume-uni' }, lea)
@@ -260,7 +264,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     // Le lendemain : trois assauts de nouveau, et l'appel de la veille vaut.
     horloge.t = a(2, 9)
     const jour2 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
-    assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3 })
+    assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT })
     assert.equal(territoireDe(jour2, 'espagne').appele, true)
     // L'appel se dit avec son Général : « Appel du Général Ben ».
     assert.equal(territoireDe(jour2, 'espagne').appelePar?.prenom, 'Ben')
@@ -586,6 +590,151 @@ test('l’épingle de l’Invasion ne se montre que dans ses jours, et l’accue
     horloge.t = Date.UTC(2027, 0, 10, 9, 0)
     assert.equal((await accueil())?.tutorielVu, false)
     assert.equal((await vue()).tutorielVu, false)
+  } finally {
+    await banc.close()
+  }
+})
+
+// Le renfort et l'assaut acheté (le choix du propriétaire du 12 décembre 2026, `retours/2026-12-12/`) : ses trois
+// missions du jour faites, un quatrième assaut ce jour-là ; puis, plus rien de gratuit, un assaut à 200 confettis, acheté
+// en le lançant — l'achat et le départ d'un même lot, sous le verrou des achats, jamais hors d'une saison ouverte.
+test('le renfort des trois missions et l’assaut acheté : un de plus par jour au tampon, puis au prix, jamais sans l’autre', async () => {
+  // Le vendredi 18 décembre 2026 à 15 h, heure de Paris : la saison part à l'instant, pour deux jours.
+  const horloge = { t: Date.UTC(2026, 11, 18, 14, 0) }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    const base = () => new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const idDe = (login: string) => {
+      const db = base()
+      try {
+        return String((db.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+      } finally {
+        db.close()
+      }
+    }
+    const [deLea, deTom] = [idDe('lea'), idDe('tom')]
+    const achetes = (qui: string) => {
+      const db = base()
+      try {
+        return db.prepare('SELECT prix, saison, created_at FROM profile_assauts WHERE profile_id = ? ORDER BY created_at').all(qui) as { prix: number; saison: string; created_at: number }[]
+      } finally {
+        db.close()
+      }
+    }
+    const tamponDu = (qui: string, jour: string) => {
+      const db = base()
+      try {
+        db.prepare("INSERT INTO profile_missions (profile_id, jour, rang, mission, tiree_le, faite_le) VALUES (?, ?, ?, '{}', ?, ?)").run(qui, jour, RANG_DES_TROIS, horloge.t, horloge.t)
+      } finally {
+        db.close()
+      }
+    }
+    const vue = async (cookie: string) => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', cookie)).corps
+    const lancer = (cookie: string, territoire: string, achat?: boolean) =>
+      poster<AssautVu & { error?: string }>(banc, '/api/campagne/invasion/assaut', { territoire, front: territoire, ...(achat !== undefined && { achat }) }, cookie)
+    /** Un assaut lancé et joué de travers d'un bout à l'autre : aucune bonne réponse, aucun confetti — les soldes se comptent à l'unité. */
+    const mener = async (cookie: string, territoire: string, achat?: boolean) => {
+      const r = await lancer(cookie, territoire, achat)
+      assert.equal(r.status, 200, JSON.stringify(r.corps))
+      await jouer(banc, cookie, r.corps, [...Array(10).keys()])
+      return r.corps
+    }
+
+    // Des confettis offerts par la vraie route : 500 à Léa, 350 à Tom — de quoi un achat, pas deux.
+    assert.equal((await poster(banc, `/api/admin/profils/${deLea}/confettis`, { confettis: 500 }, admin)).status, 200)
+    assert.equal((await poster(banc, `/api/admin/profils/${deTom}/confettis`, { confettis: 350 }, admin)).status, 200)
+
+    // Hors saison, rien ne s'achète — et sans profil, rien du tout.
+    assert.match((await lancer(lea, 'irlande', true)).corps.error!, /pas commencé/)
+    assert.equal((await fetch(`${banc.url}/api/campagne/invasion/assaut`, { method: 'POST', headers: { 'X-Requested-With': 'quizz', 'Content-Type': 'application/json' }, body: JSON.stringify({ territoire: 'irlande', front: 'irlande', achat: true }) })).status, 401)
+    assert.deepEqual(achetes(deLea), [])
+
+    const lancee = await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-18', jours: 2, maintenant: true, emprise: { 1: 5000 } }, admin)
+    assert.equal(lancee.status, 200, JSON.stringify(lancee.corps))
+    const saison = lancee.corps.saisons[0]
+
+    // Ses trois assauts du jour, sans tampon : le quatrième attend minuit.
+    const ouverte = await vue(lea)
+    assert.deepEqual(ouverte.assautsDuJour, { faits: 0, parJour: ASSAUTS_PAR_JOUR, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT })
+    for (const t of ['irlande', 'royaume-uni', 'espagne']) await mener(lea, t)
+    assert.match((await lancer(lea, 'italie')).corps.error!, /reviennent à minuit/)
+    // Le tampon d'hier ne vaut pas aujourd'hui.
+    tamponDu(deLea, '2026-12-17')
+    assert.match((await lancer(lea, 'italie')).corps.error!, /reviennent à minuit/)
+    const sansRenfort = await vue(lea)
+    assert.equal(sansRenfort.assautsDuJour.renfort, false)
+    assert.equal(sansRenfort.assautsDuJour.parJour, ASSAUTS_PAR_JOUR)
+    // Plus rien de gratuit : la fiche lit son solde, pour dire ce qui manque plutôt qu'un geste éteint.
+    assert.equal(typeof sansRenfort.assautsDuJour.solde, 'number')
+    const enVue = async () => (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', lea)).corps.profile.invasion
+    assert.equal((await enVue())?.point, false, 'ses trois faits, sans renfort, le point s’éteint')
+
+    // Ses trois missions d'aujourd'hui faites : le renfort, un de plus ce jour-là — et le point d'or se rallume.
+    tamponDu(deLea, '2026-12-18')
+    const avecRenfort = await vue(lea)
+    assert.deepEqual(avecRenfort.assautsDuJour, { faits: 3, parJour: ASSAUTS_PAR_JOUR + ASSAUTS_DE_RENFORT, renfort: true, achetes: 0, prix: PRIX_D_UN_ASSAUT })
+    assert.equal((await enVue())?.point, true)
+    // Le renfort encore là, un achat se refuse — et ne dépense rien.
+    assert.match((await lancer(lea, 'italie', true)).corps.error!, /reste un assaut du jour/)
+    assert.deepEqual(achetes(deLea), [])
+    await mener(lea, 'italie')
+    assert.match((await lancer(lea, 'pays-bas')).corps.error!, /reviennent à minuit/, 'un seul renfort par jour')
+
+    // La base qui tombe en écrivant l'assaut : l'achat tombe avec lui — jamais un achat sans son assaut.
+    const solde = (await vue(lea)).assautsDuJour.solde!
+    assert.ok(solde >= PRIX_D_UN_ASSAUT, String(solde))
+    const panne = base()
+    panne.exec("CREATE TRIGGER pas_d_assaut BEFORE INSERT ON campagne_series WHEN NEW.mode = 'invasion' BEGIN SELECT RAISE(ABORT, 'panne'); END")
+    panne.close()
+    assert.equal((await lancer(lea, 'pays-bas', true)).status, 500)
+    assert.deepEqual(achetes(deLea), [])
+    const remise = base()
+    remise.exec('DROP TRIGGER pas_d_assaut')
+    remise.close()
+    assert.equal((await vue(lea)).assautsDuJour.solde, solde, 'rien n’a été dépensé')
+
+    // L'assaut acheté : 200 confettis, sa ligne écrite avec l'assaut, à la même saison.
+    const achat = await mener(lea, 'pays-bas', true)
+    const lignes = achetes(deLea)
+    assert.deepEqual(
+      lignes.map(l => ({ prix: l.prix, saison: l.saison })),
+      [{ prix: PRIX_D_UN_ASSAUT, saison: saison.id }],
+    )
+    assert.equal(achat.territoire, 'pays-bas')
+    const apresAchat = await vue(lea)
+    assert.deepEqual(
+      { ...apresAchat.assautsDuJour, solde: undefined },
+      { faits: 5, parJour: ASSAUTS_PAR_JOUR + ASSAUTS_DE_RENFORT + 1, renfort: true, achetes: 1, prix: PRIX_D_UN_ASSAUT, solde: undefined },
+    )
+    assert.equal(apresAchat.assautsDuJour.solde, solde - PRIX_D_UN_ASSAUT, 'débité de son prix, au confetti près')
+
+    // Deux achats de front ne dépensent pas deux fois le même solde : Tom, 350 confettis, n'en paie qu'un.
+    for (const t of ['irlande', 'royaume-uni', 'espagne']) await mener(tom, t)
+    const [un, deux] = await Promise.all([lancer(tom, 'italie', true), lancer(tom, 'pays-bas', true)])
+    assert.match((un.status === 200 ? deux : un).corps.error!, /Il te manque 50 confettis/, 'le second lit le solde que le premier a laissé')
+    assert.deepEqual([un.status, deux.status].sort(), [200, 400], JSON.stringify([un.corps, deux.corps]))
+    assert.equal(achetes(deTom).length, 1)
+    const parti = un.status === 200 ? un.corps : deux.corps
+    await jouer(banc, tom, parti, [...Array(10).keys()])
+    // Ce qu'il lui reste ne paie pas un assaut : le serveur le dit en clair, et rien ne s'écrit.
+    const tomApres = await vue(tom)
+    assert.equal(tomApres.assautsDuJour.solde, 350 - PRIX_D_UN_ASSAUT)
+    const refus = await lancer(tom, 'pays-bas', true)
+    assert.equal(refus.status, 400)
+    assert.equal(refus.corps.error, `Il te manque ${PRIX_D_UN_ASSAUT - 150} confettis pour un assaut de plus`)
+    assert.equal(achetes(deTom).length, 1)
+
+    // Le lendemain : trois de nouveau, le tampon d'hier ne vaut plus, les achats d'hier non plus.
+    horloge.t = Date.UTC(2026, 11, 19, 9, 0)
+    assert.deepEqual((await vue(lea)).assautsDuJour, { faits: 0, parJour: ASSAUTS_PAR_JOUR, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT })
+
+    // La saison arrêtée : plus rien ne s'achète.
+    assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)).status, 200)
+    assert.match((await lancer(lea, 'portugal', true)).corps.error!, /saison est finie/)
+    assert.equal(achetes(deLea).length, 1)
   } finally {
     await banc.close()
   }
