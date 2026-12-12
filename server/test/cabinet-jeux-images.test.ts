@@ -1193,11 +1193,15 @@ test('le tirage du Détail : la fenêtre la moins vue d’abord — quatre jamai
     const plusAncienne = Math.min(...fenetres.map(vueLe))
     return fenetres.filter(f => vueLe(f) === plusAncienne).map(f => f.map(t => t.titre).sort().join(' · '))
   }
+  // Un hasard rejouable par essai, jamais `Math.random` : le bon tombe le moins vu des quatre une fois sur quatre, et deux
+  // cents tirages libres sortaient de leurs bornes une fois sur sept cents — 70 sur 200, pile sur la borne, au `verify` du
+  // 9 décembre 2026, quand le tireur n'avait pas bougé. Graine par graine, l'épreuve dit toujours la même chose, et rougit
+  // encore si le bon se tire le moins vu (200 sur 200) ou jamais (0).
   const ESSAIS = 200
   const bonsDeLaPremiere = new Map<string, number>()
   let leMoinsVuDesQuatre = 0
   for (let essai = 0; essai < ESSAIS; essai++) {
-    const [p, q] = tirerLePlan('detail', surLaBaseLivree(vues), 0) as DetailTire[]
+    const [p, q] = tirerLePlan('detail', { ...surLaBaseLivree(vues), hasard: hasardDe(`le-bon-du-detail|${essai}`) }, 0) as DetailTire[]
     assert.deepEqual(p.titres.map(x => x.titre).sort(), quatre.map(t => t.titre).sort(), 'les quatre jamais vus qui se suivent')
     bonsDeLaPremiere.set(p.tableau.qid, (bonsDeLaPremiere.get(p.tableau.qid) ?? 0) + 1)
     const fenetre = q.titres.map(x => x.titre).sort().join(' · ')
