@@ -73,13 +73,14 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
-  // `{ territoire, front }` : un assaut, ou celui laissé sur ce front.
+  // `{ territoire, front, achat? }` : un assaut, ou celui laissé sur ce front ; `achat: true`, un assaut acheté
+  // (`PRIX_D_UN_ASSAUT`), ses assauts du jour faits — l'achat et le départ s'écrivent ensemble.
   app.post(
     '/api/campagne/invasion/assaut',
     petit,
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
-      if (profil) res.json(await deps.invasion.commencer(profil.id, req.body?.territoire, req.body?.front))
+      if (profil) res.json(await deps.invasion.commencer(profil.id, req.body?.territoire, req.body?.front, req.body?.achat))
     }),
   )
 

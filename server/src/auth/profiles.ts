@@ -1245,6 +1245,8 @@ export interface AchatsLus {
   sabliers: number
   eclats: number
   compagnons: number
+  /** Ce que lui ont coûté ses assauts de l'Invasion achetés. */
+  assauts: number
   fonds: Map<string, number>
   /** Ses motifs de bordure achetés, et leur prix. */
   motifs: Map<string, number>
@@ -1828,6 +1830,21 @@ export class ProfileStore {
         'CREATE INDEX IF NOT EXISTS idx_profile_sabliers ON profile_sabliers(profile_id)',
         // Les sabliers du mois, au QG : lus par leur date, sans parcourir la table.
         'CREATE INDEX IF NOT EXISTS idx_profile_sabliers_quand ON profile_sabliers(created_at)',
+        // Les assauts de l'Invasion achetés en confettis (`PRIX_D_UN_ASSAUT`,
+        // le 12 décembre 2026), un par ligne, jamais effacée, avec ce qu'il a
+        // coûté et sa saison : écrite dans le lot même qui fait partir l'assaut
+        // (`acheterUnAssaut`) — jamais un achat sans son assaut. Le quota du
+        // jour les relit par leur date (`assautsDuJourDe`).
+        `CREATE TABLE IF NOT EXISTS profile_assauts (
+           id         TEXT PRIMARY KEY,
+           profile_id TEXT NOT NULL,
+           saison     TEXT NOT NULL,
+           prix       INTEGER NOT NULL,
+           created_at INTEGER NOT NULL
+         )`,
+        'CREATE INDEX IF NOT EXISTS idx_profile_assauts ON profile_assauts(profile_id, created_at)',
+        // Les assauts achetés du mois, au QG : lus par leur date, sans parcourir la table.
+        'CREATE INDEX IF NOT EXISTS idx_profile_assauts_quand ON profile_assauts(created_at)',
         // Les Éclats achetés en confettis (`PRIX_D_UN_ECLAT`), un par ligne,
         // jamais effacée : l'achat ne se reprend pas. L'Éclat lui-même attend
         // dans `profile_eclats`, en réserve, rangé sous `#achat:` — dépensé, il
@@ -2622,6 +2639,7 @@ export class ProfileStore {
           args: [RANG_DES_TROIS, RANG_DES_TROIS, profileId],
         },
         { sql: 'SELECT COALESCE(SUM(confettis), 0) AS n FROM profile_coffres WHERE profile_id = ?', args: [profileId] },
+        { sql: 'SELECT COALESCE(SUM(prix), 0) AS prix FROM profile_assauts WHERE profile_id = ?', args: [profileId] },
         // Une annonce faite avant son inscription n'est pas pour lui : il n'était pas là.
         ...(annonces
           ? [
@@ -2661,8 +2679,8 @@ export class ProfileStore {
       ],
       'read',
     )
-    const [themes, vies, sabliers, eclats, compagnons, fonds, motifs, dons, missions, coffres] = lus
-    let suivante = 10
+    const [themes, vies, sabliers, eclats, compagnons, fonds, motifs, dons, missions, coffres, assauts] = lus
+    let suivante = 11
     const aTous = annonces ? lus[suivante++] : undefined
     const affiches = annonces ? lus[suivante++] : undefined
     const annoncees = annonces ? lus[suivante++] : undefined
@@ -2676,6 +2694,7 @@ export class ProfileStore {
       sabliers: Number(sabliers.rows[0]?.prix ?? 0),
       eclats: Number(eclats.rows[0]?.prix ?? 0),
       compagnons: Number(compagnons.rows[0]?.prix ?? 0),
+      assauts: Number(assauts.rows[0]?.prix ?? 0),
       fonds: new Map(fonds.rows.map(r => [String(r.fond), Number(r.prix)])),
       motifs: new Map(motifs.rows.map(r => [String(r.motif), Number(r.prix)])),
       dons: dons.rows.map(r => ({ id: String(r.id), confettis: Number(r.confettis), mot: r.mot == null ? null : String(r.mot), le: Number(r.created_at) })),
@@ -2735,7 +2754,7 @@ export class ProfileStore {
    * (`confettisDeSoiree`), son quiz du jour et sa campagne — et les étoiles
    * de ses sentiers —, plus ce que l'administrateur lui a offert, ses
    * missions du jour faites et ses coffres de la semaine, moins ce qu'il a
-   * dépensé : ses thèmes, ses vies des sentiers, ses sabliers, ses
+   * dépensé : ses thèmes, ses vies des sentiers, ses sabliers, ses assauts de l'Invasion, ses
    * compagnons, ses fonds.
    * Dérivés à chaque lecture, comme l'expérience : rétroactifs, et une
    * soirée retirée de l'historique emporte les siens. Le solde peut alors
@@ -2804,7 +2823,7 @@ export class ProfileStore {
       // Ceux du puits, relus de sa mémoire à chaque lecture : une constante du barème changée vaut pour tous.
       (this.puitsDuProfil?.(p.id)?.confettis ?? 0)
     const somme = (prix: Map<string, number>) => [...prix.values()].reduce((n, x) => n + x, 0)
-    const depenses = somme(achats.themes) + achats.vies + achats.sabliers + achats.eclats + achats.compagnons + somme(achats.fonds) + somme(achats.motifs)
+    const depenses = somme(achats.themes) + achats.vies + achats.sabliers + achats.eclats + achats.compagnons + achats.assauts + somme(achats.fonds) + somme(achats.motifs)
     const sien = this.ceQuIlADeLaBoutique(p, achats, maitresDe(deCampagne.paliers).length)
     // Son envie, relue sur ce qu'il a ce jour-là : la boutique que rend l'achat de l'article visé ne la porte déjà
     // plus, et rien n'a eu à l'effacer. Sa ligne est en mémoire : pas une lecture de plus.
@@ -4217,6 +4236,50 @@ export class ProfileStore {
   }
 
   /**
+   * Achète un assaut de l'Invasion (`PRIX_D_UN_ASSAUT`, le 12 décembre 2026) :
+   * il ne se stocke pas, il part avec son achat. Le solde se relit sous le
+   * verrou des achats, puis `lancer` reçoit la ligne de l'achat et l'écrit
+   * dans le lot même qui fait partir l'assaut (`CampagneStore.commencerUnAssaut`)
+   * — jamais un achat sans son assaut, ni l'inverse. Ce que `lancer` refuse
+   * (un assaut en route ailleurs, un assaut gratuit qui reste) n'a donc rien
+   * dépensé. Refusé en clair s'il manque des confettis.
+   */
+  acheterUnAssaut<T>(id: string, achat: { saison: string; prix: number; jour: string; quand: number }, lancer: (ecriture: InStatement) => Promise<T>): Promise<T> {
+    return this.unAchatALaFois(id, async () => {
+      const rec = await this.require(id)
+      const manque = achat.prix - (await this.boutiqueDe(rec, achat.jour)).confettis.solde
+      if (manque > 0) throw new Error(`Il te manque ${nConfettis(manque)} pour un assaut de plus`)
+      return lancer({
+        sql: 'INSERT INTO profile_assauts (id, profile_id, saison, prix, created_at) VALUES (?, ?, ?, ?, ?)',
+        args: [randomUUID(), id, achat.saison, achat.prix, achat.quand],
+      })
+    })
+  }
+
+  /**
+   * Ce que son jour de l'Invasion lui permet de plus que trois assauts, d'un
+   * aller-retour : le tampon de ses trois missions de ce jour de Paris (la
+   * ligne `RANG_DES_TROIS`, `faite_le` posé — elle ne s'écrit qu'à une
+   * lecture des missions, que la carte demande en s'ouvrant), et les assauts
+   * qu'il a achetés depuis minuit.
+   */
+  async assautsDuJourDe(profileId: string, jour: string, depuisMinuit: number): Promise<{ renfort: boolean; achetes: number }> {
+    const [tampon, achetes] = await this.client.batch(
+      [
+        { sql: 'SELECT 1 AS n FROM profile_missions WHERE profile_id = ? AND jour = ? AND rang = ? AND faite_le IS NOT NULL', args: [profileId, jour, RANG_DES_TROIS] },
+        { sql: 'SELECT COUNT(*) AS n FROM profile_assauts WHERE profile_id = ? AND created_at >= ?', args: [profileId, depuisMinuit] },
+      ],
+      'read',
+    )
+    return { renfort: tampon.rows.length > 0, achetes: Number(achetes.rows[0]?.n ?? 0) }
+  }
+
+  /** Ses confettis, pour la fiche d'un territoire qui ne propose plus que l'achat : elle dit ce qui lui manque. */
+  async soldeDe(id: string, jour: string): Promise<number> {
+    return (await this.boutiqueDe(await this.require(id), jour)).confettis.solde
+  }
+
+  /**
    * Achète un sablier pour sa série du quiz du jour, au prix du jour
    * (`PRIX_D_UN_SABLIER`) : il attend dans sa réserve qu'un jour manqué le
    * prenne. Deux au plus en réserve (`SABLIERS_MAX`) — au-delà, refusé en
@@ -4354,7 +4417,7 @@ export class ProfileStore {
     achats: Achat[]
     eclats: { quand: number; soiree: string }[]
   }> {
-    const [soirees, dons, themes, compagnons, fonds, vies, sabliers, eclats, missions, coffres, eclatsAchetes, defis, motifs] = await this.client.batch(
+    const [soirees, dons, themes, compagnons, fonds, vies, sabliers, eclats, missions, coffres, eclatsAchetes, defis, motifs, assauts] = await this.client.batch(
       [
         // Une soirée se nomme d'abord par son jour (`archiveIdOf`) : lue par son nom, les lignes à part
         // (`#jour`…) n'en sont pas. La veille comprise : un premier quiz fini après minuit crédite le lendemain.
@@ -4377,6 +4440,7 @@ export class ProfileStore {
         // Les rangs des défis du Cabinet, par l'index des clés rangées : leur plage seule, jamais toute l'étagère.
         { sql: 'SELECT badge, created_at FROM profile_badges WHERE badge >= ? AND badge < ? AND created_at >= ? AND created_at < ?', args: [...PLAGE_DES_DEFIS, depuis, jusqua] },
         { sql: 'SELECT motif, prix, created_at FROM profile_motifs WHERE created_at >= ? AND created_at < ?', args: [depuis, jusqua] },
+        { sql: 'SELECT prix, created_at FROM profile_assauts WHERE created_at >= ? AND created_at < ?', args: [depuis, jusqua] },
       ],
       'read',
     )
@@ -4411,6 +4475,7 @@ export class ProfileStore {
         ...vies.rows.map(r => achat('vies', r, Number(r.nombre), null)),
         ...sabliers.rows.map(r => achat('sabliers', r, 1, null)),
         ...eclatsAchetes.rows.map(r => achat('eclats', r, 1, null)),
+        ...assauts.rows.map(r => achat('assauts', r, 1, null)),
       ],
       eclats: eclats.rows.map(r => ({ quand: Number(r.created_at), soiree: String(r.soiree_id) })),
     }
@@ -4445,6 +4510,7 @@ export class ProfileStore {
         'SELECT profile_id, SUM(prix) AS n FROM profile_compagnons GROUP BY profile_id',
         'SELECT profile_id, SUM(prix) AS n FROM profile_fonds GROUP BY profile_id',
         'SELECT profile_id, SUM(prix) AS n FROM profile_motifs GROUP BY profile_id',
+        'SELECT profile_id, SUM(prix) AS n FROM profile_assauts GROUP BY profile_id',
       ],
       'read',
     )
@@ -6028,7 +6094,7 @@ export class ProfileStore {
 
   /**
    * Ce que le QG compte d'un profil depuis un instant, d'un seul lot : les
-   * inscriptions, les achats — thèmes, vies, sabliers — et les soirées où il
+   * inscriptions, les achats — thèmes, vies, sabliers, Éclats, assauts — et les soirées où il
    * a été crédité, à l'heure de leur premier crédit — la ligne se remplace,
    * sa date reste (`ligneDeCredit`) ; les lignes à part, `#jour` ou
    * `#campagne`, n'en sont pas. Des dates, qui pour les soirées, et ce qu'il
@@ -6042,8 +6108,9 @@ export class ProfileStore {
           sql: `SELECT created_at FROM profile_achats WHERE created_at >= ?
                 UNION ALL SELECT created_at FROM profile_vies WHERE created_at >= ?
                 UNION ALL SELECT created_at FROM profile_sabliers WHERE created_at >= ?
-                UNION ALL SELECT created_at FROM profile_eclats_achetes WHERE created_at >= ?`,
-          args: [depuis, depuis, depuis, depuis],
+                UNION ALL SELECT created_at FROM profile_eclats_achetes WHERE created_at >= ?
+                UNION ALL SELECT created_at FROM profile_assauts WHERE created_at >= ?`,
+          args: [depuis, depuis, depuis, depuis, depuis],
         },
         { sql: `SELECT ${COLONNES_D_UNE_SOIREE_DU_QG} FROM profile_xp WHERE created_at >= ? AND ${HORS_LIGNES_A_PART}`, args: [depuis] },
       ],
@@ -6077,7 +6144,8 @@ export class ProfileStore {
                   SELECT created_at FROM profile_achats WHERE created_at >= ?1 AND created_at < ?2
                   UNION ALL SELECT created_at FROM profile_vies WHERE created_at >= ?1 AND created_at < ?2
                   UNION ALL SELECT created_at FROM profile_sabliers WHERE created_at >= ?1 AND created_at < ?2
-                  UNION ALL SELECT created_at FROM profile_eclats_achetes WHERE created_at >= ?1 AND created_at < ?2)`,
+                  UNION ALL SELECT created_at FROM profile_eclats_achetes WHERE created_at >= ?1 AND created_at < ?2
+                  UNION ALL SELECT created_at FROM profile_assauts WHERE created_at >= ?1 AND created_at < ?2)`,
           args: [debut, fin],
         },
         {
@@ -7909,6 +7977,7 @@ export class ProfileStore {
           'profile_achats',
           'profile_vies',
           'profile_sabliers',
+          'profile_assauts',
           'profile_eclats_achetes',
           'profile_compagnons',
           'profile_fonds',
