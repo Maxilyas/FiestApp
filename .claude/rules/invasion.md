@@ -25,7 +25,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 
 ## Les fichiers
 
-- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), l'appel du Général (`APPEL`, celui qui tient les douze maîtres), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses appels
+- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, le renfort `ASSAUTS_DE_RENFORT`, l'assaut acheté `PRIX_D_UN_ASSAUT`, le quota d'un jour `assautsPermis`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), l'appel du Général (`APPEL`, celui qui tient les douze maîtres), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses appels
 - `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les appels, la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
 - `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) posée sur la carte plein écran (`CarteEnGrand`) : sa tête (`TeteDeLaCarte`), le tableau de bord du bas (`TableauDeBord`), la fiche d'un territoire touché (`FicheDuTerritoire`, son tableau d'honneur), les feuilles — les fronts (`LesFronts`), la chronique, les héros, la saison (`LaSaison` : le butin, la plaque) —, puis l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx`, le QG
 - `client/src/components/MondeDeLInvasion.tsx` · `client/src/regardSurLeMonde.ts` · `client/src/brumeDuMonde.ts` — la carte plein écran (le 10 décembre 2026) : le monde sous une transformation, les gestes, les repères à taille constante, le brouillard et la lumière ; le regard (pur : borner, zoomer autour d'un point, cadrer, l'envol, l'élan) ; le flou et la composition des deux calques (purs)
@@ -47,6 +47,57 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - **L'emprise d'une saison s'écrit entière à sa programmation**, chaque
   anneau compris : gardée par écart au code, un calibrage de
   `EMPRISE_PAR_ANNEAU` aurait changé une saison déjà en cours.
+- **Trois assauts, le renfort, puis l'achat** (le propriétaire, le
+  12 décembre 2026 : « Le renfort c'est bien, et aussi de pouvoir acheter un
+  assaut avec des confettis, mais ça doit coûter cher genre 200 confettis.
+  Ça permettra aux gens forts, si à la fin il manque, ils peuvent épuiser
+  leur réserve pour ça. » — la conception :
+  `retours/2026-12-12/renforts-et-batailles.md`, A1 et A3 ; « sans cumul ni
+  achat » jusque-là). Le quota d'un jour (`assautsPermis`) : trois, un de
+  plus si le tampon de ses trois missions est posé **ce jour de Paris-là**
+  (`ProfileStore.assautsDuJourDe` : la ligne `RANG_DES_TROIS` de
+  `profile_missions`, `faite_le` posé, et les achats depuis minuit, d'un
+  aller-retour), plus ceux achetés ce jour-là — un renfort gagné après un
+  achat reste dû. **Le quota n'est pas dans le pli** : il se juge au départ,
+  sous le verrou de la campagne (`commencerUnAssaut`, `parJour`) ; le
+  changer ne rejoue rien. **Le tampon ne s'écrit qu'à une lecture des
+  missions** : la carte les relit à son ouverture (`relireLesMissions`) et se
+  relit si le renfort vient d'arriver — sinon « j'ai fini mes missions, où
+  est mon renfort ? ». **L'achat et l'assaut s'écrivent d'un même lot** :
+  sous le verrou des achats (`ProfileStore.acheterUnAssaut`, `unAchatALaFois`
+  : le solde relu, puis le quota relu — un achat parti juste avant compte
+  déjà), la ligne de `profile_assauts` passe à `commencerUnAssaut`
+  (`DemandeDAssaut.achat`), qui l'écrit avec la série ; ce que la campagne
+  refuse — un assaut gratuit qui reste (« Il te reste un assaut du jour »),
+  un autre en route —, ou une reprise, n'écrit rien : jamais un achat sans
+  son assaut, ni l'inverse (`invasion.test.ts` fait tomber l'écriture de
+  l'assaut par un déclencheur, et lance deux achats de front). Hors saison
+  ouverte, rien ne s'achète. Un achat de plus du même genre touche ce que
+  `themes.md` dit d'un achat (la table, `achatsDe`, `boutiqueEtDons`,
+  `unAchatALaFois`, `supprimer`), et aussi `economieDepuis`,
+  `partsDesSoldes`, `activiteDepuis`, `activiteEntre`, `DEPENSES_DE_CONFETTIS`
+  et l'année (`TABLES_DES_ACHATS`, `nomDUnAchat`). **Un assaut acheté pèse
+  aux héros comme un autre** — la conception le notait (A3) : un vétéran
+  peut s'y offrir le Bélier ; le propriétaire l'assume. Ni le calibrage ni
+  l'emprise d'office ne comptent les achats (`calibrage-invasion.ts
+  --renfort` mesure le renfort seul) : le QG règle le vaisseau sur ce qui
+  arrive. L'emprise d'office a été relevée de 10 % pour le renfort.
+- **L'écran ne montre que ce qu'il a** : les pions du jour (`PionsDuJour`)
+  — trois, le renfort en losange d'or une fois gagné, jamais une case grise
+  pour un renfort pas encore gagné (invariant 8), les achetés en « +2 » à la
+  suite ; ses trois faits sans tampon, la ligne dit « Renfort aux
+  missions » et mène à `/#missions` ; le renfort pris, « Faits · à minuit »
+  — « Assauts faits · à minuit » passait sur deux lignes à côté du losange
+  et des achetés (`mesurerLaLigneDesAssauts`). **Le geste de la fiche
+  devient l'achat**, sans ligne de plus — une phrase sous le bouton la
+  portait à 406 px : elle reste à 380 en 360 × 640 (`mesurerLaFiche`, sa
+  hauteur bornée, mesure l'achat, sa confirmation et le solde court) :
+  « Un assaut de plus · 🎊 200 », puis « Annuler » et « Confirmer · 🎊 200 »
+  côte à côte (`.inv-achat`) — deux touchers, comme à la boutique ; sans le
+  solde, le bouton éteint dit « Il te manque 45 confettis » — la vue porte
+  `solde` seulement quand plus rien ne reste à lancer sans payer
+  (`VueDeLInvasion.assautsDuJour`). Le point d'or de l'accueil compte le
+  renfort que la carte a lu (`quotasLus`), jamais un achat possible.
 - **La bonne réponse ne part qu'avec la révélation** (invariant 1) : la
   question d'un assaut n'a pas de `bonne`. Un assaut sans une bonne réponse
   n'a pas de détail à sa fin (`parAssaut` ne le connaît pas) : la page le
@@ -109,8 +160,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - **L'accueil lit l'Invasion de mémoire, son point d'or compris**
   (`enVuePour`, synchrone) : l'accueil se lit d'un lot par magasin (règle
   `profil.md`). Le point se tire du journal en mémoire (`pointDeMemoire` :
-  un assaut laissé en route, ou moins de `ASSAUTS_PAR_JOUR` commencés
-  aujourd'hui) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
+  un assaut laissé en route, ou moins de `assautsPermis` commencés
+  aujourd'hui — le renfort compté s'il a été lu par une carte ce jour-là) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
   il s'allume — la page dira le reste. Son annonce (`BandeauDeLInvasion`)
   prend la place de l'affiche d'une nouveauté — le Grand Prix passe devant
   —, tant que la saison tourne et qu'il n'a pas vu le tutoriel.
@@ -239,5 +290,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   avant de rien repeindre.
 - `server/scripts/rendu-invasion.ts` photographie chaque écran, le QG
   compris ; `calibrage-invasion.ts` joue des saisons de joueurs inventés
-  (`--joueurs`, `--jours`, `--emprise`, `--chercher`) : avec dix joueurs par
-  jour, le vaisseau tombe une saison sur cinq.
+  (`--joueurs`, `--jours`, `--emprise`, `--chercher`, `--renfort` — la part
+  de ceux qui mènent leurs trois qui gagnent leur renfort ; sans l'option, la
+  saison se rejoue au tirage près d'avant) : avec dix joueurs par jour et la
+  moitié des assidus à leur renfort, le vaisseau tombe une saison sur quatre
+  (25 % ; 3 % sans aucun renfort, 43 % pour tous — le 12 décembre 2026).
