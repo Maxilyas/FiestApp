@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type Ref, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type Ref, type RefObject } from 'react'
 import { api } from '../api'
 import { deNom, espacesFines } from '../format'
 import { useModale } from '../modale'
@@ -7,8 +7,24 @@ import { Divin } from './Divin'
 import { Icon } from './Icon'
 import { IMAGES } from './legendaires-peints'
 import { CompteDeLaPhrase, PhraseDuDivin, placesDevoilees } from './PhraseDuDivin'
+import { AvatarEnLigne } from './Avatar'
 import { DIVINS } from '../../../shared/divins'
-import { essaisDe, type EnigmeDuSphinx, type GesteDuSphinx, type PhraseDuSphinx, type SorteDePiece, type SphinxOuvert, type VerdictDuSphinx, type VisiteDuSphinx as LaVisite } from '../../../shared/sphinx'
+import {
+  ESSAIS_PAR_HABITUE,
+  essaisDe,
+  type CommuneDuSphinx,
+  type EnigmeDuSphinx,
+  type EtapeDeLaSolution,
+  type GesteDuSphinx,
+  type HabitueDuSphinx,
+  type MorceauDuSphinx,
+  type PhraseDuSphinx,
+  type SorteDePiece,
+  type SphinxOuvert,
+  type VerdictDeLaCommune,
+  type VerdictDuSphinx,
+  type VisiteDuSphinx as LaVisite,
+} from '../../../shared/sphinx'
 
 // Le Sphinx de l'accueil, côté écran (l'étape 2 du plan du 24 novembre 2026,
 // `retours/2026-11-24/le-sphinx/plan.md` ; la maquette validée par le
@@ -131,7 +147,50 @@ const DIT = {
   // La maquette promettait le lendemain : une visite ne vient qu'un jour sur trois.
   autreJour: 'Je reviendrai un autre jour, avec une autre énigme et un autre mot à souffler.',
   sansReseau: (motif: string) => `Le sable m’a retenu. ${motif}.`,
+
+  // ── L'énigme déchirée (le plan du 9 décembre 2026, `retours/2026-12-09/l-enigme-dechiree/`) ──
+  // L'intro validée, dite une fois à qui le Sphinx connaît déjà : ses énigmes passaient de main en main, réponses
+  // comprises, et il le sait.
+  jeSaisTout: 'Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec.',
+  tuCroyais: 'Tu croyais que le Sphinx ne voyait rien ?',
+  fortBien: 'Fort bien. Puisque vous aimez tant partager, je ne vous poserai plus qu’*une* énigme. La même pour tous.',
+  // À qui ne l'a jamais vu, sans le reproche : la présentation des Divins, puis la règle.
+  uneSeule: 'Je ne pose qu’*une* énigme à la fois. La même pour tous les habitués.',
+  dechiree: 'Et je l’ai *déchirée*.',
+  tonMorceau: 'Voici ton morceau. Les autres sont chez les autres habitués. Seul, tu n’en feras rien.',
+  rassemblez: 'Rassemblez-la, et je vous soufflerai un mot. À vous tous.',
+  duJour: 'Ton morceau du jour. Les autres t’attendent quelque part…',
+  revoilaCommune: 'Te revoilà. Votre énigme t’attend, et tes essais aussi.',
+  consigneCommune: (sorte: SorteDePiece, essais: number) =>
+    essais <= 0
+      ? 'Tu as donné tes trois réponses. Envoie ton morceau aux autres : ils ont encore les leurs.'
+      : `${sorte === 'probleme' ? 'Un nombre, en haut.' : sorte === 'charade' ? 'Quel est mon tout ?' : 'Qui suis-je ?'} ${essais >= 3 ? 'Tu as trois essais.' : essais === 2 ? 'Il te reste deux essais.' : 'Il te reste un seul essai.'}`,
+  fauxCommune: (restants: number) =>
+    restants >= 2
+      ? 'Non… Encore *deux essais* pour toi — et les autres ont les leurs.'
+      : restants === 1
+        ? 'Non. Plus qu’*un essai* pour toi. Réfléchis bien… ou demande aux autres.'
+        : 'Non. Tes trois essais sont donnés : c’est aux autres, maintenant. Envoie-leur ton morceau.',
+  // Une réponse déjà tentée, par lui ou par un autre : le groupe la savait fausse, elle ne coûte rien.
+  dejaTentee: 'Celle-là, on me l’a déjà dite. Cet essai ne compte pas.',
+  parUnAutre: (nom: string, solution: string) => `… Exact. C’était ${solution}. Mais *${nom}* me l’a dite juste avant toi.`,
+  pourTous: (n: number) => (n > 1 ? `Vous étiez ${enLettres(n)} à la tenir : chacun de vous reçoit ce mot.` : 'Tu l’as rassemblée seul : ce mot est à toi.'),
+  // Combien ils étaient, le Sphinx le dit après le mot qui vole (`pourTous`).
+  finPar: (nom: string, solution: string) => `*${nom}* me l’a dite. C’était ${solution}.`,
+  plusTardCommune: 'Prends ton temps. Votre énigme t’attendra, et tes essais aussi.',
+  // Une phrase retrouvée ne se finit plus avec lui : le mot de chacun est celui de tous.
+  laLireCommune: 'Tu veux la lire en entier ? Ou plus tard, dans ton album ? Chacun choisit… quand il veut.',
+  // Personne en sept jours (la décision du propriétaire du 9 décembre 2026) : il la reprend, sa réponse dite, et pas de mot.
+  reprise: (solution: string) => `Sept jours, et personne ne me l’a dite. Je la reprends : c’était ${solution}.`,
+  repriseSansMot: 'Pas de mot cette fois. Je vais en déchirer une autre.',
+  // Une neuve s'ouvre le lendemain d'une réponse, au premier habitué qui passe.
+  demain: 'Ta phrase t’attend dans ton album. Demain, je déchirerai une autre énigme.',
+  copie: 'Ton morceau est copié : colle-le à ceux qui tiennent les autres.',
+  copieRefusee: 'Ton téléphone refuse de le copier : recopie ton morceau à la main.',
 }
+
+/** La solution d'une énigme déchirée close, comme `laSolution` la dit. */
+const laSolutionDeLaCommune = (c: CommuneDuSphinx) => `« *${c.solution ?? ''}* »${c.cle ? ` (${c.cle})` : ''}`
 
 /**
  * La solution telle que le Sphinx la dit, en or entre guillemets : celle de la
@@ -458,7 +517,8 @@ export function ParcheminDeLEnigme({
   return (
     <section className={'sx-parchemin' + (montre ? ' sx-montre' : '')} aria-label="L’énigme du Sphinx">
       <div className="sx-parchemin-tete">
-        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'} n° ${enigme.numero}`}</p>
+        {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
+        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'}${enigme.numero ? ` n° ${enigme.numero}` : ''}`}</p>
         <EssaisDuSphinx total={essaisDe(enigme)} restants={essaisRestants} />
       </div>
       <p className="sx-vers">
@@ -471,10 +531,16 @@ export function ParcheminDeLEnigme({
       <p className="sx-source">
         <i>{source.titre}</i>
         {source.auteur && `, ${source.auteur}`}
-        {source.annee && `, ${source.annee}`} · domaine public, via{' '}
-        <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-          Wikisource
-        </a>
+        {source.annee && `, ${source.annee}`} · domaine public
+        {/* Le lien vers sa page du livre, une fois qu'elle a sa solution : avant, il y menait, et à sa clé. */}
+        {enigme.source.facSimile && (
+          <>
+            , via{' '}
+            <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
+              Wikisource
+            </a>
+          </>
+        )}
       </p>
       <form className={'sx-reponse' + (faux ? ' sx-faux' : '')} onSubmit={soumettre} autoComplete="off">
         <label className="sr-only" htmlFor="sx-reponse">
@@ -652,13 +718,16 @@ export function ParcheminDuProbleme({
   )
 }
 
+/** Ce que la solution pas à pas lit d'un problème : sa figure, ses étapes, sa réponse — d'une visite ou d'une énigme déchirée. */
+type ProblemeExplique = { probleme?: { figure?: string }; explication?: EtapeDeLaSolution[]; solution?: string }
+
 /**
  * La solution d'un problème, pas à pas — que le joueur l'ait trouvé ou non :
  * c'est le meilleur moment des vidéos qui l'ont inspiré. Le Sphinx dit chaque
  * étape dans sa boîte ; au-dessus, elles restent écrites l'une sous l'autre,
  * chacune ce qu'elle montre (`etat`), la dernière en or.
  */
-export function SolutionDuProbleme({ enigme, etape, montre = true }: { enigme: EnigmeDuSphinx; etape: number; montre?: boolean }) {
+export function SolutionDuProbleme({ enigme, etape, montre = true }: { enigme: ProblemeExplique; etape: number; montre?: boolean }) {
   const etapes = enigme.explication ?? []
   const faites = Math.min(etape, etapes.length)
   return (
@@ -692,6 +761,244 @@ export function SolutionDuProbleme({ enigme, etape, montre = true }: { enigme: E
       {enigme.solution && faites === etapes.length && <p className="sx-solution-fin">{espacesFines(`Réponse : ${enigme.solution}`)}</p>}
     </section>
   )
+}
+
+// ── L'énigme déchirée ─────────────────────────────────────────────────────
+
+/** Le nom de l'énigme déchirée, en haut de son parchemin et dans ce qu'on envoie. */
+function nomDeLaCommune(c: Pick<CommuneDuSphinx, 'sorte' | 'probleme'>): string {
+  if (c.sorte === 'probleme' && c.probleme) return nomDuProbleme(c.probleme.titre)
+  return c.sorte === 'charade' ? 'La charade déchirée' : 'L’énigme déchirée'
+}
+
+/**
+ * Qui tient un morceau, à la française : « chez 🐼 Inès et 🐻 Tom », « chez 🐼 Inès, 🐻 Tom, 🐸 Max et 2 autres » — ses
+ * amis d'abord, comme le serveur les range ; ceux qu'il ne nomme pas, comptés.
+ */
+function Chez({ qui, combien }: { qui: readonly HabitueDuSphinx[]; combien: number }) {
+  const autres = Math.max(0, combien - qui.length)
+  const noms = qui.map(h => (
+    <span key={h.id} className="sx-chez-qui">
+      <AvatarEnLigne de={h} /> <b>{h.nom}</b>
+    </span>
+  ))
+  const morceaux = autres > 0 ? [...noms, `${autres} autre${autres > 1 ? 's' : ''}`] : noms
+  return (
+    <>
+      {'chez '}
+      {morceaux.map((m, i) => (
+        <Fragment key={i}>
+          {i > 0 && (i === morceaux.length - 1 ? ' et ' : ', ')}
+          {m}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+/**
+ * Une bande du parchemin : son morceau en clair s'il le tient — ou l'énigme close —, sinon des traits à la place de
+ * ses lignes, et ce qu'on en sait : chez qui il est, ou personne encore. Le sien dit sa place (« 2 sur 4 ») et qui
+ * d'autre le tient : à deux sur un même morceau, on se le dit.
+ */
+function BandeDechiree({ m, total, montre, probleme, close }: { m: MorceauDuSphinx; total: number; montre: boolean; probleme: boolean; close: boolean }) {
+  const sien = !!m.sien && montre
+  const lignes = (sien || !m.sien) && m.lignes ? m.lignes : null
+  return (
+    <li className={'sx-bande' + (sien ? ' sx-sienne' : '') + (sien && m.neuf ? ' sx-neuve' : '')}>
+      <p className="sx-bande-tete">
+        <span className="sx-bande-rang">{sien ? (m.neuf ? 'Ton morceau du jour' : 'Ton morceau') : `Morceau ${m.rang}`}</span>
+        <span className="sx-bande-qui">
+          {sien ? (
+            <>
+              {`· ${m.rang} sur ${total}`}
+              {m.combien > 0 && (
+                <>
+                  {' · aussi '}
+                  <Chez qui={m.qui} combien={m.combien} />
+                </>
+              )}
+            </>
+          ) : m.combien > 0 ? (
+            <>
+              {'· '}
+              <Chez qui={m.qui} combien={m.combien} />
+            </>
+          ) : close ? null : (
+            '· personne encore'
+          )}
+        </span>
+        {!lignes && <span className="sx-bande-cache" aria-hidden="true" />}
+      </p>
+      {lignes && (
+        <p className={probleme ? 'sx-bande-recit' : 'sx-bande-vers'}>
+          {lignes.map((l, i) => (
+            <span key={i}>{espacesFines(l)}</span>
+          ))}
+        </p>
+      )}
+    </li>
+  )
+}
+
+/**
+ * L'énigme déchirée (le plan du 9 décembre 2026, `retours/2026-12-09/l-enigme-dechiree/` ; la maquette du même
+ * dossier fait foi) : son parchemin en bandes — ses morceaux à lui en clair, des autres chez qui ils sont —, ses essais,
+ * le champ de la réponse, « Plus tard » et « Envoyer mon morceau » ; dessous, ce que le groupe a tenté, la plus récente
+ * d'abord. Pas de langue au chat : elle est à tous, et le Sphinx la reprend de lui-même au bout de sept jours. Close,
+ * tous ses morceaux, son livre, son numéro et sa réponse. Le champ n'a jamais le focus d'office, comme l'énigme d'un seul.
+ *
+ * `dechire` écarte ses bandes, le temps que le Sphinx dise qu'il l'a déchirée ; `siensMontres` à faux, la sienne se
+ * cache encore parmi les autres ; `champ` à faux, ni champ ni gestes — l'intro les fait paraître un à un.
+ */
+export function ParcheminDechire({
+  commune: c,
+  montre = true,
+  dechire = false,
+  siensMontres = true,
+  champ = true,
+  valeur,
+  faux,
+  onValeur,
+  onRepondre,
+  onPlusTard,
+  onPartager,
+  refChamp,
+}: {
+  commune: CommuneDuSphinx
+  montre?: boolean
+  dechire?: boolean
+  siensMontres?: boolean
+  champ?: boolean
+  valeur: string
+  faux: boolean
+  onValeur: (v: string) => void
+  onRepondre: () => void
+  onPlusTard: () => void
+  onPartager: () => void
+  refChamp?: Ref<HTMLInputElement>
+}) {
+  const ouverte = c.etat === 'ouverte'
+  const probleme = c.sorte === 'probleme'
+  const source = probleme ? null : laSource(c.source.recueil)
+  const total = c.morceaux.length
+  const soumettre = (e: FormEvent) => {
+    e.preventDefault()
+    onRepondre()
+  }
+  return (
+    <div className={'sx-dechiree' + (montre ? ' sx-montre' : '')}>
+      <section className={'sx-parchemin sx-montre' + (dechire ? ' sx-dechire' : '')} aria-label={nomDeLaCommune(c)}>
+        <div className="sx-parchemin-tete">
+          {/* Son numéro ne vient qu'avec sa solution, comme l'énigme d'un seul : avec le livre, il menait à sa clé. */}
+          <p className="sx-sourcil">{`${nomDeLaCommune(c)}${c.numero ? ` · n° ${c.numero}` : ''}`}</p>
+          {ouverte && <EssaisDuSphinx total={ESSAIS_PAR_HABITUE} restants={c.essaisRestants} />}
+        </div>
+        {c.probleme?.figure && (
+          <p className="sx-figure" aria-hidden="true">
+            {c.probleme.figure}
+          </p>
+        )}
+        <ol className="sx-bandes">
+          {c.morceaux.map(m => (
+            <BandeDechiree key={m.rang} m={m} total={total} montre={siensMontres} probleme={probleme} close={!ouverte} />
+          ))}
+        </ol>
+        {c.probleme?.aide && (
+          <p className="sx-question">
+            <small>{espacesFines(c.probleme.aide)}</small>
+          </p>
+        )}
+        {!ouverte && c.solution && <p className="sx-solution-fin">{espacesFines(`C’était « ${c.solution} »${c.cle ? ` (${c.cle})` : ''}`)}</p>}
+        {/* Son livre, une fois close : ouverte, ses deux lignes poussaient « Plus tard » et « Envoyer mon morceau » sous le
+            Sphinx en 360 × 640 (`rendu-sphinx.ts`, le cas `dechiree`) — et il est le même pour toutes ses énigmes en vers. */}
+        {!ouverte && (
+          <p className="sx-source">
+            {source ? (
+              <>
+                <i>{source.titre}</i>
+                {source.auteur && `, ${source.auteur}`}
+                {source.annee && `, ${source.annee}`} · domaine public
+              </>
+            ) : (
+              <>{espacesFines(c.source.recueil)} · raconté par le Sphinx</>
+            )}
+            {c.source.facSimile && (
+              <>
+                , via{' '}
+                <a href={c.source.facSimile} target="_blank" rel="noopener noreferrer">
+                  Wikisource
+                </a>
+              </>
+            )}
+          </p>
+        )}
+        {ouverte && champ && (
+          <>
+            {c.essaisRestants > 0 && (
+              <form className={'sx-reponse' + (faux ? ' sx-faux' : '')} onSubmit={soumettre} autoComplete="off">
+                <label className="sr-only" htmlFor="sx-reponse">
+                  {probleme ? 'Ta réponse : un nombre' : 'Ta réponse'}
+                </label>
+                <input
+                  id="sx-reponse"
+                  ref={refChamp}
+                  value={valeur}
+                  onChange={e => onValeur(e.target.value)}
+                  placeholder={probleme ? 'Un nombre' : 'Ta réponse'}
+                  {...(probleme && { inputMode: 'numeric' as const })}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  maxLength={probleme ? 20 : 80}
+                />
+                <button type="submit">Répondre</button>
+              </form>
+            )}
+            <div className="sx-issues sx-issues-dechiree">
+              <button type="button" className="sx-plus-tard" onClick={onPlusTard}>
+                Plus tard
+              </button>
+              {c.morceaux.some(m => m.sien && m.lignes) && (
+                <button type="button" className="sx-partager" onClick={onPartager}>
+                  <Icon name="share" />
+                  Envoyer mon morceau
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+      {c.tentatives.length > 0 && (
+        <section className="sx-tente" aria-label="Ce que vous avez tenté">
+          <h3>Ce que vous avez tenté</h3>
+          <ul>
+            {c.tentatives.map(t => (
+              <li key={`${t.id}|${t.le}`}>
+                <AvatarEnLigne de={t} />
+                <b>{t.nom}</b>
+                <span className="sx-tente-dit">{espacesFines(`« ${t.texte} »`)}</span>
+                <span className={t.verdict === 'brulant' ? 'sx-tente-brule' : 'sx-tente-non'}>{t.verdict === 'brulant' ? 'ça brûle' : 'non'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Ses morceaux, à envoyer aux autres (« Envoyer mon morceau ») : ils les partageront de toute façon — autant que le
+ * lien ramène chez nous (le plan, l'étape 7). Ses lignes seules, sans numéro ni livre : avec eux, un morceau menait à
+ * la clé du livre, réponse comprise. L'image du morceau viendra avec le lot 4.
+ */
+export function texteDeSesMorceaux(c: CommuneDuSphinx, adresse: string): string {
+  const total = c.morceaux.length
+  const siens = c.morceaux.filter(m => m.sien && m.lignes)
+  const blocs = siens.map(m => `Morceau ${m.rang} sur ${total} :\n${(m.lignes ?? []).join('\n')}`)
+  return `${nomDeLaCommune(c)} du Sphinx\n\n${blocs.join('\n\n')}\n\nLes autres morceaux sont chez vous : ${adresse}`
 }
 
 // ── L'épingle ──────────────────────────────────────────────────────────────
@@ -880,7 +1187,22 @@ class Abandon extends Error {}
 /** Ce que la visite rend à l'accueil en partant : épinglé jusqu'à la fin de son énigme, close pour aujourd'hui, ou rien à montrer. */
 export type IssueDeLaVisite = 'epingle' | 'close' | 'rien'
 
-type Vue = 'rien' | 'vitrine' | 'focus' | 'enigme' | 'solution'
+type Vue = 'rien' | 'vitrine' | 'focus' | 'enigme' | 'solution' | 'commune'
+
+/** La visite seul à seul encore ouverte — proposée ou remise à plus tard : elle finit avant que l'énigme déchirée passe. */
+const visiteOuverte = (d: SphinxOuvert | null) => (d?.visite && (d.visite.etat === 'proposee' || d.visite.etat === 'plus-tard') ? d.visite : null)
+
+/** L'énigme déchirée qu'il y a à lui montrer : ouverte, ou close et sa fin pas encore dite (le plan du 9 décembre 2026). */
+function communeAMontrer(d: SphinxOuvert | null): CommuneDuSphinx | null {
+  const c = d?.commune
+  return c && (c.etat === 'ouverte' || c.finADire) ? c : null
+}
+
+/** La phrase d'un Divin telle qu'il la voit : celle du moment, ou une phrase déjà dévoilée — son mot l'a peut-être finie. */
+const phraseDuDivin = (d: SphinxOuvert, cle: string): PhraseDuSphinx | null => (d.phrase?.divin.key === cle ? d.phrase : (d.reconstituees.find(p => p.divin.key === cle) ?? null))
+
+/** L'issue de l'énigme déchirée, attendue par le scénario : la bonne réponse, ou remise à plus tard. */
+type IssueDeLaCommune = { quoi: 'juste'; verdict: VerdictDeLaCommune } | { quoi: 'plus-tard' }
 
 /** Ce que la scène porte : assombrie, en énigme (le Sphinx rétréci), secouée, glorieuse. */
 interface EtatDeLaScene {
@@ -936,8 +1258,14 @@ function SceneDuSphinx({
   const [attend, setAttend] = useState(false)
   const [menu, setMenu] = useState<[string, string][] | null>(null)
   const [vise, setVise] = useState(0)
-  const [visite, setVisite] = useState<LaVisite | null>(donnees?.visite ?? null)
-  const [phrase, setPhrase] = useState<PhraseDuSphinx | null>(donnees?.visite?.phrase ?? null)
+  const [visite, setVisite] = useState<LaVisite | null>(() => visiteOuverte(donnees))
+  const [phrase, setPhrase] = useState<PhraseDuSphinx | null>(() => visiteOuverte(donnees)?.phrase ?? donnees?.phrase ?? null)
+  /** L'énigme déchirée, si c'est elle qu'il vient dire ; chaque geste la rend telle qu'il la voit. */
+  const [commune, setCommune] = useState<CommuneDuSphinx | null>(() => (visiteOuverte(donnees) ? null : communeAMontrer(donnees)))
+  /** L'intro de l'énigme déchirée : ses bandes écartées, la sienne cachée parmi elles, le champ pas encore là. */
+  const [dechire, setDechire] = useState(false)
+  const [siensMontres, setSiensMontres] = useState(true)
+  const [champCommune, setChampCommune] = useState(false)
   const [retourne, setRetourne] = useState<number | readonly number[] | undefined>(undefined)
   const [vitrineLa, setVitrineLa] = useState(0)
   const [versMontres, setVersMontres] = useState(0)
@@ -971,6 +1299,7 @@ function SceneDuSphinx({
   const toucher = useRef<(() => void) | null>(null)
   const choix = useRef<((v: string) => void) | null>(null)
   const issue = useRef<((i: Issue) => void) | null>(null)
+  const issueDeLaCommune = useRef<((i: IssueDeLaCommune) => void) | null>(null)
   const repondu = useRef(false)
   const occupe = useRef(false)
   /** Le tour du scénario : démontée ou fuie, la visite en change, et l'ancien s'arrête à sa prochaine attente. */
@@ -978,6 +1307,8 @@ function SceneDuSphinx({
   const compteur = useRef(0)
   const visiteVue = useRef(visite)
   visiteVue.current = visite
+  const communeVue = useRef(commune)
+  communeVue.current = commune
   const sable = useRef<ReturnType<typeof leSable> | null>(null)
   const image = useRef<HTMLImageElement | null>(null)
   const vueCourante = useRef(vue)
@@ -1050,7 +1381,10 @@ function SceneDuSphinx({
   const fuir = () => {
     tour.current++
     const v = visiteVue.current
-    if (v && (v.etat === 'proposee' || v.etat === 'plus-tard')) {
+    const c = communeVue.current
+    // L'énigme déchirée : son arrivée déjà dite au serveur, rien à écrire — épinglée tant qu'elle est ouverte.
+    if (!v && c) onPartir(c.etat === 'ouverte' ? 'epingle' : 'close')
+    else if (v && (v.etat === 'proposee' || v.etat === 'plus-tard')) {
       // Écrit en chemin : un échec le laisse proposé, et l'épingle le rouvre de même.
       if (v.etat === 'proposee') void api.joueur.gesteDuSphinx('plus-tard').catch(() => {})
       onPartir('epingle')
@@ -1258,6 +1592,67 @@ function SceneDuSphinx({
     onPartir('epingle')
   }
 
+  /**
+   * Le mot gagné : il naît là où était l'énigme, le Sphinx le dit (`replique`), puis il part se ranger à sa place dans la
+   * phrase, qui se retourne lettre à lettre. Celui d'une visite, ou celui de tous d'une énigme déchirée.
+   */
+  const voler = async (moi: number, mot: { index: number; texte: string }, apres: PhraseDuSphinx, neuf: boolean, replique: string) => {
+    setMotVole(mot.texte)
+    setVue('rien')
+    const h = haut.current?.getBoundingClientRect()
+    if (!calme && h) sable.current?.rafale(h.left + h.width / 2, h.top + h.height / 2, 60)
+    vibrer([30, 40, 30])
+    setScene(s => ({ ...s, enigme: false }))
+    await ecrire(moi, replique)
+    await attendre(moi, calme ? 200 : 700)
+    setPhrase(avantLeMot(apres, mot.index, neuf))
+    setVue('focus')
+    await attendre(moi, calme ? 50 : 500)
+    const cible = racine.current?.querySelector(`.sx-focus .phrase-mot[data-i="${mot.index}"]`)?.getBoundingClientRect()
+    const el = vole.current
+    const depart = el?.getBoundingClientRect()
+    if (!calme && el && cible && depart && typeof el.animate === 'function') {
+      const vol = el.animate(
+        [
+          { translate: '0 0', scale: '1', opacity: 1 },
+          {
+            translate: `${cible.left + cible.width / 2 - (depart.left + depart.width / 2)}px ${cible.top + cible.height / 2 - (depart.top + depart.height / 2)}px`,
+            scale: '0.5',
+            opacity: 0.3,
+          },
+        ],
+        { duration: 700, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'forwards' },
+      )
+      await vol.finished.catch(() => {})
+      verifier(moi)
+      setMotVole(null)
+      vol.cancel()
+    } else setMotVole(null)
+    setPhrase(apres)
+    setRetourne(mot.index)
+    for (let i = 0; i < [...mot.texte].length; i++) {
+      sons.lettre()
+      await attendre(moi, calme ? 0 : 120)
+    }
+    await attendre(moi, calme ? 0 : 250)
+  }
+
+  /** La phrase entière, s'il veut la lire : ce qu'il ne savait pas se retourne, lettre à lettre, comme un mot gagné. */
+  const laLire = async (moi: number, cle: string, avant: PhraseDuSphinx) => {
+    try {
+      const { phrase: toute } = await api.joueur.lirePhraseDuSphinx(cle)
+      verifier(moi)
+      setPhrase(toute)
+      setRetourne(placesDevoilees(avant, toute))
+      await attendre(moi, calme ? 300 : 1600)
+      await dire(moi, DIT.laVoici)
+    } catch (e) {
+      if (e instanceof Abandon) throw e
+      await dire(moi, DIT.sansReseau((e as Error).message.replace(/[.\s]+$/, '')))
+      await dire(moi, DIT.plusTardDansLAlbum)
+    }
+  }
+
   const victoire = async (moi: number, v: VerdictDuSphinx) => {
     const lui = v.visite
     await ecrire(moi, DIT.exact(laSolution(lui.enigme)))
@@ -1266,47 +1661,8 @@ function SceneDuSphinx({
     const apres = lui.phrase
     const nom = lui.divin.nom
     const neuf = v.motNeuf === true
-    if (mot) {
-      // Le mot naît là où était l'énigme, puis part se ranger dans la phrase.
-      setMotVole(mot.texte)
-      setVue('rien')
-      const h = haut.current?.getBoundingClientRect()
-      if (!calme && h) sable.current?.rafale(h.left + h.width / 2, h.top + h.height / 2, 60)
-      vibrer([30, 40, 30])
-      setScene(s => ({ ...s, enigme: false }))
-      await ecrire(moi, DIT.voici(nom))
-      await attendre(moi, calme ? 200 : 700)
-      setPhrase(avantLeMot(apres, mot.index, neuf))
-      setVue('focus')
-      await attendre(moi, calme ? 50 : 500)
-      const cible = racine.current?.querySelector(`.sx-focus .phrase-mot[data-i="${mot.index}"]`)?.getBoundingClientRect()
-      const el = vole.current
-      const depart = el?.getBoundingClientRect()
-      if (!calme && el && cible && depart && typeof el.animate === 'function') {
-        const vol = el.animate(
-          [
-            { translate: '0 0', scale: '1', opacity: 1 },
-            {
-              translate: `${cible.left + cible.width / 2 - (depart.left + depart.width / 2)}px ${cible.top + cible.height / 2 - (depart.top + depart.height / 2)}px`,
-              scale: '0.5',
-              opacity: 0.3,
-            },
-          ],
-          { duration: 700, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'forwards' },
-        )
-        await vol.finished.catch(() => {})
-        verifier(moi)
-        setMotVole(null)
-        vol.cancel()
-      } else setMotVole(null)
-      setPhrase(apres)
-      setRetourne(mot.index)
-      for (let i = 0; i < [...mot.texte].length; i++) {
-        sons.lettre()
-        await attendre(moi, calme ? 0 : 120)
-      }
-      await attendre(moi, calme ? 0 : 250)
-    } else {
+    if (mot) await voler(moi, mot, apres, neuf, DIT.voici(nom))
+    else {
       setScene(s => ({ ...s, enigme: false }))
       setPhrase(apres)
       setVue('focus')
@@ -1345,21 +1701,8 @@ function SceneDuSphinx({
           await dire(moi, DIT.sansReseau((e as Error).message.replace(/[.\s]+$/, '')))
           await dire(moi, DIT.plusTardDansLAlbum)
         }
-      } else if (choix === 'lire') {
-        try {
-          const { phrase: toute } = await api.joueur.lirePhraseDuSphinx(lui.divin.key)
-          verifier(moi)
-          setPhrase(toute)
-          // Ce qu'il ne savait pas se retourne, lettre à lettre, comme un mot gagné.
-          setRetourne(placesDevoilees(apres, toute))
-          await attendre(moi, calme ? 300 : 1600)
-          await dire(moi, DIT.laVoici)
-        } catch (e) {
-          if (e instanceof Abandon) throw e
-          await dire(moi, DIT.sansReseau((e as Error).message.replace(/[.\s]+$/, '')))
-          await dire(moi, DIT.plusTardDansLAlbum)
-        }
-      } else await dire(moi, DIT.plusTardDansLAlbum)
+      } else if (choix === 'lire') await laLire(moi, lui.divin.key, apres)
+      else await dire(moi, DIT.plusTardDansLAlbum)
     } else if (entiere) {
       await dire(moi, DIT.entiere(nom))
       await dire(moi, DIT.entiereAlbum)
@@ -1386,7 +1729,7 @@ function SceneDuSphinx({
    * La solution d'un problème, pas à pas : le Sphinx dit chaque étape dans sa boîte, et elles s'écrivent au-dessus de
    * lui l'une sous l'autre. Le haut s'agrandit comme pour l'énigme ; au bout, le Divin du moment revient.
    */
-  const expliquer = async (moi: number, e: EnigmeDuSphinx, intro?: string) => {
+  const expliquer = async (moi: number, e: ProblemeExplique, intro?: string) => {
     const etapes = e.explication ?? []
     setEtape(0)
     setScene(s => ({ ...s, enigme: true }))
@@ -1523,6 +1866,249 @@ function SceneDuSphinx({
     }
   }
 
+  // ── L'énigme déchirée (le plan du 9 décembre 2026) ──
+
+  /** La présentation des Divins, à qui ne l'a jamais entendue : comme celle d'une visite, sans son menu. */
+  const presenterLesDivins = async (moi: number, nom: string) => {
+    await dire(moi, DIT.jeSuis)
+    setVue('vitrine')
+    for (let i = 1; i <= VOILES; i++) {
+      await attendre(moi, calme ? 0 : 140)
+      setVitrineLa(i)
+      sons.lettre()
+    }
+    await dire(moi, DIT.divins)
+    await dire(moi, DIT.rares)
+    await dire(moi, DIT.exploit)
+    setVue('focus')
+    await dire(moi, DIT.moment(nom))
+  }
+
+  /**
+   * L'énigme déchirée : sa fin d'abord, si elle ne lui a pas encore été dite — résolue par un autre, ou reprise ; sinon
+   * son morceau. L'intro une fois — à qui le Sphinx connaît, ce qu'il sait de leurs petits messages ; à qui ne l'a jamais
+   * vu, les Divins d'abord —, puis d'une réplique ; et le parchemin attend son issue.
+   */
+  const laCommune = async (moi: number, c: CommuneDuSphinx, d: SphinxOuvert) => {
+    const neuf = c.finADire === true || c.morceaux.some(m => m.neuf) || !d.dechireeConnue
+    await arriver(moi)
+    // Ce qui est neuf — un morceau, sa fin, l'intro — se dit au serveur une fois le Sphinx à l'écran, comme `surgir` :
+    // il ne surgira plus pour cela. Rouverte par l'épingle, rien de neuf : rien à écrire.
+    if (neuf) void api.joueur.gesteDeLaCommune('surgir', c.rang).catch(() => {})
+    if (c.finADire) return finDeLaCommune(moi, c, d)
+    if (!d.dechireeConnue) {
+      await dire(moi, DIT.psst(prenom))
+      if (!d.dejaApparu) {
+        await presenterLesDivins(moi, c.divin.nom)
+        await dire(moi, DIT.uneSeule)
+      } else {
+        await dire(moi, DIT.jeSaisTout)
+        await dire(moi, DIT.tuCroyais)
+        await dire(moi, DIT.fortBien)
+      }
+      // Le parchemin paraît déchiré, son morceau caché parmi les autres ; puis le sien ; puis les bandes se rassemblent.
+      setSiensMontres(false)
+      setChampCommune(false)
+      setDechire(true)
+      setScene(s => ({ ...s, enigme: true }))
+      setVue('commune')
+      await dire(moi, DIT.dechiree)
+      setSiensMontres(true)
+      await dire(moi, DIT.tonMorceau)
+      setDechire(false)
+      await dire(moi, DIT.rassemblez)
+      return attendreLaCommune(moi, null)
+    }
+    return attendreLaCommune(moi, c.morceaux.some(m => m.neuf) ? DIT.duJour : DIT.revoilaCommune)
+  }
+
+  /** Le parchemin, son champ et ses gestes : il attend la bonne réponse, ou « Plus tard ». */
+  const attendreLaCommune = async (moi: number, replique: string | null) => {
+    const attendue = new Promise<IssueDeLaCommune>(r => {
+      issueDeLaCommune.current = i => {
+        issueDeLaCommune.current = null
+        r(i)
+      }
+    })
+    setFaux(false)
+    setValeur('')
+    setSiensMontres(true)
+    setChampCommune(true)
+    setScene(s => ({ ...s, enigme: true }))
+    setVue('commune')
+    const c = communeVue.current
+    const essais = c?.essaisRestants ?? 0
+    await ecrire(moi, replique && essais > 0 ? replique : DIT.consigneCommune(c?.sorte ?? 'enigme', essais)).catch(() => {})
+    const fin = await attendue
+    verifier(moi)
+    if (fin.quoi === 'juste') return victoireDeLaCommune(moi, fin.verdict)
+    setChampCommune(false)
+    await dire(moi, DIT.plusTardCommune)
+    await partir(moi)
+    onPartir('epingle')
+  }
+
+  /** Un geste sur l'énigme déchirée ; un refus ou le réseau perdu se disent dans la boîte, et la promesse rend null. */
+  const envoyerALaCommune = async (moi: number, geste: GesteDuSphinx, reponse?: string): Promise<VerdictDeLaCommune | null> => {
+    const c = communeVue.current
+    if (!c) return null
+    try {
+      const v = await api.joueur.gesteDeLaCommune(geste, c.rang, reponse)
+      verifier(moi)
+      setCommune(v.commune)
+      return v
+    } catch (e) {
+      if (e instanceof Abandon) throw e
+      await ecrire(moi, DIT.sansReseau((e as Error).message.replace(/[.\s]+$/, '')), true).catch(() => {})
+      return null
+    }
+  }
+
+  /** Une réponse à l'énigme déchirée : son verdict se dit tout de suite ; la fausse se lit de tous, dans la liste. */
+  const repondreALaCommune = async () => {
+    const moi = tour.current
+    const texte = valeur.trim()
+    if (!texte || occupe.current || !issueDeLaCommune.current) return
+    occupe.current = true
+    champ.current?.blur()
+    try {
+      const v = await envoyerALaCommune(moi, 'repondre', texte)
+      if (!v) return
+      setFaux(false)
+      if (v.verdict === 'juste') {
+        sons.juste()
+        issueDeLaCommune.current?.({ quoi: 'juste', verdict: v })
+      } else if (v.dejaDite) {
+        setValeur('')
+        await ecrire(moi, DIT.dejaTentee)
+      } else if (v.verdict === 'brulant') {
+        sons.presque()
+        await ecrire(moi, DIT.brule)
+      } else {
+        sons.faux()
+        vibrer(80)
+        requestAnimationFrame(() => setFaux(true))
+        if (!calme) {
+          setScene(s => ({ ...s, non: true }))
+          window.setTimeout(() => setScene(s => ({ ...s, non: false })), 520)
+        }
+        setValeur('')
+        await ecrire(moi, DIT.fauxCommune(v.commune.essaisRestants))
+      }
+    } catch (e) {
+      if (!(e instanceof Abandon)) throw e
+    } finally {
+      occupe.current = false
+    }
+  }
+
+  /** « Plus tard » : rien à écrire — son arrivée est déjà dite, ses essais restent au serveur. */
+  const plusTardALaCommune = () => {
+    if (occupe.current || !issueDeLaCommune.current) return
+    sons.menu()
+    issueDeLaCommune.current({ quoi: 'plus-tard' })
+  }
+
+  /**
+   * « Envoyer mon morceau » : le partage du téléphone, sinon la copie (le plan, l'étape 7). Refermé sans rien envoyer,
+   * rien ; sans partage ni copie, le Sphinx le dit.
+   */
+  const partager = async () => {
+    const c = communeVue.current
+    if (!c) return
+    const moi = tour.current
+    const texte = texteDeSesMorceaux(c, `${window.location.origin}/`)
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ text: texte })
+        return
+      }
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return
+    }
+    try {
+      await navigator.clipboard.writeText(texte)
+      await ecrire(moi, DIT.copie).catch(() => {})
+    } catch {
+      await ecrire(moi, DIT.copieRefusee, true).catch(() => {})
+    }
+  }
+
+  /** La bonne réponse : « Exact » — ou dite juste avant lui par un autre —, puis le mot de tous. */
+  const victoireDeLaCommune = async (moi: number, v: VerdictDeLaCommune) => {
+    const c = v.commune
+    setChampCommune(false)
+    const solution = laSolutionDeLaCommune(c)
+    await ecrire(moi, v.parUnAutre && c.par ? DIT.parUnAutre(c.par.nom, solution) : DIT.exact(solution))
+    await attendre(moi, calme ? 300 : 700)
+    return leMotATous(moi, c, v.phrase, v.retrouvee === true)
+  }
+
+  /**
+   * Le mot de tous : un mot que personne n'avait, le même pour chacun de ceux qui la tenaient — il vole dans la phrase
+   * de son Divin. Puis la solution d'un problème s'il veut la voir, la phrase retrouvée à lire s'il veut — elle ne se
+   * finit plus avec le Sphinx : le mot de chacun est celui de tous —, et l'album, où son mot l'attend.
+   */
+  const leMotATous = async (moi: number, c: CommuneDuSphinx, apres: PhraseDuSphinx | null, retrouvee: boolean) => {
+    const mot = c.mot
+    setScene(s => ({ ...s, enigme: false }))
+    if (mot && apres) {
+      await voler(moi, mot, apres, true, DIT.voici(c.divin.nom))
+      await dire(moi, DIT.pourTous(c.participants))
+    } else if (apres) {
+      setPhrase(apres)
+      setVue('focus')
+    }
+    if (c.explication?.length) {
+      const voir = await demander(moi, DIT.voirLaSolution, [
+        ['oui', 'Montre-moi'],
+        ['non', 'Pas besoin'],
+      ])
+      if (voir === 'oui') await expliquer(moi, c)
+    }
+    const entiere = !!mot && (retrouvee || apres?.reconstituee === true)
+    if (entiere && apres?.aDevoiler) {
+      await dire(moi, DIT.entiere(c.divin.nom))
+      const choix = await demander(moi, DIT.laLireCommune, [
+        ['lire', 'La lire'],
+        ['plus-tard', 'Pas maintenant'],
+      ])
+      if (choix === 'lire') await laLire(moi, c.divin.key, apres)
+      else await dire(moi, DIT.plusTardDansLAlbum)
+    } else if (entiere) {
+      await dire(moi, DIT.entiere(c.divin.nom))
+      await dire(moi, DIT.entiereAlbum)
+    } else await dire(moi, mot ? DIT.demain : DIT.repriseSansMot)
+    await partir(moi)
+    onPartir('close')
+    if (!mot) return
+    // Puis l'album, où sa phrase l'attend : la fiche du Divin s'y ouvre, son mot s'y retourne.
+    retenirPourLAlbum({ divin: c.divin.key, mot: mot.index })
+    window.location.assign('/profil#collection-avatars-divin')
+  }
+
+  /**
+   * Sa fin, dite une fois à chacun de ceux qui la tenaient : résolue par un autre — qui, sa réponse, et le mot de tous —,
+   * ou reprise au bout de sept jours — sa réponse, la solution d'un problème pas à pas, et pas de mot.
+   */
+  const finDeLaCommune = async (moi: number, c: CommuneDuSphinx, d: SphinxOuvert) => {
+    setSiensMontres(true)
+    setChampCommune(false)
+    setScene(s => ({ ...s, enigme: true }))
+    setVue('commune')
+    const solution = laSolutionDeLaCommune(c)
+    if (c.etat === 'reprise') {
+      await dire(moi, DIT.reprise(solution))
+      if (c.explication?.length) await expliquer(moi, c, DIT.regarde)
+      await dire(moi, DIT.repriseSansMot)
+      await partir(moi)
+      onPartir('close')
+      return
+    }
+    await dire(moi, DIT.finPar(c.par?.nom ?? 'Un habitué', solution))
+    return leMotATous(moi, c, phraseDuDivin(d, c.divin.key), false)
+  }
+
   // Le scénario : joué une fois, à l'arrivée des données. La page démontée ou la visite fuie l'arrêtent.
   useEffect(() => {
     const moi = ++tour.current
@@ -1536,6 +2122,13 @@ function SceneDuSphinx({
     if (DECOUPE) img.src = DECOUPE
     image.current = img
     const jouer = async () => {
+      const deLaCommune = visiteOuverte(donnees) ? null : communeAMontrer(donnees)
+      if (donnees && deLaCommune) {
+        // L'énigme déchirée : une visite seul à seul encore ouverte passe avant elle, et finit sous ses règles.
+        await chargee
+        verifier(moi)
+        return laCommune(moi, deLaCommune, donnees)
+      }
       if (erreur || !donnees?.visite) {
         // Les données ne sont pas venues : la boîte le dit, et propose de réessayer.
         setScene(s => ({ ...s, visite: true }))
@@ -1700,6 +2293,23 @@ function SceneDuSphinx({
             />
           )}
           {v?.enigme.probleme && <SolutionDuProbleme enigme={v.enigme} etape={etape} montre={vue === 'solution'} />}
+          {commune && (
+            <ParcheminDechire
+              commune={commune}
+              montre={vue === 'commune'}
+              dechire={dechire}
+              siensMontres={siensMontres}
+              champ={champCommune}
+              valeur={valeur}
+              faux={faux}
+              onValeur={setValeur}
+              onRepondre={() => void repondreALaCommune()}
+              onPlusTard={plusTardALaCommune}
+              onPartager={() => void partager()}
+              refChamp={champ}
+            />
+          )}
+          {commune?.sorte === 'probleme' && <SolutionDuProbleme enigme={commune} etape={etape} montre={vue === 'solution'} />}
           <div ref={vole} className={'sx-mot-vole' + (motVole ? ' sx-montre' : '')} aria-hidden="true">
             {motVole}
           </div>
@@ -1796,8 +2406,8 @@ export function VisiteDuSphinx({ prenom, touchee = false, onPartir }: { prenom: 
     const surgir = async () => {
       const lu = await lire
       if (!vivant) return
-      // Rien à dire aujourd'hui — sa page fermée, la visite close d'ailleurs — : il ne vient pas.
-      if (!lu.erreur && (!lu.donnees?.visite || !['proposee', 'plus-tard'].includes(lu.donnees.visite.etat))) return partir.current('rien')
+      // Rien à dire aujourd'hui — sa page fermée, la visite close d'ailleurs, ni énigme déchirée à montrer — : il ne vient pas.
+      if (!lu.erreur && !visiteOuverte(lu.donnees) && !communeAMontrer(lu.donnees)) return partir.current('rien')
       if (lu.erreur && !touchee && essai === 0) return partir.current('epingle')
       if (!touchee && essai === 0) {
         while (vivant && (Date.now() - debut < AVANT_DE_SURGIR_MS || autreFenetre() || document.visibilityState === 'hidden')) {

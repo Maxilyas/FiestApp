@@ -1,10 +1,29 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { SERVEUR } from '../racine'
-import { LIGNES_A_PART_DU_SPHINX, type DescenteDUnDivin, type LigneDuSphinx, type ProfileStore, type TrouveurDuSphinx } from '../auth/profiles'
+import { LIGNES_A_PART_DU_SPHINX, estUnePartCommune, type DescenteDUnDivin, type LigneDuSphinx, type PoseDeLaCommune, type ProfileStore, type TrouveurDuSphinx } from '../auth/profiles'
 import type { CampagneStore } from './campagne'
 import type { JourStore } from './jour'
 import { legendeDe } from './divins'
+import {
+  ENIGME_DECHIREE_EN_LIGNE,
+  choisirLaCommune,
+  dejaTentee,
+  estOuverte,
+  finDe,
+  lignesDe,
+  lireLesMorceaux,
+  morceauADonner,
+  morceauxDe,
+  motDeLaCommune,
+  repriseDue,
+  repriseLe,
+  uneNeuvePeutSOuvrir,
+  type CommuneLue,
+  type EtatDeLaCommune,
+  type PartDUnHabitue,
+  type TentativeLue,
+} from './enigmeDechiree'
 import { tronquer } from '../../../shared/avatars'
 import { DIVINS, divin as leDivin, type DivinDeTous, type DivinsDeTous, type LegendeLue } from '../../../shared/divins'
 import { jourAvant, jourDe } from '../../../shared/jour'
@@ -16,6 +35,12 @@ import { apparenceDeLAvatar, type AnnonceDeLAdministrateur } from '../../../shar
 import { lireNombre } from '../../../shared/nombres'
 import {
   ERREURS_D_INSCRIPTION_PAR_JOUR,
+  ESSAIS_PAR_HABITUE,
+  type CommuneDuSphinx,
+  type HabitueDuSphinx,
+  type MorceauDuSphinx,
+  type TentativeDuSphinx,
+  type VerdictDeLaCommune,
   essaisDe,
   FENETRE_DE_L_HABITUE,
   GESTES_DU_SPHINX,
@@ -98,6 +123,12 @@ export const REPONSE_MAX = 80
 export const MOT_INSCRIT_MAX = 40
 /** L'annonce d'une phrase retrouvée nomme les trois premiers à y avoir trouvé un mot, puis dit combien d'autres. */
 export const GRACE_A = 3
+/** L'énigme déchirée en mémoire se relit au plus toutes les minutes : l'autre serveur d'une mise en ligne a pu y écrire. */
+export const COMMUNE_GARDEE_MS = 60_000
+/** Ce que le groupe a tenté, les plus récentes d'abord : la page en montre au plus autant. */
+export const TENTATIVES_MONTREES = 30
+/** Qui tient un morceau : la page en nomme au plus autant, ses amis d'abord, et dit combien d'autres. */
+export const TENANTS_NOMMES = 3
 
 /**
  * Les énigmes que le propriétaire connaît déjà — les trois de la maquette,
@@ -180,6 +211,13 @@ export interface Enigme {
   facSimile: string
   /** Un problème : son récit, sa question, sa réponse et sa solution. */
   probleme?: ProblemeDeLaReserve
+  /**
+   * L'énigme déchirée (le 9 décembre 2026, `core/enigmeDechiree.ts`) : un découpage écrit à la main, qui passe devant la
+   * règle (`morceauxDe`) — les places de ses lignes, morceau par morceau.
+   */
+  morceaux?: number[][]
+  /** Jugée à l'aveugle, un morceau seul la résout : elle ne se pose pas en commun (`server/scripts/sphinx-morceaux.ts`). */
+  commune?: false
 }
 
 const FICHIER_DES_ENIGMES = path.join(SERVEUR, 'content/sphinx/enigmes.json')
@@ -204,18 +242,20 @@ function laReserve(): { recueil: string; enigmes: Enigme[] } {
       const x = e as Record<string, unknown>
       const difficulte = x.difficulte === 'facile' || x.difficulte === 'moyenne' || x.difficulte === 'difficile' ? x.difficulte : null
       if (!texte(x.numero) || !difficulte || !texte(x.solution)) return []
+      const vers = textes(x.vers)
       return [
         {
           numero: texte(x.numero),
           sorte: x.sorte === 'charade' ? 'charade' : 'enigme',
           difficulte,
-          vers: textes(x.vers),
+          vers,
           solution: texte(x.solution),
           ...(texte(x.cle) && { cle: texte(x.cle) }),
           acceptees: textes(x.acceptees),
           presque: textes(x.presque),
           page: texte(x.page),
           facSimile: texte(x.fac_simile),
+          ...enCommun(x, vers.length),
         },
       ]
     })
@@ -249,9 +289,28 @@ function lesProblemes(): Enigme[] {
     const difficulte = x.difficulte === 'facile' || x.difficulte === 'moyenne' || x.difficulte === 'difficile' ? x.difficulte : null
     if (!probleme || !texte(x.numero) || !difficulte || !texte(x.solution)) return []
     return [
-      { numero: texte(x.numero), sorte: 'probleme', difficulte, vers: [], solution: texte(x.solution), acceptees: [], presque: [], page: '', facSimile: probleme.source.lien ?? '', probleme },
+      {
+        numero: texte(x.numero),
+        sorte: 'probleme',
+        difficulte,
+        vers: [],
+        solution: texte(x.solution),
+        acceptees: [],
+        presque: [],
+        page: '',
+        facSimile: probleme.source.lien ?? '',
+        probleme,
+        // Ses lignes à déchirer : ses paragraphes, puis sa question (`lignesDe`).
+        ...enCommun(x, probleme.recit.length + 1),
+      },
     ]
   })
+}
+
+/** Ce que la réserve dit d'une pièce pour l'énigme déchirée : son découpage écrit à la main, vérifié, et son exclusion. */
+function enCommun(x: Record<string, unknown>, lignes: number): Pick<Enigme, 'morceaux' | 'commune'> {
+  const morceaux = lireLesMorceaux(x.morceaux, lignes)
+  return { ...(morceaux && { morceaux }), ...(x.commune === false && { commune: false as const }) }
 }
 
 /** Un problème tel que le fichier le dit, vérifié champ par champ ; null s'il ne se pose pas. */
@@ -310,7 +369,8 @@ function problemeVu(p: ProblemeDeLaReserve): ProblemeDuSphinx {
     ...(p.aide && { aide: p.aide }),
     ...(p.figure && { figure: p.figure }),
     reponse: p.reponse.sorte === 'nombre' ? { sorte: 'nombre' } : { sorte: 'choix', propositions: p.reponse.propositions },
-    source: p.source,
+    // Son livre, pas son lien : le livre a sa solution. Le lien part avec elle, une fois la visite close (`visiteDe`).
+    source: { texte: p.source.texte },
   }
 }
 
@@ -845,6 +905,11 @@ export interface DepsDuSphinx {
     | 'descentesEnMemoire'
     | 'avatarPorte'
     | 'apparenceDe'
+    | 'communeDuSphinx'
+    | 'poserLaCommuneDuSphinx'
+    | 'entendreLaCommuneDuSphinx'
+    | 'tenterLaCommuneDuSphinx'
+    | 'resoudreLaCommuneDuSphinx'
   >
   jour: Pick<JourStore, 'activiteDepuis'>
   campagne: Pick<CampagneStore, 'activiteDepuis' | 'amisDe'>
@@ -867,12 +932,21 @@ export interface DepsDuSphinx {
    * vraie forme se serait montrée.
    */
   phraseInventee?: string
+  /**
+   * L'énigme déchirée allumée (le plan du 9 décembre 2026) : les épreuves et les photos la veulent ; en ligne, elle
+   * attend ses écrans (`ENIGME_DECHIREE_EN_LIGNE`).
+   */
+  dechiree?: boolean
 }
 
-/** Ce qu'une lecture décide : ce que la ligne des missions en dit, et la visite à poser si elle vient d'être tirée. */
+/**
+ * Ce qu'une lecture décide : ce que la ligne des missions en dit, la visite à poser si elle vient d'être tirée, et ce
+ * qu'elle écrit de l'énigme déchirée — la reprendre, en ouvrir une, lui en donner un morceau.
+ */
 export interface DecisionDuSphinx {
   champ?: SphinxDesMissions
   aPoser?: { jour: string; enigme: string; divin: string; quand: number }
+  commune?: PoseDeLaCommune
 }
 
 /**
@@ -896,7 +970,7 @@ function minuitDuJour(jour: string): number {
  * visites faciles, ni la visite du jour, ni les comptes du QG ne les lisent.
  */
 type Visite = LigneDuSphinx & { etat: EtatDeLaVisite }
-const estUneVisite = (l: LigneDuSphinx): l is Visite => !(LIGNES_A_PART_DU_SPHINX as readonly string[]).includes(l.etat)
+const estUneVisite = (l: LigneDuSphinx): l is Visite => !(LIGNES_A_PART_DU_SPHINX as readonly string[]).includes(l.etat) && !estUnePartCommune(l)
 const estClose = (v: Visite) => (VISITE_CLOSE as readonly string[]).includes(v.etat)
 
 /** Ses visites, de la plus ancienne à la dernière — par leur jour, que la base range déjà, sans les lignes à part. */
@@ -1009,7 +1083,20 @@ export class Sphinx {
    */
   private habitues: { jour: string; ids: Set<string> } = { jour: '', ids: new Set() }
 
+  /**
+   * L'énigme déchirée du moment et ce que chacun en tient, en mémoire : lue avec les mots de tous, tenue à chaque
+   * écriture — qui la relit dans son lot —, et relue au plus toutes les minutes (`COMMUNE_GARDEE_MS`) : l'autre serveur
+   * d'une mise en ligne a pu y écrire. Une seule lecture à la fois.
+   */
+  private commune: { etat: EtatDeLaCommune; lu: number } | null = null
+  private communeEnLecture: Promise<void> | null = null
+
   constructor(private deps: DepsDuSphinx) {}
+
+  /** L'énigme déchirée allumée : au banc et aux photos, et en ligne quand ses écrans le seront. */
+  private get dechiree(): boolean {
+    return this.deps.dechiree ?? ENIGME_DECHIREE_EN_LIGNE
+  }
 
   /** Est-il un habitué aujourd'hui ? Retenu pour le QG s'il l'est. */
   noterLHabitue(profileId: string, aujourdhui: string, activites: ReadonlyMap<string, ActiviteDuJour>): boolean {
@@ -1070,9 +1157,34 @@ export class Sphinx {
    * son heure (au plus toutes les dix minutes, `divinsDescendus`) — jamais un aller-retour de plus à la première lecture.
    */
   pret(): Promise<void> {
-    return this.motsPrets()
+    // L'énigme déchirée de front avec les mots de tous : la ligne des missions n'attend pas un aller-retour de plus.
+    return Promise.all([this.motsPrets(), this.communePrete()])
       .then(() => this.deps.profiles.divinsDescendus())
       .then(() => {})
+  }
+
+  /** L'énigme déchirée, lue si elle ne l'est pas ou plus depuis une minute ; éteinte, rien. */
+  private communePrete(): Promise<void> {
+    if (!this.dechiree) return Promise.resolve()
+    if (this.commune && this.deps.maintenant() - this.commune.lu < COMMUNE_GARDEE_MS) return Promise.resolve()
+    if (!this.communeEnLecture) {
+      this.communeEnLecture = this.deps.profiles.communeDuSphinx().then(
+        etat => {
+          this.garderLaCommune(etat)
+          this.communeEnLecture = null
+        },
+        e => {
+          this.communeEnLecture = null
+          // Relue en retard, elle reste celle d'avant ; jamais lue, l'erreur remonte : les missions taisent le Sphinx.
+          if (!this.commune) throw e
+        },
+      )
+    }
+    return this.communeEnLecture
+  }
+
+  private garderLaCommune(etat: EtatDeLaCommune): void {
+    this.commune = { etat, lu: this.deps.maintenant() }
   }
 
   /** Les mots de tous, lus s'ils ne le sont pas : une lecture à la fois, partagée. */
@@ -1140,6 +1252,8 @@ export class Sphinx {
     this.trouveurs = new Map()
     this.resolues = []
     this.enLecture = null
+    // Ses lignes de l'énigme déchirée parties avec lui : ce que tous en tiennent se relit aussi.
+    this.commune = null
   }
 
   /**
@@ -1180,6 +1294,9 @@ export class Sphinx {
       const surgit = enCours.etat === 'proposee' && enCours.ecouteeLe === null && laSuivanteSurgit(visites[visites.indexOf(enCours) - 1])
       return { champ: surgit ? 'attend' : 'epingle' }
     }
+    // L'énigme déchirée allumée, plus aucune visite seul à seul ne se tire : celle encore ouverte finit sous ses règles,
+    // au-dessus, puis vient l'énigme du moment.
+    if (this.dechiree) return this.deciderLaCommune(profileId, aujourdhui, habitue)
     if (!habitue) return {}
     if ((this.deps.tirage ?? tirageDeLaVisite)(`${profileId}|${aujourdhui}`) >= CHANCE_D_UNE_VISITE) return {}
     // Une phrase dont un mot lui manque — porter un Divin, c'est en connaître la légende ; rien à lui souffler, pas de visite.
@@ -1212,6 +1329,278 @@ export class Sphinx {
   }
 
   /**
+   * Écrit ce qu'une lecture a décidé — la visite tirée, ou l'énigme déchirée reprise, ouverte, son morceau donné —, et
+   * rend ses lignes telles que la base les garde ; rien à écrire, null. L'état de tous se relit dans le même lot.
+   */
+  async appliquer(profileId: string, d: DecisionDuSphinx): Promise<LigneDuSphinx[] | null> {
+    if (d.aPoser) return this.poser(profileId, d.aPoser)
+    if (!d.commune) return null
+    const { etat, lignes } = await this.deps.profiles.poserLaCommuneDuSphinx(profileId, d.commune)
+    this.garderLaCommune(etat)
+    return lignes
+  }
+
+  // ── L'énigme déchirée ────────────────────────────────────────────────────
+  //
+  // Le plan du 9 décembre 2026 (`retours/2026-12-09/l-enigme-dechiree/`) : une
+  // seule énigme à la fois, la même pour tous les habitués, déchirée en
+  // morceaux — ses règles pures dans `core/enigmeDechiree.ts`. Le Sphinx ne
+  // pose plus rien seul à seul : il donne un morceau, puis un de plus chaque
+  // jour, et le groupe la rassemble. Résolue, elle souffle le même mot à tous.
+
+  /** Les morceaux de la pièce d'une énigme du moment : les places de ses lignes ; une pièce sortie de la réserve, null. */
+  private morceauxDeLaCommune(c: CommuneLue): number[][] | null {
+    const e = this.enigme(c.enigme)
+    return e ? morceauxDe({ ...e, commune: undefined }) : null
+  }
+
+  /**
+   * Ce que la lecture de son accueil décide de l'énigme du moment, sur l'état de tous en mémoire (`pret`) : lui dire sa
+   * fin, une fois ; lui donner son morceau — le premier, puis un par jour (`morceauADonner`) ; en ouvrir une neuve à un
+   * habitué quand le jour le permet et qu'un Divin attend ses mots ; la reprendre, sept jours passés sans réponse. Il
+   * surgit pour ce qui est neuf (un morceau, une fin), s'épingle sinon tant qu'il en tient un morceau.
+   */
+  private deciderLaCommune(profileId: string, aujourdhui: string, habitue: boolean): DecisionDuSphinx {
+    const etat = this.commune?.etat
+    if (!etat) return {}
+    const maintenant = this.deps.maintenant()
+    const c = etat.commune
+    const sienne = c ? etat.parts.get(profileId) : undefined
+    const pose: PoseDeLaCommune = {}
+    if (repriseDue(c, maintenant)) pose.aReprendre = { rang: c.rang, closeLe: repriseLe(c) }
+    const avec = (d: DecisionDuSphinx): DecisionDuSphinx => (pose.aReprendre || pose.aOuvrir || pose.aDonner ? { ...d, commune: pose } : d)
+    // Sa fin pas encore dite — résolue par un autre, ou reprise : le Sphinx surgit pour la lui dire, une fois.
+    const fin = c ? finDe(c, maintenant) : null
+    if (c && sienne && fin !== null && (sienne.ecouteeLe ?? 0) < fin) return avec({ champ: 'attend' })
+    if (c && estOuverte(c, maintenant)) {
+      const morceaux = this.morceauxDeLaCommune(c)
+      const moment = this.moment()
+      const k = habitue && morceaux && moment ? morceauADonner(morceaux.length, etat.parts, profileId, aujourdhui, hasardDe(`${profileId}|${aujourdhui}|morceau`)) : null
+      if (k !== null) {
+        pose.aDonner = { rang: c.rang, enigme: c.enigme, divin: moment!, morceau: k, quand: maintenant }
+        return avec({ champ: 'attend' })
+      }
+      if (sienne?.morceaux.some(m => m.vuLe === null)) return avec({ champ: 'attend' })
+      return avec(sienne ? { champ: 'epingle' } : {})
+    }
+    // Aucune ouverte : une neuve, à un habitué, le jour le permettant (une par jour au plus), un Divin attendant ses mots.
+    if (!habitue || !uneNeuvePeutSOuvrir(c, aujourdhui, maintenant)) return avec({})
+    const moment = this.moment()
+    if (!moment) return avec({})
+    const rang = (c?.rang ?? 0) + 1
+    const enigme = choisirLaCommune(this.enigmes, etat.posees, hasardDe(`commune|${rang}`))
+    const morceaux = enigme ? morceauxDe(enigme) : null
+    if (!enigme || !morceaux) return avec({})
+    const k = morceauADonner(morceaux.length, new Map(), profileId, aujourdhui, hasardDe(`${profileId}|${aujourdhui}|morceau`))!
+    pose.aOuvrir = { rang, enigme: enigme.numero, ouverte: aujourdhui, quand: maintenant }
+    pose.aDonner = { rang, enigme: enigme.numero, divin: moment, morceau: k, quand: maintenant }
+    return avec({ champ: 'attend' })
+  }
+
+  /**
+   * L'énigme déchirée telle qu'il la voit, s'il en tient un morceau : ses morceaux en clair, des autres seulement qui
+   * les tient — ses amis d'abord —, ce que chacun a tenté, avec son prénom (le choix du propriétaire du 9 décembre
+   * 2026) ; close, tous ses morceaux, sa solution, son numéro et son livre, qui l'a dite et le mot qu'elle lui a soufflé.
+   * Rien de sa réponse avant (ni solution, ni clé, ni numéro, ni lien), jamais ses réponses acceptées : comme une visite.
+   * Les fiches de tous d'un aller-retour au plus (`byIds`), nommées par `nomsAffiches` (invariant 17).
+   */
+  private async vueDeLaCommune(profileId: string, amis: ReadonlySet<string>): Promise<CommuneDuSphinx | undefined> {
+    const etat = this.commune?.etat
+    const c = etat?.commune
+    const sienne = c ? etat.parts.get(profileId) : undefined
+    const e = c ? this.enigme(c.enigme) : undefined
+    const morceaux = c ? this.morceauxDeLaCommune(c) : null
+    if (!etat || !c || !sienne || !e || !morceaux) return undefined
+    const maintenant = this.deps.maintenant()
+    const fin = finDe(c, maintenant)
+    const close = fin !== null
+    const lignes = lignesDe(e)
+    const autres = [...etat.parts.values()].filter(p => p.profileId !== profileId)
+    const fiches = await this.fichesDe([...etat.parts.keys(), ...(c.par ? [c.par] : [])])
+    const marques = nomsAffiches([...fiches.values()].map(f => ({ id: f.id, name: f.name, avatar: f.avatar, legendaire: f.legendaire ?? null })))
+    const habitue = (id: string): HabitueDuSphinx | null => {
+      const f = fiches.get(id)
+      if (!f) return null
+      return { id, nom: marques.get(id) ?? f.name, avatar: this.deps.profiles.avatarPorte(f), ...(amis.has(id) && { ami: true as const }), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(f)) }
+    }
+    const vus: MorceauDuSphinx[] = morceaux.map((m, k) => {
+      const sien = sienne.morceaux.find(x => x.k === k)
+      const quandIlLeTient = (p: PartDUnHabitue) => p.morceaux.find(x => x.k === k)?.le ?? Infinity
+      const tenants = autres
+        .filter(p => quandIlLeTient(p) < Infinity)
+        .sort((a, b) => Number(amis.has(b.profileId)) - Number(amis.has(a.profileId)) || quandIlLeTient(a) - quandIlLeTient(b))
+      return {
+        rang: k + 1,
+        ...((sien || close) && { lignes: m.map(i => lignes[i]) }),
+        ...(sien && { sien: true as const }),
+        ...(sien && sien.vuLe === null && { neuf: true as const }),
+        combien: tenants.length,
+        qui: tenants.slice(0, TENANTS_NOMMES).flatMap(p => habitue(p.profileId) ?? []),
+      }
+    })
+    const tentatives: TentativeDuSphinx[] = [...etat.parts.values()]
+      .flatMap(p => {
+        const qui = habitue(p.profileId)
+        return qui ? p.tentatives.map(t => ({ ...qui, texte: t.texte, verdict: t.verdict, le: t.le })) : []
+      })
+      .sort((a, b) => b.le - a.le)
+      .slice(0, TENTATIVES_MONTREES)
+    const cle = (close && c.divin) || this.moment() || c.divin || ''
+    const p = e.probleme
+    const recueil = p ? p.source.texte : laReserve().recueil
+    const lien = p ? p.source.lien : e.facSimile
+    const legende = c.divin ? this.legende(c.divin) : null
+    const texteDuMot = sienne.mot !== null && legende ? motsDeLaLegende(legende)[sienne.mot]?.texte : undefined
+    const par = c.par ? habitue(c.par) : null
+    return {
+      rang: c.rang,
+      etat: !close ? 'ouverte' : c.closeLe !== null && c.issue === 'resolue' ? 'resolue' : 'reprise',
+      sorte: e.sorte,
+      ...(p && { probleme: { titre: p.titre, ...(p.figure && { figure: p.figure }), ...(p.aide && { aide: p.aide }) } }),
+      morceaux: vus,
+      essaisRestants: Math.max(0, ESSAIS_PAR_HABITUE - sienne.essais),
+      tentatives,
+      participants: etat.parts.size,
+      divin: { key: cle, nom: leDivin(cle)?.nom ?? '' },
+      source: { recueil, ...(close && !p && e.page && { page: e.page }), ...(close && lien && { facSimile: lien }) },
+      ...(close && {
+        numero: e.numero,
+        solution: e.solution,
+        ...(e.cle && { cle: e.cle }),
+        ...(p && { explication: p.explication }),
+        ...(par && { par }),
+        ...(sienne.mot !== null && texteDuMot !== undefined && { mot: { index: sienne.mot, texte: texteDuMot } }),
+        ...((sienne.ecouteeLe ?? 0) < fin! && { finADire: true as const }),
+      }),
+    }
+  }
+
+  /**
+   * Un geste sur l'énigme déchirée (`{ geste, commune, reponse? }`) : l'écouter — ses morceaux montrés, sa fin dite —, la
+   * remettre à plus tard, ou répondre. Trois réponses chacun ; une qui brûle ne coûte rien, ni une déjà tentée — par lui
+   * ou par un autre. La bonne la clôt pour tous : un mot que personne n'a dans la phrase du Divin du moment, le même à
+   * chacun. Pas de langue au chat : elle est à tous, le Sphinx la reprend de lui-même au bout de sept jours. Une écriture
+   * de l'énigme à la fois (`#commune`), derrière la sienne : deux bonnes réponses au même instant n'en closent qu'une.
+   */
+  private gesteDeLaCommune(profileId: string, corps: { geste: GesteDuSphinx; commune: number; reponse?: string }): Promise<VerdictDeLaCommune | RefusDuSphinx> {
+    return this.unALaFois(profileId, () =>
+      this.unALaFois('#commune', async (): Promise<VerdictDeLaCommune | RefusDuSphinx> => {
+        await this.pret()
+        const etat = this.commune?.etat
+        const c = etat?.commune
+        if (!etat || !c || c.rang !== corps.commune) return { refus: 409, error: 'Cette énigme n’est plus celle du Sphinx : recharge la page.' }
+        const sienne = etat.parts.get(profileId)
+        if (!sienne) return { refus: 404, error: 'Tu n’as pas encore de morceau de cette énigme : le Sphinx passera sur ton accueil.' }
+        const maintenant = this.deps.maintenant()
+        const fin = (verdict: Pick<VerdictDeLaCommune, 'verdict' | 'dejaDite' | 'parUnAutre' | 'retrouvee'>) => this.verdictDeLaCommune(profileId, corps.geste, verdict)
+        if (corps.geste === 'chat') return { refus: 400, error: 'Cette énigme est à vous tous : le Sphinx la reprendra de lui-même au bout de sept jours.' }
+        if (corps.geste !== 'repondre') {
+          await this.deps.profiles.entendreLaCommuneDuSphinx(profileId, c.rang, maintenant)
+          this.retoucherSaPart(profileId, p => ({ ...p, ecouteeLe: maintenant, morceaux: p.morceaux.map(m => ({ ...m, vuLe: maintenant })) }))
+          return fin({})
+        }
+        if (!estOuverte(c, maintenant)) return { refus: 409, error: 'Cette énigme est close : le Sphinx en posera une autre.' }
+        if (sienne.essais >= ESSAIS_PAR_HABITUE) return { refus: 409, error: 'Tu as donné tes trois réponses : les autres peuvent encore la trouver.' }
+        const e = this.enigme(c.enigme)
+        if (!e) return { refus: 404, error: 'Cette énigme n’est plus dans le livre du Sphinx : recharge la page.' }
+        const lu = lireLaReponse(e, corps.reponse ?? '')
+        if ('refus' in lu) return { refus: 400, error: lu.refus }
+        const verdict = jugerLaReponse(e, lu.lue)
+        if (verdict === 'juste') return this.resoudreLaCommune(profileId, c, sienne, maintenant, fin)
+        // Déjà tentée — par lui ou par un autre : redite, elle ne coûte rien, et le groupe le savait.
+        const deja = dejaTentee(etat.parts, lu.lue)
+        if (deja) return fin({ verdict: deja.verdict, dejaDite: true })
+        const tentative: TentativeLue = { texte: tronquer(corps.reponse ?? '', REPONSE_MAX).trim(), lue: lu.lue, verdict, le: maintenant }
+        const apres = { essais: sienne.essais + (verdict === 'faux' ? 1 : 0), tentatives: [...sienne.tentatives, tentative] }
+        const ecrit = await this.deps.profiles.tenterLaCommuneDuSphinx(profileId, c.rang, { essais: sienne.essais, tentatives: sienne.tentatives.length }, apres)
+        if (!ecrit) {
+          // Écrite entre-temps — l'autre serveur d'une mise en ligne, l'énigme close : l'état se relit, la page aussi.
+          this.garderLaCommune(await this.deps.profiles.communeDuSphinx())
+          return { refus: 409, error: 'Le Sphinx a déjà entendu ce geste : recharge la page.' }
+        }
+        this.retoucherSaPart(profileId, p => ({ ...p, essais: apres.essais, tentatives: apres.tentatives }))
+        return fin({ verdict })
+      }),
+    )
+  }
+
+  /** Sa part, retouchée en mémoire après une écriture qui ne relit pas l'état de tous. */
+  private retoucherSaPart(profileId: string, retouche: (p: PartDUnHabitue) => PartDUnHabitue): void {
+    const gardee = this.commune
+    const p = gardee?.etat.parts.get(profileId)
+    if (!gardee || !p) return
+    const parts = new Map(gardee.etat.parts)
+    parts.set(profileId, retouche(p))
+    this.commune = { ...gardee, etat: { ...gardee.etat, parts } }
+  }
+
+  /**
+   * La bonne réponse : l'énigme se clôt à son nom, et chacun de ceux qui en tiennent un morceau reçoit le même mot — un
+   * que personne n'a dans la phrase du Divin du moment (`motDeLaCommune`, sur la graine de l'énigme). Une autre bonne
+   * réponse arrivée avant elle, de l'autre serveur, l'a déjà close : la sienne est juste, sans rien écrire de plus.
+   */
+  private async resoudreLaCommune(
+    profileId: string,
+    c: CommuneLue,
+    sienne: PartDUnHabitue,
+    maintenant: number,
+    fin: (v: Pick<VerdictDeLaCommune, 'verdict' | 'parUnAutre' | 'retrouvee'>) => Promise<VerdictDeLaCommune>,
+  ): Promise<VerdictDeLaCommune> {
+    const moment = this.moment()
+    const legende = moment ? this.legende(moment) : null
+    const caches = legende ? cachesDe(legende) : []
+    const deTous = (moment && this.motsDeTous().get(moment)) || new Set<number>()
+    const mot = moment && legende ? motDeLaCommune(caches, deTous, hasardDe(`commune|${c.rang}|mot`)) : null
+    const { gagne, etat } = await this.deps.profiles.resoudreLaCommuneDuSphinx(profileId, {
+      rang: c.rang,
+      quand: maintenant,
+      divin: mot !== null ? moment : null,
+      mot,
+      essais: sienne.essais + 1,
+    })
+    this.garderLaCommune(etat)
+    if (!gagne || mot === null || !moment) return fin({ verdict: 'juste', ...(!gagne && { parUnAutre: true as const }) })
+    await this.ajouterLeMotDeTous(moment, mot, [...etat.parts.keys()], maintenant)
+    const retrouvee = caches.every(i => i === mot || deTous.has(i))
+    return fin({ verdict: 'juste', ...(retrouvee && { retrouvee: true as const }) })
+  }
+
+  /**
+   * Le mot d'une énigme résolue, à tous ceux qui en tenaient un morceau, dans la mémoire des mots de tous : le premier
+   * instant de ce mot, ses trouveurs — l'annonce d'une phrase retrouvée et « À qui demander » les lisent —, sans relire
+   * la base. Les fiches de ceux qui n'y étaient pas encore d'un aller-retour au plus.
+   */
+  private async ajouterLeMotDeTous(divin: string, mot: number, ids: readonly string[], maintenant: number): Promise<void> {
+    if (!this.mots) return
+    if (!this.mots.has(divin)) this.mots.set(divin, new Set())
+    this.mots.get(divin)!.add(mot)
+    const cle = `${divin}|${mot}`
+    if (!this.premiers.has(cle)) this.premiers.set(cle, maintenant)
+    const deCeDivin = [...(this.trouveurs.get(divin) ?? [])]
+    const nouveaux = ids.filter(id => !deCeDivin.some(t => t.id === id))
+    const fiches = await this.fichesDe(nouveaux).catch(() => new Map<string, FicheDUnTrouveur>())
+    for (const t of deCeDivin) if (ids.includes(t.id) && !t.places.includes(mot)) t.places = [...t.places, mot]
+    for (const id of nouveaux) {
+      const f = fiches.get(id)
+      if (f) deCeDivin.push({ id: f.id, name: f.name, avatar: f.avatar, legendaire: f.legendaire ?? null, le: maintenant, places: [mot] })
+    }
+    this.trouveurs.set(divin, deCeDivin)
+  }
+
+  /** Ce qu'un geste sur l'énigme déchirée rend : son verdict, l'énigme telle qu'il la voit, et la phrase de son Divin. */
+  private async verdictDeLaCommune(
+    profileId: string,
+    geste: GesteDuSphinx,
+    verdict: Pick<VerdictDeLaCommune, 'verdict' | 'dejaDite' | 'parUnAutre' | 'retrouvee'>,
+  ): Promise<VerdictDeLaCommune> {
+    const [lignes, amis] = await Promise.all([this.deps.profiles.visitesDuSphinx(profileId), this.deps.campagne.amisDe(profileId).catch((): string[] => [])])
+    const commune = await this.vueDeLaCommune(profileId, new Set(amis))
+    const porte = new Set(this.deps.profiles.divinsOf(profileId))
+    const phrase = commune?.divin.key ? this.phraseDe(commune.divin.key, lignes, porte) : null
+    return { accuse: true, geste, ...verdict, commune: commune!, phrase }
+  }
+
+  /**
    * `GET /api/joueur/sphinx` : la visite du jour s'il y en a une — tirée et
    * figée à cette lecture si personne ne l'a encore fait —, la phrase du Divin
    * du moment telle qu'il la voit, et les phrases reconstituées. Pour tout
@@ -1234,16 +1623,21 @@ export class Sphinx {
       ])
       const activites = activiteDesJours({ ...duJour, ...deCampagne, soirees })
       const decision = this.decider(profileId, aujourdhui, activites, lignes)
-      const siennes = decision.aPoser ? await this.poser(profileId, decision.aPoser) : lignes
+      const siennes = (await this.appliquer(profileId, decision)) ?? lignes
       const jours = joursJoues(activites, aujourdhui)
       const vue = this.vue(profileId, aujourdhui, siennes)
       // Chaque phrase dit à qui demander ses mots, en aperçu : la page du Sphinx, que l'album lit — un verdict ne le redit pas.
-      const [phrase, ...reconstituees] = await this.avecQui([vue.phrase, ...vue.reconstituees], profileId, new Set(amis))
+      const [[phrase, ...reconstituees], commune] = await Promise.all([
+        this.avecQui([vue.phrase, ...vue.reconstituees], profileId, new Set(amis)),
+        this.dechiree ? this.vueDeLaCommune(profileId, new Set(amis)) : undefined,
+      ])
       return {
         habitue: estHabitue(jours),
         joursJoues: jours,
         ...(dejaApparu(siennes) && { dejaApparu: true as const }),
         ...vue,
+        ...(commune && { commune }),
+        ...(siennes.some(l => estUnePartCommune(l) && l.ecouteeLe !== null) && { dechireeConnue: true as const }),
         phrase,
         reconstituees: reconstituees.flatMap(r => r ?? []),
       }
@@ -1389,12 +1783,20 @@ export class Sphinx {
     if (!e || !phrase) return null
     const close = estClose(ligne)
     const p = e.probleme
+    // Son numéro, sa page et le lien du fac-similé ne partent qu'avec sa solution (le 9 décembre 2026) : avec le recueil,
+    // ils menaient au livre, et le livre a sa clé — un vers partagé suffisait à retrouver l'énigme entière, réponse
+    // comprise. Le livre lui-même se dit toujours : il est du domaine public, et le Sphinx dit déjà « écrite en 1858 ».
+    const lien = p ? p.source.lien : e.facSimile
     const enigme: EnigmeDuSphinx = {
-      numero: e.numero,
+      ...(close && { numero: e.numero }),
       sorte: e.sorte,
       vers: e.vers,
       // Un problème dit sa source à lui — un livre du domaine public, raconté avec nos mots —, pas le recueil de 1858.
-      source: p ? { recueil: p.source.texte, page: '', facSimile: p.source.lien ?? '' } : { recueil: laReserve().recueil, page: e.page, facSimile: e.facSimile },
+      source: {
+        recueil: p ? p.source.texte : laReserve().recueil,
+        ...(close && !p && e.page && { page: e.page }),
+        ...(close && lien && { facSimile: lien }),
+      },
       ...(p && { probleme: problemeVu(p) }),
       ...(p && e.difficulte === 'difficile' && { redoutable: true as const }),
       // La réponse ne part qu'une fois la visite close — d'un problème, avec sa solution pas à pas, et la bonne proposition.
@@ -1423,13 +1825,15 @@ export class Sphinx {
    * tire au verdict, du Divin qu'elle vise à cet instant (`divinVise`), et se
    * range sous lui.
    */
-  geste(profileId: string, brut: unknown): Promise<VerdictDuSphinx | RefusDuSphinx> {
-    const corps = (brut ?? {}) as { geste?: unknown; reponse?: unknown }
+  geste(profileId: string, brut: unknown): Promise<VerdictDuSphinx | VerdictDeLaCommune | RefusDuSphinx> {
+    const corps = (brut ?? {}) as { geste?: unknown; reponse?: unknown; commune?: unknown }
     if (!(GESTES_DU_SPHINX as readonly unknown[]).includes(corps.geste)) {
       return Promise.resolve({ refus: 400, error: 'Le Sphinx ne comprend pas ce geste : recharge la page.' })
     }
     const geste = corps.geste as GesteDuSphinx
     const reponse = typeof corps.reponse === 'string' ? tronquer(corps.reponse, REPONSE_MAX) : undefined
+    // Un geste sur l'énigme déchirée dit laquelle (son rang) : une page d'avant, qui ne le dit pas, joue sa visite.
+    if (this.dechiree && Number.isInteger(corps.commune)) return this.gesteDeLaCommune(profileId, { geste, commune: corps.commune as number, reponse })
     return this.unALaFois(profileId, async (): Promise<VerdictDuSphinx | RefusDuSphinx> => {
       const maintenant = this.deps.maintenant()
       const aujourdhui = jourDe(maintenant)

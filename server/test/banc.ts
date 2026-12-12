@@ -116,10 +116,12 @@ export async function demarrer(opts: Partial<QuizServerOptions> = {}): Promise<B
   // de déposer ; `campagne-routine.test.ts` remet le délai de la production pour l'éprouver.
   // Et la vue d'ensemble du QG recomptée à chaque lecture (`vueDuQgGardeeMs`) : ses épreuves jouent, puis la relisent
   // aussitôt ; `qg-charge.test.ts` remet la minute de la production pour l'éprouver.
+  // Et le Sphinx seul à seul (`enigmeDechiree: false`) : allumée en ligne depuis le 9 décembre 2026, l'énigme déchirée
+  // ne pose plus de visite neuve, et les épreuves des visites les jouent encore ; les siennes l'allument.
   let reglages = opts
   const lancer = () =>
     // Sur une ligne : `cabinet-ouverture.test.ts` lit cet appel tel quel.
-    createQuizServer({ port, dbPath, quizDbUrl, admin: ADMIN, filetEnDeuxTemps: false, prechauffageAuProfil: false, fraicheurDesDuelsMs: 0, fraicheurDesLecturesMs: 0, pointDuMatinMs: null, publicationDesAjoutsMs: 0, vueDuQgGardeeMs: 0, ...reglages })
+    createQuizServer({ port, dbPath, quizDbUrl, admin: ADMIN, filetEnDeuxTemps: false, prechauffageAuProfil: false, fraicheurDesDuelsMs: 0, fraicheurDesLecturesMs: 0, pointDuMatinMs: null, publicationDesAjoutsMs: 0, vueDuQgGardeeMs: 0, enigmeDechiree: false, ...reglages })
   let server = await lancer()
   port = server.port
   const banc: Banc = {

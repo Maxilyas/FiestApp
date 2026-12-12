@@ -4,6 +4,19 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
+## L'énigme déchirée (depuis le 9 décembre 2026)
+
+Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan et sa maquette, `retours/2026-12-09/l-enigme-dechiree/` ; la décision, « L'énigme déchirée », `docs/architecture/decisions.md`). Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finit sous ses règles, puis le Sphinx ne pose plus que l'énigme déchirée.
+
+- **Une seule énigme à la fois, la même pour tous les habitués, déchirée en morceaux** : trois pour une charade et un problème à un nombre, trois ou quatre pour une énigme en vers. Seules celles qu'un morceau seul ne résout pas, au test à l'aveugle.
+- **L'intro, une fois** : « Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec. » — puis le parchemin paraît déchiré, son morceau parmi les autres. À qui ne l'a jamais vu, la présentation des Divins d'abord, sans le reproche. Ensuite, d'une réplique : « Ton morceau du jour. Les autres t'attendent quelque part… »
+- **Son morceau en clair, les autres chez qui ils sont** : « chez Tom et Inès », ses amis d'abord, ou « personne encore » ; un morceau de plus chaque jour où il passe, tant qu'il lui en manque — seul, il la tient entière en trois ou quatre jours ; à plusieurs, dès le premier.
+- **Trois essais chacun**, et **ce que le groupe a tenté**, sous le parchemin, la plus récente d'abord, avec le prénom de chacun : « non », ou « ça brûle ». Une réponse déjà tentée, par lui ou par un autre, ne coûte rien. Pas de langue au chat : l'énigme est à tous.
+- **« Envoyer mon morceau »** : le partage du téléphone, sinon la copie — ses vers seuls, sans numéro ni livre, et le lien de l'appli. Une image du morceau viendra ensuite.
+- **Résolue, le même mot pour tous ceux qui la tenaient** — un mot que personne n'avait dans la phrase du Divin du moment. « Exact » chez qui l'a dite ; chez les autres, à leur prochain accueil, une fois : « Inès me l'a dite. C'était … », le mot qui vole, « Vous étiez six : chacun reçoit le mot. » La suivante s'ouvre le lendemain.
+- **Sept jours sans que personne la dise** : le Sphinx la reprend, dit sa réponse à chacun, et pas de mot ce jour-là ; une autre s'ouvre le jour même.
+- Son numéro, son livre et le lien de sa page ne paraissent qu'avec sa solution, comme ceux d'une visite.
+
 ## Qui il visite, et quand
 
 - **Un habitué** : un profil qui a joué au moins quatre des sept derniers jours (heure de Paris), tous modes confondus — quiz du jour, campagne, Cabinet, soirées qui comptent. Les nombres vivent dans [les barèmes](../reference/baremes.md).
@@ -32,7 +45,9 @@ L'accueil s'assombrit, l'écran frissonne, du sable se lève ; la boîte monte d
 
 ## L'énigme
 
-En haut de l'écran — le clavier du téléphone monte par le bas : son numéro (« L'énigme n° … », ou « La charade n° … »), ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public, via Wikisource, le lien vers la page du fac-similé), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+En haut de l'écran — le clavier du téléphone monte par le bas : « L'énigme » ou « La charade », ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+
+Son numéro dans le livre (« L'énigme n° … ») et le lien vers sa page du fac-similé, sur Wikisource, ne paraissent qu'une fois l'énigme résolue, perdue ou abandonnée, avec sa solution — le serveur ne les envoie pas avant. Jusqu'au 9 décembre 2026, ils se montraient dès l'énigme posée : le lien menait à la page du livre, et le livre a sa clé ; les joueurs se partagent les énigmes, et un vers suffisait à retrouver l'énigme entière, réponse comprise. Un problème garde de même le lien de son livre pour la fin.
 
 - **Trois essais**, en trois losanges d'or qui s'éteignent un à un.
 - Une réponse **qui brûle** — proche, sans être la bonne — ne coûte pas d'essai : « Tu brûles… ». Une réponse déjà dite non plus.

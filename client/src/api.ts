@@ -45,7 +45,7 @@ import type { Envie } from '../../shared/envie'
 import type { NouveautesDeLaLoge, VusDeLaLoge } from '../../shared/piecesDeLaLoge'
 import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
-import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, QuiADesMotsDUnePhrase, VerdictDuSphinx } from '../../shared/sphinx'
+import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, QuiADesMotsDUnePhrase, VerdictDeLaCommune, VerdictDuSphinx } from '../../shared/sphinx'
 import type { DivinsDeTous, LegendeLue } from '../../shared/divins'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
 import type { PageDuPuitsAuQg, ReponsesContesteesAuQg, ReponseTrancheeAuQg } from '../../shared/qgPuits'
@@ -509,6 +509,12 @@ export const api = {
      */
     gesteDuSphinx: (geste: GesteDuSphinx, reponse?: string) =>
       req<VerdictDuSphinx>('/api/joueur/sphinx', { method: 'POST', body: JSON.stringify(reponse === undefined ? { geste } : { geste, reponse }) }),
+    /**
+     * Un geste sur l'énigme déchirée — l'écouter, la remettre à plus tard, répondre —, qui dit laquelle (son rang) : une
+     * page d'avant, qui ne le dit pas, joue sa visite. Pas de reprise au réveil non plus.
+     */
+    gesteDeLaCommune: (geste: GesteDuSphinx, commune: number, reponse?: string) =>
+      req<VerdictDeLaCommune>('/api/joueur/sphinx', { method: 'POST', body: JSON.stringify(reponse === undefined ? { geste, commune } : { geste, commune, reponse }) }),
     /** « La phrase est retrouvée : la lire » : la phrase entière d'un Divin que tous ont retrouvée, à lui pour de bon. */
     lirePhraseDuSphinx: (divin: string) => req<PhraseLueDuSphinx>('/api/joueur/sphinx/phrase', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** « La finir avec le Sphinx » : ses prochains mots viendront de cette phrase retrouvée ; `null`, du Divin du moment. */

@@ -260,6 +260,111 @@ test('la visite dit son arrivée au serveur, une fois le Sphinx à l’écran', 
   assert.match(source, /await arriver\(moi\)\s*\n(?:\s*\/\/.*\n)*\s*if \(v\.etat === 'proposee'\) void api\.joueur\.gesteDuSphinx\('surgir'\)\.catch\(\(\) => \{\}\)/)
 })
 
+// ── L'énigme déchirée ─────────────────────────────────────────────────────
+// Le plan du 9 décembre 2026 (`retours/2026-12-09/l-enigme-dechiree/`) : une seule énigme pour tous les habitués, en
+// morceaux. Le serveur ne lui envoie que les siens en clair (`sphinx-accueil.test.ts`) ; l'écran les montre, dit des
+// autres qui les tient, et ce que le groupe a tenté — sans langue au chat : elle est à tous.
+
+/** Une énigme déchirée telle qu'un habitué la reçoit : inventée, comme les photos (aucune pièce du livre). */
+function communeInventee(etat: 'ouverte' | 'resolue' = 'ouverte') {
+  const tom = { id: 't', nom: 'Tom', avatar: '🐻' }
+  const ines = { id: 'i', nom: 'Inès', avatar: '🐼', ami: true }
+  const max = { id: 'm', nom: 'Max', avatar: '🐸' }
+  const close = etat !== 'ouverte'
+  return {
+    rang: 3,
+    etat,
+    sorte: 'enigme',
+    morceaux: [
+      { rang: 1, ...(close && { lignes: ['Le premier vers des autres,'] }), combien: 2, qui: [ines, tom] },
+      { rang: 2, lignes: ['Un vers à lui,', 'et son second.'], sien: true, neuf: true, combien: 1, qui: [max] },
+      { rang: 3, ...(close && { lignes: ['Un vers de plus,'] }), combien: 5, qui: [ines, tom, max] },
+      { rang: 4, ...(close && { lignes: ['Le dernier vers.'] }), combien: 0, qui: [] },
+    ],
+    essaisRestants: 2,
+    tentatives: [
+      { ...ines, texte: 'le reflet', verdict: 'brulant', le: 3 },
+      { ...tom, texte: 'la lune', verdict: 'faux', le: 2 },
+    ],
+    participants: 6,
+    divin: { key: 'dv:chronos', nom: 'Chronos' },
+    source: { recueil: 'Un recueil inventé, publié par Personne (Personne), Paris, 1858', ...(close && { page: '3', facSimile: 'https://fr.wikisource.org/' }) },
+    ...(close && { numero: '999', solution: 'Une réponse inventée', par: ines }),
+  }
+}
+
+test('l’énigme déchirée : ses morceaux en clair, des autres qui les tient, ce que le groupe a tenté — et rien de la réponse', async () => {
+  const props = { valeur: '', faux: false, onValeur: () => {}, onRepondre: () => {}, onPlusTard: () => {}, onPartager: () => {} }
+  const html = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDechire', { commune: communeInventee(), ...props }))
+  assert.match(html, /L’énigme déchirée/)
+  // Le sien, en clair, et neuf : « Ton morceau du jour » ; il sait qui d'autre le tient.
+  assert.match(html, /Ton morceau du jour/)
+  assert.match(html, /Un vers à lui,/)
+  assert.match(html, /2 sur 4/)
+  // Des autres, qui les tient — ses amis d'abord, comme le serveur les range —, jamais leurs lignes.
+  assert.doesNotMatch(html, /premier vers des autres|Un vers de plus|Le dernier vers/)
+  assert.match(html, /Morceau 1/)
+  assert.match(html, /chez .*Inès.* et .*Tom/)
+  assert.match(html, /chez .*Inès.*, .*Tom.*, .*Max.* et 2 autres/)
+  assert.match(html, /personne encore/)
+  // Ses essais, le champ nommé, jamais de focus d'office ; « Plus tard », et ses morceaux à envoyer — pas de langue au chat.
+  assert.match(html, /aria-label="2 essais restants"/)
+  assert.match(html, /<label[^>]*for="sx-reponse"[^>]*>Ta réponse<\/label>/)
+  assert.doesNotMatch(html, /autofocus/i)
+  assert.match(html, />Plus tard</)
+  assert.match(html, />Envoyer mon morceau</)
+  assert.doesNotMatch(html, /langue au chat/)
+  // Ce que le groupe a tenté, la plus récente d'abord, chacun son prénom : une fausse dit « non », une qui brûle le dit.
+  assert.match(html, /Ce que vous avez tenté/)
+  assert.match(html, /Inès[\s\S]*le reflet[\s\S]*ça brûle[\s\S]*Tom[\s\S]*la lune[\s\S]*non/)
+  // Rien de sa réponse, ni son numéro, ni le lien de son livre, tant qu'elle est ouverte.
+  assert.doesNotMatch(html, /n° |Wikisource|Une réponse inventée/)
+
+  // Close : tous ses morceaux en clair, son numéro, son livre et sa réponse ; plus de champ.
+  const close = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDechire', { commune: communeInventee('resolue'), ...props }))
+  assert.match(close, /Le premier vers des autres,[\s\S]*Un vers à lui,[\s\S]*Un vers de plus,[\s\S]*Le dernier vers\./)
+  assert.match(close, /n° 999/)
+  assert.match(close, /Wikisource/)
+  assert.match(close, /Une réponse inventée/)
+  assert.doesNotMatch(close, /id="sx-reponse"/)
+  assert.doesNotMatch(close, /Envoyer mon morceau/)
+})
+
+test('ses morceaux s’envoient en texte : ses lignes seules, sans numéro ni livre, et le lien de l’accueil', async () => {
+  const { texteDeSesMorceaux } = await import(url('components/Sphinx.tsx'))
+  const texte = texteDeSesMorceaux(communeInventee(), 'https://fiestapp.example/')
+  assert.match(texte, /Morceau 2 sur 4/)
+  assert.match(texte, /Un vers à lui,\net son second\./)
+  assert.doesNotMatch(texte, /premier vers des autres|Un vers de plus|Le dernier vers|1858|recueil/)
+  assert.match(texte, /https:\/\/fiestapp\.example\/$/)
+})
+
+test('l’énigme déchirée se joue d’une visite : sa fin dite une fois, l’intro une fois, et la page dit au serveur ce qu’elle a montré', async () => {
+  // Allumée en ligne avec ses écrans (le lot 3) ; le banc l'éteint d'office — ses épreuves des visites seul à seul les
+  // jouent encore —, et celles de l'énigme déchirée l'allument.
+  const { ENIGME_DECHIREE_EN_LIGNE } = await import('../src/core/enigmeDechiree')
+  assert.equal(ENIGME_DECHIREE_EN_LIGNE, true)
+  assert.match(lire('server/test/banc.ts'), /createQuizServer\(\{[^}]*enigmeDechiree: false, \.\.\.reglages \}\)/)
+  const source = lire('client/src/components/Sphinx.tsx')
+  // Une énigme déchirée à montrer : la visite surgit pour elle, ouverte ou close et pas encore dite.
+  assert.match(source, /etat === 'ouverte' \|\| c\.finADire/)
+  // Ce qui est neuf — un morceau, sa fin, l'intro — se dit au serveur une fois le Sphinx à l'écran, comme `surgir`.
+  assert.match(source, /await arriver\(moi\)\s*\n(?:\s*\/\/.*\n)*\s*if \(neuf\) void api\.joueur\.gesteDeLaCommune\('surgir', c\.rang\)\.catch\(\(\) => \{\}\)/)
+  // L'intro validée, une fois (`dechireeConnue`) ; ensuite, d'une réplique.
+  assert.match(source, /jeSaisTout: 'Je sais tout\. Vos petits messages\. Mes énigmes qui passent de main en main… et mes réponses avec\.'/)
+  assert.match(source, /if \(!d\.dechireeConnue\)/)
+  assert.match(source, /duJour: 'Ton morceau du jour\. Les autres t’attendent quelque part…'/)
+  // Résolue par un autre, ou reprise au bout de sept jours : le Sphinx le dit, et sa réponse.
+  assert.match(source, /if \(c\.finADire\) return finDeLaCommune\(moi, c, d\)/)
+  assert.match(source, /c\.etat === 'reprise'/)
+  // Un mot pour tous : la phrase d'un Divin retrouvée se lit, mais ne se finit plus avec lui — le même mot à chacun.
+  const debut = source.indexOf('const leMotATous')
+  const fin = source.indexOf('const finDeLaCommune')
+  assert.ok(debut > 0 && fin > debut, 'le mot de tous se dit avant la fin d’une énigme résolue par un autre')
+  assert.doesNotMatch(source.slice(debut, fin), /finirLaPhraseDuSphinx|'La finir avec toi'/)
+  assert.match(source.slice(debut, fin), /\['lire', 'La lire'\],\s*\['plus-tard', 'Pas maintenant'\]/)
+})
+
 // Le souhait du propriétaire, le 1er décembre 2026 : « à partir de la seconde visite, passer rapidement le texte ». Le
 // serveur dit si le Sphinx lui est déjà apparu (`dejaApparu`, `sphinx-accueil.test.ts`) ; ce qui suit ne se lit qu'au
 // code — le bouton et ce qu'il fait se photographient (`rendu-sphinx.ts`, le cas `passer`).

@@ -54,7 +54,8 @@
       ],
       "page": "442",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/476",
-      "note": "La strophe finit sur une virgule dans le livre."
+      "note": "La strophe finit sur une virgule dans le livre.",
+      "commune": false
     },
     {
       "numero": "32",
@@ -103,7 +104,8 @@
       ],
       "page": "129",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/163",
-      "note": "Un jeu sur les lettres : o-i-s-e-a-u."
+      "note": "Un jeu sur les lettres : o-i-s-e-a-u.",
+      "commune": false
     },
     {
       "numero": "8",
@@ -129,7 +131,8 @@
       ],
       "page": "7",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/41",
-      "note": "Des points au milieu des phrases : coquilles de l’édition ?"
+      "note": "Des points au milieu des phrases : coquilles de l’édition ?",
+      "commune": false
     },
     {
       "numero": "154",
@@ -228,7 +231,8 @@
         "reflet"
       ],
       "page": "250",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/284"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/284",
+      "commune": false
     },
     {
       "numero": "314",
@@ -253,7 +257,8 @@
         "promenade"
       ],
       "page": "190",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/224"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/224",
+      "commune": false
     },
     {
       "numero": "286",
@@ -281,7 +286,8 @@
         "rose"
       ],
       "page": "173",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/207"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/207",
+      "commune": false
     },
     {
       "numero": "16",
@@ -306,7 +312,8 @@
       ],
       "page": "14",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/48",
-      "note": "La plus célèbre : le père aux douze enfants."
+      "note": "La plus célèbre : le père aux douze enfants.",
+      "commune": false
     },
     {
       "numero": "435",
@@ -329,7 +336,8 @@
       ],
       "page": "263",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/297",
-      "note": "Tuer le temps."
+      "note": "Tuer le temps.",
+      "commune": false
     },
     {
       "numero": "146",
@@ -425,7 +433,8 @@
         "globe"
       ],
       "page": "35",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/69"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/69",
+      "commune": false
     },
     {
       "numero": "218",
@@ -485,7 +494,8 @@
       ],
       "page": "146",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/180",
-      "note": "« ou s’apprête » : sans doute « on s’apprête ». Coquille à vérifier."
+      "note": "« ou s’apprête » : sans doute « on s’apprête ». Coquille à vérifier.",
+      "commune": false
     },
     {
       "numero": "338",
@@ -541,7 +551,8 @@
       ],
       "page": "209",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/243",
-      "note": "« Rosses » : de mauvais chevaux."
+      "note": "« Rosses » : de mauvais chevaux.",
+      "commune": false
     },
     {
       "numero": "397",
@@ -592,7 +603,8 @@
       ],
       "page": "269",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/303",
-      "note": "« Six pieds » : six lettres. Le livre écrit « ….. »."
+      "note": "« Six pieds » : six lettres. Le livre écrit « ….. ».",
+      "commune": false
     },
     {
       "numero": "575",
@@ -641,7 +653,8 @@
         "futur"
       ],
       "page": "209",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/243"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/243",
+      "commune": false
     },
     {
       "numero": "711",
@@ -666,7 +679,8 @@
       ],
       "page": "447",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/481",
-      "note": "Des points au milieu des phrases : coquilles de l’édition ?"
+      "note": "Des points au milieu des phrases : coquilles de l’édition ?",
+      "commune": false
     },
     {
       "numero": "28",
@@ -702,7 +716,8 @@
           "imprime": "Vous avons",
           "corrige": "Nous avons"
         }
-      ]
+      ],
+      "commune": false
     },
     {
       "numero": "253",
@@ -725,7 +740,8 @@
         "zodiaque"
       ],
       "page": "152",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/186"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/186",
+      "commune": false
     },
     {
       "numero": "349",
@@ -925,7 +941,8 @@
       ],
       "page": "168",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/202",
-      "note": "Les chiffres arabes."
+      "note": "Les chiffres arabes.",
+      "commune": false
     },
     {
       "numero": "230",
@@ -1006,7 +1023,8 @@
       ],
       "page": "4",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/38",
-      "note": "Wikisource a corrigé « avois » (imprimé) en « avais ». Des points au milieu des phrases : la typographie du livre."
+      "note": "Wikisource a corrigé « avois » (imprimé) en « avais ». Des points au milieu des phrases : la typographie du livre.",
+      "commune": false
     },
     {
       "numero": "102",
@@ -1228,7 +1246,8 @@
           "imprime": "le gourmand, au sortir d’un table",
           "corrige": "Le gourmand, au sortir d’une table"
         }
-      ]
+      ],
+      "commune": false
     },
     {
       "numero": "631",
@@ -1675,7 +1694,8 @@
         "poids"
       ],
       "page": "201",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/235"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/235",
+      "commune": false
     },
     {
       "numero": "390",
@@ -1898,7 +1918,8 @@
         "araignee"
       ],
       "page": "98",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/132"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/132",
+      "commune": false
     },
     {
       "numero": "178",
@@ -1950,7 +1971,8 @@
         "feu"
       ],
       "page": "147",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/181"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/181",
+      "commune": false
     },
     {
       "numero": "250",
@@ -2056,7 +2078,8 @@
         "fil"
       ],
       "page": "295",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/329"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/329",
+      "commune": false
     },
     {
       "numero": "494",
@@ -2148,7 +2171,8 @@
         "eloquence"
       ],
       "page": "330",
-      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/364"
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/364",
+      "commune": false
     },
     {
       "numero": "552",
