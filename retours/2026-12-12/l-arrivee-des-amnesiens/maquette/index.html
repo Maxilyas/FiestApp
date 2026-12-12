@@ -40,8 +40,8 @@
   #prise .emoji { font-size: 46px; }
   #lumiere { left: 180px; top: 300px; width: 0; height: 0; }
   #lumiere > i { position: absolute; left: -140px; top: -140px; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 233, 170, 0.95) 0%, rgba(233, 196, 106, 0.6) 22%, rgba(233, 196, 106, 0) 62%); }
-  #toi { left: 180px; top: 300px; width: 0; height: 0; }
-  #toi > i { position: absolute; left: -62px; top: -62px; width: 124px; height: 124px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 74px; background: radial-gradient(circle at 40% 35%, #2b3352, #0b1630); box-shadow: 0 0 0 3px #e9c46a, 0 0 40px 12px rgba(233, 196, 106, 0.6); }
+  #halo { position: relative; width: 124px; height: 124px; margin: 0 auto; }
+  #halo > i { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 74px; background: radial-gradient(circle at 40% 35%, #2b3352, #0b1630); box-shadow: 0 0 0 3px #e9c46a, 0 0 40px 12px rgba(233, 196, 106, 0.6); }
   #surpris { left: -14px; top: 372px; width: 236px; height: 236px; transform-origin: 50% 100%; }
   #stupeur { left: 108px; top: 318px; width: 330px; height: 330px; transform-origin: 50% 100%; }
 
@@ -61,14 +61,18 @@
   #cartouche { left: 0; right: 0; top: 418px; text-align: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 31px; line-height: 1.15; color: #fbe7b5; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); }
 
   /* Le vortex dans l'épingle */
-  #vortex { inset: 0; background: #04060d; overflow: hidden; }
-  #aspire { position: absolute; inset: 0; width: 360px; height: 640px; transform-origin: 316px 218.5px; }
+  #vortex { inset: 0; background: #1a1412; overflow: hidden; }
+  #blocs { inset: 0; }
+  #blocs > i { position: absolute; background: url('accueil.png') 0 0 / 360px 640px; will-change: transform; }
+  #nuit { inset: 0; background: radial-gradient(circle at 316px 218.5px, #06141a 0%, #04060d 60%); }
   #trou { left: 316px; top: 218.5px; width: 0; height: 0; }
   #trou > i { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, #000 0 30%, rgba(0, 0, 0, 0.7) 48%, rgba(0, 0, 0, 0) 70%); }
-  #spirale { position: absolute; left: 316px; top: 218.5px; width: 0; height: 0; }
   #spirale > svg { position: absolute; left: -430px; top: -430px; width: 860px; height: 860px; overflow: visible; }
   #epingle { position: absolute; left: 316px; top: 218.5px; width: 0; height: 0; }
   #epingle > i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: #0b1630 url('amnesien.webp') 50% 42% / 46px 46px no-repeat; box-shadow: 0 0 0 2px #35a58f, 0 0 22px 6px rgba(53, 165, 143, 0.75); }
+  #final { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(90% 60% at 50% 46%, rgba(4, 8, 20, 0.88), rgba(4, 8, 20, 0.62)); }
+  #final p { margin: 0; text-align: center; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px; line-height: 1.12; color: #fbe7b5; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); }
+  #final span { margin-top: 10px; min-height: 54px; padding: 0 30px; display: grid; place-items: center; border-radius: 999px; background: #d9b563; color: #1a1412; font-weight: 800; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
   #carte-finale { inset: 0; width: 360px; height: 640px; }
   #flash { inset: 0; background: #eafffb; }
   #passer { right: 12px; top: 12px; min-height: 36px; padding: 0 14px; display: grid; place-items: center; border: 1px solid rgba(243, 236, 226, 0.45); border-radius: 999px; background: rgba(5, 10, 24, 0.6); color: #f3ece2; font-size: 13px; font-weight: 700; }
@@ -100,8 +104,7 @@
     <div id="lieu"></div>
     <div id="voleur"><img src="second-chapardeur.webp" alt="" /><div id="prise"><span></span></div></div>
     <div id="surpris" class="perso"><img src="second-surpris.webp" alt="" /></div>
-    <div id="stupeur" class="perso"><img src="chef-stupeur.webp" alt="" /></div>
-    <div id="toi"><i>🦊</i></div>
+    <div id="stupeur" class="perso"><img data-pose="stupeur" src="chef-stupeur.webp" alt="" /><img data-pose="menace" src="chef-menace.webp" alt="" /></div>
   </div>
 
   <div id="balayage"></div>
@@ -111,12 +114,14 @@
   <div id="cartouche"></div>
 
   <div id="vortex">
-    <img id="aspire" src="accueil.png" alt="" />
+    <div id="blocs"></div>
+    <div id="nuit"></div>
     <div id="spirale"><svg viewBox="-430 -430 860 860"></svg></div>
     <div id="trou"><i></i></div>
     <div id="epingle"><i></i></div>
   </div>
   <img id="carte-finale" src="carte.png" alt="" />
+  <div id="final"><div id="halo"><i>🦊</i></div><p>L’irréductible,<br />c’est toi.</p><span>Défendre la Terre</span></div>
   <div id="flash"></div>
   <div id="passer">Passer</div>
 </div>

@@ -1,32 +1,30 @@
-// L'arrivée des Amnésiens — maquette animée. Tout se pose par une fonction du temps (`poser(t)`), comme le montage de
-// la vidéo de promotion : la même seconde donne toujours la même image, et la vidéo se photographie image par image.
+// L'arrivée des Amnésiens — maquette animée, deuxième version (le 12 décembre 2026). Tout se pose par une fonction du
+// temps (`poser(t)`), comme le montage de la vidéo de promotion : la même seconde donne toujours la même image, et la
+// vidéo se photographie image par image.
+//
+// La trame, A + B : le signal pirate brouille l'accueil ; le chef rit, menace, oublie le mot de sa propre menace, que
+// son second lui souffle ; le casse en trois coupes, la jauge qui monte ; le second, pris sur le fait, dit le clin d'œil
+// à Astérix (le souhait du propriétaire) ; le chef ordonne d'aspirer « l'appli du savoir » ; l'accueil s'engouffre
+// morceau par morceau dans l'épingle de l'Invasion ; la carte s'ouvre, et « L'irréductible, c'est toi. »
 'use strict'
 
 // ── La trame : chaque moment, son début (en secondes) ─────────────────────
-const T = {
-  accueil: 0,
-  brouillage: 0.7,
-  mouahaha: 2.2,
-  menace: 5.3,
-  oubli: 8.4,
-  souffle: 10.8,
-  voila: 12.8,
-  casse: 15.6,
-  encore: 23.0,
-  quoi: 25.9,
-  toi: 27.3,
-  vortex: 30.1,
-  carte: 32.5,
-  fin: 34.0,
-}
+const COUPE = 1.85
+const T = { accueil: 0, brouillage: 0.6, mouahaha: 1.9, menace: 4.8, oubli: 7.7, souffle: 9.9, voila: 11.8, casse: 14.4 }
+T.encore = T.casse + 3 * COUPE
+T.resiste = T.encore + 3.45
+T.quoi = T.resiste + 3.0
+T.ordre = T.quoi + 1.25
+T.vortex = T.ordre + 2.7
+T.carte = T.vortex + 3.3
+T.toi = T.carte + 0.75
+T.fin = T.toi + 2.6
 const DUREE = T.fin
-const COUPE = (T.encore - T.casse) / 4
 
-/** Les quatre prises du casse : où, ce qu'ils emportent, ce qu'ils crient, où monte leur jauge. */
+/** Les trois prises du casse : où, ce qu'ils emportent, ce qu'ils crient, où monte leur jauge. */
 const PRISES = [
-  { lieu: 'Grèce', ancre: [1916, 1078], zoom: 1.25, prise: 'a² + b²', bulle: 'Le théorème de Pythagore !', jauge: 28 },
-  { lieu: 'Pays-Bas', ancre: [1650, 783], zoom: 1.6, prise: '🥞', bulle: 'La pâte à crêpes !', jauge: 52 },
-  { lieu: 'Pays nordiques', ancre: [1834, 508], zoom: 1.0, prise: '🦌', bulle: 'Les rennes du père Noël !', jauge: 78 },
+  { lieu: 'Grèce', ancre: [1916, 1078], zoom: 1.25, prise: 'a² + b²', bulle: 'Le théorème de Pythagore !', jauge: 34 },
+  { lieu: 'Pays nordiques', ancre: [1834, 508], zoom: 1.0, prise: '🦌', bulle: 'Les rennes du père Noël !', jauge: 68 },
   { lieu: 'Chez toi', ancre: [1584, 923], zoom: 2.1, prise: '🔑', bulle: 'Et où tu as mis tes clés !', jauge: 97 },
 ]
 
@@ -34,12 +32,15 @@ const PRISES = [
 const BULLES = [
   { de: T.mouahaha + 0.6, a: T.menace, texte: 'Mouahaha ! Terriens !', x: 180, y: 104, vers: 'bas' },
   { de: T.menace + 0.15, a: T.oubli, texte: 'Nous allons voler tout votre…', x: 180, y: 86, vers: 'bas' },
-  { de: T.oubli + 0.55, a: T.souffle, texte: '…votre… euh…', x: 180, y: 112, vers: 'bas' },
-  { de: T.souffle + 0.45, a: T.voila, texte: 'Savoir, chef.', x: 258, y: 338, vers: 'bas', pointe: '58%' },
+  { de: T.oubli + 0.5, a: T.souffle, texte: '…votre… euh…', x: 180, y: 112, vers: 'bas' },
+  { de: T.souffle + 0.4, a: T.voila, texte: 'Savoir, chef.', x: 258, y: 338, vers: 'bas', pointe: '58%' },
   { de: T.voila + 0.1, a: T.casse, texte: 'Voilà ! Tout votre SAVOIR !', x: 180, y: 86, vers: 'bas' },
   ...PRISES.map((p, i) => ({ de: T.casse + i * COUPE + 0.12, a: T.casse + (i + 1) * COUPE, texte: p.bulle, x: 180, y: 536, vers: 'sans' })),
-  { de: T.encore + 0.5, a: T.quoi, texte: 'Chef… quelqu’un sait encore !', x: 152, y: 306, vers: 'bas', pointe: '34%' },
-  { de: T.quoi + 0.1, a: T.toi, texte: 'QUOI ?!', x: 262, y: 262, vers: 'bas' },
+  // Le clin d'œil à Astérix, en deux bulles : d'une traite, la phrase ne tient pas sur un téléphone.
+  { de: T.encore + 0.5, a: T.resiste, texte: 'Chef… un village peuplé d’irréductibles Gaulois…', x: 172, y: 282, vers: 'bas', pointe: '26%', large: 290 },
+  { de: T.resiste, a: T.quoi, texte: '…résiste encore et toujours à l’envahisseur !', x: 172, y: 282, vers: 'bas', pointe: '26%', large: 290 },
+  { de: T.quoi + 0.08, a: T.ordre, texte: 'QUOI ?!', x: 262, y: 262, vers: 'bas' },
+  { de: T.ordre + 0.1, a: T.vortex, texte: 'Alors aspirez leur appli du savoir !', x: 196, y: 236, vers: 'bas', pointe: '74%', large: 250 },
 ]
 
 // ── Les outils ────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ const hasard = n => {
 
 // ── Les pièces ────────────────────────────────────────────────────────────
 const el = {}
-for (const id of ['accueil', 'bandes', 'teinte', 'balayage', 'tampon', 'transmission', 'chef', 'second', 'casse', 'monde', 'lieu', 'voleur', 'prise', 'lumiere', 'toi', 'surpris', 'stupeur', 'jauge', 'bulle', 'cartouche', 'vortex', 'aspire', 'spirale', 'epingle', 'carte-finale', 'flash', 'passer']) el[id] = $(id)
+for (const id of ['accueil', 'bandes', 'teinte', 'balayage', 'tampon', 'transmission', 'chef', 'second', 'casse', 'monde', 'lieu', 'voleur', 'prise', 'lumiere', 'surpris', 'stupeur', 'jauge', 'bulle', 'vortex', 'blocs', 'nuit', 'spirale', 'trou', 'epingle', 'carte-finale', 'final', 'halo', 'flash', 'passer']) el[id] = $(id)
 const BANDES = 14
 for (let i = 0; i < BANDES; i++) {
   const b = document.createElement('i')
@@ -77,6 +78,40 @@ for (let i = 0; i < BANDES; i++) {
   b.style.backgroundPosition = `0 ${-i * h}px`
   el.bandes.appendChild(b)
 }
+
+// L'épingle de l'Invasion sur l'accueil, à droite de « Seul » : c'est elle qui aspire tout.
+const EPINGLE = [316, 218.5]
+// L'accueil en morceaux — sa tête, ses bandeaux, chaque bouton, son menu : « même l'application du savoir se fait
+// absorber » (le propriétaire). [x, y, largeur, hauteur], lus sur la capture en 360 × 640.
+const MORCEAUX = [
+  [0, 0, 360, 86], // l'avatar, le prénom, le niveau, « Amis »
+  [16, 90, 328, 58], // « À la une »
+  [16, 150, 328, 50], // les missions du jour
+  [16, 206, 270, 28], // « Seul »
+  [16, 238, 328, 51], // la campagne
+  [16, 289, 328, 49], // le quiz du jour
+  [16, 338, 328, 48], // le défi de la semaine
+  [16, 386, 328, 49], // les duels
+  [16, 435, 328, 52], // le Cabinet de curiosités
+  [16, 488, 328, 26], // « Entre amis »
+  [16, 514, 165, 56], // créer un salon
+  [181, 514, 163, 56], // rejoindre une soirée
+  [0, 574, 360, 66], // le menu
+]
+const blocs = MORCEAUX.map(([x, y, l, h]) => {
+  const b = document.createElement('i')
+  Object.assign(b.style, { left: `${x}px`, top: `${y}px`, width: `${l}px`, height: `${h}px`, backgroundPosition: `${-x}px ${-y}px` })
+  el.blocs.appendChild(b)
+  const cx = x + l / 2 - EPINGLE[0]
+  const cy = y + h / 2 - EPINGLE[1]
+  return { el: b, cx, cy, rayon: Math.hypot(cx, cy), angle: Math.atan2(cy, cx) }
+})
+// Les plus proches de l'épingle partent les premiers.
+const ORDRE = [...blocs].sort((a, b) => a.rayon - b.rayon)
+const DEPART_DES_BLOCS = 0.55
+const ECART_DES_BLOCS = 0.15
+const VOL_D_UN_BLOC = 0.85
+
 // La spirale du vortex : six bras en spirale logarithmique, d'or et de vert d'eau, fins au centre et larges au bord.
 {
   const svg = el.spirale.querySelector('svg')
@@ -105,7 +140,6 @@ for (let i = 0; i < BANDES; i++) {
   }
   svg.style.filter = 'blur(1.6px)'
 }
-el.trou = $('trou')
 const poses = (perso, pose) => {
   for (const img of perso.querySelectorAll('img[data-pose]')) img.style.display = img.dataset.pose === pose ? '' : 'none'
 }
@@ -117,7 +151,7 @@ function poser(t) {
   const brouille = t >= T.brouillage && t < T.mouahaha + 0.25
   voir(el.bandes, brouille)
   if (brouille) {
-    const force = t < T.mouahaha ? entre(t, T.brouillage, T.brouillage + 1.1) : 1
+    const force = t < T.mouahaha ? entre(t, T.brouillage, T.brouillage + 0.9) : 1
     const pas = Math.floor(t / 0.07)
     ;[...el.bandes.children].forEach((b, i) => {
       const saute = hasard(pas * 17 + i) < 0.22 + 0.5 * force
@@ -127,7 +161,7 @@ function poser(t) {
   }
   voir(el.teinte, t >= T.brouillage && t < T.mouahaha + 0.25, 0.75 * entre(t, T.brouillage, T.mouahaha))
   voir(el.balayage, t >= T.brouillage && t < T.casse, t < T.mouahaha ? 0.7 * entre(t, T.brouillage, T.brouillage + 0.6) : 0.5)
-  voir(el.tampon, t >= T.brouillage + 0.35 && t < T.mouahaha && (t - T.brouillage) % 0.42 < 0.3)
+  voir(el.tampon, t >= T.brouillage + 0.3 && t < T.mouahaha && (t - T.brouillage) % 0.42 < 0.3)
 
   // La transmission : le chef monte, rit, menace, oublie ; son second lui souffle.
   const enTransmission = t >= T.mouahaha && t < T.casse
@@ -170,12 +204,12 @@ function poser(t) {
     }
   }
 
-  // Le casse : quatre coupes, la jauge qui monte ; puis la lumière qui reste, et toi.
+  // Le casse : trois coupes, la jauge qui monte ; puis la lumière qui reste, et l'ordre du chef.
   const enCasse = t >= T.casse && t < T.vortex
   voir(el.casse, enCasse)
   let jauge = 0
   if (enCasse) {
-    const k = Math.min(3, Math.floor((t - T.casse) / COUPE))
+    const k = Math.min(PRISES.length - 1, Math.floor((t - T.casse) / COUPE))
     const coupe = t < T.encore
     const p = coupe ? PRISES[k] : null
     const dans = coupe ? (t - T.casse - k * COUPE) / COUPE : 0
@@ -201,35 +235,30 @@ function poser(t) {
       const avant = k === 0 ? 0 : PRISES[k - 1].jauge
       jauge = mix(avant, p.jauge, doux(entre(dans, 0.25, 0.7)))
     } else {
-      // Leur premier recul : un cran de moins quand ils découvrent qu'il reste quelqu'un.
-      jauge = t < T.encore + 0.9 ? 97 : 96
+      // Leur premier recul : un cran de moins quand le chef comprend qu'il reste quelqu'un.
+      jauge = t < T.quoi ? 97 : 96
     }
-    // La lumière qui reste, sur la France.
+    // La lumière qui reste, sur la France : le village.
     const reste = t >= T.encore
     voir(el.lumiere, reste)
-    if (reste) {
-      const grand = entre(t, T.toi, T.toi + 0.7)
-      const bat = 1 + 0.12 * Math.sin((t - T.encore) * 6.5)
-      el.lumiere.style.transform = `scale(${(mix(0.24, 1.25, sortie(grand)) * (grand > 0 ? 1 : bat)).toFixed(4)})`
-    }
-    // Le second, pris sur le fait ; le chef n'en revient pas ; ils reculent devant toi.
-    const recul = sortie(entre(t, T.toi, T.toi + 0.6))
-    voir(el.surpris, reste, 1 - 0.75 * recul)
+    if (reste) el.lumiere.style.transform = `scale(${(0.26 * (1 + 0.12 * Math.sin((t - T.encore) * 6.5))).toFixed(4)})`
+    // Le second, pris sur le fait ; le chef n'en revient pas, puis donne son ordre, le doigt vers nous.
+    voir(el.surpris, reste)
     if (reste) {
       const saut = rebond(entre(t, T.encore + 0.05, T.encore + 0.45))
-      el.surpris.style.transform = `translate(${(-70 * recul).toFixed(2)}px, ${(mix(260, 0, saut) + 30 * recul).toFixed(2)}px)`
+      el.surpris.style.transform = `translateY(${mix(260, 0, saut).toFixed(2)}px)`
     }
-    voir(el.stupeur, t >= T.quoi, 1 - 0.75 * recul)
+    voir(el.stupeur, t >= T.quoi)
     if (t >= T.quoi) {
+      poses(el.stupeur, t < T.ordre ? 'stupeur' : 'menace')
       const pop = rebond(entre(t, T.quoi, T.quoi + 0.32))
-      const tremble = t < T.toi ? 3 * Math.sin((t - T.quoi) * 40) * (1 - entre(t, T.quoi, T.quoi + 0.7)) : 0
-      el.stupeur.style.transform = `translate(${(tremble + 90 * recul).toFixed(2)}px, ${(mix(300, 0, pop) + 30 * recul).toFixed(2)}px)`
+      const tremble = t < T.ordre ? 3 * Math.sin((t - T.quoi) * 40) * (1 - entre(t, T.quoi, T.quoi + 0.7)) : 0
+      const penche = t >= T.ordre ? mix(1, 1.1, sortie(entre(t, T.ordre, T.ordre + 0.4))) : 1
+      el.stupeur.style.transform = `translate(${tremble.toFixed(2)}px, ${mix(300, 0, pop).toFixed(2)}px) scale(${penche.toFixed(4)})`
     }
-    voir(el.toi, t >= T.toi + 0.25)
-    if (t >= T.toi + 0.25) el.toi.style.transform = `scale(${rebond(entre(t, T.toi + 0.25, T.toi + 0.7)).toFixed(4)})`
   }
   // La jauge du jeu : elle monte ici ; on la verra descendre à chaque bonne réponse.
-  const avecJauge = t >= T.casse && t < T.toi
+  const avecJauge = t >= T.casse && t < T.vortex
   voir(el.jauge, avecJauge, t >= T.encore && (t - T.encore) % 0.5 < 0.12 ? 0.45 : 1)
   if (avecJauge) {
     el.jauge.querySelector('b').textContent = `${Math.round(jauge)} %`
@@ -246,41 +275,57 @@ function poser(t) {
     const p = entre(t, b.de, b.de + 0.2)
     el.bulle.style.left = `${b.x}px`
     el.bulle.style.top = `${b.y}px`
-    el.bulle.style.width = 'max-content'
+    el.bulle.style.width = b.large ? `${b.large}px` : 'max-content'
     el.bulle.style.transform = `translateX(-50%) scale(${mix(0.6, 1, rebond(p)).toFixed(4)})`
     el.bulle.style.opacity = String(entre(t, b.de, b.de + 0.1))
   }
-  voir(el.cartouche, t >= T.toi + 0.7 && t < T.vortex, entre(t, T.toi + 0.7, T.toi + 1.1))
-  el.cartouche.textContent = 'Ce quelqu’un, c’est toi.'
 
-  // Le vortex : l'accueil revient, puis tout s'engouffre dans l'épingle de l'Invasion.
+  // Le vortex : l'accueil revient, tremble, puis s'engouffre morceau par morceau dans l'épingle de l'Invasion — le
+  // menu, les boutons, les titres : c'est l'application du savoir qu'ils aspirent.
   const enVortex = t >= T.vortex
   voir(el.vortex, enVortex)
   if (enVortex) {
-    const p = entre(t, T.vortex + 0.45, T.carte - 0.35)
-    const e = Math.pow(p, 2.1)
-    // L'accueil tourne autour de l'épingle, de plus en plus vite, et s'y engouffre : découpé en rond, il ne garde pas
-    // l'allure d'une carte qui tourne.
-    el.aspire.style.transform = `rotate(${(820 * e).toFixed(2)}deg) scale(${Math.max(0, 1 - Math.pow(p, 1.7)).toFixed(4)})`
-    const rayon = mix(820, 40, Math.pow(p, 0.9))
-    const rond = `radial-gradient(circle at 316px 218.5px, #000 ${(rayon * 0.72).toFixed(1)}px, transparent ${rayon.toFixed(1)}px)`
-    el.aspire.style.webkitMaskImage = rond
-    el.aspire.style.maskImage = rond
-    el.aspire.style.filter = `brightness(${(1 - 0.25 * p).toFixed(3)}) blur(${(1.8 * p).toFixed(2)}px)`
-    el.aspire.style.display = p >= 1 ? 'none' : ''
-    const present = Math.pow(Math.sin(Math.PI * borne(entre(t, T.vortex + 0.25, T.carte - 0.05))), 0.6)
+    const tau = t - T.vortex
+    const fin = T.carte - T.vortex
+    let avales = 0
+    ORDRE.forEach((bloc, i) => {
+      const q = entre(tau, DEPART_DES_BLOCS + i * ECART_DES_BLOCS, DEPART_DES_BLOCS + i * ECART_DES_BLOCS + VOL_D_UN_BLOC)
+      const e = Math.pow(q, 1.7)
+      // Avant de partir, tout tremble ; puis chaque morceau file en spirale vers l'épingle, en tournant et en rétrécissant.
+      const frisson = q === 0 ? entre(tau, 0.1, DEPART_DES_BLOCS) * 1.4 : 0
+      const r = bloc.rayon * (1 - e)
+      const a = bloc.angle + 2.4 * e
+      const dx = r * Math.cos(a) - bloc.cx + frisson * Math.sin(tau * 60 + i * 2.1)
+      const dy = r * Math.sin(a) - bloc.cy + frisson * Math.cos(tau * 53 + i * 1.3)
+      bloc.el.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${(300 * e).toFixed(2)}deg) scale(${Math.max(0, 1 - 0.98 * e).toFixed(4)})`
+      bloc.el.style.opacity = String(1 - entre(q, 0.85, 1))
+      bloc.el.style.filter = q > 0 ? `brightness(${(1 + 0.5 * q).toFixed(3)})` : ''
+      if (q >= 1) avales += 1
+    })
+    // La nuit gagne l'écran à mesure que l'application s'en va.
+    const vide = entre(tau, DEPART_DES_BLOCS, DEPART_DES_BLOCS + ORDRE.length * ECART_DES_BLOCS + VOL_D_UN_BLOC)
+    voir(el.nuit, true, doux(vide))
+    const present = Math.pow(Math.sin(Math.PI * borne(entre(tau, 0.2, fin + 0.1))), 0.55)
     el.spirale.style.opacity = String(0.9 * present)
-    el.spirale.style.transform = `rotate(${(-540 * Math.pow(t - T.vortex, 1.5)).toFixed(2)}deg) scale(${mix(1.25, 0.42, Math.pow(p, 1.2)).toFixed(4)})`
+    el.spirale.style.transform = `rotate(${(-300 * Math.pow(tau, 1.5)).toFixed(2)}deg) scale(${mix(1.25, 0.45, Math.pow(vide, 1.4)).toFixed(4)})`
     voir(el.trou, true, present)
-    el.trou.style.transform = `scale(${mix(0.5, 1.5, p).toFixed(4)})`
-    // L'épingle bat pendant qu'elle aspire, puis avale.
-    const gorgee = entre(t, T.carte - 0.35, T.carte)
-    const taille = 1 + 0.14 * Math.sin((t - T.vortex) * 14) * (1 - gorgee) + 0.7 * p + 0.9 * Math.sin(Math.PI * gorgee)
+    el.trou.style.transform = `scale(${mix(0.5, 1.4, vide).toFixed(4)})`
+    // L'épingle grossit de ce qu'elle avale, bat, puis déglutit.
+    const gorgee = entre(tau, fin - 0.32, fin)
+    const taille = 1 + 0.07 * avales + 0.12 * Math.sin(tau * 15) * (1 - gorgee) + 0.9 * Math.sin(Math.PI * gorgee)
     el.epingle.style.transform = `scale(${taille.toFixed(4)})`
   }
-  // La carte s'ouvre depuis l'épingle.
+  // La carte s'ouvre depuis l'épingle ; puis c'est à toi.
   voir(el['carte-finale'], t >= T.carte)
-  if (t >= T.carte) el['carte-finale'].style.clipPath = `circle(${(820 * sortie(entre(t, T.carte, T.carte + 0.8))).toFixed(1)}px at 316px 218.5px)`
+  if (t >= T.carte) el['carte-finale'].style.clipPath = `circle(${(820 * sortie(entre(t, T.carte, T.carte + 0.8))).toFixed(1)}px at ${EPINGLE[0]}px ${EPINGLE[1]}px)`
+  voir(el.final, t >= T.toi, entre(t, T.toi, T.toi + 0.35))
+  if (t >= T.toi) {
+    el.halo.style.transform = `scale(${rebond(entre(t, T.toi + 0.05, T.toi + 0.5)).toFixed(4)})`
+    el.final.querySelector('p').style.opacity = String(entre(t, T.toi + 0.35, T.toi + 0.75))
+    const bouton = el.final.querySelector('span')
+    bouton.style.opacity = String(entre(t, T.toi + 0.9, T.toi + 1.2))
+    bouton.style.transform = `translateY(${mix(18, 0, sortie(entre(t, T.toi + 0.9, T.toi + 1.3))).toFixed(2)}px)`
+  }
 
   // Les éclairs de coupe.
   const eclair = Math.max(1 - entre(t, T.casse, T.casse + 0.14), t >= T.carte - 0.06 ? 1 - entre(t, T.carte - 0.06, T.carte + 0.22) : 0)
@@ -291,6 +336,7 @@ function poser(t) {
 
 window.poser = poser
 window.DUREE = DUREE
+window.T = T
 poser(0)
 // À l'œil, dans un navigateur : `index.html?jouer` la joue en boucle.
 if (location.search.includes('jouer')) {

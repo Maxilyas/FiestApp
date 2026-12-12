@@ -18,8 +18,14 @@ Le 12 décembre 2026, une semaine avant la saison 1 (du 19 décembre au 3 janvie
   — et, sur les peintures en plus : « Avec peintures si ça amène un vrai plus. »
 - « Son coupé par défaut. »
 - « J'aimerais bien que l'appli soit aspirée par un vortex à la fin dans
-  l'icône que l'on a mise pour la campagne. » — lu comme l'épingle de
-  l'Invasion sur l'accueil, à droite de « Seul » ; à confirmer.
+  l'icône que l'on a mise pour la campagne. » — l'épingle de l'Invasion sur
+  l'accueil, à droite de « Seul » (confirmé : « L'icône du vortex c'est bien
+  l'épingle de l'invasion oui. J'aimerais que ça fasse un peu comme si même
+  l'application du savoir se faisait absorber. »).
+- Après la première maquette : « Pour la fin, j'aimerais que le serviteur
+  fasse une référence à Astérix et Obélix. "Un village peuplé d'irréductibles
+  Gaulois résiste encore et toujours à l'envahisseur" » ; et « Elle se lance
+  au déclenchement de la saison, passable. »
 
 ## Ce qui en est sorti
 
@@ -43,7 +49,18 @@ Le 12 décembre 2026, une semaine avant la saison 1 (du 19 décembre au 3 janvie
   les rebonds, les tremblements et les glissés sont du code. La clé Google du
   dépôt ne donne accès à aucun modèle vidéo (relevé le 12 décembre 2026 :
   des modèles d'image, de voix et de musique seulement).
-- `maquette/` — la première maquette animée, 34 s, sans son : une page seule
+- **La deuxième maquette (37 s), après ses retours** : trois prises au lieu
+  de quatre (la pâte à crêpes retirée, pour la durée) ; le second, pris sur
+  le fait, dit le clin d'œil à Astérix en deux bulles (« Chef… un village
+  peuplé d'irréductibles Gaulois… » / « …résiste encore et toujours à
+  l'envahisseur ! ») — une phrase, dite par le personnage, rien d'autre
+  d'Astérix : ni nom, ni image — ; « QUOI ?! » ; le chef, le doigt vers nous :
+  « Alors aspirez leur appli du savoir ! » ; l'accueil tremble puis
+  s'engouffre **morceau par morceau** dans l'épingle (sa tête, ses bandeaux,
+  chaque bouton, son menu, les plus proches d'abord) ; la carte s'ouvre
+  depuis l'épingle, et « L'irréductible, c'est toi. », son avatar dans un
+  halo d'or, « Défendre la Terre ».
+- `maquette/` — la maquette animée (sa deuxième version), sans son : une page seule
   (`index.html`, `arrivee.js`) dont **une fonction du temps pose tout**
   (`poser(t)`), comme le montage de la vidéo de promotion — la même seconde
   donne la même image —, et `filmer.cjs`, qui la photographie trente fois par
@@ -55,11 +72,9 @@ Le 12 décembre 2026, une semaine avant la saison 1 (du 19 décembre au 3 janvie
 
 ## Ce qui reste à décider avec lui
 
-- La trame, à la vue de la maquette : le rythme (34 s, c'est long : trois
-  prises au lieu de quatre ? sans le « QUOI ?! » ?), les répliques, le
-  prénom dans la chute.
-- Où elle se joue : sur l'accueil, à la première ouverture pendant la saison
-  (le vortex le suppose), passable d'un toucher — ou seulement au toucher de
-  l'annonce.
+- La trame, à la vue de la deuxième maquette : le rythme (37 s), les
+  répliques, le prénom dans la chute.
+- Décidé : elle se joue sur l'accueil, à la première ouverture pendant la
+  saison, passable d'un toucher.
 - Le son, coupé par défaut : des voix de synthèse et une musique pour la
   vidéo à partager.
