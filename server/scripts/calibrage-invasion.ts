@@ -20,8 +20,14 @@
 //
 //   npx tsx scripts/calibrage-invasion.ts [--joueurs 10] [--vivier 25] [--jours 16]
 //                                         [--saisons 40] [--emprise 250,400,500,600,1500] [--chercher]
+//                                         [--renfort 0.5]
+//
+// `--renfort` : la part de ceux qui mènent leurs trois assauts qui gagnent
+// aussi leur renfort (`ASSAUTS_DE_RENFORT`, le 12 décembre 2026). Les
+// assauts achetés n'y sont pas : personne ne sait combien en achèteront.
 import {
   ANNEAUX,
+  ASSAUTS_DE_RENFORT,
   ASSAUTS_PAR_JOUR,
   EMPRISE_PAR_ANNEAU,
   PALIERS_DU_BUTIN,
@@ -53,6 +59,8 @@ const JOUEURS_PAR_JOUR = option('joueurs', 10)
 const VIVIER = Math.max(JOUEURS_PAR_JOUR, option('vivier', 25))
 const JOURS = option('jours', 16)
 const SAISONS = option('saisons', 40)
+/** La part de ceux qui mènent leurs trois assauts qui gagnent leur renfort ce jour-là (la conception, A1 : 0,5, « la moitié »). */
+const RENFORT = option('renfort', 0)
 const H = 3_600_000
 const DEBUT = Date.UTC(2026, 11, 18, 23, 0)
 
@@ -97,7 +105,13 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
   for (let jour = 0; jour < JOURS; jour++) {
     // Qui vient ce jour-là, et combien d'assauts chacun mène : un, deux, ou les trois.
     const venus = [...forces.keys()].sort(() => r() - 0.5).slice(0, JOUEURS_PAR_JOUR)
-    const file: number[] = venus.flatMap(p => Array<number>(r() < 0.3 ? 1 : r() < 0.5 ? 2 : ASSAUTS_PAR_JOUR).fill(p))
+    // `--renfort q` : la part de ceux qui mènent leurs trois qui gagnent aussi leur renfort. Le hasard n'est tiré que
+    // pour elle : sans l'option, la saison se rejoue au tirage près d'avant le renfort.
+    const combien = (): number => {
+      const n = r() < 0.3 ? 1 : r() < 0.5 ? 2 : ASSAUTS_PAR_JOUR
+      return n === ASSAUTS_PAR_JOUR && RENFORT > 0 && r() < RENFORT ? n + ASSAUTS_DE_RENFORT : n
+    }
+    const file: number[] = venus.flatMap(p => Array<number>(combien()).fill(p))
     file.sort(() => r() - 0.5)
     file.forEach((p, k) => {
       const t = DEBUT + jour * 24 * H + 8 * H + k * (14 * H) / Math.max(1, file.length)
@@ -142,7 +156,10 @@ function juger(emprise: Record<Anneau, number>) {
 function dire(emprise: Record<Anneau, number>) {
   const { issues, vaisseau } = juger(emprise)
   const libs = issues.map(i => i.liberes)
-  console.log(`\nEmprise ${ANNEAUX.map(a => emprise[a]).join(' / ')} — ${JOUEURS_PAR_JOUR} joueurs par jour parmi ${VIVIER}, ${JOURS} jours, ${SAISONS} saisons`)
+  console.log(
+    `\nEmprise ${ANNEAUX.map(a => emprise[a]).join(' / ')} — ${JOUEURS_PAR_JOUR} joueurs par jour parmi ${VIVIER}, ${JOURS} jours, ${SAISONS} saisons` +
+      (RENFORT > 0 ? `, renfort pour ${Math.round(RENFORT * 100)} % de ceux qui mènent leurs trois` : ''),
+  )
   console.log(`  territoires libérés : médiane ${mediane(libs)}, de ${Math.min(...libs)} à ${Math.max(...libs)} sur ${TERRITOIRES.length - 1}`)
   PALIERS_DU_BUTIN.forEach((p, k) => {
     const jours = issues.map(i => i.paliers[k]).filter((j): j is number => j !== null)
