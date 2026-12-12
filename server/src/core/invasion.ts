@@ -8,7 +8,7 @@
 // tourne et que le territoire est au front.
 
 import { randomUUID } from 'node:crypto'
-import type { Client } from '@libsql/client'
+import type { Client, InStatement } from '@libsql/client'
 import type { PorteDeLaCampagne } from './porteDeLaCampagne'
 import type { DemandeDAssaut } from './campagne'
 import { BRANCHES, type Paliers } from '../../../shared/branches'
@@ -21,6 +21,8 @@ import {
   APPELS_PAR_JOUR,
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
+  PRIX_D_UN_ASSAUT,
+  assautsPermis,
   CATEGORIES_DE_HEROS,
   CLES_DU_BUTIN,
   EMPRISE_PAR_ANNEAU,
@@ -92,6 +94,21 @@ export interface InvasionDeps {
   masque?(profileId: string): boolean
   /** Ses amis, pour les héros « Mes amis » (`CampagneStore.amisDe`). */
   amisDe?(profileId: string): Promise<string[]>
+  /** Le renfort et l'assaut acheté (`ProfileStore`) ; absents, trois assauts par jour, et rien ne s'achète. */
+  achats?: AchatsDeLInvasion
+}
+
+/**
+ * Ce que l'Invasion demande aux profils pour aller au-delà de trois assauts
+ * (le 12 décembre 2026) : le tampon du jour et les assauts achetés depuis
+ * minuit, d'un aller-retour ; l'achat, sous le verrou des achats, qui écrit sa
+ * ligne dans le lot de l'assaut ; le solde, que la fiche dit quand il ne
+ * reste plus qu'à acheter.
+ */
+export interface AchatsDeLInvasion {
+  assautsDuJourDe(profileId: string, jour: string, depuisMinuit: number): Promise<{ renfort: boolean; achetes: number }>
+  acheterUnAssaut<T>(profileId: string, achat: { saison: string; prix: number; jour: string; quand: number }, lancer: (ecriture: InStatement) => Promise<T>): Promise<T>
+  soldeDe(profileId: string, jour: string): Promise<number>
 }
 
 export interface ButinDeLInvasion {
@@ -145,8 +162,15 @@ export class InvasionStore {
   private distribution: Promise<void> | null = null
   /** Les tutoriels vus, `<saison>|<profil>` : lus au réveil — une ligne par joueur et par saison, quelques centaines. */
   private tutoriels = new Set<string>()
+  /** Les arrivées des Amnésiens vues, `<saison>|<profil>` : lues au réveil comme les tutoriels, autant de lignes au plus. */
+  private arrivees = new Set<string>()
   /** Le journal des réponses tel que la dernière carte l'a lu : le point d'or de l'accueil s'y lit sans aller-retour. */
   private journalLu: { assautsDeLaSaison(saison: string): readonly AssautLu[] } | null = null
+  /**
+   * Le quota du jour tel que la carte l'a lu pour chacun (`<jour>`, son renfort, ses assauts achetés) : le point d'or
+   * de l'accueil le lit de mémoire. Un renfort gagné sans que la carte s'ouvre ensuite ne l'allume pas — la carte, si.
+   */
+  private quotasLus = new Map<string, { jour: string; renfort: boolean; achetes: number }>()
 
   constructor(private readonly deps: InvasionDeps) {}
 
@@ -190,30 +214,45 @@ export class InvasionStore {
            vu_le      INTEGER NOT NULL,
            PRIMARY KEY (saison, profile_id)
          )`,
+        // L'arrivée des Amnésiens vue, par saison, comme le tutoriel : marquée dès qu'elle commence — une page qui plante en
+        // route ne la rejoue pas en boucle —, elle ne se rejoue plus d'elle-même sur aucun de ses appareils.
+        `CREATE TABLE IF NOT EXISTS invasion_arrivees (
+           saison     TEXT NOT NULL,
+           profile_id TEXT NOT NULL,
+           vue_le     INTEGER NOT NULL,
+           PRIMARY KEY (saison, profile_id)
+         )`,
       ],
       'write',
     )
-    const [saisons, appels, tutoriels] = await this.client.batch(['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels', 'SELECT saison, profile_id FROM invasion_tutoriels'], 'read')
+    const [saisons, appels, tutoriels, arrivees] = await this.client.batch(
+      ['SELECT * FROM invasion_saisons', 'SELECT * FROM invasion_appels', 'SELECT saison, profile_id FROM invasion_tutoriels', 'SELECT saison, profile_id FROM invasion_arrivees'],
+      'read',
+    )
     this.saisons = new Map(saisons.rows.map(r => [String(r.id), saisonDe(r)]))
     this.appels = new Map()
     for (const r of appels.rows) this.ajouterLAppel(String(r.saison), { jour: String(r.jour), territoire: String(r.territoire), general: String(r.general), pose: Number(r.pose_le) })
     this.tutoriels = new Set(tutoriels.rows.map(r => `${String(r.saison)}|${String(r.profile_id)}`))
+    this.arrivees = new Set(arrivees.rows.map(r => `${String(r.saison)}|${String(r.profile_id)}`))
   }
 
-  /** Un profil supprimé : ses appels et ses tutoriels vus s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
+  /** Un profil supprimé : ses appels, ses tutoriels et ses arrivées vus s'en vont ; ses assauts, parties de la campagne, partent avec elle. */
   async oublierProfil(profileId: string): Promise<void> {
     await this.client.batch(
       [
         { sql: 'DELETE FROM invasion_appels WHERE general = ?', args: [profileId] },
         { sql: 'DELETE FROM invasion_tutoriels WHERE profile_id = ?', args: [profileId] },
+        { sql: 'DELETE FROM invasion_arrivees WHERE profile_id = ?', args: [profileId] },
       ],
       'write',
     )
     for (const cle of this.tutoriels) if (cle.endsWith(`|${profileId}`)) this.tutoriels.delete(cle)
+    for (const cle of this.arrivees) if (cle.endsWith(`|${profileId}`)) this.arrivees.delete(cle)
     for (const [saison, liste] of this.appels) this.appels.set(saison, liste.filter(a => a.general !== profileId))
     this.versionDesAppels++
     this.carte = null
     this.resistantsLus.delete(profileId)
+    this.quotasLus.delete(profileId)
   }
 
   private ajouterLAppel(saison: string, a: AppelLu) {
@@ -246,7 +285,13 @@ export class InvasionStore {
     const s = this.enVue(maintenant)
     if (!s) return null
     const ouverte = s.debut <= maintenant && maintenant < s.fin
-    return { saison: s.id, ouverte, point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant), tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`) }
+    return {
+      saison: s.id,
+      ouverte,
+      point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant),
+      tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
+      arriveeVue: this.arrivees.has(`${s.id}|${profileId}`),
+    }
   }
 
   /**
@@ -263,7 +308,19 @@ export class InvasionStore {
   private pointDeMemoire(saison: string, profileId: string, maintenant: number): boolean {
     if (!this.journalLu) return true
     const siens = this.journalLu.assautsDeLaSaison(saison).filter(a => a.qui === profileId)
-    return siens.some(a => a.fin === null) || assautsDuJour(siens, profileId, jourDe(maintenant)) < ASSAUTS_PAR_JOUR
+    const jour = jourDe(maintenant)
+    // Un assaut qu'il faudrait acheter ne l'allume pas : le point dit qu'un assaut l'attend, pas qu'il peut payer.
+    const lu = this.quotasLus.get(profileId)
+    const permis = lu?.jour === jour ? assautsPermis(lu.renfort, lu.achetes) : ASSAUTS_PAR_JOUR
+    return siens.some(a => a.fin === null) || assautsDuJour(siens, profileId, jour) < permis
+  }
+
+  /** Son quota du jour : le tampon de ses missions et ses assauts achetés depuis minuit — trois, sans magasin des achats. */
+  private async quotaDe(profileId: string, maintenant: number): Promise<{ renfort: boolean; achetes: number }> {
+    const jour = jourDe(maintenant)
+    const lu = this.deps.achats ? await this.deps.achats.assautsDuJourDe(profileId, jour, minuitDe(maintenant)) : { renfort: false, achetes: 0 }
+    this.quotasLus.set(profileId, { jour, ...lu })
+    return lu
   }
 
   /**
@@ -279,6 +336,24 @@ export class InvasionStore {
     if (this.tutoriels.has(cle)) return
     await this.client.execute({ sql: 'INSERT INTO invasion_tutoriels (saison, profile_id, vu_le) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, profileId, maintenant] })
     this.tutoriels.add(cle)
+  }
+
+  /**
+   * L'arrivée des Amnésiens vue, pour la saison qui tourne : l'accueil ne la
+   * rejoue plus d'elle-même, sur aucun de ses appareils (le propriétaire, le
+   * 12 décembre 2026 : « Elle se lance au déclenchement de la saison,
+   * passable »). La page l'écrit dès qu'elle commence, pas à sa fin : une page
+   * qui plante en route ne la rejoue pas en boucle. Rien hors de la saison
+   * ouverte — close, l'accueil ne la joue plus ; une seconde fois, rien de plus.
+   */
+  async voirLArrivee(profileId: string): Promise<void> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) return
+    const cle = `${s.id}|${profileId}`
+    if (this.arrivees.has(cle)) return
+    await this.client.execute({ sql: 'INSERT INTO invasion_arrivees (saison, profile_id, vue_le) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', args: [s.id, profileId, maintenant] })
+    this.arrivees.add(cle)
   }
 
   /**
@@ -382,10 +457,18 @@ export class InvasionStore {
     const maintenant = this.maintenant()
     const close = await this.derniereClose(maintenant)
     const s = this.enVue(maintenant)
-    const [general, assauts] = await Promise.all([this.estGeneral(profileId), s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null])
+    const ouverte = !!s && s.debut <= maintenant && maintenant < s.fin
+    const [general, assauts, quota] = await Promise.all([
+      this.estGeneral(profileId),
+      s ? this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)) : null,
+      // Le renfort et les achats ne se lisent que la saison ouverte : close, plus rien ne part.
+      ouverte ? this.quotaDe(profileId, maintenant) : { renfort: false, achetes: 0 },
+    ])
     if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, moi: profileId, general, plaque: null }
     const { enCours, duJour: faits } = assauts
-    const ouverte = s.debut <= maintenant && maintenant < s.fin
+    const parJour = assautsPermis(quota.renfort, quota.achetes)
+    // Plus rien à lancer sans payer, et pas d'assaut en route : la fiche ne propose que l'achat, et dit ce qui manque.
+    const solde = ouverte && this.deps.achats && faits >= parJour && !enCours?.question ? await this.deps.achats.soldeDe(profileId, jourDe(maintenant)).catch(() => undefined) : undefined
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
     const etat = await this.etatDe(s, maintenant)
     if (ouverte) this.distribuer(s, etat)
@@ -405,7 +488,7 @@ export class InvasionStore {
       butin: PALIERS_DU_BUTIN.map(p => ({ objet: p.objet, le: etat.butin.find(b => b.objet === p.objet)?.le ?? null })),
       sesAssauts: etat.assautsDe.get(profileId) ?? 0,
       aAide: aAide(etat, profileId),
-      assautsDuJour: { faits, parJour: ASSAUTS_PAR_JOUR },
+      assautsDuJour: { faits, parJour, renfort: quota.renfort, achetes: quota.achetes, prix: PRIX_D_UN_ASSAUT, ...(solde !== undefined && { solde }) },
       enCours,
       general,
       appelsDeDemain: appelsDuJour(appels, demain).map(a => a.territoire),
@@ -647,7 +730,13 @@ export class InvasionStore {
     return new Error(this.enVue(maintenant) ? 'La saison est finie : rendez-vous à la prochaine' : `L’Invasion n’a pas commencé : ${apres}`)
   }
 
-  async commencer(profileId: string, cle: unknown, front: unknown): Promise<AssautVu> {
+  /**
+   * `achat` : il achète cet assaut (`PRIX_D_UN_ASSAUT`) — la fiche ne le
+   * propose qu'une fois ses assauts du jour faits, renfort compris, et le
+   * serveur le refuse s'il en reste un à lancer sans payer. Sans `achat`, ses
+   * assauts du jour : trois, le renfort, ceux qu'il a déjà achetés.
+   */
+  async commencer(profileId: string, cle: unknown, front: unknown, achat?: unknown): Promise<AssautVu> {
     const maintenant = this.maintenant()
     const s = this.enCours(maintenant)
     if (!s) throw this.refusHorsSaison(maintenant, 'reviens à l’ouverture de la saison')
@@ -663,13 +752,18 @@ export class InvasionStore {
       if (e.libere) throw new Error(`${x.nom} est déjà libre : choisis un autre territoire`)
       if (!e.auFront) throw new Error(x.cle === VAISSEAU ? 'Le vaisseau-mère s’ouvre quand vingt territoires sont libres' : `${x.nom} n’est pas encore au front : libère d’abord un de ses voisins`)
     }
-    return this.deps.campagne.commencerUnAssaut(profileId, {
-      saison: s.id,
-      territoire: x.cle,
-      front,
-      regle: regleDeLAnneau(x.anneau),
-      depuisMinuit: minuitDe(maintenant),
-      parJour: ASSAUTS_PAR_JOUR,
+    const demande = { saison: s.id, territoire: x.cle, front, regle: regleDeLAnneau(x.anneau), depuisMinuit: minuitDe(maintenant) }
+    if (achat !== true) {
+      const { renfort, achetes } = await this.quotaDe(profileId, maintenant)
+      return this.deps.campagne.commencerUnAssaut(profileId, { ...demande, parJour: assautsPermis(renfort, achetes) })
+    }
+    const achats = this.deps.achats
+    if (!achats) throw new Error('Les assauts ne s’achètent pas ici')
+    // Sous le verrou des achats : le solde, puis le quota relu — un achat parti juste avant compte déjà —, puis l'assaut
+    // et son achat d'un seul lot. Ce que la campagne refuse (un assaut gratuit qui reste, un autre en route) ne coûte rien.
+    return achats.acheterUnAssaut(profileId, { saison: s.id, prix: PRIX_D_UN_ASSAUT, jour: jourDe(maintenant), quand: maintenant }, async ecriture => {
+      const { renfort, achetes } = await this.quotaDe(profileId, maintenant)
+      return this.deps.campagne.commencerUnAssaut(profileId, { ...demande, parJour: assautsPermis(renfort, achetes) + 1, achat: ecriture })
     })
   }
 
@@ -845,7 +939,7 @@ const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'moi' | 'general' | '
   butin: PALIERS_DU_BUTIN.map(p => ({ objet: p.objet, le: null })),
   sesAssauts: 0,
   aAide: false,
-  assautsDuJour: { faits: 0, parJour: ASSAUTS_PAR_JOUR },
+  assautsDuJour: { faits: 0, parJour: ASSAUTS_PAR_JOUR, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT },
   enCours: null,
   appelsDeDemain: [],
 }

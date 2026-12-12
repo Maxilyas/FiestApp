@@ -74,6 +74,9 @@ export const ETIQUETTES: readonly FamilleDEtiquettes[] = [
       { cle: "dinosaures", nom: "Les dinosaures", definition: "un dinosaure ou une espèce disparue (le mammouth, le dodo) est au cœur d'une question rangée hors du sous-thème disparus (un film, un nom, une expression)" },
       // Le 1er novembre 2026, à la demande du propriétaire : posée sur la base question par question, comme les autres.
       { cle: "seconde-guerre-mondiale", nom: "La Seconde Guerre mondiale", definition: "la guerre de 1939-1945 est au cœur de la question — ses batailles, ses chefs, la Résistance et la collaboration, l'Occupation et la vie quotidienne, la Shoah, la Libération —, ou ce qu'elle a laissé : un film, un livre, une chanson, un lieu de mémoire qui la racontent. Pas une question où elle n'est qu'une date (« né en 1942 »), ni l'après-guerre" },
+      // Le 12 décembre 2026, « la fête, la famille » (le propriétaire, pour la saison de Noël) : les fêtes ont leurs
+      // facettes plus bas ; la famille, elle, traverse toutes les catégories.
+      { cle: "famille", nom: "La famille", definition: "une famille célèbre, réelle ou de fiction, des frères et sœurs, une dynastie, un lien de parenté ou une fête de famille est au cœur de la question (les Simpson, les sœurs Brontë, les Médicis, la fête des Mères). Pas une question où un parent n'est qu'un détail (« fils d'un menuisier »)" },
     ],
   },
   {
@@ -89,7 +92,7 @@ export const ETIQUETTES: readonly FamilleDEtiquettes[] = [
   },
   {
     famille: "Le calendrier",
-    regle: "la question nomme cette fête, cette saison ou cet événement, quelle que soit sa catégorie (un bonhomme de neige ne suffit pas pour hiver)",
+    regle: "la question nomme cette fête, cette saison ou cet événement, quelle que soit sa catégorie",
     etiquettes: [
       { cle: "noel", nom: "Noël", definition: "" },
       { cle: "nouvel-an", nom: "Nouvel An", definition: "" },
@@ -98,13 +101,37 @@ export const ETIQUETTES: readonly FamilleDEtiquettes[] = [
       { cle: "fete-nationale", nom: "14 Juillet", definition: "" },
       { cle: "halloween", nom: "Halloween", definition: "" },
       { cle: "ete", nom: "Été et vacances", definition: "" },
-      { cle: "hiver", nom: "Hiver et neige", definition: "" },
+      // Le 12 décembre 2026, l'hiver devient un thème : de la saison nommée à tout ce dont le froid est le sujet —
+      // vingt-six questions la portaient, quand la base en posait des centaines sur la neige, la glace et les pôles.
+      { cle: "hiver", nom: "Hiver et neige", definition: "l'hiver, la neige, la glace ou le grand froid est le sujet même de la question, quelle que soit sa catégorie : les sports d'hiver, l'hibernation, un record de froid, les pôles et leurs peuples. Pas une question où la neige n'est qu'un décor (un bonhomme de neige, un film à la montagne)" },
       { cle: "rentree", nom: "Rentrée", definition: "" },
       { cle: "coupe-du-monde", nom: "Coupe du monde", definition: "" },
       { cle: "jeux-olympiques", nom: "Jeux olympiques", definition: "" },
       { cle: "tour-de-france", nom: "Tour de France", definition: "" },
       { cle: "eurovision", nom: "Eurovision", definition: "" },
       { cle: "cannes", nom: "Festival de Cannes", definition: "" },
+    ],
+  },
+  // Noël et l'hiver, facette par facette (le 12 décembre 2026, « toutes les
+  // thématiques autour de Noël », le propriétaire, à une semaine de la
+  // première saison de l'Invasion) : `noel` disait la fête d'un seul mot, et
+  // rien n'y séparait ses films de ses chants. Une facette dit Noël à elle
+  // seule — une question ne porte que trois étiquettes, et `noel` à côté de
+  // `noel-films` en prendrait une pour rien : le sujet `noel` les lit toutes
+  // (`shared/sujets.ts`). Les contes d'hiver et les cadeaux vivent aussi sans
+  // lui (« La Reine des neiges » n'est pas de Noël) : ceux de Noël portent les deux.
+  {
+    famille: "Noël et l'hiver",
+    etiquettes: [
+      { cle: "noel-films", nom: "Les films de Noël", definition: "un film, un téléfilm, un dessin animé ou un épisode dont Noël est le sujet ou le décor (« Maman, j'ai raté l'avion ! »). Pas un film de Noël : un film seulement sorti en décembre" },
+      { cle: "noel-chants", nom: "Les chants de Noël", definition: "un chant, un cantique, une chanson ou une musique de Noël, et ceux qui les ont écrits ou chantés" },
+      { cle: "pere-noel", nom: "Le père Noël", definition: "le père Noël, saint Nicolas, leurs rennes, leurs lutins, leur courrier, et ceux qui apportent les cadeaux ailleurs (la Befana, les Rois mages)" },
+      { cle: "noel-table", nom: "La table de Noël", definition: "ce qu'on mange et ce qu'on boit à Noël et au réveillon, en France et ailleurs (la bûche, le panettone, le vin chaud)" },
+      { cle: "noel-monde", nom: "Noël autour du monde", definition: "une coutume de Noël d'un autre pays que la France, hors de sa table et de son père Noël (la Sainte-Lucie, les posadas)" },
+      { cle: "noel-decors", nom: "Le sapin, la crèche et les marchés", definition: "le sapin et ses décorations, la crèche et ses santons, la couronne et le calendrier de l'Avent, les marchés de Noël, les illuminations" },
+      { cle: "contes-hiver", nom: "Contes et légendes d’hiver", definition: "un conte, une légende, un roman ou un ballet de Noël ou de l'hiver (« Casse-Noisette », « Un chant de Noël », « La Reine des neiges » d'Andersen)" },
+      // « Rajouter […] les cadeaux » (le propriétaire, le même jour) : plus large que Noël, pour avoir de quoi faire un thème.
+      { cle: "cadeaux", nom: "Les cadeaux", definition: "un cadeau est au cœur de la question : ceux de Noël et des étrennes, les jouets qu'un Noël a rendus célèbres, l'art d'offrir, d'emballer et d'échanger, les grands cadeaux de l'histoire (la statue de la Liberté). Pas un jouet ou un objet dont la question ne dit pas qu'on l'offre" },
     ],
   },
   // Les pays (le 17 octobre 2026, « apporter beaucoup de choix ») : chacun

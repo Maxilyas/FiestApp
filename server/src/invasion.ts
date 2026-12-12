@@ -73,13 +73,25 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
-  // `{ territoire, front }` : un assaut, ou celui laissé sur ce front.
+  // L'arrivée des Amnésiens commencée sur l'accueil : marquée vue dès son début, elle ne se rejoue plus d'elle-même.
+  app.post(
+    '/api/campagne/invasion/arrivee',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      await deps.invasion.voirLArrivee(profil.id)
+      res.json({ ok: true })
+    }),
+  )
+
+  // `{ territoire, front, achat? }` : un assaut, ou celui laissé sur ce front ; `achat: true`, un assaut acheté
+  // (`PRIX_D_UN_ASSAUT`), ses assauts du jour faits — l'achat et le départ s'écrivent ensemble.
   app.post(
     '/api/campagne/invasion/assaut',
     petit,
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
-      if (profil) res.json(await deps.invasion.commencer(profil.id, req.body?.territoire, req.body?.front))
+      if (profil) res.json(await deps.invasion.commencer(profil.id, req.body?.territoire, req.body?.front, req.body?.achat))
     }),
   )
 

@@ -54,7 +54,7 @@ const FIN = Date.UTC(2027, 0, 3, 23, 0)
 const a = (n: number, h: number, m = 0) => DEBUT + (n - 1) * JOUR + h * HEURE + m * MINUTE
 
 // L'Europe à 250 : les comptes des épreuves sont écrits pour elle, quel que soit l'office que le calibrage règle
-// (`EMPRISE_PAR_ANNEAU`, 200 depuis le 6 décembre 2026).
+// (`EMPRISE_PAR_ANNEAU`, 200 depuis le 6 décembre 2026, 220 depuis le renfort du 12 décembre).
 const saison = (emprise?: EmpriseDesAnneaux): SaisonLue => ({ debut: DEBUT, fin: FIN, emprise: { 1: 250, ...emprise } })
 
 let numero = 0

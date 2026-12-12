@@ -317,6 +317,16 @@ Les sabliers qui protègent la série du quiz du jour, une ligne par sablier.
 - **Lue par** : `ProfileStore` ; `JourStore` (la série, le QG) ; l'économie du QG.
 - **Effacée par** : la suppression du profil.
 
+### `profile_assauts`
+
+Les assauts de l'Invasion achetés en confettis (`PRIX_D_UN_ASSAUT`, le 12 décembre 2026), une ligne par assaut : il ne se stocke pas, il part avec son achat.
+
+- **Colonnes clés** : `id`, `profile_id`, `saison`, `prix`, `created_at` — indexées par profil et date (le quota du jour compte ceux d'aujourd'hui) et par date (l'économie du QG).
+- **Espace** : non.
+- **Écrite par** : `ProfileStore.acheterUnAssaut`, sous le verrou des achats, dans le lot même qui écrit l'assaut (`CampagneStore.commencerUnAssaut`) : jamais un achat sans son assaut ; jamais modifiée.
+- **Lue par** : `ProfileStore` (le solde, `achatsDe`, `partsDesSoldes`, `assautsDuJourDe`) ; l'économie du QG (`economieDepuis`), l'activité (`activiteDepuis`, `activiteEntre`) ; l'année (`core/annee.ts`).
+- **Effacée par** : la suppression du profil.
+
 ### `profile_eclats_achetes`
 
 Les Éclats achetés en boutique (`PRIX_D_UN_ECLAT`), une ligne par achat : l'Éclat lui-même attend dans `profile_eclats`, en réserve, rangé sous `#achat:`.
@@ -1210,6 +1220,16 @@ Les appels des Généraux — ceux qui tiennent les douze maîtres des sentiers 
 - **Écrite par** : `InvasionStore.appeler`, la veille du jour où il vaut.
 - **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire.
 - **Effacée par** : la suppression du profil qui l'a posé (`InvasionStore.oublierProfil`).
+
+### `invasion_arrivees`
+
+L'arrivée des Amnésiens — l'animation qui présente l'Invasion — vue par un profil, saison par saison : l'accueil la joue une fois, à sa première ouverture pendant la saison ouverte, et plus jamais d'elle-même, sur aucun de ses appareils. Une saison qui revient la rejoue.
+
+- **Colonnes clés** : `saison` et `profile_id` (la clé), `vue_le`.
+- **Espace** : non.
+- **Écrite par** : `InvasionStore.voirLArrivee` (`POST /api/campagne/invasion/arrivee`), dès que l'animation commence, dans la saison ouverte seulement, une fois (`ON CONFLICT DO NOTHING`).
+- **Lue par** : `InvasionStore`, tout entière au démarrage — une ligne par joueur et par saison —, puis de mémoire (`InvasionEnVue.arriveeVue`).
+- **Effacée par** : la suppression du profil (`InvasionStore.oublierProfil`).
 
 ### `invasion_tutoriels`
 

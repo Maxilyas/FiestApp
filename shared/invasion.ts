@@ -140,8 +140,36 @@ export const ROUTES_DE_LA_CARTE = LIENS
 
 // ── Les assauts ───────────────────────────────────────────────────────────
 
-/** Un assaut par repas, sans plus : assez pour revenir chaque jour, pas assez pour qu'un seul fasse tout. */
+/** Un assaut par repas : assez pour revenir chaque jour, pas assez pour qu'un seul fasse tout. */
 export const ASSAUTS_PAR_JOUR = 3
+
+/**
+ * Le renfort (le choix du propriétaire du 12 décembre 2026 : « Le renfort
+ * c'est bien », sur la conception `retours/2026-12-12/renforts-et-batailles.md`,
+ * A1) : ses trois missions du jour faites — le tampon du jour —, un assaut de
+ * plus ce jour de Paris-là. Il se mérite en jouant ailleurs, beaucoup : un
+ * seul, perdu à minuit. Le pli ne le connaît pas, seul le quota du départ le
+ * lit (`InvasionStore.commencer`) : il ne rejoue rien de la saison.
+ */
+export const ASSAUTS_DE_RENFORT = 1
+
+/**
+ * L'assaut acheté (le même jour : « pouvoir acheter un assaut avec des
+ * confettis, mais ça doit coûter cher genre 200 confettis. Ça permettra aux
+ * gens forts, si à la fin il manque, ils peuvent épuiser leur réserve pour
+ * ça. ») : un choix de produit (`docs/reference/baremes.md`). Sans plafond
+ * par jour — le prix est la limite —, il ne se stocke pas : il s'achète en
+ * lançant l'assaut, l'achat et le départ écrits d'un même lot. Un assaut
+ * rend une dizaine de confettis : on paie pour jouer, et c'est voulu.
+ */
+export const PRIX_D_UN_ASSAUT = 200
+
+/**
+ * Les assauts qu'un jour permet : trois, le renfort si son tampon est posé ce
+ * jour-là, et ceux qu'il a achetés ce jour-là — un renfort gagné après un
+ * achat reste dû.
+ */
+export const assautsPermis = (renfort: boolean, achetes: number): number => ASSAUTS_PAR_JOUR + (renfort ? ASSAUTS_DE_RENFORT : 0) + achetes
 export const QUESTIONS_PAR_ASSAUT = 10
 /** Sept sur dix, comme une étape de parcours : la même exigence que dix sur seize. */
 export const SEUIL_D_UN_ASSAUT = 7
@@ -191,8 +219,14 @@ export const ASSAUT_REUSSI = 5
  * très sensible à l'activité — à sept joueurs par jour, personne n'atteint le
  * compagnon ; à treize, le vaisseau tombe presque toujours : le QG la règle
  * en cours de saison sur les anneaux que le front n'a pas encore atteints.
+ * Relevée de 10 % le 12 décembre 2026 (200 / 320 / 400 / 480 / 1 200 avant),
+ * pour le renfort : si la moitié de ceux qui mènent leurs trois le gagnent,
+ * +9 % d'assauts faisaient tomber le vaisseau 45 % des saisons au lieu de 23
+ * (la conception, A1, et `calibrage-invasion.ts --renfort`). Les assauts
+ * achetés n'y sont pas comptés : personne ne sait d'avance combien en
+ * achèteront — le QG règle encore le vaisseau sur ce qui arrive.
  */
-export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 200, 2: 320, 3: 400, 4: 480, 5: 1200 }
+export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 220, 2: 352, 3: 440, 4: 528, 5: 1320 }
 export type EmpriseDesAnneaux = Readonly<Partial<Record<Anneau, number>>>
 
 export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => reglee?.[x.anneau] ?? EMPRISE_PAR_ANNEAU[x.anneau]
@@ -923,7 +957,15 @@ export interface VueDeLInvasion {
   /** Ses assauts de la saison, et s'il en a mené assez pour le butin. */
   sesAssauts: number
   aAide: boolean
-  assautsDuJour: { faits: number; parJour: number }
+  /**
+   * Ses assauts du jour : ceux qu'il a commencés, ceux que le jour permet
+   * (`assautsPermis` — les achetés compris), son renfort gagné aujourd'hui
+   * (le tampon de ses trois missions), ceux qu'il a achetés, et le prix d'un
+   * de plus. `solde`, ses confettis, seulement quand plus aucun assaut ne
+   * reste à lancer sans payer, la saison ouverte : la fiche dit alors ce qui
+   * lui manque plutôt qu'un geste éteint.
+   */
+  assautsDuJour: { faits: number; parJour: number; renfort: boolean; achetes: number; prix: number; solde?: number }
   enCours: AssautVu | null
   /** Tient-il les douze maîtres : il lance les appels du lendemain. */
   general: boolean
@@ -1082,7 +1124,7 @@ export const JOURS_D_UNE_SAISON_MAX = 60
 
 // ── Ce que le serveur et la page en tirent ────────────────────────────────
 
-/** Les assauts qu'il a commencés ce jour de Paris : trois au plus (`ASSAUTS_PAR_JOUR`). */
+/** Les assauts qu'il a commencés ce jour de Paris : trois au plus sans renfort ni achat (`assautsPermis`). */
 export const assautsDuJour = (assauts: readonly Pick<AssautLu, 'qui' | 'debut'>[], qui: string, jour: string): number =>
   assauts.filter(a => a.qui === qui && jourDe(a.debut) === jour).length
 
@@ -1180,6 +1222,11 @@ export interface InvasionEnVue {
   /** Un assaut l'attend : la saison tourne, il lui en reste un du jour, ou un laissé en route. */
   point: boolean
   tutorielVu: boolean
+  /**
+   * A-t-il vu l'arrivée des Amnésiens de cette saison (`POST /api/campagne/invasion/arrivee`) : sinon, l'accueil au repos
+   * la joue, une fois — retenu au serveur, pas sur le téléphone, pour qu'elle ne rejoue sur aucun autre appareil.
+   */
+  arriveeVue: boolean
 }
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */

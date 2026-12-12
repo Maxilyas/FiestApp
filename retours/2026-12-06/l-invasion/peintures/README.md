@@ -3,7 +3,7 @@
 Les originaux payés, gardés ici : la chaîne les range dans `export/`, hors du
 dépôt, sur la machine qui les a peints — un conteneur qu'on rend. Recopiés
 dans `export/…/production/`, ils évitent de repayer une version rare ou une
-découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 6,16 $, la carte habitée et le monde de la carte plein écran compris.
+découpe (skill `peindre`). Le budget validé : 9 à 11 $ pour les quatre objets ; dépensé : 7,43 $, la carte habitée, le monde de la carte plein écran et les poses de l'arrivée compris.
 
 ## L'avatar, « La Mémoire du monde » (`lg:memoire`) — 0,42 $
 
@@ -95,4 +95,32 @@ chauds, la neige au nord, de rares lumières. Gardé ici en WebP (qualité 90,
 `invasion-monde.webp`) plutôt qu'en JPEG de 6,6 Mo : la chaîne lit l'un comme
 l'autre. Livré en 2560 de large.
 
-Les peintures de l'Invasion font 6,16 $ en tout.
+## Les poses de l'arrivée des Amnésiens — 1,27 $
+
+Le 12 décembre 2026, pour l'animation qui présente l'ennemi (le propriétaire :
+« les amnésiens qui viennent et qui disent "Mouahaha, nous allons voler tout
+votre savoir" un peu sur le ton humoristique », puis « est ce que l'on pourrait
+pas faire de l'animation carrément ? pas forcément en ayant à peindre le
+tout ») : huit poses clés, que la page enchaîne — le reste est du code.
+`decors.ts --seulement=invasion-chef-rire,…`, en direct, 1K, chacune repeinte
+D'APRÈS la figure livrée (`source` : le Colosse pour le chef, l'Amnésien pour
+son second), à la même place dans la toile — elles se superposent sans sauter.
+
+- Le chef (d'après `invasion-colosse`) : `chef-rire` (les poings levés),
+  `chef-menace` (le doigt pointé vers nous), `chef-oubli` (il se gratte le
+  casque, les branchies tombantes), `chef-stupeur` (les mains en l'air).
+- Son second (d'après `invasion-amnesien`) : `second-souffle` (la griffe en
+  cornet), `second-chapardeur` (de profil, la boule d'or sous le bras),
+  `second-surpris` (les yeux ronds), `second-rire`.
+
+Du premier coup pour sept ; le chapardeur repeint une fois : « on tiptoe » lui
+avait donné deux jambes de grenouille (`invasion-second-chapardeur.essai-1.jpg`),
+la consigne dit depuis qu'il n'a ni jambes ni pieds. Ce que le modèle ne tient
+pas tout à fait : « sans bouche » (le surpris a un petit « o », le chapardeur un
+sourire en coin — gardés, ils servent l'expression) et « sans traits de
+mouvement » (quelques frémissements autour du second qui rit). Livrées en 512,
+détourées, jamais rognées (27 à 51 Ko, 385 Ko les dix avec les deux figures au
+repos) ; `invasion-peinte.ts` les cite sous `arrivee`. Recopier `arrivee/` dans
+`export/decors/originaux/` avant d'en repeindre une.
+
+Les peintures de l'Invasion font 7,43 $ en tout.
