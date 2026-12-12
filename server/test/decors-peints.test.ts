@@ -207,6 +207,14 @@ test('la carte habitée de l’Invasion est peinte : la carte de nuit et les tro
   // Le monde de la carte plein écran (le 10 décembre 2026), peint sur le croquis de ses vrais contours : la page
   // l'étire sous les traits qu'elle redessine, et sans lui elle garde ses terres tracées par le code.
   verifierFichier(INVASION_PEINTE.monde, /^invasion-monde-2560\./)
+  // Les poses de l'arrivée des Amnésiens (le 12 décembre 2026) : le chef et son second au repos, puis quatre poses
+  // chacun, toutes dans la même toile de 512 — l'animation les pose l'une sur l'autre sans qu'elles sautent.
+  const arrivee: Record<string, string> = INVASION_PEINTE.arrivee
+  assert.deepEqual(Object.keys(arrivee), ['chef', 'second', 'chef-rire', 'chef-menace', 'chef-oubli', 'chef-stupeur', 'second-souffle', 'second-chapardeur', 'second-surpris', 'second-rire'])
+  for (const [pose, adresse] of Object.entries(arrivee)) {
+    verifierFichier(adresse, /^invasion-[a-z-]+-512\./)
+    assert.ok(statSync(new URL(adresse.slice('/decors/'.length), PUBLICS)).size <= 70_000, `${pose} : une pose pèse 70 Ko au plus`)
+  }
 })
 
 test('les décors sont tous cités : un décor repeint emporte l’ancien', async () => {
@@ -216,7 +224,7 @@ test('les décors sont tous cités : un décor repeint emporte l’ancien', asyn
   const cites = new Set<string>()
   for (const { page, doree } of Object.values<any>(PAGES_PEINTES)) for (const f of [...page, ...doree]) cites.add(f)
   for (const { ferme, ouvert } of Object.values<any>(COFFRES_PEINTS)) for (const f of [ferme, ouvert]) cites.add(f)
-  if (INVASION_PEINTE) for (const f of [INVASION_PEINTE.carte, INVASION_PEINTE.monde, INVASION_PEINTE.amnesien.src, INVASION_PEINTE.colosse.src, INVASION_PEINTE.vaisseau.src]) if (f) cites.add(f)
+  if (INVASION_PEINTE) for (const f of [INVASION_PEINTE.carte, INVASION_PEINTE.monde, INVASION_PEINTE.amnesien.src, INVASION_PEINTE.colosse.src, INVASION_PEINTE.vaisseau.src, ...Object.values<string>(INVASION_PEINTE.arrivee ?? {})]) if (f) cites.add(f)
   for (const feuille of [...Object.keys(THEMES_PEINTS).map(c => `themes/${c}.css`), 'styles.css']) {
     for (const a of adresses(readFileSync(client(feuille), 'utf8'))) cites.add(a)
   }
