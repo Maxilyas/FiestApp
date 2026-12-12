@@ -277,9 +277,15 @@ import { sansAccent } from '../../shared/homonymes'
  * dont les difficultés : cette fois les rédacteurs ont tenu les faciles. 425
  * écrites, 36 retirées à la relecture ou comme redites de la base (les
  * « trois couleurs de Noël », l'arbre des Celtes, le premier timbre de Noël :
- * des réponses qui se discutent), 389 rangées, 30 287.
+ * des réponses qui se discutent), 389 rangées, 30 287. Puis, pour que
+ * chaque thème ait ses cent questions, onze compléments d'après la suite des
+ * mêmes pages, la liste de tout ce que la base posait déjà sous l'étiquette au
+ * bas de chaque consigne, et les deux premiers lots de l'hiver (la nature, la
+ * science) : 251 écrites, 28 retirées — les contes et légendes surtout, où
+ * les rédacteurs à court d'hiver ont glissé l'igloo, les Samis et le
+ * Sasquatch —, 223 rangées, 30 510.
  */
-const AU_MOINS = 30287
+const AU_MOINS = 30510
 
 const { questions, refusees } = lireLaBase()
 
