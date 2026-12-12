@@ -11879,7 +11879,7 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
 .inv-bord { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 12px 8px; border: 1px solid rgba(233, 196, 106, 0.3); border-radius: var(--radius); background: rgba(10, 18, 40, 0.94); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45); color: #f3ece2; }
 .inv-bord-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .inv-bord-assauts { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
-.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; white-space: nowrap; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
 .inv-bord-butin b { font-variant-numeric: lining-nums; }
 .inv-bord-butin .icon { width: 16px; height: 16px; }
 .inv-bord-appel { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.82rem; color: #fbe7b5; }
@@ -11908,6 +11908,19 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
    sa marge intérieure, et le bouton mordait sur le troisième front sans que la fiche défile. */
 .inv-fiche-corps .sous-le-pouce { bottom: 0; margin: 0; }
 .inv-fiche-raison { margin: -2px 0 0; }
+/* L'achat d'un assaut confirmé : « Annuler » et « Confirmer · 🎊 200 » côte à côte, à la hauteur du geste qu'ils
+   remplacent — sur deux rangées, la fiche défilerait en 360 × 640. */
+.inv-achat { display: flex; gap: 8px; }
+/* « Annuler » à sa largeur, « Confirmer · 🎊 200 » prend le reste : à parts égales, ses capitales espacées passaient
+   ses bords en 360 de large. */
+.inv-achat .btn { flex: 0 0 auto; min-width: 0; padding-inline: 18px; letter-spacing: 0.08em; }
+.inv-achat .btn-primary { flex: 1 1 auto; padding-inline: 12px; }
+/* « Renfort aux missions » : la ligne des assauts mène à la feuille des missions, où il se gagne — sur une ligne, à
+   côté du compte des territoires libérés. */
+.inv-bord-renfort { position: relative; color: #fbe7b5; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+/* 20 px à l'œil, 44 sous le doigt, comme une pastille de la fiche. */
+.inv-bord-renfort::after { content: ''; position: absolute; inset: -12px -4px; }
+.inv-bord-minuit { white-space: nowrap; }
 /* L'emprise en une ligne : son nom, sa barre, son pourcentage. */
 .inv-fiche-etat { display: flex; align-items: center; gap: 10px; }
 .inv-fiche-etat-nom { flex: none; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -12267,6 +12280,9 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-pions { display: inline-flex; gap: 5px; }
 .inv-pions i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); }
 .inv-pions i.reste { background: var(--accent); }
+/* Le renfort, gagné aux missions : un losange, pas une couleur de plus — il se distingue sans la lire. */
+.inv-pions i.renfort { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.inv-pions-achetes { align-self: center; font-size: var(--t-label); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 /* Sur la nuit de la carte, l'or de la carte, qu'aucun thème ne repeint. */
 .inv-bord .inv-pions i { border-color: var(--inv-or); }
 .inv-bord .inv-pions i.reste { background: var(--inv-or); }

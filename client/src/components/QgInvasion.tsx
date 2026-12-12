@@ -13,6 +13,7 @@ import {
   ASSAUTS_POUR_AVOIR_AIDE,
   JOURS_D_UNE_SAISON_MAX,
   NOM_DE_L_ANNEAU,
+  PRIX_D_UN_ASSAUT,
   TERRITOIRES,
   VAISSEAU,
   territoire,
@@ -87,7 +88,7 @@ export function QgInvasion() {
       message: espacesFines(
         deSuite
           ? `Elle commence à l’instant, pour tous les profils de ce serveur, et finit le ${jourEnToutesLettres(dernierJour!)} à minuit. Une fois commencée, elle ne se retire plus : « Arrêter » la ferme.`
-          : `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour, et l’épingle de l’Invasion paraîtra sur son accueil.`,
+          : `Du ${jourEnToutesLettres(form.jour)} au ${jourEnToutesLettres(dernierJour!)}, ${form.jours} jour${form.jours > 1 ? 's' : ''} : chaque profil mènera ${ASSAUTS_PAR_JOUR} assauts par jour — un de plus ses trois missions du jour faites, d’autres à ${PRIX_D_UN_ASSAUT} confettis —, et l’épingle de l’Invasion paraîtra sur son accueil.`,
       ),
       confirmLabel: deSuite ? 'Lancer' : form.id ? 'Enregistrer' : 'Programmer',
     })
@@ -164,7 +165,7 @@ export function QgInvasion() {
     <>
       <p className="muted small">
         {espacesFines(
-          `Tout le serveur contre les Amnésiens, sur une carte du monde : chaque bonne réponse d’un assaut retire de leur emprise au territoire attaqué, et un territoire repris ouvre ses voisins, de plus en plus durs. ${ASSAUTS_PAR_JOUR} assauts par jour et par profil ; ${ASSAUTS_POUR_AVOIR_AIDE} dans la saison donnent droit au butin atteint — le fond, le thème, le compagnon, l’avatar. L’emprise d’un anneau dit combien de bonnes réponses il faut pour reprendre chacun de ses territoires.`,
+          `Tout le serveur contre les Amnésiens, sur une carte du monde : chaque bonne réponse d’un assaut retire de leur emprise au territoire attaqué, et un territoire repris ouvre ses voisins, de plus en plus durs. ${ASSAUTS_PAR_JOUR} assauts par jour et par profil, un de renfort ses trois missions du jour faites, d’autres achetés ${PRIX_D_UN_ASSAUT} confettis pièce — ceux-là, l’emprise d’office ne les compte pas ; ${ASSAUTS_POUR_AVOIR_AIDE} dans la saison donnent droit au butin atteint — le fond, le thème, le compagnon, l’avatar. L’emprise d’un anneau dit combien de bonnes réponses il faut pour reprendre chacun de ses territoires.`,
         )}
       </p>
 

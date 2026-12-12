@@ -6,9 +6,11 @@
 // de Léa : la carte, un territoire à brèche, le bastion, un territoire appelé
 // où le tir groupé est à portée, un assaut — une bonne réponse, une fausse —,
 // sa fin, l'escouade qu'elle complète et la Russie libérée, la carte d'après,
-// la chronique et les héros, l'appel du Général, l'épingle de l'accueil et son
-// point d'or, la plaque de la saison close. À chaque photo, ce qui élargit la
-// page et de combien elle défile. Le client construit d'abord
+// la chronique et les héros, l'appel du Général, le renfort et l'assaut acheté
+// (les pions du jour, l'achat sur la fiche, sa confirmation, le solde court),
+// l'épingle de l'accueil et son point d'or, la plaque de la saison close. À
+// chaque photo, ce qui élargit la page et de combien elle défile. Le client
+// construit d'abord
 // (`npm run build -w client`).
 //
 //   npx tsx scripts/rendu-invasion.ts [dossier] [ivoire]
@@ -22,6 +24,7 @@ import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
 import type { AssautVu, ReponseDAssautALaCarte } from '../../shared/invasion'
+import { RANG_DES_TROIS } from '../../shared/missions'
 
 const sortie = path.resolve(process.argv[2] ?? '../export/invasion')
 const ivoire = process.argv.includes('ivoire')
@@ -93,6 +96,16 @@ async function poster<T>(chemin: string, corps: unknown, cookie: string): Promis
   const lu = (await r.json()) as T
   if (r.status !== 200) throw new Error(`${chemin} : ${JSON.stringify(lu)}`)
   return lu
+}
+
+/** L'identifiant d'un profil, lu dans la base. */
+function idDe(login: string): string {
+  const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try {
+    return String((db.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+  } finally {
+    db.close()
+  }
 }
 
 /** Un assaut joué par ses routes jusqu'au bout, juste partout sauf aux questions de `fautes`. */
@@ -213,11 +226,14 @@ try {
    * l'assaut tienne sans avoir besoin de Scroll ») : ses fronts et « Lancer l'assaut » entiers à l'écran. Elle dit
    * aussi ce qu'il reste de carte au-dessus d'elle, sous la tête.
    */
-  const mesurerLaFiche = async (p: any, quand: string) => {
+  const mesurerLaFiche = async (p: any, quand: string, hauteurMax = Infinity) => {
     const m = await p.evaluate(() => {
       const d = (globalThis as any).document
       const corps = d.querySelector('.inv-fiche-corps')
-      const bouton = d.querySelector('.inv-fiche .sous-le-pouce .btn-primary')?.getBoundingClientRect()
+      // Le dernier geste sous le pouce : « Lancer l'assaut », l'achat — éteint quand il manque des confettis —, ou
+      // « Confirmer », à côté d'« Annuler ».
+      const gestes = d.querySelectorAll('.inv-fiche .sous-le-pouce .btn, .inv-fiche .inv-achat .btn')
+      const bouton = gestes[gestes.length - 1]?.getBoundingClientRect()
       const fiche = d.querySelector('.inv-fiche').getBoundingClientRect()
       const tete = d.querySelector('.inv-hud-tete').getBoundingClientRect()
       return { defile: corps.scrollHeight - corps.clientHeight, bas: bouton ? bouton.bottom : null, ecran: (globalThis as any).innerHeight, fiche: fiche.height, carte: fiche.top - tete.bottom }
@@ -225,6 +241,26 @@ try {
     console.log(`  la fiche, ${quand} : ${Math.round(m.fiche)} px de haut, ${Math.round(m.carte)} px de carte au-dessus`)
     if (m.defile > 1) throw new Error(`la fiche défile de ${m.defile} px (${quand}) : ses fronts et « Lancer l’assaut » doivent tenir sans`)
     if (m.bas === null || m.bas > m.ecran) throw new Error(`« Lancer l’assaut » n’est pas entier à l’écran (${quand})`)
+    if (m.fiche > hauteurMax + 0.5) throw new Error(`la fiche fait ${Math.round(m.fiche)} px (${quand}) : l’achat ne la rallonge pas au-delà de ${hauteurMax}`)
+  }
+
+  /**
+   * La ligne des assauts du tableau de bord tient sur une ligne, à côté du compte des territoires : avec le losange du
+   * renfort et les assauts achetés, « Assauts faits · à minuit » et « 4 /25 libérés » passaient sur deux.
+   */
+  const mesurerLaLigneDesAssauts = async (p: any, quand: string) => {
+    // Aucune fonction nommée dans `evaluate` : tsx les enrobe d'un `__name` que la page n'a pas.
+    const m = await p.evaluate(() => {
+      const d = (globalThis as any).document
+      return {
+        assauts: d.querySelector('.inv-bord-assauts')?.getBoundingClientRect().height ?? 0,
+        butin: d.querySelector('.inv-bord-butin')?.getBoundingClientRect().height ?? 0,
+        large: d.documentElement.scrollWidth - (globalThis as any).innerWidth,
+      }
+    })
+    console.log(`  la ligne des assauts, ${quand} : ${Math.round(m.assauts)} px, le compte des territoires ${Math.round(m.butin)} px`)
+    if (m.assauts > 40 || m.butin > 40) throw new Error(`la ligne des assauts passe sur deux lignes (${quand})`)
+    if (m.large > 0) throw new Error(`la ligne des assauts déborde de ${m.large} px (${quand})`)
   }
 
   /** Hors de ses jours, l'Invasion n'existe pas : ni épingle sur l'accueil, et sa page le dit et ramène à l'accueil. */
@@ -476,6 +512,71 @@ try {
   await pageDeBen.locator('.inv-fronts .inv-ligne').nth(2).click()
   await photo(pageDeBen, '13-appel')
   await photo(pageDeBen, '13-appel-entier', true)
+
+  // ── Le renfort et l'assaut acheté (le 12 décembre 2026) ──────────────────
+  // Léa mène son troisième assaut du jour : sans ses trois missions, la ligne des pions mène aux missions.
+  await assaut(lea, 'espagne', 'espagne', [...Array(10).keys()])
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-bord-renfort')
+  await page.waitForTimeout(1300)
+  await photo(page, '17-pions-sans-renfort')
+  await mesurerLaLigneDesAssauts(page, 'sans renfort')
+  // Ses trois missions du jour faites — le tampon, posé comme la lecture des missions le pose : le quatrième pion, d'or,
+  // en losange.
+  {
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const id = String((db.prepare('SELECT id FROM profiles WHERE login = ?').get('lea') as { id: string }).id)
+    db.prepare(
+      "INSERT INTO profile_missions (profile_id, jour, rang, mission, tiree_le, faite_le) VALUES (?, '2026-12-20', ?, '{}', ?, ?) ON CONFLICT(profile_id, jour, rang) DO UPDATE SET faite_le = excluded.faite_le",
+    ).run(id, RANG_DES_TROIS, horloge.t, horloge.t)
+    db.close()
+  }
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-pions i.renfort')
+  await page.waitForTimeout(1300)
+  await photo(page, '17-pions-renfort')
+  await mesurerLaLigneDesAssauts(page, 'le renfort gagné')
+  // Le renfort mené, plus rien de gratuit : le geste de la fiche devient l'achat, son prix dessus, puis sa confirmation.
+  await assaut(lea, 'espagne', 'espagne', [...Array(10).keys()])
+  await poster(`/api/admin/profils/${idDe('lea')}/confettis`, { confettis: 500 }, admin)
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-repere')
+  await page.click('.inv-repere[data-cle="allemagne"]')
+  await page.waitForSelector('.inv-choix')
+  await page.waitForTimeout(1300)
+  await photo(page, '18-fiche-achat')
+  // PR #526 : la fiche tient à 380 px en 360 × 640 — l'achat la garde à sa hauteur.
+  await mesurerLaFiche(page, 'l’Allemagne, l’assaut à acheter', 380)
+  await page.click('.inv-fiche .sous-le-pouce .btn-primary')
+  await page.waitForSelector('.inv-achat')
+  await photo(page, '18-fiche-achat-confirmer')
+  await mesurerLaFiche(page, 'l’Allemagne, l’achat à confirmer', 380)
+  {
+    // « Confirmer · 🎊 200 » tient dans son bouton : ses capitales espacées en dépassaient les bords.
+    const deborde = await page.evaluate(() =>
+      [...(globalThis as any).document.querySelectorAll('.inv-achat .btn')].some((b: any) => b.scrollWidth > b.clientWidth + 1),
+    )
+    if (deborde) throw new Error('« Annuler » ou « Confirmer » déborde de son bouton')
+  }
+  await page.click('.inv-achat .btn-primary')
+  await jouer([0, 1, 2, 3, 4, 5])
+  await page.waitForSelector('.inv-detail')
+  await page.click('.btn >> text=Retour à la carte')
+  await page.waitForSelector('.inv-pions-achetes')
+  await page.waitForTimeout(1300)
+  await photo(page, '18-pions-achete')
+  await mesurerLaLigneDesAssauts(page, 'le renfort et un assaut acheté')
+  // Nina, ses trois assauts menés, sans de quoi en payer un : le geste dit ce qui lui manque.
+  for (let i = 0; i < 3; i++) await assaut(nina, 'espagne', 'espagne', [...Array(10).keys()])
+  const { page: pageDeNina } = await contexte(nina)
+  await ouvrirLInvasion(pageDeNina)
+  await pageDeNina.click('.inv-tuto-passer')
+  await pageDeNina.waitForSelector('.inv-repere')
+  await pageDeNina.click('.inv-repere[data-cle="allemagne"]')
+  await pageDeNina.waitForSelector('.inv-choix')
+  await pageDeNina.waitForTimeout(1300)
+  await photo(pageDeNina, '18-fiche-manque')
+  await mesurerLaFiche(pageDeNina, 'l’Allemagne, sans de quoi l’acheter', 380)
 
   // Au QG, la saison en cours, « Régler » ouvert sur elle — au téléphone, puis en 1366 × 768.
   for (const [largeur, hauteur] of [
