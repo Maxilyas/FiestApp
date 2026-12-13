@@ -280,7 +280,46 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   propre, en ont trouvé trois — avec « le » Kür, qui est féminin, et le
   cheval « monté » du ski-joëring, que le skieur mène aux longues rênes. Une
   réponse se corrige à la main dans le lot avant `ranger` : `appliquer` n'y
-  touche jamais.
+  touche jamais. **Le 10 décembre 2026, l'équitation s'est recentrée** sur
+  le retour d'un joueur : « se fier aux questions de la partie théorique des
+  Galops », et pour le sport, l'international, « équitation classique et
+  actuelle (> 1980) ». Son inventaire suit les modules du programme officiel
+  des Galops 1 à 7 (FFE, version du 31 juillet 2012, toujours en vigueur ;
+  lu sur ffe.com, que l'environnement « FiestApp » autorise depuis) —
+  connaître le cheval, sa vie, s'en occuper, à cheval —, plus le sport
+  depuis 1980, et le Galop y dose la difficulté (1-2, 3, 4-5). « Classique »
+  s'est lu comme l'équitation de tradition européenne codifiée par la FEI
+  et les grandes écoles, par opposition au western et aux traditions
+  d'ailleurs : le Cadre noir, l'École espagnole et les airs relevés sont
+  restés. Ce qui sortait du périmètre n'a pas été retiré mais **reclassé
+  sous son identifiant** (`reclasser`, vingt-huit questions) : les Jeux et
+  les champions d'avant 1980 en `olympisme` (le record de Huaso aux
+  records), les maîtres écuyers en Histoire (`personnages`), le polo et le
+  horse-ball en `equipes`, le ski-joëring en `glisse`, les cowboys, gauchos,
+  fantasia, bouzkachi et Mounties en Géographie (`peuples`), Zingaro en
+  Arts & lettres (`poesie-theatre`), la Garde républicaine aux `symboles`,
+  le bardot à la nature, l'équithérapie à la `sante`, le jeu vidéo
+  d'Alexandra Ledermann aux `jeux-video` ; seules deux questions de western
+  (le barrel racing, le reining), sans place nulle part, sont sorties. La
+  règle de partage de la consigne (`consigneCampagne.ts`, la routine du matin
+  aussi) le dit, et une épreuve équestre des Jeux d'avant 1980 va désormais
+  en `olympisme`. 108 questions sont restées. Puis cinq lots à la main, un
+  par famille (`consigne Sport equitation:N --lot=…`), dosés sur ce que
+  `couverture` disait sans question — la vie du cheval n'avait que 4 sujets
+  sur 14 — plutôt qu'à proportion des poids : 108 sur les Galops, 12 de
+  sport. Chaque consigne portait sa section « CE LOT EN PARTICULIER » (les
+  cinq familles et ce que chacune laisse aux autres, le Galop qui dose la
+  difficulté) et un fichier de faits, le programme résumé, rangé dans le
+  dossier des lots. Rédacteurs Sonnet en effort
+  bas, le lot du sport en Opus à effort moyen ; relecteurs Opus ; le lot du
+  sport vérifié nom propre par nom propre sur Wikipédia par un agent à part
+  (deux anecdotes corrigées, Rodrigo Pessoa né à Neuilly). 120 écrites, une
+  retirée (la robe souris donnée comme un bai), 119 rangées : 227 questions,
+  71 sujets sur 72 abordés, 28 897. Ce qu'on en a appris : « la difficulté
+  suit le Galop » a fait noter par les relecteurs « un cheval qui boite a mal
+  à un membre » en 4 (Galop 6) — la difficulté se juge pour le public d'un
+  quiz, le Galop ne dit que l'ordre d'apprentissage ; quatre ont été
+  ramenées à la main, et une consigne à venir le dit.
 - **Quatre licences étoffées, quatre univers ouverts** (le 10 novembre
   2026, « des thèmes que les gens ont envie de tester ») : Harry Potter,
   Star Wars, Marvel et le Seigneur des anneaux, 80 de plus chacun
@@ -353,6 +392,34 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   sur les révélations de l'intrigue (ni mort d'un personnage principal, ni
   traître, ni fin) se dit dans la consigne **et** dans la mission de
   relecture, et se relit quand même (deux de plus retirées).
+- **L'architecture a quitté la sculpture, et son thème la géographie** (le
+  10 décembre 2026 ; le retour d'une joueuse : « plus de questions sur les
+  sculpteurs que sur les bâtiments », « moins de quelle hauteur fait telle
+  tour »). Un parcours de thème tire ses sous-thèmes à tour de rôle (règle
+  `sentiers.md`) : lu sur deux sous-thèmes, il en prend la moitié de chacun,
+  quoi qu'ils pèsent — mesure ce qu'un sous-thème pose vraiment avant de le
+  donner à un thème (les sites : 242 « Dans quelle ville… ? » sur 291). Le
+  sous-thème neuf `architecture` a repris sous leur identifiant 259
+  questions de `sculpture-archi` (`reclasser`, triées une à une : une
+  gargouille, une cariatide, le stuc sont de l'architecture), qui garde sa
+  clé — les rubriques retenues la citent — sous le nom « Sculpture ». Les
+  vingt questions chiffrées sont restées en Arts & lettres : le Filet du
+  Cabinet les pose et compte ses valeurs par catégorie
+  (`cabinet-filet-en-deux-temps.test.ts`). Puis 300 écrites d'après
+  l'inventaire (`--inventaire=monuments`), 274 rangées, 29 054. Ce qu'on en
+  a appris : le périmètre d'un inventaire suffit à tenir un interdit (aucun
+  « où », aucune mesure, aucun sculpteur sur 300), mais pas la redite entre
+  familles d'une même vague — les tuyaux du Centre Pompidou trois fois, les
+  haubans de Millau deux, les muqarnas deux, chacune posée par le style, le
+  chef-d'œuvre et la technique ; le recueil n'en refuse que six sur
+  quatorze, le reste se lit bonne réponse par bonne réponse, lots de la
+  vague et base ensemble, avant chaque relecture — les relecteurs, prévenus,
+  n'en voient qu'une partie, et retirent parfois l'autre moitié de la
+  paire : fusionne ses retraits aux leurs plutôt qu'à la place. La section
+  « CE LOT EN PARTICULIER » s'ajoute à chaque consigne d'une vague après
+  `preparer` et après chaque `suite`, qui écrit celles de la suivante. Une
+  famille de personnes (les architectes) sort plus dure que demandé : leurs
+  faits faciles sont déjà dans la base.
 - **Un sous-thème sans thème s'étoffe par familles, à la main** (« Langues
   et écritures du monde », le même jour : 55 questions, 150 écrites, 137
   rangées, 192). `--inventaire` ne commande que l'inventaire d'un thème
@@ -421,3 +488,104 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
   faits moins courus »), sans rien lâcher de ce qu'elle garde : un petit
   entier facile ne se joue pas au plus près (`lireLEstimation`), et une
   question d'alcool (`aRelire: ["sensible"]`) n'entre pas au Cabinet.
+- **Dix thèmes ouverts en une journée, un lot par facette** (Noël et
+  l'hiver, le 12 décembre 2026, « toutes les thématiques autour de Noël »,
+  le propriétaire ; 1 384 questions rangées ce jour-là, pays et Disney
+  compris, 30 555). L'ordre qui a tenu : **les étiquettes d'abord**
+  (`ETIQUETTES`, « Noël et l'hiver »), posées sur ce que la base avait déjà
+  par un tri — des candidates de mots-clés, un agent par fichier de 150 à
+  260 lignes, qui rend `{ id, poser }`, puis `reclasser` ; une question qui
+  porte déjà trois étiquettes garde les siennes — ; **puis les lots**, à la
+  main, un par facette et par catégorie (`base-campagne.ts consigne`),
+  chacun sa section « CE LOT EN PARTICULIER » ; **puis la mesure**, étiquette
+  par étiquette, et des compléments pour celles sous cent questions ; **le
+  sujet en dernier** (`shared/sujets.ts`), quand la base le tient. Ce qu'on
+  en a appris :
+  - **Les difficultés se tiennent quand la section les compte.** « 5 de
+    difficulté 1, 8 de 2, 8 de 3, 6 de 4, 3 de 5 » et « si le vérificateur
+    refuse un fait facile, remplace-le par un autre aussi facile, pas par un
+    fait pointu » : presque tous les lots ont rendu la répartition demandée,
+    quand la vague des pays, le même jour, sans cette phrase, rendait
+    181 faciles sur 727.
+  - **Un complément rappelle tout ce que la base pose sous l'étiquette**, au
+    bas de sa section (une centaine de lignes « intitulé → réponse ») : la
+    consigne ne rappelle que les intitulés de ses sous-thèmes, et une facette
+    en traverse plusieurs. Sans la liste, huit refus sur vingt-cinq.
+  - **Les faits : `index.php?action=raw`, une page toutes les trois
+    secondes**, pas l'API (`api.php` répond 429 dès la deuxième demande
+    depuis le cloud, une page ou cinquante). Coupée à 75 Ko par lot ; la
+    seconde moitié des mêmes pages nourrit les compléments sans rien
+    redemander. Un rédacteur à qui le fichier ne dit pas un fait l'écrit de
+    mémoire et le dit dans son bilan : ces lignes vont dans un fichier de
+    notes que la mission du relecteur nomme.
+  - **Un relecteur qui n'ouvre pas le fichier de faits retire ce dont il
+    doute — à raison presque toujours** (les « trois couleurs de Noël »,
+    l'arbre des Celtes, le premier timbre de Noël, un hymne abrogé en 2021),
+    **à tort parfois** : les « cardes » du gros souper provençal sont bien
+    des cardons. Relis ses retraits avant `appliquer`.
+  - **Un thème mince fait déborder ses rédacteurs.** À court de contes
+    d'hiver, ils ont écrit l'igloo, les Samis, le Sasquatch, « La Belle au
+    bois dormant ». La mission du relecteur demande, dans son rapport, la
+    liste des questions hors du thème : elles perdent l'étiquette (dans le
+    lot, avant `appliquer` — les références comptent sur l'ordre d'origine)
+    ou sortent du lot.
+  - **Une étiquette qui tient à un mot de l'intitulé se revérifie après la
+    relecture** : « cadeaux » veut que la question dise qu'on l'offre, et le
+    relecteur, qui ne voit pas les étiquettes, avait ôté « offert à Noël »
+    de trois intitulés faute de preuve.
+  - **Le forfait a coupé deux fois** (la limite de cinq heures) : un
+    rédacteur arrêté laisse son lot écrit, pas vérifié. `verifier` sur chaque
+    lot dit qui a fini ; les autres se reprennent par un message qui nomme
+    leurs refus (`SendMessage`), sans relire la consigne.
+  - **La phrase d'un sujet commence par des mots** : des guillemets en tête
+    prennent leur espace fine à l'affichage, et la phrase affichée ne
+    commence plus comme elle s'écrit (`quiz-tout-pret-apercu.test.ts`).
+    **Une facette d'une fête vit dans sa fête** : un thème dont la fête lit
+    toutes les étiquettes passe la règle des recoupements
+    (`campagne-sujets.test.ts`), comme un univers dans son thème ; une
+    facette dit sa fête à elle seule — `noel` à côté de `noel-films` prendrait
+    une des trois étiquettes pour rien.
+  - **Un complément lointain rend la moitié de sa commande** (le 13 décembre
+    2026 : « Noël autour du monde » hors d’Europe, le front de Noël des pays
+    lointains de l’Invasion). Wikipédia en français dit peu des Noëls d’Asie,
+    d’Afrique et des Amériques : la page d’un pays coupée à ses premiers
+    signes n’en disait rien — le fichier de faits garde, d’une page générale,
+    son chapeau et ses seuls paragraphes qui nomment la fête. La consigne dit
+    que le fichier est mince et qu’un lot court vaut mieux qu’un fait
+    incertain : 87 écrites sur 104, et la mission du relecteur, plus sévère
+    (deux questions par coutume au plus, pas d’année qu’on ne peut estimer,
+    pas un mot que seul un habitant connaît), en a retiré 30 — 57 rangées.
+    Commande le double de ce qu’il faut. Et Wikipédia freine désormais dès
+    la cinquième page lue à trois secondes d’écart (429, une minute
+    d’attente) : quatre-vingts pages ont pris vingt minutes.
+  - **Un thème de passionné s’écrit d’après une fiche faite à la main, pas
+    d’après Wikipédia seule** (la salsa, le 13 décembre 2026 : « un thème
+    centré uniquement sur la salsa et tout ce qui en découle », pour une
+    bataille de l’Invasion ; son sous-thème en Musique, son inventaire en dix
+    familles, 550 commandées en deux temps, 101 retirées à la relecture, 446
+    rangées, 559 dans le thème). Wikipédia en français avance sans source —
+    une « quatrième rumba », la variante d’une figure, une étymologie, un
+    record —, et mêle le Brésil, Haïti et le Nigeria aux orishas de Cuba : les
+    rédacteurs le recopient, et les relecteurs en ont retiré une question sur
+    cinq. Ce qui a tenu : une page écrite à la main par famille sensible — les
+    orishas tels qu’on les donne à Cuba, la rumba cubaine et ses trois styles,
+    ce que tous les cours de danse enseignent —, donnée dans la section du lot
+    comme passant avant Wikipédia, et à son relecteur comme faisant foi : au
+    complément, aucune question de ces familles n’a été retirée pour un fait
+    faux. Pour remplir les faciles d’un thème pointu, un rédacteur dérive vers
+    la biographie et la géographie (un mariage, une université, un accident de
+    bus, « dans quel pays se trouve Harlem ? », quatre questions sur un même
+    film) : la section du lot l’interdit en donnant ces exemples-là, la mission
+    du relecteur les nomme comme motifs de retrait, et un lot qui dérive se
+    reprend par un message à son rédacteur, qui liste les intitulés à
+    remplacer et leurs difficultés, sans réécrire le lot. Un complément sur les
+    sujets restés sans question penche vers le difficile : les faits faciles
+    sont pris. Les pages se tirent de l’archive « multistream » de Wikipédia
+    en français (dumps.wikimedia.org, le fichier des articles et son index de
+    64 Mo) : l’index donne le décalage du morceau bz2 qui tient chaque titre,
+    une demande partielle le ramène, cent pages par morceau — deux cents pages
+    en deux minutes, redirections suivies, là où la lecture page à page
+    recevait un 429 à la cinquième. Et un sous-thème de spécialité de plus
+    dans une catégorie change la part des spécialités d’une série :
+    `tirage-pondere.test.ts` garde leur liste et leurs fourchettes, à relever
+    avec lui.

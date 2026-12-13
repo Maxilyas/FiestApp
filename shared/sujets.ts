@@ -146,7 +146,7 @@ export const SUJETS: readonly Sujet[] = [
     cle: 'equitation',
     nom: 'L’équitation',
     famille: 'theme',
-    description: 'Dressage, saut d’obstacles, concours complet et chevaux de légende',
+    description: 'Le savoir des Galops et le sport équestre depuis 1980',
     sousThemes: { Sport: ['equitation'] },
     categorie: 'Sport',
   },
@@ -180,9 +180,22 @@ export const SUJETS: readonly Sujet[] = [
     cle: 'danse',
     nom: 'La danse',
     famille: 'theme',
-    description: 'Du ballet au hip-hop, de la salsa à la Macarena',
+    description: 'Du ballet au hip-hop, du tango à la Macarena',
     sousThemes: { 'Arts & lettres': ['ballet'], Musique: ['danses'], 'Autour de la fête': ['bal'] },
     etiquettes: ['danse'],
+  },
+  // La salsa (le 13 décembre 2026, le propriétaire : « un thème centré uniquement sur la salsa et tout ce qui en
+  // découle […] C'est un gros thème que je veux mettre en front de bataille le premier jour ») a quitté la danse,
+  // qui en tenait une centaine de questions dans ses deux familles cubaines : elle a pris son sous-thème, comme
+  // l'équitation et l'architecture, et en tient la rubrique — deux thèmes ne se contiennent pas. La danse garde
+  // le tango, les danses de salon, de rue et du monde, la rumba de salon et la rumba congolaise.
+  {
+    cle: 'salsa',
+    nom: 'La salsa',
+    famille: 'theme',
+    description: 'Son cubain, rumbas, orishas, mambo, Fania : la musique et la danse',
+    sousThemes: { Musique: ['salsa'] },
+    categorie: 'Musique',
   },
   {
     cle: 'sante',
@@ -221,9 +234,19 @@ export const SUJETS: readonly Sujet[] = [
   },
   // Puis trois de plus le même jour, chacun sur des sous-thèmes que la base
   // tenait déjà à plus de deux cents questions. La BD laisse les sagas au
-  // cinéma : Harry Potter et James Bond n'en sont pas. Les monuments prennent
-  // la sculpture avec l'architecture — un tiers de son sous-thème, mais la
-  // statue de la Liberté, le Sphinx et les moaïs se visitent.
+  // cinéma : Harry Potter et James Bond n'en sont pas.
+  //
+  // L'architecture (le 10 décembre 2026) ne lit plus que son sous-thème. Née
+  // « Monuments et architecture » sur les sites de la géographie et la
+  // sculpture, elle tirait à tour de rôle dans les deux : une étape sur deux
+  // posait « Dans quelle ville se trouve… ? » — 242 des 291 sites —, une
+  // hauteur, ou le Grand Canyon, et l'autre moitié un sculpteur une fois sur
+  // trois. Le retour d'une joueuse, le même jour : « plus de questions sur les
+  // sculpteurs que sur les bâtiments », « moins de quelle hauteur fait telle
+  // tour », « cibler les réalisations d'archi connues, leur philosophie, les
+  // courants architecturaux, le vocabulaire ». Les sites restent à la
+  // géographie et la sculpture à sa rubrique ; la clé garde les parcours
+  // commencés.
   {
     cle: 'jeux-video',
     nom: 'Les jeux vidéo',
@@ -242,10 +265,11 @@ export const SUJETS: readonly Sujet[] = [
   },
   {
     cle: 'monuments',
-    nom: 'Monuments et architecture',
+    nom: 'L’architecture',
     famille: 'theme',
-    description: 'Des pyramides aux gratte-ciel, et les statues qu’on visite',
-    sousThemes: { Géographie: ['sites'], 'Arts & lettres': ['sculpture-archi'] },
+    description: 'Styles, architectes et chefs-d’œuvre, des pyramides aux gratte-ciel',
+    sousThemes: { 'Arts & lettres': ['architecture'] },
+    categorie: 'Arts & lettres',
   },
   // Les thèmes de leur seule étiquette (le 17 octobre 2026, au soir : « n'hésite pas à compléter et rajouter des
   // questions si ça permet d'avoir d'autres thèmes ») : aucun sous-thème ne les dit, la base les posait sans qu'on
@@ -301,6 +325,24 @@ export const SUJETS: readonly Sujet[] = [
     etiquettes: ['espagnol'],
     categorie: 'Culture générale',
   },
+  // Noël et l'hiver en thèmes (le 12 décembre 2026, « toutes les thématiques
+  // autour de Noël », puis « les cadeaux, la fête, la famille », le
+  // propriétaire, à une semaine de la première saison de l'Invasion, qui en
+  // fait des fronts) : chacun sa seule étiquette (`ETIQUETTES`, « Noël et
+  // l'hiver »), posée par un tri sur ce que la base avait, puis sur plus de
+  // six cents questions écrites pour eux, un lot par facette. Les six premiers
+  // sont des facettes de Noël — la fête lit leurs étiquettes : un zoom sur
+  // elle, comme un univers dans son thème (`campagne-sujets.test.ts`).
+  { cle: 'noel-films', nom: 'Les films de Noël', famille: 'theme', description: 'Le Grinch, « Maman, j’ai raté l’avion ! » et les dessins animés du 24 décembre', etiquettes: ['noel-films'] },
+  { cle: 'noel-chants', nom: 'Les chants de Noël', famille: 'theme', description: 'Les cantiques, les tubes et tous ceux qui ont chanté Noël', etiquettes: ['noel-chants'] },
+  { cle: 'pere-noel', nom: 'Le père Noël', famille: 'theme', description: 'Ses rennes, ses lutins, saint Nicolas et ses cousins du monde', etiquettes: ['pere-noel'] },
+  { cle: 'noel-table', nom: 'La table de Noël', famille: 'theme', description: 'La bûche, les treize desserts, le panettone et le vin chaud', etiquettes: ['noel-table'] },
+  { cle: 'noel-monde', nom: 'Noël autour du monde', famille: 'theme', description: 'La Sainte-Lucie, les posadas et Noël en plein été', etiquettes: ['noel-monde'] },
+  { cle: 'noel-decors', nom: 'Le sapin, la crèche et les marchés', famille: 'theme', description: 'Boules, santons, calendrier de l’Avent et marchés de Noël', etiquettes: ['noel-decors'] },
+  { cle: 'contes-hiver', nom: 'Contes et légendes d’hiver', famille: 'theme', description: 'Scrooge, Casse-Noisette, la Reine des neiges et le yéti', etiquettes: ['contes-hiver'] },
+  { cle: 'hiver', nom: 'L’hiver', famille: 'theme', description: 'La neige, la glace, les sports d’hiver et les pays du froid', etiquettes: ['hiver'] },
+  { cle: 'cadeaux', nom: 'Les cadeaux', famille: 'theme', description: 'Jouets de Noël, étrennes et grands cadeaux de l’histoire', etiquettes: ['cadeaux'] },
+  { cle: 'famille', nom: 'La famille', famille: 'theme', description: 'Fratries célèbres, dynasties, familles de fiction et fêtes de famille', etiquettes: ['famille'] },
   // Les fêtes (le 17 octobre 2026) : celles qu'« Autour de la fête » tenait
   // déjà, chacune son sous-thème — plus de deux cents questions — et
   // l'étiquette qui la nomme ailleurs (« Le père Noël est une ordure »).
@@ -314,7 +356,8 @@ export const SUJETS: readonly Sujet[] = [
     famille: 'fete',
     description: 'Le Père Noël, le sapin, les marchés et les Noëls du monde',
     sousThemes: { 'Autour de la fête': ['noel'] },
-    etiquettes: ['noel'],
+    // Et ses facettes (le 12 décembre 2026) : chacune dit Noël à elle seule (`ETIQUETTES`, « Noël et l'hiver »).
+    etiquettes: ['noel', 'noel-films', 'noel-chants', 'pere-noel', 'noel-table', 'noel-monde', 'noel-decors'],
     categorie: 'Autour de la fête',
     jour: [12, 25],
   },

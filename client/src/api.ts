@@ -25,7 +25,7 @@ import type { DemandeLue } from '../../shared/cabinet/musee'
 import type { GesteDuCabinet } from '../../shared/cabinet/partie'
 import type { CleDeJeu } from '../../shared/cabinet/jeux/regle'
 import type { EpreuveDeSujet, EtatDesSujets, ReponseDuSujet } from '../../shared/sentiersDeSujets'
-import type { AssautVu, ChroniqueDeLaSaison, DemandeDeSaison, HerosDeLaSaison, PageDeLInvasionAuQg, ReponseDAssautALaCarte, VueDeLInvasion } from '../../shared/invasion'
+import type { AssautVu, BatailleDeDemain, ChroniqueDeLaSaison, DemandeDeSaison, HerosDeLaSaison, PageDeLInvasionAuQg, ReponseDAssautALaCarte, VueDeLInvasion } from '../../shared/invasion'
 import type { MemoireDuQuiz, QuizDef, QuizQuestionDef, QuizSummary } from '../../shared/library'
 import type { ArchiveSummary } from '../../shared/archive'
 import type { ModeleResume, PourQui } from '../../shared/modeles'
@@ -760,15 +760,22 @@ export const api = {
      */
     invasion: {
       etat: () => req<VueDeLInvasion>(DEPART.invasion),
-      commencer: (territoire: string, front: string) => req<AssautVu>('/api/campagne/invasion/assaut', { method: 'POST', body: JSON.stringify({ territoire, front }) }),
+      // `achat` : un assaut acheté (`PRIX_D_UN_ASSAUT`), ses assauts du jour faits — le serveur écrit l'achat avec lui.
+      commencer: (territoire: string, front: string, achat = false) =>
+        req<AssautVu>('/api/campagne/invasion/assaut', { method: 'POST', body: JSON.stringify({ territoire, front, ...(achat && { achat: true }) }) }),
       repondre: (assaut: string, index: number, choix: number) =>
         req<ReponseDAssautALaCarte>(`/api/campagne/invasion/assaut/${encodeURIComponent(assaut)}/reponse`, { method: 'POST', body: JSON.stringify({ index, choix }) }),
-      appeler: (territoires: readonly string[]) => req<VueDeLInvasion>('/api/campagne/invasion/appel', { method: 'POST', body: JSON.stringify({ territoires }) }),
       /** Le tutoriel de la saison vu ou passé : il ne se rouvre plus de lui-même, et l'annonce de l'accueil s'efface. */
       tutoriel: () => req<{ ok: true }>('/api/campagne/invasion/tutoriel', { method: 'POST' }),
+      /** L'arrivée des Amnésiens commencée : le serveur la retient, l'accueil ne la rejoue plus sur aucun appareil. */
+      arrivee: () => req<{ ok: true }>('/api/campagne/invasion/arrivee', { method: 'POST' }),
       /** Ses deux onglets, lus à leur ouverture : la chronique de la saison, et ses héros. */
       chronique: () => req<ChroniqueDeLaSaison>('/api/campagne/invasion/chronique'),
       heros: () => req<HerosDeLaSaison>('/api/campagne/invasion/heros'),
+      /** La bataille de demain : ses propositions, sa voix, les thèmes qu'on peut proposer — lue à l'ouverture de sa feuille. */
+      bataille: () => req<BatailleDeDemain>('/api/campagne/invasion/bataille'),
+      /** Sa voix pour la bataille de demain : proposer un thème, ou en rallier un ; le serveur dit quel jour. */
+      voter: (sujet: string) => req<BatailleDeDemain>('/api/campagne/invasion/voix', { method: 'POST', body: JSON.stringify({ sujet }) }),
     },
   },
   /**

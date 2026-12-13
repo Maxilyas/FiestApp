@@ -295,6 +295,41 @@ test('la carte propose au Quiz trois thèmes au choix, chacun d’une autre fami
   assert.equal(JEUX.quiz.nom, 'Le Quiz')
 })
 
+test('une petite famille de thèmes ne revient pas plus qu’un autre thème : les fêtes ne font pas le Quiz', () => {
+  // Les familles de la base au 10 décembre 2026, à peu près : cinq fêtes, quatre-vingts rubriques. Tirées à parts égales,
+  // chaque fête revenait cinq fois plus que n'importe quel autre thème, et deux épreuves sur cinq en proposaient une.
+  const famille = (f: ThemeDuQuiz['famille'], n: number): ThemeDuQuiz[] =>
+    Array.from({ length: n }, (_, k) => ({ cle: `${f}-${k}`, nom: `${f} ${k}`, famille: f, emoji: '🧩' }))
+  const themes = [
+    ...famille('fete', 5),
+    ...famille('theme', 28),
+    ...famille('epoque', 17),
+    ...famille('pays', 25),
+    ...famille('univers', 15),
+    ...famille('fil', 14),
+    ...famille('rubrique', 80),
+  ]
+  const proposes = new Map<string, number>()
+  let epreuves = 0
+  let avecUneFete = 0
+  for (let n = 1; n <= 400; n++) {
+    const actes = tracerLaCarte(graine(n), ['lg:renard', 'lg:sphinx', 'lg:dragon'], { epingle: ['Rome'], frise: ['Rome'], quiz: themes })
+    for (const e of actes.flatMap(a => a.etapes).filter(x => x.jeu === 'quiz')) {
+      epreuves++
+      if (e.choix!.some(c => c.sujet?.startsWith('fete-'))) avecUneFete++
+      for (const c of e.choix!) proposes.set(c.sujet ?? c.theme, (proposes.get(c.sujet ?? c.theme) ?? 0) + 1)
+    }
+  }
+  const fois = (prefixe: string) => [...proposes].filter(([cle]) => cle.startsWith(prefixe)).map(([, k]) => k)
+  const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length)
+  // Les thèmes ordinaires — ni fête ni rubrique — donnent l'étalon : une fête n'en sort pas plus d'une fois et demie.
+  const etalon = moyenne(['theme-', 'epoque-', 'pays-', 'univers-', 'fil-'].flatMap(fois))
+  for (const k of fois('fete-')) assert.ok(k <= etalon * 1.5, `une fête proposée ${k} fois, un thème ordinaire ${etalon.toFixed(1)}`)
+  assert.ok(avecUneFete <= epreuves * 0.15, `${avecUneFete} épreuves sur ${epreuves} proposent une fête`)
+  // Et les rubriques, plus nombreuses que tout le reste, ne prennent pas la carte : chacune moins qu'un thème ordinaire.
+  assert.ok(moyenne(fois('rubrique-')) < etalon, `une rubrique ${moyenne(fois('rubrique-')).toFixed(1)} fois, un thème ordinaire ${etalon.toFixed(1)}`)
+})
+
 test('le thème d’un Quiz se choisit en y entrant : le pli le garde, le bilan le dit, la page qui n’en dit pas se refuse en mots', () => {
   const actes = tracerLaCarte(graine(5), ['lg:renard', 'lg:sphinx', 'lg:dragon'], { epingle: ['Rome'], frise: ['Rome'], quiz: THEMES_DU_QUIZ })
   const premiere = actes[0].etapes.find(e => e.id === 'a0r1c0')!

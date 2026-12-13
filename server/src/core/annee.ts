@@ -93,7 +93,7 @@ export const BORNES_DES_JALONS = [100, 500, 1_000, 2_000, 5_000, 10_000, 20_000,
 const SECONDES_DE_L_HISTOGRAMME = 20
 
 /** Les tables d'achats que le solde retranche (`partsDesSoldes`) : un achat par ligne, au prix payé. */
-const TABLES_DES_ACHATS = ['profile_achats', 'profile_compagnons', 'profile_fonds', 'profile_motifs', 'profile_vies', 'profile_sabliers', 'profile_eclats_achetes'] as const
+const TABLES_DES_ACHATS = ['profile_achats', 'profile_compagnons', 'profile_fonds', 'profile_motifs', 'profile_vies', 'profile_sabliers', 'profile_eclats_achetes', 'profile_assauts'] as const
 
 /** Les candidats relus pour nommer un détenteur de record ou un jumeau : le premier peut être parti entre deux relevés. */
 const DETENTEURS_RELUS = 3
@@ -995,6 +995,8 @@ export function nomDUnAchat(sorte: string, cle: string): string | null {
       return 'Un sablier'
     case 'eclat':
       return 'Un Éclat'
+    case 'assaut':
+      return 'Un assaut de l’Invasion'
     default:
       return null
   }
@@ -1291,8 +1293,9 @@ export class AnneeStore {
                     UNION ALL SELECT 'motif', motif, prix FROM profile_motifs WHERE profile_id = ? AND created_at >= ? AND created_at < ?
                     UNION ALL SELECT 'vies', '', prix FROM profile_vies WHERE profile_id = ? AND created_at >= ? AND created_at < ?
                     UNION ALL SELECT 'sablier', '', prix FROM profile_sabliers WHERE profile_id = ? AND created_at >= ? AND created_at < ?
-                    UNION ALL SELECT 'eclat', '', prix FROM profile_eclats_achetes WHERE profile_id = ? AND created_at >= ? AND created_at < ?)`,
-            args: Array.from({ length: 7 }, () => [p.id, b.debutMs, b.finMs]).flat(),
+                    UNION ALL SELECT 'eclat', '', prix FROM profile_eclats_achetes WHERE profile_id = ? AND created_at >= ? AND created_at < ?
+                    UNION ALL SELECT 'assaut', '', prix FROM profile_assauts WHERE profile_id = ? AND created_at >= ? AND created_at < ?)`,
+            args: Array.from({ length: 8 }, () => [p.id, b.debutMs, b.finMs]).flat(),
           },
           // Ses niches, de tous les modes, fondues ensuite sous la clé du catalogue (`sousThemesDesLignes`). D'abord la
           // campagne et le Cabinet : ses réponses de l'année aux questions de la base, par sous-thème — celui que la pièce

@@ -631,7 +631,11 @@ export async function createQuizServer(opts: QuizServerOptions) {
     campagne,
     resistants: async ids =>
       new Map(
-        (await profiles.byIds(ids)).flatMap(p => (p ? [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)) }] as const] : [])),
+        (await profiles.byIds(ids)).flatMap(p => {
+          if (!p) return []
+          const plaque = profiles.plaqueDe(p)
+          return [[p.id, { prenom: p.name, avatar: profiles.avatarPorte(p), ...apparenceDeLAvatar(profiles.apparenceDe(p)), ...(plaque ? { plaque } : {}) }] as const]
+        }),
       ),
     butin: {
       ranger: (id, sous, cles, quand) => profiles.ranger(id, sous, cles, quand),
@@ -642,6 +646,12 @@ export async function createQuizServer(opts: QuizServerOptions) {
     // Un masqué du classement ne prend pas de place dans un tableau d'honneur, comme dans toute liste de joueurs.
     masque: id => jour.estMasque(id),
     amisDe: id => campagne.amisDe(id),
+    // Le renfort (le tampon des trois missions du jour) et l'assaut acheté, sous le verrou des achats des profils.
+    achats: {
+      assautsDuJourDe: (id, jour, depuis) => profiles.assautsDuJourDe(id, jour, depuis),
+      acheterUnAssaut: (id, achat, lancer) => profiles.acheterUnAssaut(id, achat, lancer),
+      soldeDe: (id, jour) => profiles.soldeDe(id, jour),
+    },
   })
   if (cabinetEstOuvert) campagne.statsEnPlus = cabinet.statsEnPlus
   // La base prête — à la fin du préchauffage, après les dépôts de la routine, après une correction, un reclassement ou un

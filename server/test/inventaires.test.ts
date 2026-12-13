@@ -77,13 +77,28 @@ test('la langue française : l’orthographe, la grammaire, l’étymologie et l
   }
 })
 
-test('la salsa et ce qui l’entoure : le son, le danzón, la rumba, l’afro et chacun des orishas', () => {
-  const musique = inventaireDe('Musique', 'danses')!
-  const noms = (famille: string) => musique.familles.find(f => f.nom === famille)!.sujets.map(s => lireLeSujet(s).nom).join(' · ')
-  for (const attendu of ['salsa cubaine', 'son cubain', 'danzón', 'cha-cha-chá', 'timba']) assert.ok(noms('Salsa et danses cubaines').includes(attendu), attendu)
-  for (const attendu of ['rumba cubaine', 'afro-cubain', 'Elegguá', 'Ogún', 'Changó', 'Yemayá', 'Ochún', 'Oyá', 'Babalú Ayé', 'Obatalá', 'batá']) {
-    assert.ok(noms('Rumba et danses afro-cubaines').includes(attendu), attendu)
+// La salsa a son sous-thème et son thème depuis le 13 décembre 2026 (« un thème centré uniquement sur la salsa et tout
+// ce qui en découle », le propriétaire) : les deux familles cubaines de la danse l'ont quittée pour lui, et il en a dix.
+test('la salsa et ce qui l’entoure : le son, le danzón, les rumbas, l’afro, chacun des orishas, les styles et la technique', () => {
+  const salsa = inventaireDe('Musique', 'salsa')!
+  assert.deepEqual(inventairesDuTheme(sujetParCle('salsa')!), [salsa])
+  const noms = (famille: string) => salsa.familles.find(f => f.nom === famille)!.sujets.map(s => lireLeSujet(s).nom).join(' · ')
+  for (const attendu of ['son cubain', 'son montuno', 'tres', 'Buena Vista Social Club']) assert.ok(noms('Le son cubain').includes(attendu), attendu)
+  for (const attendu of ['danzón', 'mambo', 'cha-cha-chá', 'charanga']) assert.ok(noms('Danzón, mambo et cha-cha-chá').includes(attendu), attendu)
+  for (const attendu of ['rumba cubaine', 'guaguancó', 'yambú', 'columbia', 'afro-cubain']) assert.ok(noms('La rumba cubaine').includes(attendu), attendu)
+  for (const attendu of ['Elegguá', 'Ogún', 'Changó', 'Yemayá', 'Ochún', 'Oyá', 'Babalú Ayé', 'Obatalá', 'batá']) {
+    assert.ok(noms('Les orishas et la santería').includes(attendu), attendu)
   }
+  for (const attendu of ['salsa cubaine', 'rueda de casino', 'on1', 'on2', 'salsa colombienne', 'pas de base', 'guidage']) assert.ok(noms('Danser la salsa : styles et technique').includes(attendu), attendu)
+  assert.ok(noms('La timba et Cuba aujourd\'hui').includes('timba'))
+  // Un musicien n'est que d'une famille : écrites ensemble, deux familles qui le nomment posent les mêmes faits.
+  const tous = salsa.familles.flatMap(f => f.sujets.flatMap(s => lireLeSujet(s).racines))
+  for (const voix of ['celia cruz', 'tito puente', 'benny more', 'lavoe', 'compay', 'perez prado']) assert.equal(tous.filter(r => r === voix).length, 1, voix)
+  // La danse n'en garde rien : ses rumbas à elle sont de salon et congolaise.
+  const danses = inventaireDe('Musique', 'danses')!
+  assert.ok(!danses.familles.some(f => /cubaine/.test(f.nom)))
+  assert.match(danses.perimetre, /Musique \(salsa\)/)
+  assert.match(salsa.prudence!, /la columbia est un style de rumba, pas la Colombie/)
 })
 
 test('six cents questions réparties à proportion des poids, au plus fort reste : le compte tombe juste', () => {
@@ -125,11 +140,11 @@ test('la couverture : une racine au début d’un mot, un sigle en mot entier, j
 })
 
 test('la consigne donne l’inventaire : les familles visées, ou toutes pour la routine du matin', () => {
-  const lot = consigneDEcriture('Musique', [{ cle: 'danses', n: 25, famille: 'Rumba et danses afro-cubaines' }], { sorte: 'fichier', fichier: '/tmp/lots/d1-01.json' })
-  assert.match(lot, /^- danses \(Danses de couple, de rue et du monde\) › Rumba et danses afro-cubaines : 25 questions$/m)
+  const lot = consigneDEcriture('Musique', [{ cle: 'salsa', n: 25, famille: 'Les orishas et la santería' }], { sorte: 'fichier', fichier: '/tmp/lots/d1-01.json' })
+  assert.match(lot, /^- salsa \(Salsa et musiques cubaines\) › Les orishas et la santería : 25 questions$/m)
   assert.match(lot, /^L'INVENTAIRE DE TA PART/m)
-  assert.match(lot, /^- Rumba et danses afro-cubaines : .*Yemayá/m)
-  assert.doesNotMatch(lot, /^- Salsa et danses cubaines :/m, 'les familles d’un autre lot restent à leur lot')
+  assert.match(lot, /^- Les orishas et la santería : .*Yemayá/m)
+  assert.doesNotMatch(lot, /^- Le son cubain :/m, 'les familles d’un autre lot restent à leur lot')
   assert.match(lot, /^Prudence : Les orishas/m)
   assert.match(lot, /dose chaque famille selon ce qu'elle a de connu/)
 
@@ -257,6 +272,12 @@ test('l’équitation et la plongée : un inventaire chacune, en Sport ; cent tr
   assert.match(equitation.perimetre, /LES COURSES HIPPIQUES NE S'ÉCRIVENT PLUS ICI/)
   const sujets = equitation.familles.flatMap(f => f.sujets).join('\n')
   assert.doesNotMatch(sujets, /hippodrome|jockey|tierc|PMU|Kentucky|Grand National|Melbourne Cup|sulky/i)
+  // Depuis le 10 décembre 2026, le savoir des Galops et le sport depuis 1980 : ni champion d'avant, ni maître écuyer
+  // d'autrefois, ni western, ni traditions d'ailleurs — reclassés ailleurs, et le périmètre dit où.
+  assert.match(equitation.perimetre, /Galops 1 à 7 de la FFE/)
+  assert.match(equitation.perimetre, /DEPUIS 1980/)
+  assert.match(equitation.perimetre, /AVANT 1980, RIEN[^.]*→ Sport \(olympisme\)/)
+  assert.doesNotMatch(sujets, /huaso|winkler|hartel|oriola|inzeo|xenophon|pluvinel|gueriniere|baucher|horse ball|western|rodeo|reining|barrel|gaucho|bouzkachi|fantasia|zingaro|ski joering/i)
   const commandes = new Map<Categorie, QuotaDEcriture[]>()
   for (const cle of ['equitation', 'plongee']) for (const [c, lignes] of commandeDeLInventaire(sujetParCle(cle)!, 130)) commandes.set(c, [...(commandes.get(c) ?? []), ...lignes])
   const vagues = planDeLaGeneration([], { nom: 'ep', questions: 0, commandes })
@@ -279,7 +300,7 @@ test('préparer par l’inventaire : --questions ou --manques, jamais avec --the
     assert.throws(() => preparer(contexte(), { inventaire: 'danse' }), /--questions=<nombre>, ou avec --manques/)
     assert.throws(() => preparer(contexte(), { inventaire: 'danse', questions: 10, manques: true }), /l’un ou l’autre/)
     assert.throws(() => preparer(contexte(), { manques: true, questions: 10 }), /--manques ne va qu’avec --inventaire/)
-    assert.throws(() => preparer(contexte(), { inventaire: 'animaux', questions: 10 }), /des thèmes qui ont un inventaire \(equitation, plongee, danse, sante, francais, anglais, espagnol\)/)
+    assert.throws(() => preparer(contexte(), { inventaire: 'animaux', questions: 10 }), /des thèmes qui ont un inventaire \(equitation, plongee, danse, salsa, sante, monuments, francais, anglais, espagnol\)/)
     assert.throws(() => preparer(contexte(), { inventaire: 'danse,animaux', questions: 10 }), /des thèmes qui ont un inventaire/)
     const manques = preparer(contexte(), { inventaire: 'danse', manques: true, nom: 'm1' })
     assert.equal(manques.generation.demandees, inventairesDuTheme(danse).flatMap(i => i.familles.flatMap(f => f.sujets)).length)

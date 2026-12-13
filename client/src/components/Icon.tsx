@@ -60,6 +60,7 @@ export type IconName =
   | 'pause'
   | 'play'
   | 'plus'
+  | 'moins'
   | 'plus-square'
   | 'rotate'
   | 'annuler'
@@ -92,6 +93,7 @@ export type IconName =
   | 'volcan'
   | 'medal'
   | 'dancer'
+  | 'maracas'
   | 'stethoscope'
   | 'code'
   | 'telescope'
@@ -106,6 +108,12 @@ export type IconName =
   | 'citrouille'
   | 'artifice'
   | 'gateau'
+  // Les thèmes de Noël et de l'hiver (le 12 décembre 2026) : le clap des films, le bonnet du père Noël, la boule du sapin, le flocon, le cadeau.
+  | 'clap'
+  | 'bonnet'
+  | 'boule'
+  | 'flocon'
+  | 'cadeau'
   // Les pays de la campagne, tous du même repère.
   | 'repere'
   // Les univers de la campagne : Disney, Harry Potter, James Bond, Marvel, le Seigneur des anneaux, Star Wars, Stargate, Kaamelott, Lost — et le casque de la Seconde Guerre mondiale.
@@ -145,6 +153,7 @@ export type IconName =
   | 'hourglass'
   | 'infinity'
   | 'help'
+  | 'info'
   | 'heart'
   | 'spark'
   // L'album des avatars : où chacun se gagne — sur les sentiers, à sa saison, en boutique.
@@ -460,6 +469,8 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
   },
   play: { paths: <path d="M6 4l14 8-14 8V4Z" />, filled: true },
   plus: { paths: <path d="M12 5v14M5 12h14" /> },
+  // Le zoom arrière de la carte de l'Invasion, à côté du plus.
+  moins: { paths: <path d="M5 12h14" /> },
   rotate: {
     paths: (
       <>
@@ -696,6 +707,18 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
   // Une danseuse en tutu, les bras ouverts, une jambe repliée : la danse. La
   // note de musique aurait fait croire à la catégorie Musique, et une
   // silhouette sans tutu, essayée, se lisait comme un coureur.
+  // Deux maracas en V, une bande sur chaque tête : la salsa. La danseuse est à la danse, la note à la musique ; les
+  // maracas disent Cuba à qui n'a jamais dansé. Manches croisés, essayés d'abord, elles se lisaient comme des ciseaux.
+  maracas: {
+    paths: (
+      <>
+        <ellipse cx="7" cy="7.4" rx="3.4" ry="4.2" transform="rotate(-20 7 7.4)" />
+        <ellipse cx="17" cy="7.4" rx="3.4" ry="4.2" transform="rotate(20 17 7.4)" />
+        <path d="M8.5 11.4 10.9 20.6M15.5 11.4 13.1 20.6" />
+        <path d="M4.2 8.4c1.9.9 3.9.3 5.9-1.7M19.8 8.4c-1.9.9-3.9.3-5.9-1.7" />
+      </>
+    ),
+  },
   dancer: {
     paths: (
       <>
@@ -1036,6 +1059,46 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
       </>
     ),
   },
+  // Les thèmes de Noël et de l'hiver (le 12 décembre 2026), au trait des autres : le clap et ses rayures, le bonnet
+  // penché et son pompon, la boule et sa frise, le flocon à six branches, le paquet et son nœud.
+  clap: {
+    paths: (
+      <>
+        <path d="M4 10.8h16v8.2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.2Z" />
+        <path d="M4 10.8 3.3 7.6l15.4-3.9.7 3.2L4 10.8ZM7.6 6.5l1.8 3M12 5.4l1.8 3M16.3 4.3l1.8 3" />
+      </>
+    ),
+  },
+  bonnet: {
+    paths: (
+      <>
+        <path d="M4.5 17.2h13.2a1.6 1.6 0 0 1 0 3.2H4.5a1.6 1.6 0 0 1 0-3.2Z" />
+        <path d="M5.6 17.2c.5-6.4 3.7-10.9 8.6-11.9 2.4-.5 4.4.6 5.2 2.8M16.6 17.2c-.3-3.7-1.5-6.6-3.6-8.6" />
+        <path d="M21.3 10.4a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Z" />
+      </>
+    ),
+  },
+  boule: {
+    paths: (
+      <>
+        <path d="M12 8.6a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM10.4 8.8V6.6h3.2v2.2M12 6.6V5a1.3 1.3 0 1 1 1.3 1.3" />
+        <path d="M6.4 13.6c1.9 1.3 3.7 1.3 5.6 0s3.7-1.3 5.6 0" />
+      </>
+    ),
+  },
+  flocon: {
+    paths: (
+      <path d="M12 2.8v18.4M4 7.4l16 9.2M4 16.6l16-9.2M12 6.4 9.8 4.4M12 6.4l2.2-2M12 17.6l-2.2 2M12 17.6l2.2 2M7.2 9.2l-2.9.6M7.2 9.2 6.2 6.4M16.8 14.8l2.9-.6M16.8 14.8l1 2.8M7.2 14.8l-2.9-.6M7.2 14.8l-1 2.8M16.8 9.2l2.9.6M16.8 9.2l1-2.8" />
+    ),
+  },
+  cadeau: {
+    paths: (
+      <>
+        <path d="M4.8 11.2h14.4V19a1.5 1.5 0 0 1-1.5 1.5H6.3A1.5 1.5 0 0 1 4.8 19v-7.8ZM3.6 7.6h16.8v3.6H3.6V7.6ZM12 7.6v12.9" />
+        <path d="M12 7.6c-1.2-2.9-2.8-4.2-4.4-3.6-1.6.6-1.2 3.1.9 3.6M12 7.6c1.2-2.9 2.8-4.2 4.4-3.6 1.6.6 1.2 3.1-.9 3.6" />
+      </>
+    ),
+  },
   // Les duels (la maquette choisie par le propriétaire le 12 octobre 2026) :
   // le temps qu'il reste à l'autre, « sans chrono », « Comment ça marche ? »,
   // une vie, et l'étincelle d'un résultat qui attend d'être vu.
@@ -1046,6 +1109,15 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
       <>
         <circle cx="12" cy="12" r="9.5" />
         <path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 16.8h.01" />
+      </>
+    ),
+  },
+  // Le « i » des détails d'un territoire de l'Invasion : la fiche ne garde à l'œil que ses fronts et l'assaut.
+  info: {
+    paths: (
+      <>
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 11v5.5M12 7.6h.01" />
       </>
     ),
   },

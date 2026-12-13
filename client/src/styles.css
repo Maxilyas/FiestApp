@@ -11755,10 +11755,8 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
    qu'aucun thème ne repeint — sur des points et des jauges, jamais sur un
    texte. Le volet garde l'écart de la colonne. */
 .inv-page { --inv-ennemi: #35a58f; }
-.inv-volet { display: flex; flex-direction: column; gap: 16px; }
 .inv-tete { display: flex; flex-direction: column; gap: 4px; }
 .inv-tete h1, .inv-tete p { margin: 0; }
-.inv-signe-or { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: var(--accent-text); }
 .inv-plaque, .inv-libere, .inv-escouade { margin: 0; }
 /* Le tutoriel à rejouer, au bout du titre : une pilule de 36 px qui se touche sur 44. */
 .inv-tete-ligne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
@@ -11769,115 +11767,214 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-depuis { display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text-hover); font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
 .inv-depuis .icon { flex: none; width: 16px; height: 16px; }
 
-/* ── La carte habitée (le 6 décembre 2026) ──
-   Un objet peint, sa nuit et son or, qu'aucun thème ne repeint — comme la course du Grand Prix : sa peinture
-   (`--inv-carte`, `invasion-peinte.ts`) sous un voile de nuit, ou, sans elle, sa nuit seule ; la brume de l'oubli sur ce
-   que les Amnésiens tiennent, plus dense où leur emprise est forte ; leurs figures, debout au front, en retrait ailleurs ;
-   l'or et l'avatar de qui a repris. Ses places en pourcentages (`shared/invasion.ts`), à toutes les tailles ; les routes
-   en SVG étiré, au trait qui ne s'étire pas (`vector-effect`). Rien n'y bouge que le vaisseau-mère, qui flotte, et ce qui
-   vient d'être repris, une fois — par `transform` seul, figés sous « moins de mouvement ». Un cadre à la proportion de
-   la maquette (358 × 300) : la peinture en est la bande du milieu (`croquis-de-l-invasion.ts`). */
-.inv-carte-bloc { display: flex; flex-direction: column; gap: 6px; }
-.inv-carte {
-  --inv-or: #e9c46a;
-  position: relative;
-  margin: 0;
-  aspect-ratio: 358 / 300;
-  border: 1px solid rgba(233, 196, 106, 0.35);
-  border-radius: var(--radius);
-  background: radial-gradient(120% 90% at 34% 35%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630;
-  overflow: hidden;
+/* ── La carte plein écran (le 10 décembre 2026) ──
+   « Lorsque l'on clique sur l'invasion on soit vraiment dans la carte » (le propriétaire) : la page est la carte
+   (`MondeDeLInvasion`), et ce qui la sert se pose dessus — sa tête en haut, le tableau de bord ou la fiche d'un territoire
+   en bas, les feuilles par-dessus. Un objet peint, sa nuit et son or, qu'aucun thème ne repeint — comme la course du
+   Grand Prix. Le monde se pose d'un bloc sous une seule transformation (`.inv-monde-plan`) ; il ne garde son calque que
+   le temps d'un geste (`.en-mouvement`), pour être rastérisé de nouveau à sa taille, net au zoom. Le brouillard et la
+   lumière sont deux petites images étirées sur lui (`brumeDuMonde.ts`) ; les traits ne s'étirent pas
+   (`vector-effect`) ; les repères gardent leur taille, posés par-dessus à leur place à l'écran. */
+.inv-plein-ecran { --inv-or: #e9c46a; --inv-ennemi: #35a58f; --inv-nuit: #070d1f; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--inv-nuit); color: #f3ece2; }
+/* Sa propre pile (`z-index: 0`) : les repères s'y rangent entre eux, toujours sous la tête et le bas de la page. */
+.inv-monde { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(70% 60% at 45% 40%, #0d1a36, var(--inv-nuit) 75%); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.inv-monde:active { cursor: grabbing; }
+.inv-monde:focus-visible { outline-offset: -4px; }
+.inv-monde-plan { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.inv-monde-plan.en-mouvement { will-change: transform; }
+.inv-monde-plan > svg, .inv-monde-calque, .inv-monde-peinture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.inv-monde-peinture { display: block; user-select: none; -webkit-user-drag: none; }
+/* Peint, le monde garde ses couleurs : les terres dessinées ne font plus que leurs bords, sous la lumière et les contours. */
+.inv-monde-terres.peint .inv-terre, .inv-monde-terres.peint .inv-terre-sans-nom { fill: none; }
+.inv-monde-terres.peint .inv-terre-sans-nom { stroke: rgba(233, 196, 106, 0.18); stroke-width: 1.5; }
+.inv-monde-calque { image-rendering: auto; }
+/* Les terres : sans nom d'un gris de nuit, les territoires un peu plus clairs ; la lumière, sous les contours, dit ce qui
+   est libre. */
+.inv-terre-sans-nom { fill: #17233a; stroke: #24344f; stroke-width: 2; stroke-linejoin: round; }
+.inv-terre { fill: #1f2e4b; }
+.inv-terre-libre, .inv-terre-base { fill: #2a3550; }
+.inv-contour { fill: none; stroke-width: 1; stroke-linejoin: round; }
+.inv-contour-front { stroke: rgba(126, 230, 210, 0.75); }
+.inv-contour-libre, .inv-contour-base { stroke: rgba(233, 196, 106, 0.7); }
+.inv-contour.choisi { stroke: #fbe7b5; stroke-width: 2.5; }
+.inv-route { stroke: rgba(126, 230, 210, 0.45); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.inv-route-libre { stroke: rgba(233, 196, 106, 0.75); stroke-dasharray: none; }
+.inv-monde-vide { cursor: default; }
+/* Les repères : à taille constante, leur figure posée sur l'ancre de leur territoire (le milieu de sa marque, 40 px). */
+.inv-monde-reperes { position: absolute; inset: 0; pointer-events: none; }
+.inv-repere {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f3ece2;
+  font: inherit;
+  pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.inv-carte-peinte { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--inv-carte) center / cover no-repeat, #0b1630; }
-.inv-carte-vide { background: #0b1630; cursor: default; }
-.inv-brume { position: absolute; width: 21%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(53, 165, 143, 0.55), rgba(53, 165, 143, 0) 100%); opacity: calc(0.35 + var(--force, 1) * 0.65); pointer-events: none; }
-.inv-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.inv-routes line { stroke: rgba(190, 205, 230, 0.3); stroke-width: 1; stroke-dasharray: 3 3; }
-.inv-routes .inv-route-front { stroke: var(--inv-or); stroke-opacity: 0.6; }
-.inv-routes .inv-route-libre { stroke: var(--inv-or); stroke-opacity: 0.9; stroke-width: 1.5; stroke-dasharray: none; }
-.inv-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; line-height: 1; pointer-events: none; }
-.inv-noeud > .icon { width: 14px; height: 14px; }
-.inv-base { width: 26px; height: 26px; color: #2a1d08; background: var(--inv-or); box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.25), 0 0 16px rgba(233, 196, 106, 0.7); }
-/* Repris : un disque d'or, l'avatar de qui y a porté le dernier coup. */
-.inv-libre { width: 22px; height: 22px; font-size: 14px; color: var(--inv-or); background: radial-gradient(circle, rgba(233, 196, 106, 0.5), rgba(233, 196, 106, 0.08) 70%); box-shadow: 0 0 0 1.5px var(--inv-or), 0 0 12px rgba(233, 196, 106, 0.75); }
-.inv-libre > .icon { width: 12px; height: 12px; }
-.inv-vient-de-tomber { animation: inv-repris 1.4s ease-out 0.5s backwards; }
-@keyframes inv-repris {
-  from { transform: scale(2.6); opacity: 0.4; }
-}
-/* Tenu : sa figure, pieds sur sa place ; au front, debout et numérotée — l'anneau de son numéro dit l'emprise qui reste
-   en couleur des Amnésiens, la reprise en or —, ailleurs en retrait. */
-.inv-occupe { position: absolute; translate: -50% -72%; display: grid; justify-items: center; pointer-events: none; }
-.inv-occupe .inv-figure { width: 30px; }
-.inv-occupe-colosse .inv-figure { width: 34px; }
-.inv-en-retrait .inv-figure { width: 19px; opacity: 0.72; }
-.inv-occupe-colosse.inv-en-retrait .inv-figure { width: 23px; }
-/* Le vaisseau-mère dans son coin du ciel, derrière les figures : le Colosse de Russie, son voisin, passe devant lui. */
-.inv-occupe { z-index: 1; }
-.inv-occupe-vaisseau { z-index: 0; translate: -58% -42%; }
-.inv-occupe-vaisseau .inv-figure,
-.inv-occupe-vaisseau.inv-en-retrait .inv-figure { width: 56px; opacity: 0.9; animation: inv-flotte 4.5s ease-in-out infinite alternate; }
+.inv-repere:focus-visible { outline-offset: 2px; border-radius: 12px; }
+.inv-repere-marque { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.inv-repere-marque > .icon { width: 18px; height: 18px; }
+.inv-repere-marque .inv-figure { width: 34px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.inv-repere-base .inv-repere-marque { width: 32px; height: 32px; margin: 4px; color: #2a1d08; background: var(--inv-or); box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.25), 0 0 18px rgba(233, 196, 106, 0.7); }
+/* Libre : un disque d'or, l'avatar de qui y a porté le dernier coup. */
+.inv-repere-libre .inv-repere-marque { width: 30px; height: 30px; margin: 5px; font-size: 18px; color: var(--inv-or); background: radial-gradient(circle, rgba(233, 196, 106, 0.55), rgba(233, 196, 106, 0.1) 70%); box-shadow: 0 0 0 1.5px var(--inv-or), 0 0 14px rgba(233, 196, 106, 0.8); }
+.inv-repere-libre .inv-repere-marque > .icon { width: 14px; height: 14px; }
+.inv-repere.choisi .inv-repere-marque { box-shadow: 0 0 0 2.5px #fbe7b5, 0 0 18px rgba(251, 231, 181, 0.7); }
+.inv-repere-signe { position: absolute; right: -4px; top: -2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #2a1d08; background: var(--inv-or); }
+.inv-repere-signe .icon { width: 11px; height: 11px; }
+/* Le lieu de la bataille du jour : l'anneau d'or de l'appel d'avant, et ses deux épées en signe, un peu plus grandes. */
+.inv-repere-bataille .inv-repere-marque { box-shadow: 0 0 0 2px var(--inv-or), 0 0 16px rgba(233, 196, 106, 0.75); }
+.inv-repere-bataille .inv-repere-signe { width: 22px; height: 22px; right: -7px; top: -5px; box-shadow: 0 0 10px rgba(233, 196, 106, 0.9); }
+.inv-repere-bataille .inv-repere-signe .icon { width: 14px; height: 14px; }
+.inv-repere-vaisseau .inv-repere-marque { width: 76px; }
+.inv-repere-vaisseau .inv-figure { width: 72px; animation: inv-flotte 4.5s ease-in-out infinite alternate; }
 @keyframes inv-flotte {
   from { transform: translateY(-2px); }
   to { transform: translateY(2px); }
 }
-.inv-marque {
-  position: absolute;
-  right: -9px;
-  bottom: -5px;
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  font-size: var(--t-label);
-  font-weight: 800;
-  line-height: 1;
-  color: #f3ece2;
-  font-variant-numeric: lining-nums;
-  background: radial-gradient(closest-side, #0b1630 72%, transparent 75%), conic-gradient(var(--inv-ennemi) var(--prise, 100%), var(--inv-or) 0);
+.inv-repere-nom { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 1px 6px 2px; border-radius: var(--radius-pill); background: rgba(7, 13, 31, 0.72); font-size: var(--t-label); font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.inv-repere-libre .inv-repere-nom, .inv-repere-base .inv-repere-nom { color: #fbe7b5; }
+.inv-repere-jauge { display: block; height: 3px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--inv-ennemi) var(--prise, 100%), rgba(233, 196, 106, 0.6) 0); }
+/* Loin, les noms se taisent ; plus loin encore, les figures rapetissent : le monde entier tient l'écran. Un repère qui
+   tomberait sur un plus important se serre de même (`.serre`, posé par la carte à chaque image). */
+.inv-monde-loin .inv-repere-nom, .inv-repere.serre .inv-repere-nom { display: none; }
+.inv-monde-tres-loin .inv-repere-marque { scale: 0.7; }
+.inv-repere.serre .inv-repere-marque { scale: 0.55; }
+/* Ce qui vient d'être libéré éclate une fois. */
+.inv-repere-neuf .inv-repere-marque { animation: inv-repris 1.4s ease-out 1.8s backwards; }
+@keyframes inv-repris {
+  from { transform: scale(2.6); opacity: 0.4; }
 }
-.inv-appele .inv-marque { box-shadow: 0 0 0 2px var(--inv-or); }
-.inv-touche { z-index: 2; }
-/* La bulle d'un territoire touché : au-dessus de lui, au-dessous en haut de la carte. */
-.inv-bulle {
-  position: absolute;
-  z-index: 3;
-  translate: calc(var(--x, 50) * -1%) calc(-100% - 18px);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: max-content;
-  max-width: 64%;
-  padding: 7px 10px;
-  border: 1px solid rgba(233, 196, 106, 0.55);
-  border-radius: 12px;
-  background: #14203d;
-  color: #f3ece2;
-  font-size: 0.8rem;
-  line-height: 1.3;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-  animation: inv-bulle 0.18s ease-out backwards;
+/* Au coin bas droit, au-dessus du bas de la page : revenir au front, et zoomer à la souris — au doigt, on pince. */
+.inv-monde-zoom { position: absolute; right: 12px; bottom: calc(var(--inv-bas, 0px) + 12px); display: flex; flex-direction: column; gap: 6px; }
+.inv-monde-zoom button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(233, 196, 106, 0.4); border-radius: 50%; background: rgba(7, 13, 31, 0.82); color: #f3ece2; cursor: pointer; }
+.inv-monde-zoom .icon { width: 18px; height: 18px; }
+@media (hover: none) {
+  .inv-monde-zoom-souris { display: none; }
 }
-.inv-bulle.dessous { translate: calc(var(--x, 50) * -1%) 20px; }
-.inv-bulle-nom { font-family: var(--serif); font-size: 1rem; color: #fbe7b5; }
-.inv-bulle-detail { display: block; color: #c9bfae; font-size: 0.75rem; }
-/* Ses trois premiers au tableau d'honneur, leurs avatars serrés devant leurs prénoms. */
-.inv-bulle-honneurs { display: flex; align-items: center; gap: 2px; margin-top: 2px; color: #c9bfae; font-size: 0.75rem; }
-.inv-bulle-honneurs > .av-en-ligne { flex: none; font-size: 1.2em; }
-.inv-bulle-honneurs > span:last-child { margin-left: 4px; }
-@keyframes inv-bulle {
-  from { opacity: 0; transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) {
+  .inv-repere-vaisseau .inv-figure, .inv-repere-neuf .inv-repere-marque { animation: none; }
 }
-/* Sa légende, sous elle : qui l'on combat, et l'or de ce qui est repris. */
-.inv-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-label); color: var(--muted); }
-.inv-legende span { display: inline-flex; align-items: center; gap: 4px; }
-.inv-legende .inv-figure { width: 18px; }
-.inv-legende i { width: 9px; height: 9px; border-radius: 50%; }
-.inv-pastille-libre { background: #e9c46a; box-shadow: 0 0 6px rgba(233, 196, 106, 0.8); }
+
+/* La tête et le bas, posés sur la carte : la tête laisse son coin droit à la niche du compagnon (règle `css.md`). */
+.inv-hud-tete { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; padding: max(10px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
+.inv-hud-tete > * { pointer-events: auto; }
+body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
+.inv-hud-haut { display: flex; align-items: center; gap: 8px; }
+.inv-hud-titre { display: flex; flex-direction: column; min-width: 0; padding: 4px 12px; border-radius: var(--radius-sm); background: rgba(7, 13, 31, 0.72); }
+.inv-hud-titre h1 { margin: 0; font-family: var(--serif); font-size: 1.15rem; line-height: 1.15; color: #fbe7b5; }
+.inv-hud-titre span { font-size: var(--t-label); color: #c9bfae; }
+.inv-hud-rond { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(233, 196, 106, 0.4); border-radius: 50%; background: rgba(7, 13, 31, 0.82); color: #f3ece2; cursor: pointer; }
+.inv-hud-rond .icon { width: 18px; height: 18px; }
+.inv-hud-tete .inv-depuis { align-self: flex-start; max-width: 100%; }
+.inv-hud-bas { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 10px max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+.inv-hud-bas > * { pointer-events: auto; width: 100%; max-width: 560px; }
+/* Le tableau de bord : une carte de nuit, ses assauts et le butin sur une ligne, le geste du moment, les feuilles. */
+.inv-bord { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 12px 8px; border: 1px solid rgba(233, 196, 106, 0.3); border-radius: var(--radius); background: rgba(10, 18, 40, 0.94); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45); color: #f3ece2; }
+.inv-bord-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inv-bord-assauts { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
+.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; white-space: nowrap; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.inv-bord-butin b { font-variant-numeric: lining-nums; }
+.inv-bord-butin .icon { width: 16px; height: 16px; }
+.inv-bord .sous-le-pouce { margin: 0; }
+.inv-bord-volets { display: flex; gap: 4px; }
+.inv-bord-volets button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 4px 2px; border: 0; border-radius: var(--radius-sm); background: none; color: #c9bfae; font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
+.inv-bord-volets .icon { width: 18px; height: 18px; color: #fbe7b5; }
+/* La bataille du jour, ou le vote de demain, sur la ligne qu'avait l'appel du Général : une ligne, son thème coupé au
+   bout plutôt que la jauge — « Le sapin, la crèche et les marchés » ne tient pas à côté du lieu en 360 de large. 44 px
+   sous le doigt. */
+.inv-bord-bataille { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -6px 0; padding: 0 2px; border: 0; background: none; color: #fbe7b5; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
+.inv-bord-bataille > .icon { flex: none; width: 16px; height: 16px; }
+.inv-bord-bataille-texte { display: flex; flex: 1; min-width: 0; white-space: nowrap; }
+.inv-bord-bataille-lieu { flex: none; }
+.inv-bord-bataille-sujet { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.inv-bord-bataille-jauge { flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.16); font-variant-numeric: lining-nums tabular-nums; }
+.inv-bord-bataille.pleine .inv-bord-bataille-jauge { color: #2a1d08; background: var(--inv-or); }
+/* La fiche d'un territoire : elle monte du bas et laisse la carte au-dessus d'elle. Ses fronts et « Lancer l'assaut »
+   tiennent sans défiler en 360 × 640 (le propriétaire, le 10 décembre 2026 au soir : « ça passe en dessous et c'est
+   beaucoup moins lisible ») ; seuls ses détails, derrière le « i », défilent. Sa hauteur suit son contenu jusqu'au
+   plafond : la carte vole au territoire au-dessus d'elle, une fois mesurée. */
+.inv-fiche { display: flex; flex-direction: column; max-height: min(68svh, 580px); border: 1px solid rgba(233, 196, 106, 0.35); border-radius: var(--radius) var(--radius) var(--radius-sm) var(--radius-sm); background: var(--bg-raised); color: var(--ink); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5); animation: inv-fiche-monte 0.22s ease-out backwards; }
+@keyframes inv-fiche-monte {
+  from { transform: translateY(24px); opacity: 0; }
+}
+.inv-fiche-tete { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 12px; }
+.inv-fiche-titre { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.inv-fiche-titre h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; line-height: 1.15; }
+.inv-fiche-sous { font-size: 0.8125rem; color: var(--muted); }
+.inv-fiche-tete .inv-hud-rond { width: 40px; height: 40px; background: var(--surface); color: var(--ink); border-color: var(--edge-strong); }
+/* Le « i » ouvert, en or plein : on sait par où revenir. */
+.inv-fiche-tete .inv-fiche-i.actif { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.inv-fiche-corps { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; overflow-y: auto; overscroll-behavior: contain; }
+/* Collé au ras de la fiche, pas à 12 px : Chromium compte l'écart de `bottom` depuis le bas de son contenu, au-dessus de
+   sa marge intérieure, et le bouton mordait sur le troisième front sans que la fiche défile. */
+.inv-fiche-corps .sous-le-pouce { bottom: 0; margin: 0; }
+.inv-fiche-raison { margin: -2px 0 0; }
+/* L'achat d'un assaut confirmé : « Annuler » et « Confirmer · 🎊 200 » côte à côte, à la hauteur du geste qu'ils
+   remplacent — sur deux rangées, la fiche défilerait en 360 × 640. */
+.inv-achat { display: flex; gap: 8px; }
+/* « Annuler » à sa largeur, « Confirmer · 🎊 200 » prend le reste : à parts égales, ses capitales espacées passaient
+   ses bords en 360 de large. */
+.inv-achat .btn { flex: 0 0 auto; min-width: 0; padding-inline: 18px; letter-spacing: 0.08em; }
+.inv-achat .btn-primary { flex: 1 1 auto; padding-inline: 12px; }
+/* « Renfort aux missions » : la ligne des assauts mène à la feuille des missions, où il se gagne — sur une ligne, à
+   côté du compte des territoires libérés. */
+.inv-bord-renfort { position: relative; color: #fbe7b5; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+/* 20 px à l'œil, 44 sous le doigt, comme une pastille de la fiche. */
+.inv-bord-renfort::after { content: ''; position: absolute; inset: -12px -4px; }
+.inv-bord-minuit { white-space: nowrap; }
+/* L'emprise en une ligne : son nom, sa barre, son pourcentage. */
+.inv-fiche-etat { display: flex; align-items: center; gap: 10px; }
+.inv-fiche-etat-nom { flex: none; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.inv-fiche-etat .inv-jauge { flex: 1; }
+.inv-fiche-pct { flex: none; font-size: 0.9rem; font-variant-numeric: lining-nums tabular-nums; }
+/* Ce qui porte un front, en pastilles : l'appel, le tir groupé, l'escouade, une brèche, l'assaut laissé. Sur l'or pâle,
+   l'or du survol (règle `css.md`). */
+.inv-pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-pastille { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 10px 2px 8px; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.inv-pastille .icon { flex: none; width: 14px; height: 14px; }
+.inv-pastille.or { border-color: transparent; background: var(--accent-soft); color: var(--accent-text-hover); }
+/* Sous l'emprise, une pastille se touche et ouvre les détails qui la disent : 26 px à l'œil, 44 sous le doigt. */
+button.inv-pastille { position: relative; font-family: inherit; cursor: pointer; }
+button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; }
+/* Les détails : une ligne et son icône chacun. */
+.inv-infos { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.35; }
+.inv-infos li { display: flex; align-items: flex-start; gap: 10px; }
+.inv-infos .icon { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--muted); }
+.inv-infos li.or .icon { color: var(--accent-text); }
+.inv-fiche-figure { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #0b1630; }
+.inv-fiche-figure .inv-figure { width: 36px; }
+.inv-fiche-figure.libre { font-size: 22px; color: var(--inv-or); box-shadow: 0 0 0 1.5px var(--inv-or); }
+.inv-fiche-figure .icon { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .inv-fiche { animation: none; }
+}
+/* La bataille de demain : les propositions par voix, qui les a proposées, « Rallier » ; la sienne en or pâle. */
+.inv-demain { display: flex; flex-direction: column; gap: 12px; }
+.inv-demain > p { margin: 0; }
+.inv-propositions { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-propositions li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); }
+.inv-propositions li.inv-moi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text-hover); }
+.inv-proposition-icone { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted); }
+.inv-proposition-icone .icon { width: 18px; height: 18px; }
+.inv-proposition-corps { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.inv-proposition-corps .small { display: inline-flex; align-items: center; gap: 4px; }
+.inv-propositions .inv-pastille, .inv-propositions .btn { flex: none; }
+.inv-detail-bataille { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent-text); }
+.inv-detail-bataille .icon { flex: none; width: 16px; height: 16px; }
+/* Les feuilles de la carte : la chronique, les héros, les fronts, la saison. */
+.inv-feuille .inv-chronique, .inv-saison { display: flex; flex-direction: column; gap: 14px; }
+.inv-ligne-figure { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #0b1630; }
+.inv-ligne-figure .inv-figure { width: 26px; }
 /* Les figures de l'ennemi : peintes, ou une forme à leurs couleurs en attendant. */
 .inv-figure { display: block; height: auto; user-select: none; }
 .inv-figure-forme { aspect-ratio: 1; border-radius: 50% 50% 44% 44%; background: radial-gradient(circle at 38% 40%, #c9fbff 0 7%, transparent 8%), radial-gradient(circle at 62% 40%, #c9fbff 0 7%, transparent 8%), radial-gradient(circle at 50% 50%, #35a58f, #1f6f63 70%); }
@@ -11892,12 +11989,10 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 /* Le tableau d'honneur d'un territoire : un rang, un avatar, un prénom, ce qu'il a repris ; sa ligne à lui sur l'or pâle. */
 .inv-honneurs { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .inv-honneurs h2, .inv-honneurs p { margin: 0; }
-/* Les héros de la saison prennent les mêmes lignes (`.inv-honneurs-liste`). */
-.inv-honneurs ol, .inv-honneurs-liste { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.inv-honneurs li, .inv-honneurs-liste li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
-.inv-honneurs li > .av-en-ligne, .inv-honneurs-liste li > .av-en-ligne { flex: none; font-size: 1.35em; }
-.inv-honneurs-liste .inv-moi { background: var(--accent-soft); }
-.inv-honneurs-liste .inv-moi .inv-honneur-repris, .inv-honneurs-liste .inv-moi .inv-honneur-rang { color: var(--accent-text-hover); }
+/* Les héros de la saison ont quitté ces lignes pour celles des classements, leur podium et leurs écrins (le 10 décembre 2026). */
+.inv-honneurs ol { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.inv-honneurs li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.3; }
+.inv-honneurs li > .av-en-ligne { flex: none; font-size: 1.35em; }
 .inv-honneur-rang { flex: none; min-width: 1.4em; color: var(--muted); font-weight: 700; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .inv-honneur-nom { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .inv-honneur-repris { flex: none; color: var(--accent-text); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
@@ -11906,16 +12001,6 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-toi { color: var(--accent-text-hover); font-weight: 400; }
 /* Sa ligne quand il n'est pas parmi les cinq : sans avatar, la place du rang gardée pour qu'elle s'aligne. */
 .inv-honneur-sienne { margin-top: 4px; }
-/* Un territoire, en grand : qui le tient, sur sa brume — repris, l'or de qui l'a libéré. */
-.inv-occupant { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: var(--radius); background: radial-gradient(60% 70% at 50% 45%, rgba(53, 165, 143, 0.38), transparent 70%), #0b1630; overflow: hidden; }
-.inv-occupant .inv-figure { width: 108px; animation: inv-flotte 3.2s ease-in-out infinite alternate; }
-.inv-occupant .inv-figure-colosse { width: 116px; }
-.inv-occupant .inv-figure-vaisseau { width: 180px; }
-.inv-occupant-libere { background: radial-gradient(60% 70% at 50% 45%, rgba(233, 196, 106, 0.32), transparent 70%), #0b1630; }
-.inv-occupant-or { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; font-size: 46px; color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a, 0 0 24px rgba(233, 196, 106, 0.7); }
-.inv-occupant-or > .icon { width: 36px; height: 36px; }
-.inv-occupant-nom { font-size: var(--t-label); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #9fe8da; }
-.inv-occupant-libere .inv-occupant-nom { color: #fbe7b5; }
 /* Pendant l'assaut : l'ennemi d'en face, petit, qui recule sous chaque bonne réponse. */
 .inv-adversaire { grid-row: span 2; width: 46px; }
 .inv-adversaire.inv-figure-vaisseau { width: 70px; }
@@ -11953,10 +12038,45 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-tuto-points button::before { content: ''; position: absolute; inset: 17px 12px; border-radius: 50%; background: rgba(243, 236, 226, 0.35); }
 .inv-tuto-points button.actif::before { inset: 17px 4px; border-radius: 999px; background: var(--inv-or); }
 .inv-tuto-suivant { width: 100%; }
+/* Le dénouement de la bataille d'hier, sur le voile du tutoriel : l'ennemi, le coup qui tombe sur lui à minuit (le
+   bouclier, tenue), l'emprise reprise ; puis ceux qui y étaient et le Général du jour. Chaque pièce à son état final
+   (`backwards`) : sous « moins de mouvement », sa dernière image. */
+/* Dix présents aux prénoms longs, un titre sur deux lignes : la carte tient en 360 × 640, pas en 320 × 568 — centrée,
+   elle se coupait en haut et en bas, le Général du jour sous le bouton (rendu du 13 décembre 2026). Un écran bas serre la
+   scène ; et si elle déborde encore (un texte agrandi), elle commence en haut et défile, au lieu de se couper des deux
+   côtés — le voile retient le doigt (`touch-action: none`), la carte le reprend. */
+.inv-denouement .inv-tuto-carte { gap: 12px; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.inv-denouement-scene { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-top: 8px; }
+.inv-denouement-ennemi { width: 132px; height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+.inv-denouement.gagnee .inv-denouement-ennemi { animation: inv-denouement-frappe 0.5s ease-out 0.85s backwards; }
+.inv-denouement-coup, .inv-denouement-bouclier { position: absolute; top: -6px; right: -12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; font-size: 1.15rem; font-weight: 800; font-variant-numeric: lining-nums; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 26px rgba(233, 196, 106, 0.95); animation: inv-denouement-tombe 0.6s cubic-bezier(0.5, 0, 0.75, 0) 0.25s backwards; }
+.inv-denouement-bouclier { padding: 8px; color: #dccfba; background: #24304d; box-shadow: 0 0 0 3px rgba(159, 232, 218, 0.25); }
+.inv-denouement-coup .icon, .inv-denouement-bouclier .icon { width: 18px; height: 18px; }
+.inv-denouement-tombe { position: absolute; bottom: 0; left: 50%; translate: -50% 0; padding: 2px 10px; border-radius: 999px; font-weight: 800; font-variant-numeric: lining-nums; color: #9fe8da; background: rgba(7, 13, 31, 0.85); animation: tuto-apparait 0.4s ease-out 1.2s backwards; }
+.inv-denouement-sujet { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-weight: 700; color: #fbe7b5; }
+.inv-denouement-sujet .icon { flex: none; width: 18px; height: 18px; color: #e9c46a; }
+.inv-denouement-presents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-denouement-presents li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; color: #f3ece2; background: rgba(243, 236, 226, 0.1); animation: tuto-apparait 0.3s ease-out 1.4s backwards; }
+.inv-denouement-presents .inv-denouement-autres { padding-left: 10px; color: #c9bfae; }
+.inv-denouement-general { display: inline-flex; align-items: center; gap: 6px; color: #dccfba; }
+.inv-denouement-general b { color: #fbe7b5; }
+@media (max-height: 600px) {
+  .inv-denouement .inv-tuto-carte { gap: 8px; }
+  .inv-denouement-scene { width: 108px; height: 108px; margin-top: 0; }
+  .inv-denouement-ennemi { width: 86px; }
+  .inv-denouement h2 { font-size: 1.6rem; }
+}
+@keyframes inv-denouement-tombe {
+  from { opacity: 0; transform: translateY(-90px) scale(1.4); }
+}
+@keyframes inv-denouement-frappe {
+  30% { transform: translateX(-6px) rotate(-3deg); filter: brightness(1.8) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+  60% { transform: translateX(5px) rotate(2deg); }
+}
 
 /* Ses scènes. */
 .tuto-scene { position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 40%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630; }
-.tuto-scene-invasion, .tuto-scene-forces, .tuto-scene-general, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
+.tuto-scene-invasion, .tuto-scene-forces, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
 .tuto-figure { position: absolute; translate: -50% -72%; width: 15%; }
 .tuto-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; }
 /* 1. L'invasion : le vaisseau descend, les Amnésiens tombent, la brume monte, les lumières s'éteignent. */
@@ -12043,25 +12163,28 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .tuto-force-theme .icon { width: 12px; height: 12px; }
 .tuto-force-pions { display: flex; gap: 3px; }
 .tuto-force-pions i { width: 7px; height: 7px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); }
-/* 5. Le Général : ses douze maîtres en couronne autour de lui, puis son appel — deux pays qui s'allument, +50 %. */
-.tuto-general { position: absolute; translate: -50% -50%; width: 30%; aspect-ratio: 1; display: grid; place-items: center; container-type: inline-size; }
-.tuto-general > i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 13%; aspect-ratio: 1; color: #f3d488; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-44cqw); animation: tuto-maitre 0.25s ease-out backwards; }
-.tuto-general > i .icon { width: 100%; height: 100%; rotate: calc(-1 * var(--a)); }
-@keyframes tuto-maitre {
-  from { opacity: 0; scale: 0.2; }
+/* 5. La bataille du jour : trois voix sur un thème, qui s'allume ; trois résistants convergent sur le lieu aux deux
+   épées ; la jauge se remplit ; le bonus (« ×2 ») tombe d'un coup. Chaque pièce posée à son état final (`backwards`). */
+.tuto-scene-bataille { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; container-type: inline-size; }
+.tuto-bataille-theme { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; color: #2a1d08; animation: tuto-apparait 0.4s ease-out backwards; }
+.tuto-bataille-theme > .icon { box-sizing: content-box; width: 20px; height: 20px; padding: 9px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 0.8s backwards; }
+.tuto-bataille-voix { display: flex; gap: 4px; }
+.tuto-bataille-voix i { width: 8px; height: 8px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); animation: tuto-pion 0.3s ease-out backwards; }
+.tuto-bataille-lieu { width: 44px; height: 44px; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 0.7s backwards; }
+.tuto-bataille-lieu .icon { width: 24px; height: 24px; }
+.tuto-bataille-venu { position: absolute; translate: -50% -50%; font-size: 1.5rem; line-height: 1; animation: tuto-converge 0.8s ease-in-out backwards; }
+@keyframes tuto-converge {
+  from { transform: translate(var(--dx, 0), 30cqh); opacity: 0; }
 }
-.tuto-general > b { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; font-size: 1.9rem; line-height: 1; background: radial-gradient(circle at 35% 30%, #4a3768, #1a1326 70%); box-shadow: 0 0 0 2px #e9c46a, 0 0 18px rgba(233, 196, 106, 0.7); }
-.tuto-general-appel { position: absolute; right: -30%; top: 30%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #2a1d08; background: #e9c46a; animation: tuto-appel 0.5s ease-out 1.1s 2 alternate backwards; }
-.tuto-general-appel .icon { width: 14px; height: 14px; }
-@keyframes tuto-appel {
-  from { scale: 1; }
-  to { scale: 1.35; }
+.tuto-bataille-jauge { position: absolute; translate: -50% -50%; width: 46%; height: 10px; border-radius: 999px; background: rgba(233, 196, 106, 0.22); box-shadow: inset 0 0 0 1px rgba(233, 196, 106, 0.6); overflow: hidden; }
+.tuto-bataille-jauge i { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e9c46a; transform-origin: left; animation: tuto-jauge 1.2s ease-in-out 1.6s backwards; }
+@keyframes tuto-jauge {
+  from { transform: scaleX(0); }
 }
-.tuto-appels { animation: tuto-apparait 0.4s ease-out 1.3s backwards; }
+.tuto-bataille-coup { position: absolute; translate: -50% -50%; padding: 3px 10px; border-radius: 999px; font-size: 0.95rem; font-weight: 800; font-variant-numeric: lining-nums; white-space: nowrap; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.95); animation: tuto-allume 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) 2.9s backwards; }
 @keyframes tuto-apparait {
   from { opacity: 0; }
 }
-.tuto-appele { position: absolute; translate: -50% -50%; padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: lining-nums; white-space: nowrap; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-allume 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
 /* 6. Le butin : cinq assauts qui s'allument, puis les quatre surprises. */
 .tuto-scene-butin { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%; background: radial-gradient(70% 60% at 50% 55%, rgba(233, 196, 106, 0.22), transparent 70%), #0b1630; }
 .tuto-pions { display: flex; gap: 10px; }
@@ -12151,22 +12274,55 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-chronique-jour { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .inv-faits .inv-moi { background: var(--accent-soft); }
 .inv-puces { flex-wrap: wrap; }
-.inv-heros { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+/* Les héros de la saison (le 10 décembre 2026, « si par exemple il y a 20 personnes ») : à même la feuille, sans carte
+   — une carte dans la feuille aurait pris 36 px de large à la rangée des catégories —, le podium peint des trois
+   premiers, puis la liste des classements, chacun dans son écrin. */
+.inv-heros { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .inv-heros h2 { margin: 0; }
 .inv-heros > p { margin: 0; }
-.inv-heros-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-.inv-part { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.inv-heros-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 36px; }
+/* Les cinq façons d'aider, une rangée : l'icône sur son nom, le choisi en or. Ni puces sur deux lignes, ni défilement de
+   côté. */
+.onglets.inv-heros-categories { flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: var(--radius); }
+.inv-heros-categories .onglet { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; min-height: 52px; padding: 5px 2px; border-radius: var(--radius-sm); font-size: var(--t-label); font-weight: 600; line-height: 1.1; }
+.inv-heros-categories .onglet .icon { width: 18px; height: 18px; }
+.inv-heros-panneau { display: flex; flex-direction: column; }
+.inv-heros-ce { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.inv-heros-ce b { color: var(--ink); font-family: var(--serif); font-size: 1.1rem; font-weight: 600; }
+.inv-heros-liste { margin-top: 10px; }
+.inv-heros-valeur { white-space: nowrap; }
+/* L'unité au bout d'une valeur, en petit : sur la marche comme dans la ligne. */
+.inv-heros-unite { color: var(--muted); font-family: var(--sans); font-size: 0.75rem; font-weight: 500; }
+.inv-heros-autres { margin: 10px 0 0; }
+/* Une place partagée par quatre ou plus : leurs avatars en éventail, chacun mordant sur le précédent, leurs prénoms
+   dessous, sur une ligne coupée au bout. */
+.inv-heros-foule { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.inv-heros-eventail { display: flex; align-items: center; }
+.inv-heros-eventail > .av-en-ligne { flex: none; font-size: 1.45rem; }
+.inv-heros-eventail > .av-en-ligne + .av-en-ligne { margin-left: -0.3em; }
+.inv-heros-noms { overflow: hidden; font-size: 0.8125rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.inv-heros-ex-aequo.me .inv-heros-noms { color: var(--accent-text-hover); }
+/* Sa part : l'emprise reprise en grand, ce qu'elle couvre dessous, sa place de Bélier au bout ; puis les quatre autres
+   façons d'aider, une icône chacune. */
+.inv-part { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .inv-part h2, .inv-part p { margin: 0; }
-.inv-part-repris { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
-.inv-part-repris > b { font-family: var(--serif); font-size: 2rem; line-height: 1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-repris { display: flex; align-items: center; gap: 10px; }
+.inv-part-repris > b { flex: none; font-family: var(--serif); font-size: 2.2rem; line-height: 1; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-quoi { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
+.inv-part-repris > .inv-pastille { flex: none; }
 .inv-part-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .inv-part-chiffres li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--edge); border-radius: var(--radius-sm); font-size: var(--t-label); line-height: 1.2; }
-.inv-part-chiffres b { font-size: 1.25rem; font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-chiffres li.vide { color: var(--muted); }
+.inv-part-chiffre { display: inline-flex; align-items: center; gap: 4px; }
+.inv-part-chiffre .icon { width: 14px; height: 14px; color: var(--accent-text); }
+.inv-part-chiffres li.vide .icon { color: var(--muted); }
+.inv-part-chiffres b { font-size: 1.15rem; font-variant-numeric: lining-nums tabular-nums; }
+.inv-part-rang { color: var(--accent-text); font-weight: 700; }
 .inv-bandeau .affiche-sur { background: #35a58f; background: linear-gradient(180deg, #8ff3e2, #35a58f); color: #04201c; }
 
 @media (prefers-reduced-motion: reduce) {
   .inv-tuto, .inv-tuto *, .inv-tuto *::before, .inv-tuto *::after, .tuto-scene::after { animation: none !important; }
-  .inv-vient-de-tomber, .inv-occupe-vaisseau .inv-figure, .inv-occupant .inv-figure, .inv-frappe { animation: none !important; }
+  .inv-frappe { animation: none !important; }
 }
 
 /* Le butin : la jauge des territoires libérés, ses crans, et ce que chacun ouvre. */
@@ -12182,33 +12338,32 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-paliers b { color: var(--ink); font-variant-numeric: lining-nums; }
 .inv-paliers .atteint, .inv-paliers .atteint b { color: var(--accent-text); }
 
-/* Ce qui attend : l'appel du Général, une escouade à rejoindre. */
-.inv-annonce { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; text-align: left; font: inherit; color: inherit; }
-.inv-annonce > span:not(.inv-rejoindre) { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.inv-annonce .icon { flex: none; color: var(--accent-text); }
-button.inv-annonce { width: 100%; cursor: pointer; }
-.inv-rejoindre { flex: none; font-size: 0.82rem; font-weight: 700; color: var(--accent-text); }
 .inv-assauts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .inv-pions { display: inline-flex; gap: 5px; }
 .inv-pions i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); }
 .inv-pions i.reste { background: var(--accent); }
+/* Le renfort, gagné aux missions : un losange, pas une couleur de plus — il se distingue sans la lire. */
+.inv-pions i.renfort { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.inv-pions-achetes { align-self: center; font-size: var(--t-label); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+/* Sur la nuit de la carte, l'or de la carte, qu'aucun thème ne repeint. */
+.inv-bord .inv-pions i { border-color: var(--inv-or); }
+.inv-bord .inv-pions i.reste { background: var(--inv-or); }
 .inv-en-route { flex-basis: 100%; color: var(--accent-text); }
 
-/* Les fronts : une ligne par territoire, son numéro de la carte, sa jauge. */
+/* Les fronts : une ligne par territoire, sa figure, sa jauge. */
 .inv-fronts { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 12px; }
 .inv-fronts h2 { margin: 0 0 2px; }
 .inv-ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
-.inv-ligne[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
 .inv-ligne > .icon { flex: none; color: var(--muted); }
-.inv-numero { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: var(--t-label); font-weight: 700; color: var(--ink); box-shadow: inset 0 0 0 2px var(--inv-ennemi); }
-.inv-numero.inv-bastion { border-radius: 28%; }
-.inv-coche { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); border: 2px solid var(--edge-strong); color: var(--accent-text-hover); }
 .inv-ligne-corps { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .inv-ligne-signes { font-size: 0.78rem; color: var(--muted); }
 .inv-ligne-pct { flex: none; font-size: 0.82rem; font-variant-numeric: lining-nums tabular-nums; color: var(--muted); }
 .inv-jauge { display: block; height: 4px; border-radius: var(--radius-pill); background: rgba(var(--accent-rgb), 0.35); overflow: hidden; }
 .inv-jauge > i { display: block; height: 100%; border-radius: inherit; background: var(--inv-ennemi); }
 .inv-jauge-grande { height: 8px; }
+/* La jauge de la bataille du jour, d'or, posée sur le bas de la barre d'emprise. */
+.inv-fiche-etat .inv-jauge { position: relative; }
+.inv-jauge > i.inv-jauge-bataille { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0; background: var(--inv-or); }
 .inv-plaque { display: flex; flex-direction: column; gap: 4px; }
 .inv-plaque h2 { margin: 0; }
 .inv-plaque-loin { font-family: var(--serif); font-size: 1.3rem; }
@@ -12235,16 +12390,31 @@ button.inv-annonce { width: 100%; cursor: pointer; }
 /* L'ennemi d'en face à gauche, sur les deux lignes : son emprise et ce que l'assaut en a déjà repris. */
 .inv-emprise-assaut { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .inv-emprise-assaut > :not(.inv-adversaire) { grid-column: 2; }
-.inv-tir-groupe { margin: 0; }
-.inv-choix { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+/* Les deux ou trois fronts d'un territoire : l'icône de son sujet et son nom, le choisi en or ; une brèche, l'assaut
+   laissé, en pastille au bout. Une ligne de 46 px, deux lignes de nom au plus (« Le sapin, la crèche et les marchés »).
+   À deux fronts, la fiche est d'autant plus courte : sa hauteur suit son contenu, la carte en gagne. */
+.inv-choix { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .inv-choix legend { margin-bottom: 4px; padding: 0; }
-.inv-choix-front { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
-.inv-choix-front.choisi { border-color: var(--accent); background: var(--accent-soft); }
+.inv-choix-front { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px 6px 7px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.inv-choix-front.choisi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text-hover); box-shadow: inset 0 0 0 1px var(--accent); }
 .inv-choix-front.verrouille { opacity: var(--dim, 0.55); cursor: default; }
-/* Le bouton radio reste le vrai : il prend l'anneau de focus de toute la page. */
-.inv-choix-radio { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); outline-offset: 3px; }
-.inv-choix-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.inv-choix-front.choisi .inv-signe-or { color: var(--accent-text-hover); }
+/* Le bouton radio reste le vrai, étendu sur toute la ligne, sans dessin à lui : l'anneau de focus de la page, qu'il
+   prend comme tout élément, entoure la ligne entière — aucun second anneau (`design.test.ts`, A2). */
+.inv-choix-radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; border: 0; border-radius: inherit; background: none; cursor: inherit; outline-offset: 2px; }
+.inv-choix-icone { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted); }
+.inv-choix-icone .icon { width: 18px; height: 18px; }
+.inv-choix-front.choisi .inv-choix-icone { background: var(--accent); color: var(--on-accent); }
+.inv-choix-nom { flex: 1; min-width: 0; font-size: 0.95rem; line-height: 1.2; }
+.inv-choix-front .inv-pastille { flex: none; }
+/* Le jour de la bataille, son front en grand, en premier, et les autres serrés sur une rangée — trois au plus sur un
+   bastion : la fiche tient sans défiler en 360 × 640 (`mesurerLaFiche`). Leur nom se coupe au bout. */
+.inv-choix-serres { display: flex; gap: 6px; min-width: 0; }
+.inv-choix-front.serre { flex: 1 1 auto; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 8px 4px 4px; }
+.inv-choix-front.serre .inv-choix-icone { width: 28px; height: 28px; }
+.inv-choix-front.serre .inv-choix-nom { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; }
+.inv-choix-front.serre .inv-pastille { padding: 2px 6px; }
+/* Un front serré qui porte une marque — une brèche, l'assaut laissé — garde son nom entier : ce sont les autres qui se coupent. */
+.inv-choix-front.serre.marque { flex: none; }
 .inv-escouade { display: flex; flex-direction: column; gap: 8px; }
 .inv-escouade p { margin: 0; }
 .inv-escouade-tete { display: flex; justify-content: space-between; gap: 8px; }

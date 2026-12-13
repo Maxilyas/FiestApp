@@ -16,10 +16,31 @@ import { CLE_DE_LA_MEMOIRE, LEGENDAIRE_DE_L_INVASION, PRIX_DES_GRANDS_PRIX, estU
 import { CLE_DU_SIGNAL, THEMES, enBoutique, themeGagne, themesMontres } from '../../shared/themes'
 import { etapesDeLaPiste } from '../../shared/pistes'
 import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
+import { pliDAvantLesBatailles } from './pliDAvantLesBatailles'
 import {
+  BATAILLE,
+  MELANGE_DE_LA_BATAILLE,
+  OBJECTIF_PAR_TETE,
+  bonusDit,
+  ceQuiManqueALaBataille,
+  frontsDeLaFiche,
+  frontsOfferts,
+  surpriseDuJour,
+  CANDIDATS_DE_LA_SURPRISE,
+  ECARTES_DE_LA_SURPRISE,
+  JOURS_D_UNE_SURPRISE,
+  TERRITOIRES_A_SURPRISE,
+  tombeAuBonus,
+  issueDuVote,
+  regleDeLaBataille,
+  tientUneBataille,
+  type BatailleLue,
   ASSAUT_REUSSI,
   BASE,
   CLES_DU_BUTIN,
+  HEROS_MONTRES,
+  aLaPlaceDuDernier,
+  tableauDHonneur,
   NOMS_DU_BUTIN,
   PALIERS_DU_BUTIN,
   ROUTES_DE_LA_CARTE,
@@ -34,7 +55,6 @@ import {
   territoire,
   vaisseauDeLaSaison,
   voisinsDe,
-  type AppelLu,
   type AssautLu,
   type EmpriseDesAnneaux,
   type SaisonLue,
@@ -51,7 +71,7 @@ const FIN = Date.UTC(2027, 0, 3, 23, 0)
 const a = (n: number, h: number, m = 0) => DEBUT + (n - 1) * JOUR + h * HEURE + m * MINUTE
 
 // L'Europe à 250 : les comptes des épreuves sont écrits pour elle, quel que soit l'office que le calibrage règle
-// (`EMPRISE_PAR_ANNEAU`, 200 depuis le 6 décembre 2026).
+// (`EMPRISE_PAR_ANNEAU`, 200 depuis le 6 décembre 2026, 220 depuis le renfort du 12 décembre).
 const saison = (emprise?: EmpriseDesAnneaux): SaisonLue => ({ debut: DEBUT, fin: FIN, emprise: { 1: 250, ...emprise } })
 
 let numero = 0
@@ -94,24 +114,30 @@ test('la carte : vingt-cinq pays et le vaisseau, chaque route entre deux lieux c
   for (const x of TERRITOIRES) if (x.cle !== VAISSEAU) assert.ok(vus.has(x.cle), `${x.cle} atteignable`)
 })
 
-test('la carte : chaque territoire a son pays pour premier front, puis deux sujets du catalogue, et aucun sujet ne sert deux fois', () => {
+// Les trois places d'un territoire (le 13 décembre 2026) : son pays, son thème natif quand le lien se comprend en une
+// seconde, son front de la saison. « Aucun sujet ne sert deux fois » valait jusque-là ; le propriétaire l'a levé par
+// décision de produit (« j'aimerais que les thèmes soient bien en rapport avec le pays », « Comme c'est un event de
+// Noël, j'aimerais avoir tous les thèmes de Noël ») : un même thème sert désormais plusieurs territoires. Ce n'est pas
+// une assertion affaiblie pour passer — ce qu'elle gardait, qu'un front ait de quoi tirer, l'épreuve d'après le garde
+// pour la somme de ses territoires.
+test('la carte : le pays d’abord, deux ou trois fronts du catalogue, jamais deux fois le même sur un territoire', () => {
   const sujets = new Map(SUJETS.map(s => [s.cle, s]))
-  const vus = new Set<string>()
   for (const x of TERRITOIRES) {
     if (x.cle !== VAISSEAU) {
       assert.equal(x.fronts[0], x.cle, `${x.cle} : son pays d’abord`)
       assert.equal(sujets.get(x.cle)?.famille, 'pays', `${x.cle} est un sujet de pays`)
+      assert.ok(x.fronts.slice(1).every(f => sujets.get(f)?.famille !== 'pays'), `${x.cle} : un seul pays, le sien`)
+    } else {
+      assert.ok(x.fronts.every(f => sujets.get(f)?.famille !== 'pays'), 'le vaisseau-mère n’a pas de pays')
     }
-    for (const f of x.fronts) {
-      assert.ok(sujets.has(f), `${x.cle} : le sujet ${f} existe`)
-      assert.ok(!vus.has(f), `${f} ne sert qu’une fois`)
-      vus.add(f)
-    }
+    assert.ok(x.fronts.length === 2 || x.fronts.length === 3, `${x.cle} : deux ou trois fronts`)
+    assert.equal(new Set(x.fronts).size, x.fronts.length, `${x.cle} : pas deux fois le même sujet`)
+    for (const f of x.fronts) assert.ok(sujets.has(f), `${x.cle} : le sujet ${f} existe`)
     assert.ok(x.x > 0 && x.x < 100 && x.y > 0 && x.y < 100, `${x.cle} sur la carte`)
   }
 })
 
-test('la base livrée : chaque front a de quoi tirer le mélange de son anneau, deux fois', () => {
+test('la base livrée : chaque front tient le mélange de chacun de ses territoires, deux fois chacun', () => {
   const parSujet = new Map<string, Map<Niveau, number>>()
   for (const q of lireLaBase().questions) {
     const niveau = niveauDeQuestion(q.meta.difficulte)
@@ -121,13 +147,21 @@ test('la base livrée : chaque front a de quoi tirer le mélange de son anneau, 
       parSujet.set(s, n)
     }
   }
+  // Ce qu'un front partagé doit tenir, marche par marche : la somme, sur ses territoires, de deux fois le mélange de
+  // leur anneau — deux territoires joués le même jour ne se prennent pas leurs questions.
+  const besoin = new Map<string, { territoires: string[]; parNiveau: Map<Niveau, number> }>()
   for (const x of TERRITOIRES) {
-    const regle = regleDeLAnneau(x.anneau)
     for (const f of x.fronts) {
-      for (const [niveau, k] of Object.entries(regle.melange) as [Niveau, number][]) {
-        const tenues = parSujet.get(f)?.get(niveau) ?? 0
-        assert.ok(tenues >= 2 * k, `${x.cle} · ${f} : ${tenues} questions ${niveau}, il en faut ${2 * k}`)
-      }
+      const b = besoin.get(f) ?? { territoires: [], parNiveau: new Map<Niveau, number>() }
+      b.territoires.push(x.cle)
+      for (const [niveau, k] of Object.entries(regleDeLAnneau(x.anneau).melange) as [Niveau, number][]) b.parNiveau.set(niveau, (b.parNiveau.get(niveau) ?? 0) + 2 * k)
+      besoin.set(f, b)
+    }
+  }
+  for (const [f, { territoires, parNiveau }] of besoin) {
+    for (const [niveau, il] of parNiveau) {
+      const tenues = parSujet.get(f)?.get(niveau) ?? 0
+      assert.ok(tenues >= il, `${f} (${territoires.join(', ')}) : ${tenues} questions ${niveau}, il en faut ${il}`)
     }
   }
 })
@@ -150,7 +184,7 @@ test('les anneaux : dix questions, sept pour réussir, plus dur à mesure qu’o
 // ── Le pli ────────────────────────────────────────────────────────────────
 
 test('avant le premier assaut : tout est envahi, le front touche la France', () => {
-  const etat = etatDeLaSaison(saison(), [], [], a(1, 9))
+  const etat = etatDeLaSaison(saison(), [], a(1, 9))
   assert.equal(etat.liberes, 0)
   const front = [...etat.territoires.values()].filter(e => e.auFront).map(e => e.cle).sort()
   assert.deepEqual(front, ['espagne', 'irlande', 'italie', 'pays-bas', 'royaume-uni'])
@@ -160,53 +194,52 @@ test('avant le premier assaut : tout est envahi, le front touche la France', () 
 
 test('une bonne réponse retire son emprise à l’instant, à la mesure de sa marche ; une fausse ne retire rien', () => {
   const x = assaut('lea', 'irlande', a(1, 10), [['facile', true], ['facile', true], ['moyen', true], ['facile', false], ['difficile', true], ['expert', true]])
-  const pendant = etatDeLaSaison(saison(), [x], [], a(1, 10, 3))
+  const pendant = etatDeLaSaison(saison(), [x], a(1, 10, 3))
   assert.equal(emprise(pendant, 'irlande'), 250 - 1 - 1 - 2, 'la barre baisse pendant l’assaut')
-  const apres = etatDeLaSaison(saison(), [x], [], a(1, 11))
+  const apres = etatDeLaSaison(saison(), [x], a(1, 11))
   assert.equal(emprise(apres, 'irlande'), 250 - 1 - 1 - 2 - 3 - 5)
   assert.deepEqual(apres.parAssaut.get(x.id), { base: 12, bonus: 0, reussi: 0, tirGroupe: 0, enAttente: 0, tombe: 12 })
 })
 
 test('un assaut réussi rapporte de plus à sa septième bonne réponse', () => {
   const x = assaut('lea', 'irlande', a(1, 10), reussi())
-  const etat = etatDeLaSaison(saison(), [x], [], a(1, 11))
+  const etat = etatDeLaSaison(saison(), [x], a(1, 11))
   assert.equal(emprise(etat, 'irlande'), 250 - 7 - ASSAUT_REUSSI)
   assert.equal(etat.parAssaut.get(x.id)!.reussi, ASSAUT_REUSSI)
 })
 
-test('les bonus d’un front ne s’additionnent pas : la brèche d’un maître passe devant l’appel d’un Général', () => {
-  const appels: AppelLu[] = [{ jour: jourDe(a(1, 0)), territoire: 'irlande', general: 'ben', pose: a(0, 20) }]
+test('la brèche d’un maître : ×2 sur son front, un jour, à partir de la fin de son assaut — rien sur les autres fronts', () => {
   const maitre = assaut('ines', 'irlande', a(1, 9), reussi(), { front: 'halloween', breche: true })
   const apres = assaut('malik', 'irlande', a(1, 12), justes(3), { front: 'halloween' })
-  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'annees-90' })
-  const etat = etatDeLaSaison(saison(), [maitre, apres, ailleurs], appels, a(1, 18))
-  // L'assaut du maître, sous l'appel : 7 × 1,5, et sa réussite sans bonus.
-  assert.equal(etat.parAssaut.get(maitre.id)!.tombe, 7 * 1.5 + ASSAUT_REUSSI)
-  // Après lui, sur son front : la brèche (×2), pas l'appel par-dessus.
+  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'noel-chants' })
+  const etat = etatDeLaSaison(saison(), [maitre, apres, ailleurs], a(1, 18))
+  // L'assaut du maître lui-même : sa brèche s'ouvre à sa fin, il n'en profite pas.
+  assert.equal(etat.parAssaut.get(maitre.id)!.tombe, 7 + ASSAUT_REUSSI)
+  // Après lui, sur son front : la brèche (×2).
   assert.deepEqual(etat.parAssaut.get(apres.id), { base: 3, bonus: 3, reussi: 0, tirGroupe: 0, enAttente: 0, tombe: 6 })
-  // Sur un autre front du même territoire : l'appel seul.
-  assert.equal(etat.parAssaut.get(ailleurs.id)!.tombe, 2 * 1.5)
+  // Sur un autre front du même territoire : rien.
+  assert.equal(etat.parAssaut.get(ailleurs.id)!.tombe, 2)
   assert.equal(etat.breches.length, 1, 'la brèche est ouverte le soir même')
-  assert.equal(etatDeLaSaison(saison(), [maitre], appels, a(2, 10)).breches.length, 0, 'et refermée au bout d’un jour')
+  assert.equal(etatDeLaSaison(saison(), [maitre], a(2, 10)).breches.length, 0, 'et refermée au bout d’un jour')
 })
 
 test('le tir groupé : au troisième résistant du jour, ce qui est tombé gagne un quart, et ce qui suit aussi', () => {
   const lea = assaut('lea', 'irlande', a(1, 10), justes(2))
   const nina = assaut('nina', 'irlande', a(1, 11), justes(2))
   const paul = assaut('paul', 'irlande', a(1, 12), justes(2))
-  const avant = etatDeLaSaison(saison(), [lea, nina, paul], [], a(1, 11, 30))
+  const avant = etatDeLaSaison(saison(), [lea, nina, paul], a(1, 11, 30))
   assert.equal(emprise(avant, 'irlande'), 246)
-  const etat = etatDeLaSaison(saison(), [lea, nina, paul], [], a(1, 13))
+  const etat = etatDeLaSaison(saison(), [lea, nina, paul], a(1, 13))
   assert.equal(emprise(etat, 'irlande'), 250 - 2 * 1.25 * 3)
   for (const x of [lea, nina, paul]) assert.equal(etat.parAssaut.get(x.id)!.tirGroupe, 0.5, x.qui)
   // Le lendemain, deux seulement : pas de tir groupé.
-  const demain = etatDeLaSaison(saison(), [lea, nina, assaut('lea', 'irlande', a(2, 10), justes(2)), assaut('nina', 'irlande', a(2, 11), justes(2))], [], a(2, 13))
+  const demain = etatDeLaSaison(saison(), [lea, nina, assaut('lea', 'irlande', a(2, 10), justes(2)), assaut('nina', 'irlande', a(2, 11), justes(2))], a(2, 13))
   assert.equal(emprise(demain, 'irlande'), 250 - 8)
 })
 
 test('un territoire tombe à zéro : le surplus se perd, ses voisins passent au front, la suite ne compte plus', () => {
   const x = assaut('lea', 'irlande', a(1, 10), [['moyen', true], ['moyen', true], ['moyen', true]])
-  const etat = etatDeLaSaison(saison({ 1: 3 }), [x], [], a(1, 11))
+  const etat = etatDeLaSaison(saison({ 1: 3 }), [x], a(1, 11))
   const irlande = etat.territoires.get('irlande')!
   assert.equal(irlande.emprise, 0)
   assert.deepEqual(irlande.libere, { le: a(1, 10, 2), dernier: 'lea', par: ['lea'] })
@@ -222,14 +255,14 @@ test('un bastion ne cède qu’à une escouade : trois assauts réussis en quara
   const p1 = assaut('lea', 'russie', a(1, 10), reussi())
   const p2 = assaut('nina', 'russie', a(2, 9), reussi())
   const p3 = assaut('paul', 'russie', a(2, 20), reussi())
-  const attente = etatDeLaSaison(s, [...ouvrir, p1, p2], [], a(2, 19))
+  const attente = etatDeLaSaison(s, [...ouvrir, p1, p2], a(2, 19))
   const russie = attente.territoires.get('russie')!
   assert.equal(russie.auFront, true)
   assert.equal(russie.emprise, 100, 'les dégâts attendent')
   assert.deepEqual(russie.escouade && { reussis: russie.escouade.reussis, enAttente: russie.escouade.enAttente }, { reussis: ['lea', 'nina'], enAttente: 24 })
   assert.equal(attente.parAssaut.get(p1.id)!.enAttente, 12)
 
-  const tombee = etatDeLaSaison(s, [...ouvrir, p1, p2, p3], [], a(2, 21))
+  const tombee = etatDeLaSaison(s, [...ouvrir, p1, p2, p3], a(2, 21))
   assert.equal(emprise(tombee, 'russie'), 100 - 3 * (7 * 1.5 + ASSAUT_REUSSI))
   assert.equal(tombee.territoires.get('russie')!.escouade, null)
   assert.deepEqual(tombee.parAssaut.get(p1.id), { base: 7, bonus: 3.5, reussi: ASSAUT_REUSSI, tirGroupe: 0, enAttente: 0, tombe: 15.5 })
@@ -238,12 +271,11 @@ test('un bastion ne cède qu’à une escouade : trois assauts réussis en quara
 // Le propriétaire, le 7 décembre 2026 : « mettre en valeur justement les actions des gens qui aident à l'effort de
 // guerre » — chacun sa part de ce qui est tombé, pas seulement le dernier coup.
 test('la part de chacun : ce qu’il a repris, tir groupé compris, ses coups, ses brèches ; et la chronique, datée', () => {
-  const appels: AppelLu[] = [{ jour: jourDe(a(1, 0)), territoire: 'espagne', general: 'ben', pose: a(0, 20) }]
   const lea = assaut('lea', 'irlande', a(1, 10), reussi())
   const nina = assaut('nina', 'irlande', a(1, 11), justes(3))
   const paul = assaut('paul', 'irlande', a(1, 12), justes(5, 'moyen'))
   const maitre = assaut('ines', 'royaume-uni', a(1, 13), reussi(), { breche: true })
-  const etat = etatDeLaSaison(saison({ 1: 30 }), [lea, nina, paul, maitre], appels, a(1, 18))
+  const etat = etatDeLaSaison(saison({ 1: 30 }), [lea, nina, paul, maitre], a(1, 18))
   // L'Irlande, à trente : Léa 12 (sept justes et sa réussite), Nina 3, puis Paul, le troisième du jour — le tir groupé
   // ajoute un quart à leurs coups d'avant, qui reste à eux —, et son coup qui la fait tomber, le surplus perdu.
   const sur = etat.reprisSur.get('irlande')!
@@ -253,26 +285,25 @@ test('la part de chacun : ce qu’il a repris, tir groupé compris, ses coups, s
   assert.equal([...sur.values()].reduce((n, x) => n + x, 0), 30, 'tout ce qui est tombé est à quelqu’un, rien de plus')
   assert.deepEqual(etat.parts.get('paul'), { repris: 11.25, coups: 1, breches: 0, escouades: 0, jours: 1, assauts: 1, territoires: ['irlande'] })
   assert.equal(etat.parts.get('ines')!.breches, 1)
-  assert.equal(etat.parts.get('ben'), undefined, 'un Général qui n’a pas joué n’a pas de part')
-  // La chronique, dans l'ordre du temps : l'appel de la veille, le coup du jour — l'assaut fini qui a repris le plus,
-  // celui de Léa (15, tir groupé compris, devant les 12 du maître), daté de sa fin —, la libération, la brèche.
+  assert.equal(etat.parts.get('ben'), undefined, 'qui n’a pas joué n’a pas de part')
+  // La chronique, dans l'ordre du temps : le coup du jour — l'assaut fini qui a repris le plus, celui de Léa (15, tir
+  // groupé compris, devant les 12 du maître), daté de sa fin —, la libération, la brèche.
   assert.deepEqual(
     etat.evenements.map(e => e.sorte),
-    ['appel', 'coup-du-jour', 'liberation', 'breche'],
+    ['coup-du-jour', 'liberation', 'breche'],
   )
   assert.deepEqual(etat.evenements.find(e => e.sorte === 'liberation'), { sorte: 'liberation', le: paul.reponses[4].le, territoire: 'irlande', qui: 'paul', par: 3 })
-  assert.deepEqual(etat.evenements.find(e => e.sorte === 'appel'), { sorte: 'appel', le: a(0, 20), jour: jourDe(a(1, 0)), territoire: 'espagne', qui: 'ben' })
   const coup = etat.evenements.find(e => e.sorte === 'coup-du-jour')
   assert.deepEqual(coup && { qui: coup.qui, repris: coup.repris, le: coup.le }, { qui: 'lea', repris: 15, le: lea.fin })
   // Pas encore joué : rien.
-  assert.deepEqual(etatDeLaSaison(saison(), [], appels, a(0, 10)).evenements, [], 'un appel posé plus tard ne se dit pas avant')
+  assert.deepEqual(etatDeLaSaison(saison(), [], a(0, 10)).evenements, [])
 })
 
 test('une escouade complète se dit dans la chronique, ses trois résistants nommés, et compte dans leur part', () => {
   const s = saison({ 1: 1, 2: 1000 })
   const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
   const trois = [assaut('lea', 'russie', a(1, 10), reussi()), assaut('nina', 'russie', a(2, 9), reussi()), assaut('paul', 'russie', a(2, 20), reussi())]
-  const etat = etatDeLaSaison(s, [...ouvrir, ...trois], [], a(2, 22))
+  const etat = etatDeLaSaison(s, [...ouvrir, ...trois], a(2, 22))
   const escouade = etat.evenements.find(e => e.sorte === 'escouade')
   assert.deepEqual(escouade && { territoire: escouade.territoire, quis: escouade.quis }, { territoire: 'russie', quis: ['lea', 'nina', 'paul'] })
   for (const qui of ['lea', 'nina', 'paul']) assert.equal(etat.parts.get(qui)!.escouades, 1, qui)
@@ -284,20 +315,20 @@ test('une escouade échue fait tomber ses dégâts sans son bonus : une bonne r�
   const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
   const p1 = assaut('lea', 'russie', a(1, 10), reussi())
   const p2 = assaut('nina', 'russie', a(2, 9), reussi())
-  const avant = etatDeLaSaison(s, [...ouvrir, p1, p2], [], a(3, 9))
+  const avant = etatDeLaSaison(s, [...ouvrir, p1, p2], a(3, 9))
   assert.equal(emprise(avant, 'russie'), 100)
-  const echue = etatDeLaSaison(s, [...ouvrir, p1, p2], [], a(3, 11))
+  const echue = etatDeLaSaison(s, [...ouvrir, p1, p2], a(3, 11))
   assert.equal(emprise(echue, 'russie'), 76)
   assert.equal(echue.territoires.get('russie')!.escouade, null)
 })
 
 test('la riposte : un front que personne n’a touché ni la veille ni le jour même regagne 5 % à minuit ; jamais la première nuit', () => {
   const x = assaut('lea', 'irlande', a(1, 10), justes(2))
-  assert.equal(emprise(etatDeLaSaison(saison(), [x], [], a(2, 12)), 'irlande'), 248, 'touchée la veille')
-  assert.equal(emprise(etatDeLaSaison(saison(), [x], [], a(3, 23)), 'irlande'), 248, 'la nuit d’après le deuxième jour : touchée la veille')
-  assert.equal(emprise(etatDeLaSaison(saison(), [x], [], a(4, 12)), 'irlande'), 250, 'deux jours sans personne : +12,5, jamais au-delà du plein')
+  assert.equal(emprise(etatDeLaSaison(saison(), [x], a(2, 12)), 'irlande'), 248, 'touchée la veille')
+  assert.equal(emprise(etatDeLaSaison(saison(), [x], a(3, 23)), 'irlande'), 248, 'la nuit d’après le deuxième jour : touchée la veille')
+  assert.equal(emprise(etatDeLaSaison(saison(), [x], a(4, 12)), 'irlande'), 250, 'deux jours sans personne : +12,5, jamais au-delà du plein')
   const y = assaut('lea', 'irlande', a(1, 10), justes(20).slice(0, 10).map(() => ['expert', true] as const))
-  assert.equal(emprise(etatDeLaSaison(saison(), [y], [], a(4, 12)), 'irlande'), 250 - 50 - ASSAUT_REUSSI + 12.5)
+  assert.equal(emprise(etatDeLaSaison(saison(), [y], a(4, 12)), 'irlande'), 250 - 50 - ASSAUT_REUSSI + 12.5)
 })
 
 test('le vaisseau s’ouvre à vingt territoires ; le butin tombe à 7, 13 et 19, l’avatar au vaisseau abattu — à qui a aidé', () => {
@@ -315,9 +346,9 @@ test('le vaisseau s’ouvre à vingt territoires ; le butin tombe à 7, 13 et 19
     else for (const qui of joueurs) assauts.push(assaut(qui, cle, (quand += 15 * MINUTE), reussi()))
   }
   for (const cle of ordre.slice(0, VAISSEAU_A - 1)) liberer(cle)
-  assert.deepEqual(vaisseauDeLaSaison(etatDeLaSaison(s, assauts, [], quand + HEURE)), { ouvertPar: null, tombePar: null }, 'dix-neuf : il ne s’ouvre pas')
+  assert.deepEqual(vaisseauDeLaSaison(etatDeLaSaison(s, assauts, quand + HEURE)), { ouvertPar: null, tombePar: null }, 'dix-neuf : il ne s’ouvre pas')
   liberer(ordre[VAISSEAU_A - 1])
-  const vingt = etatDeLaSaison(s, assauts, [], quand + HEURE)
+  const vingt = etatDeLaSaison(s, assauts, quand + HEURE)
   assert.equal(vingt.liberes, VAISSEAU_A)
   assert.equal(vingt.vaisseauOuvert, true)
   assert.equal(vingt.territoires.get(VAISSEAU)!.auFront, true)
@@ -327,13 +358,13 @@ test('le vaisseau s’ouvre à vingt territoires ; le butin tombe à 7, 13 et 19
   assert.ok(joueurs.includes(ouvreur))
   assert.deepEqual(vaisseauDeLaSaison(vingt), { ouvertPar: ouvreur, tombePar: null })
   liberer(VAISSEAU)
-  const fin = etatDeLaSaison(s, assauts, [], quand + HEURE)
+  const fin = etatDeLaSaison(s, assauts, quand + HEURE)
   assert.equal(fin.vaisseauTombe, true)
   assert.deepEqual(vaisseauDeLaSaison(fin), { ouvertPar: ouvreur, tombePar: fin.territoires.get(VAISSEAU)!.libere!.dernier })
   assert.deepEqual(fin.butin.map(b => b.objet), PALIERS_DU_BUTIN.map(p => p.objet))
   assert.deepEqual(butinDe(fin, 'lea'), ['fond', 'theme', 'compagnon', 'avatar'])
   const quatre = [1, 2, 3, 4].map(i => assaut('timide', 'irlande', a(1, 5, i), fausses(1)))
-  const avecLui = etatDeLaSaison(s, [...assauts, ...quatre], [], quand + HEURE)
+  const avecLui = etatDeLaSaison(s, [...assauts, ...quatre], quand + HEURE)
   assert.deepEqual(butinDe(avecLui, 'timide'), [], 'quatre assauts ne suffisent pas')
 })
 
@@ -344,8 +375,8 @@ test('le pli ne dépend pas de l’ordre où il reçoit les assauts', () => {
     assaut('paul', 'irlande', a(1, 11), reussi('difficile')),
     assaut('lea', 'espagne', a(2, 10), justes(3)),
   ]
-  const un = etatDeLaSaison(saison({ 1: 40 }), assauts, [], a(3, 0))
-  const deux = etatDeLaSaison(saison({ 1: 40 }), [...assauts].reverse(), [], a(3, 0))
+  const un = etatDeLaSaison(saison({ 1: 40 }), assauts, a(3, 0))
+  const deux = etatDeLaSaison(saison({ 1: 40 }), [...assauts].reverse(), a(3, 0))
   assert.deepEqual([...deux.territoires.entries()], [...un.territoires.entries()])
   assert.deepEqual([...deux.parAssaut.entries()].sort(), [...un.parAssaut.entries()].sort())
 })
@@ -439,4 +470,380 @@ test('le thème du butin : le Signal, ouvert par sa ligne rangée, tu à qui ne 
   // Aucune étape d'aucune piste ne le donne : elle le nommerait à qui ne l'a pas.
   const surUnePiste = [...HAUTS_FAITS_DE_CARRIERE.map(h => h.key), 'maitres', 'pages'].flatMap(p => etapesDeLaPiste(p)).filter(e => e.recompenses.some(r => r.cle === t.key))
   assert.equal(surUnePiste.length, 0)
+})
+
+test('les héros : la place du dernier montré se compte entière, ses ex æquo cachés compris', () => {
+  // Au début d'une saison, au Fidèle : vingt à un jour, deux à deux jours. La liste en reçoit dix — les deux premiers et
+  // huit ex æquo —, et la ligne des ex æquo doit en dire vingt (le propriétaire, le 10 décembre 2026 : « si par exemple
+  // il y a 20 personnes »).
+  const jours = new Map<string, number>([['a', 2], ['b', 2], ...Array.from({ length: 20 }, (_, i) => [`r${i}`, 1] as [string, number])])
+  const tout = tableauDHonneur(jours, id => id, () => false, Infinity)
+  assert.equal(tableauDHonneur(jours, id => id, () => false, HEROS_MONTRES).length, HEROS_MONTRES)
+  assert.equal(aLaPlaceDuDernier(tout, HEROS_MONTRES), 20)
+  // Moins de dix : le dernier est le dernier de tous.
+  const peu = tableauDHonneur(new Map([['a', 5], ['b', 3], ['c', 3]]), id => id, () => false, Infinity)
+  assert.equal(aLaPlaceDuDernier(peu, HEROS_MONTRES), 2)
+  // Le dixième seul à sa place : lui seul.
+  const distincts = tableauDHonneur(new Map(Array.from({ length: 14 }, (_, i) => [`d${i}`, 100 - i] as [string, number])), id => id, () => false, Infinity)
+  assert.equal(aLaPlaceDuDernier(distincts, HEROS_MONTRES), 1)
+  // Personne : rien.
+  assert.equal(aLaPlaceDuDernier([], HEROS_MONTRES), 0)
+})
+
+// ── La bataille du jour (le 13 décembre 2026) ────────────────────────────
+//
+// Le thème voté la veille, le lieu fixé seul à minuit, tout ce qui tombe ce jour-là sur son territoire attend minuit :
+// la jauge pleine et trois résistants, +50 % ; sinon tel quel. Les règles du propriétaire : « je veux mettre en jeu une
+// sorte de bataille […] où on peut choisir un thème de notre choix », « un truc un peu épique où tout le monde peut
+// rejoindre ».
+
+/** Une bataille figée pour le jour `n` de la saison : son thème, son Général, et l'objectif par tête de son jour. */
+const bataille = (n: number, objectif: BatailleLue['objectif'] = { ...OBJECTIF_PAR_TETE }, plus: Partial<BatailleLue> = {}): BatailleLue => ({
+  jour: jourDe(a(n, 12)),
+  sujet: 'asterix',
+  general: 'lea',
+  voix: 3,
+  objectif,
+  bonus: BATAILLE,
+  territoire: null,
+  ...plus,
+})
+
+/** Un hasard qui se rejoue, comme celui du calibrage. */
+function hasard(graine: number) {
+  let x = graine >>> 0
+  return () => {
+    x = (x + 0x6d2b79f5) >>> 0
+    let t = Math.imul(x ^ (x >>> 15), 1 | x)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+test('une saison sans bataille se replie à l’identique du pli d’avant les batailles', () => {
+  // Des saisons au hasard, assez serrées pour tout traverser : des libérations, des bastions et leurs escouades — complètes
+  // ou échues —, des brèches, des ripostes, le vaisseau ; comparées au pli d'avant, gardé mot pour mot dans le dépôt.
+  const NIVEAUX: Niveau[] = ['facile', 'moyen', 'difficile', 'expert']
+  for (const graine of [1, 2, 3, 4, 5, 6]) {
+    const r = hasard(graine)
+    const s = saison({ 1: 12, 2: 18, 3: 20, 4: 20, 5: 30 })
+    const assauts: AssautLu[] = []
+    for (let jour = 1; jour <= 9; jour++) {
+      for (let k = 0; k < 14; k++) {
+        const t = a(jour, 7) + Math.floor(r() * 16 * HEURE)
+        const etat = etatDeLaSaison(s, assauts, t)
+        const fronts = [...etat.territoires.values()].filter(e => e.auFront)
+        if (fronts.length === 0) break
+        const cible = fronts[Math.floor(r() * fronts.length)].cle
+        const x = territoire(cible)!
+        const reponses = Array.from({ length: 10 }, () => [NIVEAUX[Math.floor(r() * 4)], r() < 0.7] as [Niveau, boolean])
+        assauts.push(assaut(`p${Math.floor(r() * 8)}`, cible, t, reponses, { front: x.fronts[Math.floor(r() * x.fronts.length)], breche: r() < 0.15 }))
+      }
+    }
+    for (const instant of [a(3, 12), a(6, 2), a(9, 23), FIN + JOUR]) {
+      const neuf = etatDeLaSaison(s, assauts, instant)
+      const avant = pliDAvantLesBatailles(s, assauts, instant)
+      const { batailles, bataille: duJour, ...reste } = neuf
+      assert.deepEqual(reste, avant, `graine ${graine}, à ${new Date(instant).toISOString()}`)
+      assert.deepEqual(batailles, [])
+      assert.equal(duJour, null)
+    }
+    assert.ok(etatDeLaSaison(s, assauts, FIN).liberes > 3, `graine ${graine} : la saison a bougé`)
+  }
+})
+
+test('la bataille : son lieu se fixe à minuit — l’ennemi le plus fort du front, l’ordre de la carte à égalité', () => {
+  // Au premier jour, tout l'anneau 1 à 250 : l'Irlande, la première de la carte.
+  assert.equal(etatDeLaSaison(saison(), [], a(1, 9), [bataille(1)]).bataille?.territoire, 'irlande')
+  // L'Irlande entamée la veille : le Royaume-Uni, le premier de ceux qui tiennent encore tout.
+  const entamee = [assaut('lea', 'irlande', a(1, 10), justes(3))]
+  assert.equal(etatDeLaSaison(saison(), entamee, a(2, 9), [bataille(2)]).bataille?.territoire, 'royaume-uni')
+  // Le lieu ne se vote pas : l'ouverture, seule, peut le prendre — un voisin de la France.
+  assert.equal(etatDeLaSaison(saison(), [], a(1, 9), [bataille(1, undefined, { territoire: 'italie' })]).bataille?.territoire, 'italie')
+})
+
+test('la bataille : un bastion du front d’abord, le plus tenu, et l’ordre de la carte entre deux bastions égaux', () => {
+  const ouvrir = (qui: string) => [
+    assaut(qui, 'royaume-uni', a(1, 8), justes(5)),
+    assaut(qui, 'pays-nordiques', a(1, 8, 30), justes(5)),
+    assaut(qui, 'irlande', a(1, 9), justes(5)),
+    assaut(qui, 'canada', a(1, 9, 30), justes(4)),
+  ]
+  // La Russie, un bastion à 3, passe devant l'Allemagne et ses 5 : un bastion du front d'abord.
+  const sansAmerique = ouvrir('lea').slice(0, 2)
+  assert.equal(etatDeLaSaison(saison({ 1: 5, 2: 3, 3: 4 }), sansAmerique, a(2, 9), [bataille(2)]).bataille?.territoire, 'russie')
+  // Les États-Unis à 4, la Russie à 3 : le bastion le plus tenu.
+  assert.equal(etatDeLaSaison(saison({ 1: 5, 2: 3, 3: 4 }), ouvrir('lea'), a(2, 9), [bataille(2)]).bataille?.territoire, 'etats-unis')
+  // Tous deux à 4 : la Russie, la première de la carte.
+  assert.equal(etatDeLaSaison(saison({ 1: 5, 2: 4, 3: 4 }), ouvrir('lea'), a(2, 9), [bataille(2)]).bataille?.territoire, 'russie')
+})
+
+test('la bataille : tout ce qui tombe sur son territoire attend minuit ; gagnée, en double d’un coup, le tir groupé par-dessus', () => {
+  // La veille, trois résistants viennent : l'objectif, trois têtes à trois bonnes réponses.
+  const veille = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'espagne', a(1, 10 + i), fausses(1)))
+  const jour = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'irlande', a(2, 10 + i), justes(3), { front: i === 0 ? 'asterix' : 'irlande' }))
+  const b = [bataille(2, { 1: 3 })]
+  const pendant = etatDeLaSaison(saison(), [...veille, ...jour], a(2, 23), b)
+  assert.equal(emprise(pendant, 'irlande'), 250, 'rien ne tombe avant minuit, quel que soit le front')
+  assert.deepEqual(pendant.bataille && { ou: pendant.bataille.territoire, justes: pendant.bataille.justes, objectif: pendant.bataille.objectif, resistants: pendant.bataille.resistants, issue: pendant.bataille.issue }, {
+    ou: 'irlande',
+    justes: 9,
+    objectif: 9,
+    resistants: ['lea', 'nina', 'paul'],
+    issue: 'en-cours',
+  })
+  assert.equal(pendant.parAssaut.get(jour[0].id)!.enAttente, 3)
+  const apres = etatDeLaSaison(saison(), [...veille, ...jour], a(3, 1), b)
+  // Chacun : 3 au barème, en double (×2, le choix du propriétaire du 13 décembre 2026), puis le tir groupé du jour (+25 %).
+  assert.equal(BATAILLE, 2)
+  assert.equal(emprise(apres, 'irlande'), 250 - 3 * (3 * 2 * 1.25))
+  assert.deepEqual(apres.parAssaut.get(jour[0].id), { base: 3, bonus: 3, reussi: 0, tirGroupe: 1.5, enAttente: 0, tombe: 7.5 })
+  assert.equal(apres.bataille, null)
+  assert.deepEqual(apres.batailles.map(x => x.issue), ['gagnee'])
+  // Le coup tombé à minuit, que la carte du lendemain raconte : tout ce qui y est tombé d'un coup.
+  assert.equal(apres.batailles[0].tombe, 3 * 7.5)
+  assert.equal(pendant.bataille!.tombe, 0, 'rien avant minuit')
+  // La chronique : la bataille du jour, son Général et son thème, à minuit ; gagnée, ceux qui y étaient, au minuit suivant.
+  const faits = apres.evenements.filter(e => e.sorte === 'bataille' || e.sorte === 'bataille-gagnee')
+  assert.deepEqual(faits.map(e => e.sorte), ['bataille', 'bataille-gagnee'])
+  assert.deepEqual(faits[0], { sorte: 'bataille', le: DEBUT + JOUR, jour: jourDe(a(2, 12)), territoire: 'irlande', sujet: 'asterix', general: 'lea' })
+  assert.deepEqual(faits[1].sorte === 'bataille-gagnee' && { le: faits[1].le, quis: faits[1].quis }, { le: DEBUT + 2 * JOUR, quis: ['lea', 'nina', 'paul'] })
+})
+
+test('la bataille perdue : la jauge pas pleine, ou moins de trois résistants — tout tombe tel quel, rien ne se perd', () => {
+  const veille = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'espagne', a(1, 10 + i), fausses(1)))
+  const b = [bataille(2, { 1: 3 })]
+  // Huit sur neuf : tenue. Le tir groupé reste — trois y sont venus.
+  const huit = [assaut('lea', 'irlande', a(2, 10), justes(3)), assaut('nina', 'irlande', a(2, 11), justes(3)), assaut('paul', 'irlande', a(2, 12), justes(2))]
+  const tenue = etatDeLaSaison(saison(), [...veille, ...huit], a(3, 1), b)
+  assert.equal(emprise(tenue, 'irlande'), 250 - 8 * 1.25)
+  assert.deepEqual(tenue.batailles.map(x => x.issue), ['tenue'])
+  assert.equal(tenue.batailles[0].tombe, 8 * 1.25, 'tenue, le coup tombe tel quel')
+  assert.deepEqual(tenue.evenements.find(e => e.sorte === 'bataille-tenue'), { sorte: 'bataille-tenue', le: DEBUT + 2 * JOUR, jour: jourDe(a(2, 12)), territoire: 'irlande', sujet: 'asterix' })
+  // Dix bonnes réponses, la jauge pleine — mais deux résistants : un joueur seul, ou deux, ne la gagnent pas.
+  const deux = [assaut('lea', 'irlande', a(2, 10), justes(5)), assaut('nina', 'irlande', a(2, 11), justes(5))]
+  const aDeux = etatDeLaSaison(saison(), [...veille, ...deux], a(3, 1), b)
+  assert.equal(aDeux.batailles[0].justes, 10)
+  assert.equal(aDeux.batailles[0].issue, 'tenue')
+  assert.equal(emprise(aDeux, 'irlande'), 240)
+})
+
+test('la bataille : l’objectif compte les venus de la veille, trois têtes au moins, à la règle figée avec elle', () => {
+  const cinq = ['a', 'b', 'c', 'd', 'e'].map((qui, i) => assaut(qui, 'espagne', a(1, 8 + i), fausses(1)))
+  // Cinq venus la veille, à neuf par tête — la règle d'office — : 45.
+  assert.equal(etatDeLaSaison(saison(), cinq, a(2, 9), [bataille(2)]).bataille?.objectif, 5 * OBJECTIF_PAR_TETE[1])
+  // À la règle figée avec la bataille, pas à celle du code : 5 × 2.
+  assert.equal(etatDeLaSaison(saison(), cinq, a(2, 9), [bataille(2, { 1: 2 })]).bataille?.objectif, 10)
+  // Un seul venu : trois têtes.
+  assert.equal(etatDeLaSaison(saison(), cinq.slice(0, 1), a(2, 9), [bataille(2, { 1: 2 })]).bataille?.objectif, 6)
+  // Le premier jour, personne la veille : trois têtes.
+  assert.equal(etatDeLaSaison(saison(), [], a(1, 9), [bataille(1, { 1: 2 })]).bataille?.objectif, 6)
+})
+
+test('la bataille et la brèche d’un maître, à égalité (×2) : l’une ou l’autre, jamais les deux', () => {
+  // La veille au soir, un maître ouvre une brèche sur Halloween, en Irlande — sans rien y reprendre : elle reste à 250, et
+  // la bataille s'y livre.
+  const veille = [assaut('nina', 'espagne', a(1, 10), fausses(1)), assaut('paul', 'espagne', a(1, 11), fausses(1))]
+  const maitre = assaut('ines', 'irlande', a(1, 20), fausses(10), { front: 'halloween', breche: true })
+  const jour = [assaut('lea', 'irlande', a(2, 8), justes(4), { front: 'halloween' }), assaut('nina', 'irlande', a(2, 9), justes(4)), assaut('paul', 'irlande', a(2, 10), justes(4))]
+  const b = [bataille(2, { 1: 3 })]
+  const etat = etatDeLaSaison(saison(), [...veille, maitre, ...jour], a(3, 1), b)
+  assert.equal(etat.batailles[0].territoire, 'irlande')
+  assert.equal(etat.batailles[0].issue, 'gagnee')
+  // Sous la brèche comme hors d'elle : 4 × 2, jamais 4 × 2 × 2 — le plus fort compte, et ils sont égaux ; puis le tir
+  // groupé. À +50 %, la brèche passait devant la bataille.
+  assert.equal(etat.parAssaut.get(jour[0].id)!.tombe, 4 * 2 * 1.25)
+  assert.equal(etat.parAssaut.get(jour[1].id)!.tombe, 4 * 2 * 1.25)
+})
+
+test('la bataille sur un bastion tient lieu d’escouade : ce que l’escouade gardait la rejoint, et le lendemain l’escouade reprend', () => {
+  const s = saison({ 1: 1, 2: 100 })
+  const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
+  const p1 = assaut('lea', 'russie', a(1, 10), reussi())
+  const jour = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'russie', a(2, 9 + i), reussi()))
+  const b = [bataille(2, { 2: 7 })]
+  const avant = etatDeLaSaison(s, [...ouvrir, p1, ...jour], a(2, 20), b)
+  const russie = avant.territoires.get('russie')!
+  assert.equal(avant.bataille?.territoire, 'russie')
+  assert.equal(russie.escouade, null, 'aucune escouade ce jour-là : la bataille garde tout')
+  assert.equal(russie.emprise, 100)
+  assert.equal(avant.bataille?.enAttente, 4 * 12, 'ce que l’escouade gardait, et ce que le jour a apporté')
+  assert.ok(!avant.evenements.some(e => e.sorte === 'escouade'), 'aucune escouade ne se complète')
+  // À minuit, gagnée (21 sur 21, trois résistants) : tout tombe en double, l'assaut de la veille compris — ×2 plutôt
+  // que le ×1,5 de l'escouade qu'il attendait ; le tir groupé pour ceux du jour.
+  const apres = etatDeLaSaison(s, [...ouvrir, p1, ...jour], a(3, 9), b)
+  assert.equal(emprise(apres, 'russie'), 100 - (7 * 2 + ASSAUT_REUSSI) - 3 * (7 * 2 + ASSAUT_REUSSI) * 1.25)
+  // Le lendemain, un coup sur la Russie rouvre une escouade, comme avant.
+  const lendemain = etatDeLaSaison(s, [...ouvrir, p1, ...jour, assaut('nina', 'russie', a(3, 10), justes(1))], a(3, 12), b)
+  assert.ok(lendemain.territoires.get('russie')!.escouade)
+})
+
+test('la bataille du dernier jour se dénoue à la fin de la saison', () => {
+  const veille = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'espagne', a(15, 10 + i), fausses(1)))
+  const jour = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'irlande', a(16, 10 + i), justes(1)))
+  const b = [bataille(16, { 1: 1 })]
+  const pendant = etatDeLaSaison(saison(), [...veille, ...jour], a(16, 23), b)
+  assert.equal(emprise(pendant, 'irlande'), 250)
+  const finie = etatDeLaSaison(saison(), [...veille, ...jour], FIN + JOUR, b)
+  assert.equal(emprise(finie, 'irlande'), 250 - 3 * 2 * 1.25)
+  assert.equal(finie.evenements.find(e => e.sorte === 'bataille-gagnee')?.le, FIN)
+  // Arrêtée au QG en plein jour : elle se dénoue à l'instant de l'arrêt.
+  const arretee = etatDeLaSaison({ ...saison(), fin: a(16, 22) }, [...veille, ...jour], a(16, 23), b)
+  assert.equal(arretee.batailles[0].issue, 'gagnee')
+  assert.equal(emprise(arretee, 'irlande'), 250 - 3 * 2 * 1.25)
+})
+
+test('le vote : le plus rallié l’emporte, puis la plus ancienne voix ; elle fait le Général du jour', () => {
+  assert.equal(issueDuVote([]), null, 'sans voix, pas de bataille')
+  assert.deepEqual(issueDuVote([{ qui: 'lea', sujet: 'asterix', pose: 5 }]), { sujet: 'asterix', general: 'lea', voix: 1 })
+  // Deux contre un : Harry Potter, et Hugo, qui l'a proposé le premier.
+  const deux = [
+    { qui: 'lea', sujet: 'asterix', pose: 1 },
+    { qui: 'hugo', sujet: 'harry-potter', pose: 2 },
+    { qui: 'camille', sujet: 'harry-potter', pose: 3 },
+  ]
+  assert.deepEqual(issueDuVote(deux), { sujet: 'harry-potter', general: 'hugo', voix: 2 })
+  // À égalité, la plus ancienne voix encore posée : Astérix, à Léa.
+  assert.deepEqual(issueDuVote([...deux, { qui: 'nina', sujet: 'asterix', pose: 9 }]), { sujet: 'asterix', general: 'lea', voix: 2 })
+  // Hugo parti ailleurs : Camille, restée, est la plus ancienne voix sur Harry Potter.
+  assert.deepEqual(issueDuVote([deux[0], { qui: 'hugo', sujet: 'pokemon', pose: 10 }, deux[2], { qui: 'nina', sujet: 'harry-potter', pose: 11 }]), { sujet: 'harry-potter', general: 'camille', voix: 2 })
+})
+
+test('le front de la bataille : facile à moyen, quel que soit l’anneau ; un sujet n’est admis qu’à quatre fois son mélange', () => {
+  for (const anneau of [1, 2, 3, 4, 5] as const) {
+    const regle = regleDeLaBataille(anneau)
+    assert.deepEqual(regle.melange, MELANGE_DE_LA_BATAILLE)
+    assert.equal(regle.n, anneau, 'son anneau reste celui du territoire')
+    assert.equal(regle.sansVraiFaux, false, 'la règle de l’anneau 1')
+    assert.equal(regle.seuil, 7)
+  }
+  assert.equal(tientUneBataille({ facile: 20, moyen: 20 }), true)
+  assert.equal(tientUneBataille({ facile: 19, moyen: 200, difficile: 200 }), false)
+  // Sur la base livrée, la plupart des sujets la tiennent : le vote n'est pas un catalogue vide.
+  const parSujet = new Map<string, Partial<Record<Niveau, number>>>()
+  for (const q of lireLaBase().questions) {
+    const niveau = niveauDeQuestion(q.meta.difficulte)
+    for (const x of sujetsDe(q.meta)) {
+      const n = parSujet.get(x) ?? {}
+      n[niveau] = (n[niveau] ?? 0) + 1
+      parSujet.set(x, n)
+    }
+  }
+  const admis = SUJETS.filter(x => tientUneBataille(parSujet.get(x.cle) ?? {}))
+  assert.ok(admis.length >= SUJETS.length * 0.8, `${admis.length} sujets admis sur ${SUJETS.length}`)
+})
+
+test('la fiche reprend l’assaut laissé sur le front de la bataille d’hier : ce front en grand, les autres serrés', () => {
+  const grece = ['grece', 'mythologie', 'noel-monde']
+  // Sans bataille ni reprise : les fronts du territoire, tous à la même taille.
+  assert.deepEqual(frontsDeLaFiche(grece, null, null), { tete: null, autres: grece })
+  // Un assaut laissé sur un front du territoire : rien ne change.
+  assert.deepEqual(frontsDeLaFiche(grece, null, 'mythologie'), { tete: null, autres: grece })
+  // La bataille du jour ici : son front en grand, même s'il est aussi un front du territoire — il n'y paraît qu'une fois.
+  assert.deepEqual(frontsDeLaFiche(grece, 'asterix', null), { tete: 'asterix', autres: grece })
+  assert.deepEqual(frontsDeLaFiche(grece, 'mythologie', 'mythologie'), { tete: 'mythologie', autres: ['grece', 'noel-monde'] })
+  // Le lendemain, l'assaut laissé sur Astérix — qui n'est plus d'aucun front ici — se montre, en grand, et se coche.
+  assert.deepEqual(frontsDeLaFiche(grece, null, 'asterix'), { tete: 'asterix', autres: grece })
+  // Et si une autre bataille se livre ici ce jour-là, elle se serre devant les fronts du territoire.
+  assert.deepEqual(frontsDeLaFiche(grece, 'harry-potter', 'asterix'), { tete: 'asterix', autres: ['harry-potter', ...grece] })
+})
+
+test('le bonus d’une bataille se dit d’un seul endroit : « ×2 », « en double », et ce qui manque encore', () => {
+  // Une seule fonction pour toutes les phrases : « +50 % » codé en dur restait sur six écrans le jour où le bonus changeait.
+  assert.equal(bonusDit(1.5), '+50 %')
+  assert.equal(bonusDit(1.25), '+25 %')
+  assert.equal(bonusDit(2), '×2')
+  assert.equal(bonusDit(2.5), '×2,5')
+  assert.equal(bonusDit(BATAILLE), '×2')
+  assert.equal(tombeAuBonus(2), 'en double')
+  assert.equal(tombeAuBonus(1.5), 'à +50 %')
+  assert.equal(tombeAuBonus(2.5), 'à ×2,5')
+  // La jauge pleine à deux résistants n'est pas gagnée : la page dit ce qui manque, et ne passe pas en or.
+  assert.equal(ceQuiManqueALaBataille({ justes: 30, objectif: 28, resistants: 2 }), 'encore un résistant')
+  assert.equal(ceQuiManqueALaBataille({ justes: 27, objectif: 28, resistants: 1 }), 'encore 1 bonne réponse et 2 résistants')
+  assert.equal(ceQuiManqueALaBataille({ justes: 20, objectif: 28, resistants: 3 }), 'encore 8 bonnes réponses')
+  assert.equal(ceQuiManqueALaBataille({ justes: 28, objectif: 28, resistants: 3 }), null)
+})
+
+test('les fronts offerts un jour : ceux du territoire, puis la bataille s’il s’y livre, une fois', () => {
+  const irlande = territoire('irlande')!.fronts
+  assert.deepEqual(frontsOfferts('irlande', null), [...irlande])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'asterix' }), [...irlande], 'la bataille d’ailleurs n’y est pas')
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }), [...irlande, 'asterix'])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: irlande[0] }), [...irlande], 'déjà un front : une fois')
+  // La surprise du jour en troisième ; le jour d'une bataille sur le même thème, il n'y paraît qu'une fois.
+  const paysBas = territoire('pays-bas')!.fronts
+  assert.deepEqual(frontsOfferts('pays-bas', null, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'dinosaures' }, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'asterix' }, 'dinosaures'), [...paysBas, 'dinosaures', 'asterix'])
+})
+
+test('le thème surprise du jour : tiré au sort, le même pour tous, trois différents chaque jour, jamais deux fois la saison', () => {
+  const s = { id: 'noel-2026', debut: DEBUT }
+  const jours = Array.from({ length: 16 }, (_, i) => jourDe(a(i + 1, 12)))
+  assert.deepEqual(TERRITOIRES_A_SURPRISE, ['pays-bas', 'amerique-du-sud', 'inde'], 'les trois territoires sans thème natif')
+  // Déterministe : la même saison, le même jour, le même territoire donnent le même thème.
+  assert.equal(surpriseDuJour(s, jours[3], 'inde'), surpriseDuJour({ ...s }, jours[3], 'inde'))
+  const tires = jours.flatMap(j => TERRITOIRES_A_SURPRISE.map(cle => surpriseDuJour(s, j, cle)!))
+  for (let i = 0; i < 16; i++) assert.equal(new Set(tires.slice(3 * i, 3 * i + 3)).size, 3, `jour ${i + 1} : trois thèmes différents`)
+  assert.ok(CANDIDATS_DE_LA_SURPRISE.length >= 48, `${CANDIDATS_DE_LA_SURPRISE.length} candidats : de quoi ne rien redire en seize jours`)
+  assert.equal(new Set(tires).size, 48, 'aucun thème deux fois dans une saison de seize jours')
+  // Jamais un pays, une fête, un front fixe de la carte, ni un écarté.
+  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
+  const famille = new Map(SUJETS.map(x => [x.cle, x.famille]))
+  for (const t of tires) {
+    assert.ok(!['pays', 'fete', 'rubrique'].includes(famille.get(t)!), `${t} : ni pays ni fête`)
+    assert.ok(!fixes.has(t), `${t} : pas un front fixe`)
+    assert.ok(!(t in ECARTES_DE_LA_SURPRISE), `${t} : pas un écarté`)
+  }
+  // Une autre saison tire autrement.
+  assert.notDeepEqual(jours.map(j => surpriseDuJour({ id: 'paques-2027', debut: DEBUT }, j, 'inde')), jours.map(j => surpriseDuJour(s, j, 'inde')))
+  // Null pour un territoire à trois fronts, pour le vaisseau, et la veille de la saison.
+  assert.equal(surpriseDuJour(s, jours[0], 'irlande'), null)
+  assert.equal(surpriseDuJour(s, jours[0], VAISSEAU), null)
+  assert.equal(surpriseDuJour(s, jourDe(a(0, 12)), 'inde'), null)
+  // Une période de seize jours : le même thème toute la saison — la seule constante à changer pour le fixer.
+  assert.equal(new Set(jours.map(j => surpriseDuJour(s, j, 'inde', CANDIDATS_DE_LA_SURPRISE, 16))).size, 1)
+  assert.equal(JOURS_D_UNE_SURPRISE, 1)
+})
+
+test('la base livrée : chaque candidat de la surprise tient quatre fois le mélange de chacun de ses anneaux', () => {
+  const parSujet = new Map<string, Map<Niveau, number>>()
+  for (const q of lireLaBase().questions) {
+    const niveau = niveauDeQuestion(q.meta.difficulte)
+    for (const x of sujetsDe(q.meta)) {
+      const n = parSujet.get(x) ?? new Map<Niveau, number>()
+      n.set(niveau, (n.get(niveau) ?? 0) + 1)
+      parSujet.set(x, n)
+    }
+  }
+  const anneaux = [...new Set(TERRITOIRES_A_SURPRISE.map(cle => territoire(cle)!.anneau))]
+  assert.deepEqual(anneaux.sort(), [1, 3, 4])
+  for (const c of CANDIDATS_DE_LA_SURPRISE) {
+    for (const anneau of anneaux) {
+      for (const [niveau, k] of Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]) {
+        const tenues = parSujet.get(c)?.get(niveau) ?? 0
+        assert.ok(tenues >= 4 * k, `${c} : ${tenues} questions ${niveau}, il en faut ${4 * k} à l’anneau ${anneau} — à écarter, avec sa raison`)
+      }
+    }
+  }
+  // Les écartés ne le tiennent pas : sinon, qu'ils reviennent.
+  for (const e of Object.keys(ECARTES_DE_LA_SURPRISE)) {
+    const tient = anneaux.every(anneau => (Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]).every(([niveau, k]) => (parSujet.get(e)?.get(niveau) ?? 0) >= 4 * k))
+    assert.ok(!tient, `${e} tient la surprise : il n'a plus à être écarté`)
+  }
+})
+
+test('la fiche range la surprise du jour : en troisième, une fois le jour d’une bataille sur elle, celle d’hier en grand si l’assaut y est laissé', () => {
+  const paysBas = ['pays-bas', 'cadeaux']
+  // Trois fronts à la même taille, la surprise en troisième.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, null, 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Le jour d'une bataille chez lui : son front en grand, les trois autres serrés.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'asterix', null, 'dinosaures'), { tete: 'asterix', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // La bataille sur le thème même de la surprise : il n'y paraît qu'une fois, en front de bataille.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'dinosaures', null, 'dinosaures'), { tete: 'dinosaures', autres: ['pays-bas', 'cadeaux'] })
+  // L'assaut laissé sur la surprise d'hier : elle en grand, la surprise du jour à côté.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Laissé sur la surprise du jour : rien ne change.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
 })

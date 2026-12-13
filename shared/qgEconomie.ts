@@ -35,8 +35,8 @@ export const NOM_DE_LA_SOURCE: Record<SourceDeConfettis, string> = {
   dons: 'Tes dons',
 }
 
-/** Où ils partent : tout ce que la boutique vend. */
-export const DEPENSES_DE_CONFETTIS = ['themes', 'compagnons', 'fonds', 'motifs', 'vies', 'sabliers', 'eclats'] as const
+/** Où ils partent : tout ce que la boutique vend, et les assauts de l'Invasion achetés en les lançant (le 12 décembre 2026). */
+export const DEPENSES_DE_CONFETTIS = ['themes', 'compagnons', 'fonds', 'motifs', 'vies', 'sabliers', 'eclats', 'assauts'] as const
 export type DepenseDeConfettis = (typeof DEPENSES_DE_CONFETTIS)[number]
 
 export const NOM_DE_LA_DEPENSE: Record<DepenseDeConfettis, string> = {
@@ -47,6 +47,7 @@ export const NOM_DE_LA_DEPENSE: Record<DepenseDeConfettis, string> = {
   vies: 'Vies',
   sabliers: 'Sabliers',
   eclats: 'Éclats',
+  assauts: 'Assauts de l’Invasion',
 }
 
 /** Des confettis qui bougent à un instant : une heure de bonnes réponses, une partie, une soirée, un don. */

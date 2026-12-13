@@ -29,10 +29,19 @@
 // trente questions en auraient fait plus du tiers. À tour égal, une série de
 // Sport leur donnait deux tours sur onze.
 //
+// L'architecture (le 10 décembre 2026) a quitté la sculpture, qu'elle
+// partageait depuis l'écriture de la base : le parcours « Monuments et
+// architecture » mêlait à ses bâtiments un tiers de sculpteurs, et une
+// joueuse les y a trouvés plus nombreux que les bâtiments. Elle a repris sous
+// leur identifiant les questions d'un édifice — son architecte, son style,
+// ses éléments, ses matériaux, les jardins —, et la sculpture garde les
+// statues, les sculpteurs et les installations.
+//
 // Les spécialités (le 10 novembre 2026). Un sous-thème par savoir a un
 // revers : chacun prend un tour entier dans sa catégorie, et sept d'entre eux
 // sont des savoirs qu'on vient chercher — l'équitation, la plongée, l'anglais,
-// l'espagnol, les métiers de la santé, les danses, le ballet. Une série de
+// l'espagnol, les métiers de la santé, les danses, le ballet ; la salsa est
+// la huitième, depuis le 13 décembre. Une série de
 // Sport posait de l'équitation ou de la plongée une fois sur six, une de
 // Culture générale une langue étrangère ou un métier de la santé une fois
 // sur quatre (mesuré sur la base ce jour-là, `tirage-pondere.test.ts`). Les
@@ -135,6 +144,11 @@ export const SOUS_THEMES: Record<Categorie, readonly SousTheme[]> = {
     { cle: "classique", nom: "Classique et opéra" },
     { cle: "jazz-monde", nom: "Jazz, blues et musiques du monde" },
     { cle: "danses", nom: "Danses de couple, de rue et du monde", specialite: true },
+    // La salsa (le 13 décembre 2026) a quitté les danses, où elle tenait deux familles sur huit : le propriétaire
+    // voulait « un thème centré uniquement sur la salsa et tout ce qui en découle » — le son, les rumbas, les
+    // orishas, le danzón, ses styles —, gros de plusieurs centaines de questions, pour une bataille de l'Invasion.
+    // Une spécialité : un savoir qu'on vient chercher, qui ne noie pas une série de musique.
+    { cle: "salsa", nom: "Salsa et musiques cubaines", specialite: true },
     { cle: "ecrans", nom: "Musiques de films et comédies musicales" },
     { cle: "instruments", nom: "Instruments et théorie" },
   ],
@@ -145,7 +159,10 @@ export const SOUS_THEMES: Record<Categorie, readonly SousTheme[]> = {
     { cle: "ballet", nom: "Ballet et danse de scène", specialite: true },
     { cle: "bd", nom: "Bande dessinée et manga" },
     { cle: "peinture", nom: "Peinture et dessin" },
-    { cle: "sculpture-archi", nom: "Sculpture et architecture" },
+    // La sculpture garde sa clé d'avant : les rubriques retenues, les chapitres et
+    // les mesures la citent. L'architecture l'a quittée le 10 décembre 2026, plus bas.
+    { cle: "sculpture-archi", nom: "Sculpture" },
+    { cle: "architecture", nom: "Architecture" },
     { cle: "philo", nom: "Philosophie et idées" },
   ],
   "Sport": [

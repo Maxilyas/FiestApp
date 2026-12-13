@@ -41,6 +41,8 @@ import { coutEstime, enPartie, formatDe, generer, lancerLot, lireLot, type Forma
 import { dansLaPage, deDataUrl, pagePixels } from './pixels'
 import { FACE, FONDS_DES_MARCHES, GABARIT_DE_LA_MARCHE, croquisDeLaMarche, type FondDUneMarche } from './gabarit-marche'
 import { CADRE_DE_LA_CARTE, croquisDeLaCarte } from './croquis-de-l-invasion'
+import { CADRE_DU_CROQUIS, croquisDuMonde, mondeDansLeCroquis } from './monde-de-l-invasion'
+import { FORMES_DU_MONDE, MONDE, TERRES_SANS_NOM } from '../../../client/src/components/monde-de-l-invasion'
 import { PAGES } from '../../../shared/calendrier'
 import { PAGES_DE_L_ALMANACH, type CleDeLaPage } from '../../../shared/almanach'
 import { THEMES } from '../../../shared/themes'
@@ -85,9 +87,10 @@ interface Travail {
    * 2K pour ce qui se montre en grand — un décor plein écran, le cadran — :
    * Nano Banana Pro facture une image 1K ou 2K au même prix (1 120 jetons),
    * et l'assemblage réduit ensuite. 1K pour les pages du calendrier, livrées
-   * en 512, et les pièces détourées.
+   * en 512, et les pièces détourées. 4K pour le monde de la carte plein écran
+   * de l'Invasion, qu'on regarde de près (environ 0,24 $ l'image).
    */
-  taille: '1K' | '2K'
+  taille: '1K' | '2K' | '4K'
   /** L'image dont il part (repeinte) : il attend qu'elle existe. */
   source?: string
   /** Le croquis sur lequel il se peint, sur son fond uni (`gabarit-marche.ts`) : une marche du podium. */
@@ -101,10 +104,11 @@ interface Travail {
   references?: string[]
   /**
    * Le croquis dessiné par le code sur lequel il se peint, quand ce n'est pas
-   * une marche : la carte de l'Invasion, ses terres autour des points des
-   * territoires (`croquis-de-l-invasion.ts`).
+   * une marche : la carte de l'Invasion d'avant, ses terres autour des points
+   * des territoires (`croquis-de-l-invasion.ts`), que le tutoriel garde ; le
+   * monde de la carte plein écran, ses vrais contours (`monde-de-l-invasion.ts`).
    */
-  esquisse?: 'carte-de-l-invasion'
+  esquisse?: 'carte-de-l-invasion' | 'monde-de-l-invasion'
 }
 
 /**
@@ -734,6 +738,27 @@ const CARTE_DE_L_INVASION =
   'countries, no grid, no compass rose, no markers, no pins, no icons, no characters, no creatures, no ships, no frame, no border, no vignette. ' +
   'Output one image (5:4 aspect ratio).'
 
+/**
+ * Le monde de la carte plein écran (le 10 décembre 2026 ; le propriétaire : « lorsque l'on clique sur l'invasion on
+ * soit vraiment dans la carte, et que l'on bouge pour voir les pays », puis, parmi les propositions, un fond peint sous
+ * des contours tracés par le code). Ses vrais contours, resserrés autour de la France (`monde-de-l-invasion.ts`) : la
+ * page redessine leurs traits par-dessus la peinture, nets à tout zoom — ses côtes doivent tomber où le croquis les met.
+ * La même nuit que la carte d'avant, plus sombre encore : le brouillard et la lumière se posent dessus.
+ */
+const MONDE_DE_L_INVASION =
+  'The first attached image is a precise layout sketch of a world map: the pale grey shapes are the lands, the dark blue is the sea. Repaint it ' +
+  'as a beautiful painted map of the world at night, seen straight from above, like the board of a premium board game about an alien invasion of ' +
+  'Earth. This painting will sit exactly under thin coastline outlines drawn on top of it, so trace every coastline exactly along the edge of ' +
+  'the grey shapes of the sketch — the same place, the same size, the same outline, every peninsula, gulf and island where the sketch draws it; ' +
+  'do not move, enlarge, shrink, simplify or reshape any land, add no land in the sea, remove none. The sea: deep midnight navy, with a very ' +
+  'subtle painted swell and faint starlight glints, a little lighter near the coasts. The lands: dark slate-blue and charcoal terrain with soft ' +
+  'painted relief — mountain ranges where real mountains are, dark forests and plains as texture, deserts slightly warmer, a dusting of snow on ' +
+  'the northern lands (it is winter, at Christmas) —, and very faint tiny warm city lights scattered sparsely inland. A few thin wisps of night ' +
+  'cloud drift over the oceans. The whole map stays dark, calm and low in contrast, so that a fog, a golden light and small markers placed on it ' +
+  'later remain readable: no bright spot, no glare, no glow along the coasts. Painted in a luminous matte painting style. No text, no letters, no ' +
+  'labels, no names, no borders between countries, no grid, no meridians, no compass rose, no markers, no pins, no icons, no characters, no ' +
+  'creatures, no ships, no frame, no border, no vignette. Output one image (3:2 aspect ratio).'
+
 /** Ce que les trois figures partagent : un style, un fond, et qu'elles se lisent en icône sur la carte. */
 const FIGURE_DE_L_INVASION = (sujet: string) =>
   `${sujet}\n\nA bold, readable silhouette that still reads when shrunk to a tiny icon on a map: crisp edges, strong cyan rim light, no thin ` +
@@ -762,6 +787,94 @@ const COLOSSE = FIGURE_DE_L_INVASION(
 
 /** Les trois figures, dans l'ordre de `invasion-peinte.ts`. */
 const FIGURES_DE_L_INVASION = ['invasion-amnesien', 'invasion-colosse', 'invasion-vaisseau'] as const
+
+/**
+ * Les poses de l'arrivée des Amnésiens — l'animation qui les présente (le
+ * propriétaire, le 12 décembre 2026 : « les amnésiens qui viennent et qui
+ * disent "Mouahaha, nous allons voler tout votre savoir" un peu sur le ton
+ * humoristique », puis « est ce que l'on pourrait pas faire de l'animation
+ * carrément ? pas forcément en ayant à peindre le tout ») : quelques poses
+ * clés par personnage, que la page enchaîne — le reste (rebonds, tremblements)
+ * est du code. Chacune se repeint D'APRÈS la figure livrée (`source`), à la
+ * même place dans la toile : d'après des mots, le modèle inventerait un autre
+ * Amnésien, et deux poses ne se superposeraient plus. Jamais « cute » : il
+ * ferait dériver vers le Transfuge du butin, qui reste un secret. Sans bouche,
+ * comme l'original : nommée, le modèle en peint une différente à chaque pose.
+ */
+const POSE_DE_L_INVASION = (qui: string, pose: string) =>
+  `Edit the attached image: keep exactly the same character — ${qui}, the same colors, the same glowing pale-cyan pupil-less eyes, the same ` +
+  'painted matte style and strong cyan rim light, the same size and the same position in the canvas — but change its pose: ' +
+  `${pose} It has no visible mouth, as in the original: its expression is carried by its eyes, its frills and its body language. Comical and ` +
+  'expressive, with the exaggerated body language of a pompous cartoon villain; never gory, never frightening for a child. Keep the ' +
+  'background a single perfectly flat, uniform chroma-key magenta (#FF00FF) filling the entire canvas edge to edge — no ground, no cast ' +
+  'shadow, no glow or mist spilling onto the background; no pink, magenta or violet on the subject. No text, no letters, no speech bubble, ' +
+  'no motion lines, no sweat drops, no symbols. Output one square image (1:1 aspect ratio).'
+const LE_CHEF = 'the armored alien warlord rising out of its fortress of dark crystal spires, with the same armor plates and cyan seams, the same crown of frills and the same crystal base, unchanged'
+const LE_SECOND = 'the hovering teal-green alien with tattered axolotl-like frills, long thin clawed arms and a tail of teal mist'
+export const POSES_DE_L_ARRIVEE: { nom: string; source: (typeof FIGURES_DE_L_INVASION)[number]; pose: string }[] = [
+  {
+    nom: 'invasion-chef-rire',
+    source: 'invasion-colosse',
+    pose:
+      'it throws its helmeted head far back in a huge theatrical villain laugh, its chest puffed out, both armored arms raised wide with ' +
+      'clenched fists shaking at the sky, its frills flared out — pompous and ridiculous.',
+  },
+  {
+    nom: 'invasion-chef-menace',
+    source: 'invasion-colosse',
+    pose:
+      'it leans forward toward the viewer in the middle of a grandiose, self-important speech, its right arm stretched out with one clawed ' +
+      'armored finger pointing straight at the viewer, its left fist planted on its hip, its eyes narrowed into two glowing slits.',
+  },
+  {
+    nom: 'invasion-chef-oubli',
+    source: 'invasion-colosse',
+    pose:
+      'it is frozen in the middle of its speech, having suddenly forgotten its words: one armored hand scratches the side of its helmet, the ' +
+      'other arm hangs limp, its head is tilted to one side, its two eyes are wide, round and blank, its frills droop down — confused and sheepish.',
+  },
+  {
+    nom: 'invasion-chef-stupeur',
+    source: 'invasion-colosse',
+    pose:
+      'it recoils in a comical double take, leaning back, both armored arms flung up in alarm with open clawed hands, its two eyes huge and ' +
+      'perfectly round, its frills standing straight up.',
+  },
+  {
+    nom: 'invasion-second-souffle',
+    source: 'invasion-amnesien',
+    pose:
+      'it leans far to its left, as toward someone much taller standing beside it, one clawed hand cupped beside its head like someone ' +
+      'whispering a discreet reminder, its eyes half closed and glancing sideways, the golden orb hidden behind its back — tactful and sheepish.',
+  },
+  {
+    nom: 'invasion-second-chapardeur',
+    source: 'invasion-amnesien',
+    pose:
+      // Sans « on tiptoe » : le premier essai lui a peint deux jambes de grenouille, et une bouche en coin.
+      'it is seen in full profile, gliding fast to the right like a sneaky burglar, hunched low and stretched forward, the swirling golden ' +
+      'orb tucked tightly under one arm, its other arm reaching ahead, its one visible eye squinting slyly. It has no legs and no feet: below ' +
+      'its waist its body still tapers into a tail of teal mist, as in the original, streaming out horizontally behind it.',
+  },
+  {
+    nom: 'invasion-second-surpris',
+    source: 'invasion-amnesien',
+    pose:
+      'it is frozen in mid-air, caught red-handed, its head turned sharply to face the viewer, its two eyes huge and perfectly round with ' +
+      'surprise, its six frills standing straight up, both clawed hands raised and open, the golden orb slipping from its grasp.',
+  },
+  {
+    nom: 'invasion-second-rire',
+    source: 'invasion-amnesien',
+    pose:
+      'it shakes with gleeful villain laughter, its head thrown back, its eyes squeezed into two glowing upturned crescents, one clawed hand ' +
+      'on its belly and the other holding the golden orb high above its head like a trophy.',
+  },
+]
+/** Ce que l'arrivée charge : les deux figures au repos et leurs poses, toutes dans la même toile. */
+const POSES_AU_CADRE = ['invasion-colosse', 'invasion-amnesien', ...POSES_DE_L_ARRIVEE.map(p => p.nom)]
+/** Le nom d'une pose dans `invasion-peinte.ts` : « chef », « chef-rire », « second », « second-souffle ». */
+const cleDeLaPose = (nom: string) => (nom === 'invasion-colosse' ? 'chef' : nom === 'invasion-amnesien' ? 'second' : nom.replace(/^invasion-/, ''))
 
 const VAISSEAU_MERE = FIGURE_DE_L_INVASION(
   'One huge alien mothership, an original design, seen from slightly below in three-quarter view: a dark angular hull of layered black-teal ' +
@@ -1368,9 +1481,18 @@ const TRAVAUX: Travail[] = [
   ...FONDS_DU_PUITS_PEINTS.map(f => ({ nom: `fond-${f.cle}`, groupe: 'puits' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   ...FONDS_DE_L_INVASION.map(f => ({ nom: `fond-${f.cle}`, groupe: 'invasion' as const, format: '2:3' as const, taille: '2K' as const, consigne: FOND_DE_CARTE(f.sujet) })),
   { nom: 'invasion-carte', groupe: 'invasion', format: '5:4', taille: '2K', esquisse: 'carte-de-l-invasion', consigne: CARTE_DE_L_INVASION },
+  { nom: 'invasion-monde', groupe: 'invasion', format: '3:2', taille: '4K', esquisse: 'monde-de-l-invasion', consigne: MONDE_DE_L_INVASION },
   { nom: 'invasion-amnesien', groupe: 'invasion', format: '1:1', taille: '1K', consigne: AMNESIEN },
   { nom: 'invasion-colosse', groupe: 'invasion', format: '1:1', taille: '1K', consigne: COLOSSE },
   { nom: 'invasion-vaisseau', groupe: 'invasion', format: '1:1', taille: '1K', consigne: VAISSEAU_MERE },
+  ...POSES_DE_L_ARRIVEE.map(p => ({
+    nom: p.nom,
+    groupe: 'invasion' as const,
+    format: '1:1' as const,
+    taille: '1K' as const,
+    source: p.source,
+    consigne: POSE_DE_L_INVASION(p.source === 'invasion-colosse' ? LE_CHEF : LE_SECOND, p.pose),
+  })),
   ...COFFRES_A_PEINDRE.flatMap(c => [
     { nom: `coffre-${c.rang}-ferme`, groupe: 'tresor' as const, format: '1:1' as const, taille: '1K' as const, consigne: COFFRE_FERME(c.matiere) },
     {
@@ -1523,11 +1645,13 @@ async function poserLesEsquisses(noms: NonNullable<Travail['esquisse']>[]) {
   const { chromium } = chargerPlaywright()
   const nav = await chromium.launch({ headless: true })
   try {
-    const { largeur, hauteur } = CADRE_DE_LA_CARTE
-    const page = await nav.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: 1 })
     for (const n of manquantes) {
-      await page.setContent(`<!doctype html><body style="margin:0">${croquisDeLaCarte()}</body>`)
+      const { largeur, hauteur } = n === 'monde-de-l-invasion' ? CADRE_DU_CROQUIS : CADRE_DE_LA_CARTE
+      const svg = n === 'monde-de-l-invasion' ? croquisDuMonde(MONDE, [TERRES_SANS_NOM, ...Object.values(FORMES_DU_MONDE)]) : croquisDeLaCarte()
+      const page = await nav.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: 1 })
+      await page.setContent(`<!doctype html><body style="margin:0">${svg}</body>`)
       await page.screenshot({ path: cheminDeLEsquisse(n), clip: { x: 0, y: 0, width: largeur, height: hauteur } })
+      await page.close()
     }
   } finally {
     await nav.close()
@@ -1929,6 +2053,15 @@ try {
     const { largeur, gauche, carte } = CADRE_DE_LA_CARTE
     poser('invasion-carte-1074', await dansLaPage<string>(page, 'redimensionner', enDataUrl(existant('invasion-carte')!), 1074, 900, 0.8, [gauche / largeur, 0, carte / largeur, 1]))
   }
+  // Le monde de la carte plein écran : découpé au monde dans son croquis (`mondeDansLeCroquis`), en 2560 de large — un
+  // peu plus d'un pixel par point au zoom d'ouverture d'un téléphone ; plus près, la peinture s'adoucit sous des traits
+  // qui restent nets. Plus grand, il pèserait trop pour une page qu'on ouvre en 4G.
+  if (existant('invasion-monde')) {
+    const m = mondeDansLeCroquis(MONDE)
+    const { largeur, hauteur } = CADRE_DU_CROQUIS
+    const cadrage = [m.gauche / largeur, m.haut / hauteur, m.largeur / largeur, m.hauteur / hauteur]
+    poser('invasion-monde-2560', await dansLaPage<string>(page, 'redimensionner', enDataUrl(existant('invasion-monde')!), 2560, Math.round((2560 * MONDE.hauteur) / MONDE.largeur), 0.78, cadrage))
+  }
   for (const nom of FIGURES_DE_L_INVASION) {
     const f = existant(nom)
     if (!f) continue
@@ -1939,6 +2072,16 @@ try {
     console.log(`  ${d.bordFaux || d.transparents < 0.3 ? '⚠ ' : ''}${nom} : ${(d.transparents * 100).toFixed(0)} % transparent, ${(1 / r.rapport).toFixed(2)}:1`)
   }
   writeFileSync(path.join(app, 'invasion.json'), JSON.stringify(mesuresDeLInvasion) + '\n')
+  // Les poses de l'arrivée, et les deux figures au repos dans le même cadre : détourées, gardées dans leur toile carrée
+  // — jamais rognées : chaque pose se pose sur la précédente sans sauter —, en 512 : le chef en buste fait 300 points de
+  // large sur un téléphone, et la page ne les charge qu'à l'animation.
+  for (const nom of POSES_AU_CADRE) {
+    const f = existant(nom)
+    if (!f) continue
+    const d = await dansLaPage<any>(page, 'detourer', enDataUrl(f), null, [255, 0, 255])
+    poser(`${nom}-512`, await dansLaPage<string>(page, 'redimensionner', d.plein, 512, 512, 0.84))
+    if (d.bordFaux || d.transparents < 0.3) console.log(`  ⚠ ${nom} : ${(d.transparents * 100).toFixed(0)} % transparent`)
+  }
   // Les marches du podium : détourées sur leur fond, gardées dans le cadre du
   // croquis — la feuille pose chacune par les mesures du gabarit, jamais par
   // les siennes —, en 360 de large : une marche fait 118 points au plus, deux
@@ -2228,13 +2371,22 @@ function livrer() {
         '// hauteur sur la largeur, pour réserver leur place.\n//\n' +
         '// Écrit par `server/scripts/anime/decors.ts --livrer` : on ne le retouche pas\n' +
         '// à la main, on relance la chaîne. Rien tant qu’une des quatre manque : la\n' +
-        '// carte se dessine alors par le code, comme avant.\n\n' +
-        'export interface InvasionPeinte {\n  carte: string\n  amnesien: { src: string; rapport: number }\n  colosse: { src: string; rapport: number }\n  vaisseau: { src: string; rapport: number }\n}\n\n' +
+        '// carte se dessine alors par le code, comme avant. `monde` : le fond peint de\n' +
+        '// la carte plein écran, sous ses contours (`MondeDeLInvasion`) ; sans lui,\n' +
+        '// ses terres se dessinent par le code. `arrivee` : les poses du chef et de\n' +
+        "// son second, que l'animation de leur arrivée enchaîne — toutes dans la même\n" +
+        "// toile carrée, détourées, jamais rognées : l'une se pose sur l'autre sans\n" +
+        '// sauter ; rien tant qu’une pose manque.\n\n' +
+        'export interface InvasionPeinte {\n  carte: string\n  monde?: string\n  amnesien: { src: string; rapport: number }\n  colosse: { src: string; rapport: number }\n  vaisseau: { src: string; rapport: number }\n  arrivee?: Record<string, string>\n}\n\n' +
         'export const INVASION_PEINTE: InvasionPeinte | null = {\n' +
         `  carte: '${adresse('invasion-carte-1074')}',\n` +
+        (complet('invasion-monde-2560') ? `  monde: '${adresse('invasion-monde-2560')}',\n` : '') +
         `  amnesien: ${figure('invasion-amnesien')},\n` +
         `  colosse: ${figure('invasion-colosse')},\n` +
         `  vaisseau: ${figure('invasion-vaisseau')},\n` +
+        (complet(...POSES_AU_CADRE.map(n => `${n}-512`))
+          ? `  arrivee: {\n${POSES_AU_CADRE.map(n => `    '${cleDeLaPose(n)}': '${adresse(`${n}-512`)}',\n`).join('')}  },\n`
+          : '') +
         '}\n',
     )
   } else {

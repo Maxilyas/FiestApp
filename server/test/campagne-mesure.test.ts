@@ -378,3 +378,36 @@ test('une relecture en fond qui échoue ne change rien : la mesure d’avant ser
     effacer()
   }
 })
+
+test('les marches des sujets ratées ne se gardent pas : la lecture suivante recalcule', async () => {
+  const { url, effacer } = basePermanente()
+  const base = baseDEssai(60)
+  // Une question dont la difficulté se lit mal une fois : le calcul des marches tombe en route.
+  const casse = { oui: false }
+  const q = base.questions[7]
+  const difficulte = q.meta.difficulte
+  Object.defineProperty(q.meta, 'difficulte', {
+    get: () => {
+      if (casse.oui) throw new Error('lecture ratée')
+      return difficulte
+    },
+  })
+  const campagne = new CampagneStore(url, undefined, { base, maintenant: () => MAINTENANT })
+  try {
+    await campagne.init()
+    // La mesure et les jouables lues d'abord : les deux lectures d'après tombent sur les mêmes, donc sur la même garde.
+    const prive = campagne as unknown as { jouables(): Promise<unknown> }
+    assert.equal(await prive.jouables(), await prive.jouables())
+    assert.equal(await campagne.mesures(), await campagne.mesures())
+    casse.oui = true
+    await assert.rejects(campagne.marchesDesSujets(), /lecture ratée/)
+    casse.oui = false
+    // Gardée, la promesse ratée resservait jusqu'à la mesure d'après : la feuille du vote refusait tout, des heures.
+    const marches = await campagne.marchesDesSujets()
+    assert.ok(marches.size > 0)
+    assert.equal(await campagne.marchesDesSujets(), marches, 'réussie, elle se garde')
+  } finally {
+    campagne.close()
+    effacer()
+  }
+})

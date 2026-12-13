@@ -106,7 +106,8 @@ function baseDEssai(sousThemes: readonly (readonly [string, string])[], parSousT
 
 // ── La liste ────────────────────────────────────────────────────────────────
 
-test('sept spécialités, chacune dans sa catégorie : leur pas est de trois, celui de tous les autres d’un', () => {
+// Huit depuis le 13 décembre 2026 : la salsa a pris son sous-thème en Musique, à côté des danses (`shared/sousThemes.ts`).
+test('huit spécialités, chacune dans sa catégorie : leur pas est de trois, celui de tous les autres d’un', () => {
   const specialites = Object.entries(SOUS_THEMES).flatMap(([categorie, liste]) => liste.filter(s => s.specialite).map(s => `${categorie}/${s.cle}`))
   assert.deepEqual(specialites.sort(), [
     'Arts & lettres/ballet',
@@ -114,6 +115,7 @@ test('sept spécialités, chacune dans sa catégorie : leur pas est de trois, ce
     'Culture générale/espagnol',
     'Culture générale/sante',
     'Musique/danses',
+    'Musique/salsa',
     'Sport/equitation',
     'Sport/plongee',
   ])
@@ -200,10 +202,12 @@ test('une liste sans spécialité ne tire pas un nombre de plus que son battage 
 test('une série d’une catégorie : ses spécialités y pèsent moins de la moitié de leur tour égal, et n’en sortent jamais', () => {
   const base = laBase()
   for (const [categorie, min, max] of [
-    // À tour égal : 17 % en Sport, 25 % en Culture générale, 13 et 12 % en Musique et en Arts & lettres.
+    // À tour égal : 17 % en Sport, 25 % en Culture générale, 21 % en Musique et 12 % en Arts & lettres. La Musique a
+    // deux spécialités depuis la salsa (le 13 décembre 2026), comme le Sport : une série de musique en pose deux sur
+    // vingt-trois, près de 9 %, là où les danses seules en faisaient 5 %.
     ['Sport', 0.055, 0.085],
     ['Culture générale', 0.085, 0.115],
-    ['Musique', 0.035, 0.065],
+    ['Musique', 0.07, 0.10],
     ['Arts & lettres', 0.035, 0.065],
   ] as const) {
     const jouables = base.filter(q => q.meta.categorie === categorie)

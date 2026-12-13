@@ -242,9 +242,73 @@ import { sansAccent } from '../../shared/homonymes'
  * restent, que la description d'un épisode laisse deviner. Nommées, deux
  * redites que la base gardait se sont vues (`voisines`) — Bohort qui
  * organise les fêtes, la spécialité de Juliet Burke — : une de chaque
- * paire sortie, 28 780.
+ * paire sortie, 28 780. Le 10 décembre 2026, l'architecture, quittée par la
+ * sculpture, a reçu ce qu'une joueuse demandait à son parcours — les
+ * courants, les idées des architectes, les chefs-d'œuvre et ce qui les rend
+ * célèbres, le vocabulaire — d'après son inventaire : 300 écrites, 7
+ * refusées entre lots, 19 retirées à la relecture et au coup d'œil (des
+ * redites d'un lot à l'autre surtout : trois fois les tuyaux du Centre
+ * Pompidou), 274 rangées, 29 054. Le même jour, l'équitation s'est recentrée
+ * sur le savoir des Galops et le sport depuis 1980 : vingt-huit questions ont
+ * quitté son sous-thème sous leur identifiant (`reclasser`), et deux
+ * d'équitation western, qui n'avaient de place nulle part, sont sorties ;
+ * puis cinq lots écrits pour elle, un par famille de son inventaire refait —
+ * le cheval, sa vie, ses soins, à cheval, le sport depuis 1980 — : 120
+ * écrites, une retirée à la relecture, 119 rangées, 29 171. Le 12 décembre
+ * 2026, à une semaine de la première saison de l'Invasion, dont chaque
+ * territoire a son pays pour front (« je veux plus de questions pour les
+ * pays », le propriétaire) : quatorze pays et Disney et Pixar étoffés
+ * (`--sujet=autriche:60,…,disney:120`, trois vagues), 735 écrites, 26
+ * refusées entre lots, 3 retirées et 66 corrigées à la relecture, 6 doublons
+ * de plus retirés au coup d'œil (la Malinche sous deux noms, les frères
+ * Sherman, Alan Menken deux fois) ; et « La Planète au trésor », que le
+ * propriétaire voulait et que la base ne posait pas, un lot écrit d'après ses
+ * pages de Wikipédia, 27 gardées sur 30 : 727 rangées, 29 898. Les rédacteurs
+ * peinent à trouver des faciles — les faits les plus connus d'un pays sont
+ * déjà là, et le juge les refuse — : 181 de difficulté 1 ou 2 sur 727, les
+ * relecteurs priés d'en redescendre. Le même jour, les thèmes de Noël
+ * (« toutes les thématiques autour de Noël », puis « les cadeaux, la fête, la
+ * famille », le propriétaire) : dix étiquettes neuves posées sur 754
+ * questions que la base avait déjà, par un tri (`reclasser`), puis dix-sept
+ * lots écrits à la main, un par facette — les films, les chants, le père
+ * Noël, la table, Noël autour du monde, le sapin, la crèche et les marchés,
+ * les cadeaux, le Nouvel An, les contes et légendes d'hiver —, chacun son
+ * fichier de faits tiré de Wikipédia et sa section « CE LOT EN PARTICULIER »,
+ * dont les difficultés : cette fois les rédacteurs ont tenu les faciles. 425
+ * écrites, 36 retirées à la relecture ou comme redites de la base (les
+ * « trois couleurs de Noël », l'arbre des Celtes, le premier timbre de Noël :
+ * des réponses qui se discutent), 389 rangées, 30 287. Puis, pour que
+ * chaque thème ait ses cent questions, onze compléments d'après la suite des
+ * mêmes pages, la liste de tout ce que la base posait déjà sous l'étiquette au
+ * bas de chaque consigne, et les deux premiers lots de l'hiver (la nature, la
+ * science) : 251 écrites, 28 retirées — les contes et légendes surtout, où
+ * les rédacteurs à court d'hiver ont glissé l'igloo, les Samis et le
+ * Sasquatch —, 223 rangées, 30 510. Enfin les trois derniers lots de
+ * l'hiver (les sports, les pays du froid, les hivers de l'histoire) : 47
+ * écrites, 2 retirées, 45 rangées, 30 555 — et trente-quatre questions de
+ * plus sous « contes-hiver », par un second tri (La Reine des neiges, Narnia,
+ * Scrooge, que le premier n'avait pas cherchés hors de Noël). Le lendemain,
+ * « Noël autour du monde » hors d'Europe, pour qu'il serve de front de Noël aux
+ * pays lointains de l'Invasion (il n'avait que 26 difficiles) : quatre lots
+ * par continent, surtout des difficiles et des expertes, 87 écrites sur 104
+ * commandées — Wikipédia en français dit peu des Noëls lointains, et les
+ * rédacteurs se sont arrêtés à leurs faits sûrs —, 30 retirées à la relecture
+ * (une coutume en quatre questions, des années et des mots que seul un
+ * habitant connaît, des faits d'histoire sans coutume), 57 rangées, 30 612.
+ * Le même jour, la salsa (« un thème centré uniquement sur la salsa et tout ce
+ * qui en découle », le propriétaire, pour la bataille d'ouverture de
+ * l'Invasion) : son inventaire en dix familles, 420 commandées en trois
+ * vagues, 3 refusées entre lots comme le même fait, 79 retirées à la
+ * relecture — une sur cinq : les rumbas qui ne sont pas cubaines, le
+ * candomblé et le vaudou pour eux-mêmes, des lignes de biographie sans
+ * musique, des figures qu'une seule école nomme, une « quatrième rumba » que
+ * Wikipédia avance sans source —, 90 corrigées, 338 rangées, 30 950. Puis
+ * un complément de 130 sur les sujets de l'inventaire restés sans question
+ * ou à une seule, les orishas, la rumba et la technique écrits d'après trois
+ * fiches faites à la main : 22 retirées, 20 corrigées, 108 rangées, 31 058 —
+ * le thème en compte 559.
  */
-const AU_MOINS = 28780
+const AU_MOINS = 31058
 
 const { questions, refusees } = lireLaBase()
 

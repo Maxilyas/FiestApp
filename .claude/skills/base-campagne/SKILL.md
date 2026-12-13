@@ -113,9 +113,9 @@ moins qu'une réécriture.
    de `--questions` : `--sentiers` (ce qui manque aux sentiers pour se monter
    deux fois, `--sentiers=3` pour trois) ou `--theme=<clé>` (ce qui manque à
    un thème de `shared/sujets.ts`) ; `--nom=<nom>`, sinon g1, g2… Un thème
-   qui a un inventaire (`server/src/core/inventaires.ts` : la danse, les
+   qui a un inventaire (`server/src/core/inventaires.ts` : la danse, la salsa, les
    métiers de la santé, la langue française, l'anglais, l'espagnol,
-   l'équitation, la plongée) se commande famille par famille :
+   l'équitation, la plongée, l'architecture) se commande famille par famille :
    `--inventaire=<clé> --questions=<n>`, ses familles écrites en même temps
    — chacune son lot, sans poser les mêmes faits ; `--inventaire=danse,sante`
    pour deux thèmes dans les mêmes vagues, `n` chacun —, puis, rangé,

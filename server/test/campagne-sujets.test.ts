@@ -83,6 +83,9 @@ test('une question est d’un thème par son sous-thème, dans sa catégorie, ou
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Autour de la fête', 'bal')), ['danse'])
   assert.deepEqual(sujetsDe(meta(null, ['danse'], 'monde', 'Sport', 'rugby')), ['danse'], 'le haka des All Blacks')
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'classique')), [], 'un concerto n’est pas de la danse')
+  // La salsa (le 13 décembre 2026) a quitté la danse pour son sous-thème, dont elle tient la rubrique : deux thèmes ne se
+  // contiennent pas, et la danse ne la lit plus.
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'salsa')), ['salsa'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Culture générale', 'sante')), ['sante'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Sciences', 'medecine')), ['sante'])
   // Le corps humain est du thème : c'est le socle de tous ces métiers.
@@ -104,8 +107,11 @@ test('une question est d’un thème par son sous-thème, dans sa catégorie, ou
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Jeux & pop culture', 'jeux-video')), ['jeux-video'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'bd')), ['bd'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Cinéma & séries', 'sagas')), [], 'Harry Potter n’est pas de la BD')
-  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Géographie', 'sites')), ['monuments'])
-  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'sculpture-archi')), ['monuments'])
+  // Les monuments sont devenus l'architecture (le 10 décembre 2026) : son seul sous-thème, ni les sites de la
+  // géographie — où se trouve un monument —, ni la sculpture.
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'architecture')), ['monuments'])
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Géographie', 'sites')), [], 'dans quelle ville se trouve un monument')
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Arts & lettres', 'sculpture-archi')), [], 'un sculpteur n’est pas un architecte')
   // La langue française (le 17 octobre 2026) : son sous-thème, et l'étiquette pour une expression rangée ailleurs.
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Culture générale', 'francais')), ['francais'])
   assert.deepEqual(sujetsDe(meta(null, ['francais'], 'monde', 'Autour de la fête', 'bal')), ['danse', 'francais'], '« ouvrir le bal »')
@@ -335,8 +341,9 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
     }
   }
   const communes = (a: Set<string>, b: Set<string>) => [...a].filter(id => b.has(id)).length
-  // Les quatre cinquièmes de leurs questions en commun, ensemble : le même sujet sous deux noms. Les monuments en ont
-  // trois cinquièmes avec la sculpture et l'architecture — ils réunissent deux rubriques —, les jeux vidéo en avaient tout.
+  // Les quatre cinquièmes de leurs questions en commun, ensemble : le même sujet sous deux noms. Les monuments en
+  // avaient trois cinquièmes avec la sculpture et l'architecture — ils réunissaient deux rubriques —, les jeux vidéo
+  // tout ; l'architecture tient la sienne depuis le 10 décembre 2026.
   for (const s of SUJETS) {
     const siennes = membres.get(s.cle)!
     for (const r of RUBRIQUES) {
@@ -359,10 +366,58 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
       const b = membres.get(transverses[j].cle)!
       const [petit, grand] = a.size <= b.size ? [transverses[i], transverses[j]] : [transverses[j], transverses[i]]
       if (petit.famille === 'univers' && grand.famille === 'theme') continue
+      // Une facette d'une fête (le 12 décembre 2026, « toutes les thématiques autour de Noël », le propriétaire) : un thème
+      // dont la fête lit toutes les étiquettes — les films de Noël sont de Noël, et c'est juste, comme Lost est une série.
+      // Rien d'autre : deux facettes ne se contiennent pas l'une l'autre, ni un thème quelconque dans une fête.
+      if (petit.famille === 'theme' && grand.famille === 'fete' && petit.etiquettes?.length && petit.etiquettes.every(e => grand.etiquettes?.includes(e))) continue
       const part = communes(a, b) / Math.min(a.size, b.size)
       assert.ok(part < 0.5, `${transverses[i].cle} et ${transverses[j].cle} se recoupent à ${Math.round(part * 100)} %`)
     }
   }
+})
+
+// La salsa, sur la base livrée (le 13 décembre 2026). Le propriétaire la voulait grosse, à tous les niveaux — « beaucoup
+// de questions faciles aussi. Moyen, difficile et expert aussi » —, pour en faire le front de la bataille d'ouverture
+// de l'Invasion : un front de bataille pose cinq faciles et cinq moyennes par assaut, à tout le serveur, le même jour.
+// Elle ne lit que son sous-thème, et « centré uniquement sur la salsa » se garde : les rumbas qui ne sont pas cubaines,
+// le candomblé, le vaudou et les autres danses latines, que les rédacteurs y ramènent d'eux-mêmes, n'y entrent que pour
+// dire qu'il ne faut pas confondre.
+test('dans la base livrée, la salsa tient une bataille pour tout le serveur, à tous les niveaux, et ne lit que la salsa', () => {
+  const { questions } = lireLaBase()
+  const siennes = questions.filter(q => sujetsDe(q.meta).includes('salsa'))
+  assert.ok(siennes.length >= 550, `${siennes.length} questions`)
+  for (const q of siennes) {
+    assert.deepEqual([q.meta.categorie, q.meta.sousTheme], ['Musique', 'salsa'], q.id)
+    assert.ok(!sujetsDe(q.meta).includes('danse'), `${q.id} : deux thèmes ne se contiennent pas`)
+  }
+  const marches = new Map<string, number>()
+  for (const q of siennes) marches.set(niveauDeQuestion(q.meta.difficulte), (marches.get(niveauDeQuestion(q.meta.difficulte)) ?? 0) + 1)
+  // Trente assauts de bataille sans revoir une question, et de quoi monter ses étapes les plus dures.
+  for (const [niveau, min] of [['facile', 200], ['moyen', 150], ['difficile', 120], ['expert', 70]] as const) {
+    assert.ok((marches.get(niveau) ?? 0) >= min, `${niveau} : ${marches.get(niveau) ?? 0}, ${min} au moins`)
+  }
+  const ailleurs = siennes.filter(q => /rumba (congolaise|catalane|flamenca|de salon)|candombl|vaudou|bachata|merengue/i.test(`${q.texte} ${q.reponses[q.bonne]}`))
+  assert.ok(ailleurs.length <= 3, `${ailleurs.length} questions sur ce qui n'est pas de la salsa : ${ailleurs.map(q => q.id).join(', ')}`)
+})
+
+// L'architecture, sur la base livrée (le 10 décembre 2026). Une joueuse, sur son parcours « Monuments et
+// architecture » : « plus de questions sur les sculpteurs que sur les bâtiments », « moins de quelle hauteur fait
+// telle tour », « moins de dans quelle ville est construit le temple machin chose ». Il en posait alors 242 « où
+// est-ce ? » sur 686, un sculpteur en réponse 85 fois et 51 dimensions — la moitié de chaque étape venait des sites
+// de la géographie, l'autre d'un sous-thème qui mêlait la sculpture à l'architecture.
+test('dans la base livrée, l’architecture ne demande ni où est un monument, ni un sculpteur, et rarement une mesure', () => {
+  const { questions } = lireLaBase()
+  const siennes = questions.filter(q => sujetsDe(q.meta).includes('monuments'))
+  assert.ok(siennes.length >= 250, `${siennes.length} questions`)
+  for (const q of siennes) assert.deepEqual([q.meta.categorie, q.meta.sousTheme], ['Arts & lettres', 'architecture'], q.id)
+  const part = (re: RegExp) => siennes.filter(q => re.test(q.texte)).length / siennes.length
+  const ouEstCe = part(/^(dans|sur|près de) (quel|quelle) (ville|pays|département|région|capitale|île|colline|état|land)\b/i)
+  assert.ok(ouEstCe < 0.03, `« où est-ce ? » : ${Math.round(ouEstCe * 100)} %`)
+  assert.equal(part(/\b(quel sculpteur|quelle sculptrice|qui a sculpté)\b/i), 0, 'un sculpteur en réponse')
+  // Les mesures d'un édifice qui lui restent servent au Filet du Cabinet, qui compte ses valeurs par catégorie : elles
+  // sont restées en Arts & lettres, noyées depuis par les questions écrites pour elle (13 sur 259, puis 14 sur 533).
+  const mesure = part(/^(quelle (est la )?(hauteur|longueur)|quel est le diamètre|combien d)/i)
+  assert.ok(mesure < 0.03, `une mesure : ${Math.round(mesure * 100)} %`)
 })
 
 // La règle d'avant, sujet par sujet : la référence. Elle passait les

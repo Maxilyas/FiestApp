@@ -63,6 +63,7 @@ import {
   REMISE_DU_POURBOIRE,
   SECONDES_PAR_FORCE,
   THEMES_AU_CHOIX_DU_QUIZ,
+  POIDS_D_UNE_FAMILLE_MAX,
 } from './bareme'
 import type { Niveau } from '../campagne'
 import { CATEGORIES, type Categorie } from '../categories'
@@ -454,6 +455,13 @@ function jeuxDUneRangee(n: number, usage: Usage, jeux: readonly CleDeJeu[], hasa
 /** Ce qu'une épreuve promet : son thème en mots, et au Quiz le sujet de la base qu'il nomme et son emoji — ou ses thèmes au choix. */
 type ThemeDUneEpreuve = Pick<EtapeDeLaCarte, 'theme' | 'sujet' | 'emoji' | 'choix'>
 
+/** Un élément au hasard, chacun à proportion de son poids ; undefined dans une liste vide, comme `auHasard`. */
+function auPoids<T>(liste: readonly T[], poids: (x: T) => number, hasard: () => number): T | undefined {
+  let reste = hasard() * liste.reduce((somme, x) => somme + poids(x), 0)
+  for (const x of liste) if ((reste -= poids(x)) < 0) return x
+  return liste[liste.length - 1]
+}
+
 /**
  * Un thème du Quiz : une famille d'abord — les catégories, puis chaque famille
  * de sujets que le serveur a trouvée assez fournie (les thèmes, les époques,
@@ -461,9 +469,12 @@ type ThemeDUneEpreuve = Pick<EtapeDeLaCarte, 'theme' | 'sujet' | 'emoji' | 'choi
  * l'un des siens, au hasard. Tirés d'un seul tas, les quelque cent rubriques
  * auraient fait presque toutes les épreuves ; famille par famille, la carte
  * varie (« pour donner de la diversité », le propriétaire, le 1er novembre
- * 2026). Jamais deux fois le même dans une traversée, ni la catégorie d'une
- * voisine ; une famille déjà proposée à la même étape (`prises`) passe après
- * les autres.
+ * 2026). Mais à parts égales, une petite famille revenait sans cesse : les
+ * cinq fêtes pesaient autant que les quatre-vingts rubriques, et deux épreuves
+ * sur cinq en proposaient une. Chaque famille pèse donc ses thèmes encore
+ * libres, plafonnés (`POIDS_D_UNE_FAMILLE_MAX`, le 10 décembre 2026). Jamais
+ * deux fois le même dans une traversée, ni la catégorie d'une voisine ; une
+ * famille déjà proposée à la même étape (`prises`) passe après les autres.
  */
 function themeDuQuiz(
   usage: Usage,
@@ -476,9 +487,10 @@ function themeDuQuiz(
   const familles = new Map<string, ThemeDuQuiz[]>()
   for (const s of (contenu.quiz ?? []).filter(s => libre(s.cle))) familles.set(s.famille, [...(familles.get(s.famille) ?? []), s])
   const categories = CATEGORIES.filter(c => !voisins.includes(c) && libre(c))
-  const toutes = [...(categories.length > 0 ? ['categorie'] : []), ...familles.keys()]
+  const libres = new Map<string, number>([...(categories.length > 0 ? [['categorie', categories.length] as const] : []), ...[...familles].map(([f, siens]) => [f, siens.length] as const)])
+  const toutes = [...libres.keys()]
   const neuves = toutes.filter(f => !prises.has(f))
-  const famille = auHasard(neuves.length > 0 ? neuves : toutes, hasard)
+  const famille = auPoids(neuves.length > 0 ? neuves : toutes, f => Math.min(libres.get(f) ?? 0, POIDS_D_UNE_FAMILLE_MAX), hasard)
   const siens = famille === undefined ? undefined : familles.get(famille)
   if (!siens) {
     prises.add('categorie')
