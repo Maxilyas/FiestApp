@@ -543,7 +543,14 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   try/catch), pas au serveur comme le tutoriel : un dénouement par jour, et
   le redire sur un autre appareil ne coûte rien. `rendu-invasion.ts` la
   photographie, sort en erreur si elle défile en 360 × 640 ou revient une
-  fois refermée. La feuille du vote ouvre la feuille du choix de la campagne
+  fois refermée ; puis il la rejoue **au pire** — dix présents aux prénoms
+  longs, « et 14 autres », un Général, un titre sur deux lignes, gagnée et
+  tenue —, la réponse du serveur retouchée en route, en 360 × 640 et en
+  320 × 568 : centrée dans une boîte qui ne défile pas, elle s'y coupait en
+  haut et en bas, le Général du jour sous le bouton. Un écran bas serre sa
+  scène (`max-height: 600px`) ; et si elle déborde encore — un texte
+  agrandi —, elle commence en haut et défile (`safe center`, et
+  `touch-action: pan-y` sur la carte : le voile retient le doigt). La feuille du vote ouvre la feuille du choix de la campagne
   réduite aux sujets admis, à sa place — jamais deux voiles.
 - **Mesurée, elle n'est pas neutre** (`calibrage-invasion.ts --batailles`,
   le 13 décembre 2026, dix joueurs par jour, la moitié des assidus à leur

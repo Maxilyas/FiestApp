@@ -788,7 +788,7 @@ try {
   await page.waitForSelector('.inv-denouement')
   await page.waitForTimeout(2600)
   await photo(page, '39-denouement-gagnee')
-  const deborde = await page.$eval('.inv-denouement', (e: any) => Number(e.scrollHeight) - Number(e.clientHeight))
+  const deborde = await page.$eval('.inv-denouement .inv-tuto-carte', (e: any) => Number(e.scrollHeight) - Number(e.clientHeight))
   if (deborde > 0) throw new Error(`le dénouement défile de ${deborde} px en 360 × 640`)
   console.log(`  le dénouement : ${await page.$$eval('.inv-denouement-presents li', (l: any[]) => l.length)} pastilles, sans défiler`)
   await page.click('.inv-denouement .inv-tuto-suivant')
@@ -796,6 +796,38 @@ try {
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(800)
   if (await page.$('.inv-denouement')) throw new Error('le dénouement vu revient à la visite suivante')
+  // Au pire : dix présents aux prénoms longs, « et 14 autres », un Général, un titre sur deux lignes — gagnée, puis tenue,
+  // que la saison d'essai ne joue pas —, en 360 × 640 et en 320 × 568, où la carte se coupait en haut et en bas, le Général
+  // du jour sous le bouton (le 13 décembre 2026). La vraie page, la réponse du serveur retouchée en route : aucune saison
+  // d'essai n'amène vingt-quatre résistants sur une bataille. Des figurants, jamais de vrais joueurs.
+  {
+    const visages = ['🦊', '🐼', '🦄', '🐙', '🐻', '🦁', '🐸', '🦋', '🐰', '🐶']
+    const presents = ['Jean-Baptiste', 'Marie-Christine', 'Camille (2)', 'Léa', 'Maximilien', 'Anne-Sophie', 'Tom', 'Clémentine', 'Jade', 'Pierre-Antoine'].map((prenom, i) => ({ id: `pire-${i}`, prenom, avatar: visages[i] }))
+    const retenu = await page.evaluate(() => (globalThis as any).localStorage.getItem('invasion:denouement-vu'))
+    for (const [largeur, hauteur] of [[360, 640], [320, 568]] as const) {
+      for (const issue of ['gagnee', 'tenue'] as const) {
+        const hier = { jour: `au-pire-${issue}-${largeur}`, territoire: 'amerique-du-sud', sujet: 'noel-decors', issue, bonus: 2, justes: issue === 'gagnee' ? 212 : 131, objectif: 168, tombe: issue === 'gagnee' ? 1320 : 486, general: presents[1], presents, autres: 14 }
+        const retoucher = async (route: any) => {
+          const reponse = await route.fetch()
+          await route.fulfill({ response: reponse, json: { ...(await reponse.json()), hier } })
+        }
+        await page.route('**/api/campagne/invasion', retoucher)
+        await page.setViewportSize({ width: largeur, height: hauteur })
+        await ouvrirLInvasion(page)
+        await page.waitForSelector('.inv-denouement')
+        await page.waitForTimeout(2600)
+        const trop = await page.$eval('.inv-denouement .inv-tuto-carte', (e: any) => Number(e.scrollHeight) - Number(e.clientHeight))
+        if (trop > 0) throw new Error(`le dénouement au pire (${issue}) défile de ${trop} px en ${largeur} × ${hauteur}`)
+        if (issue === 'tenue' && largeur === 360) await photo(page, '39-denouement-tenue')
+        if (issue === 'gagnee' && largeur === 320) await photo(page, '39-denouement-au-pire-320')
+        await page.unroute('**/api/campagne/invasion', retoucher)
+      }
+    }
+    console.log('  le dénouement au pire : dix présents, « et 14 autres », gagnée et tenue, sans défiler en 360 × 640 ni en 320 × 568')
+    // Le vrai dénouement reste vu : la suite du rendu rouvre la carte sans lui.
+    await page.evaluate((cle: string | null) => cle && (globalThis as any).localStorage.setItem('invasion:denouement-vu', cle), retenu)
+    await page.setViewportSize({ width: 360, height: 640 })
+  }
 
   // Au QG, la saison en cours, « Régler » ouvert sur elle — au téléphone, puis en 1366 × 768.
   for (const [largeur, hauteur] of [

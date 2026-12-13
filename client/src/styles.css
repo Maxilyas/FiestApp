@@ -12041,7 +12041,11 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 /* Le dénouement de la bataille d'hier, sur le voile du tutoriel : l'ennemi, le coup qui tombe sur lui à minuit (le
    bouclier, tenue), l'emprise reprise ; puis ceux qui y étaient et le Général du jour. Chaque pièce à son état final
    (`backwards`) : sous « moins de mouvement », sa dernière image. */
-.inv-denouement .inv-tuto-carte { gap: 12px; }
+/* Dix présents aux prénoms longs, un titre sur deux lignes : la carte tient en 360 × 640, pas en 320 × 568 — centrée,
+   elle se coupait en haut et en bas, le Général du jour sous le bouton (rendu du 13 décembre 2026). Un écran bas serre la
+   scène ; et si elle déborde encore (un texte agrandi), elle commence en haut et défile, au lieu de se couper des deux
+   côtés — le voile retient le doigt (`touch-action: none`), la carte le reprend. */
+.inv-denouement .inv-tuto-carte { gap: 12px; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
 .inv-denouement-scene { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-top: 8px; }
 .inv-denouement-ennemi { width: 132px; height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
 .inv-denouement.gagnee .inv-denouement-ennemi { animation: inv-denouement-frappe 0.5s ease-out 0.85s backwards; }
@@ -12056,6 +12060,12 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .inv-denouement-presents .inv-denouement-autres { padding-left: 10px; color: #c9bfae; }
 .inv-denouement-general { display: inline-flex; align-items: center; gap: 6px; color: #dccfba; }
 .inv-denouement-general b { color: #fbe7b5; }
+@media (max-height: 600px) {
+  .inv-denouement .inv-tuto-carte { gap: 8px; }
+  .inv-denouement-scene { width: 108px; height: 108px; margin-top: 0; }
+  .inv-denouement-ennemi { width: 86px; }
+  .inv-denouement h2 { font-size: 1.6rem; }
+}
 @keyframes inv-denouement-tombe {
   from { opacity: 0; transform: translateY(-90px) scale(1.4); }
 }
