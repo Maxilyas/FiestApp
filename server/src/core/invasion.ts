@@ -178,8 +178,18 @@ export class InvasionStore {
   private batailles = new Map<string, Map<string, BatailleLue>>()
   /** Chaque bataille figée, ou rendue par un profil supprimé, change la carte : elle se refait. */
   private versionDesBatailles = 0
-  /** Le figeage en route : deux lectures de front après minuit n'en écrivent qu'un, et relisent le même. */
-  private figeage: Promise<void> | null = null
+  /**
+   * Le verrou des batailles : un figeage ou un vote à la fois. Deux lectures de front après minuit n'en figent qu'un,
+   * et relisent le même ; deux voix de front d'un même profil ne s'écrivent pas deux fois en mémoire ; et une voix
+   * n'est jamais écrite pendant qu'on fige — ni pour un jour déjà figé.
+   */
+  private verrouDesBatailles: Promise<unknown> = Promise.resolve()
+
+  private sousLeVerrouDesBatailles<T>(geste: () => Promise<T>): Promise<T> {
+    const suite = this.verrouDesBatailles.then(geste)
+    this.verrouDesBatailles = suite.catch(() => undefined)
+    return suite
+  }
   private resistantsLus = new Map<string, { vu: Omit<ResistantVu, 'id'> | null; le: number }>()
   /** Le butin déjà rangé, de mémoire : `<saison>|<profil>|<objet>`. Un réveil l'oublie ; la base, elle, ne range rien deux fois. */
   private donnes = new Set<string>()
@@ -308,8 +318,10 @@ export class InvasionStore {
 
   /**
    * Un profil supprimé : ses tutoriels et ses arrivées vus s'en vont, ses voix aussi ; ses assauts, parties de la
-   * campagne, partent avec elle. Général d'une bataille figée, il y laisse son nom — `general` vidé, comme l'auteur
-   * d'une question du public — mais pas la bataille : rien de passé ne se rejoue.
+   * campagne, partent avec elle — et le pli rejoue la saison sans eux : une bataille passée peut y changer de jauge ou
+   * d'issue, comme une libération. Ce qui ne bouge pas : une bataille figée garde son thème et son compte de voix ; son
+   * Général s'en efface — `general` vidé, comme l'auteur d'une question du public. Ses voix d'un jour pas encore figé
+   * ne comptent plus : le vote de ce soir-là peut changer d'issue.
    */
   async oublierProfil(profileId: string): Promise<void> {
     await this.client.batch(
@@ -499,15 +511,18 @@ export class InvasionStore {
   /**
    * La carte d'une saison à un instant : le pli sur ses assauts, que le
    * journal tient en mémoire. Gardée tant qu'aucune réponse d'assaut n'est
-   * venue, et trente secondes au plus ; la fin d'une saison, une
-   * fois pour toutes.
+   * venue, et trente secondes au plus — jamais par-dessus un minuit de Paris :
+   * une bataille s'y dénoue, une autre s'y ouvre, la riposte y tombe, et sans
+   * bataille le lendemain rien d'autre ne l'aurait refaite (la bataille d'hier
+   * restait en cours, son front accepté) ; la fin d'une saison, une fois pour
+   * toutes.
    */
   private async etatDe(s: SaisonRec, a: number): Promise<EtatDeLaSaison> {
     const [{ journal }] = await Promise.all([this.deps.porte.lireAvecLeJournal([]), this.figerLesBatailles(s, a)])
     this.journalLu = journal
     const instant = Math.min(a, s.fin)
     const c = this.carte
-    if (c && c.saison === s.id && c.modifieLe === s.modifieLe && c.assauts === journal.versionDesAssauts && c.batailles === this.versionDesBatailles && (c.le === instant || (instant < s.fin && instant - c.le < CARTE_GARDEE_MS && instant >= c.le))) {
+    if (c && c.saison === s.id && c.modifieLe === s.modifieLe && c.assauts === journal.versionDesAssauts && c.batailles === this.versionDesBatailles && (c.le === instant || (instant < s.fin && instant - c.le < CARTE_GARDEE_MS && instant >= c.le && jourDe(instant) === jourDe(c.le)))) {
       return c.etat
     }
     const etat = etatDeLaSaison({ debut: s.debut, fin: s.fin, emprise: s.emprise }, journal.assautsDeLaSaison(s.id), instant, [...this.bataillesDe(s.id).values()])
@@ -540,10 +555,11 @@ export class InvasionStore {
       const figees = this.bataillesDe(s.id)
       return [...new Set(this.voixDe(s.id).filter(v => v.jour <= aujourdhui && !figees.has(v.jour)).map(v => v.jour))].sort()
     }
-    while (this.figeage) await this.figeage
-    const jours = aFiger()
-    if (jours.length === 0) return
-    this.figeage = (async () => {
+    // Rien à figer — le cas ordinaire de chaque lecture — ne prend pas le verrou ; sinon on le prend, puis on relit.
+    if (aFiger().length === 0) return
+    await this.sousLeVerrouDesBatailles(async () => {
+      const jours = aFiger()
+      if (jours.length === 0) return
       const objectif = JSON.stringify(OBJECTIF_PAR_TETE)
       const lignes = jours.flatMap(jour => {
         const issue = issueDuVote(this.voixDe(s.id).filter(v => v.jour === jour))
@@ -560,10 +576,7 @@ export class InvasionStore {
         'write',
       )
       for (const r of res[res.length - 1].rows) this.garderLaBataille(s.id, batailleDe(r))
-    })().finally(() => {
-      this.figeage = null
     })
-    await this.figeage
   }
 
   /** Les sujets déjà joués en bataille dans la saison, l'ouverture comprise : seize jours, seize thèmes. */
@@ -613,9 +626,18 @@ export class InvasionStore {
     const jour = s && this.jourVote(s, maintenant)
     if (!s || !jour) return null
     const [etat, assauts, admis] = await Promise.all([this.etatDe(s, maintenant), this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)), this.sujetsDeBataille()])
+    return this.feuilleDeDemain(s, jour, maintenant, profileId, etat, this.aUneVoix(etat, assauts, profileId), admis)
+  }
+
+  /**
+   * La feuille d'un jour de vote, à un instant donné — celui de la lecture, ou celui de la voix qu'on vient d'écrire :
+   * relire l'heure après coup, passé minuit, rendait la feuille d'un autre jour, ou rien. Ses noms se marquent avec
+   * ceux de la carte (`territoiresVus`) : un homonyme y porte la même marque.
+   */
+  private async feuilleDeDemain(s: SaisonRec, jour: string, maintenant: number, profileId: string, etat: EtatDeLaSaison, peutVoter: boolean, admis: readonly string[]): Promise<BatailleDeDemain> {
     const joues = this.sujetsJoues(s.id)
     const propositions = this.propositions(s.id, jour)
-    const vu = await this.resistantsDe(new Set(propositions.map(p => p.par)), profileId, etat.parts.keys())
+    const { vu } = await this.territoiresVus(etat, profileId, undefined, propositions.map(p => p.par))
     const sienne = this.voixDe(s.id).find(v => v.jour === jour && v.qui === profileId)?.sujet ?? null
     return {
       maintenant,
@@ -623,7 +645,7 @@ export class InvasionStore {
       jour,
       propositions: propositions.map((p): PropositionDeBataille => ({ sujet: p.sujet, voix: p.voix, par: vu(p.par), sienne: p.sujet === sienne })),
       sienne,
-      peutVoter: this.aUneVoix(etat, assauts, profileId),
+      peutVoter,
       admis: admis.filter(x => !joues.has(x)),
     }
   }
@@ -634,39 +656,52 @@ export class InvasionStore {
    * sur le même sujet, elle garde son instant — c'est lui qui départage, et
    * qui fait le Général. Le jour visé se calcule ici, à l'horloge du serveur,
    * jamais d'après la page.
+   *
+   * Ce qui se lit loin de la base — la carte, ses assauts, les sujets admis —
+   * se lit d'abord ; puis, sous le verrou des batailles (un vote ou un figeage
+   * à la fois), l'heure se relit juste avant d'écrire : passé le minuit qui
+   * ouvre le jour visé, la bataille vient de se décider, et la voix se refuse
+   * en le disant — jamais écrite en silence pour un jour déjà figé. La mémoire
+   * se remplace par sa clé (jour, profil), et la feuille rendue est celle de
+   * l'instant de l'écriture.
    */
   async voter(profileId: string, sujet: unknown): Promise<BatailleDeDemain> {
-    const maintenant = this.maintenant()
-    const s = this.enCours(maintenant)
-    if (!s) throw this.refusHorsSaison(maintenant, 'le vote attend l’ouverture de la saison')
-    const jour = this.jourVote(s, maintenant)
+    const lue = this.maintenant()
+    const s = this.enCours(lue)
+    if (!s) throw this.refusHorsSaison(lue, 'le vote attend l’ouverture de la saison')
+    const jour = this.jourVote(s, lue)
     if (!jour) throw new Error('La saison finit cette nuit : plus de bataille à voter')
     if (typeof sujet !== 'string' || !sujetParCle(sujet) || !SUJETS.some(x => x.cle === sujet)) throw new Error('Ce thème n’existe pas')
-    const [etat, assauts, admis] = await Promise.all([this.etatDe(s, maintenant), this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(maintenant)), this.sujetsDeBataille()])
-    // Lus après la carte, qui fige la bataille du jour s'il le faut : à la première lecture d'après minuit, le thème qui
-    // vient de l'emporter ne se revote pas pour demain.
-    if (this.sujetsJoues(s.id).has(sujet)) throw new Error('Ce thème a déjà eu sa bataille cette saison : choisis-en un autre')
-    if (!this.aUneVoix(etat, assauts, profileId)) throw new Error('Mène un assaut pour voter')
+    const [etat, assauts, admis] = await Promise.all([this.etatDe(s, lue), this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(lue)), this.sujetsDeBataille()])
+    const peutVoter = this.aUneVoix(etat, assauts, profileId)
+    if (!peutVoter) throw new Error('Mène un assaut pour voter')
     if (!admis.includes(sujet)) throw new Error('Ce thème n’a pas assez de questions pour une bataille : choisis-en un autre')
-    const liste = this.voixDe(s.id)
-    const avant = liste.find(v => v.jour === jour && v.qui === profileId)
-    if (avant?.sujet !== sujet) {
+    const maintenant = await this.sousLeVerrouDesBatailles(async () => {
+      const maintenant = this.maintenant()
+      if (this.jourVote(s, maintenant) !== jour || this.bataillesDe(s.id).has(jour)) throw new Error('Trop tard : la bataille de demain vient de se décider')
+      // Relu sous le verrou : un figeage passé juste avant a pu donner ce thème à la bataille du jour.
+      if (this.sujetsJoues(s.id).has(sujet)) throw new Error('Ce thème a déjà eu sa bataille cette saison : choisis-en un autre')
+      const liste = this.voixDe(s.id)
+      const i = liste.findIndex(v => v.jour === jour && v.qui === profileId)
+      const avant = i >= 0 ? liste[i] : null
+      if (avant?.sujet === sujet) return maintenant
       await this.client.execute({
         sql: `INSERT INTO invasion_voix (saison, jour, profile_id, sujet, pose_le) VALUES (?, ?, ?, ?, ?)
               ON CONFLICT(saison, jour, profile_id) DO UPDATE SET pose_le = CASE WHEN invasion_voix.sujet = excluded.sujet THEN invasion_voix.pose_le ELSE excluded.pose_le END, sujet = excluded.sujet`,
         args: [s.id, jour, profileId, sujet, maintenant],
       })
-      if (avant) Object.assign(avant, { sujet, pose: maintenant })
-      else liste.push({ jour, qui: profileId, sujet, pose: maintenant })
-    }
-    return (await this.batailleDeDemain(profileId))!
+      const neuve: VoixRec = { jour, qui: profileId, sujet, pose: maintenant }
+      if (i >= 0) liste[i] = neuve
+      else liste.push(neuve)
+      return maintenant
+    })
+    return this.feuilleDeDemain(s, jour, maintenant, profileId, etat, peutVoter, admis)
   }
 
-  /** La bataille du jour telle que la page la lit : son Général nommé, l'avatar qu'il porte. */
-  private async batailleVue(etat: EtatDeLaSaison, moi: string): Promise<BatailleVue | null> {
+  /** La bataille du jour telle que la page la lit : son Général nommé, l'avatar qu'il porte, la marque de la carte. */
+  private batailleVue(etat: EtatDeLaSaison, vu: (id: string) => ResistantVu): BatailleVue | null {
     const b = etat.bataille
     if (!b || !b.territoire) return null
-    const vu = await this.resistantsDe(new Set(b.general ? [b.general] : []), moi, etat.parts.keys())
     return { jour: b.jour, territoire: b.territoire, sujet: b.sujet, general: b.general ? vu(b.general) : null, voix: b.voix, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, bonus: b.bonus }
   }
 
@@ -705,13 +740,15 @@ export class InvasionStore {
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
     const etat = await this.etatDe(s, maintenant)
     if (ouverte) this.distribuer(s, etat)
+    // La carte et la bataille du jour se nomment ensemble : un homonyme porte la même marque partout (invariant 17).
+    const carte = await this.territoiresVus(etat, profileId)
     return {
       maintenant,
       moi: profileId,
       saison: { id: s.id, debut: s.debut, fin: s.fin, ...jourDeLaSaison(s, maintenant) },
       ouverte,
       tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
-      territoires: await this.territoiresVus(etat, profileId),
+      territoires: carte.territoires,
       liberes: etat.liberes,
       vaisseauOuvert: etat.vaisseauOuvert,
       vaisseauTombe: etat.vaisseauTombe,
@@ -720,7 +757,7 @@ export class InvasionStore {
       aAide: aAide(etat, profileId),
       assautsDuJour: { faits, parJour, renfort: quota.renfort, achetes: quota.achetes, prix: PRIX_D_UN_ASSAUT, ...(solde !== undefined && { solde }) },
       enCours,
-      bataille: await this.batailleVue(etat, profileId),
+      bataille: this.batailleVue(etat, carte.vu),
       demain: this.voteDeDemain(s, etat, assauts, profileId, maintenant),
       plaque: !ouverte && close?.id === s.id && close.plaque ? await this.plaqueVue(close.plaque, etat, profileId) : null,
     }
@@ -811,10 +848,14 @@ export class InvasionStore {
    * réponse d'un assaut —, pour `moi` : un masqué s'y voit, les autres ne le
    * voient pas.
    */
-  private async territoiresVus(etat: EtatDeLaSaison, moi: string | null, seul?: string): Promise<TerritoireVu[]> {
+  private async territoiresVus(etat: EtatDeLaSaison, moi: string | null, seul?: string, autres: Iterable<string> = []): Promise<{ territoires: TerritoireVu[]; vu: (id: string) => ResistantVu }> {
     const montres = seul ? TERRITOIRES.filter(x => x.cle === seul) : TERRITOIRES
     const masque = this.masquePour(moi)
-    const ids = new Set<string>()
+    // Le Général du jour et ceux que l'appelant nomme en plus — qui propose un thème, les Généraux au QG — se marquent
+    // avec la carte : lus à part, deux « Camille » se seraient dits « Camille » sur la ligne de la bataille et
+    // « Camille (2) » au tableau d'honneur.
+    const ids = new Set<string>(autres)
+    if (etat.bataille?.general) ids.add(etat.bataille.general)
     // Le tableau d'honneur se range sur le nom affiché à valeur égale (`classer`), qu'on ne connaît qu'une fois les
     // profils lus : on lit donc tous ceux qui atteignent la valeur du cinquième — des ex æquo à la cinquième place,
     // départagés par le nom, en écarteraient un qu'on n'aurait pas lu.
@@ -834,7 +875,7 @@ export class InvasionStore {
     }
     for (const b of etat.breches) if (!seul || b.territoire === seul) ids.add(b.par)
     const vu = await this.resistantsDe(ids, moi, etat.parts.keys())
-    return montres.map(x => {
+    const territoires = montres.map(x => {
       const e = etat.territoires.get(x.cle)!
       const sur = reprises.get(x.cle)!
       return {
@@ -852,6 +893,7 @@ export class InvasionStore {
         toucheLe: e.toucheLe,
       }
     })
+    return { territoires, vu }
   }
 
   /**
@@ -1010,7 +1052,9 @@ export class InvasionStore {
     if (!s) return reponse
     const maintenant = this.maintenant()
     const etat = await this.etatDe(s, maintenant)
-    const [vu] = await this.territoiresVus(etat, profileId, reponse.assaut.territoire)
+    const {
+      territoires: [vu],
+    } = await this.territoiresVus(etat, profileId, reponse.assaut.territoire)
     const detail = reponse.assaut.finie ? etat.parAssaut.get(id) : undefined
     // Son cinquième assaut, ou un palier que sa dernière réponse a fait passer : le butin à qui a aidé.
     if (reponse.assaut.finie) this.distribuer(s, etat)
@@ -1028,7 +1072,7 @@ export class InvasionStore {
       const carte = etat === 'a-venir' ? null : await this.etatDe(s, maintenant)
       // Les batailles menées, leur Général nommé — un masqué ou un profil supprimé, « Un résistant », comme sur la carte.
       const menees = carte?.batailles ?? []
-      const vu = await this.resistantsDe(new Set(menees.flatMap(b => (b.general ? [b.general] : []))), null)
+      const vu = carte ? (await this.territoiresVus(carte, null, undefined, menees.flatMap(b => (b.general ? [b.general] : [])))).vu : (id: string) => ({ id, prenom: 'Un résistant', avatar: '👤' })
       const jourVote = etat === 'en-cours' ? this.jourVote(s, maintenant) : null
       saisons.push({
         id: s.id,
@@ -1065,11 +1109,17 @@ export class InvasionStore {
    * un voisin de la France — tous y ont la même emprise. Absente, celle d'avant reste ; null, plus de bataille le
    * premier jour.
    */
-  private async lireLOuverture(brut: unknown, avant: OuvertureDeLaSaison | null): Promise<OuvertureDeLaSaison | null> {
+  private async lireLOuverture(brut: unknown, avant: OuvertureDeLaSaison | null, commencee: boolean): Promise<OuvertureDeLaSaison | null> {
     if (brut === undefined) return avant
-    if (brut === null || typeof brut !== 'object') return null
+    if (brut === null) return null
+    // Un thème envoyé seul, en chaîne, n'est pas « pas de bataille » : il se refuse en le disant.
+    if (typeof brut !== 'object' || Array.isArray(brut)) throw new Error('La bataille d’ouverture se donne par son thème : { sujet, territoire? }')
     const { sujet, territoire: lieu } = brut as { sujet?: unknown; territoire?: unknown }
     if (sujet === undefined || sujet === null || sujet === '') return null
+    // Commencée, elle ne bouge plus ; renvoyée telle quelle — un réglage d'emprise depuis le formulaire —, elle passe
+    // sans se revérifier : la base a pu changer depuis, la bataille est jouée.
+    const memeLieu = (lieu === undefined || lieu === null || lieu === '' ? null : lieu) === (avant?.territoire ?? null)
+    if (commencee && avant && sujet === avant.sujet && memeLieu) return avant
     if (typeof sujet !== 'string' || !SUJETS.some(x => x.cle === sujet)) throw new Error('Ce thème n’existe pas')
     if (!(await this.sujetsDeBataille()).includes(sujet)) throw new Error('Ce thème n’a pas assez de questions pour une bataille : choisis-en un autre')
     if (lieu === undefined || lieu === null || lieu === '') return { sujet, territoire: null }
@@ -1117,7 +1167,7 @@ export class InvasionStore {
     // La bataille d'ouverture : choisie avec la saison, elle se règle tant que la saison n'a pas commencé ; commencée,
     // elle est jouée ou se joue — elle ne bouge plus.
     const ouvertureAvant = avant ? this.ouvertureDe(avant) : null
-    const ouverture = await this.lireLOuverture(demande.ouverture, ouvertureAvant)
+    const ouverture = await this.lireLOuverture(demande.ouverture, ouvertureAvant, commencee)
     if (commencee && JSON.stringify(ouverture) !== JSON.stringify(ouvertureAvant)) throw new Error('La saison a commencé : sa bataille d’ouverture ne bouge plus')
     const s: SaisonRec = avant
       ? { ...avant, jour: demande.jour, jours, debut, fin, emprise, modifieLe: maintenant }

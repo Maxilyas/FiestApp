@@ -69,6 +69,7 @@ import {
   TERRITOIRES,
   VAISSEAU,
   VAISSEAU_A,
+  frontsDeLaFiche,
   regleDeLAnneau,
   territoire,
   voisinsDe,
@@ -835,6 +836,8 @@ const phraseDuVote = (propositions: number) =>
 
 const nomDuSujet = (cle: string) => sujetParCle(cle)?.nom ?? cle
 
+const PLUS_DE_VOTE = 'Plus de vote ce soir : reviens demain sur la carte.'
+
 /**
  * La bataille du jour, sur la ligne du tableau de bord qu'avait l'appel du
  * Général : son Général et l'avatar qu'il porte — l'ouverture, choisie au QG,
@@ -873,8 +876,10 @@ function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVot
   const [choisir, setChoisir] = useState(false)
   useEffect(() => {
     let vivant = true
+    // Une réponse vide se dit, comme une erreur : la feuille restait sur « Chargement… » la dernière nuit, quand la
+    // route répondait `200 null` après minuit.
     api.campagne.invasion.bataille().then(
-      x => vivant && setLu(x),
+      x => vivant && (x ? setLu(x) : setRefus(PLUS_DE_VOTE)),
       e => vivant && setRefus(motifDe(e)),
     )
     return () => {
@@ -886,7 +891,10 @@ function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVot
     setBusy(true)
     setRefus('')
     try {
-      setLu(await api.campagne.invasion.voter(sujet))
+      const x = await api.campagne.invasion.voter(sujet)
+      // Vide, la réponse se dit comme un refus : `setLu(null)` remettait la feuille sur « Chargement… », pour toujours.
+      if (!x) throw new Error(PLUS_DE_VOTE)
+      setLu(x)
       onVote()
     } catch (e) {
       setRefus(motifDe(e))
@@ -1892,7 +1900,8 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   const ailleurs = enCours && !ici ? enCours : null
   // La bataille du jour, si elle se livre ici : son front se pose en premier, choisi d'office ; les autres se serrent.
   const bataille = batailleSur(vue, cle)
-  const autres = bataille ? x.fronts.filter(f => f !== bataille.sujet) : x.fronts
+  // Un assaut laissé sur le front de la bataille d'hier se pose en grand lui aussi (`frontsDeLaFiche`).
+  const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null)
   // L'assaut laissé ici reprend son front ; sinon le front de la bataille, ou celui d'une brèche ouverte, qui double tout.
   // Il survit aux détails.
   const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches[0]?.front ?? x.fronts[0])
@@ -1932,7 +1941,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </b>
       </div>
       <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
-      <fieldset className={'inv-choix' + (bataille ? ' inv-choix-bataille' : '')}>
+      <fieldset className="inv-choix">
         <legend className="label">Choisis ton front</legend>
         {(() => {
           const unFront = (f: string, serre: boolean) => {
@@ -1971,9 +1980,9 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
             )
           }
           // Le jour de la bataille, son front en grand, les autres serrés sur une rangée : la fiche tient sans défiler.
-          return bataille ? (
+          return tete ? (
             <>
-              {unFront(bataille.sujet, false)}
+              {unFront(tete, false)}
               <div className="inv-choix-serres">{autres.map(f => unFront(f, true))}</div>
             </>
           ) : (

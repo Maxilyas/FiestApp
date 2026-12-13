@@ -365,6 +365,44 @@ export const MELANGE_DE_LA_BATAILLE: Readonly<Melange> = { facile: 5, moyen: 5 }
 /** Un sujet n'est admis au vote que si la base tient quatre fois le mélange de la bataille : vingt faciles, vingt moyennes. */
 export const FOIS_LE_MELANGE_D_UNE_BATAILLE = 4
 
+/**
+ * Un bonus tel que la page l'écrit : 1,5 → « +50 % », 2 → « ×2 », 2,5 → « ×2,5 ». Toutes les phrases de la bataille
+ * le lisent (la pastille, son front, la fin d'un assaut, la feuille du vote, la chronique, le tutoriel) : le jour où
+ * `BATAILLE` change, une seule constante bouge, et rien n'affiche « +50 % » à tort.
+ */
+export function bonusDit(bonus: number): string {
+  if (bonus >= 2) return `×${String(Math.round(bonus * 100) / 100).replace('.', ',')}`
+  return `+${Math.round((bonus - 1) * 100)} %`
+}
+
+/**
+ * Ce qui manque encore à une bataille pour être gagnée à minuit — des bonnes réponses, des résistants, les deux —, ou
+ * null si elle l'est déjà. La jauge pleine à deux résistants n'est pas une victoire : l'écran ne passe en or, et ne
+ * promet le bonus, qu'une fois les deux tenus.
+ */
+export function ceQuiManqueALaBataille(b: { justes: number; objectif: number; resistants: number }): string | null {
+  const justes = Math.max(0, b.objectif - b.justes)
+  const tetes = Math.max(0, RESISTANTS_D_UNE_BATAILLE - b.resistants)
+  const manque = [
+    ...(justes > 0 ? [`${justes} bonne${justes > 1 ? 's' : ''} réponse${justes > 1 ? 's' : ''}`] : []),
+    ...(tetes > 0 ? [tetes === 1 ? 'un résistant' : `${tetes} résistants`] : []),
+  ]
+  return manque.length ? `encore ${manque.join(' et ')}` : null
+}
+
+/**
+ * Les fronts de la fiche d'un territoire : celui qui se pose en grand (`tete`), puis les autres, serrés. Le front de la
+ * bataille du jour, s'il se livre ici ; un assaut laissé sur le front de la bataille d'hier — qui n'est plus du
+ * territoire — passe devant lui : sans cela, la fiche ne montrait pas le front de l'assaut à reprendre, verrouillait
+ * tous les autres et n'en cochait aucun. Sans l'un ni l'autre, les fronts du territoire, tous à la même taille.
+ */
+export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null): { tete: string | null; autres: string[] } {
+  const enPlus = repris && !fronts.includes(repris) && repris !== bataille ? repris : null
+  const tete = enPlus ?? bataille
+  if (!tete) return { tete: null, autres: [...fronts] }
+  return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...fronts.filter(f => f !== tete && f !== bataille)] }
+}
+
 /** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
 export function regleDeLaBataille(anneau: Anneau): RegleDuPalier {
   return { ...regleDeLAnneau(anneau), melange: MELANGE_DE_LA_BATAILLE, sansVraiFaux: false }
@@ -589,7 +627,7 @@ export type EvenementDeLaSaison =
   /** La bataille du jour, à minuit : son lieu, son thème et son Général (null : l'ouverture, ou un profil parti). */
   | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: string | null }
   /** Gagnée, à minuit : ceux qui y étaient. Perdue, « Les Amnésiens ont tenu » — jamais le nom de qui l'a proposée. */
-  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[] }
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[]; bonus: number }
   | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
 
 /** Une bataille de la saison, telle que le pli l'a menée : son lieu, sa jauge, son issue. */
@@ -875,7 +913,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const gagnee = m.justes >= m.objectif && m.resistants.length >= RESISTANTS_D_UNE_BATAILLE
     m.issue = gagnee ? 'gagnee' : 'tenue'
     m.enAttente = 0
-    evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet })
+    evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants, bonus: m.bonus } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet })
     for (const c of s.contributions) {
       detail(c.assaut).enAttente -= valeurDe(c)
       const fort = 1 + c.bonus / c.base
@@ -1309,7 +1347,7 @@ export type EvenementVu =
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
   | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: ResistantVu | null }
-  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[] }
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[]; bonus: number }
   | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
 
 /** La chronique de la saison en vue (`GET /api/campagne/invasion/chronique`) : ses faits d'armes, du plus récent au plus ancien. */

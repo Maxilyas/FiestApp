@@ -180,7 +180,11 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   place de personne et se dit « Un résistant » 👤 aux autres, jamais à
   lui-même (`masquePour`) ; les homonymes se marquent dans l'ordre d'arrivée
   de la saison (`etat.parts.keys()`), la même marque sur toute la page
-  (`resistantsDe`, gardés dix minutes). Rien n'y rapporte rien : ni trophée,
+  (`resistantsDe`, gardés dix minutes). **`resistantsDe` ne marque que dans
+  l'ensemble qu'on lui passe** : le Général du jour et qui propose un thème
+  se lisent avec la carte (`territoiresVus`, `autres`) — lus seuls, le
+  second « Camille » sous le même renard s'y disait « Camille » quand la
+  fiche le disait « Camille (2) » (invariant 17). Rien n'y rapporte rien : ni trophée,
   ni objet de collection (invariant 8). **La plaque nomme ses héros à la
   lecture**, du pli figé à la fin (`plaqueVue`, `vaisseauDeLaSaison`) : la
   plaque écrite en base ne garde que jusqu'où le front est allé — le QG la
@@ -430,12 +434,26 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   calcule au serveur** (`jourVote`, invariant 6). **À minuit**, `issueDuVote` :
   le plus rallié, puis la plus ancienne voix encore posée — elle fait le
   Général du jour. **Le résultat se fige à la première lecture d'après**
-  (`figerLesBatailles`, dans `etatDe`) : un seul figeage à la fois
-  (`figeage`), `ON CONFLICT DO NOTHING` puis relu dans le même lot — deux
-  lectures de front gardent la même. Il porte sa règle du jour (l'objectif
-  par tête de chaque anneau, le bonus) : un réglage plus tard ne rejoue pas
-  une bataille passée ; un profil supprimé emporte ses voix et vide
-  `general` (comme l'auteur d'une question du public), sans rien rejouer.
+  (`figerLesBatailles`, dans `etatDe`), sous le verrou des batailles
+  (`sousLeVerrouDesBatailles`), `ON CONFLICT DO NOTHING` puis relu dans le
+  même lot — deux lectures de front gardent la même. **Une voix s'écrit sous
+  le même verrou**, une à la fois et jamais pendant un figeage, le jour et
+  l'heure relus juste avant d'écrire : passé minuit, « Trop tard : la
+  bataille de demain vient de se décider », rien d'écrit — la mesure des
+  sujets (`marchesDesSujets`) prend du temps, et une voix partie à 23 h 59
+  s'écrivait pour un jour déjà figé, la route répondant `200 null` la
+  dernière nuit. La mémoire se tient par (jour, profil), la réponse se
+  construit au même instant que l'écriture. Une figée porte sa règle du jour
+  (l'objectif par tête de chaque anneau, le bonus) : un réglage plus tard ne
+  rejoue pas une bataille passée. Un profil supprimé emporte ses voix des
+  jours pas encore figés et vide `general` d'une figée (comme l'auteur d'une
+  question du public) — son thème et ses voix restent ; mais ses assauts
+  partent avec sa campagne, et le pli rejoue : la jauge d'une bataille
+  passée peut baisser, son issue changer (`oublierProfil`).
+  **La carte gardée ne traverse jamais minuit** (`etatDe` : même jour de
+  Paris, et jamais au-delà de la fin) : gardée trente secondes de part et
+  d'autre, la bataille d'hier restait « en cours », son front accepté, son
+  dénouement pas montré.
   **L'ouverture** — le premier jour, personne n'a pu voter — s'écrit à la
   programmation (`invasion_batailles`, `general` NULL, `voix` 0, son
   territoire s'il est choisi parmi les voisins de la France), réécrite avec
@@ -464,7 +482,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   (`commencer` : `etat.bataille`), au mélange de la bataille quel que soit
   l'anneau (`regleDeLaBataille`), même si le thème est déjà un front du
   territoire — il n'y apparaît qu'une fois ; un assaut laissé sur lui se
-  reprend le lendemain, comme tout assaut laissé. **Aucun assaut de plus** :
+  reprend le lendemain, comme tout assaut laissé, et la fiche pose alors ce
+  front-là en grand, coché (`frontsDeLaFiche`) : il n'est plus du territoire,
+  et la fiche ne le montrait pas, tous les autres verrouillés. **Aucun assaut de plus** :
   il vient du quota du jour. La phrase d'une défaite est « Les Amnésiens ont
   tenu la Grèce » — jamais le nom de qui l'a proposée ; rien de personnel ne
   s'y gagne (invariant 8).

@@ -2496,6 +2496,10 @@ export class CampagneStore {
       })(jouables),
     )
     this.marchesGardees.set(jouables, { mesure, marches })
+    // Ratée, elle ne se garde pas : la suivante recalcule, au lieu de rendre l'échec jusqu'à la mesure d'après.
+    marches.catch(() => {
+      if (this.marchesGardees.get(jouables)?.marches === marches) this.marchesGardees.delete(jouables)
+    })
     return marches
   }
 

@@ -21,6 +21,7 @@ import {
   BATAILLE,
   MELANGE_DE_LA_BATAILLE,
   OBJECTIF_PAR_TETE,
+  frontsDeLaFiche,
   issueDuVote,
   regleDeLaBataille,
   tientUneBataille,
@@ -715,4 +716,19 @@ test('le front de la bataille : facile à moyen, quel que soit l’anneau ; un s
   }
   const admis = SUJETS.filter(x => tientUneBataille(parSujet.get(x.cle) ?? {}))
   assert.ok(admis.length >= SUJETS.length * 0.8, `${admis.length} sujets admis sur ${SUJETS.length}`)
+})
+
+test('la fiche reprend l’assaut laissé sur le front de la bataille d’hier : ce front en grand, les autres serrés', () => {
+  const grece = ['grece', 'mythologie', 'noel-monde']
+  // Sans bataille ni reprise : les fronts du territoire, tous à la même taille.
+  assert.deepEqual(frontsDeLaFiche(grece, null, null), { tete: null, autres: grece })
+  // Un assaut laissé sur un front du territoire : rien ne change.
+  assert.deepEqual(frontsDeLaFiche(grece, null, 'mythologie'), { tete: null, autres: grece })
+  // La bataille du jour ici : son front en grand, même s'il est aussi un front du territoire — il n'y paraît qu'une fois.
+  assert.deepEqual(frontsDeLaFiche(grece, 'asterix', null), { tete: 'asterix', autres: grece })
+  assert.deepEqual(frontsDeLaFiche(grece, 'mythologie', 'mythologie'), { tete: 'mythologie', autres: ['grece', 'noel-monde'] })
+  // Le lendemain, l'assaut laissé sur Astérix — qui n'est plus d'aucun front ici — se montre, en grand, et se coche.
+  assert.deepEqual(frontsDeLaFiche(grece, null, 'asterix'), { tete: 'asterix', autres: grece })
+  // Et si une autre bataille se livre ici ce jour-là, elle se serre devant les fronts du territoire.
+  assert.deepEqual(frontsDeLaFiche(grece, 'harry-potter', 'asterix'), { tete: 'asterix', autres: ['harry-potter', ...grece] })
 })

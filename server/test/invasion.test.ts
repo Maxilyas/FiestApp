@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { ProfileStore } from '../src/auth/profiles'
+import { createClient } from '@libsql/client'
+import { InvasionStore } from '../src/core/invasion'
 import { THEMES, themesMontres } from '../../shared/themes'
 import { compteDeLaCollection } from '../../shared/collection'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
@@ -866,5 +868,108 @@ test('la bataille du jour : la voix de la veille, figée à minuit, son front su
     assert.match((await voter(lea, 'disney')).corps.error!, /finit cette nuit/)
   } finally {
     await banc.close()
+  }
+})
+
+// La carte gardée ne traverse jamais un minuit de Paris (la relecture du 13 décembre 2026) : gardée trente secondes, la
+// bataille d'hier restait en cours le lendemain sans bataille, son front accepté, son dénouement tu.
+test('la carte gardée ne traverse pas minuit : la bataille d’hier se dénoue, son front se refuse aussitôt', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const programme = await poster<PageDeLInvasionAuQg & { error?: string }>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 30 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)
+    assert.equal(programme.status, 200, JSON.stringify(programme.corps))
+    // Une ouverture en chaîne n'est pas « pas de bataille » : elle se refuse en le disant.
+    assert.match((await poster<{ error: string }>(banc, '/api/admin/invasion', { id: programme.corps.saisons[0].id, jour: '2026-12-19', jours: 16, ouverture: 'asterix' }, admin)).corps.error, /se donne par son thème/)
+    // Le dernier instant du premier jour : la bataille d'Italie se livre.
+    horloge.t = a(2, 0) - 10_000
+    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.bataille?.territoire, 'italie')
+    // Commencée, la même ouverture renvoyée avec un réglage d'emprise ne fait rien refuser.
+    const reglage = await poster(banc, '/api/admin/invasion', { id: programme.corps.saisons[0].id, jour: '2026-12-19', jours: 16, emprise: { 1: 30, 5: 2000 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)
+    assert.equal(reglage.status, 200, JSON.stringify(reglage.corps))
+    // Vingt secondes plus tard, minuit passé, sans bataille le lendemain : plus de bataille, son front refusé, son
+    // dénouement dit.
+    horloge.t = a(2, 0) + 10_000
+    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.bataille, null)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, lea)).corps.error, /pas sur ce territoire/)
+    const chronique = (await lire<ChroniqueDeLaSaison>(banc, '/api/campagne/invasion/chronique', lea)).corps
+    assert.ok(chronique.evenements.some(e => e.sorte === 'bataille-tenue' && e.territoire === 'italie'))
+  } finally {
+    await banc.close()
+  }
+})
+
+// Les homonymes : le Général du jour et qui propose un thème portent la marque de la carte (invariant 17).
+test('deux « Camille » sous le même renard : le Général du jour et qui propose portent la marque de la carte', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🐼')
+    const premiere = await inscrireProfil(banc.url, 'camille1', 'Camille', '🦊')
+    const seconde = await inscrireProfil(banc.url, 'camille2', 'Camille', '🦊')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)).status, 200)
+    horloge.t = a(1, 9)
+    // La première arrive d'abord dans la saison, la seconde ensuite : c'est elle qui porte la marque.
+    for (const cookie of [premiere, seconde]) await jouer(banc, cookie, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, cookie)).corps)
+    assert.equal((await poster(banc, '/api/campagne/invasion/voix', { sujet: 'asterix' }, seconde)).status, 200)
+    const feuille = (await lire<BatailleDeDemain>(banc, '/api/campagne/invasion/bataille', lea)).corps
+    assert.deepEqual(feuille.propositions.map(p => p.par.prenom), ['Camille (2)'])
+    horloge.t = a(2, 9)
+    const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.deepEqual(territoireDe(vue, 'irlande').honneurs.map(h => h.resistant.prenom).sort(), ['Camille', 'Camille (2)'])
+    assert.equal(vue.bataille?.general?.prenom, 'Camille (2)', 'la même marque que le tableau d’honneur')
+    const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
+    assert.equal(qg.saisons[0].batailles.find(b => b.jour === '2026-12-20')?.general, 'Camille (2)')
+  } finally {
+    await banc.close()
+  }
+})
+
+// Le vote sous verrou, l'heure relue juste avant d'écrire (la relecture du 13 décembre 2026) : un magasin monté à la main,
+// dont la campagne fait passer minuit au milieu d'un vote — là où la route relisait l'heure après coup et rendait
+// `null` la dernière nuit, ou écrivait une voix pour un jour déjà figé.
+test('le vote : un à la fois, l’heure relue avant d’écrire — passé minuit, « Trop tard », rien d’écrit', async () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'invasion-vote-'))
+  const client = createClient({ url: `file:${path.join(dossier, 'base.db')}` })
+  const horloge = { t: VEILLE, apresLesSujets: null as number | null }
+  const pleine = { facile: 40, moyen: 40, difficile: 40, expert: 40 }
+  const store = new InvasionStore({
+    porte: { client, maintenant: () => ++horloge.t, lireAvecLeJournal: async () => ({ lus: [], journal: { versionDesAssauts: 0, assautsDeLaSaison: () => [] } }) } as never,
+    campagne: {
+      sesAssauts: async () => ({ enCours: null, duJour: 1 }),
+      // Lus au milieu du vote, avant le verrou : la campagne peut y faire passer minuit.
+      marchesDesSujets: async () => {
+        if (horloge.apresLesSujets !== null) {
+          horloge.t = horloge.apresLesSujets
+          horloge.apresLesSujets = null
+        }
+        return new Map([['asterix', pleine], ['disney', pleine], ['harry-potter', pleine]])
+      },
+    } as never,
+    resistants: async ids => new Map(ids.map(id => [id, { prenom: id, avatar: '🦊' }])),
+  })
+  try {
+    await store.init()
+    await store.programmer({ jour: '2026-12-19', jours: 2 })
+    const voix = async (jour: string) => (await client.execute({ sql: 'SELECT profile_id, sujet FROM invasion_voix WHERE jour = ?', args: [jour] })).rows.map(r => `${r.profile_id}:${r.sujet}`)
+    // Deux voix de front du même profil : une seule, en base comme en mémoire.
+    horloge.t = a(1, 20)
+    await Promise.all([store.voter('lea', 'asterix'), store.voter('lea', 'disney')])
+    assert.equal((await voix('2026-12-20')).length, 1)
+    const feuille = (await store.batailleDeDemain('lea'))!
+    assert.equal(feuille.propositions.reduce((n, p) => n + p.voix, 0), 1, 'une voix en mémoire, pas deux')
+    // Minuit passe pendant un vote — la dernière nuit d'une saison de deux jours : la bataille du lendemain vient de se
+    // décider. Refusé en le disant, rien d'écrit — la route répondait `200 null`, la voix écrite pour un jour figé.
+    horloge.t = a(2, 0) - 50
+    horloge.apresLesSujets = a(2, 0) + 50
+    await assert.rejects(store.voter('nina', 'harry-potter'), /Trop tard : la bataille de demain vient de se décider/)
+    assert.equal((await voix('2026-12-20')).length, 1)
+    assert.ok(!(await voix('2026-12-20')).some(v => v.startsWith('nina')))
+  } finally {
+    client.close()
+    rmSync(dossier, { recursive: true, force: true })
   }
 })

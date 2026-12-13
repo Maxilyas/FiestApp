@@ -1217,7 +1217,7 @@ Les voix pour la bataille d'un jour (le 13 décembre 2026) : la veille, chaque p
 
 - **Colonnes clés** : `saison`, `jour` (le jour de Paris de la bataille visée, pas celui du vote) et `profile_id` (la clé : une voix par profil et par jour), `sujet`, `pose_le` — l'instant où elle s'est posée sur ce sujet : déplacée, elle prend l'instant du déplacement ; posée de nouveau sur le même, elle garde le sien. C'est lui qui départage deux sujets à égalité, et qui fait le Général du jour.
 - **Espace** : non.
-- **Écrite par** : `InvasionStore.voter` (`POST /api/campagne/invasion/voix`), jusqu'au minuit qui ouvre le jour visé — calculé au serveur, à son horloge.
+- **Écrite par** : `InvasionStore.voter` (`POST /api/campagne/invasion/voix`), jusqu'au minuit qui ouvre le jour visé — calculé au serveur, à son horloge, relu sous le verrou des batailles juste avant d'écrire : une voix à la fois, jamais pendant un figeage, et rien passé minuit.
 - **Lue par** : `InvasionStore`, tout entière au démarrage — une ligne par votant et par jour —, puis de mémoire.
 - **Effacée par** : la suppression du profil (`InvasionStore.oublierProfil`) : ses voix partent avec lui ; une bataille déjà figée n'en bouge pas.
 
@@ -1229,7 +1229,7 @@ Les batailles du jour, figées (le 13 décembre 2026) : à la première lecture 
 - **Espace** : non.
 - **Écrite par** : `InvasionStore.figerLesBatailles`, une fois (`ON CONFLICT DO NOTHING`, relue dans le même lot : deux lectures de front n'en écrivent qu'une, et gardent la même) ; `InvasionStore.programmer` pour l'ouverture, réécrite avec la saison tant qu'elle n'a pas commencé.
 - **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire ; le pli (`etatDeLaSaison`) en tire le lieu, la jauge et l'issue de chacune.
-- **Effacée par** : la reprogrammation d'une saison pas encore commencée (son ouverture se réécrit) ; rien d'autre : un réglage de constantes ou un profil supprimé ne rejouent pas une bataille passée — `general` vidé seulement.
+- **Effacée par** : la reprogrammation d'une saison pas encore commencée (son ouverture se réécrit) ; rien d'autre : un réglage de constantes ne rejoue pas une bataille passée ; un profil supprimé y vide `general`, son thème et son compte de voix restent — mais ses assauts partent avec sa campagne, et le pli peut en changer la jauge et l'issue.
 
 **La table des appels du Général est retirée au réveil** (le 13 décembre 2026). `invasion_appels` gardait les appels des Généraux — `saison`, `jour` et `territoire` (la clé), `general` (le profil qui l'avait posé), `pose_le`. L'appel parti avant la première saison, elle était vide en production ; elle ne dort pas comme les gestes de l'Expédition (`expedition_gestes`), qui n'ont pas de profil : celle-ci en portait un, et en préproduction, où les saisons s'essaient, elle aurait gardé l'identifiant d'un profil supprimé ensuite. Le premier lot du réveil de l'Invasion la retire (`DROP TABLE IF EXISTS`), comme le démarrage retire un index dont on ne veut plus — pas un aller-retour de plus.
 
