@@ -558,3 +558,34 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
     Commande le double de ce qu’il faut. Et Wikipédia freine désormais dès
     la cinquième page lue à trois secondes d’écart (429, une minute
     d’attente) : quatre-vingts pages ont pris vingt minutes.
+  - **Un thème de passionné s’écrit d’après une fiche faite à la main, pas
+    d’après Wikipédia seule** (la salsa, le 13 décembre 2026 : « un thème
+    centré uniquement sur la salsa et tout ce qui en découle », pour une
+    bataille de l’Invasion ; son sous-thème en Musique, son inventaire en dix
+    familles, 550 commandées en deux temps, 101 retirées à la relecture, 446
+    rangées, 559 dans le thème). Wikipédia en français avance sans source —
+    une « quatrième rumba », la variante d’une figure, une étymologie, un
+    record —, et mêle le Brésil, Haïti et le Nigeria aux orishas de Cuba : les
+    rédacteurs le recopient, et les relecteurs en ont retiré une question sur
+    cinq. Ce qui a tenu : une page écrite à la main par famille sensible — les
+    orishas tels qu’on les donne à Cuba, la rumba cubaine et ses trois styles,
+    ce que tous les cours de danse enseignent —, donnée dans la section du lot
+    comme passant avant Wikipédia, et à son relecteur comme faisant foi : au
+    complément, aucune question de ces familles n’a été retirée pour un fait
+    faux. Pour remplir les faciles d’un thème pointu, un rédacteur dérive vers
+    la biographie et la géographie (un mariage, une université, un accident de
+    bus, « dans quel pays se trouve Harlem ? », quatre questions sur un même
+    film) : la section du lot l’interdit en donnant ces exemples-là, la mission
+    du relecteur les nomme comme motifs de retrait, et un lot qui dérive se
+    reprend par un message à son rédacteur, qui liste les intitulés à
+    remplacer et leurs difficultés, sans réécrire le lot. Un complément sur les
+    sujets restés sans question penche vers le difficile : les faits faciles
+    sont pris. Les pages se tirent de l’archive « multistream » de Wikipédia
+    en français (dumps.wikimedia.org, le fichier des articles et son index de
+    64 Mo) : l’index donne le décalage du morceau bz2 qui tient chaque titre,
+    une demande partielle le ramène, cent pages par morceau — deux cents pages
+    en deux minutes, redirections suivies, là où la lecture page à page
+    recevait un 429 à la cinquième. Et un sous-thème de spécialité de plus
+    dans une catégorie change la part des spécialités d’une série :
+    `tirage-pondere.test.ts` garde leur liste et leurs fourchettes, à relever
+    avec lui.
