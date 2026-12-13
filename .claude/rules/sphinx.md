@@ -257,6 +257,26 @@ touche, depuis le 9 décembre 2026 (plus bas).
   vingt et un mots : `rendu-sphinx.ts` en essaie une inventée de vingt et un
   (`LONGUE=1`) — elle tient en 360 × 640 ; au texte agrandi à 130 %, le cadre
   défile.
+- **Le cadre du haut reçoit le doigt, et une énigme longue s'y suit d'elle-même**
+  (le retour du 13 décembre 2026, la capture d'un iPhone : une charade de
+  treize vers coupée au bord du cadre, ni champ ni « Plus tard », quand le
+  même jour Android la jouait sans peine). `.sx-haut` portait
+  `pointer-events: none`, ses enfants `auto` : Chrome fait défiler le cadre
+  de l'enfant touché, Safari sur iPhone non — un cadre qui refuse les gestes
+  n'y défile plus au doigt. Il les reçoit donc (`pointer-events: auto`, dit
+  en clair : son parent `.sx-cadre` les refuse) ; rien ne vit sous lui — le
+  Sphinx, la boîte, le menu passent devant —, et un toucher dans son vide
+  remonte à la scène comme avant. **Aucun cadre qui défile ne refuse les
+  gestes** : `sphinx-ecran.test.ts` relit les deux feuilles. Et la scène ne
+  compte plus sur le doigt pour montrer le champ (`amener`, `Sphinx.tsx`) :
+  le vers qui paraît reste dans le cadre, puis le champ et ses sorties y
+  viennent quand le Sphinx dit « Écris ta réponse en haut » — d'une visite
+  comme de la manche —, et la réponse d'une énigme close quand il la dit ;
+  par le cadre lui-même (`scrollTo`), jamais `scrollIntoView`. Les photos se
+  font dans Chromium : ce que Safari fait au doigt ne s'y rejoue pas —
+  `rendu-sphinx.ts`, le cas `longue` (quatorze vers inventés, en 390 × 664
+  et 360 × 640), mesure que le champ arrive et que le doigt remonte au
+  premier vers ; sur un iPhone, cela se vérifie à la main.
 - **Moins de mouvement coupe les transitions, il ne les abrège pas**
   (`transition: none`, `sphinx.css`) : une durée d'un centième sans propriété
   nommée vaut pour toutes, et le cadre du haut glissait vers sa hauteur avec

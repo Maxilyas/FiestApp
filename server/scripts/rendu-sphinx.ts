@@ -967,6 +967,10 @@ try {
     // Manon connaît le Sphinx : une visite d'avant, perdue — à elle, il dira la règle en colère.
     const d = db()
     try {
+      // Un Sphinx neuf : les visites des cas d'avant ont posé les trois énigmes de la maquette — une pièce déjà posée à
+      // quelqu'un ne se repose jamais dans une manche, qui ne s'ouvrait donc pas après eux —, et leurs mots auraient
+      // avancé le Divin du moment.
+      d.prepare('DELETE FROM profile_sphinx').run()
       d.prepare(
         `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, ecoutee_le, close_le) VALUES (?, ?, 'figurant-v', ?, 'perdue', 3, '[]', 1, 1, 2)`,
       ).run(idDe('manon'), jourDe(horloge.t - 20 * 24 * 3_600_000), ORDRE_DU_SPHINX[0])
@@ -1191,6 +1195,146 @@ try {
         await photo(page, cas, 'nina-dans-sa-phrase', PETIT)
         await ctx.close()
       }
+    }
+  }
+
+  // ── Une énigme plus longue que son cadre (le retour du 13 décembre 2026, la capture d'un iPhone : une charade de
+  // treize vers coupée au bord du cadre, ni champ ni « Plus tard » — son cadre ne défilait pas au doigt sous Safari).
+  // Trois pièces inventées de quatorze vers ; aux tailles d'un petit téléphone et d'un iPhone dans Safari, sa barre
+  // dépliée : le vers qui paraît reste sous les yeux, le champ et « Plus tard » arrivent dans le cadre, et le doigt le
+  // fait défiler jusqu'à son premier vers. Chromium seulement : ce que Safari fait d'un cadre qui refuse les gestes ne
+  // se rejoue pas ici, `sphinx-ecran.test.ts` garde la règle. ──
+  if (veut('longue')) {
+    const cas = 'longue'
+    const longue = (numero: string, difficulte: Enigme['difficulte'], solution: string, fin: string[]): Enigme => ({
+      numero,
+      sorte: 'enigme',
+      difficulte,
+      vers: [
+        'Je te suis pas à pas sans jamais te toucher,',
+        'Du matin jusqu’au soir attachée à tes pieds ;',
+        'Plus grande à ton réveil que tu ne l’es toi-même,',
+        'Je rapetisse à midi, quand le soleil est roi,',
+        'Puis je m’allonge encore à mesure qu’il baisse,',
+        'Et je m’étire au mur comme un géant qui dort.',
+        'Je n’ai ni voix ni poids, ni chaleur ni visage,',
+        'Je passe sur les eaux sans jamais me mouiller,',
+        'Je traverse le feu sans jamais me brûler,',
+        'Et l’on me marche dessus sans me faire aucun mal.',
+        ...fin,
+      ],
+      solution,
+      acceptees: [solution.toLowerCase()],
+      presque: [],
+      page: '1',
+      facSimile: 'https://fr.wikisource.org/',
+    })
+    const LONGUES = [
+      longue('9101', 'facile', 'ombre', ['Les enfants, quelquefois, s’amusent à me fuir ;', 'Les peureux, dans la nuit, me prennent pour un autre.', 'Éteins donc ta lumière, et je m’en vais sans bruit :', 'Qui suis-je, moi qui meurs dès que le jour s’en va ?']),
+      longue('9102', 'moyenne', 'reflet', ['Je double ton sourire au fond d’une fontaine,', 'Et je tremble avec l’eau quand le vent la caresse.', 'Penche-toi sur le puits, je monte à ta rencontre :', 'Qui suis-je, moi qui fuis dès que l’onde se ride ?']),
+      longue('9103', 'difficile', 'silhouette', ['Un peintre, d’un seul trait, me découpe au ciseau,', 'Et je tiens tout entière au bord d’un papier noir.', 'On me devine au loin avant de te connaître :', 'Qui suis-je, moi qu’on voit sans voir un seul visage ?']),
+    ]
+    // Le lendemain de tout ce qui précède : une manche neuve peut s'ouvrir, et Ada, passée la veille, y est tirée la première.
+    horloge.t += 24 * 3_600_000
+    const ada = await inscrireProfil(banc.url, 'ada', 'Ada', '🦉')
+    habitue('ada')
+    const d = db()
+    try {
+      // Elle connaît le Sphinx, et la règle des trois énigmes : droit à son énigme.
+      d.prepare(
+        `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, ecoutee_le, close_le) VALUES (?, ?, 'figurant-a', ?, 'perdue', 3, '[]', 1, 1, 2)`,
+      ).run(idDe('ada'), jourDe(horloge.t - 20 * 24 * 3_600_000), ORDRE_DU_SPHINX[0])
+      d.prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) VALUES (?, ?, '', '', 'candidat', 1)`).run(idDe('ada'), `candidat:${jourDe(horloge.t - 24 * 3_600_000)}`)
+    } finally {
+      d.close()
+    }
+    const idAda = idDe('ada')
+    await banc.redemarrer({ reglages: { troisEnigmes: true, enigmesDuSphinx: LONGUES, ordreDuTirageDuSphinx: (p: string) => (p === idAda ? 0 : 1) } })
+    /** Où en est le cadre du haut : ce qu'il a à faire défiler, où il en est, et ce qui n'y est pas en entier. */
+    const leCadre = (page: any) =>
+      page.evaluate(`(() => {
+        const haut = document.querySelector('.sx-haut')
+        const c = haut.getBoundingClientRect()
+        const dans = s => {
+          const tous = haut.querySelectorAll('.sx-de-la-manche.sx-montre ' + s)
+          const el = tous[tous.length - 1]
+          if (!el) return s + ' absent'
+          const r = el.getBoundingClientRect()
+          return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 ? null : s + ' hors du cadre (haut ' + Math.round(r.top - c.top) + ', bas ' + Math.round(r.bottom - c.bottom) + ')'
+        }
+        return {
+          aDefiler: haut.scrollHeight - haut.clientHeight,
+          ou: Math.round(haut.scrollTop),
+          champ: dans('#sx-reponse-manche'),
+          plusTard: dans('.sx-plus-tard'),
+          premier: dans('.sx-vers span:first-child'),
+          dernierDit: dans('.sx-vers span.sx-la'),
+        }
+      })()`) as Promise<{ aDefiler: number; ou: number; champ: string | null; plusTard: string | null; premier: string | null; dernierDit: string | null }>
+    /**
+     * Un doigt qui glisse sur ses vers, en vrais événements tactiles, d'un bord du cadre à l'autre, plusieurs fois : le
+     * navigateur décide comme au téléphone s'il défile. `versLeBas` : le doigt descend, ses premiers vers reviennent.
+     */
+    const glisser = async (ctx: any, page: any, versLeBas: boolean, fois = 3) => {
+      const c = await page.locator('.sx-haut').boundingBox()
+      const cdp = await ctx.newCDPSession(page)
+      const x = c.x + c.width / 2
+      const [de, a] = versLeBas ? [c.y + 30, c.y + c.height - 30] : [c.y + c.height - 30, c.y + 30]
+      for (let f = 0; f < fois; f++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: de }] })
+        for (let k = 1; k <= 10; k++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: de + ((a - de) * k) / 10 }] })
+          await page.waitForTimeout(16)
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(500)
+      }
+      await cdp.detach()
+      await page.waitForTimeout(600)
+    }
+    // Un iPhone dans Safari, sa barre dépliée (390 × 664), puis le petit téléphone : son énigme se rouvre par l'épingle.
+    for (const [tour, ecran] of ([[0, [390, 664]], [1, PETIT]] as [number, Ecran][])) {
+      const { ctx, page } = await telephone({ cookie: ada, ecran })
+      await accueil(page)
+      if (tour > 0) {
+        await page.waitForSelector('.sx-epingle', { timeout: 30000 })
+        await page.locator('.sx-epingle').tap()
+      }
+      // Au fil des répliques : dès que ses vers passent le bord du cadre, le dernier dit doit y rester.
+      const fin = Date.now() + 120_000
+      let suivis = 0
+      while (Date.now() < fin && !(await page.locator('.sx-de-la-manche.sx-montre #sx-reponse-manche').count())) {
+        if (await page.locator('.sx-boite.sx-attend').count()) await toucherLaBoite(page)
+        // Revenue par l'épingle : « Mon énigme », le premier choix.
+        else if (await page.locator('.sx-choix button').count()) await page.locator('.sx-choix button').first().tap()
+        if (await page.locator('.sx-de-la-manche.sx-montre .sx-vers span.sx-la').count()) {
+          const e = await leCadre(page)
+          if (e.aDefiler > 0 && e.dernierDit) suivis++
+        }
+        await page.waitForTimeout(300)
+      }
+      // Le suivi glisse en douceur : un vers pris en route n'est pas une faute, trois de suite si.
+      if (suivis > 3) ratees.push(`${cas} ${ecran.join('×')} : le vers qui paraît sort du cadre (${suivis} relevés)`)
+      await page.waitForSelector('.sx-de-la-manche.sx-montre #sx-reponse-manche', { timeout: 30000 })
+      await page.waitForTimeout(1800)
+      const arrive = await leCadre(page)
+      if (arrive.aDefiler <= 0) ratees.push(`${cas} ${ecran.join('×')} : l’énigme tient dans son cadre — le cas ne prouve plus rien, allonge-la`)
+      for (const manque of [arrive.champ, arrive.plusTard]) if (manque) ratees.push(`${cas} ${ecran.join('×')} : ${manque} quand le Sphinx demande la réponse`)
+      await photo(page, cas, 'le-champ-arrive', ecran)
+      // Le doigt descend : ses premiers vers reviennent ; il remonte : le champ aussi.
+      await glisser(ctx, page, true)
+      const remonte = await leCadre(page)
+      if (remonte.ou >= arrive.ou || remonte.premier) ratees.push(`${cas} ${ecran.join('×')} : le doigt ne fait pas défiler le cadre jusqu’à son premier vers (de ${arrive.ou} à ${remonte.ou} px)`)
+      await photo(page, cas, 'au-doigt-le-debut', ecran)
+      await glisser(ctx, page, false)
+      const redescendu = await leCadre(page)
+      if (redescendu.ou <= remonte.ou) ratees.push(`${cas} ${ecran.join('×')} : le doigt ne redescend pas le cadre (de ${remonte.ou} à ${redescendu.ou} px)`)
+      console.log(`${cas} ${ecran.join('×')} — ${arrive.aDefiler} px à faire défiler ; arrivée à ${arrive.ou}, au doigt ${remonte.ou} puis ${redescendu.ou}`)
+      // « Plus tard » : il s'épingle, et le téléphone suivant la rouvre.
+      await page.locator('.sx-de-la-manche.sx-montre .sx-plus-tard').scrollIntoViewIfNeeded()
+      await page.locator('.sx-de-la-manche.sx-montre .sx-plus-tard').tap()
+      await page.waitForTimeout(600)
+      await ctx.close()
     }
   }
 

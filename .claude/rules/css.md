@@ -212,6 +212,14 @@ paths:
   question du Cabinet sous une carte-bonus, dont la quatrième réponse passe
   sous le pied collé (61 px, « Le Pari ») ; et sous l'encoche d'un iPhone,
   l'application installée, la marge d'un invité, qui est l'encoche même.
+- **Un cadre qui défile ne porte jamais `pointer-events: none`** : Chrome
+  le fait défiler du doigt posé sur un enfant qui reçoit les gestes, Safari
+  sur iPhone non — le cadre du haut du Sphinx y restait figé, son champ de
+  réponse dessous (le 13 décembre 2026, règle `sphinx.md`). Pour laisser
+  passer un toucher dans le vide d'un cadre, on le laisse remonter à son
+  parent ; `sphinx-ecran.test.ts` relit chaque règle des deux feuilles. Les
+  rendus tournent dans Chromium seul : une différence de Safari ne s'y voit
+  pas.
 - **En CSS, `transform` se compose APRÈS `rotate`**, et une animation qui pose
   `transform` écrase celui de l'élément : le toast, centré par
   `translateX(-50%)`, partait sur la droite. Centre par marges.

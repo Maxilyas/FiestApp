@@ -633,6 +633,35 @@ test('l’étape dite reste dans le cadre, la réponse avec la dernière — red
   assert.match(lire('client/src/components/sphinx.css'), /\.sx-etapes li\.sx-courante \{[^}]*scroll-margin-bottom: \d+px/)
 })
 
+test('une énigme plus longue que son cadre se lit et se répond sur tout téléphone : le cadre reçoit le doigt, suit le vers qui paraît, amène le champ', () => {
+  // Le retour du 13 décembre 2026, la capture d'un iPhone : une charade de treize vers coupée au bord du cadre, sans
+  // champ ni « Plus tard ». Le cadre du haut défilait sous Chrome, pas sous Safari : il portait `pointer-events: none`,
+  // et Safari ne fait pas défiler au doigt un cadre qui refuse les gestes, même sur ses enfants qui les reçoivent. Ce
+  // qui se voit se mesure au navigateur (`rendu-sphinx.ts`, le cas `longue`) — Chromium seulement : la règle se garde ici.
+  const feuilles = ['client/src/components/sphinx.css', 'client/src/styles.css']
+  for (const feuille of feuilles) {
+    const css = lire(feuille).replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const [, selecteur, corps] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/overflow(-[xy])?\s*:\s*[^;]*\b(auto|scroll)\b/.test(corps)) continue
+      assert.ok(!/pointer-events\s*:\s*none/.test(corps), `${feuille} : « ${selecteur.trim()} » défile et refuse les gestes — un iPhone ne le ferait pas défiler`)
+    }
+  }
+  const css = lire('client/src/components/sphinx.css')
+  const haut = /\n\.sx-haut \{([^}]*)\}/.exec(css)?.[1] ?? ''
+  assert.match(haut, /overflow-y: auto/)
+  assert.match(haut, /pointer-events: auto/, 'dit en clair : la règle de son parent, `.sx-cadre`, les refuse')
+  // La scène suit le vers qui paraît et amène le champ avec ses sorties — par le cadre, sans faire défiler la page.
+  const source = lire('client/src/components/Sphinx.tsx')
+  const amener = /const amener = \(selecteur: string\) => \{([\s\S]*?)\n {2}\}/.exec(source)?.[1] ?? ''
+  assert.match(amener, /haut\.current/)
+  assert.match(amener, /cadre\.scrollTo\(\{ top: cadre\.scrollTop \+ de, behavior: calme \? 'auto' : 'smooth' \}\)/)
+  assert.doesNotMatch(amener, /scrollIntoView/)
+  assert.match(source, /amener\(`\.sx-de-la-manche\.sx-montre \.sx-vers span:nth-child\(\$\{i\}\)`\)/, 'chaque vers de son énigme de la manche')
+  assert.match(source, /if \(champManche && lue === null\) amener\('\.sx-de-la-manche\.sx-montre \.sx-issues'\)/, 'son champ et « Plus tard »')
+  assert.match(source, /amener\(`:scope > \.sx-parchemin\.sx-montre \.sx-vers span:nth-child\(\$\{i\}\)`\)/, 'chaque vers d’une visite')
+  assert.match(source, /else amener\(':scope > \.sx-parchemin\.sx-montre \.sx-issues'\)/, 'son champ et ses deux sorties')
+})
+
 // ── Les trois énigmes ─────────────────────────────────────────────────────
 //
 // Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : le tableau de la manche et son énigme, la
