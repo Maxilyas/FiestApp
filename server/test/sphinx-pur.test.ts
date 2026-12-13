@@ -56,13 +56,15 @@ import {
   ecartDeJours,
   echeanceDe,
   idDeLEnigme,
+  jourDuCandidat,
   jourDuRattrapage,
   lireLesTentatives,
   manchesManquees,
   motDeLaManche,
-  placeADonner,
   placesOuvertes,
   seRepondEnManche,
+  tirageDu,
+  tirerLesPlaces,
   uneMancheNeuvePeutSOuvrir,
   type EnigmeLue,
   type EtatDeLaManche,
@@ -894,30 +896,54 @@ test('le temps passe : oubliée, une remplaçante change à son tour ; la deuxi�
   assert.deepEqual(avancer(etat, aMidi(60), remplacer).changements, [])
 })
 
-test('la place d’un habitué : à son arrivée, à tour de rôle ; les nouveaux d’abord — qui a trouvé vient après, sur une place ouverte depuis hier ; jamais deux à la fois', () => {
+test('le tirage du soir : les inscrits tirés au sort, les nouveaux d’abord — qui a trouvé vient après — ; jamais deux à la fois ; les places du jour, la moins tenue d’abord', () => {
   const neuve = () => [lue(0, 0), lue(1, 0), lue(2, 0)]
   const jour26 = '2026-09-26'
-  // À tour de rôle : la moins tenue, puis la première.
-  assert.equal(placeADonner(manche(neuve()), 'lea', jour26, aMidi(26)), 100)
-  assert.equal(placeADonner(manche(neuve(), [membre('lea', 100)]), 'tom', jour26, aMidi(26)), 110)
-  assert.equal(placeADonner(manche(neuve(), [membre('lea', 100), membre('tom', 110), membre('ines', 120)]), 'zoe', jour26, aMidi(26)), 100)
-  // Le premier jour, deux par énigme : six habitués, plus de place ; le lendemain, une de plus chacune.
+  const inscrits = ['lea', 'tom', 'ines', 'max', 'zoe', 'paul', 'oscar']
+  const dansLOrdre = (ordre: readonly string[]) => (p: string) => ordre.indexOf(p)
+  // Le premier jour, deux par énigme, la moins tenue d'abord : six tirés, le septième attend une autre nuit.
+  assert.deepEqual(
+    tirerLesPlaces(manche(neuve()), inscrits, dansLOrdre(inscrits), jour26, aMidi(26)).map(t => [t.profileId, t.id]),
+    [
+      ['lea', 100],
+      ['tom', 110],
+      ['ines', 120],
+      ['max', 100],
+      ['zoe', 110],
+      ['paul', 120],
+    ],
+  )
+  // L'ordre est celui du tirage, pas de l'inscription : Oscar tiré le premier prend une place.
+  const renverse = [...inscrits].reverse()
+  assert.deepEqual(
+    tirerLesPlaces(manche(neuve()), inscrits, dansLOrdre(renverse), jour26, aMidi(26)).map(t => t.profileId),
+    renverse.slice(0, 6),
+  )
+  // Qui tient une énigme ouverte n'est pas tiré ; le lendemain, une place de plus chacune.
   const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => membre(id, idDeLEnigme(1, i % 3, 0)))
   const pleines = [lue(0, 0, recue(26)), lue(1, 0, recue(26)), lue(2, 0, recue(26))]
-  assert.equal(placeADonner(manche(pleines, six), 'zoe', jour26, aMidi(26)), null)
-  assert.equal(placeADonner(manche(pleines, six), 'zoe', '2026-09-27', aMidi(27)), 100)
-  // Déjà dans une énigme ouverte : rien de plus.
-  assert.equal(placeADonner(manche(pleines, six), 'a', '2026-09-27', aMidi(27)), null)
-  // Léa a trouvé la sienne : pas le jour où elle l'a reçue ; le lendemain, une place ouverte depuis hier.
-  const trouvee = [lue(0, 0, { ...recue(26), issue: 'resolue', closeLe: aMidi(26) + 1 }), lue(1, 0, recue(26)), lue(2, 0, recue(27))]
-  const parts = [membre('lea', 100), membre('tom', 100), membre('ines', 110), membre('max', 120, 27)]
-  assert.equal(placeADonner(manche(trouvee, parts), 'lea', jour26, aMidi(26)), null)
-  assert.equal(placeADonner(manche(trouvee, parts), 'lea', '2026-09-27', aMidi(27)), 110, 'la place d’hier — pas celle qui s’ouvre aujourd’hui')
-  assert.equal(placeADonner(manche(trouvee, parts), 'zoe', '2026-09-27', aMidi(27)), 110, 'un nouveau prend la moins tenue')
-  assert.equal(placeADonner(manche(trouvee, [...parts, membre('zoe', 110, 27)]), 'lea', '2026-09-27', aMidi(27)), null, 'la place d’hier prise, celle du jour attend un nouveau')
+  assert.deepEqual(tirerLesPlaces(manche(pleines, six), ['a', 'zoe'], dansLOrdre(['a', 'zoe']), jour26, aMidi(26)), [], 'tout est pris')
+  assert.deepEqual(
+    tirerLesPlaces(manche(pleines, six), ['a', 'zoe'], dansLOrdre(['a', 'zoe']), '2026-09-27', aMidi(27)).map(t => [t.profileId, t.id]),
+    [['zoe', 100]],
+    'Antoine tient déjà la sienne',
+  )
+  // Léa a trouvé la sienne : un nouveau passe avant elle, quel que soit l'ordre tiré ; puis elle, s'il reste une place.
+  const trouvee = [lue(0, 0, { ...recue(26), issue: 'resolue', closeLe: aMidi(26) + 1 }), lue(1, 0, recue(26)), lue(2, 0, recue(26))]
+  const parts = [membre('lea', 100), membre('tom', 100), membre('ines', 110), membre('max', 120)]
+  assert.deepEqual(
+    tirerLesPlaces(manche(trouvee, parts), ['lea', 'zoe'], dansLOrdre(['lea', 'zoe']), '2026-09-27', aMidi(27)).map(t => [t.profileId, t.id]),
+    [
+      ['zoe', 110],
+      ['lea', 120],
+    ],
+  )
   // Une énigme due à changer ne prend personne ; une manche close non plus.
-  assert.equal(placeADonner(manche(pleines, six), 'zoe', '2026-09-29', aMidi(29)), null)
-  assert.equal(placeADonner(manche(neuve(), [], { closeLe: aMidi(26), issue: 'resolue' }), 'zoe', jour26, aMidi(26)), null)
+  assert.deepEqual(tirerLesPlaces(manche(pleines, six), ['zoe'], () => 0, '2026-09-29', aMidi(29)), [])
+  assert.deepEqual(tirerLesPlaces(manche(neuve(), [], { closeLe: aMidi(26), issue: 'resolue' }), ['zoe'], () => 0, jour26, aMidi(26)), [])
+  // Le tirage de la nuit d'hier : jamais fait, ou fait pour un jour d'avant.
+  assert.deepEqual([tirageDu(null, jour26), tirageDu('2026-09-24', jour26), tirageDu('2026-09-25', jour26)], [true, true, false])
+  assert.equal(jourDuCandidat(jour26), 'candidat:2026-09-26')
 })
 
 test('l’album rattrape les manches dont il n’a pas le mot — jamais un mot qu’il connaît déjà', () => {

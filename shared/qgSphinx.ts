@@ -141,6 +141,8 @@ export interface PageDuSphinxAuQg {
   enigmes: EnigmeAuQg[]
   /** Les manches des trois énigmes, la plus récente d'abord ; absent tant qu'elles sont éteintes et qu'aucune ne s'est jouée. */
   manches?: MancheAuQg[]
+  /** Les habitués inscrits au tirage de cette nuit — passés aujourd'hui — : un compte, jamais qui ; avec les manches. */
+  inscrits?: number
   /** Le compte d'administration tient un profil : sans lui, aucune réponse ne se lit — rien où la ranger. */
   profil: boolean
 }
