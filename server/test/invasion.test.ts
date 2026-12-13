@@ -20,7 +20,7 @@ import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import type { Categorie } from '../../shared/categories'
 import { BRANCHES } from '../../shared/branches'
-import { sujetsDe } from '../../shared/sujets'
+import { SUJETS, sujetsDe } from '../../shared/sujets'
 import { jourDe } from '../../shared/jour'
 import { RANG_DES_TROIS } from '../../shared/missions'
 import {
@@ -70,9 +70,10 @@ function baseDeLInvasion({ surprises = false } = {}): BaseDeLaCampagne {
     ['harry-potter', 50, i => (i % 2 ? 3 : 1), 'Cinéma & séries'],
     ['disney', 50, i => (i % 2 ? 3 : 1), 'Musique'],
     ['pokemon', 35, i => (i < 10 ? 3 : 1), 'Jeux & pop culture'],
-    // Les candidats du thème surprise, trente questions chacun, de quoi tenir un assaut de l'anneau 1 : seulement ceux
-    // qu'une étiquette suffit à nommer — une époque se lit à sa date —, filtrés plus bas.
-    ...(surprises ? CANDIDATS_DE_LA_SURPRISE.map((cle): Sujet => [cle, 30, i => [1, 2, 3][i % 3], 'Culture générale']) : []),
+    // Les candidats du thème surprise, soixante questions chacun — vingt faciles, vingt moyennes : de quoi tenir un
+    // assaut de l'anneau 1, et une bataille tirée au sort — ; seulement ceux qu'une étiquette suffit à nommer — une
+    // époque se lit à sa date —, filtrés plus bas.
+    ...(surprises ? CANDIDATS_DE_LA_SURPRISE.map((cle): Sujet => [cle, 60, i => [1, 2, 3][i % 3], 'Culture générale']) : []),
   ]
   const questions = sujets.flatMap(([pays, combien, difficulte, categorie], p) =>
     Array.from({ length: combien }, (_, i) => {
@@ -907,10 +908,12 @@ test('la carte gardée ne traverse pas minuit : la bataille d’hier se dénoue,
     // Commencée, la même ouverture renvoyée avec un réglage d'emprise ne fait rien refuser.
     const reglage = await poster(banc, '/api/admin/invasion', { id: programme.corps.saisons[0].id, jour: '2026-12-19', jours: 16, emprise: { 1: 30, 5: 2000 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)
     assert.equal(reglage.status, 200, JSON.stringify(reglage.corps))
-    // Vingt secondes plus tard, minuit passé, sans bataille le lendemain : plus de bataille, son front refusé, son
-    // dénouement dit.
+    // Vingt secondes plus tard, minuit passé, sans voix pour le lendemain : la bataille d'hier n'est plus celle du jour
+    // — une autre, tirée au sort —, son front refusé, son dénouement dit.
     horloge.t = a(2, 0) + 10_000
-    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.bataille, null)
+    const apresMinuit = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.bataille
+    assert.deepEqual(apresMinuit && { jour: apresMinuit.jour, tiree: apresMinuit.tiree }, { jour: '2026-12-20', tiree: true })
+    assert.notEqual(apresMinuit!.sujet, 'asterix')
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, lea)).corps.error, /pas sur ce territoire/)
     const chronique = (await lire<ChroniqueDeLaSaison>(banc, '/api/campagne/invasion/chronique', lea)).corps
     assert.ok(chronique.evenements.some(e => e.sorte === 'bataille-tenue' && e.territoire === 'italie'))
@@ -986,14 +989,16 @@ test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée,
     // Ceux qui y étaient, dans leur ordre d'arrivée, à la marque que la carte leur donne (invariant 17).
     assert.deepEqual(hier.presents.map(r => r.prenom), ['Camille', 'Camille (2)', 'Léa'])
     assert.deepEqual(hier.presents.map(r => r.prenom).sort(), territoireDe(vue, 'italie').honneurs.map(h => h.resistant.prenom).sort())
-    // Le surlendemain, plus rien : sans voix, pas de bataille le 20.
+    // Le surlendemain : sans voix, le 20 a eu sa bataille tirée au sort, et personne n'y est venu — tenue, sans Général.
     horloge.t = a(3, 9)
-    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.hier, null)
-    // Arrêtée au QG, la plaque compte ses batailles livrées et gagnées : une sur une — le 20, sans voix, n'en est pas une.
+    const surlendemain = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.hier!
+    assert.deepEqual({ jour: surlendemain.jour, issue: surlendemain.issue, tiree: surlendemain.tiree, general: surlendemain.general }, { jour: '2026-12-20', issue: 'tenue', tiree: true, general: null })
+    // Arrêtée au QG, la plaque compte ses batailles livrées et gagnées : une sur trois — le 20 et le 21, tirées au sort,
+    // tenues.
     const saison = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0]
     assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)).status, 200)
     horloge.t += 60_000
-    assert.deepEqual((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.plaque?.batailles, { gagnees: 1, livrees: 1 })
+    assert.deepEqual((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.plaque?.batailles, { gagnees: 1, livrees: 3 })
   } finally {
     await banc.close()
   }
@@ -1095,6 +1100,56 @@ test('le thème surprise du jour : la vue le porte, un assaut s’y lance et pai
     assert.equal(repris.corps.id, laisse.id, 'l’assaut laissé se reprend')
     await jouer(banc, lea, repris.corps)
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps.error, /pas sur ce territoire/)
+  } finally {
+    await banc.close()
+  }
+})
+
+test('sans une voix, la bataille du lendemain est tirée au sort, sans Général : figée, la même après un redémarrage', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion({ surprises: true }), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    const vue = async () => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    const qg = async () => (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].batailles
+    const pays = new Set(SUJETS.filter(x => x.famille === 'pays').map(x => x.cle))
+    // Le premier jour, l'ouverture choisie au QG : jamais « tirée au sort ».
+    horloge.t = a(1, 9)
+    assert.equal((await vue()).bataille?.tiree, false)
+    await jouer(banc, lea, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)).corps)
+    // Le lendemain, personne n'a voté : un thème tiré au sort, ni l'ouverture, ni un pays, sans Général ni voix.
+    horloge.t = a(2, 9)
+    const deux = (await vue()).bataille!
+    assert.ok(deux, 'sans voix, une bataille quand même')
+    assert.deepEqual({ jour: deux.jour, general: deux.general, voix: deux.voix, tiree: deux.tiree }, { jour: '2026-12-20', general: null, voix: 0, tiree: true })
+    assert.ok(deux.sujet !== 'asterix' && !pays.has(deux.sujet), deux.sujet)
+    const admis = (await lire<BatailleDeDemain>(banc, '/api/campagne/invasion/bataille', lea)).corps.admis
+    assert.ok(!admis.includes(deux.sujet), 'le vote du lendemain n’offre plus le sujet tiré')
+    const chronique = (await lire<ChroniqueDeLaSaison>(banc, '/api/campagne/invasion/chronique', lea)).corps.evenements
+    assert.deepEqual(chronique.filter(e => e.sorte === 'bataille').map(e => [e.jour, 'tiree' in e && e.tiree === true]), [['2026-12-20', true], ['2026-12-19', false]])
+    assert.deepEqual((await qg()).map(b => [b.jour, b.tiree]).sort(), [['2026-12-19', false], ['2026-12-20', true]])
+    // Figée : un redémarrage la relit telle quelle.
+    await banc.redemarrer()
+    assert.equal((await vue()).bataille?.sujet, deux.sujet)
+    // Un jour voté ne change pas : Léa vote pour le 21.
+    const vote = admis.find(x => !pays.has(x))!
+    assert.equal((await poster(banc, '/api/campagne/invasion/voix', { sujet: vote }, lea)).status, 200)
+    // Puis plus personne : à la première lecture du 24, le 22, le 23 et le 24 ont chacun la leur — trois sujets neufs,
+    // tenues pour celles d'hier et d'avant-hier, personne n'y étant venu.
+    horloge.t = a(6, 9)
+    const toutes = await qg()
+    const parJour = new Map(toutes.map(b => [b.jour, b]))
+    assert.deepEqual([parJour.get('2026-12-21')?.sujet, parJour.get('2026-12-21')?.tiree], [vote, false])
+    const tirees = ['2026-12-22', '2026-12-23', '2026-12-24'].map(j => parJour.get(j)!)
+    assert.ok(tirees.every(b => b && b.tiree && b.general === null), JSON.stringify(tirees))
+    assert.equal(new Set([deux.sujet, vote, 'asterix', ...tirees.map(b => b.sujet)]).size, 6, 'jamais deux fois le même sujet')
+    assert.deepEqual(tirees.slice(0, 2).map(b => b.issue), ['tenue', 'tenue'])
+    // Le dernier jour aussi.
+    horloge.t = a(16, 9)
+    assert.equal((await vue()).bataille?.jour, '2027-01-03')
+    assert.equal((await vue()).bataille?.tiree, true)
   } finally {
     await banc.close()
   }

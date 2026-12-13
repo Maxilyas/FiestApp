@@ -492,6 +492,24 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   Paris, et jamais au-delà de la fin) : gardée trente secondes de part et
   d'autre, la bataille d'hier restait « en cours », son front accepté, son
   dénouement pas montré.
+  **Sans une voix, la bataille est tirée au sort, sans Général** (le choix
+  du propriétaire, le 13 décembre 2026 — aucune notification, rien hors de
+  la page) : chaque jour du deuxième au dernier qui arrive à son figeage
+  sans voix tire un sujet (`sujetTireAuSort`, semé par la saison et le jour,
+  le même hasard semé que la surprise) parmi les admis à une bataille
+  (`sujetsDeBataille`), moins les déjà joués et les pays ; figé comme une
+  bataille votée (`general` NULL, `voix` 0) — une base qui change ensuite
+  ne le rebat pas. Les sujets ne se mesurent que s'il faut tirer ; un jour
+  sans candidat se retient (`sansTirage`), sans quoi chaque lecture
+  reprendrait le verrou. Plusieurs jours sans lecture : chacun reçoit la
+  sienne à la première, dans l'ordre (deux jours ne tirent pas le même) ;
+  personne n'y est venu, elles sont tenues, et la plaque les compte.
+  **Tirée ou ouverture : une dérivation, pas une colonne** (`estTireeAuSort`
+  : ni Général ni voix, un autre jour que le premier ; `BatailleMenee.tiree`,
+  porté par la vue, la chronique, le dénouement et le QG) — une votée dont
+  le Général a supprimé son profil garde ses voix. La page dit « tirée au
+  sort » là où elle nommerait le Général, le dé à la place de son avatar ;
+  jamais pour l'ouverture.
   **L'ouverture** — le premier jour, personne n'a pu voter — s'écrit à la
   programmation (`invasion_batailles`, `general` NULL, `voix` 0, son
   territoire s'il est choisi parmi les voisins de la France), réécrite avec
@@ -644,3 +662,16 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   aussi, mais rendait le compagnon certain. `EMPRISE_PAR_ANNEAU` et
   `OBJECTIF_PAR_TETE` ne bougent pas. Une bataille déjà figée garde le bonus
   de son jour (`invasion_batailles.bonus`).
+
+  **`--batailles` met déjà une bataille chaque jour**, dès le premier :
+  la bataille tirée au sort ne change donc pas ces mesures, elle les rend
+  vraies sur un serveur où l'on ne vote pas. Mais une bataille que personne
+  ne suit n'est pas neutre (le 13 décembre 2026, mêmes réglages) : à 0 % des
+  assauts dans la bataille, le compagnon arrive au jour 13 (100 %) et **le
+  vaisseau ne tombe plus (0 % des saisons, 25 % sans bataille)** ; à 10 %,
+  1 % gagnées, le vaisseau 0 %. La raison : le vaisseau ouvert est un
+  bastion, la bataille s'y pose chaque jour, et **sur son lieu aucune
+  escouade ne s'ouvre ni ne se complète** — son ×1,5 se perd, et tenue, tout
+  tombe tel quel. À décider avec le propriétaire (aucune constante n'a
+  bougé) : laisser l'escouade se compléter sous une bataille tenue, ou ne
+  pas tirer la bataille sur le vaisseau.

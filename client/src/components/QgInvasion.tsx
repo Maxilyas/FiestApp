@@ -56,7 +56,8 @@ const ISSUE: Record<BatailleAuQg['issue'], string> = { 'en-cours': 'en cours', g
 
 /** Une bataille de la saison en une ligne : son jour, son thème, son Général et ses voix, son lieu, sa jauge, son issue. */
 function ligneDeBataille(b: BatailleAuQg): string {
-  const qui = b.general ? `Général ${b.general}, ${b.voix} voix` : b.voix > 0 ? `${b.voix} voix` : 'l’ouverture'
+  // Sans Général ni voix : tirée au sort, ou l'ouverture choisie au QG — la vue le dit (`tiree`), jamais deviné ici.
+  const qui = b.general ? `Général ${b.general}, ${b.voix} voix` : b.voix > 0 ? `${b.voix} voix` : b.tiree ? 'tirée au sort' : 'l’ouverture'
   const ou = b.territoire ? territoire(b.territoire)?.court ?? b.territoire : '—'
   return `${jourEnToutesLettres(b.jour, true)} · ${nomDuSujet(b.sujet)} (${qui}) · ${ou} · ${b.justes}/${b.objectif}, ${b.resistants} résistant${b.resistants > 1 ? 's' : ''} · ${ISSUE[b.issue]}`
 }
@@ -275,7 +276,7 @@ export function QgInvasion() {
         </label>
         <p className="muted small">
           {espacesFines(
-            'Le premier jour, personne n’a pu voter la veille : son thème se choisit ici. Laissée vide, pas de bataille ce jour-là. Ensuite, chaque jour, les résistants votent celle du lendemain, et un thème ne sert qu’une fois par saison.',
+            'Le premier jour, personne n’a pu voter la veille : son thème se choisit ici. Laissée vide, pas de bataille ce jour-là. Ensuite, chaque jour, les résistants votent celle du lendemain — sans une voix, elle est tirée au sort, sans Général —, et un thème ne sert qu’une fois par saison.',
           )}
         </p>
         <select

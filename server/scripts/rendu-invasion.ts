@@ -66,8 +66,10 @@ function baseDeLInvasion(): BaseDeLaCampagne {
     ['noel-decors', 66, i => [1, 2, 3][i % 3]],
     ['asterix', 66, i => [1, 2, 3][i % 3]],
     ['harry-potter', 66, i => [1, 2, 3][i % 3]],
+    // Celui de la bataille tirée au sort du deuxième jour, que personne n'a votée.
+    ['disney', 66, i => [1, 2, 3][i % 3]],
   ]
-  const horsDeLaGeographie = new Set(['noel-decors', 'asterix', 'harry-potter'])
+  const horsDeLaGeographie = new Set(['noel-decors', 'asterix', 'harry-potter', 'disney'])
   const questions = sujets.flatMap(([cle, combien, difficulte], p) =>
     Array.from({ length: combien }, (_, i) => {
       const n = p * 100 + i
@@ -169,6 +171,15 @@ try {
     const large = mesure.large > mesure.largeur ? ` — PLUS LARGE QUE L’ÉCRAN : ${mesure.large} px` : ''
     console.log(`${nom}.png · ${(mesure.haut / mesure.ecran).toFixed(2)} écran(s)${large}`)
   }
+  /**
+   * La feuille du vote : la ligne du tableau de bord sans bataille, le bouton « Demain » un jour de bataille — tirée au
+   * sort quand personne n'a voté la veille (le 13 décembre 2026), il y en a une presque chaque jour.
+   */
+  const ouvrirLeVote = async (p: any) => {
+    if (await p.$('.inv-bord-bataille .inv-bord-bataille-jauge')) await p.click('.inv-bord-volets button >> text=Demain')
+    else await p.click('.inv-bord-bataille')
+  }
+
   const ouvrirLInvasion = async (p: any, onglet = '') => {
     // Une page neuve : à la même adresse, seul le fragment changerait, et rien ne se relirait.
     await p.goto('about:blank')
@@ -365,6 +376,18 @@ try {
   }
   await assaut(ben, 'pays-bas', 'pays-bas', [2, 5, 8])
 
+  // Personne n'a voté pour le lendemain : sa bataille sera tirée au sort (le 13 décembre 2026). Tirée ici, elle se
+  // poserait sur le bastion du front, la Russie, et y tairait l'escouade que les écrans du lendemain photographient :
+  // elle s'écrit d'avance, telle que le serveur la figerait — sans Général ni voix —, sur l'Irlande, puis le serveur
+  // se relève pour la lire. Un artifice du rendu : le serveur ne fixe jamais lui-même le lieu d'une bataille tirée.
+  {
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const saison = String((db.prepare('SELECT id FROM invasion_saisons').get() as { id: string }).id)
+    db.prepare("INSERT INTO invasion_batailles (saison, jour, sujet, general, voix, objectif, bonus, territoire, fige_le) VALUES (?, '2026-12-20', 'disney', NULL, 0, ?, 2, 'allemagne', ?)").run(saison, JSON.stringify({ 1: 13, 2: 10, 3: 7, 4: 5.5, 5: 3.5 }), a(2, 0))
+    db.close()
+    await banc.redemarrer()
+  }
+
   // ── Le lendemain matin, Léa ─────────────────────────────────────────────
   horloge.t = a(2, 9)
   // Deux résistants sont déjà passés en Italie : Léa sera la troisième, le tir groupé.
@@ -448,14 +471,15 @@ try {
     await photo(page, '03-carte-le-monde')
     await mesurerLaCarte(page, 'le monde entier')
   }
-  // Vu, le tutoriel ne revient plus — ni l'annonce de l'accueil.
+  // Vu, le tutoriel ne revient plus — ni l'annonce de la saison. Ce jour-là, personne n'a voté la veille : la bataille
+  // tirée au sort s'annonce à sa place, tant qu'un assaut attend (le 13 décembre 2026).
   await page.goto(`${banc.url}/`)
   await page.waitForSelector('.accueil-gestes')
   await page.waitForTimeout(800)
-  if (await page.$('.inv-bandeau')) throw new Error('l’annonce de l’Invasion reste sur l’accueil après le tutoriel')
+  if (await page.$('.inv-bandeau:not(.inv-bandeau-bataille)')) throw new Error('l’annonce de l’Invasion reste sur l’accueil après le tutoriel')
   await page.waitForSelector('.inv-epingle')
   await photo(page, '03-accueil-epingle')
-  await mesurerLEpingle(page, 'sans l’annonce')
+  await mesurerLEpingle(page, (await page.$('.inv-bandeau-bataille')) ? 'avec l’annonce de la bataille tirée au sort' : 'sans l’annonce')
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(600)
@@ -731,7 +755,7 @@ try {
   await page.waitForSelector('.inv-bord-bataille')
   await page.waitForTimeout(1300)
   await photo(page, '30-bord-vote')
-  await page.click('.inv-bord-bataille')
+  await ouvrirLeVote(page)
   await page.waitForSelector('.inv-propositions li')
   await photo(page, '30-vote-demain')
   // Léa rallie le sapin : sa voix marquée, « Proposer un autre thème » au pied.
@@ -751,7 +775,7 @@ try {
     const { page: pageDeZoe } = await contexte(novice)
     await ouvrirLInvasion(pageDeZoe)
     await pageDeZoe.click('.inv-tuto-passer')
-    await pageDeZoe.click('.inv-bord-bataille')
+    await ouvrirLeVote(pageDeZoe)
     await pageDeZoe.waitForSelector('.inv-propositions li')
     await photo(pageDeZoe, '30-vote-sans-assaut')
   }
@@ -762,6 +786,13 @@ try {
   // La jauge pleine à deux résistants n'est pas gagnée : la ligne le dit (« encore un résistant ») et ne passe pas en or.
   for (const i of [7, 8]) for (let k = 0; k < 2; k++) await assaut(figurants[i], 'chine', 'noel-decors')
   await ouvrirLInvasion(page)
+  // La bataille d'hier, tirée au sort, se raconte d'abord : tenue, personne n'y est venu, « Tirée au sort : personne
+  // n'avait voté » à la place du Général.
+  await page.waitForSelector('.inv-denouement')
+  await page.waitForTimeout(2600)
+  if (!(await page.textContent('.inv-denouement'))?.includes('Tirée au sort')) throw new Error('le dénouement d’une bataille tirée au sort doit le dire')
+  await photo(page, '39-denouement-tiree')
+  await page.click('.inv-denouement .inv-tuto-suivant')
   await page.waitForSelector('.inv-bord-bataille')
   await page.waitForTimeout(2800)
   if (!(await page.textContent('.inv-bord-bataille-jauge'))?.includes('encore un résistant')) throw new Error('la jauge pleine à deux résistants devait dire « encore un résistant »')

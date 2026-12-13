@@ -23,6 +23,8 @@ import {
   OBJECTIF_PAR_TETE,
   frontsOfferts,
   surpriseDuJour,
+  sujetTireAuSort,
+  estTireeAuSort,
   PRESENTS_MONTRES,
   issueDuVote,
   regleDeLaBataille,
@@ -188,6 +190,8 @@ export class InvasionStore {
    * n'est jamais écrite pendant qu'on fige — ni pour un jour déjà figé.
    */
   private verrouDesBatailles: Promise<unknown> = Promise.resolve()
+  /** Les jours (`saison|jour`) où aucun thème n'a pu se tirer : pas de bataille, et on ne retente pas à chaque lecture. */
+  private sansTirage = new Set<string>()
 
   private sousLeVerrouDesBatailles<T>(geste: () => Promise<T>): Promise<T> {
     const suite = this.verrouDesBatailles.then(geste)
@@ -577,10 +581,19 @@ export class InvasionStore {
    */
   private async figerLesBatailles(s: SaisonRec, maintenant: number): Promise<void> {
     if (maintenant < s.debut) return
+    // Chaque jour commencé, du deuxième à aujourd'hui, qui n'a pas sa bataille : voté, il prend le plus rallié ; sans
+    // une voix, un thème tiré au sort (le choix du propriétaire du 13 décembre 2026 — sur un petit serveur, la pièce
+    // centrale disparaissait sans bruit). Le premier jour n'en tire jamais : son ouverture se choisit au QG, et laissée
+    // vide, il n'y a pas de bataille. Un jour sans candidat se retient dans `sansTirage`, sans quoi chaque lecture
+    // reprendrait le verrou et remesurerait les sujets.
     const aFiger = () => {
       const aujourdhui = jourDe(Math.min(maintenant, s.fin - 1))
       const figees = this.bataillesDe(s.id)
-      return [...new Set(this.voixDe(s.id).filter(v => v.jour <= aujourdhui && !figees.has(v.jour)).map(v => v.jour))].sort()
+      const jours: string[] = []
+      for (let j = jourAvant(jourDe(s.debut), -1); j <= aujourdhui; j = jourAvant(j, -1)) {
+        if (!figees.has(j) && !this.sansTirage.has(`${s.id}|${j}`)) jours.push(j)
+      }
+      return jours
     }
     // Rien à figer — le cas ordinaire de chaque lecture — ne prend pas le verrou ; sinon on le prend, puis on relit.
     if (aFiger().length === 0) return
@@ -588,10 +601,28 @@ export class InvasionStore {
       const jours = aFiger()
       if (jours.length === 0) return
       const objectif = JSON.stringify(OBJECTIF_PAR_TETE)
-      const lignes = jours.flatMap(jour => {
-        const issue = issueDuVote(this.voixDe(s.id).filter(v => v.jour === jour))
-        return issue ? [{ jour, ...issue }] : []
+      // Les sujets admis ne se mesurent que s'il faut tirer : un jour voté ne les attend pas.
+      const aTirer = jours.some(jour => !this.voixDe(s.id).some(v => v.jour === jour))
+      const admis = aTirer ? await this.sujetsDeBataille() : []
+      const joues = this.sujetsJoues(s.id)
+      const pays = new Set(SUJETS.filter(x => x.famille === 'pays').map(x => x.cle))
+      const lignes = jours.flatMap((jour): { jour: string; sujet: string; general: string | null; voix: number }[] => {
+        const voix = this.voixDe(s.id).filter(v => v.jour === jour)
+        if (voix.length > 0) {
+          const issue = issueDuVote(voix)
+          if (issue) joues.add(issue.sujet)
+          return issue ? [{ jour, ...issue }] : []
+        }
+        // Dans l'ordre des jours : deux jours tirés le même soir ne tirent pas le même thème.
+        const sujet = sujetTireAuSort(s.id, jour, admis.filter(c => !joues.has(c) && !pays.has(c)))
+        if (!sujet) {
+          this.sansTirage.add(`${s.id}|${jour}`)
+          return []
+        }
+        joues.add(sujet)
+        return [{ jour, sujet, general: null, voix: 0 }]
       })
+      if (lignes.length === 0) return
       const res = await this.client.batch(
         [
           ...lignes.map(l => ({
@@ -733,7 +764,7 @@ export class InvasionStore {
   private batailleVue(etat: EtatDeLaSaison, vu: (id: string) => ResistantVu): BatailleVue | null {
     const b = etat.bataille
     if (!b || !b.territoire) return null
-    return { jour: b.jour, territoire: b.territoire, sujet: b.sujet, general: b.general ? vu(b.general) : null, voix: b.voix, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, bonus: b.bonus }
+    return { jour: b.jour, territoire: b.territoire, sujet: b.sujet, general: b.general ? vu(b.general) : null, tiree: b.tiree, voix: b.voix, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, bonus: b.bonus }
   }
 
   /** Le vote de demain en bref, pour le tableau de bord. */
@@ -802,6 +833,7 @@ export class InvasionStore {
         objectif: hier.objectif,
         tombe: hier.tombe,
         general: hier.general ? carte.vu(hier.general) : null,
+        tiree: hier.tiree,
         presents: presents.map(carte.vu),
         autres: hier.resistants.length - presents.length,
       },
@@ -1158,7 +1190,7 @@ export class InvasionStore {
         plaque: s.plaque,
         ouverture: this.ouvertureDe(s),
         batailles: menees.map(
-          (b): BatailleAuQg => ({ jour: b.jour, sujet: b.sujet, general: b.general ? vu(b.general).prenom : null, voix: b.voix, territoire: b.territoire, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, issue: b.issue }),
+          (b): BatailleAuQg => ({ jour: b.jour, sujet: b.sujet, general: b.general ? vu(b.general).prenom : null, voix: b.voix, tiree: b.tiree, territoire: b.territoire, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, issue: b.issue }),
         ),
         demain: jourVote ? { jour: jourVote, propositions: this.propositions(s.id, jourVote).map(p => ({ sujet: p.sujet, voix: p.voix })) } : null,
       })

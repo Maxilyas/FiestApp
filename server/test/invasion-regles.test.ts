@@ -26,6 +26,8 @@ import {
   frontsDeLaFiche,
   frontsOfferts,
   surpriseDuJour,
+  sujetTireAuSort,
+  estTireeAuSort,
   CANDIDATS_DE_LA_SURPRISE,
   ECARTES_DE_LA_SURPRISE,
   JOURS_D_UNE_SURPRISE,
@@ -846,4 +848,23 @@ test('la fiche range la surprise du jour : en troisième, une fois le jour d’u
   assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
   // Laissé sur la surprise du jour : rien ne change.
   assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+})
+
+test('la bataille tirée au sort : semée par la saison et le jour, reconnue sans colonne, jamais l’ouverture', () => {
+  const candidats = ['asterix', 'disney', 'harry-potter', 'dinosaures']
+  // Le même hasard semé : la même saison, le même jour, le même sujet ; rien sans candidat.
+  assert.equal(sujetTireAuSort('noel-2026', '2026-12-21', candidats), sujetTireAuSort('noel-2026', '2026-12-21', [...candidats]))
+  assert.ok(candidats.includes(sujetTireAuSort('noel-2026', '2026-12-21', candidats)!))
+  assert.equal(sujetTireAuSort('noel-2026', '2026-12-21', []), null)
+  const jours = Array.from({ length: 15 }, (_, i) => jourDe(a(i + 2, 12)))
+  assert.ok(new Set(jours.map(j => sujetTireAuSort('noel-2026', j, candidats))).size > 1, 'les jours ne tirent pas tous le même')
+  // Sans Général ni voix, un autre jour que le premier : tirée au sort. L'ouverture, le premier jour : jamais. Une
+  // bataille votée dont le Général est parti garde ses voix : jamais.
+  assert.equal(estTireeAuSort({ jour: jourDe(a(3, 12)), general: null, voix: 0 }, DEBUT), true)
+  assert.equal(estTireeAuSort({ jour: jourDe(a(1, 12)), general: null, voix: 0 }, DEBUT), false)
+  assert.equal(estTireeAuSort({ jour: jourDe(a(3, 12)), general: null, voix: 2 }, DEBUT), false)
+  // Le pli le porte sur la bataille et sa chronique.
+  const etat = etatDeLaSaison(saison(), [], a(3, 9), [bataille(1, undefined, { general: null, voix: 0 }), bataille(3, undefined, { general: null, voix: 0, sujet: 'disney' })])
+  assert.deepEqual(etat.batailles.map(b => [b.jour, b.tiree]), [[jourDe(a(1, 12)), false], [jourDe(a(3, 12)), true]])
+  assert.deepEqual(etat.evenements.filter(e => e.sorte === 'bataille').map(e => e.sorte === 'bataille' && e.tiree === true), [false, true])
 })

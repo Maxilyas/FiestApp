@@ -535,6 +535,27 @@ export function surpriseDuJour(
   return melange[(rangDuJour * TERRITOIRES_A_SURPRISE.length + rangDuTerritoire) % melange.length]
 }
 
+/**
+ * Le thème d'une bataille tirée au sort, quand personne n'a voté la veille (le choix du propriétaire, le 13 décembre
+ * 2026 : « Je veux bien une bataille tirée au sort quand personne n'a voté, sans Général ») : semé par la saison et le
+ * jour, le même hasard semé que la surprise — un redémarrage tire le même —, parmi les candidats que le serveur passe
+ * (les sujets admis à une bataille, moins ceux déjà joués dans la saison et les pays). Null sans candidat : pas de
+ * bataille ce jour-là. Le serveur la fige comme une bataille votée : une base qui change ensuite ne la rebat pas.
+ */
+export function sujetTireAuSort(saison: string, jour: string, candidats: readonly string[]): string | null {
+  if (candidats.length === 0) return null
+  return candidats[Math.floor(hasardSeme(`bataille|${saison}|${jour}`)() * candidats.length)]
+}
+
+/**
+ * Une bataille tirée au sort se reconnaît sans colonne : ni Général ni voix, un autre jour que le premier — l'ouverture,
+ * elle aussi sans Général, se choisit au QG le premier jour, et aucun écran ne doit la dire « tirée au sort ». Une
+ * bataille votée dont le Général a supprimé son profil garde ses voix.
+ */
+export function estTireeAuSort(b: { jour: string; general: string | null; voix: number }, debutDeLaSaison: number): boolean {
+  return b.general === null && b.voix === 0 && b.jour !== jourDe(debutDeLaSaison)
+}
+
 /** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
 export function regleDeLaBataille(anneau: Anneau): RegleDuPalier {
   return { ...regleDeLAnneau(anneau), melange: MELANGE_DE_LA_BATAILLE, sansVraiFaux: false }
@@ -757,7 +778,7 @@ export type EvenementDeLaSaison =
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
   /** La bataille du jour, à minuit : son lieu, son thème et son Général (null : l'ouverture, ou un profil parti). */
-  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: string | null }
+  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: string | null; tiree?: true }
   /** Gagnée, à minuit : ceux qui y étaient. Perdue, « Les Amnésiens ont tenu » — jamais le nom de qui l'a proposée. */
   | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[]; bonus: number }
   | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
@@ -768,6 +789,8 @@ export interface BatailleMenee {
   sujet: string
   general: string | null
   voix: number
+  /** Tirée au sort, personne n'ayant voté la veille (`estTireeAuSort`) : sans Général, et la page le dit. */
+  tiree: boolean
   /** Son lieu ; null quand aucun territoire n'était au front à minuit — pas de bataille ce jour-là. */
   territoire: string | null
   /** Les bonnes réponses données ce jour-là sur son territoire, et celles qu'il fallait. */
@@ -1018,7 +1041,8 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const b = bataillesDuJour.get(jour)
     if (!b) return
     const lieu = lieuDeLaBataille(b)
-    const menee: BatailleMenee = { jour, sujet: b.sujet, general: b.general, voix: b.voix, territoire: lieu, justes: 0, objectif: 0, resistants: [], enAttente: 0, tombe: 0, bonus: b.bonus, issue: lieu ? 'en-cours' : 'sans-lieu' }
+    const tiree = estTireeAuSort(b, saison.debut)
+    const menee: BatailleMenee = { jour, sujet: b.sujet, general: b.general, voix: b.voix, tiree, territoire: lieu, justes: 0, objectif: 0, resistants: [], enAttente: 0, tombe: 0, bonus: b.bonus, issue: lieu ? 'en-cours' : 'sans-lieu' }
     menees.push(menee)
     if (!lieu) return
     const x = territoire(lieu)!
@@ -1031,7 +1055,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       e.escouade = null
     }
     enBataille = { menee, contributions }
-    evenements.push({ sorte: 'bataille', le, jour, territoire: lieu, sujet: b.sujet, general: b.general })
+    evenements.push({ sorte: 'bataille', le, jour, territoire: lieu, sujet: b.sujet, general: b.general, ...(tiree && { tiree: true as const }) })
   }
 
   // Le dénouement, à minuit : la jauge pleine et trois résistants, tout ce qui attendait tombe au bonus de la bataille
@@ -1443,6 +1467,8 @@ export interface BatailleVue {
   territoire: string
   sujet: string
   general: ResistantVu | null
+  /** Tirée au sort, personne n'ayant voté la veille : « tirée au sort » là où l'on nommerait le Général. */
+  tiree: boolean
   voix: number
   justes: number
   objectif: number
@@ -1465,6 +1491,7 @@ export interface DenouementVu {
   objectif: number
   tombe: number
   general: ResistantVu | null
+  tiree: boolean
   presents: ResistantVu[]
   autres: number
 }
@@ -1520,7 +1547,7 @@ export type EvenementVu =
   | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: ResistantVu; repris: number }
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
-  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: ResistantVu | null }
+  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: ResistantVu | null; tiree?: true }
   | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[]; bonus: number }
   | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
 
@@ -1645,9 +1672,11 @@ export interface OuvertureDeLaSaison {
 export interface BatailleAuQg {
   jour: string
   sujet: string
-  /** Le prénom du Général ; null pour l'ouverture, ou un profil supprimé. */
+  /** Le prénom du Général ; null pour l'ouverture, une bataille tirée au sort, ou un profil supprimé. */
   general: string | null
   voix: number
+  /** Tirée au sort, personne n'ayant voté (`estTireeAuSort`) : le QG le dit à la place du Général. */
+  tiree: boolean
   territoire: string | null
   justes: number
   objectif: number
