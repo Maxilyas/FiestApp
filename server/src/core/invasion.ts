@@ -846,6 +846,10 @@ export class InvasionStore {
       ouvertPar: ouvertPar ? vu(ouvertPar) : null,
       tombePar: tombePar ? vu(tombePar) : null,
       resistants: etat.parts.size,
+      batailles: {
+        gagnees: etat.batailles.filter(b => b.issue === 'gagnee').length,
+        livrees: etat.batailles.filter(b => b.issue === 'gagnee' || b.issue === 'tenue').length,
+      },
     }
   }
 

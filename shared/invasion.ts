@@ -1258,6 +1258,11 @@ export interface PlaqueVue extends PlaqueDeLaSaison {
   ouvertPar: ResistantVu | null
   tombePar: ResistantVu | null
   resistants: number
+  /**
+   * Ses batailles du jour, livrées — celles qui ont eu un lieu — et gagnées : « 5 batailles gagnées sur 8 ». Du pli figé
+   * à la fin, comme les héros : rien n'en est écrit.
+   */
+  batailles: { gagnees: number; livrees: number }
 }
 
 /** L'Invasion pour un joueur (`GET /api/campagne/invasion`). */

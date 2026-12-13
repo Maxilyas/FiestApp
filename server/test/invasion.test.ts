@@ -978,6 +978,11 @@ test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée,
     // Le surlendemain, plus rien : sans voix, pas de bataille le 20.
     horloge.t = a(3, 9)
     assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.hier, null)
+    // Arrêtée au QG, la plaque compte ses batailles livrées et gagnées : une sur une — le 20, sans voix, n'en est pas une.
+    const saison = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0]
+    assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)).status, 200)
+    horloge.t += 60_000
+    assert.deepEqual((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.plaque?.batailles, { gagnees: 1, livrees: 1 })
   } finally {
     await banc.close()
   }

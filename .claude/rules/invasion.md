@@ -195,7 +195,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   ni objet de collection (invariant 8). **La plaque nomme ses héros à la
   lecture**, du pli figé à la fin (`plaqueVue`, `vaisseauDeLaSaison`) : la
   plaque écrite en base ne garde que jusqu'où le front est allé — le QG la
-  lit —, et une saison close avant les héros les a aussi.
+  lit —, et une saison close avant les héros les a aussi. Ses batailles de
+  même (`PlaqueVue.batailles`, « 5 batailles gagnées sur 8 » : livrées, celles
+  qui ont eu un lieu ; une plaque d'un serveur d'avant tait la ligne).
 - **Les héros sont un classement comme les autres** (le 10 décembre 2026 :
   « si par exemple il y a 20 personnes ») : le podium peint des trois
   premiers (`surLePodium`, `PodiumDuClassement`), chacun dans son écrin —

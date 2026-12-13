@@ -68,7 +68,7 @@ Rien de plus dans la collection (« Je ne veux pas rajouter de drapeaux ou chose
 
 ## La fin de saison
 
-La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de chaque façon d'aider (« et 9 autres ex æquo »), le merci à tous ceux qui ont mené un assaut, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis la page et son épingle s'en vont jusqu'à la saison suivante.
+La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, ses batailles du jour (« 5 batailles gagnées sur 8 », celles qui ont eu un lieu), qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de chaque façon d'aider (« et 9 autres ex æquo »), le merci à tous ceux qui ont mené un assaut, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis la page et son épingle s'en vont jusqu'à la saison suivante.
 
 ## Les héros
 

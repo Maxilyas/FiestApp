@@ -1174,6 +1174,8 @@ function PlaqueDeLaSaisonVue({ plaque, moi }: { plaque: PlaqueVue; moi: string }
       </h2>
       <b className="inv-plaque-loin">{loin}</b>
       <span className="small muted">{`${plaque.liberes} territoire${plaque.liberes > 1 ? 's' : ''} libéré${plaque.liberes > 1 ? 's' : ''} sur ${TERRES}`}</span>
+      {/* Une plaque d'un serveur d'avant n'en dit rien : la ligne se tait. */}
+      {plaque.batailles && plaque.batailles.livrees > 0 && <span className="small muted">{phraseDesBatailles(plaque.batailles)}</span>}
       {vaisseau.length > 0 && (
         <ul className="inv-plaque-vaisseau">
           {vaisseau.map(v => (
@@ -1211,6 +1213,12 @@ function PlaqueDeLaSaisonVue({ plaque, moi }: { plaque: PlaqueVue; moi: string }
       {plaque.resistants > 0 && <span className="small muted">{merciAuxResistants(plaque.resistants)}</span>}
     </section>
   )
+}
+
+/** « 5 batailles gagnées sur 8 », « 1 bataille gagnée sur 1 », « Aucune bataille gagnée sur 3 ». */
+function phraseDesBatailles({ gagnees, livrees }: { gagnees: number; livrees: number }): string {
+  const s = gagnees > 1 ? 's' : ''
+  return gagnees === 0 ? `Aucune bataille gagnée sur ${livrees}` : `${gagnees} bataille${s} gagnée${s} sur ${livrees}`
 }
 
 /** Qui tient un territoire : le vaisseau-mère au bout, un Colosse sur un bastion, des Amnésiens ailleurs. */
