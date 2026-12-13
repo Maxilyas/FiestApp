@@ -174,9 +174,9 @@ export interface QuizServerOptions {
    */
   phraseInventeeDuSphinx?: string
   /**
-   * Les trois énigmes du Sphinx (`core/troisEnigmes.ts`, le plan du 13 décembre 2026) : éteintes en ligne tant que
-   * leurs écrans ne sont pas faits (`TROIS_ENIGMES_EN_LIGNE`) ; le banc les éteint d'office, pour les épreuves des
-   * visites seul à seul, et les siennes les allument.
+   * Les trois énigmes du Sphinx (`core/troisEnigmes.ts`, le plan du 13 décembre 2026) : allumées en ligne
+   * (`TROIS_ENIGMES_EN_LIGNE`) ; le banc les éteint d'office, pour les épreuves des visites seul à seul, et les
+   * siennes les allument.
    */
   troisEnigmes?: boolean
   /**

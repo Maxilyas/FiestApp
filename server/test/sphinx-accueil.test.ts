@@ -1190,6 +1190,33 @@ test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa
     assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 0, 'aucun mot')
   }))
 
+// Allumées en ligne (le choix du propriétaire du 13 décembre 2026, une fois l'album fait) : un serveur démarré sans
+// réglage — comme `index.ts` — pose la manche, et plus aucune visite seul à seul ; celle qui reste ouverte finit d'abord.
+test('les trois énigmes sont allumées en ligne : sans réglage, la manche ; une visite seul à seul encore ouverte finit d’abord sous ses règles', () =>
+  avecBanc(midi(26), { troisEnigmes: undefined }, async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+    ])
+    // Tom avait une visite d'avant-hier, encore ouverte.
+    base(banc, db =>
+      db
+        .prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le) VALUES (?, ?, ?, ?, 'proposee', 0, '[]', ?)`)
+        .run(idDe(banc, 'tom'), septembre(24), EN_VERS[0].numero, DIVIN_DU_MOMENT, midi(24)),
+    )
+    const chezLea = await leSphinx(banc, c.lea)
+    assert.deepEqual([chezLea.visite, chezLea.manche?.rang], [null, 1], 'plus de visite seul à seul : la manche')
+    const chezTom = await leSphinx(banc, c.tom)
+    assert.deepEqual([chezTom.visite?.jour, chezTom.manche], [septembre(24), undefined], 'sa visite d’avant d’abord')
+    // Il donne sa langue au chat : finie aujourd'hui, rien d'autre ce jour-là ; le lendemain, sa place dans la manche.
+    assert.equal((await geste(banc, c.tom, { geste: 'chat' })).status, 200)
+    assert.equal((await leSphinx(banc, c.tom)).manche, undefined)
+    horloge.t = midi(27)
+    const lendemain = await leSphinx(banc, c.tom)
+    assert.deepEqual([lendemain.visite, lendemain.manche?.rang, !!laSienne(lendemain.manche)], [null, 1, true])
+  }))
+
 // Le rattrapage, dans l'album (le choix du propriétaire du 13 décembre 2026) :
 // qui n'était pas de la manche rattrape son mot — ses trois énigmes, seul, ou
 // le mot tout de suite. Sur la phrase inventée : ses mots se comparent ici

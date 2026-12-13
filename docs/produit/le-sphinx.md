@@ -4,9 +4,9 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
-## Les trois énigmes (prévues ; le serveur, les écrans et l'album sont prêts)
+## Les trois énigmes (depuis le 13 décembre 2026)
 
-Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan, `retours/2026-12-13/les-trois-enigmes/` ; la décision, « Les trois énigmes », `docs/architecture/decisions.md`). Une première idée, l'énigme déchirée en morceaux, n'a jamais été mise en ligne. Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finira sous ses règles, puis le Sphinx ne posera plus que la manche.
+Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan, `retours/2026-12-13/les-trois-enigmes/` ; la décision, « Les trois énigmes », `docs/architecture/decisions.md`). Une première idée, l'énigme déchirée en morceaux, n'a jamais été mise en ligne. Ce qui suit, plus bas, décrit les visites seul à seul, que le Sphinx ne pose plus : une visite encore ouverte finit sous ses règles, puis il ne pose plus que la manche.
 
 - **Trois énigmes entières à la fois, pour tous** — une manche : des devinettes et des charades de 1858, une facile, une moyenne, une difficile.
 - **Une énigme confiée à chaque habitué qui passe**, à tour de rôle : deux par énigme le premier jour, un de plus chaque jour, quatre au plus. On sait qui a la même que soi. Ceux qui ont déjà trouvé la leur viennent après ceux qui n'ont pas encore été tirés.

@@ -209,7 +209,12 @@ comme côté écrans, et le trait de l'album.
   énigmes, seul, trois essais chacune, ou voir le mot tout de suite. Le mot
   y est appris, jamais trouvé. Photographié au téléphone (`rendu-sphinx.ts`,
   le cas `manche`, Nina).
-- **À faire** : allumer les trois énigmes en ligne, le QG.
+- **Allumées en ligne** (le 13 décembre 2026, « Oui, allume les trois
+  énigmes ») : `TROIS_ENIGMES_EN_LIGNE` passe à vrai ; une visite seul à
+  seul encore ouverte finit sous ses règles, puis vient la manche. La
+  préproduction les reçoit à la fusion, la production à sa mise en ligne.
+- **À faire** : le QG de la manche — la page du Sphinx au QG ne compte
+  encore que les visites.
 
 ## Les questions tranchées
 

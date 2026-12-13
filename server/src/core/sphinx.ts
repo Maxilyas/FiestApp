@@ -941,8 +941,8 @@ export interface DepsDuSphinx {
    */
   phraseInventee?: string
   /**
-   * Les trois énigmes allumées (le plan du 13 décembre 2026) : les épreuves et les photos les veulent ; en ligne, elles
-   * attendent leurs écrans (`TROIS_ENIGMES_EN_LIGNE`).
+   * Les trois énigmes allumées (le plan du 13 décembre 2026) : en ligne depuis le même jour (`TROIS_ENIGMES_EN_LIGNE`) ;
+   * le banc les éteint pour les épreuves des visites seul à seul, et les allume pour celles de la manche.
    */
   troisEnigmes?: boolean
 }

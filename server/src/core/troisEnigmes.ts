@@ -18,11 +18,13 @@ import { minuitDe } from '../../../shared/qg'
 import { ENIGMES_PAR_MANCHE, ESSAIS_PAR_HABITUE, JOURS_D_UNE_ENIGME } from '../../../shared/sphinx'
 
 /**
- * Les trois énigmes, allumées en ligne avec leurs écrans (le lot 4 du plan). Éteintes, le Sphinx pose ses visites seul
- * à seul comme avant ; le banc les allume pour ses épreuves (`troisEnigmes`, `QuizServerOptions`). Allumées, il ne pose
- * plus de visite seul à seul : celle qui reste ouverte finit sous ses règles.
+ * Les trois énigmes, allumées en ligne le 13 décembre 2026, leurs écrans et l'album faits (le choix du propriétaire :
+ * « Oui, allume les trois énigmes »). Le Sphinx ne pose plus de visite seul à seul : celle qui reste ouverte finit sous
+ * ses règles, puis vient la manche. Le banc les éteint d'office pour les épreuves des visites (`troisEnigmes`,
+ * `QuizServerOptions`) ; celles de la manche les allument. Repassé à faux, le Sphinx reprendrait ses visites, et les
+ * manches s'arrêteraient où elles en sont.
  */
-export const TROIS_ENIGMES_EN_LIGNE = false
+export const TROIS_ENIGMES_EN_LIGNE = true
 
 /** Le premier jour d'une énigme, deux places : un binôme (le souhait du propriétaire du 12 décembre 2026). */
 export const PLACES_LE_PREMIER_JOUR = 2
