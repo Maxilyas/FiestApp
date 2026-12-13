@@ -645,10 +645,16 @@ function DenouementDeLaBataille({ d, onFini }: { d: DenouementVu; onFini: () => 
               {d.autres > 0 && <li className="inv-denouement-autres">{`et ${d.autres} autre${d.autres > 1 ? 's' : ''}`}</li>}
             </ul>
           )}
-          {d.general && (
+          {d.general ? (
             <p className="inv-denouement-general">
               <AvatarEnLigne de={d.general} /> Général du jour : <b>{d.general.prenom}</b>
             </p>
+          ) : (
+            d.tiree && (
+              <p className="inv-denouement-general">
+                <Icon name="dice" /> Tirée au sort : personne n’avait voté
+              </p>
+            )
           )}
         </div>
         <div className="inv-tuto-pied">
@@ -963,7 +969,8 @@ function LigneDeLaBataille({ b, onOuvrir }: { b: BatailleVue; onOuvrir: () => vo
   const dit = b.justes >= b.objectif && manque ? manque : `${b.justes} / ${b.objectif}`
   return (
     <button type="button" className={'inv-bord-bataille' + (gagnee ? ' pleine' : '')} onClick={onOuvrir}>
-      {b.general ? <AvatarEnLigne de={b.general} /> : <Icon name="swords" />}
+      {/* Tirée au sort, personne n'ayant voté : le dé à la place du Général — jamais pour l'ouverture, choisie au QG. */}
+      {b.general ? <AvatarEnLigne de={b.general} /> : <Icon name={b.tiree ? 'dice' : 'swords'} />}
       <span className="inv-bord-bataille-texte">
         {/* L'espace du bout est insécable : en fin d'un élément de boîte souple, une espace ordinaire disparaît. */}
         <span className="inv-bord-bataille-lieu">{`Bataille · ${territoire(b.territoire)?.court ?? b.territoire} ·\u00a0`}</span>
@@ -972,7 +979,7 @@ function LigneDeLaBataille({ b, onOuvrir }: { b: BatailleVue; onOuvrir: () => vo
       <b className="inv-bord-bataille-jauge">
         {dit}
         <span className="sr-only">
-          {(dit === manque ? '' : ` bonnes réponses : ${manque ?? `gagnée, tout tombera ${tombeAuBonus(b.bonus)} à minuit`}`) + (b.general ? `, Général du jour : ${b.general.prenom}` : '')}
+          {(dit === manque ? '' : ` bonnes réponses : ${manque ?? `gagnée, tout tombera ${tombeAuBonus(b.bonus)} à minuit`}`) + (b.general ? `, Général du jour : ${b.general.prenom}` : b.tiree ? ', tirée au sort' : '')}
         </span>
       </b>
     </button>
@@ -1066,7 +1073,7 @@ function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVot
         {!lu ? (
           !refus && <p className="muted inv-attente">Chargement…</p>
         ) : lu.propositions.length === 0 ? (
-          <p className="card small">Aucun thème proposé pour l’instant : le premier sera peut-être le tien.</p>
+          <p className="card small">Aucun thème proposé pour l’instant. Sans vote ce soir, le thème de demain sera tiré au sort.</p>
         ) : (
           <ol className="inv-propositions">
             {lu.propositions.map(p => (
@@ -1434,11 +1441,13 @@ function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu;
       texte = (
         <>
           {`${laBatailleDe(e.territoire)} · ${nomDuSujet(e.sujet)}`}
-          {e.general && (
+          {e.general ? (
             <>
               {' · le Général du jour : '}
               <b>{e.general.prenom}</b>
             </>
+          ) : (
+            e.tiree && ' · tirée au sort'
           )}
         </>
       )
@@ -2258,7 +2267,7 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
           <li className="or">
             <Icon name="swords" />
             <span>
-              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup ${tombeAuBonus(bataille.bonus)}. Sinon, tout tombe tel quel : rien ne se perd.`}
+              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : bataille.tiree ? ' — tirée au sort : personne n’avait voté' : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup ${tombeAuBonus(bataille.bonus)}. Sinon, tout tombe tel quel : rien ne se perd.`}
             </span>
           </li>
         )}

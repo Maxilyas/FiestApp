@@ -214,6 +214,11 @@ const SPECIALITES: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   Object.entries(SOUS_THEMES).map(([categorie, liste]) => [categorie, new Set(liste.filter(s => s.specialite).map(s => s.cle))]),
 )
 
+/** Ce sous-thème est-il une spécialité de sa catégorie — un savoir de passionné, que les autres croisent peu. */
+export function estUneSpecialite(categorie: string, cle: string): boolean {
+  return !!SPECIALITES.get(categorie)?.has(cle)
+}
+
 /**
  * Le pas d'un sous-thème dans le tour de sa catégorie : ce dont son compte
  * avance chaque fois qu'il passe, le moins avancé passant d'abord. Un pour
@@ -222,7 +227,7 @@ const SPECIALITES: ReadonlyMap<string, ReadonlySet<string>> = new Map(
  * le catalogue ne connaît pas — une base d'essai — avance d'un.
  */
 export function pasDuSousTheme(categorie: string, cle: string): number {
-  return SPECIALITES.get(categorie)?.has(cle) ? TOURS_D_UNE_SPECIALITE : 1
+  return estUneSpecialite(categorie, cle) ? TOURS_D_UNE_SPECIALITE : 1
 }
 
 /**

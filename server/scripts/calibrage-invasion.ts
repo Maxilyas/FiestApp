@@ -23,6 +23,7 @@
 //                                         [--renfort 0.5]
 //                                         [--batailles] [--part 0.5] [--front 0.5] [--objectif 13,10,7,5.5,3.5]
 //                                         [--bonus 2]
+//                                         [--reglage 4]
 //
 // `--renfort` : la part de ceux qui mènent leurs trois assauts qui gagnent
 // aussi leur renfort (`ASSAUTS_DE_RENFORT`, le 12 décembre 2026). Les
@@ -49,6 +50,7 @@ import {
   TERRITOIRES,
   VAISSEAU,
   etatDeLaSaison,
+  lectureDeLaSaison,
   regleDeLAnneau,
   territoire,
   type Anneau,
@@ -89,6 +91,15 @@ const OBJECTIF: Record<Anneau, number> = (() => {
   const lus = process.argv[i + 1].split(',').map(Number)
   return Object.fromEntries(ANNEAUX.map((a, k) => [a, lus[k] ?? OBJECTIF_PAR_TETE[a]])) as Record<Anneau, number>
 })()
+/**
+ * `--reglage J` (le 13 décembre 2026) : au matin du jour J, le réglage que le QG proposerait (`lectureDeLaSaison`) est
+ * appliqué, comme l'administrateur le confirmerait — l'emprise des anneaux que le front n'a pas atteints, pour le reste
+ * de la saison. Le tableau dit en plus les facteurs proposés. `--chaque-matin` : appliqué de même chaque matin à partir
+ * de ce jour-là, comme un administrateur qui confirmerait à chaque visite — la visée ne se compte pas de l'emprise du
+ * jour, et la saison doit finir comme réglée une fois.
+ */
+const REGLAGE = option('reglage', 0)
+const CHAQUE_MATIN = process.argv.includes('--chaque-matin')
 const H = 3_600_000
 const DEBUT = Date.UTC(2026, 11, 18, 23, 0)
 
@@ -124,11 +135,20 @@ interface Issue {
   paliers: (number | null)[]
   /** Les batailles livrées et gagnées (`--batailles`). */
   batailles: { livrees: number; gagnees: number }
+  /** Le premier facteur proposé à partir du matin du jour `--reglage`, et appliqué ; null : rien de proposé. */
+  facteur: number | null
+  /** Combien de réglages ont été appliqués dans la saison (`--chaque-matin` : plus d'un si la lecture change d'avis). */
+  reglages: number
+  /** La reprise par jour lue ce matin-là (`LectureDeLaSaison.parJour`). */
+  parJour: number | null
 }
 
-function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
+function uneSaison(emprise: Record<Anneau, number>, graine: number): Issue {
   const r = hasard(graine)
-  const saison = { debut: DEBUT, fin: DEBUT + JOURS * 24 * H, emprise }
+  const saison = { debut: DEBUT, fin: DEBUT + JOURS * 24 * H, emprise: { ...emprise } }
+  let facteur: number | null = null
+  let reglages = 0
+  let parJour: number | null = null
   const forces = Array.from({ length: VIVIER }, () => FORCES[Math.floor(r() * FORCES.length)])
   const assauts: AssautLu[] = []
   // Une bataille chaque jour, son thème sans importance ici : seul son mélange compte, et son lieu, que le pli fixe.
@@ -137,6 +157,16 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
     : []
   let n = 0
   for (let jour = 0; jour < JOURS; jour++) {
+    if (REGLAGE > 0 && (jour === REGLAGE - 1 || (CHAQUE_MATIN && jour >= REGLAGE))) {
+      const matin = DEBUT + jour * 24 * H + 7 * H
+      const lecture = lectureDeLaSaison(saison, etatDeLaSaison(saison, assauts, matin, batailles), matin)
+      if (jour === REGLAGE - 1) parJour = lecture.parJour
+      if (lecture.proposition && !process.argv.includes('--lire')) {
+        facteur ??= lecture.proposition.facteur
+        reglages += 1
+        saison.emprise = { ...lecture.proposition.emprise }
+      }
+    }
     // Qui vient ce jour-là, et combien d'assauts chacun mène : un, deux, ou les trois.
     const venus = [...forces.keys()].sort(() => r() - 0.5).slice(0, JOUEURS_PAR_JOUR)
     // `--renfort q` : la part de ceux qui mènent leurs trois qui gagnent aussi leur renfort. Le hasard n'est tiré que
@@ -180,6 +210,9 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
       return b ? Math.floor((b.le - DEBUT) / (24 * H)) + 1 : null
     }),
     batailles: { livrees: livrees.length, gagnees: livrees.filter(b => b.issue === 'gagnee').length },
+    facteur,
+    reglages,
+    parJour,
   }
 }
 
@@ -214,6 +247,12 @@ function dire(emprise: Record<Anneau, number>) {
     console.log(`  ${p.objet.padEnd(9)} (${p.liberes ?? 'vaisseau'}) : atteint ${part} % des saisons${jours.length ? `, vers le jour ${mediane(jours)}` : ''}`)
   })
   console.log(`  le vaisseau-mère tombe ${Math.round(vaisseau * 100)} % des saisons`)
+  if (REGLAGE > 0) {
+    const proposes = issues.map(i => i.facteur).filter((f): f is number => f !== null).sort((a, b) => a - b)
+    const rythmes = issues.map(i => i.parJour).filter((f): f is number => f !== null)
+    console.log(`  réglage au matin du jour ${REGLAGE} : proposé ${proposes.length} saisons sur ${issues.length}${proposes.length ? `, facteur de ${proposes[0]} à ${proposes[proposes.length - 1]}, médiane ${mediane(proposes)}` : ''} ; reprise par jour lue : médiane ${mediane(rythmes)}, de ${Math.min(...rythmes)} à ${Math.max(...rythmes)}${process.argv.includes('--lire') ? ' (lue seulement, `--lire`)' : ''}`)
+    if (CHAQUE_MATIN) console.log(`  appliqué chaque matin à partir du jour ${REGLAGE} : ${issues.filter(i => i.reglages > 1).length} saisons sur ${issues.length} réglées plus d’une fois`)
+  }
   return vaisseau
 }
 

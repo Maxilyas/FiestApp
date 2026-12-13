@@ -12436,6 +12436,9 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 
 /* Au QG (`QgInvasion.tsx`) : l'emprise de chaque anneau, un champ chacun. */
 .inv-qg-anneaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 14px; }
+/* La lecture de la saison en cours, au QG : trois lignes, le geste au bout de la dernière — il passe à la ligne au téléphone. */
+.inv-qg-lecture { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.inv-qg-lecture .salon-geste { margin-left: 4px; vertical-align: middle; }
 .inv-qg-anneau { display: flex; flex-direction: column; gap: 4px; }
 .inv-qg-maintenant { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .inv-qg-maintenant input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }

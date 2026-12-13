@@ -318,7 +318,19 @@ Sous « Animer », après le Grand Prix : une **saison** où tout le serveur jou
 - **« Programmer »**, confirmé. Avant son premier jour, **« Modifier »** et **« Retirer »**. Commencée, **« Régler »** ne change plus que l'emprise des anneaux que le front n'a pas encore atteints — si les joueurs vont plus vite ou plus lentement que prévu.
 - **« Commencer maintenant »** : la saison part à l'instant plutôt qu'à minuit, son premier jour aujourd'hui — pour l'essayer en préproduction sans attendre le lendemain. Un jour suffit pour un essai.
 - **« Arrêter »**, sur une saison en cours, confirmé : elle se ferme tout de suite, pour tous. Les assauts s'arrêtent, la carte se fige où elle en est, sa plaque s'écrit ; le butin déjà gagné reste, et rien ne la rouvre. C'est ainsi qu'on referme un essai, et la place se libère pour la vraie saison.
-- **La suivre** : chaque saison dit ses territoires libérés, ses résistants et ses assauts, ses batailles — jour, thème, Général du jour et voix, lieu, jauge et objectif, issue — et, ouverte, les thèmes proposés pour demain ; close, jusqu'où le serveur a repoussé les Amnésiens — c'est sa plaque, que les joueurs lisent dans le volet jusqu'à la saison suivante.
+- **La suivre** : chaque saison dit ses territoires libérés, ses résistants et ses assauts, ses batailles — jour, thème, Général du jour et voix (ou « tirée au sort », quand personne n'avait voté), lieu, jauge et objectif, issue — et, ouverte, les thèmes proposés pour demain ; close, jusqu'où le serveur a repoussé les Amnésiens — c'est sa plaque, que les joueurs lisent dans le volet jusqu'à la saison suivante.
+- **Où elle en est**, la saison en cours : « Jour 3 sur 16 », l'emprise reprise et par jour, et chaque palier du butin — tombé tel jour, ou « vers le jour 12 » à ce rythme, ou « après la fin ». Une projection à rythme constant : une indication, pas une promesse.
+
+### Au troisième jour
+
+Le risque d'une saison est le nombre de joueurs : à dix par jour, l'emprise d'office tient ; à cinq, la carte traîne. Dès le troisième jour, le QG lit la reprise par jour et la compare à celle d'une saison qui tient sa mesure.
+
+1. Lis la ligne « Réglage proposé ». Rien ? C'est que le rythme tient (à moins de 25 % près), que c'est trop tôt, que le front a déjà atteint les anneaux du compagnon, ou que c'est « déjà réglé » — tu l'as appliqué, et le QG ne le repropose pas : ne touche à rien.
+2. Proposé, « la carte traîne : les anneaux 3, 4, 5 à 220 / 260 / 660 d'emprise (× 0,5 l'emprise d'office) » : touche **« Préparer ce réglage »**. Le formulaire « Régler » s'ouvre avec les valeurs proposées déjà écrites ; rien n'est encore changé.
+3. Relis, ajuste si tu veux, puis **« Enregistrer »** et confirme. Seuls les anneaux que le front n'a pas atteints changent ; ce qui est joué ne bouge pas.
+4. Mieux vaut le quatrième jour que le troisième : deux jours de jeu ne disent pas grand-chose — d'une saison à l'autre, à dix joueurs, le rythme lu au quatrième matin va de −14 % à +29 %.
+
+Ce que le réglage peut et ne peut pas (mesuré par `calibrage-invasion.ts --reglage 4`, à lire dans [les barèmes](../reference/baremes.md#le-réglage-du-troisième-jour)) : il ne règle que les anneaux pas encore atteints, et au troisième jour il n'en reste qu'un pour le compagnon — le levier est court, le facteur touche presque toujours une borne, la moitié ou une fois et demie l'emprise d'office. Il ne va jamais plus loin, même appliqué plusieurs jours de suite ; pour alléger davantage, écris tes valeurs dans « Régler ». À cinq joueurs par jour, il sauve le thème, pas le compagnon ; à vingt, tout tombe avant qu'il ne morde.
 
 ## Les soirées
 

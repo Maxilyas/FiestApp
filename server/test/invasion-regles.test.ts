@@ -26,6 +26,17 @@ import {
   frontsDeLaFiche,
   frontsOfferts,
   surpriseDuJour,
+  lectureDeLaSaison,
+  REPRISE_DE_REFERENCE_PAR_JOUR,
+  BORNES_DU_REGLAGE,
+  PAS_DU_REGLAGE,
+  EMPRISE_PAR_ANNEAU,
+  ANNEAUX,
+  type Anneau,
+  sujetTireAuSort,
+  candidatsAuTirage,
+  HORS_DU_TIRAGE,
+  estTireeAuSort,
   CANDIDATS_DE_LA_SURPRISE,
   ECARTES_DE_LA_SURPRISE,
   JOURS_D_UNE_SURPRISE,
@@ -846,4 +857,126 @@ test('la fiche range la surprise du jour : en troisième, une fois le jour d’u
   assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
   // Laissé sur la surprise du jour : rien ne change.
   assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+})
+
+test('la bataille tirée au sort : semée par la saison et le jour, reconnue sans colonne, jamais l’ouverture', () => {
+  const candidats = ['asterix', 'disney', 'harry-potter', 'dinosaures']
+  // Le même hasard semé : la même saison, le même jour, le même sujet ; rien sans candidat.
+  assert.equal(sujetTireAuSort('noel-2026', '2026-12-21', candidats), sujetTireAuSort('noel-2026', '2026-12-21', [...candidats]))
+  assert.ok(candidats.includes(sujetTireAuSort('noel-2026', '2026-12-21', candidats)!))
+  assert.equal(sujetTireAuSort('noel-2026', '2026-12-21', []), null)
+  const jours = Array.from({ length: 15 }, (_, i) => jourDe(a(i + 2, 12)))
+  assert.ok(new Set(jours.map(j => sujetTireAuSort('noel-2026', j, candidats))).size > 1, 'les jours ne tirent pas tous le même')
+  // Ses candidats : les admis, moins les déjà joués, les pays et les thèmes de passionné — personne ne l'a choisie, tout
+  // le serveur la joue. La liste se compare en entier : une spécialité de plus au catalogue s'y lit avant de partir.
+  const tous = SUJETS.map(s => s.cle)
+  const offerts = candidatsAuTirage(tous, new Set(['disney']))
+  assert.ok(!offerts.includes('disney'), 'un thème déjà joué ne se tire pas')
+  assert.ok(offerts.every(c => SUJETS.find(s => s.cle === c)!.famille !== 'pays'), 'aucun pays')
+  assert.deepEqual(
+    [...HORS_DU_TIRAGE].filter(c => SUJETS.find(s => s.cle === c)!.famille !== 'pays').sort(),
+    ['anglais', 'danse', 'equitation', 'espagnol', 'plongee', 'salsa', 'sante'],
+    'les thèmes de passionné que le tirage écarte',
+  )
+  for (const c of ['astronomie', 'harry-potter', 'annees-80', 'francais', 'monuments', 'noel']) assert.ok(offerts.includes(c), `${c} se tire`)
+  // Sans Général ni voix, un autre jour que le premier : tirée au sort. L'ouverture, le premier jour : jamais. Une
+  // bataille votée dont le Général est parti garde ses voix : jamais.
+  assert.equal(estTireeAuSort({ jour: jourDe(a(3, 12)), general: null, voix: 0 }, DEBUT), true)
+  assert.equal(estTireeAuSort({ jour: jourDe(a(1, 12)), general: null, voix: 0 }, DEBUT), false)
+  assert.equal(estTireeAuSort({ jour: jourDe(a(3, 12)), general: null, voix: 2 }, DEBUT), false)
+  // Le pli le porte sur la bataille et sa chronique.
+  const etat = etatDeLaSaison(saison(), [], a(3, 9), [bataille(1, undefined, { general: null, voix: 0 }), bataille(3, undefined, { general: null, voix: 0, sujet: 'disney' })])
+  assert.deepEqual(etat.batailles.map(b => [b.jour, b.tiree]), [[jourDe(a(1, 12)), false], [jourDe(a(3, 12)), true]])
+  assert.deepEqual(etat.evenements.filter(e => e.sorte === 'bataille').map(e => e.sorte === 'bataille' && e.tiree === true), [false, true])
+})
+
+test('le réglage du troisième jour : trop tôt, dans la marge, alléger quand la carte traîne, alourdir quand elle file, rien quand plus rien ne se règle', () => {
+  const s = { debut: DEBUT, fin: FIN, emprise: { ...EMPRISE_PAR_ANNEAU } }
+  // Un état du pli, sa reprise posée à la main : `parJour` est l'emprise reprise par jour écoulé.
+  const avecReprise = (reprise: number, maintenant: number, atteints: readonly Anneau[] = [1, 2]) => {
+    const etat = etatDeLaSaison(s, [], maintenant)
+    let reste = reprise
+    const territoires = new Map(
+      [...etat.territoires].map(([cle, e]) => {
+        const x = territoire(cle)!
+        const pris = x.anneau === 1 ? Math.min(reste, e.max - 1) : 0
+        reste -= pris
+        return [cle, { ...e, emprise: e.max - pris, auFront: atteints.includes(x.anneau) }]
+      }),
+    )
+    return { ...etat, territoires }
+  }
+  const matin = (n: number) => a(n, 7)
+  const ecoules = (n: number) => (matin(n) - DEBUT) / JOUR
+  // Le deuxième jour : la lecture, pas le réglage.
+  const tot = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(2) * 0.4, matin(2)), matin(2))
+  assert.deepEqual([tot.jour, tot.proposition, tot.pourquoi], [2, null, 'trop-tot'])
+  // Au rythme de référence, ou à moins de 25 % de lui : rien à proposer.
+  for (const k of [1, 0.8, 1.2]) {
+    const l = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * k, matin(4)), matin(4))
+    assert.deepEqual([l.proposition, l.pourquoi], [null, 'dans-la-marge'], `rythme × ${k}`)
+  }
+  // À moitié du rythme : alléger les anneaux pas encore atteints — l'anneau 3 et au-delà —, borné, arrondi au pas.
+  const lente = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.5, matin(4)), matin(4))
+  assert.ok(lente.proposition, JSON.stringify(lente))
+  assert.equal(lente.proposition!.facteur, BORNES_DU_REGLAGE.min, 'à moitié du rythme, la borne basse')
+  assert.deepEqual(lente.proposition!.anneaux, [3, 4, 5])
+  assert.deepEqual([lente.proposition!.emprise[1], lente.proposition!.emprise[2]], [EMPRISE_PAR_ANNEAU[1], EMPRISE_PAR_ANNEAU[2]], 'les anneaux atteints ne bougent pas')
+  assert.equal(lente.proposition!.emprise[3], Math.round((EMPRISE_PAR_ANNEAU[3] * 0.5) / 10) * 10)
+  // Le compagnon, à ce rythme, après la fin : la lecture le dit.
+  assert.equal(lente.paliers.find(p => p.objet === 'compagnon')!.jour, null)
+  // Un peu lente, l'anneau 2 pas encore atteint : un facteur entre les bornes, au pas de 0,05. L'anneau 2 atteint, seul
+  // l'anneau 3 porte le réglage, et tout écart hors de la marge touche une borne — le levier est court.
+  const unPeu = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.74, matin(4), [1]), matin(4)).proposition!
+  assert.ok(unPeu.facteur > BORNES_DU_REGLAGE.min && unPeu.facteur < 1, `${unPeu.facteur}`)
+  assert.ok(Math.abs(unPeu.facteur / PAS_DU_REGLAGE - Math.round(unPeu.facteur / PAS_DU_REGLAGE)) < 1e-9)
+  // Qui file : alourdir, jamais au-delà de la borne haute.
+  const vite = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 2, matin(4)), matin(4)).proposition!
+  assert.equal(vite.facteur, BORNES_DU_REGLAGE.max)
+  // Les anneaux du compagnon tous atteints : plus rien ne se règle pour lui.
+  const atteints = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.5, matin(4), [1, 2, 3]), matin(4))
+  assert.deepEqual([atteints.proposition, atteints.pourquoi], [null, 'rien-a-regler'])
+})
+
+test('le réglage du troisième jour vise une emprise : appliqué, il ne se propose plus, et il ne va jamais à rebours', () => {
+  // Le même état, lu sous une autre emprise de saison : la reprise posée à la main ne dépend que de l'anneau 1.
+  const lire = (emprise: Record<Anneau, number>, k: number, atteints: readonly Anneau[] = [1, 2]) => {
+    const s = { debut: DEBUT, fin: FIN, emprise }
+    const maintenant = a(4, 7)
+    const etat = etatDeLaSaison(s, [], maintenant)
+    let reste = REPRISE_DE_REFERENCE_PAR_JOUR * ((maintenant - DEBUT) / JOUR) * k
+    const territoires = new Map(
+      [...etat.territoires].map(([cle, e]) => {
+        const x = territoire(cle)!
+        const pris = x.anneau === 1 ? Math.min(reste, e.max - 1) : 0
+        reste -= pris
+        return [cle, { ...e, emprise: e.max - pris, auFront: atteints.includes(x.anneau) }]
+      }),
+    )
+    return lectureDeLaSaison(s, { ...etat, territoires }, maintenant)
+  }
+  // Une carte qui traîne : la moitié de l'emprise d'office sur ce que le front n'a pas atteint.
+  const premiere = lire({ ...EMPRISE_PAR_ANNEAU }, 0.5)
+  assert.deepEqual([premiere.proposition!.sens, premiere.proposition!.anneaux], ['alleger', [3, 4, 5]])
+  // Appliquée, la lecture suivante vise la même emprise : rien de plus. Calculée de l'emprise du jour, elle proposait
+  // la moitié de la moitié — 440, 220, 110 en trois visites au QG, tant que le front n'avait pas atteint l'anneau.
+  const reglee = premiere.proposition!.emprise
+  assert.equal(reglee[3], EMPRISE_PAR_ANNEAU[3] * BORNES_DU_REGLAGE.min)
+  const seconde = lire(reglee, 0.5)
+  assert.deepEqual([seconde.proposition, seconde.pourquoi], [null, 'deja-regle'])
+  // Un seul anneau s'en écarte encore : lui seul est proposé, les autres gardent leur emprise.
+  const presque = lire({ ...reglee, 4: EMPRISE_PAR_ANNEAU[4] }, 0.5).proposition!
+  assert.deepEqual(presque.anneaux, [4])
+  assert.deepEqual(presque.emprise, reglee)
+  // Jamais à rebours : une saison programmée plus légère que la visée — allégée d'avance pour un petit serveur, ou
+  // réglée plus bas à la main — et qui traîne encore n'est pas ramenée vers l'emprise d'office.
+  const legere = Object.fromEntries(ANNEAUX.map(n => [n, Math.round(EMPRISE_PAR_ANNEAU[n] * 0.4)])) as Record<Anneau, number>
+  assert.deepEqual([lire(legere, 0.3).proposition, lire(legere, 0.3).pourquoi], [null, 'deja-regle'])
+  // Et une saison programmée plus lourde pour un grand serveur, qui file : rien ne l'allège vers la borne haute.
+  const lourde = Object.fromEntries(ANNEAUX.map(n => [n, Math.round(EMPRISE_PAR_ANNEAU[n] * 2.3)])) as Record<Anneau, number>
+  assert.deepEqual([lire(lourde, 2.3).proposition, lire(lourde, 2.3).pourquoi], [null, 'deja-regle'])
+  // Les bornes se comptent de l'emprise d'office : quoi qu'on applique, à la suite, un anneau n'en sort pas.
+  let emprise: Record<Anneau, number> = { ...EMPRISE_PAR_ANNEAU }
+  for (let visite = 0; visite < 5; visite++) emprise = lire(emprise, 0.2).proposition?.emprise ?? emprise
+  for (const n of [3, 4, 5] as const) assert.equal(emprise[n], Math.round((EMPRISE_PAR_ANNEAU[n] * BORNES_DU_REGLAGE.min) / 10) * 10, `l’anneau ${n} après cinq visites`)
 })

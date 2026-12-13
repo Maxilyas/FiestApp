@@ -13,7 +13,9 @@ import {
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
   BASE,
+  JOUR_DU_REGLAGE,
   JOURS_D_UNE_SAISON_MAX,
+  MARGE_DU_REGLAGE,
   NOM_DE_L_ANNEAU,
   PRIX_D_UN_ASSAUT,
   TERRITOIRES,
@@ -22,6 +24,7 @@ import {
   voisinsDe,
   type Anneau,
   type BatailleAuQg,
+  type LectureDeLaSaison,
   type PageDeLInvasionAuQg,
   type SaisonAuQg,
 } from '../../../shared/invasion'
@@ -56,12 +59,55 @@ const ISSUE: Record<BatailleAuQg['issue'], string> = { 'en-cours': 'en cours', g
 
 /** Une bataille de la saison en une ligne : son jour, son thème, son Général et ses voix, son lieu, sa jauge, son issue. */
 function ligneDeBataille(b: BatailleAuQg): string {
-  const qui = b.general ? `Général ${b.general}, ${b.voix} voix` : b.voix > 0 ? `${b.voix} voix` : 'l’ouverture'
+  // Sans Général ni voix : tirée au sort, ou l'ouverture choisie au QG — la vue le dit (`tiree`), jamais deviné ici.
+  const qui = b.general ? `Général ${b.general}, ${b.voix} voix` : b.voix > 0 ? `${b.voix} voix` : b.tiree ? 'tirée au sort' : 'l’ouverture'
   const ou = b.territoire ? territoire(b.territoire)?.court ?? b.territoire : '—'
   return `${jourEnToutesLettres(b.jour, true)} · ${nomDuSujet(b.sujet)} (${qui}) · ${ou} · ${b.justes}/${b.objectif}, ${b.resistants} résistant${b.resistants > 1 ? 's' : ''} · ${ISSUE[b.issue]}`
 }
 
 const ETAT: Record<SaisonAuQg['etat'], string> = { 'a-venir': 'À venir', 'en-cours': 'En cours', close: 'Close' }
+
+const NOM_DU_PALIER: Record<LectureDeLaSaison['paliers'][number]['objet'], string> = { fond: 'le fond (7)', theme: 'le thème (13)', compagnon: 'le compagnon (19)', avatar: 'le vaisseau' }
+const POURQUOI: Record<NonNullable<LectureDeLaSaison['pourquoi']>, string> = {
+  'trop-tot': `Trop tôt pour juger : un réglage se propose à partir du jour ${JOUR_DU_REGLAGE}.`,
+  'dans-la-marge': `Le rythme tient : à moins de ${Math.round(MARGE_DU_REGLAGE * 100)} % de celui d’une saison qui tient sa mesure, rien à régler.`,
+  'rien-a-regler': 'Plus rien à régler pour le compagnon : le front a atteint ses anneaux.',
+  'deja-regle': 'Déjà réglé : les anneaux que le front n’a pas atteints sont à l’emprise que ce rythme demande.',
+}
+
+/**
+ * Où en est la saison en cours, et le réglage du troisième jour (le souhait du propriétaire, le 13 décembre 2026 :
+ * « un réglage prêt pour le troisième jour […] si la carte avance trop lentement ») : la reprise par jour, chaque palier
+ * du butin projeté à ce rythme — une fourchette honnête, pas une promesse —, et le facteur proposé. Rien ne change tout
+ * seul : « Préparer ce réglage » ouvre « Régler » avec les valeurs proposées, l'administrateur confirme.
+ */
+function LectureDuQg({ l, onPreparer }: { l: LectureDeLaSaison; onPreparer: () => void }) {
+  const fr = (n: number) => String(n).replace('.', ',')
+  return (
+    <div className="inv-qg-lecture small">
+      <span>{espacesFines(`Jour ${l.jour} sur ${l.sur} · ${formatNumber(l.reprise)} d’emprise reprise, ${formatNumber(l.parJour)} par jour`)}</span>
+      <span className="muted">
+        {espacesFines(
+          `À ce rythme : ${l.paliers.map(p => `${NOM_DU_PALIER[p.objet]} ${p.atteint ? `tombé le jour ${p.jour}` : p.jour === null ? 'après la fin' : `vers le jour ${p.jour}`}`).join(' · ')}`,
+        )}
+      </span>
+      {l.proposition ? (
+        <span>
+          {/* Les valeurs, pas un facteur seul : il se compte de l'emprise d'office, et l'emprise du jour peut déjà s'en écarter. */}
+          {espacesFines(
+            `Réglage proposé — ${l.proposition.sens === 'alleger' ? 'la carte traîne' : 'la carte file'} : ${l.proposition.anneaux.length > 1 ? 'les anneaux' : 'l’anneau'} ${l.proposition.anneaux.join(', ')} à ${l.proposition.anneaux.map(a => formatNumber(l.proposition!.emprise[a])).join(' / ')} d’emprise (× ${fr(l.proposition.facteur)} l’emprise d’office). `,
+          )}
+          <button type="button" className="salon-geste" onClick={onPreparer}>
+            <Icon name="edit" />
+            Préparer ce réglage
+          </button>
+        </span>
+      ) : (
+        l.pourquoi && <span className="muted">{espacesFines(POURQUOI[l.pourquoi])}</span>
+      )}
+    </div>
+  )
+}
 
 /**
  * L'Invasion au QG (`/admin#invasion`, sous « Animer ») — programmer une
@@ -176,8 +222,9 @@ export function QgInvasion() {
     }
   }
 
-  const reprendre = (s: SaisonAuQg) => {
-    setForm(depuis(s, page))
+  const reprendre = (s: SaisonAuQg, emprise?: Record<Anneau, number>) => {
+    // Le réglage proposé arrive écrit dans le formulaire ; rien ne part avant « Régler ».
+    setForm({ ...depuis(s, page), ...(emprise && { emprise: { ...emprise } }) })
     document.getElementById('invasion-saison')?.scrollIntoView({ block: 'start' })
   }
 
@@ -275,7 +322,7 @@ export function QgInvasion() {
         </label>
         <p className="muted small">
           {espacesFines(
-            'Le premier jour, personne n’a pu voter la veille : son thème se choisit ici. Laissée vide, pas de bataille ce jour-là. Ensuite, chaque jour, les résistants votent celle du lendemain, et un thème ne sert qu’une fois par saison.',
+            'Le premier jour, personne n’a pu voter la veille : son thème se choisit ici. Laissée vide, pas de bataille ce jour-là. Ensuite, chaque jour, les résistants votent celle du lendemain — sans une voix, elle est tirée au sort, sans Général —, et un thème ne sert qu’une fois par saison.',
           )}
         </p>
         <select
@@ -342,6 +389,7 @@ export function QgInvasion() {
                     {s.etat === 'a-venir' && s.ouverture && (
                       <span className="small">{espacesFines(`Bataille d’ouverture : ${nomDuSujet(s.ouverture.sujet)}${s.ouverture.territoire ? `, ${territoire(s.ouverture.territoire)?.nom ?? s.ouverture.territoire}` : ''}`)}</span>
                     )}
+                    {s.lecture && <LectureDuQg l={s.lecture} onPreparer={() => reprendre(s, s.lecture!.proposition!.emprise)} />}
                     {s.batailles.length > 0 && (
                       <details className="inv-qg-batailles">
                         <summary className="small">{`Les batailles · ${s.batailles.filter(b => b.issue === 'gagnee').length} gagnée${s.batailles.filter(b => b.issue === 'gagnee').length > 1 ? 's' : ''} sur ${s.batailles.filter(b => b.issue === 'gagnee' || b.issue === 'tenue').length}`}</summary>
