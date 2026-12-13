@@ -545,3 +545,16 @@ Pour agrandir la base (un lot, sa relecture, son rangement — ou des milliers d
     (`campagne-sujets.test.ts`), comme un univers dans son thème ; une
     facette dit sa fête à elle seule — `noel` à côté de `noel-films` prendrait
     une des trois étiquettes pour rien.
+  - **Un complément lointain rend la moitié de sa commande** (le 13 décembre
+    2026 : « Noël autour du monde » hors d’Europe, le front de Noël des pays
+    lointains de l’Invasion). Wikipédia en français dit peu des Noëls d’Asie,
+    d’Afrique et des Amériques : la page d’un pays coupée à ses premiers
+    signes n’en disait rien — le fichier de faits garde, d’une page générale,
+    son chapeau et ses seuls paragraphes qui nomment la fête. La consigne dit
+    que le fichier est mince et qu’un lot court vaut mieux qu’un fait
+    incertain : 87 écrites sur 104, et la mission du relecteur, plus sévère
+    (deux questions par coutume au plus, pas d’année qu’on ne peut estimer,
+    pas un mot que seul un habitant connaît), en a retiré 30 — 57 rangées.
+    Commande le double de ce qu’il faut. Et Wikipédia freine désormais dès
+    la cinquième page lue à trois secondes d’écart (429, une minute
+    d’attente) : quatre-vingts pages ont pris vingt minutes.

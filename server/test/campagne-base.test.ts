@@ -287,9 +287,16 @@ import { sansAccent } from '../../shared/homonymes'
  * l'hiver (les sports, les pays du froid, les hivers de l'histoire) : 47
  * écrites, 2 retirées, 45 rangées, 30 555 — et trente-quatre questions de
  * plus sous « contes-hiver », par un second tri (La Reine des neiges, Narnia,
- * Scrooge, que le premier n'avait pas cherchés hors de Noël).
+ * Scrooge, que le premier n'avait pas cherchés hors de Noël). Le lendemain,
+ * « Noël autour du monde » hors d'Europe, pour qu'il serve de front de Noël aux
+ * pays lointains de l'Invasion (il n'avait que 26 difficiles) : quatre lots
+ * par continent, surtout des difficiles et des expertes, 87 écrites sur 104
+ * commandées — Wikipédia en français dit peu des Noëls lointains, et les
+ * rédacteurs se sont arrêtés à leurs faits sûrs —, 30 retirées à la relecture
+ * (une coutume en quatre questions, des années et des mots que seul un
+ * habitant connaît, des faits d'histoire sans coutume), 57 rangées, 30 612.
  */
-const AU_MOINS = 30555
+const AU_MOINS = 30612
 
 const { questions, refusees } = lireLaBase()
 
