@@ -56,7 +56,9 @@ import {
   ecartDeJours,
   echeanceDe,
   idDeLEnigme,
+  jourDuRattrapage,
   lireLesTentatives,
+  manchesManquees,
   motDeLaManche,
   placeADonner,
   placesOuvertes,
@@ -916,6 +918,21 @@ test('la place d’un habitué : à son arrivée, à tour de rôle ; les nouveau
   // Une énigme due à changer ne prend personne ; une manche close non plus.
   assert.equal(placeADonner(manche(pleines, six), 'zoe', '2026-09-29', aMidi(29)), null)
   assert.equal(placeADonner(manche(neuve(), [], { closeLe: aMidi(26), issue: 'resolue' }), 'zoe', jour26, aMidi(26)), null)
+})
+
+test('l’album rattrape les manches dont il n’a pas le mot — jamais un mot qu’il connaît déjà', () => {
+  const resolues = [
+    { rang: 1, divin: 'dv:osiris', mot: 4 },
+    { rang: 2, divin: 'dv:osiris', mot: 7 },
+    { rang: 3, divin: 'dv:hecate', mot: 2 },
+  ]
+  const connus = new Set(['dv:osiris|7'])
+  assert.deepEqual(
+    manchesManquees(resolues, (divin, mot) => connus.has(`${divin}|${mot}`)).map(m => m.rang),
+    [1, 3],
+  )
+  assert.deepEqual(manchesManquees(resolues, () => true), [], 'il les a tous')
+  assert.equal(jourDuRattrapage(12, 0), 'rattrapage:12:0')
 })
 
 test('une manche neuve le lendemain de la fin de la précédente ; le mot de tous, un que personne n’a ; une réponse déjà tentée sur la même énigme ; les tentatives se lisent avec méfiance', () => {

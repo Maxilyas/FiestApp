@@ -410,6 +410,63 @@ export interface VerdictDeLaManche {
   phrase: PhraseDuSphinx | null
 }
 
+// ── Le rattrapage, dans l'album ─────────────────────────────────────────────
+//
+// Une manche résolue souffle son mot à ses seuls membres ; qui n'en était pas
+// le rattrape dans l'album, discrètement (le choix du propriétaire du
+// 13 décembre 2026 : « un truc subtil, qui se trouve par exemple dans la
+// collection […] vous n'avez pas encore ce mot, il a été résolu, voulez-vous
+// résoudre les énigmes ? ») — une ligne sous la phrase de son Divin, jamais
+// sur un trait : lequel des mots tous ont trouvé ne se dit pas (invariant 21).
+
+/** Une manche résolue dont il n'a pas le mot, et le Divin dont elle l'a soufflé. */
+export interface RattrapageDuSphinx {
+  manche: number
+  divin: { key: string; nom: string }
+}
+
+/** Une énigme d'une manche qu'il rattrape, seul : sa réponse seulement une fois close — trouvée, ou ses essais finis. */
+export interface EnigmeARattraper {
+  /** Sa place dans la manche, de 1 à 3 : ce que le geste redit. */
+  place: number
+  etat: 'ouverte' | 'resolue' | 'perdue'
+  sorte: 'enigme' | 'charade'
+  vers: string[]
+  essaisRestants: number
+  /** Le livre d'où elle vient ; sa page et son lien seulement avec sa solution. */
+  source: { recueil: string; page?: string; facSimile?: string }
+  numero?: string
+  solution?: string
+  cle?: string
+}
+
+/** Les trois énigmes d'une manche qu'il rattrape, telles qu'il les a laissées. */
+export interface VueDuRattrapage {
+  manche: number
+  divin: { key: string; nom: string }
+  enigmes: EnigmeARattraper[]
+}
+
+/** Ouvrir ses énigmes, répondre à l'une d'elles, ou voir le mot tout de suite. */
+export const GESTES_DU_RATTRAPAGE = ['ouvrir', 'repondre', 'voir'] as const
+export type GesteDuRattrapage = (typeof GESTES_DU_RATTRAPAGE)[number]
+
+/** Ce qu'un geste du rattrapage rend (`POST /api/joueur/sphinx/rattrapage`, `{ manche, geste, place?, reponse? }`). */
+export interface VerdictDuRattrapage {
+  accuse: true
+  verdict?: 'juste' | 'brulant' | 'faux' | 'perdu'
+  /** Une réponse qu'il avait déjà donnée à cette énigme : elle ne coûte pas un second essai. */
+  dejaDite?: true
+  /** Ses trois énigmes, telles qu'elles sont après le geste. */
+  rattrapage: VueDuRattrapage
+  /** Le mot, à lui désormais — ses trois énigmes closes, ou « Le voir tout de suite » —, sa place et son texte. */
+  mot?: { index: number; texte: string }
+  /** La phrase de son Divin, telle qu'il la voit après le geste. */
+  phrase: PhraseDuSphinx | null
+  /** Ce qu'il lui reste à rattraper. */
+  rattrapages: RattrapageDuSphinx[]
+}
+
 /** Ce que `GET /api/joueur/sphinx` rend à un profil : sa page fermée pour lui, rien d'autre ne part. */
 export type LeSphinx = SphinxFerme | SphinxOuvert
 
@@ -435,6 +492,8 @@ export interface SphinxOuvert {
   manche?: MancheDuSphinx
   /** Ce que le Sphinx a à lui dire de ses manches, une fois chaque nouvelle. */
   annonces?: AnnonceDeLaManche[]
+  /** Les manches résolues dont il n'a pas le mot, de la plus ancienne à la dernière : l'album les rattrape. */
+  rattrapages?: RattrapageDuSphinx[]
   /** La phrase du Divin du moment ; null quand tous les Divins sont dévoilés — leur phrase reconstituée, ou descendus. */
   phrase: PhraseDuSphinx | null
   /**

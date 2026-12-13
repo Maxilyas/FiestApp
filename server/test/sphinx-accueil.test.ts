@@ -1189,3 +1189,114 @@ test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa
     )
     assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 0, 'aucun mot')
   }))
+
+// Le rattrapage, dans l'album (le choix du propriétaire du 13 décembre 2026) :
+// qui n'était pas de la manche rattrape son mot — ses trois énigmes, seul, ou
+// le mot tout de suite. Sur la phrase inventée : ses mots se comparent ici
+// sans rien dévoiler.
+const rattraper = (banc: Banc, cookie: string, corps: unknown) =>
+  ecrire(banc.url, '/api/joueur/sphinx/rattrapage', corps, cookie).then(async r => ({ status: r.status, corps: (await r.json()) as any }))
+
+/** Une réponse ne dit le mot nulle part — hors des vers et des solutions, qui disent ce qu'ils veulent. */
+function sansLeMot(reponse: unknown, mot: number, ou: string) {
+  const texte = JSON.stringify(reponse, (cle, valeur) => (['vers', 'solution', 'cle', 'tentatives'].includes(cle) ? undefined : valeur))
+  const leMot = motsDeLaLegende(INVENTEE)[mot].texte
+  assert.ok(!new RegExp(`(^|[^\\p{L}])${leMot}([^\\p{L}]|$)`, 'iu').test(texte), `${ou} : le mot n° ${mot} avant qu’il soit à lui`)
+}
+
+test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’album — ses trois énigmes, seul, ou le mot tout de suite ; appris, jamais trouvé', () =>
+  avecBanc(midi(26), { troisEnigmes: true, phraseInventeeDuSphinx: INVENTEE }, async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+      ['paul', 'Paul'],
+      ['oscar', 'Oscar'],
+    ])
+    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    // Nina n'est pas une habituée : elle n'aura jamais d'énigme, mais son album rattrape les manches comme les autres.
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    joue(banc, 'nina', jours(25, 26))
+    assert.equal((await leSphinx(banc, nina)).rattrapages, undefined, 'rien à rattraper tant que la manche court')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })).status, 404)
+
+    // La manche se résout, une minute entre chaque réponse.
+    const [p1, p2, p3] = (await leSphinx(banc, c.lea)).manche.enigmes
+    horloge.t += 60_000
+    await geste(banc, c.lea, { geste: 'repondre', enigme: p1.id, reponse: enigmeDe(p1).acceptees[0] })
+    horloge.t += 60_000
+    await geste(banc, c.zoe, { geste: 'repondre', enigme: p2.id, reponse: enigmeDe(p2).acceptees[0] })
+    horloge.t += 60_000
+    const fin = await geste(banc, c.paul, { geste: 'repondre', enigme: p3.id, reponse: enigmeDe(p3).acceptees[0] })
+    const mot: number = fin.corps.manche.mot.index
+    horloge.t += 60_000
+
+    // Ses membres ont le mot : rien à rattraper. Oscar, venu trop tard, et Nina, si.
+    assert.equal((await leSphinx(banc, c.lea)).rattrapages, undefined)
+    const chezNina = await leSphinx(banc, nina)
+    assert.deepEqual(chezNina.rattrapages, [{ manche: 1, divin: { key: DIVIN_DU_MOMENT, nom: chezNina.phrase.divin.nom } }])
+    assert.deepEqual([chezNina.phrase.siens, chezNina.phrase.parTous, chezNina.phrase.mots[mot].texte === undefined], [0, 1, true])
+    assert.equal((await leSphinx(banc, c.oscar)).rattrapages.length, 1)
+
+    // Ouvertes : ses trois énigmes, leurs vers, trois essais chacune — rien de leur réponse, ni le mot.
+    assert.equal((await rattraper(banc, nina, { geste: 'ouvrir' })).status, 400, 'sans manche')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 4, reponse: 'x' })).status, 400)
+    const ouvert = await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })
+    assert.equal(ouvert.status, 200, ouvert.corps.error)
+    const r = ouvert.corps.rattrapage
+    assert.deepEqual(
+      [r.manche, r.divin.key, r.enigmes.map((e: any) => [e.place, e.etat, e.essaisRestants])],
+      [1, DIVIN_DU_MOMENT, [[1, 'ouverte', 3], [2, 'ouverte', 3], [3, 'ouverte', 3]]],
+    )
+    const texte = JSON.stringify(ouvert.corps)
+    for (const champ of ['numero', 'solution', 'facSimile', 'acceptees', 'presque', '"mot"']) assert.ok(!texte.includes(champ.startsWith('"') ? champ : `"${champ}"`), `« ${champ} » avant la fin`)
+    sansLeMot(ouvert.corps, mot, 'ouvertes')
+    const [e1, e2, e3] = r.enigmes.map(enigmeDe)
+    assert.deepEqual([e1.numero, e2.numero, e3.numero], [enigmeDe(p1).numero, enigmeDe(p2).numero, enigmeDe(p3).numero], 'les trois que la manche a trouvées')
+
+    // Une fausse coûte un essai, redite rien ; la troisième la perd, et sa solution se dit.
+    const faux = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'Une grenouille' })
+    assert.deepEqual([faux.corps.verdict, faux.corps.rattrapage.enigmes[0].essaisRestants], ['faux', 2])
+    const redite = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'la grenouille !' })
+    assert.deepEqual([redite.corps.verdict, redite.corps.dejaDite, redite.corps.rattrapage.enigmes[0].essaisRestants], ['faux', true, 2])
+    await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'zzz deux' })
+    // Un redémarrage n'y change rien : ses lignes se relisent.
+    await banc.redemarrer()
+    const perdue = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'zzz trois' })
+    const p = perdue.corps.rattrapage.enigmes[0]
+    assert.deepEqual([perdue.corps.verdict, p.etat, p.essaisRestants, p.solution === e1.solution, p.numero === e1.numero], ['perdu', 'perdue', 0, true, true])
+    assert.equal(perdue.corps.mot, undefined, 'deux énigmes encore ouvertes')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: e1.acceptees[0] })).status, 409, 'finie')
+    sansLeMot(perdue.corps, mot, 'une perdue')
+
+    // Les deux autres trouvées : le mot est à elle, appris — à part des siens, jamais trouvé.
+    const deux = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 2, reponse: e2.acceptees[0] })
+    assert.deepEqual([deux.corps.verdict, deux.corps.rattrapage.enigmes[1].etat, deux.corps.mot], ['juste', 'resolue', undefined])
+    const trois = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 3, reponse: e3.acceptees[0] })
+    assert.deepEqual(
+      [trois.corps.verdict, trois.corps.mot.index, trois.corps.mot.texte === motsDeLaLegende(INVENTEE)[mot].texte, trois.corps.phrase.mots[mot].appris, trois.corps.rattrapages],
+      ['juste', mot, true, true, []],
+    )
+    assert.deepEqual(trois.corps.rattrapage.enigmes.map((e: any) => e.etat), ['perdue', 'resolue', 'resolue'])
+    // Ce qui lui manque de chacun a changé : l'aperçu de ceux à qui demander revient refait — six ont le mot, aucun pour elle.
+    assert.deepEqual([trois.corps.phrase.apercuDeQui.combien, trois.corps.phrase.apercuDeQui.pourToi], [6, 0])
+    const apres = await leSphinx(banc, nina)
+    assert.deepEqual([apres.rattrapages, apres.phrase.siens, apres.phrase.appris, apres.phrase.parTous, apres.dejaApparu], [undefined, 0, 1, 1, undefined])
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })).status, 409, 'son mot, elle le lit')
+    // Les mots de tous ne la comptent pas : six trouveurs, ses membres.
+    assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 6)
+
+    // Oscar ne veut pas chercher : le mot tout de suite, sans une énigme.
+    const vu = await rattraper(banc, c.oscar, { manche: 1, geste: 'voir' })
+    assert.deepEqual([vu.status, vu.corps.mot.index, vu.corps.phrase.mots[mot].appris, vu.corps.rattrapages], [200, mot, true, []])
+    assert.ok(vu.corps.rattrapage.enigmes.every((e: any) => e.etat === 'ouverte' && !('solution' in e)), 'leurs réponses restent au livre')
+
+    // Le lendemain, une manche neuve s'ouvre : la première se rattrape encore, à qui ne l'a pas.
+    horloge.t = midi(27)
+    const jade = await inscrireProfil(banc.url, 'jade', 'Jade', '🐙')
+    assert.equal((await missions(banc, c.tom)).sphinx, 'attend')
+    assert.deepEqual((await leSphinx(banc, jade)).rattrapages.map((x: any) => x.manche), [1])
+  }))

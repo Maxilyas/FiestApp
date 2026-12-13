@@ -1117,6 +1117,71 @@ try {
       await photo(page, cas, 'manon-l-album', PETIT)
       await ctx.close()
     }
+
+    // Nina n'en était pas : sous la phrase, une ligne discrète lui dit qu'un mot a été trouvé ; touchée, elle le rattrape —
+    // ses trois énigmes, seule, ou le mot tout de suite (le choix du propriétaire du 13 décembre 2026).
+    horloge.t += 60_000
+    {
+      const nina = await inscrireProfil(banc.url, 'nina-m', 'Nina', '🐼')
+      const lu = await fetch(`${banc.url}/api/joueur/sphinx`, { headers: { Cookie: nina } }).then(x => x.json() as Promise<any>)
+      const r = lu.rattrapages?.[0]
+      if (!r) ratees.push(`${cas} : rien à rattraper pour qui n’en était pas`)
+      else {
+        const { ctx, page } = await telephone({ cookie: nina, ecran: PETIT })
+        await page.goto(`${banc.url}/profil#collection-avatars-divin`)
+        await page.waitForSelector('.album-divins', { timeout: 30000 })
+        await page.waitForTimeout(800)
+        await page.locator(`.album-case[aria-label^="${r.divin.nom}"]`).first().tap()
+        await page.waitForSelector('.album-phrase .rattrapage-ligne', { timeout: 20000 })
+        await page.locator('.rattrapage-ligne').scrollIntoViewIfNeeded()
+        await page.waitForTimeout(800)
+        await photo(page, cas, 'nina-la-ligne', PETIT)
+        await page.locator('.rattrapage-ligne').tap()
+        await page.waitForSelector('.rattrapage-choix', { timeout: 20000 })
+        await page.waitForTimeout(600)
+        await photo(page, cas, 'nina-le-choix', PETIT)
+        await page.getByRole('button', { name: 'Résoudre ses trois énigmes' }).tap()
+        await page.waitForSelector('.rattrapage-enigme', { timeout: 20000 })
+        await page.waitForTimeout(400)
+        await photo(page, cas, 'nina-les-enigmes', PETIT)
+        // Ses énigmes, retrouvées par leurs vers : la page ne reçoit leur réponse qu'une fois closes.
+        const ouvertes = await ecrire(banc.url, '/api/joueur/sphinx/rattrapage', { manche: r.manche, geste: 'ouvrir' }, nina).then(x => x.json() as Promise<any>)
+        const pieceDe = (place: number) => {
+          const e = ouvertes.rattrapage.enigmes.find((x: any) => x.place === place)
+          return DE_LA_MAQUETTE.map(enigme).find(p => p.vers.join('\n') === e.vers.join('\n'))!
+        }
+        const repondre = async (place: number, texte: string, attendu: string) => {
+          const champ = page.locator(`#rattrapage-enigme-${place}`).locator('xpath=..').locator('input')
+          await champ.tap()
+          await champ.fill(texte)
+          await page.locator(`#rattrapage-enigme-${place}`).locator('xpath=..').getByRole('button', { name: 'Répondre' }).tap()
+          await page.waitForFunction(
+            ([p, a]: readonly [number, string]) => !!(globalThis as any).document.querySelector(`#rattrapage-enigme-${p}-essais`)?.textContent?.includes(a),
+            [place, attendu] as const,
+            { timeout: 15000 },
+          )
+          await page.waitForTimeout(300)
+        }
+        await repondre(1, reponses(pieceDe(1)).fausse, 'Ce n’est pas ça')
+        await photo(page, cas, 'nina-une-fausse', PETIT)
+        await repondre(1, reponses(pieceDe(1)).juste, 'Juste')
+        await repondre(2, reponses(pieceDe(2)).juste, 'Juste')
+        await page.locator('#rattrapage-enigme-3').scrollIntoViewIfNeeded()
+        const champ = page.locator('#rattrapage-enigme-3').locator('xpath=..').locator('input')
+        await champ.tap()
+        await champ.fill(reponses(pieceDe(3)).juste)
+        await page.locator('#rattrapage-enigme-3').locator('xpath=..').getByRole('button', { name: 'Répondre' }).tap()
+        await page.waitForSelector('.rattrapage-mot', { timeout: 15000 })
+        await page.waitForTimeout(500)
+        await photo(page, cas, 'nina-le-mot', PETIT)
+        await page.getByRole('button', { name: 'Le voir dans sa phrase' }).tap()
+        await page.waitForSelector('.album-phrase .phrase-appris', { timeout: 15000 })
+        if (await page.locator('.rattrapage-ligne').count()) ratees.push(`${cas} : la ligne reste, le mot rattrapé`)
+        await page.waitForTimeout(1600)
+        await photo(page, cas, 'nina-dans-sa-phrase', PETIT)
+        await ctx.close()
+      }
+    }
   }
 
   writeFileSync(path.join(sortie, 'mesures.json'), JSON.stringify(rapport, null, 2))

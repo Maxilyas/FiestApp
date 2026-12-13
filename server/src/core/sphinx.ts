@@ -18,6 +18,8 @@ import {
   echeanceDe,
   estEnCours,
   jourDeLaManche,
+  jourDuRattrapage,
+  manchesManquees,
   membresDe,
   motDeLaManche,
   ouvrirLaManche,
@@ -27,6 +29,7 @@ import {
   uneMancheNeuvePeutSOuvrir,
   type EnigmeLue,
   type EtatDeLaManche,
+  type MancheResolue,
   type PartDUnMembre,
   type TentativeLue,
 } from './troisEnigmes'
@@ -40,10 +43,17 @@ import { nomsAffiches } from '../../../shared/homonymes'
 import { apparenceDeLAvatar, type AnnonceDeLAdministrateur } from '../../../shared/profil'
 import { lireNombre } from '../../../shared/nombres'
 import {
+  ENIGMES_PAR_MANCHE,
   ERREURS_D_INSCRIPTION_PAR_JOUR,
+  ESSAIS_DU_SPHINX,
   ESSAIS_PAR_HABITUE,
+  GESTES_DU_RATTRAPAGE,
   type AnnonceDeLaManche,
+  type EnigmeARattraper,
   type EnigmeDeLaManche,
+  type GesteDuRattrapage,
+  type RattrapageDuSphinx,
+  type VerdictDuRattrapage,
   type HabitueDuSphinx,
   type MancheDuSphinx,
   type PieceDevoilee,
@@ -906,6 +916,8 @@ export interface DepsDuSphinx {
     | 'entendreLaMancheDuSphinx'
     | 'tenterLaMancheDuSphinx'
     | 'resoudreLaMancheDuSphinx'
+    | 'rattrapageDuSphinx'
+    | 'rattraperUneEnigmeDuSphinx'
   >
   jour: Pick<JourStore, 'activiteDepuis'>
   campagne: Pick<CampagneStore, 'activiteDepuis' | 'amisDe'>
@@ -1671,6 +1683,150 @@ export class Sphinx {
     )
   }
 
+  // ── Le rattrapage, dans l'album ──────────────────────────────────────────
+  //
+  // Une manche résolue souffle son mot à ses membres ; qui n'en était pas le
+  // rattrape dans l'album, à son rythme (le choix du propriétaire du
+  // 13 décembre 2026) : ses trois énigmes, seul, trois essais chacune — le mot
+  // vient quand les trois sont closes, trouvées ou non : rien ne se joue ici
+  // contre personne —, ou le mot tout de suite. Appris, jamais trouvé : un mot
+  // que tous ont déjà, ni les mots de tous ni les crédits ne le comptent.
+
+  /**
+   * Les manches résolues dont il n'a pas le mot : celles dont le mot ne se lit pas sur sa phrase (`phraseDe` — trouvé,
+   * appris, ou la phrase entière à lui). Ni une phrase dévoilée qu'il n'a pas lue : un toucher la lui donne entière,
+   * et l'album le dit déjà. Ni une phrase qui ne se lit pas.
+   */
+  private rattrapagesDe(lignes: readonly LigneDuSphinx[], porte: ReadonlySet<string>): RattrapageDuSphinx[] {
+    const phrases = new Map<string, PhraseDuSphinx | null>()
+    const phrase = (cle: string) => {
+      if (!phrases.has(cle)) phrases.set(cle, this.phraseDe(cle, lignes, porte))
+      return phrases.get(cle)!
+    }
+    const connait = (divin: string, mot: number) => {
+      const p = phrase(divin)
+      return !p || p.aDevoiler === true || p.mots[mot]?.texte !== undefined
+    }
+    return manchesManquees(this.manche?.etat.resolues ?? [], connait).map(m => ({ manche: m.rang, divin: { key: m.divin, nom: leDivin(m.divin)?.nom ?? '' } }))
+  }
+
+  /**
+   * `POST /api/joueur/sphinx/rattrapage`, `{ manche, geste, place?, reponse? }` : ouvrir les trois énigmes d'une manche
+   * qu'il a manquée, répondre à l'une d'elles, ou voir le mot tout de suite. Une écriture à la fois par profil ; sa
+   * ligne n'est écrite que si elle est encore telle qu'il l'a lue. Une réponse qui brûle ne coûte rien, ni une fausse
+   * déjà dite ; la troisième fausse la clôt, perdue, et sa solution se dit. Les trois closes, le mot est à lui.
+   */
+  rattraper(profileId: string, brut: unknown): Promise<VerdictDuRattrapage | RefusDuSphinx> {
+    const corps = (brut ?? {}) as { manche?: unknown; geste?: unknown; place?: unknown; reponse?: unknown }
+    if (!(GESTES_DU_RATTRAPAGE as readonly unknown[]).includes(corps.geste) || !Number.isInteger(corps.manche)) {
+      return Promise.resolve({ refus: 400, error: 'Le Sphinx ne comprend pas ce geste : recharge la page.' })
+    }
+    const geste = corps.geste as GesteDuRattrapage
+    const rang = corps.manche as number
+    const place = Number.isInteger(corps.place) ? (corps.place as number) : 0
+    if (geste === 'repondre' && (place < 1 || place > ENIGMES_PAR_MANCHE)) {
+      return Promise.resolve({ refus: 400, error: 'Le Sphinx ne sait pas de quelle énigme tu parles : recharge la page.' })
+    }
+    const reponse = typeof corps.reponse === 'string' ? tronquer(corps.reponse, REPONSE_MAX) : ''
+    return this.unALaFois(profileId, async (): Promise<VerdictDuRattrapage | RefusDuSphinx> => {
+      if (!this.troisEnigmes) return { refus: 404, error: 'Le Sphinx n’a pas de mot à te faire rattraper.' }
+      await this.pret()
+      const m = this.manche?.etat.resolues?.find(r => r.rang === rang)
+      if (!m) return { refus: 404, error: 'Cette manche n’a pas de mot à rattraper : recharge la page.' }
+      const { pieces, lignes } = await this.deps.profiles.rattrapageDuSphinx(profileId, rang)
+      const porte = new Set(this.deps.profiles.divinsOf(profileId))
+      if (!this.rattrapagesDe(lignes, porte).some(r => r.manche === rang)) return { refus: 409, error: 'Ce mot, tu peux déjà le lire : recharge la page.' }
+      const maintenant = this.deps.maintenant()
+      if (geste === 'ouvrir') return this.verdictDuRattrapage(profileId, m, pieces, lignes, porte, {})
+      if (geste === 'voir') {
+        const apres = await this.deps.profiles.inscrireUnMotDuSphinx(profileId, {
+          divin: m.divin,
+          place: m.mot,
+          juste: true,
+          jourDesErreurs: jourDesErreurs(jourDe(maintenant)),
+          erreursMax: ERREURS_D_INSCRIPTION_PAR_JOUR,
+          quand: maintenant,
+        })
+        return this.verdictDuRattrapage(profileId, m, pieces, apres, porte, {})
+      }
+      const p = pieces.find(x => x.place === place - 1)
+      const piece = p && this.enigme(p.enigme)
+      if (!p || !piece) return { refus: 404, error: 'Cette énigme n’est plus dans le livre du Sphinx : recharge la page.' }
+      const saLigne = lignes.find(l => l.jour === jourDuRattrapage(rang, p.place))
+      if (saLigne && saLigne.etat !== 'proposee') return { refus: 409, error: 'Cette énigme-là est finie : recharge la page.' }
+      const essais = saLigne?.essais ?? 0
+      const reponses = saLigne?.reponses ?? []
+      const lu = lireLaReponse(piece, reponse)
+      if ('refus' in lu) return { refus: 400, error: lu.refus }
+      const verdict = jugerLaReponse(piece, lu.lue)
+      // Comme une visite : une réponse qui brûle ne s'écrit pas, une fausse redite ne coûte pas un second essai.
+      if (verdict === 'brulant') return this.verdictDuRattrapage(profileId, m, pieces, lignes, porte, { verdict })
+      if (verdict === 'faux' && reponses.includes(lu.lue)) return this.verdictDuRattrapage(profileId, m, pieces, lignes, porte, { verdict, dejaDite: true })
+      const apres =
+        verdict === 'juste'
+          ? { etat: 'resolue' as const, essais: essais + 1, reponses }
+          : { etat: essais + 1 >= ESSAIS_DU_SPHINX ? ('perdue' as const) : ('proposee' as const), essais: essais + 1, reponses: [...reponses, lu.lue] }
+      const { ecrit, lignes: ensuite } = await this.deps.profiles.rattraperUneEnigmeDuSphinx(profileId, {
+        rang,
+        place: p.place,
+        enigme: p.enigme,
+        divin: m.divin,
+        mot: m.mot,
+        quand: maintenant,
+        avant: { essais, reponses: reponses.length },
+        apres,
+      })
+      if (!ecrit) return { refus: 409, error: 'Le Sphinx a déjà entendu ce geste : recharge la page.' }
+      return this.verdictDuRattrapage(profileId, m, pieces, ensuite, porte, { verdict: verdict === 'juste' ? 'juste' : apres.etat === 'perdue' ? 'perdu' : 'faux' })
+    })
+  }
+
+  /**
+   * Ce qu'un geste du rattrapage rend : ses trois énigmes telles qu'il les a laissées — la réponse d'une énigme
+   * seulement close, ni numéro, ni clé, ni lien avant (le correctif du 9 décembre 2026) —, le mot s'il est à lui, sa
+   * phrase, et ce qu'il lui reste à rattraper. Le mot à lui, ce qui lui manque de chacun a changé : sa phrase revient
+   * avec l'aperçu de ceux à qui demander, refait comme après un mot inscrit — ses amis lus pour l'ordre des visages.
+   */
+  private async verdictDuRattrapage(
+    profileId: string,
+    m: MancheResolue,
+    pieces: readonly { place: number; enigme: string }[],
+    lignes: readonly LigneDuSphinx[],
+    porte: ReadonlySet<string>,
+    v: Pick<VerdictDuRattrapage, 'verdict' | 'dejaDite'>,
+  ): Promise<VerdictDuRattrapage> {
+    const lue = this.phraseDe(m.divin, lignes, porte)
+    const texte = lue?.mots[m.mot]?.texte
+    const amis = lue && texte !== undefined ? await this.deps.campagne.amisDe(profileId).catch((): string[] => []) : null
+    const phrase = lue && amis ? ((await this.avecQui([lue], profileId, new Set(amis)))[0] ?? lue) : lue
+    const enigmes = pieces.flatMap((p): EnigmeARattraper[] => {
+      const piece = this.enigme(p.enigme)
+      if (!piece) return []
+      const l = lignes.find(x => x.jour === jourDuRattrapage(m.rang, p.place))
+      const etat = l?.etat === 'resolue' ? 'resolue' : l?.etat === 'perdue' ? 'perdue' : 'ouverte'
+      const devoilee = etat === 'ouverte' ? null : this.devoiler(piece)
+      return [
+        {
+          place: p.place + 1,
+          etat,
+          sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
+          vers: piece.vers,
+          essaisRestants: Math.max(0, ESSAIS_DU_SPHINX - (l?.essais ?? 0)),
+          source: devoilee ? devoilee.source : { recueil: laReserve().recueil },
+          ...(devoilee && { numero: devoilee.numero, solution: devoilee.solution, ...(devoilee.cle && { cle: devoilee.cle }) }),
+        },
+      ]
+    })
+    return {
+      accuse: true,
+      ...v,
+      rattrapage: { manche: m.rang, divin: { key: m.divin, nom: leDivin(m.divin)?.nom ?? '' }, enigmes },
+      ...(texte !== undefined && { mot: { index: m.mot, texte } }),
+      phrase,
+      rattrapages: this.rattrapagesDe(lignes, porte),
+    }
+  }
+
   /** Les parts retouchées en mémoire après une écriture qui ne relit pas l'état de tous. */
   private retoucher(retouche: (p: PartDUnMembre) => PartDUnMembre): void {
     const gardee = this.manche
@@ -1782,6 +1938,7 @@ export class Sphinx {
         this.troisEnigmes ? this.vueDeLaManche(profileId, new Set(amis), siennes) : undefined,
       ])
       const annonces = this.troisEnigmes ? this.annoncesDe(profileId, siennes) : []
+      const rattrapages = this.troisEnigmes ? this.rattrapagesDe(siennes, new Set(this.deps.profiles.divinsOf(profileId))) : []
       return {
         habitue: estHabitue(jours),
         joursJoues: jours,
@@ -1789,6 +1946,7 @@ export class Sphinx {
         ...vue,
         ...(manche && { manche }),
         ...(annonces.length > 0 && { annonces }),
+        ...(rattrapages.length > 0 && { rattrapages }),
         phrase,
         reconstituees: reconstituees.flatMap(r => r ?? []),
       }

@@ -29,7 +29,7 @@ import { estScellable, legendaire } from '../../../shared/legendaires'
 import { divin, type DivinDeTous } from '../../../shared/divins'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { aLEclat, brilleChez, eclatChez, type PublicProfileDetail } from '../../../shared/profil'
-import type { ApercuDeQuiADesMots, PhraseDuSphinx, SphinxOuvert } from '../../../shared/sphinx'
+import type { ApercuDeQuiADesMots, PhraseDuSphinx, RattrapageDuSphinx, SphinxOuvert, VerdictDuRattrapage } from '../../../shared/sphinx'
 import { api, motifDe } from '../api'
 import { lirePourLAlbum, type PourLAlbum } from '../sphinx'
 import {
@@ -41,6 +41,7 @@ import {
   type IssueDUneInscription,
 } from './PhraseDuDivin'
 import { FeuilleDeQuiADesMots, QuiADesMotsDeLaPhrase } from './QuiADesMots'
+import { FeuilleDuRattrapage, RattrapageDeLaPhrase } from './RattrapageDuSphinx'
 import { confirmDialog } from './Dialog'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
 
@@ -251,6 +252,8 @@ const LeSphinxDeLAlbum = createContext<{
   inscrit: { cle: string; place: number } | null
   /** « À qui demander » : la feuille de ceux qui ont des mots de cette phrase. */
   ouvrirQui: (cle: string) => void
+  /** Un mot trouvé par les trois énigmes, qu'il n'a pas encore : la feuille qui le rattrape. */
+  ouvrirLeRattrapage: (cle: string) => void
 } | null>(null)
 
 /**
@@ -290,6 +293,7 @@ function SaPhrase({
   inscrire,
   inscrit,
   ouvrirQui,
+  ouvrirLeRattrapage,
 }: {
   cle: string
   sphinx: SphinxOuvert
@@ -301,6 +305,7 @@ function SaPhrase({
   inscrire?: (cle: string, place: number, mot: string) => Promise<IssueDUneInscription>
   inscrit?: { cle: string; place: number } | null
   ouvrirQui?: (cle: string) => void
+  ouvrirLeRattrapage?: (cle: string) => void
 }) {
   // Le trait qu'il a touché pour y inscrire un mot qu'on lui a dit ; juste, le champ s'en va et le mot se retourne.
   const [choisie, setChoisie] = useState<number | null>(null)
@@ -325,6 +330,10 @@ function SaPhrase({
           />
         )}
         <CompteDeLaPhrase phrase={phrase} />
+        {/* Discrète, sous le compte (le choix du propriétaire du 13 décembre 2026) : jamais sur un trait — lequel ne se dit pas. */}
+        {ouvrirLeRattrapage && (
+          <RattrapageDeLaPhrase rattrapages={(sphinx.rattrapages ?? []).filter(r => r.divin.key === cle)} onOuvrir={() => ouvrirLeRattrapage(cle)} />
+        )}
         {ouvrirQui && <QuiADesMotsDeLaPhrase phrase={phrase} onOuvrir={() => ouvrirQui(cle)} />}
       </>
     )
@@ -507,6 +516,7 @@ export function FicheDeLAvatar({
               inscrire={duSphinx?.inscrire}
               inscrit={duSphinx?.inscrit}
               ouvrirQui={duSphinx?.ouvrirQui}
+              ouvrirLeRattrapage={duSphinx?.ouvrirLeRattrapage}
             />
           ) : descente.legende ? (
             <div className="album-phrase">
@@ -543,6 +553,7 @@ export function FicheDeLAvatar({
           inscrire={duSphinx?.inscrire}
           inscrit={duSphinx?.inscrit}
           ouvrirQui={duSphinx?.ouvrirQui}
+          ouvrirLeRattrapage={duSphinx?.ouvrirLeRattrapage}
         />
       )}
       {aLui && (
@@ -762,6 +773,19 @@ export function AlbumDesAvatars({
     }
     setSphinx(s => (s ? { ...s, phrase: s.phrase && avecLui(s.phrase), reconstituees: s.reconstituees.map(avecLui) } : s))
   }
+  // Le rattrapage d'une manche manquée (le choix du propriétaire du 13 décembre 2026) : la feuille de la première qu'il n'a
+  // pas, sur la phrase dont il a touché la ligne. Sa phrase d'après prend la place de celle d'avant, et le mot à lui s'y
+  // retourne, comme un mot inscrit — l'aperçu de ceux à qui demander refait avec lui (ce qui lui manque de chacun a
+  // changé) ; sans mot, le serveur ne le redit pas, la page garde le sien.
+  // Tenu tel qu'il l'a ouvert, pas relu de la liste : le mot à lui, la manche en sort, et la feuille qui le dit resterait sans elle.
+  const [rattrapage, setRattrapage] = useState<RattrapageDuSphinx | null>(null)
+  const ouvrirLeRattrapage = (cle: string) => setRattrapage((sphinx?.rattrapages ?? []).find(r => r.divin.key === cle) ?? null)
+  const apresLeRattrapage = (v: VerdictDuRattrapage) => {
+    const cle = v.rattrapage.divin.key
+    const remplace = (p: PhraseDuSphinx): PhraseDuSphinx => (p.divin.key === cle && v.phrase ? (v.mot ? v.phrase : { ...v.phrase, apercuDeQui: p.apercuDeQui }) : p)
+    setSphinx(s => (s ? { ...s, phrase: s.phrase && remplace(s.phrase), reconstituees: s.reconstituees.map(remplace), rattrapages: v.rattrapages } : s))
+    if (v.mot) setInscrit({ cle, place: v.mot.index })
+  }
   // Venu de la visite : la fiche du Divin s'ouvre, le mot qu'il vient de gagner s'y retourne.
   const [venuDuSphinx] = useState(() => (page === 'divin' ? lirePourLAlbum() : null))
   useEffect(() => {
@@ -815,12 +839,13 @@ export function AlbumDesAvatars({
         <b>{`${NOM_DE_RARETE_D_AVATAR[choisie.rarete]} · ${choisie.acquis} sur ${choisie.total}.`}</b> {CE_QU_ELLE_RANGE[choisie.rarete]}
       </p>
       {/* Ce que le Sphinx dit des Divins, et ceux qui sont descendus, jusqu'à leurs fiches. */}
+      {rattrapage && <FeuilleDuRattrapage rattrapage={rattrapage} onFermer={() => setRattrapage(null)} onVerdict={apresLeRattrapage} />}
       {phraseDeQui && quiOuvert && (
         <FeuilleDeQuiADesMots phrase={phraseDeQui} onFermer={() => setQuiOuvert(null)} onOuvrirLaCarte={ouvrirLaCarte} onLue={apercu => apercuLu(quiOuvert, apercu)} />
       )}
       {carte}
       <LesDivinsDeTous.Provider value={deTous ? { deTous, lire: lireLaLegende, refus: refusDeLaLegende } : null}>
-      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirQui: setQuiOuvert } : null}>
+      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirQui: setQuiOuvert, ouvrirLeRattrapage } : null}>
         <div
           className={'album-avatars' + (choisie.rarete === 'divin' ? ' album-divins' : '')}
           role="tabpanel"

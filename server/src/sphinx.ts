@@ -9,7 +9,10 @@ import { quiEstCe } from './maintenance'
 import { PAGES_FERMABLES } from '../../shared/maintenance'
 
 export interface DepsDesRoutesDuSphinx {
-  sphinx: Pick<Sphinx, 'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire' | 'quiADesMots' | 'divinsDeTous' | 'lireLaLegende' | 'annoncerLaDescente'>
+  sphinx: Pick<
+    Sphinx,
+    'lire' | 'geste' | 'lirePhrase' | 'finir' | 'annoncerLaPhrase' | 'inscrire' | 'rattraper' | 'quiADesMots' | 'divinsDeTous' | 'lireLaLegende' | 'annoncerLaDescente'
+  >
   profiles: ProfileStore
   auth: AuthStore
   maintenance: Maintenance
@@ -114,6 +117,21 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
       const profil = await profilDe(req, res)
       if (!profil) return
       const issue = await deps.sphinx.inscrire(profil.id, req.body)
+      if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
+      else res.json(issue)
+    }),
+  )
+
+  // Le mot d'une manche qu'il a manquée, rattrapé dans l'album (`{ manche, geste, place?, reponse? }` ; le choix du
+  // propriétaire du 13 décembre 2026 : résoudre ses trois énigmes soi-même, ou voir le mot tout de suite). Un mot qu'il
+  // lit déjà se refuse (409). Sa porte se ferme avec la page (`PORTES_DES_PAGES.sphinx`).
+  app.post(
+    '/api/joueur/sphinx/rattrapage',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const issue = await deps.sphinx.rattraper(profil.id, req.body)
       if ('refus' in issue) res.status(issue.refus).json({ error: issue.error })
       else res.json(issue)
     }),

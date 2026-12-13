@@ -4,7 +4,7 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
-## Les trois énigmes (prévues ; le serveur et les écrans sont prêts, l'album vient)
+## Les trois énigmes (prévues ; le serveur, les écrans et l'album sont prêts)
 
 Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan, `retours/2026-12-13/les-trois-enigmes/` ; la décision, « Les trois énigmes », `docs/architecture/decisions.md`). Une première idée, l'énigme déchirée en morceaux, n'a jamais été mise en ligne. Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finira sous ses règles, puis le Sphinx ne posera plus que la manche.
 
@@ -16,6 +16,7 @@ Les habitués se partageaient leurs énigmes, réponses comprises, et les mots a
 - **Les trois résolues, le même mot pour tous les membres de la manche** — un mot que personne n'avait dans la phrase du Divin du moment. La suivante s'ouvre le lendemain.
 - **La première fois, le Sphinx en colère dit la règle**, et l'on ne peut pas passer ; ensuite, une phrase courte et un Sphinx calme (le choix du propriétaire du 13 décembre 2026).
 - La réponse d'une énigme ne part qu'à ses membres ; son numéro, son livre et le lien de sa page avec elle, comme ceux d'une visite.
+- **Qui n'était pas de la manche la rattrape dans l'album**, habitué ou non (le choix du propriétaire du 13 décembre 2026 : « un truc subtil, qui se trouve par exemple dans la collection ») : plus bas, « Dans l'album ».
 
 ## Qui il visite, et quand
 
@@ -101,6 +102,8 @@ La page des Divins de « Ma collection » (`/profil#collection-avatars-divin`) m
 - **Pour tout profil**, habitué ou non : un ami peut lui dire ses mots. Sur la phrase du Divin du moment, et sur une phrase retrouvée par tous qu'il n'a pas encore choisi de lire — à son rythme, il peut la compléter mot à mot.
 
 Le Sphinx, après un mot soufflé, le dit aussi : « Demande-leur : dans ton album, tu inscriras leurs mots sur ta phrase. »
+
+**Le mot d'une manche qu'il a manquée** (le choix du propriétaire du 13 décembre 2026, « la ligne discrète sous la phrase ») : sous le compte de la phrase, une ligne sans cadre — le médaillon du Sphinx, « Un mot a été trouvé », et en or « tu ne l'as pas encore » —, jamais sur un trait : lequel des mots tous ont trouvé ne se dit pas. Touchée, la feuille « Le mot des trois énigmes » propose **« Résoudre ses trois énigmes »** — les trois que la manche a trouvées, seul, à son rythme, trois essais chacune ; une réponse qui brûle ou une fausse redite ne coûte rien ; ratée trois fois, sa réponse se dit — ou **« Voir le mot tout de suite »**. Ses trois énigmes finies, trouvées ou non, le mot est à lui : il se retourne en argent dans sa phrase, appris comme un mot qu'on lui a dit, et la ligne s'en va. Rouverte, la feuille reprend où il en était. Pour tout profil, habitué ou non ; ni sur une phrase dévoilée qu'il n'a pas lue — un toucher la lui donne entière.
 
 ## Le son, le mouvement, la lecture
 

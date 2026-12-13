@@ -721,3 +721,29 @@ test('les trois énigmes : la règle en colère à qui connaît le Sphinx, sans 
   for (const regle of ['.sx-colere .sx-voile', '.sx-colere .sx-rayons', '.sx-colere .sx-sphinx', '.sx-colere .sx-boite']) assert.ok(feuille.includes(regle), regle)
   assert.match(feuille, /\.sx-colere:not\(\.sx-calme\) \.sx-sphinx canvas \{ animation: sx-gronde/, 'sous moins de mouvement, le rouge seul')
 })
+
+// Le rattrapage, dans l'album (le choix du propriétaire du 13 décembre 2026 : « la ligne discrète sous la phrase »).
+test('le rattrapage : une ligne discrète sous la phrase, jamais sur un trait ; ses énigmes, un champ chacune sans focus, leur réponse une fois closes', async () => {
+  const ligne = blancs(await rendu('components/RattrapageDuSphinx.tsx', 'RattrapageDeLaPhrase', { rattrapages: [{ manche: 3, divin: { key: 'dv:osiris', nom: 'Osiris' } }], onOuvrir: () => {} }))
+  assert.match(ligne, /class="rattrapage-ligne" aria-haspopup="dialog"/)
+  assert.match(ligne, /Un mot a été trouvé[\s\S]*tu ne l’as pas encore/)
+  assert.match(ligne, /aria-label="Un mot de cette phrase a été trouvé par les trois énigmes du Sphinx, et tu ne l’as pas encore : le rattraper"/)
+  assert.match(blancs(await rendu('components/RattrapageDuSphinx.tsx', 'RattrapageDeLaPhrase', { rattrapages: [{ manche: 3 }, { manche: 4 }], onOuvrir: () => {} })), /2 mots ont été trouvés[\s\S]*tu ne les as pas encore/)
+  assert.equal(await rendu('components/RattrapageDuSphinx.tsx', 'RattrapageDeLaPhrase', { rattrapages: [], onOuvrir: () => {} }), '', 'rien à rattraper : rien')
+  // Sous le compte de la phrase, à part de ses traits : lequel des mots tous ont trouvé ne se dit pas (invariant 21).
+  const album = lire('client/src/components/AlbumDesAvatars.tsx')
+  assert.ok(album.indexOf('<RattrapageDeLaPhrase') > album.indexOf('<CompteDeLaPhrase phrase={phrase} />'), 'sous le compte')
+  assert.ok(!lire('client/src/components/PhraseDuDivin.tsx').includes('rattrapage'), 'rien sur un trait')
+  assert.ok(!importsStatiques(path.join(client, 'components/RattrapageDuSphinx.tsx')).has(path.join(client, 'components/Sphinx.tsx')), 'l’album n’emporte pas la visite')
+
+  const ouverte = { place: 2, etat: 'ouverte', sorte: 'charade', vers: ['Mon premier est un vers', 'Mon tout est un autre'], essaisRestants: 2, source: { recueil: 'Un livre (X), 1858' } }
+  const champ = blancs(await rendu('components/RattrapageDuSphinx.tsx', 'EnigmeDuRattrapage', { e: ouverte, reponse: '', onReponse: () => {}, onRepondre: () => {}, enCours: false }))
+  assert.match(champ, /Charade 2/)
+  assert.match(champ, /aria-label="Ta réponse à l’énigme 2"/)
+  assert.ok(!/autofocus/i.test(champ), 'le clavier ne monte pas de lui-même')
+  assert.match(champ, /Encore 2 essais/)
+  for (const champDeReponse of ['solution', 'C’était', 'Trouvée', 'La réponse']) assert.ok(!champ.includes(champDeReponse), champDeReponse)
+  const perdue = blancs(await rendu('components/RattrapageDuSphinx.tsx', 'EnigmeDuRattrapage', { e: { ...ouverte, etat: 'perdue', essaisRestants: 0, solution: 'La lune', cle: 'La-lune' }, reponse: '', onReponse: () => {}, onRepondre: () => {}, dit: 'Plus d’essai : voici sa réponse.', enCours: false }))
+  assert.match(perdue, /La réponse : « La lune »[\s\S]*La-lune[\s\S]*Plus d’essai : voici sa réponse\./)
+  assert.ok(!perdue.includes('<input'), 'close, plus de champ')
+})

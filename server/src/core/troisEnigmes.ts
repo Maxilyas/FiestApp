@@ -98,7 +98,28 @@ export interface EtatDeLaManche {
   parts: readonly PartDUnMembre[]
   /** Les pièces déjà posées à quelqu'un — seul à seul, dans une manche, ou comptées pour vues — : jamais reposées. */
   posees: ReadonlySet<string>
+  /** Les manches résolues qui ont soufflé un mot, de la première à la dernière : ce que l'album rattrape (lu avec elle). */
+  resolues?: readonly MancheResolue[]
 }
+
+/** Une manche résolue, telle que le rattrapage la lit : son rang, et le mot qu'elle a soufflé à ses membres. */
+export interface MancheResolue {
+  rang: number
+  divin: string
+  mot: number
+}
+
+/** Le jour de sa ligne de rattrapage d'une énigme d'une manche manquée : `rattrapage:12:0`, sa place de 0 à 2. */
+export const jourDuRattrapage = (rang: number, place: number) => `rattrapage:${rang}:${place}`
+
+/**
+ * Les manches dont il n'a pas le mot (le plan du 13 décembre 2026, « Dans l'album, discrètement ») : il n'en était pas,
+ * ou n'était plus là — un mot qu'il connaît déjà, trouvé, appris ou lu, ne se rattrape pas. L'album le dit d'une ligne
+ * sous la phrase, jamais sur un trait : quel mot tous ont trouvé ne se dit pas (invariant 21, le choix du propriétaire du
+ * 13 décembre 2026).
+ */
+export const manchesManquees = (resolues: readonly MancheResolue[], connait: (divin: string, mot: number) => boolean): MancheResolue[] =>
+  resolues.filter(m => !connait(m.divin, m.mot))
 
 /** L'identifiant d'une énigme de manche : de quoi la retrouver sans compteur, le même sur deux serveurs. */
 export const idDeLEnigme = (manche: number, place: number, generation: number) => manche * 100 + place * 10 + generation

@@ -202,8 +202,14 @@ comme côté écrans, et le trait de l'album.
   d'aujourd'hui, le choix du propriétaire —, sans rien pour la passer, puis
   un Sphinx calme et court. Photographiés au téléphone (`rendu-sphinx.ts`,
   le cas `manche`).
-- **À faire** : le trait de l'album et ses énigmes à résoudre seul — puis
-  les trois énigmes s'allument en ligne —, le QG.
+- **L'album** (le 13 décembre 2026) : une ligne discrète sous la phrase,
+  plutôt que le trait du mot — le choix du propriétaire, « la ligne
+  discrète sous la phrase » : marquer le trait aurait dit lequel des mots
+  tous ont trouvé (invariant 21) —, puis la feuille : résoudre ses trois
+  énigmes, seul, trois essais chacune, ou voir le mot tout de suite. Le mot
+  y est appris, jamais trouvé. Photographié au téléphone (`rendu-sphinx.ts`,
+  le cas `manche`, Nina).
+- **À faire** : allumer les trois énigmes en ligne, le QG.
 
 ## Les questions tranchées
 
