@@ -698,6 +698,10 @@ export class InvasionStore {
     if (!jour) throw new Error('La saison finit cette nuit : plus de bataille à voter')
     if (typeof sujet !== 'string' || !sujetParCle(sujet) || !SUJETS.some(x => x.cle === sujet)) throw new Error('Ce thème n’existe pas')
     const [etat, assauts, admis] = await Promise.all([this.etatDe(s, lue), this.deps.campagne.sesAssauts(profileId, s.id, minuitDe(lue)), this.sujetsDeBataille()])
+    // Lus après la carte, qui fige la bataille du jour s'il le faut : à la première lecture d'après minuit, le thème qui
+    // vient de l'emporter ne se revote pas pour demain — dit tel quel, avant « pas assez de questions », que la liste des
+    // admis, qui l'écarte, dirait sinon. Relu sous le verrou plus bas.
+    if (this.sujetsJoues(s.id).has(sujet)) throw new Error('Ce thème a déjà eu sa bataille cette saison : choisis-en un autre')
     const peutVoter = this.aUneVoix(etat, assauts, profileId)
     if (!peutVoter) throw new Error('Mène un assaut pour voter')
     if (!admis.includes(sujet)) throw new Error('Ce thème n’a pas assez de questions pour une bataille : choisis-en un autre')

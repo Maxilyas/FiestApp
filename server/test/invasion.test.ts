@@ -18,6 +18,7 @@ import { compteDeLaCollection } from '../../shared/collection'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
+import type { Categorie } from '../../shared/categories'
 import { BRANCHES } from '../../shared/branches'
 import { RANG_DES_TROIS } from '../../shared/missions'
 import {
@@ -51,29 +52,35 @@ const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24
 /**
  * Quarante questions par pays d'Europe de l'Ouest — sept, de quoi atteindre le premier palier du butin —, étiquetées comme
  * la base livrée ; et trois univers pour les batailles : Astérix, Harry Potter et Disney à vingt-cinq faciles et vingt-cinq
- * moyennes — de quoi tenir quatre fois le mélange d'une bataille —, Pokémon à dix moyennes seulement.
+ * moyennes — de quoi tenir quatre fois le mélange d'une bataille —, Pokémon à dix moyennes seulement. Les univers ont
+ * chacun leur catégorie et répondent en lettres : une difficulté de 1 à 3 part de la part mesurée sur sa famille — sa
+ * catégorie et sa difficulté, ou, pour une réponse à chiffres, les nombres de toutes les catégories (`formeDeReponse`).
+ * À chiffres et en Géographie comme les pays, les assauts de la veille déplaçaient les marches de Disney — toutes faciles,
+ * ou toutes moyennes, selon ce que le tirage avait fait répondre : « pas assez de questions » au vote, une fois sur six.
  */
 function baseDeLInvasion(): BaseDeLaCampagne {
-  const sujets: [string, number, (i: number) => number][] = [
-    ...['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].map((pays): [string, number, (i: number) => number] => [pays, 40, i => [1, 2, 3][i % 3]]),
-    ['asterix', 50, i => (i % 2 ? 3 : 1)],
-    ['harry-potter', 50, i => (i % 2 ? 3 : 1)],
-    ['disney', 50, i => (i % 2 ? 3 : 1)],
-    ['pokemon', 35, i => (i < 10 ? 3 : 1)],
+  type Sujet = [string, number, (i: number) => number, Categorie]
+  const sujets: Sujet[] = [
+    ...['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].map((pays): Sujet => [pays, 40, i => [1, 2, 3][i % 3], 'Géographie']),
+    ['asterix', 50, i => (i % 2 ? 3 : 1), 'Arts & lettres'],
+    ['harry-potter', 50, i => (i % 2 ? 3 : 1), 'Cinéma & séries'],
+    ['disney', 50, i => (i % 2 ? 3 : 1), 'Musique'],
+    ['pokemon', 35, i => (i < 10 ? 3 : 1), 'Jeux & pop culture'],
   ]
-  const questions = sujets.flatMap(([pays, combien, difficulte], p) =>
+  const questions = sujets.flatMap(([pays, combien, difficulte, categorie], p) =>
     Array.from({ length: combien }, (_, i) => {
       const n = p * 100 + i
-      const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${n}`)
+      const marque = categorie === 'Géographie' ? String(n) : [...String(n)].map(c => 'abcdefghij'[Number(c)]).join('')
+      const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${marque}`)
       const lu = lireQuestionDeLaBase({
         // Huit caractères, comme toute question de la base.
         id: `inv${String(n).padStart(5, '0')}`,
         texte: `Question d'essai ${n} sur ce pays : laquelle est la bonne ?`,
-        reponses: [`Bonne ${n}`, ...autres.slice(0, 3)],
+        reponses: [`Bonne ${marque}`, ...autres.slice(0, 3)],
         bonne: 0,
         anecdote: null,
-        categorie: 'Géographie',
-        sousTheme: SOUS_THEMES['Géographie'][0].cle,
+        categorie,
+        sousTheme: SOUS_THEMES[categorie][0].cle,
         etiquettes: [pays],
         difficulte: difficulte(i),
         ageMin: 10,
