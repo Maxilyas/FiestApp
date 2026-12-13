@@ -520,7 +520,21 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   l'achat (380 sans bataille ; une fiche à deux fronts, les Pays-Bas,
   328) ; l'escouade s'y tait ce jour-là. La fin d'un assaut sur son lieu dit
   ce qui « tombera à minuit, ×2 si elle est gagnée », et ce qui lui manque
-  encore (« encore 3 bonnes réponses et un résistant »), au lieu de « −0 ». La feuille du vote ouvre la feuille du choix de la campagne
+  encore (« encore 3 bonnes réponses et un résistant »), au lieu de « −0 ».
+  **Le lendemain, la carte du dénouement** (`DenouementDeLaBataille`,
+  `VueDeLInvasion.hier`, `DenouementVu`) : à la première visite du jour,
+  après le tutoriel, la carte au repos — jamais par-dessus un assaut ou une
+  fiche, ni une feuille ouverte par son adresse —, sur le voile du tutoriel
+  (`.inv-tuto-voile`, qui retire le décor du thème ; sous « moins de
+  mouvement », sa dernière image). Le coup qu'elle montre est l'emprise que
+  le dénouement a fait tomber, lue sur l'emprise même (`BatailleMenee.tombe`,
+  dans le pli) ; ceux qui y étaient, dix au plus (`PRESENTS_MONTRES`), se
+  lisent avec la carte (`territoiresVus`, `autres`) — leur marque est la
+  sienne. **Retenue sur le téléphone** (`invasion:denouement-vu`, sous
+  try/catch), pas au serveur comme le tutoriel : un dénouement par jour, et
+  le redire sur un autre appareil ne coûte rien. `rendu-invasion.ts` la
+  photographie, sort en erreur si elle défile en 360 × 640 ou revient une
+  fois refermée. La feuille du vote ouvre la feuille du choix de la campagne
   réduite aux sujets admis, à sa place — jamais deux voiles.
 - **Mesurée, elle n'est pas neutre** (`calibrage-invasion.ts --batailles`,
   le 13 décembre 2026, dix joueurs par jour, la moitié des assidus à leur

@@ -42,6 +42,7 @@ import { BarreDEpreuve } from './Sentiers'
 import { FigureDeLInvasion, type Occupant } from '../components/FigureDeLInvasion'
 import { MondeDeLInvasion, type PiloteDuMonde } from '../components/MondeDeLInvasion'
 import { TutorielDeLInvasion } from './TutorielDeLInvasion'
+import { useModale } from '../modale'
 import { RevoirLArrivee } from '../components/RevoirLArrivee'
 import { iconeDuSujet } from '../iconeDuSujet'
 import { PAGE_DE_L_INVASION } from '../../../shared/depart'
@@ -81,6 +82,7 @@ import {
   type BatailleDeDemain,
   type BatailleVue,
   type CategorieDeHeros,
+  type DenouementVu,
   type EvenementVu,
   type HerosDeLaSaison,
   type ObjetDuButin,
@@ -313,6 +315,16 @@ export function PageDeLInvasion() {
       setVueBrute({ ...vue, tutorielVu: true })
       void api.campagne.invasion.tutoriel().catch(() => {})
     }
+  }
+  // Le dénouement de la bataille d'hier, à la première visite du jour, après le tutoriel : retenu sur ce téléphone, un
+  // dénouement par jour. Pas pendant un assaut, ni par-dessus une fiche — seulement la carte au repos.
+  const [hierVu, setHierVu] = useState(denouementVu)
+  const cleDuDenouement = vue?.hier && vue.saison ? `${vue.saison.id}|${vue.hier.jour}` : null
+  const hierAMontrer = !!vue && !!cleDuDenouement && cleDuDenouement !== hierVu && (vue.tutorielVu || !vue.ouverte) && ecran.e === 'carte' && !panneau
+  const finirLeDenouement = () => {
+    if (!cleDuDenouement) return
+    setHierVu(cleDuDenouement)
+    retenirLeDenouement(cleDuDenouement)
   }
   // Préchargée avec la page (`donneesDeDepart`) : c'est ici, à l'ouverture, qu'elle se reprend.
   const relire = () =>
@@ -557,7 +569,95 @@ export function PageDeLInvasion() {
         onTuto={() => setTuto(true)}
       />
       {tuto && <TutorielDeLInvasion onFini={finirLeTuto} />}
+      {!tuto && hierAMontrer && vue.hier && <DenouementDeLaBataille d={vue.hier} onFini={finirLeDenouement} />}
     </>
+  )
+}
+
+const CLE_DU_DENOUEMENT_VU = 'invasion:denouement-vu'
+
+/** Le dénouement que ce téléphone a déjà raconté (`saison|jour`) ; sans stockage, aucun — il se redira à la page suivante. */
+function denouementVu(): string | null {
+  try {
+    return localStorage.getItem(CLE_DU_DENOUEMENT_VU)
+  } catch {
+    return null
+  }
+}
+
+function retenirLeDenouement(cle: string): void {
+  try {
+    localStorage.setItem(CLE_DU_DENOUEMENT_VU, cle)
+  } catch {
+    // Cookies bloqués : la page le retient seule, le temps de sa visite.
+  }
+}
+
+/**
+ * La carte du dénouement, à la première visite du lendemain : la bataille d'hier gagnée (« La bataille de Grèce :
+ * gagnée ! ») ou tenue (« Les Amnésiens ont tenu la Grèce » — jamais le nom de qui l'a proposée), le coup tombé à
+ * minuit sur son ennemi, ceux qui y étaient et le Général du jour. Plein écran, sur le voile du tutoriel — qui retire
+ * le décor du thème (règle `css.md`) — et comme lui, sous « moins de mouvement », sa dernière image.
+ */
+function DenouementDeLaBataille({ d, onFini }: { d: DenouementVu; onFini: () => void }) {
+  const boite = useRef<HTMLDivElement>(null)
+  useModale(boite, onFini)
+  const gagnee = d.issue === 'gagnee'
+  const titre = gagnee ? `${laBatailleDe(d.territoire)} : gagnée !` : `Les Amnésiens ont tenu ${dansUnePhrase(nomDe(d.territoire))}`
+  return (
+    <div className="inv-tuto-voile">
+      <div ref={boite} className={'inv-tuto inv-denouement' + (gagnee ? ' gagnee' : '')} role="dialog" aria-modal="true" aria-label={titre} tabIndex={-1}>
+        <div className="inv-tuto-carte">
+          <span className="inv-tuto-numero">La bataille d’hier</span>
+          <div className="inv-denouement-scene" aria-hidden="true">
+            <FigureDeLInvasion qui={occupantDe(d.territoire)} className="inv-denouement-ennemi" />
+            {gagnee ? (
+              <b className="inv-denouement-coup">
+                <Icon name="swords" />
+                {bonusDit(d.bonus)}
+              </b>
+            ) : (
+              <b className="inv-denouement-bouclier">
+                <Icon name="shield" />
+              </b>
+            )}
+            {d.tombe >= 0.5 && <span className="inv-denouement-tombe">{`−${emprise(Math.round(d.tombe))}`}</span>}
+          </div>
+          <h2>{titre}</h2>
+          <span className="inv-denouement-sujet">
+            <Icon name={iconeDuFront(d.sujet)} />
+            {nomDuSujet(d.sujet)}
+          </span>
+          <p>
+            {/* Le « : » insécable : en bout de ligne, il passait seul en tête de la suivante. */}
+            {`${d.justes} bonnes réponses sur ${d.objectif} : ${gagnee ? `tout est tombé ${tombeAuBonus(d.bonus)}` : 'tout est tombé tel quel, rien ne s’est perdu'}`}
+            {d.tombe >= 0.5 && <span className="sr-only">{`, ${emprise(Math.round(d.tombe))} d’emprise reprise d’un coup`}</span>}
+            .
+          </p>
+          {d.presents.length > 0 && (
+            <ul className="inv-denouement-presents" aria-label="Ceux qui y étaient">
+              {d.presents.map(r => (
+                <li key={r.id}>
+                  <AvatarEnLigne de={r} />
+                  {r.prenom}
+                </li>
+              ))}
+              {d.autres > 0 && <li className="inv-denouement-autres">{`et ${d.autres} autre${d.autres > 1 ? 's' : ''}`}</li>}
+            </ul>
+          )}
+          {d.general && (
+            <p className="inv-denouement-general">
+              <AvatarEnLigne de={d.general} /> Général du jour : <b>{d.general.prenom}</b>
+            </p>
+          )}
+        </div>
+        <div className="inv-tuto-pied">
+          <button type="button" className="btn btn-primary btn-big inv-tuto-suivant" onClick={onFini}>
+            Voir la carte
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

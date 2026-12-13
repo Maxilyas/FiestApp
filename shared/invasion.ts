@@ -663,6 +663,8 @@ export interface BatailleMenee {
   resistants: readonly string[]
   /** Ce qui attend minuit, au barème — ce qu'une escouade gardait compris. */
   enAttente: number
+  /** L'emprise que son dénouement a fait tomber d'un coup, bonus et tir groupé compris : le coup que la carte du lendemain montre. */
+  tombe: number
   bonus: number
   issue: 'en-cours' | 'gagnee' | 'tenue' | 'sans-lieu'
 }
@@ -902,7 +904,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const b = bataillesDuJour.get(jour)
     if (!b) return
     const lieu = lieuDeLaBataille(b)
-    const menee: BatailleMenee = { jour, sujet: b.sujet, general: b.general, voix: b.voix, territoire: lieu, justes: 0, objectif: 0, resistants: [], enAttente: 0, bonus: b.bonus, issue: lieu ? 'en-cours' : 'sans-lieu' }
+    const menee: BatailleMenee = { jour, sujet: b.sujet, general: b.general, voix: b.voix, territoire: lieu, justes: 0, objectif: 0, resistants: [], enAttente: 0, tombe: 0, bonus: b.bonus, issue: lieu ? 'en-cours' : 'sans-lieu' }
     menees.push(menee)
     if (!lieu) return
     const x = territoire(lieu)!
@@ -931,12 +933,15 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const gagnee = m.justes >= m.objectif && m.resistants.length >= RESISTANTS_D_UNE_BATAILLE
     m.issue = gagnee ? 'gagnee' : 'tenue'
     m.enAttente = 0
+    const avant = etats.get(lieu)!.emprise
     evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants, bonus: m.bonus } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet })
     for (const c of s.contributions) {
       detail(c.assaut).enAttente -= valeurDe(c)
       const fort = 1 + c.bonus / c.base
       tomber(c, le, gagnee ? c.base * Math.max(0, m.bonus - fort) : 0)
     }
+    // Lu sur l'emprise elle-même : ce qui déborde d'un territoire tombé d'un coup ne compte pas.
+    m.tombe = avant - etats.get(lieu)!.emprise
   }
 
   // Le prochain minuit où une bataille se dénoue ou s'ouvre : les escouades n'échoient pas par-dessus — sans quoi une
@@ -1294,6 +1299,11 @@ export interface VueDeLInvasion {
   enCours: AssautVu | null
   /** La bataille du jour, tant qu'elle se livre ; null sans bataille aujourd'hui. */
   bataille: BatailleVue | null
+  /**
+   * La bataille d'hier, dénouée à minuit : la carte la raconte à la première visite du jour (`DenouementVu`) ; null
+   * sans bataille hier, ou sans lieu.
+   */
+  hier: DenouementVu | null
   /** Le vote pour la bataille de demain, en bref ; null quand il n'y en a pas — la saison close, ou son dernier jour. */
   demain: VoteDeDemain | null
   /** La plaque de la saison en vue, une fois close ; null tant qu'elle tourne. */
@@ -1315,6 +1325,28 @@ export interface BatailleVue {
   resistants: number
   bonus: number
 }
+
+/**
+ * Le dénouement d'une bataille, tel que la carte du lendemain le raconte : gagnée ou tenue, le coup tombé à minuit
+ * (`BatailleMenee.tombe`), ceux qui y étaient — dix au plus, avec l'avatar qu'ils portent, et combien d'autres — et le
+ * Général du jour. Leurs noms portent la marque des homonymes de la carte (invariant 17).
+ */
+export interface DenouementVu {
+  jour: string
+  territoire: string
+  sujet: string
+  issue: 'gagnee' | 'tenue'
+  bonus: number
+  justes: number
+  objectif: number
+  tombe: number
+  general: ResistantVu | null
+  presents: ResistantVu[]
+  autres: number
+}
+
+/** Ceux qui étaient à la bataille, nommés sur la carte du dénouement ; les autres se comptent. */
+export const PRESENTS_MONTRES = 10
 
 /** Le vote de demain, en bref : le tableau de bord dit « Demain : 3 thèmes proposés », ou invite à proposer. */
 export interface VoteDeDemain {

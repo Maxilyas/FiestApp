@@ -12038,6 +12038,31 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .inv-tuto-points button::before { content: ''; position: absolute; inset: 17px 12px; border-radius: 50%; background: rgba(243, 236, 226, 0.35); }
 .inv-tuto-points button.actif::before { inset: 17px 4px; border-radius: 999px; background: var(--inv-or); }
 .inv-tuto-suivant { width: 100%; }
+/* Le dénouement de la bataille d'hier, sur le voile du tutoriel : l'ennemi, le coup qui tombe sur lui à minuit (le
+   bouclier, tenue), l'emprise reprise ; puis ceux qui y étaient et le Général du jour. Chaque pièce à son état final
+   (`backwards`) : sous « moins de mouvement », sa dernière image. */
+.inv-denouement .inv-tuto-carte { gap: 12px; }
+.inv-denouement-scene { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-top: 8px; }
+.inv-denouement-ennemi { width: 132px; height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+.inv-denouement.gagnee .inv-denouement-ennemi { animation: inv-denouement-frappe 0.5s ease-out 0.85s backwards; }
+.inv-denouement-coup, .inv-denouement-bouclier { position: absolute; top: -6px; right: -12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; font-size: 1.15rem; font-weight: 800; font-variant-numeric: lining-nums; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 26px rgba(233, 196, 106, 0.95); animation: inv-denouement-tombe 0.6s cubic-bezier(0.5, 0, 0.75, 0) 0.25s backwards; }
+.inv-denouement-bouclier { padding: 8px; color: #dccfba; background: #24304d; box-shadow: 0 0 0 3px rgba(159, 232, 218, 0.25); }
+.inv-denouement-coup .icon, .inv-denouement-bouclier .icon { width: 18px; height: 18px; }
+.inv-denouement-tombe { position: absolute; bottom: 0; left: 50%; translate: -50% 0; padding: 2px 10px; border-radius: 999px; font-weight: 800; font-variant-numeric: lining-nums; color: #9fe8da; background: rgba(7, 13, 31, 0.85); animation: tuto-apparait 0.4s ease-out 1.2s backwards; }
+.inv-denouement-sujet { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-weight: 700; color: #fbe7b5; }
+.inv-denouement-sujet .icon { flex: none; width: 18px; height: 18px; color: #e9c46a; }
+.inv-denouement-presents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-denouement-presents li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; color: #f3ece2; background: rgba(243, 236, 226, 0.1); animation: tuto-apparait 0.3s ease-out 1.4s backwards; }
+.inv-denouement-presents .inv-denouement-autres { padding-left: 10px; color: #c9bfae; }
+.inv-denouement-general { display: inline-flex; align-items: center; gap: 6px; color: #dccfba; }
+.inv-denouement-general b { color: #fbe7b5; }
+@keyframes inv-denouement-tombe {
+  from { opacity: 0; transform: translateY(-90px) scale(1.4); }
+}
+@keyframes inv-denouement-frappe {
+  30% { transform: translateX(-6px) rotate(-3deg); filter: brightness(1.8) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+  60% { transform: translateX(5px) rotate(2deg); }
+}
 
 /* Ses scènes. */
 .tuto-scene { position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 40%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630; }

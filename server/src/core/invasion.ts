@@ -21,6 +21,7 @@ import {
   BASE,
   BATAILLE,
   OBJECTIF_PAR_TETE,
+  PRESENTS_MONTRES,
   issueDuVote,
   regleDeLaBataille,
   tientUneBataille,
@@ -740,8 +741,11 @@ export class InvasionStore {
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
     const etat = await this.etatDe(s, maintenant)
     if (ouverte) this.distribuer(s, etat)
-    // La carte et la bataille du jour se nomment ensemble : un homonyme porte la même marque partout (invariant 17).
-    const carte = await this.territoiresVus(etat, profileId)
+    // La carte, la bataille du jour et celle d'hier se nomment ensemble : un homonyme porte la même marque partout
+    // (invariant 17).
+    const hier = etat.batailles.find(b => b.territoire && (b.issue === 'gagnee' || b.issue === 'tenue') && jourAvant(b.jour, -1) === jourDe(maintenant)) ?? null
+    const presents = hier ? hier.resistants.slice(0, PRESENTS_MONTRES) : []
+    const carte = await this.territoiresVus(etat, profileId, undefined, [...presents, ...(hier?.general ? [hier.general] : [])])
     return {
       maintenant,
       moi: profileId,
@@ -758,6 +762,19 @@ export class InvasionStore {
       assautsDuJour: { faits, parJour, renfort: quota.renfort, achetes: quota.achetes, prix: PRIX_D_UN_ASSAUT, ...(solde !== undefined && { solde }) },
       enCours,
       bataille: this.batailleVue(etat, carte.vu),
+      hier: hier && {
+        jour: hier.jour,
+        territoire: hier.territoire!,
+        sujet: hier.sujet,
+        issue: hier.issue === 'gagnee' ? 'gagnee' : 'tenue',
+        bonus: hier.bonus,
+        justes: hier.justes,
+        objectif: hier.objectif,
+        tombe: hier.tombe,
+        general: hier.general ? carte.vu(hier.general) : null,
+        presents: presents.map(carte.vu),
+        autres: hier.resistants.length - presents.length,
+      },
       demain: this.voteDeDemain(s, etat, assauts, profileId, maintenant),
       plaque: !ouverte && close?.id === s.id && close.plaque ? await this.plaqueVue(close.plaque, etat, profileId) : null,
     }
@@ -1243,6 +1260,7 @@ export class InvasionStore {
 }
 
 const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'moi' | 'plaque'> = {
+  hier: null,
   saison: null,
   ouverte: false,
   tutorielVu: false,

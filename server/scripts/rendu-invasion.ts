@@ -777,6 +777,19 @@ try {
   await page.waitForSelector('.carte-feuille .inv-chronique-jour')
   await photo(page, '36-chronique-bataille')
   await page.keyboard.press('Escape')
+  // La chronique fermée, la carte au repos : le dénouement de la bataille d'hier, une fois par jour sur ce téléphone.
+  // Il tient sans défiler, ses figurants et son Général compris ; refermé, il ne revient pas à la visite suivante.
+  await page.waitForSelector('.inv-denouement')
+  await page.waitForTimeout(2600)
+  await photo(page, '39-denouement-gagnee')
+  const deborde = await page.$eval('.inv-denouement', (e: any) => Number(e.scrollHeight) - Number(e.clientHeight))
+  if (deborde > 0) throw new Error(`le dénouement défile de ${deborde} px en 360 × 640`)
+  console.log(`  le dénouement : ${await page.$$eval('.inv-denouement-presents li', (l: any[]) => l.length)} pastilles, sans défiler`)
+  await page.click('.inv-denouement .inv-tuto-suivant')
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-repere')
+  await page.waitForTimeout(800)
+  if (await page.$('.inv-denouement')) throw new Error('le dénouement vu revient à la visite suivante')
 
   // Au QG, la saison en cours, « Régler » ouvert sur elle — au téléphone, puis en 1366 × 768.
   for (const [largeur, hauteur] of [

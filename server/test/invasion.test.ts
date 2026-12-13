@@ -928,6 +928,50 @@ test('deux « Camille » sous le même renard : le Général du jour et qui prop
   }
 })
 
+test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée, le coup tombé, qui y était, aux marques de la carte', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const premiere = await inscrireProfil(banc.url, 'camille1', 'Camille', '🦊')
+    const seconde = await inscrireProfil(banc.url, 'camille2', 'Camille', '🦊')
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🐼')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    horloge.t = a(1, 9)
+    // Trois résistants, deux assauts chacun sans faute : soixante bonnes réponses pour trente-neuf.
+    for (const cookie of [premiere, seconde, lea]) for (let k = 0; k < 2; k++) await jouer(banc, cookie, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, cookie)).corps)
+    const pendant = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(pendant.hier, null, 'le jour même, rien à raconter')
+    const empriseAvant = territoireDe(pendant, 'italie').emprise
+    horloge.t = a(2, 9)
+    const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    const hier = vue.hier!
+    assert.ok(hier, 'le lendemain, la bataille d’hier se raconte')
+    assert.deepEqual({ jour: hier.jour, territoire: hier.territoire, sujet: hier.sujet, issue: hier.issue, bonus: hier.bonus, justes: hier.justes, objectif: hier.objectif, general: hier.general, autres: hier.autres }, {
+      jour: '2026-12-19',
+      territoire: 'italie',
+      sujet: 'asterix',
+      issue: 'gagnee',
+      bonus: 2,
+      justes: 60,
+      objectif: 39,
+      general: null,
+      autres: 0,
+    })
+    // Le coup tombé à minuit : l'emprise de la veille, moins celle du lendemain (la carte les arrondit à l'unité).
+    assert.ok(Math.abs(hier.tombe - (empriseAvant - territoireDe(vue, 'italie').emprise)) < 1, `${hier.tombe}`)
+    assert.ok(hier.tombe > 0)
+    // Ceux qui y étaient, dans leur ordre d'arrivée, à la marque que la carte leur donne (invariant 17).
+    assert.deepEqual(hier.presents.map(r => r.prenom), ['Camille', 'Camille (2)', 'Léa'])
+    assert.deepEqual(hier.presents.map(r => r.prenom).sort(), territoireDe(vue, 'italie').honneurs.map(h => h.resistant.prenom).sort())
+    // Le surlendemain, plus rien : sans voix, pas de bataille le 20.
+    horloge.t = a(3, 9)
+    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.hier, null)
+  } finally {
+    await banc.close()
+  }
+})
+
 // Le vote sous verrou, l'heure relue juste avant d'écrire (la relecture du 13 décembre 2026) : un magasin monté à la main,
 // dont la campagne fait passer minuit au milieu d'un vote — là où la route relisait l'heure après coup et rendait
 // `null` la dernière nuit, ou écrivait une voix pour un jour déjà figé.

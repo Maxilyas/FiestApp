@@ -594,6 +594,9 @@ test('la bataille : tout ce qui tombe sur son territoire attend minuit ; gagnée
   assert.deepEqual(apres.parAssaut.get(jour[0].id), { base: 3, bonus: 3, reussi: 0, tirGroupe: 1.5, enAttente: 0, tombe: 7.5 })
   assert.equal(apres.bataille, null)
   assert.deepEqual(apres.batailles.map(x => x.issue), ['gagnee'])
+  // Le coup tombé à minuit, que la carte du lendemain raconte : tout ce qui y est tombé d'un coup.
+  assert.equal(apres.batailles[0].tombe, 3 * 7.5)
+  assert.equal(pendant.bataille!.tombe, 0, 'rien avant minuit')
   // La chronique : la bataille du jour, son Général et son thème, à minuit ; gagnée, ceux qui y étaient, au minuit suivant.
   const faits = apres.evenements.filter(e => e.sorte === 'bataille' || e.sorte === 'bataille-gagnee')
   assert.deepEqual(faits.map(e => e.sorte), ['bataille', 'bataille-gagnee'])
@@ -609,6 +612,7 @@ test('la bataille perdue : la jauge pas pleine, ou moins de trois résistants �
   const tenue = etatDeLaSaison(saison(), [...veille, ...huit], a(3, 1), b)
   assert.equal(emprise(tenue, 'irlande'), 250 - 8 * 1.25)
   assert.deepEqual(tenue.batailles.map(x => x.issue), ['tenue'])
+  assert.equal(tenue.batailles[0].tombe, 8 * 1.25, 'tenue, le coup tombe tel quel')
   assert.deepEqual(tenue.evenements.find(e => e.sorte === 'bataille-tenue'), { sorte: 'bataille-tenue', le: DEBUT + 2 * JOUR, jour: jourDe(a(2, 12)), territoire: 'irlande', sujet: 'asterix' })
   // Dix bonnes réponses, la jauge pleine — mais deux résistants : un joueur seul, ou deux, ne la gagnent pas.
   const deux = [assaut('lea', 'irlande', a(2, 10), justes(5)), assaut('nina', 'irlande', a(2, 11), justes(5))]
