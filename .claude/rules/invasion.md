@@ -317,6 +317,26 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   cinquante-sept questions hors d'Europe l'ont porté à 46 le jour même
   (règle `campagne-base.md`). Un front change sans rien rejouer tant que la saison n'a pas commencé ; en cours de
   saison, les assauts menés sur l'ancien front le citent encore.
+- **Le thème surprise du jour** (le souhait du propriétaire, le 13 décembre
+  2026 : « Pour les pays qui n'ont pas 3 thèmes propres, peut-être mettre un
+  thème aléatoire ? car 2 c'est un peu pauvre ») : les trois territoires sans
+  thème natif — les Pays-Bas, l'Amérique du Sud, l'Inde
+  (`TERRITOIRES_A_SURPRISE`) — reçoivent un troisième front tiré au sort
+  (`surpriseDuJour`), **le même pour tous, changé à chaque minuit de Paris**
+  (`JOURS_D_UNE_SURPRISE`, le choix du coordinateur, à confirmer par le
+  propriétaire : fixe, il ressemblerait au lien arbitraire retiré la
+  veille ; à seize, il le devient). Une fonction pure, sans table ni
+  figeage : les candidats (`CANDIDATS_DE_LA_SURPRISE` — thèmes, univers,
+  époques, fils rouges, moins les fronts fixes de la carte et les écartés,
+  `ECARTES_DE_LA_SURPRISE`, chacun sa raison) mélangés une fois par saison,
+  semés par son identifiant, puis distribués par (rang du jour, rang du
+  territoire) — trois différents chaque jour, aucun deux fois en seize jours
+  tant que la liste le permet. Chaque candidat tient quatre fois le mélange
+  des anneaux 1, 3 et 4 sur la base livrée (`invasion-regles.test.ts`) ;
+  celui qui ne tient pas s'écarte, le seuil ne baisse pas. La difficulté
+  reste celle de l'anneau, le pli ne la connaît pas. **Un catalogue changé
+  en cours de saison rebat le mélange** : les surprises du jour et des
+  jours à venir changent, un assaut laissé sur l'ancienne se reprend.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les

@@ -18,6 +18,7 @@
 
 import { classer } from './classement'
 import { jourAvant, jourDe } from './jour'
+import { SUJETS, type FamilleDeSujet } from './sujets'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
 import type { ApparenceDeLAvatar } from './profil'
@@ -431,6 +432,102 @@ export function frontsOfferts(cle: string, bataille: { territoire: string | null
   const fronts = [...(territoire(cle)?.fronts ?? [])]
   if (bataille && bataille.territoire === cle && !fronts.includes(bataille.sujet)) fronts.push(bataille.sujet)
   return fronts
+}
+
+// ── Le thème surprise du jour ─────────────────────────────────────────────
+//
+// Le souhait du propriétaire, le 13 décembre 2026 : « Pour les pays qui n'ont
+// pas 3 thèmes propres, peut-être mettre un thème aléatoire ? car 2 c'est un
+// peu pauvre. » Les territoires sans thème natif — les Pays-Bas, l'Amérique
+// du Sud, l'Inde — reçoivent un troisième front, tiré au sort parmi les
+// sujets du catalogue. Choix du coordinateur, à confirmer par le
+// propriétaire : **il change chaque jour à minuit de Paris, le même pour
+// tous**. Fixé pour la saison, un thème au hasard ressemblerait au lien
+// arbitraire retiré le 12 décembre (« son thème natif seulement quand le lien
+// se comprend en une seconde ») ; changé chaque jour et marqué « Surprise »,
+// l'absence de lien est le jeu. Rien n'est écrit : une fonction pure de la
+// saison, du jour et du territoire, que le serveur lit à son horloge
+// (invariant 6) et dont la vue porte le résultat. La difficulté reste celle
+// de l'anneau (`regleDeLAnneau`) : aucun barème ne bouge, et le pli ne la
+// connaît pas — un assaut porte son front, quel qu'il soit.
+
+/**
+ * Combien de jours dure une surprise : un, d'office. Le propriétaire peut vouloir un thème fixe pour la saison — c'est
+ * cette seule constante qui change (seize, ou plus : le rang du jour reste zéro).
+ */
+export const JOURS_D_UNE_SURPRISE = 1
+
+/** Les familles du catalogue où la surprise se tire : ni un pays — un autre pays sur un pays — ni une fête. */
+export const FAMILLES_DE_LA_SURPRISE: readonly FamilleDeSujet[] = ['theme', 'univers', 'epoque', 'fil']
+
+/**
+ * Les sujets écartés de la surprise, chacun sa raison. Un candidat doit tenir quatre fois le mélange de chacun des
+ * anneaux où elle se tire (`invasion-regles.test.ts`, sur la base livrée) : celui qui ne tient pas vient ici, il ne
+ * fait pas baisser le seuil.
+ */
+export const ECARTES_DE_LA_SURPRISE: Readonly<Record<string, string>> = {
+  // Mesurés le 13 décembre 2026 : neuf expertes chacun, pour douze à l'anneau de l'Inde (trois par assaut, quatre fois).
+  friends: 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
+  'game-of-thrones': 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
+}
+
+/** Les territoires qui ont une surprise : ceux qui n'ont que deux fronts (pas de thème natif), jamais le vaisseau. */
+export const TERRITOIRES_A_SURPRISE: readonly string[] = TERRITOIRES.filter(x => x.cle !== VAISSEAU && x.fronts.length < 3).map(x => x.cle)
+
+/**
+ * Les candidats, dans l'ordre du catalogue : les familles de la surprise, moins le front fixe d'un territoire de la
+ * carte — sa réserve est déjà comptée pour ses territoires (la réserve d'un front partagé), une surprise de plus la
+ * partagerait sans qu'aucune épreuve ne le recompte —, moins les écartés.
+ */
+export const CANDIDATS_DE_LA_SURPRISE: readonly string[] = (() => {
+  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
+  return SUJETS.filter(s => FAMILLES_DE_LA_SURPRISE.includes(s.famille) && !fixes.has(s.cle) && !(s.cle in ECARTES_DE_LA_SURPRISE)).map(s => s.cle)
+})()
+
+/** Un hasard semé, le même partout : FNV-1a sur la graine, puis mulberry32. Pur, sans `Math.random`. */
+function hasardSeme(graine: string): () => number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < graine.length; i++) h = Math.imul(h ^ graine.charCodeAt(i), 0x01000193)
+  let a = h >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Le nombre de jours de Paris du premier au second (« 2026-12-19 » → « 2026-12-21 » : 2). */
+const joursEntre = (de: string, a: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000)
+
+/**
+ * Le thème surprise d'un territoire un jour de Paris, ou null — un territoire à trois fronts, le vaisseau, un jour
+ * avant la saison. Les candidats mélangés une fois par saison (semés par son identifiant), puis distribués par le rang
+ * du jour et celui du territoire : trois thèmes différents chaque jour, et aucun deux fois dans la saison tant que la
+ * liste le permet — seize jours, trois territoires, quarante-huit tirages ; au-delà, la liste recommence dans le même
+ * ordre. **Un catalogue changé en cours de saison** (un sujet ajouté, écarté, devenu front fixe) rebat le mélange : les
+ * surprises des jours à venir changent, celles du jour aussi — un assaut laissé sur l'ancienne se reprend quand même
+ * (`reprise`), comme sur le front d'une bataille passée.
+ */
+export function surpriseDuJour(
+  saison: { id: string; debut: number },
+  jour: string,
+  cle: string,
+  candidats: readonly string[] = CANDIDATS_DE_LA_SURPRISE,
+  periode: number = JOURS_D_UNE_SURPRISE,
+): string | null {
+  const rangDuTerritoire = TERRITOIRES_A_SURPRISE.indexOf(cle)
+  const ecart = joursEntre(jourDe(saison.debut), jour)
+  if (rangDuTerritoire < 0 || ecart < 0 || candidats.length === 0) return null
+  const hasard = hasardSeme(`surprise|${saison.id}`)
+  const melange = [...candidats]
+  for (let i = melange.length - 1; i > 0; i--) {
+    const j = Math.floor(hasard() * (i + 1))
+    ;[melange[i], melange[j]] = [melange[j], melange[i]]
+  }
+  const rangDuJour = Math.floor(ecart / Math.max(1, periode))
+  return melange[(rangDuJour * TERRITOIRES_A_SURPRISE.length + rangDuTerritoire) % melange.length]
 }
 
 /** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
