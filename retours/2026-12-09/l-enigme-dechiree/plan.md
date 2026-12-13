@@ -1,5 +1,10 @@
 # L'énigme déchirée : le plan
 
+> **Remplacé le 12 décembre 2026, avant toute mise en ligne**, par « les trois
+> énigmes » : trois énigmes entières, deux joueurs chacune, le mot quand les
+> trois sont résolues (`retours/2026-12-13/les-trois-enigmes/plan.md`). Ce qui
+> suit reste le récit de ce qui a été construit et pourquoi.
+
 Le 9 décembre 2026. Rien n'est codé de la mécanique : ce plan et la maquette
 (`maquette.html`) attendent le verdict du propriétaire. Seul le lot 0 est fait,
 dans la même branche : le numéro et le lien d'une énigme ne partent plus
