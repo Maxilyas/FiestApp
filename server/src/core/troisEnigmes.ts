@@ -103,6 +103,8 @@ export interface EtatDeLaManche {
   posees: ReadonlySet<string>
   /** Les manches résolues qui ont soufflé un mot, de la première à la dernière : ce que l'album rattrape (lu avec elle). */
   resolues?: readonly MancheResolue[]
+  /** Le jour des inscrits du dernier tirage fait (`sphinx_tirages`) ; aucun encore, null (lu avec elle). */
+  dernierTirage?: string | null
 }
 
 /** Une manche résolue, telle que le rattrapage la lit : son rang, et le mot qu'elle a soufflé à ses membres. */
@@ -387,31 +389,64 @@ export function ouvrirLaManche(etat: EtatDeLaManche, rang: number, aujourdhui: s
   }
 }
 
+// ── Le tirage du soir ───────────────────────────────────────────────────────
+//
+// Le choix du propriétaire du 13 décembre 2026 (« Tirage du soir ») : les places allaient aux premiers habitués qui
+// ouvraient leur accueil — l'avantage du lève-tôt, qu'il n'avait déjà pas voulu pour le mot neuf le 26 novembre. Un
+// habitué qui passe s'inscrit pour la nuit (`candidat:<jour>`) ; à minuit, le Sphinx tire au sort parmi les inscrits
+// du jour qui reçoit les places — l'heure de passage ne compte plus. Le tirage se fait à la première lecture du
+// lendemain, une fois (`sphinx_tirages`) ; le tiré découvre son énigme à sa visite suivante.
+
+/** Le jour de sa ligne d'inscription au tirage de la nuit : `candidat:2026-09-26`. */
+export const jourDuCandidat = (jour: string) => `candidat:${jour}`
+
+/** Le tirage de la nuit d'hier est-il à faire ? Jamais fait, ou fait pour un jour d'avant. */
+export const tirageDu = (dernier: string | null | undefined, aujourdhui: string): boolean => !dernier || dernier < jourAvant(aujourdhui)
+
+/** Une place tirée : à qui, et quelle énigme. */
+export interface PlaceTiree {
+  profileId: string
+  id: number
+}
+
 /**
- * L'énigme qu'un habitué reçoit en passant, ou null — une à son arrivée, jamais d'avance : un absent ne bloque
- * personne. D'abord ceux qui ne sont dans aucune énigme de la manche : une place ouverte aujourd'hui leur revient. Puis
- * ceux dont l'énigme est résolue — jamais deux à la fois, jamais deux le même jour, jamais une dont il est déjà —, sur
- * une place ouverte depuis hier au moins : la place du jour attend qu'un nouveau passe (« ceux qui ont déjà trouvé
- * doivent venir après ceux qui n'ont pas encore été tirés », le propriétaire, le 12 décembre 2026). Les places se
- * remplissent à tour de rôle — la moins tenue d'abord, puis la première — : chacune a vite un premier membre.
+ * Le tirage de la nuit : parmi les inscrits, ceux qui reçoivent une place aujourd'hui. Les nouveaux d'abord — qui n'a
+ * jamais été d'aucune énigme de la manche —, puis ceux dont l'énigme est trouvée (« ceux qui ont déjà trouvé doivent
+ * venir après ceux qui n'ont pas encore été tirés », le propriétaire, le 12 décembre 2026), chacun dans l'ordre que
+ * tire sa graine (`ordre`) ; jamais deux à la fois — qui tient une énigme ouverte n'est pas tiré —, jamais une place
+ * dont il a déjà été. Chacun prend la moins tenue des énigmes qui ont une place libre aujourd'hui (`placesOuvertes`),
+ * puis la première : chacune a vite un premier membre. Une énigme due à changer ne prend personne ; une manche close
+ * non plus.
  */
-export function placeADonner(etat: EtatDeLaManche, profileId: string, aujourdhui: string, maintenant: number): number | null {
+export function tirerLesPlaces(
+  etat: EtatDeLaManche,
+  inscrits: readonly string[],
+  ordre: (profileId: string) => number,
+  aujourdhui: string,
+  maintenant: number,
+): PlaceTiree[] {
   const m = etat.manche
-  if (!m || m.closeLe !== null) return null
-  const siennes = etat.parts.filter(p => p.profileId === profileId)
+  if (!m || m.closeLe !== null) return []
   const ouvertes = courantes(etat.enigmes).filter(e => estEnCours(e, etat.parts, maintenant))
-  const nouveau = siennes.length === 0
-  if (!nouveau) {
-    if (siennes.some(p => jourDe(p.recueLe) === aujourdhui)) return null
-    if (siennes.some(p => ouvertes.some(e => e.id === p.enigme))) return null
+  const membres = new Map(ouvertes.map(e => [e.id, membresDe(etat.parts, e.id).length]))
+  const places = new Map(ouvertes.map(e => [e.id, placesOuvertes(debutDeLaPlace(etat.enigmes, e.place), m.ouverte, aujourdhui)]))
+  const siennes = (p: string) => etat.parts.filter(x => x.profileId === p)
+  const tient = (p: string) => siennes(p).some(x => ouvertes.some(e => e.id === x.enigme))
+  const ancien = (p: string) => (siennes(p).length > 0 ? 1 : 0)
+  const tires = [...new Set(inscrits)]
+    .filter(p => !tient(p))
+    .sort((a, b) => ancien(a) - ancien(b) || ordre(a) - ordre(b) || (a < b ? -1 : a > b ? 1 : 0))
+  const attribuees: PlaceTiree[] = []
+  for (const p of tires) {
+    const deja = new Set(siennes(p).flatMap(x => etat.enigmes.filter(e => e.id === x.enigme).map(e => e.place)))
+    const e = ouvertes
+      .filter(x => !deja.has(x.place) && membres.get(x.id)! < places.get(x.id)!)
+      .sort((a, b) => membres.get(a.id)! - membres.get(b.id)! || a.place - b.place)[0]
+    if (!e) continue
+    attribuees.push({ profileId: p, id: e.id })
+    membres.set(e.id, membres.get(e.id)! + 1)
   }
-  const jour = nouveau ? aujourdhui : jourAvant(aujourdhui)
-  const candidates = ouvertes
-    .filter(e => !siennes.some(p => etat.enigmes.some(x => x.id === p.enigme && x.place === e.place)))
-    .map(e => ({ e, membres: membresDe(etat.parts, e.id).length }))
-    .filter(({ e, membres }) => membres < placesOuvertes(debutDeLaPlace(etat.enigmes, e.place), m.ouverte, jour))
-    .sort((a, b) => a.membres - b.membres || a.e.place - b.e.place)
-  return candidates[0]?.e.id ?? null
+  return attribuees
 }
 
 /**

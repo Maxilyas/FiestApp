@@ -347,20 +347,33 @@ test('la ligne du Sphinx de la maintenance s’ouvre à ses testeurs : bientôt 
 // Les trois énigmes au QG (le 13 décembre 2026, « Fais le QG de la manche ») : chaque manche place par place, en comptes —
 // membres, essais, jours —, jamais qui, ni une réponse, ni le mot soufflé ; et la réponse d'une énigme qui se joue encore
 // ne se lit pas ici, ni celle de la sienne.
-test('les trois énigmes au QG : la manche place par place, en comptes ; sa réponse ne se lit pas tant qu’elle se joue ; close, son Divin et ce que l’album a rattrapé', () =>
-  avecBanc(midi(26), { troisEnigmes: true }, async (banc, horloge) => {
+test('les trois énigmes au QG : les inscrits du tirage de la nuit, la manche place par place, en comptes ; sa réponse ne se lit pas tant qu’elle se joue ; close, son Divin et ce que l’album a rattrapé', () => {
+  // L'ordre du tirage du soir, fixé : Léa, Tom, puis le propriétaire — chacun sa place.
+  const ordre: string[] = []
+  return avecBanc(midi(25), { troisEnigmes: true, ordreDuTirageDuSphinx: p => ordre.indexOf(p) }, async (banc, horloge) => {
     const admin = await connexionAnimateur(banc.url)
     assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
     const proprio = await inscrireProfil(banc.url, 'proprio', 'Antoine', '🦉')
     const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
-    for (const login of ['lea', 'tom', 'proprio']) joue(banc, login, 22, 26)
+    for (const login of ['lea', 'tom', 'proprio']) joue(banc, login, 20, 26)
     base(banc, db => db.prepare(`UPDATE accounts SET profile_id = ? WHERE role = 'admin'`).run(idDe(banc, 'proprio')))
     await banc.redemarrer()
     const admin2 = await connexionAnimateur(banc.url)
+    ordre.push(...['lea', 'tom', 'proprio'].map(l => idDe(banc, l)))
 
-    // Léa, Tom, puis le propriétaire passent : chacun sa place.
+    // Le 25, personne n'est encore passé : aucune manche, aucun inscrit. Ils passent, et s'inscrivent au tirage de la nuit
+    // — combien, jamais qui.
+    const avant = await laPage(banc, admin2)
+    assert.deepEqual([avant.manches, avant.inscrits], [[], 0])
+    for (const c of [lea, tom, proprio, nina]) assert.ok(!('sphinx' in (await lire(banc, c, '/api/joueur/missions')).corps))
+    const inscrits = await laPage(banc, admin2)
+    assert.deepEqual([inscrits.manches, inscrits.inscrits], [[], 3])
+    assert.ok(!JSON.stringify(inscrits).includes(idDe(banc, 'lea')), 'jamais qui')
+
+    // Le 26, la nuit tirée : chacun sa place.
+    horloge.t = midi(26)
     for (const c of [lea, tom, proprio]) assert.equal((await lire(banc, c, '/api/joueur/missions')).corps.sphinx, 'attend')
     const sienne = async (c: string) => (await lire(banc, c, '/api/joueur/sphinx')).corps.manche.enigmes.find((e: any) => e.sienne)
     const [deLea, deTom, duProprio] = [await sienne(lea), await sienne(tom), await sienne(proprio)]
@@ -441,4 +454,5 @@ test('les trois énigmes au QG : la manche place par place, en comptes ; sa rép
     const lue = await voirLaReponse(banc, admin2, numeros[0])
     assert.equal(lue.status, 200, lue.corps.error)
     assert.ok((lue.corps as ReponseDuSphinxAuQg).solution === enigmeDe(numeros[0]).solution)
-  }))
+  })
+})

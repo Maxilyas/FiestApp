@@ -157,7 +157,7 @@ const DIT = {
   colere: (prenom: string) => `… *${prenom}*.`,
   saisTout: 'Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec.',
   parlezVous: 'Vous aimez vous parler ? Alors parlez-vous. Désormais, vous chercherez *ensemble*.',
-  troisEnigmes: 'Je pose *trois énigmes* à la fois. Chacune à deux d’entre vous… et chaque jour, quelqu’un de plus vous rejoint.',
+  troisEnigmes: 'Je pose *trois énigmes* à la fois. Chaque nuit, je tire au sort qui les reçoit : deux par énigme, puis un de plus chaque jour.',
   troisJours: 'Trois jours pour la trouver, trois essais chacun. Passé ce temps, je la change.',
   aVousTous: 'Résolvez les trois, et je vous souffle un mot. *À vous tous*.',
   // Ensuite, court, et calme.

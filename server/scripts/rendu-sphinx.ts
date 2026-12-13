@@ -949,7 +949,10 @@ try {
   // de la maquette seules, qu'il connaît : rien d'autre ne s'y pose. ──
   if (veut('manche')) {
     const cas = 'manche'
-    const reglages = { troisEnigmes: true, enigmesDuSphinx: DE_LA_MAQUETTE.map(enigme) }
+    // Le tirage du soir (le choix du propriétaire du 13 décembre 2026) : tous quatre sont passés hier, et la nuit les tire
+    // dans cet ordre — Manon, Julie, Théo, puis Lucas avec Manon.
+    const ordre: string[] = []
+    const reglages = { troisEnigmes: true, enigmesDuSphinx: DE_LA_MAQUETTE.map(enigme), ordreDuTirageDuSphinx: (p: string) => ordre.indexOf(p) }
     await banc.redemarrer({ reglages })
     const j: Record<string, string> = {}
     for (const [login, nom, avatar] of [
@@ -967,6 +970,13 @@ try {
       d.prepare(
         `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, ecoutee_le, close_le) VALUES (?, ?, 'figurant-v', ?, 'perdue', 3, '[]', 1, 1, 2)`,
       ).run(idDe('manon'), jourDe(horloge.t - 20 * 24 * 3_600_000), ORDRE_DU_SPHINX[0])
+      for (const login of ['manon', 'julie', 'theo', 'lucas']) {
+        ordre.push(idDe(login))
+        d.prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) VALUES (?, ?, '', '', 'candidat', 1)`).run(
+          idDe(login),
+          `candidat:${jourDe(horloge.t - 24 * 3_600_000)}`,
+        )
+      }
     } finally {
       d.close()
     }
@@ -1002,7 +1012,7 @@ try {
     const pasPassable = (page: any, ou: string) =>
       page.locator('.sx-passer').count().then((c: number) => c && ratees.push(`${cas} : « Passer la présentation » ${ou}`))
 
-    // Manon, la première : la manche s'ouvre, le Sphinx en colère dit la règle — rien ne se passe.
+    // Manon, la première tirée : la manche s'est ouverte à la nuit, le Sphinx en colère dit la règle — rien ne se passe.
     {
       const { ctx, page } = await telephone({ cookie: j.manon, ecran: PETIT })
       await accueil(page)
@@ -1048,7 +1058,7 @@ try {
       await photo(page, cas, 'julie-son-enigme', MOYEN)
       await ctx.close()
     }
-    // Théo, le troisième : la dernière énigme ; puis Lucas, qui rejoint Manon.
+    // Théo, le troisième tiré : la dernière énigme ; puis Lucas, qui rejoint Manon.
     horloge.t += 60_000
     {
       const { ctx, page } = await telephone({ cookie: j.theo, ecran: PETIT })

@@ -1,15 +1,17 @@
 // Le bac à sable des trois énigmes (le plan du 13 décembre 2026, `retours/2026-12-13/les-trois-enigmes/`) : un vrai
 // serveur jetable, les trois énigmes allumées, six habitués prêts à jouer — sans attendre quatre jours de jeu — et
-// l'horloge à la main, pour jouer en dix minutes ce qui prend des semaines : la règle, l'énigme confiée à chacun et son
-// binôme, ce que chacun tente, une énigme trouvée dite à l'autre, la place du lendemain, l'énigme changée au bout de trois
-// jours, le mot de tous quand les trois sont trouvées.
+// l'horloge à la main, pour jouer en dix minutes ce qui prend des semaines : la règle, l'énigme tirée au sort pour chacun
+// et son binôme, ce que chacun tente, une énigme trouvée dite à l'autre, la place du lendemain, l'énigme changée au bout de
+// trois jours, le mot de tous quand les trois sont trouvées.
 //
 //   npm run build -w client
 //   cd server && npx tsx scripts/essayer-le-sphinx.ts            (--port=4321 d'office)
 //
 // Ouvre l'adresse dans plusieurs navigateurs — ou sur des téléphones du même wifi —, un habitué par navigateur
-// (« Me connecter »). Puis, dans ce terminal : `demain` avance d'un jour (une place de plus par énigme ; une manche neuve
-// le lendemain de la fin), `trois` de trois (le Sphinx change une énigme que personne n'a trouvée), `quitter`.
+// (« Me connecter »). Le tirage du soir (le choix du propriétaire du 13 décembre 2026) : les six sont inscrits à la nuit
+// d'hier, que la première lecture tire au sort. Puis, dans ce terminal : `demain` les inscrit tous à la nuit qui vient et
+// avance d'un jour (une place de plus par énigme ; une manche neuve le lendemain de la fin), `trois` de trois (le Sphinx
+// change une énigme que personne n'a trouvée), `quitter`.
 //
 // Ce que le propriétaire ne doit pas voir — il joue aussi : ses pièces sont inventées (aucune du livre), et une phrase
 // inventée remplace chaque légende (`phraseInventeeDuSphinx`), comme sur les photos (`rendu-sphinx.ts`). Ses bases sont
@@ -21,6 +23,7 @@ import { baseDEssai, connexionAnimateur, demarrer, ecrire, inscrireProfil } from
 import { ProfileStore } from '../src/auth/profiles'
 import { type Enigme } from '../src/core/sphinx'
 import { CATEGORIES } from '../../shared/categories'
+import { jourDe } from '../../shared/jour'
 
 const Database = createRequire(import.meta.url)('better-sqlite3')
 ProfileStore.tirageEclat = () => false
@@ -98,11 +101,28 @@ function rendreHabitues() {
   }
 }
 
+/**
+ * Les six inscrits au tirage d'une nuit, comme s'ils étaient tous passés sur leur accueil ce jour-là : un habitué qui n'ouvre
+ * pas son accueil n'est pas tiré, et ici l'on n'en ouvre qu'un ou deux à la fois.
+ */
+function inscrireTous(jour: string) {
+  const d = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  try {
+    for (const [login] of HABITUES) {
+      const { id } = d.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }
+      d.prepare(`INSERT OR IGNORE INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) VALUES (?, ?, '', '', 'candidat', ?)`).run(id, `candidat:${jour}`, horloge.t)
+    }
+  } finally {
+    d.close()
+  }
+}
+
 const admin = await connexionAnimateur(banc.url)
 const ouverte = await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'ouverte' }, admin, 'PUT')
 if (!ouverte.ok) throw new Error(`la page du Sphinx ne s’ouvre pas (${ouverte.status})`)
 for (const [login, nom, avatar] of HABITUES) await inscrireProfil(banc.url, login, nom, avatar, MOT_DE_PASSE)
 rendreHabitues()
+inscrireTous(jourDe(horloge.t - UN_JOUR))
 // Ce qui s'écrit derrière le dos du serveur ne se lit qu'après son redémarrage.
 await banc.redemarrer()
 
@@ -116,7 +136,7 @@ Le bac à sable du Sphinx est prêt — nous sommes ${date()}.
   Sur ce PC : ${banc.url}
 ${surLeWifi.map(u => `  Sur un téléphone du même wifi : ${u}`).join('\n')}
 Six habitués, « Me connecter » sur l'accueil : ${HABITUES.map(([l]) => l).join(', ')} — mot de passe ${MOT_DE_PASSE}.
-Ils reçoivent leur énigme dans l'ordre où ils passent : la première, la deuxième, la troisième, puis de nouveau la première.
+Tous inscrits au tirage de la nuit : le premier accueil ouvert la tire au sort — deux par énigme, puis un de plus chaque jour.
 Neuf pièces inventées, de l'ombre à l'escalier.
 Commandes : demain · trois · quitter
 `)
@@ -134,6 +154,8 @@ lignes.on('line', async ligne => {
     console.log('Commandes : demain · trois · quitter')
     return
   }
+  // Tous passés le dernier jour qu'on saute : la nuit qui vient les tire.
+  inscrireTous(jourDe(horloge.t + (jours - 1) * UN_JOUR))
   horloge.t += jours * UN_JOUR
   rendreHabitues()
   await banc.redemarrer()

@@ -178,10 +178,19 @@ function LesTroisEnigmes({ page, ouvrir }: { page: PageDuSphinxAuQg; ouvrir: (e:
           <h2 id="sphinx-manche">{!derniere ? 'La manche du moment' : derniere.issue === null ? `La manche du moment · n° ${derniere.rang}` : `La dernière manche · n° ${derniere.rang}`}</h2>
           <span className="muted small">trois énigmes pour tous ; leurs membres, combien — jamais qui</span>
         </div>
+        {page.inscrits !== undefined && (
+          <p className="muted small">
+            {espacesFines(
+              page.inscrits === 0
+                ? 'Aucun habitué inscrit au tirage de cette nuit pour l’instant : chacun s’inscrit en passant sur son accueil.'
+                : `${pluriel(page.inscrits, 'habitué inscrit', 'habitués inscrits')} au tirage de cette nuit : le Sphinx tire au sort qui reçoit les places du jour.`,
+            )}
+          </p>
+        )}
         {derniere ? (
           <LaManche m={derniere} page={page} ouvrir={ouvrir} />
         ) : (
-          <p className="muted small">{espacesFines('Aucune manche encore : la première s’ouvre quand un habitué passe sur son accueil.')}</p>
+          <p className="muted small">{espacesFines('Aucune manche encore : la première s’ouvre au tirage d’une nuit, parmi les habitués passés la veille.')}</p>
         )}
       </section>
       {page.manches.length > 0 && <LesManches manches={page.manches} />}
