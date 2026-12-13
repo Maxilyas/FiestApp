@@ -323,8 +323,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   thème natif — les Pays-Bas, l'Amérique du Sud, l'Inde
   (`TERRITOIRES_A_SURPRISE`) — reçoivent un troisième front tiré au sort
   (`surpriseDuJour`), **le même pour tous, changé à chaque minuit de Paris**
-  (`JOURS_D_UNE_SURPRISE`, le choix du coordinateur, à confirmer par le
-  propriétaire : fixe, il ressemblerait au lien arbitraire retiré la
+  (`JOURS_D_UNE_SURPRISE`, le choix du propriétaire, le même jour — « avec
+  le tirage quotidien » : fixe, il ressemblerait au lien arbitraire retiré la
   veille ; à seize, il le devient). Une fonction pure, sans table ni
   figeage : les candidats (`CANDIDATS_DE_LA_SURPRISE` — thèmes, univers,
   époques, fils rouges, moins les fronts fixes de la carte et les écartés,

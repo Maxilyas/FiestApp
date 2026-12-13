@@ -445,9 +445,9 @@ export function frontsOfferts(cle: string, bataille: { territoire: string | null
 // pas 3 thèmes propres, peut-être mettre un thème aléatoire ? car 2 c'est un
 // peu pauvre. » Les territoires sans thème natif — les Pays-Bas, l'Amérique
 // du Sud, l'Inde — reçoivent un troisième front, tiré au sort parmi les
-// sujets du catalogue. Choix du coordinateur, à confirmer par le
-// propriétaire : **il change chaque jour à minuit de Paris, le même pour
-// tous**. Fixé pour la saison, un thème au hasard ressemblerait au lien
+// sujets du catalogue. **Il change chaque jour à minuit de Paris, le même
+// pour tous** — proposé par le coordinateur, confirmé par le propriétaire le
+// même jour (« avec le tirage quotidien »). Fixé pour la saison, un thème au hasard ressemblerait au lien
 // arbitraire retiré le 12 décembre (« son thème natif seulement quand le lien
 // se comprend en une seconde ») ; changé chaque jour et marqué « Surprise »,
 // l'absence de lien est le jeu. Rien n'est écrit : une fonction pure de la
