@@ -495,7 +495,14 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   territoire — il n'y apparaît qu'une fois ; un assaut laissé sur lui se
   reprend le lendemain, comme tout assaut laissé, et la fiche pose alors ce
   front-là en grand, coché (`frontsDeLaFiche`) : il n'est plus du territoire,
-  et la fiche ne le montrait pas, tous les autres verrouillés. **Aucun assaut de plus** :
+  et la fiche ne le montrait pas, tous les autres verrouillés. **La brèche d'un
+  front parti se tait** : une brèche dure vingt-quatre heures, plus que le
+  front qui l'a vue s'ouvrir (la bataille d'hier) ; la vue ne dit que celles
+  des fronts offerts ce jour-là (`frontsOfferts`, `territoiresVus`), et la
+  fiche ne choisit d'office qu'une brèche d'un front qu'elle montre — elle
+  choisissait `t.breches[0]`, et « Lancer l'assaut » se voyait refuser « Ce
+  front n'est pas sur ce territoire ». Le pli paie toujours la brèche d'un
+  assaut repris sur ce front. **Aucun assaut de plus** :
   il vient du quota du jour. La phrase d'une défaite est « Les Amnésiens ont
   tenu la Grèce » — jamais le nom de qui l'a proposée ; rien de personnel ne
   s'y gagne (invariant 8).

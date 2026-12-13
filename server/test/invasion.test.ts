@@ -1010,6 +1010,42 @@ test('l’accueil annonce la bataille du jour de mémoire : son lieu tel que la 
   }
 })
 
+/** Les douze maîtres des sentiers, écrits à la main : ce profil ouvre une brèche sur tout front qu'il réussit. */
+function faireMaitre(banc: Banc, login: string) {
+  const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  const id = String((base.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+  for (const b of BRANCHES) {
+    base
+      .prepare("INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')")
+      .run(`maitre-${login}-${b.key}`, id, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
+  }
+  base.close()
+}
+
+test('la brèche d’un front parti ne se dit plus : la fiche n’en choisit jamais un qu’elle n’offre pas', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+    faireMaitre(banc, 'ben')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    // Le premier jour, la bataille d'Italie : Ben, maître, y réussit son assaut sur Astérix — une brèche de vingt-quatre
+    // heures sur ce front.
+    horloge.t = a(1, 20)
+    await jouer(banc, ben, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, ben)).corps)
+    const italie = async () => territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'italie')
+    assert.deepEqual((await italie()).breches.map(b => b.front), ['asterix'], 'le jour même, la brèche est sur un front offert')
+    // Le lendemain matin, la brèche court encore, mais la bataille est partie, son front avec : la vue ne la taisait pas, et
+    // la fiche la choisissait d'office — « Lancer l'assaut » répondait « Ce front n'est pas sur ce territoire ».
+    horloge.t = a(2, 9)
+    assert.deepEqual((await italie()).breches, [])
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, ben)).corps.error, /pas sur ce territoire/)
+  } finally {
+    await banc.close()
+  }
+})
+
 // Le vote sous verrou, l'heure relue juste avant d'écrire (la relecture du 13 décembre 2026) : un magasin monté à la main,
 // dont la campagne fait passer minuit au milieu d'un vote — là où la route relisait l'heure après coup et rendait
 // `null` la dernière nuit, ou écrivait une voix pour un jour déjà figé.

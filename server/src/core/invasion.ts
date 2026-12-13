@@ -21,6 +21,7 @@ import {
   BASE,
   BATAILLE,
   OBJECTIF_PAR_TETE,
+  frontsOfferts,
   PRESENTS_MONTRES,
   issueDuVote,
   regleDeLaBataille,
@@ -938,7 +939,9 @@ export class InvasionStore {
         honneurs: tableauDHonneur(sur, id => vu(id).prenom, masque, HONNEURS_MONTRES).map(l => ({ resistant: vu(l.id), repris: l.valeur, rang: l.rang })),
         contributeurs: [...sur.values()].filter(n => n > 0).length,
         sienne: siennes.get(x.cle) ?? null,
-        breches: etat.breches.filter(b => b.territoire === x.cle).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
+        // Les seules brèches des fronts offerts ce jour-là (`frontsOfferts`) : une brèche survit un jour au front de la
+        // bataille qui l'a vue s'ouvrir, et la fiche l'aurait choisie d'office.
+        breches: etat.breches.filter(b => b.territoire === x.cle && frontsOfferts(x.cle, etat.bataille).includes(b.front)).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
         toucheLe: e.toucheLe,
       }
     })

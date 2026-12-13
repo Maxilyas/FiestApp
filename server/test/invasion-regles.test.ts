@@ -24,6 +24,7 @@ import {
   bonusDit,
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
+  frontsOfferts,
   tombeAuBonus,
   issueDuVote,
   regleDeLaBataille,
@@ -757,4 +758,12 @@ test('le bonus d’une bataille se dit d’un seul endroit : « ×2 », « en do
   assert.equal(ceQuiManqueALaBataille({ justes: 27, objectif: 28, resistants: 1 }), 'encore 1 bonne réponse et 2 résistants')
   assert.equal(ceQuiManqueALaBataille({ justes: 20, objectif: 28, resistants: 3 }), 'encore 8 bonnes réponses')
   assert.equal(ceQuiManqueALaBataille({ justes: 28, objectif: 28, resistants: 3 }), null)
+})
+
+test('les fronts offerts un jour : ceux du territoire, puis la bataille s’il s’y livre, une fois', () => {
+  const irlande = territoire('irlande')!.fronts
+  assert.deepEqual(frontsOfferts('irlande', null), [...irlande])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'asterix' }), [...irlande], 'la bataille d’ailleurs n’y est pas')
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }), [...irlande, 'asterix'])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: irlande[0] }), [...irlande], 'déjà un front : une fois')
 })

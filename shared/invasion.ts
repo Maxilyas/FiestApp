@@ -421,6 +421,18 @@ export function frontsDeLaFiche(fronts: readonly string[], bataille: string | nu
   return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...fronts.filter(f => f !== tete && f !== bataille)] }
 }
 
+/**
+ * Les fronts qu'un territoire offre ce jour-là : les siens, puis celui de la bataille s'il s'y livre et n'en est pas
+ * déjà un. Une brèche dure vingt-quatre heures, plus que le front de la bataille qui l'a vue s'ouvrir : la vue ne dit
+ * que celles des fronts offerts (`territoiresVus`), sans quoi la fiche choisissait d'office un front qu'elle ne montrait
+ * pas, et « Lancer l'assaut » se le voyait refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
+ */
+export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null): string[] {
+  const fronts = [...(territoire(cle)?.fronts ?? [])]
+  if (bataille && bataille.territoire === cle && !fronts.includes(bataille.sujet)) fronts.push(bataille.sujet)
+  return fronts
+}
+
 /** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
 export function regleDeLaBataille(anneau: Anneau): RegleDuPalier {
   return { ...regleDeLAnneau(anneau), melange: MELANGE_DE_LA_BATAILLE, sansVraiFaux: false }

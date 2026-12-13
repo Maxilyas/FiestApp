@@ -2029,7 +2029,9 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null)
   // L'assaut laissé ici reprend son front ; sinon le front de la bataille, ou celui d'une brèche ouverte, qui double tout.
   // Il survit aux détails.
-  const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches[0]?.front ?? x.fronts[0])
+  // Jamais un front que la fiche n'offre pas : la vue ne dit que les brèches des fronts du jour, et la fiche ne choisit
+  // de brèche que parmi ceux qu'elle montre — l'une ou l'autre seule laisserait « Lancer l'assaut » sur un refus.
+  const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches.find(b => b.front === tete || autres.includes(b.front))?.front ?? x.fronts[0])
   const { faits, parJour, prix, solde } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
   const empeche = !vue.ouverte
