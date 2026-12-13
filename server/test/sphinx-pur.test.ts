@@ -112,13 +112,14 @@ test('le Sphinx juge sur les réponses acceptées, et une réponse proche brûle
   }
 })
 
-test('la réserve : quatre-vingt-six pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+test('la réserve : deux cent deux pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier.
   const toutes = enigmesDuSphinx().filter(e => e.sorte !== 'probleme')
-  assert.equal(toutes.length, 86)
-  assert.equal(new Set(toutes.map(e => e.numero)).size, 86, 'un numéro chacune')
+  assert.equal(toutes.length, 202)
+  assert.equal(new Set(toutes.map(e => e.numero)).size, 202, 'un numéro chacune')
   assert.deepEqual(
     { enigme: toutes.filter(e => e.sorte === 'enigme').length, charade: toutes.filter(e => e.sorte === 'charade').length },
-    { enigme: 55, charade: 31 },
+    { enigme: 126, charade: 76 },
   )
   for (const e of toutes) {
     assert.ok(e.vers.length > 0 && e.solution && e.acceptees.length > 0, e.numero)
