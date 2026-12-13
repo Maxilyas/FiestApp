@@ -1658,7 +1658,7 @@ type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur:
  * dans un petit bouton "i" […] favoriser l'esthétique et la compréhension
  * rapide visuel car en général trop de texte et les gens ne lisent pas ») : à
  * l'œil, sa figure et son nom, l'emprise en une barre, ce qui la porte en
- * pastilles, ses trois fronts et « Lancer l'assaut » — la fiche d'avant les
+ * pastilles, ses deux ou trois fronts et « Lancer l'assaut » — la fiche d'avant les
  * passait sous le bouton collé, en 360 × 640. Le reste — les règles,
  * l'escouade, ce qu'elle ouvre, qui le repousse — derrière le « i ». Libre,
  * qui l'a libéré et son tableau d'honneur.

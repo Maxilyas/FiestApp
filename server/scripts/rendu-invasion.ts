@@ -478,13 +478,15 @@ try {
   await page.waitForTimeout(1300)
   await photo(page, '04-territoire-breche')
   await mesurerLaCarte(page, 'la fiche des Pays-Bas')
-  await mesurerLaFiche(page, 'les Pays-Bas, une brèche')
+  // Les Pays-Bas n'ont que deux fronts — leur pays et les cadeaux, sans thème natif (le 13 décembre 2026) : la fiche se
+  // raccourcit d'autant, sans trou.
+  await mesurerLaFiche(page, 'les Pays-Bas, deux fronts et une brèche')
   // Ses détails, derrière le « i » : la fiche peut défiler, on est venu lire.
   await page.click('.inv-fiche-i')
   await page.waitForSelector('.inv-fiche .inv-infos')
   await photo(page, '04-territoire-details')
   await page.click('.inv-fiche-fermer')
-  // L'Allemagne, son front au plus long nom : « La Seconde Guerre mondiale ».
+  // L’Allemagne, ses trois fronts au plus long nom : « La Seconde Guerre mondiale », « Le sapin, la crèche et les marchés ».
   await page.click('.inv-repere[data-cle="allemagne"]')
   await page.waitForSelector('.inv-choix')
   await page.waitForTimeout(1300)

@@ -45,12 +45,15 @@ export interface Territoire {
   court: string
   anneau: Anneau
   /**
-   * Ses trois fronts, des sujets de la campagne : le pays d'abord, puis deux
-   * thèmes qui lui vont. Mesurés le 6 décembre 2026 sur la base livrée :
-   * chacun a au moins vingt questions à chaque marche, et aucun ne sert deux
-   * fois (`retours/2026-12-06/l-invasion/plan.md`).
+   * Ses fronts, des sujets de la campagne, à trois places (le 13 décembre
+   * 2026) : son pays, toujours, en premier ; son thème natif, seulement quand
+   * le lien se comprend en une seconde ; son front de la saison, le dernier —
+   * celui qu'une saison d'une autre époque de l'année changerait. Deux ou
+   * trois, donc ; le vaisseau-mère garde ses trois, sans pays. Un thème peut
+   * servir plusieurs territoires, si la base en tient assez pour tous
+   * (`invasion-regles.test.ts`).
    */
-  fronts: readonly [string, string, string]
+  fronts: readonly [string, string] | readonly [string, string, string]
   /** Un bastion ne cède qu'à une escouade (`ESCOUADE`). */
   bastion: boolean
   /** Sa place sur la carte, en pourcentages de sa largeur et de sa hauteur. */
@@ -63,8 +66,9 @@ export const BASE = { cle: 'france', nom: 'La France', court: 'France', x: 34.6,
 
 export const VAISSEAU = 'vaisseau'
 
-const t = (cle: string, nom: string, court: string, anneau: Anneau, fronts: readonly [string, string, string], x: number, y: number, bastion = false): Territoire =>
-  ({ cle, nom, court, anneau, fronts, bastion, x, y })
+/** Un territoire à ses trois places : son pays, son thème natif s'il en a un, son front de la saison. */
+const t = (cle: string, nom: string, court: string, anneau: Anneau, natif: string | null, deLaSaison: string, x: number, y: number, bastion = false): Territoire =>
+  ({ cle, nom, court, anneau, fronts: natif ? [cle, natif, deLaSaison] : [cle, deLaSaison], bastion, x, y })
 
 /**
  * Les vingt-cinq territoires, puis le vaisseau-mère. Les places viennent de
@@ -73,47 +77,58 @@ const t = (cle: string, nom: string, court: string, anneau: Anneau, fronts: read
  * États-Unis, la Chine, l'Australie et le vaisseau — ne cèdent qu'à une
  * escouade.
  *
- * Les fronts, revus le 12 décembre 2026, une semaine avant la première
- * saison (du 19 décembre au 3 janvier) : le pays d'abord, toujours (« est-ce
- * que l'on garde le thème du pays ? Je trouve ça bien », le propriétaire),
- * puis deux thèmes qui lui vont. En production, trente fronts sur
- * soixante-dix-huit n'avaient jamais été choisis comme sujet — les époques
- * surtout (les années 70, le Grand Siècle, 1919-1938) : elles ont laissé
- * leur place à ce que les joueurs choisissent (Disney, le Seigneur des
- * anneaux, Astérix, Lost, Game of Thrones, la langue française) et aux
- * thèmes de Noël, que la saison traverse — le père Noël et l'hiver chez les
- * Nordiques, le sapin et les marchés en Allemagne, « Douce nuit » en
- * Autriche, le panettone en Italie, Casse-Noisette en Russie, les films de
- * Noël aux États-Unis, le Nouvel An en Chine. Une saison d'une autre
- * époque de l'année les reverra.
+ * Les fronts ont trois places depuis le 13 décembre 2026, une semaine avant
+ * la première saison (du 19 décembre au 3 janvier). **Le pays**, toujours,
+ * en premier (« est-ce que l'on garde le thème du pays ? Je trouve ça
+ * bien », le propriétaire, le 12). **Son thème natif**, seulement quand le
+ * lien se comprend en une seconde — Halloween en Irlande, Harry Potter au
+ * Royaume-Uni, Pokémon au Japon — : « j'aimerais que les thèmes soient bien
+ * en rapport avec le pays » ; la révision de la veille avait gardé des
+ * voisins sans lien (la santé aux Pays-Bas, Lost en Asie du Sud-Est), ils
+ * sont partis, et un pays sans thème évident n'en a pas (les Pays-Bas,
+ * l'Amérique du Sud, l'Inde). **Son front de la saison**, le dernier :
+ * « Comme c'est un event de Noël, j'aimerais avoir tous les thèmes de
+ * Noël » — les douze y sont, l'hiver et le Nouvel An compris, chacun là
+ * où il se comprend (les chants en
+ * Irlande et en Autriche, les décors en Allemagne et en Italie, la table en
+ * Pologne et au Portugal, le Nouvel An en Grèce, en Chine et en Asie du
+ * Sud-Est). Une saison d'été ne changerait que cette place-là.
+ *
+ * Un même thème sert donc plusieurs territoires (la danse en Autriche et en
+ * Russie, les animaux en Afrique et en Australie, Noël sur quatre) : ce qui
+ * le borne est la base — sa réserve tient le mélange de chacun de ses
+ * territoires, deux fois chacun (`invasion-regles.test.ts`). Le Japon et
+ * l'Australie passeront de `noel` à `noel-monde` quand la base en aura
+ * assez : sur quatre territoires, il lui manquait encore dix difficiles.
  */
 export const TERRITOIRES: readonly Territoire[] = [
-  t('irlande', 'L’Irlande', 'Irlande', 1, ['irlande', 'halloween', 'game-of-thrones'], 27.9, 18.7),
-  t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, ['royaume-uni', 'harry-potter', 'james-bond'], 38.5, 14.7),
-  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, ['pays-nordiques', 'pere-noel', 'hiver'], 53.1, 7.3),
-  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, ['pays-bas', 'sante', 'cadeaux'], 45.3, 26.7),
-  t('allemagne', 'L’Allemagne', 'Allemagne', 1, ['allemagne', 'noel-decors', 'seconde-guerre-mondiale'], 58.1, 29.3),
-  t('pologne', 'La Pologne', 'Pologne', 1, ['pologne', 'pionnieres', 'noel-monde'], 68.2, 22),
-  t('autriche', 'L’Autriche', 'Autriche', 1, ['autriche', 'noel-chants', 'famille'], 59.8, 38.7),
-  t('espagne', 'L’Espagne', 'Espagne', 1, ['espagne', 'espagnol', 'monuments'], 29.1, 50),
-  t('portugal', 'Le Portugal', 'Portugal', 1, ['portugal', 'mer', 'premieres'], 17.9, 55.3),
-  t('italie', 'L’Italie', 'Italie', 1, ['italie', 'renaissance', 'noel-table'], 49.2, 48),
-  t('grece', 'La Grèce', 'Grèce', 1, ['grece', 'mythes-legendes', 'grands-rendez-vous'], 62, 54),
-  t('russie', 'La Russie', 'Russie', 2, ['russie', 'danse', 'contes-hiver'], 79.9, 15.3, true),
-  t('turquie', 'La Turquie', 'Turquie', 2, ['turquie', 'antiquite', 'moyen-age'], 73.7, 44),
-  t('egypte', 'L’Égypte', 'Égypte', 2, ['egypte', 'asterix', 'tintin'], 65.9, 68),
-  t('afrique', 'L’Afrique', 'Afrique', 2, ['afrique', 'animaux', 'francophonie'], 49.2, 80),
-  t('canada', 'Le Canada', 'Canada', 3, ['canada', 'anglais', 'francais'], 9.5, 20.7),
-  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, ['etats-unis', 'marvel', 'noel-films'], 10.1, 38.7, true),
-  t('mexique', 'Le Mexique', 'Mexique', 3, ['mexique', 'terre-espace', 'mysteres'], 8.4, 62),
-  t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, ['amerique-du-sud', 'dinosaures', 'aviation'], 19, 80),
-  t('chine', 'La Chine', 'Chine', 4, ['chine', 'inventions', 'nouvel-an'], 88.8, 30.7, true),
-  t('coree', 'La Corée', 'Corée', 4, ['coree', 'jeux-video', 'petit-ecran'], 83.8, 42.7),
-  t('japon', 'Le Japon', 'Japon', 4, ['japon', 'pokemon', 'nintendo'], 95, 46.7),
-  t('inde', 'L’Inde', 'Inde', 4, ['inde', 'informatique', 'calcul-mental'], 80.4, 63.3),
-  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, ['asie-du-sud-est', 'plongee', 'lost'], 89.9, 75.3),
-  t('australie', 'L’Australie', 'Australie', 4, ['australie', 'seigneur-des-anneaux', 'disney'], 88.3, 89.3, true),
-  t(VAISSEAU, 'Le vaisseau-mère', 'Vaisseau-mère', 5, ['astronomie', 'star-wars', 'stargate'], 91.1, 6.7, true),
+  t('irlande', 'L’Irlande', 'Irlande', 1, 'halloween', 'noel-chants', 27.9, 18.7),
+  t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, 'harry-potter', 'contes-hiver', 38.5, 14.7),
+  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, 'hiver', 'pere-noel', 53.1, 7.3),
+  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, null, 'cadeaux', 45.3, 26.7),
+  t('allemagne', 'L’Allemagne', 'Allemagne', 1, 'seconde-guerre-mondiale', 'noel-decors', 58.1, 29.3),
+  t('pologne', 'La Pologne', 'Pologne', 1, 'pionnieres', 'noel-table', 68.2, 22),
+  t('autriche', 'L’Autriche', 'Autriche', 1, 'danse', 'noel-chants', 59.8, 38.7),
+  t('espagne', 'L’Espagne', 'Espagne', 1, 'espagnol', 'cadeaux', 29.1, 50),
+  t('portugal', 'Le Portugal', 'Portugal', 1, 'mer', 'noel-table', 17.9, 55.3),
+  t('italie', 'L’Italie', 'Italie', 1, 'renaissance', 'noel-decors', 49.2, 48),
+  t('grece', 'La Grèce', 'Grèce', 1, 'mythes-legendes', 'nouvel-an', 62, 54),
+  t('russie', 'La Russie', 'Russie', 2, 'danse', 'contes-hiver', 79.9, 15.3, true),
+  t('turquie', 'La Turquie', 'Turquie', 2, 'antiquite', 'pere-noel', 73.7, 44),
+  t('egypte', 'L’Égypte', 'Égypte', 2, 'mysteres', 'famille', 65.9, 68),
+  t('afrique', 'L’Afrique', 'Afrique', 2, 'animaux', 'noel-monde', 49.2, 80),
+  t('canada', 'Le Canada', 'Canada', 3, 'francais', 'hiver', 9.5, 20.7),
+  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, 'disney', 'noel-films', 10.1, 38.7, true),
+  t('mexique', 'Le Mexique', 'Mexique', 3, 'terre-espace', 'noel-monde', 8.4, 62),
+  t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, null, 'noel', 19, 80),
+  t('chine', 'La Chine', 'Chine', 4, 'inventions', 'nouvel-an', 88.8, 30.7, true),
+  t('coree', 'La Corée', 'Corée', 4, 'jeux-video', 'noel', 83.8, 42.7),
+  t('japon', 'Le Japon', 'Japon', 4, 'pokemon', 'noel', 95, 46.7),
+  t('inde', 'L’Inde', 'Inde', 4, null, 'famille', 80.4, 63.3),
+  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, 'plongee', 'nouvel-an', 89.9, 75.3),
+  t('australie', 'L’Australie', 'Australie', 4, 'animaux', 'noel', 88.3, 89.3, true),
+  // Le vaisseau-mère n'a pas de pays : ses trois fronts sont ceux de l'espace, quelle que soit la saison.
+  { cle: VAISSEAU, nom: 'Le vaisseau-mère', court: 'Vaisseau-mère', anneau: 5, fronts: ['astronomie', 'star-wars', 'stargate'], bastion: true, x: 91.1, y: 6.7 },
 ]
 
 const PAR_CLE: ReadonlyMap<string, Territoire> = new Map(TERRITOIRES.map(x => [x.cle, x]))

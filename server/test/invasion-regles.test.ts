@@ -97,24 +97,30 @@ test('la carte : vingt-cinq pays et le vaisseau, chaque route entre deux lieux c
   for (const x of TERRITOIRES) if (x.cle !== VAISSEAU) assert.ok(vus.has(x.cle), `${x.cle} atteignable`)
 })
 
-test('la carte : chaque territoire a son pays pour premier front, puis deux sujets du catalogue, et aucun sujet ne sert deux fois', () => {
+// Les trois places d'un territoire (le 13 décembre 2026) : son pays, son thème natif quand le lien se comprend en une
+// seconde, son front de la saison. « Aucun sujet ne sert deux fois » valait jusque-là ; le propriétaire l'a levé par
+// décision de produit (« j'aimerais que les thèmes soient bien en rapport avec le pays », « Comme c'est un event de
+// Noël, j'aimerais avoir tous les thèmes de Noël ») : un même thème sert désormais plusieurs territoires. Ce n'est pas
+// une assertion affaiblie pour passer — ce qu'elle gardait, qu'un front ait de quoi tirer, l'épreuve d'après le garde
+// pour la somme de ses territoires.
+test('la carte : le pays d’abord, deux ou trois fronts du catalogue, jamais deux fois le même sur un territoire', () => {
   const sujets = new Map(SUJETS.map(s => [s.cle, s]))
-  const vus = new Set<string>()
   for (const x of TERRITOIRES) {
     if (x.cle !== VAISSEAU) {
       assert.equal(x.fronts[0], x.cle, `${x.cle} : son pays d’abord`)
       assert.equal(sujets.get(x.cle)?.famille, 'pays', `${x.cle} est un sujet de pays`)
+      assert.ok(x.fronts.slice(1).every(f => sujets.get(f)?.famille !== 'pays'), `${x.cle} : un seul pays, le sien`)
+    } else {
+      assert.ok(x.fronts.every(f => sujets.get(f)?.famille !== 'pays'), 'le vaisseau-mère n’a pas de pays')
     }
-    for (const f of x.fronts) {
-      assert.ok(sujets.has(f), `${x.cle} : le sujet ${f} existe`)
-      assert.ok(!vus.has(f), `${f} ne sert qu’une fois`)
-      vus.add(f)
-    }
+    assert.ok(x.fronts.length === 2 || x.fronts.length === 3, `${x.cle} : deux ou trois fronts`)
+    assert.equal(new Set(x.fronts).size, x.fronts.length, `${x.cle} : pas deux fois le même sujet`)
+    for (const f of x.fronts) assert.ok(sujets.has(f), `${x.cle} : le sujet ${f} existe`)
     assert.ok(x.x > 0 && x.x < 100 && x.y > 0 && x.y < 100, `${x.cle} sur la carte`)
   }
 })
 
-test('la base livrée : chaque front a de quoi tirer le mélange de son anneau, deux fois', () => {
+test('la base livrée : chaque front tient le mélange de chacun de ses territoires, deux fois chacun', () => {
   const parSujet = new Map<string, Map<Niveau, number>>()
   for (const q of lireLaBase().questions) {
     const niveau = niveauDeQuestion(q.meta.difficulte)
@@ -124,13 +130,21 @@ test('la base livrée : chaque front a de quoi tirer le mélange de son anneau, 
       parSujet.set(s, n)
     }
   }
+  // Ce qu'un front partagé doit tenir, marche par marche : la somme, sur ses territoires, de deux fois le mélange de
+  // leur anneau — deux territoires joués le même jour ne se prennent pas leurs questions.
+  const besoin = new Map<string, { territoires: string[]; parNiveau: Map<Niveau, number> }>()
   for (const x of TERRITOIRES) {
-    const regle = regleDeLAnneau(x.anneau)
     for (const f of x.fronts) {
-      for (const [niveau, k] of Object.entries(regle.melange) as [Niveau, number][]) {
-        const tenues = parSujet.get(f)?.get(niveau) ?? 0
-        assert.ok(tenues >= 2 * k, `${x.cle} · ${f} : ${tenues} questions ${niveau}, il en faut ${2 * k}`)
-      }
+      const b = besoin.get(f) ?? { territoires: [], parNiveau: new Map<Niveau, number>() }
+      b.territoires.push(x.cle)
+      for (const [niveau, k] of Object.entries(regleDeLAnneau(x.anneau).melange) as [Niveau, number][]) b.parNiveau.set(niveau, (b.parNiveau.get(niveau) ?? 0) + 2 * k)
+      besoin.set(f, b)
+    }
+  }
+  for (const [f, { territoires, parNiveau }] of besoin) {
+    for (const [niveau, il] of parNiveau) {
+      const tenues = parSujet.get(f)?.get(niveau) ?? 0
+      assert.ok(tenues >= il, `${f} (${territoires.join(', ')}) : ${tenues} questions ${niveau}, il en faut ${il}`)
     }
   }
 })
@@ -181,7 +195,7 @@ test('les bonus d’un front ne s’additionnent pas : la brèche d’un maître
   const appels: AppelLu[] = [{ jour: jourDe(a(1, 0)), territoire: 'irlande', general: 'ben', pose: a(0, 20) }]
   const maitre = assaut('ines', 'irlande', a(1, 9), reussi(), { front: 'halloween', breche: true })
   const apres = assaut('malik', 'irlande', a(1, 12), justes(3), { front: 'halloween' })
-  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'game-of-thrones' })
+  const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'noel-chants' })
   const etat = etatDeLaSaison(saison(), [maitre, apres, ailleurs], appels, a(1, 18))
   // L'assaut du maître, sous l'appel : 7 × 1,5, et sa réussite sans bonus.
   assert.equal(etat.parAssaut.get(maitre.id)!.tombe, 7 * 1.5 + ASSAUT_REUSSI)

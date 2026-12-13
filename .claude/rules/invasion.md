@@ -281,20 +281,27 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   mouvement », une seule image (`ArriveeFixe`) : le chef, trois répliques
   mot pour mot — « Nous allons voler tout votre… », « Savoir, chef. »,
   « Voilà ! Tout votre SAVOIR ! » —, le halo, la chute, le bouton.
-- **Les fronts se revoient d'une saison à l'autre, sur ce que les joueurs
-  choisissent** (le 12 décembre 2026, avant la première saison). Le pays
-  d'abord, toujours ; puis deux thèmes qui lui vont. En production, trente
-  fronts sur soixante-dix-huit n'avaient jamais été choisis comme sujet —
-  les époques surtout — : ils ont laissé leur place à Disney, au Seigneur des
-  anneaux, à Astérix, à Lost, à Game of Thrones, à la langue française, et
-  aux thèmes de Noël que la saison traverse (le père Noël et l'hiver chez les
-  Nordiques, les films de Noël aux États-Unis, le Nouvel An en Chine…).
-  Ce qui borne un échange : chaque front est une clé de `SUJETS`, un thème
-  ne sert qu'une fois, et la base livrée a deux fois le mélange de l'anneau à
-  chaque marche (`invasion-regles.test.ts`) — un univers sans expertes
-  (Friends) ne tient pas un anneau 4. Un front change sans rien rejouer tant
-  que la saison n'a pas commencé ; en cours de saison, les assauts menés sur
-  l'ancien front le citent encore.
+- **Les fronts ont trois places** (le 13 décembre 2026, avant la première
+  saison) : **le pays**, toujours, en premier ; **le thème natif**, seulement
+  quand le lien se comprend en une seconde (« j'aimerais que les thèmes soient
+  bien en rapport avec le pays », le propriétaire — la révision de la veille
+  gardait la santé aux Pays-Bas, Lost en Asie du Sud-Est) ; **le front de la
+  saison**, le dernier (« Comme c'est un event de Noël, j'aimerais avoir tous
+  les thèmes de Noël » : les douze de Noël et de l'hiver y sont). Deux ou
+  trois fronts, donc (`t(cle, …, natif | null, deLaSaison, …)`) — une saison
+  d'été ne changerait que la troisième place ; le vaisseau-mère garde ses
+  trois fronts de l'espace, sans pays. **Un thème sert plusieurs
+  territoires** (la danse en Autriche et en Russie, Noël sur quatre) : « un
+  thème ne sert qu'une fois » est tombé par décision de produit. Ce qui borne
+  la carte : chaque front est une clé de `SUJETS`, pas deux fois le même sur
+  un territoire, et **la réserve d'un front partagé tient le mélange de
+  chacun de ses territoires, deux fois chacun** — la somme, marche par
+  marche, de 2 × le mélange de l'anneau de chaque territoire où il sert
+  (`invasion-regles.test.ts`). Un univers sans expertes (Friends) ne tient
+  pas un anneau 4 ; `noel-monde` sur quatre territoires (le Japon et
+  l'Australie en plus) n'en tenait que 26 difficiles pour 36 : ils sont sur
+  `noel` jusqu'à ce que la base en ait assez. Un front change sans rien rejouer tant que la saison n'a pas commencé ; en cours de
+  saison, les assauts menés sur l'ancien front le citent encore.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les
