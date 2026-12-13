@@ -129,6 +129,14 @@ const dansUnePhrase = (nom: string) => nom.charAt(0).toLowerCase() + nom.slice(1
 const enCapitale = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 const nomDe = (cle: string) => territoire(cle)?.nom ?? cle
 const nomDuFront = (front: string) => sujetParCle(front)?.nom ?? front
+/**
+ * Serré sur la rangée d’un jour de bataille, un front se dit sans son article : la place tient sept lettres, et
+ * « Les inventions » y devenait « Les in… », « Le Nouvel An » « Le N… ».
+ */
+const nomSerre = (front: string) => {
+  const nom = nomDuFront(front).replace(/^(?:Les|Le|La)\s+|^L[’']/, '')
+  return nom.charAt(0).toUpperCase() + nom.slice(1)
+}
 
 /** « a », « a et b », « a, b et c ». */
 function enUneListe(mots: readonly string[]): string {
@@ -1937,8 +1945,8 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
                 <span className="inv-choix-icone" aria-hidden="true">
                   <Icon name={iconeDuFront(f)} />
                 </span>
-                {/* Serré, le front d'un pays se dit court : « Chine », pas « La Chine » coupé en « L… ». */}
-                <b className="inv-choix-nom">{serre && f === x.cle ? x.court : nomDuFront(f)}</b>
+                {/* Serré, le front d'un pays se dit court (« Chine »), un thème sans son article (`nomSerre`). */}
+                <b className="inv-choix-nom">{serre ? (f === x.cle ? x.court : nomSerre(f)) : nomDuFront(f)}</b>
                 {deBataille && (
                   <span className="inv-pastille or">
                     <Icon name="swords" />

@@ -95,11 +95,13 @@ const t = (cle: string, nom: string, court: string, anneau: Anneau, natif: strin
  * Sud-Est). Une saison d'été ne changerait que cette place-là.
  *
  * Un même thème sert donc plusieurs territoires (la danse en Autriche et en
- * Russie, les animaux en Afrique et en Australie, Noël sur quatre) : ce qui
- * le borne est la base — sa réserve tient le mélange de chacun de ses
- * territoires, deux fois chacun (`invasion-regles.test.ts`). Le Japon et
- * l'Australie passeront de `noel` à `noel-monde` quand la base en aura
- * assez : sur quatre territoires, il lui manquait encore dix difficiles.
+ * Russie, les animaux en Afrique et en Australie, « Noël autour du monde »
+ * sur quatre) : ce qui le borne est la base — sa réserve tient le mélange de
+ * chacun de ses territoires, deux fois chacun (`invasion-regles.test.ts`).
+ * « Noël autour du monde », le front des pays lointains (l'Afrique, le
+ * Mexique, le Japon, l'Australie), n'avait que 26 difficiles pour les 36
+ * que quatre territoires demandent : le Japon et l'Australie ont attendu sur
+ * `noel` les 57 questions hors d'Europe rangées le même jour.
  */
 export const TERRITOIRES: readonly Territoire[] = [
   t('irlande', 'L’Irlande', 'Irlande', 1, 'halloween', 'noel-chants', 27.9, 18.7),
@@ -123,10 +125,10 @@ export const TERRITOIRES: readonly Territoire[] = [
   t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, null, 'noel', 19, 80),
   t('chine', 'La Chine', 'Chine', 4, 'inventions', 'nouvel-an', 88.8, 30.7, true),
   t('coree', 'La Corée', 'Corée', 4, 'jeux-video', 'noel', 83.8, 42.7),
-  t('japon', 'Le Japon', 'Japon', 4, 'pokemon', 'noel', 95, 46.7),
+  t('japon', 'Le Japon', 'Japon', 4, 'pokemon', 'noel-monde', 95, 46.7),
   t('inde', 'L’Inde', 'Inde', 4, null, 'famille', 80.4, 63.3),
   t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, 'plongee', 'nouvel-an', 89.9, 75.3),
-  t('australie', 'L’Australie', 'Australie', 4, 'animaux', 'noel', 88.3, 89.3, true),
+  t('australie', 'L’Australie', 'Australie', 4, 'animaux', 'noel-monde', 88.3, 89.3, true),
   // Le vaisseau-mère n'a pas de pays : ses trois fronts sont ceux de l'espace, quelle que soit la saison.
   { cle: VAISSEAU, nom: 'Le vaisseau-mère', court: 'Vaisseau-mère', anneau: 5, fronts: ['astronomie', 'star-wars', 'stargate'], bastion: true, x: 91.1, y: 6.7 },
 ]
