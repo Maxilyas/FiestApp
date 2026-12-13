@@ -920,6 +920,30 @@ try {
     await qg.click('.salon-geste >> text=Régler')
     await qg.waitForSelector('h2 >> text=Régler la saison')
     await photo(qg, `15-qg-regler-${largeur}`)
+    // Le réglage du troisième jour : la saison d'essai a déjà atteint les anneaux du compagnon (« plus rien à régler ») ;
+    // une saison qui traîne, la réponse du serveur retouchée en route — un réglage proposé, son geste, puis « Régler »
+    // ouvert avec les valeurs proposées déjà écrites. Rien ne part au serveur.
+    const retoucher = async (route: any) => {
+      const reponse = await route.fetch()
+      const corps = await reponse.json()
+      const s0 = corps.saisons[0]
+      const emprise = { ...s0.emprise, 3: 220, 4: 260, 5: 660 }
+      const lecture = { ...s0.lecture, jour: 4, parJour: 180, paliers: s0.lecture.paliers.map((p: any) => (p.atteint ? p : { ...p, jour: p.objet === 'fond' ? 9 : null })), proposition: { facteur: 0.5, anneaux: [3, 4, 5], emprise }, pourquoi: null }
+      await route.fulfill({ response: reponse, json: { ...corps, saisons: [{ ...s0, lecture }, ...corps.saisons.slice(1)] } })
+    }
+    await qg.route('**/api/admin/invasion', retoucher)
+    // Une page neuve : à la même adresse, seul le fragment changerait, et rien ne se relirait.
+    await qg.goto('about:blank')
+    await qg.goto(`${banc.url}/admin#invasion`)
+    await qg.waitForSelector('.inv-qg-lecture .salon-geste')
+    await qg.$eval('.inv-qg-lecture', (e: any) => e.scrollIntoView({ block: 'center' }))
+    await photo(qg, `42-qg-reglage-propose-${largeur}`)
+    await qg.click('.inv-qg-lecture .salon-geste')
+    await qg.waitForSelector('h2 >> text=Régler la saison')
+    const ecrit = await qg.$$eval('.inv-qg-anneaux input', (l: any[]) => l.map(i => String(i.value)))
+    if (ecrit[2] !== '220' || ecrit[3] !== '260') throw new Error(`« Préparer ce réglage » n’écrit pas l’emprise proposée : ${ecrit.join(', ')}`)
+    await photo(qg, `42-qg-reglage-prepare-${largeur}`)
+    await qg.unroute('**/api/admin/invasion', retoucher)
     await ctx.close()
   }
 

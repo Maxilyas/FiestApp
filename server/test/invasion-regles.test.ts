@@ -26,6 +26,12 @@ import {
   frontsDeLaFiche,
   frontsOfferts,
   surpriseDuJour,
+  lectureDeLaSaison,
+  REPRISE_DE_REFERENCE_PAR_JOUR,
+  BORNES_DU_REGLAGE,
+  PAS_DU_REGLAGE,
+  EMPRISE_PAR_ANNEAU,
+  type Anneau,
   sujetTireAuSort,
   estTireeAuSort,
   CANDIDATS_DE_LA_SURPRISE,
@@ -867,4 +873,52 @@ test('la bataille tirée au sort : semée par la saison et le jour, reconnue san
   const etat = etatDeLaSaison(saison(), [], a(3, 9), [bataille(1, undefined, { general: null, voix: 0 }), bataille(3, undefined, { general: null, voix: 0, sujet: 'disney' })])
   assert.deepEqual(etat.batailles.map(b => [b.jour, b.tiree]), [[jourDe(a(1, 12)), false], [jourDe(a(3, 12)), true]])
   assert.deepEqual(etat.evenements.filter(e => e.sorte === 'bataille').map(e => e.sorte === 'bataille' && e.tiree === true), [false, true])
+})
+
+test('le réglage du troisième jour : trop tôt, dans la marge, alléger quand la carte traîne, alourdir quand elle file, rien quand plus rien ne se règle', () => {
+  const s = { debut: DEBUT, fin: FIN, emprise: { ...EMPRISE_PAR_ANNEAU } }
+  // Un état du pli, sa reprise posée à la main : `parJour` est l'emprise reprise par jour écoulé.
+  const avecReprise = (reprise: number, maintenant: number, atteints: readonly Anneau[] = [1, 2]) => {
+    const etat = etatDeLaSaison(s, [], maintenant)
+    let reste = reprise
+    const territoires = new Map(
+      [...etat.territoires].map(([cle, e]) => {
+        const x = territoire(cle)!
+        const pris = x.anneau === 1 ? Math.min(reste, e.max - 1) : 0
+        reste -= pris
+        return [cle, { ...e, emprise: e.max - pris, auFront: atteints.includes(x.anneau) }]
+      }),
+    )
+    return { ...etat, territoires }
+  }
+  const matin = (n: number) => a(n, 7)
+  const ecoules = (n: number) => (matin(n) - DEBUT) / JOUR
+  // Le deuxième jour : la lecture, pas le réglage.
+  const tot = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(2) * 0.4, matin(2)), matin(2))
+  assert.deepEqual([tot.jour, tot.proposition, tot.pourquoi], [2, null, 'trop-tot'])
+  // Au rythme de référence, ou à moins de 25 % de lui : rien à proposer.
+  for (const k of [1, 0.8, 1.2]) {
+    const l = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * k, matin(4)), matin(4))
+    assert.deepEqual([l.proposition, l.pourquoi], [null, 'dans-la-marge'], `rythme × ${k}`)
+  }
+  // À moitié du rythme : alléger les anneaux pas encore atteints — l'anneau 3 et au-delà —, borné, arrondi au pas.
+  const lente = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.5, matin(4)), matin(4))
+  assert.ok(lente.proposition, JSON.stringify(lente))
+  assert.equal(lente.proposition!.facteur, BORNES_DU_REGLAGE.min, 'à moitié du rythme, la borne basse')
+  assert.deepEqual(lente.proposition!.anneaux, [3, 4, 5])
+  assert.deepEqual([lente.proposition!.emprise[1], lente.proposition!.emprise[2]], [EMPRISE_PAR_ANNEAU[1], EMPRISE_PAR_ANNEAU[2]], 'les anneaux atteints ne bougent pas')
+  assert.equal(lente.proposition!.emprise[3], Math.round((EMPRISE_PAR_ANNEAU[3] * 0.5) / 10) * 10)
+  // Le compagnon, à ce rythme, après la fin : la lecture le dit.
+  assert.equal(lente.paliers.find(p => p.objet === 'compagnon')!.jour, null)
+  // Un peu lente, l'anneau 2 pas encore atteint : un facteur entre les bornes, au pas de 0,05. L'anneau 2 atteint, seul
+  // l'anneau 3 porte le réglage, et tout écart hors de la marge touche une borne — le levier est court.
+  const unPeu = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.74, matin(4), [1]), matin(4)).proposition!
+  assert.ok(unPeu.facteur > BORNES_DU_REGLAGE.min && unPeu.facteur < 1, `${unPeu.facteur}`)
+  assert.ok(Math.abs(unPeu.facteur / PAS_DU_REGLAGE - Math.round(unPeu.facteur / PAS_DU_REGLAGE)) < 1e-9)
+  // Qui file : alourdir, jamais au-delà de la borne haute.
+  const vite = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 2, matin(4)), matin(4)).proposition!
+  assert.equal(vite.facteur, BORNES_DU_REGLAGE.max)
+  // Les anneaux du compagnon tous atteints : plus rien ne se règle pour lui.
+  const atteints = lectureDeLaSaison(s, avecReprise(REPRISE_DE_REFERENCE_PAR_JOUR * ecoules(4) * 0.5, matin(4), [1, 2, 3]), matin(4))
+  assert.deepEqual([atteints.proposition, atteints.pourquoi], [null, 'rien-a-regler'])
 })

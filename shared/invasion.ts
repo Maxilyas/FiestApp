@@ -1660,6 +1660,8 @@ export interface SaisonAuQg {
   batailles: BatailleAuQg[]
   /** Les propositions pour demain, la saison ouverte ; null sinon. */
   demain: { jour: string; propositions: { sujet: string; voix: number }[] } | null
+  /** Où elle en est et le réglage proposé (`lectureDeLaSaison`), la saison en cours ; null sinon. */
+  lecture?: LectureDeLaSaison | null
 }
 
 /** La bataille du premier jour, que le propriétaire choisit en programmant la saison : son thème, et peut-être son territoire. */
@@ -1827,6 +1829,116 @@ export interface InvasionEnVue {
    * l'annonce de la saison passe devant — et tant qu'un assaut l'attend (`point`).
    */
   bataille?: { lieu: string | null; theme: string; tombe: string }
+}
+
+// ── Le réglage du troisième jour, au QG ───────────────────────────────────
+//
+// Le souhait du propriétaire, le 13 décembre 2026 : « Je garderais aussi un
+// réglage prêt pour le troisième jour : l'emprise par anneau se change au QG
+// en cours de saison, si la carte avance trop lentement. » Le risque d'une
+// saison est le nombre de joueurs : à dix par jour la mesure tient, à cinq la
+// carte traîne. Le QG lit où elle en est et propose un facteur ; rien ne
+// change tout seul — l'administrateur confirme par « Régler ».
+
+/** Avant ce jour, le QG lit la saison mais ne propose rien : deux jours de jeu, c'est trop tôt pour juger. */
+export const JOUR_DU_REGLAGE = 3
+/** Le facteur proposé reste entre ces bornes : au-delà, le pli d'un anneau changerait de nature. */
+export const BORNES_DU_REGLAGE = { min: 0.5, max: 1.5 } as const
+/**
+ * La reprise par jour d'une saison qui tient sa mesure : dix joueurs par jour, la moitié des assidus à leur renfort,
+ * une bataille par jour — la médiane lue au matin du quatrième jour par `calibrage-invasion.ts --reglage 4 --lire` (le
+ * 13 décembre 2026 : 432, de 373 à 556 sur vingt saisons ; 329 à sept joueurs, 209 à cinq, 96 à trois). À ce rythme,
+ * le compagnon tombe vers le jour 13 : le réglage ramène une saison à lui, pas à une projection en ligne droite — les
+ * anneaux du compagnon encore réglables au troisième jour sont peu nombreux, et une ligne droite, poussée par eux, y
+ * proposait d'alourdir de moitié des saisons qui allaient bien.
+ */
+export const REPRISE_DE_REFERENCE_PAR_JOUR = 432
+/**
+ * Sous cet écart au rythme de référence, rien n'est proposé : d'une saison à l'autre, à dix joueurs, la reprise lue au
+ * quatrième jour va de −14 % à +29 % — un réglage plus fin réglerait le hasard, pas la saison.
+ */
+export const MARGE_DU_REGLAGE = 0.25
+/** Le facteur s'arrondit à ce pas : « × 0,85 », jamais « × 0,8371 ». */
+export const PAS_DU_REGLAGE = 0.05
+
+/** Ce que le QG lit d'une saison en cours (`lectureDeLaSaison`) : où elle en est, ce qu'elle promet, ce qu'il propose. */
+export interface LectureDeLaSaison {
+  jour: number
+  sur: number
+  liberes: number
+  /** L'emprise reprise depuis le début, toutes les terres comprises, et par jour de jeu. */
+  reprise: number
+  parJour: number
+  /**
+   * Chaque palier du butin : le jour où il est tombé, ou celui où il tomberait à ce rythme ; null après la fin. Les
+   * anneaux se prennent dans l'ordre — un palier demande l'emprise de ses territoires les moins tenus.
+   */
+  paliers: { objet: ObjetDuButin; atteint: boolean; jour: number | null }[]
+  /** Le facteur proposé pour les anneaux que le front n'a pas atteints, et l'emprise qu'il donne ; null : rien. */
+  proposition: { facteur: number; anneaux: Anneau[]; emprise: Record<Anneau, number> } | null
+  /** Pourquoi rien n'est proposé : trop tôt, dans la marge, ou plus rien qui compte pour le compagnon à régler. */
+  pourquoi: 'trop-tot' | 'dans-la-marge' | 'rien-a-regler' | null
+}
+
+/**
+ * Lit une saison en cours pour le QG, du pli seul (invariant 14) : la reprise par jour, chaque palier projeté à ce
+ * rythme, et le facteur qui mettrait le compagnon au jour visé — appliqué aux seuls anneaux que le front n'a pas
+ * atteints (`programmer` refuse les autres), borné, arrondi. Une projection à rythme constant : la reprise d'une
+ * journée varie avec qui vient, et un anneau plus loin coûte plus cher — `calibrage-invasion.ts --reglage` mesure ce
+ * que vaut cette lecture au matin du quatrième jour.
+ */
+export function lectureDeLaSaison(saison: SaisonLue & { emprise: Record<Anneau, number> }, etat: EtatDeLaSaison, maintenant: number): LectureDeLaSaison {
+  const { jour, sur } = jourDeLaSaison(saison, maintenant)
+  const ecoules = Math.max(0, (Math.min(maintenant, saison.fin) - saison.debut) / 86_400_000)
+  const terres = TERRITOIRES.filter(x => x.cle !== VAISSEAU)
+  const reprise = [...etat.territoires.values()].reduce((n, e) => n + (e.max - e.emprise), 0)
+  const parJour = ecoules > 0 ? reprise / ecoules : 0
+  const atteints = new Set(ANNEAUX.filter(a => TERRITOIRES.some(x => x.anneau === a && (etat.territoires.get(x.cle)?.auFront || etat.territoires.get(x.cle)?.libere))))
+  // Ce qu'il faut reprendre pour libérer `n` terres, l'anneau le plus proche d'abord, chacune à son emprise — celle de
+  // la saison, ou multipliée pour un anneau pas encore atteint.
+  const besoin = (n: number, facteur = 1) =>
+    [...terres]
+      .map(x => (atteints.has(x.anneau) ? saison.emprise[x.anneau] : saison.emprise[x.anneau] * facteur))
+      .map((e, i) => ({ e, a: terres[i].anneau }))
+      .sort((p, q) => p.a - q.a || p.e - q.e)
+      .slice(0, n)
+      .reduce((s, p) => s + p.e, 0)
+  const vaisseau = besoin(VAISSEAU_A) + saison.emprise[5]
+  const jourPour = (il: number): number | null => {
+    if (parJour <= 0) return null
+    // Jamais un jour passé : un palier pas encore tombé tombe au plus tôt aujourd'hui — la reprise se disperse sur des
+    // territoires pas tous libérés, et une ligne droite le daterait d'hier.
+    const j = Math.max(jour, Math.floor(il / parJour) + 1)
+    return j > sur ? null : j
+  }
+  const paliers = PALIERS_DU_BUTIN.map(p => {
+    const tombe = etat.butin.find(b => b.objet === p.objet)
+    if (tombe) return { objet: p.objet, atteint: true, jour: jourDeLaSaison(saison, tombe.le).jour }
+    return { objet: p.objet, atteint: false, jour: jourPour(p.liberes === null ? vaisseau : besoin(p.liberes)) }
+  })
+  const compagnon = PALIERS_DU_BUTIN.find(p => p.objet === 'compagnon')!.liberes!
+  // Les anneaux qui comptent pour le compagnon et que le front n'a pas atteints : c'est sur eux seuls que le facteur
+  // agit. Tous atteints — ou le compagnon déjà tombé —, plus rien ne se règle pour lui.
+  const anneauxDuCompagnon = [...new Set([...terres].sort((p, q) => p.anneau - q.anneau).slice(0, compagnon).map(x => x.anneau))]
+  const reglables = ANNEAUX.filter(a => !atteints.has(a))
+  const lecture = { jour, sur, liberes: etat.liberes, reprise: Math.round(reprise), parJour: Math.round(parJour), paliers }
+  if (jour < JOUR_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'trop-tot' }
+  const fixe = besoin(compagnon, 0)
+  const variable = besoin(compagnon, 1) - fixe
+  if (paliers.find(p => p.objet === 'compagnon')!.atteint || variable <= 0 || !anneauxDuCompagnon.some(a => reglables.includes(a))) {
+    return { ...lecture, proposition: null, pourquoi: 'rien-a-regler' }
+  }
+  // Le rythme de la saison rapporté à celui d'une saison qui tient sa mesure ; dans la marge, rien. Sinon, l'emprise
+  // des anneaux encore réglables qui ramène ce qu'il reste à reprendre pour le compagnon au rythme lu, à proportion :
+  // à rythme moitié, la même emprise à reprendre en deux fois moins — seuls les anneaux pas encore atteints la portent.
+  const rythme = parJour / REPRISE_DE_REFERENCE_PAR_JOUR
+  if (Math.abs(rythme - 1) <= MARGE_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'dans-la-marge' }
+  const brut = (rythme * (fixe + variable) - fixe) / variable
+  const borne = Math.min(BORNES_DU_REGLAGE.max, Math.max(BORNES_DU_REGLAGE.min, brut))
+  const facteur = Math.round(borne / PAS_DU_REGLAGE) * PAS_DU_REGLAGE
+  if (Math.abs(facteur - 1) < PAS_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'dans-la-marge' }
+  const emprise = Object.fromEntries(ANNEAUX.map(a => [a, reglables.includes(a) ? Math.max(10, Math.round((saison.emprise[a] * facteur) / 10) * 10) : saison.emprise[a]])) as Record<Anneau, number>
+  return { ...lecture, proposition: { facteur: Math.round(facteur * 100) / 100, anneaux: reglables, emprise }, pourquoi: null }
 }
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */

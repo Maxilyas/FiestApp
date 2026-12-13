@@ -416,6 +416,30 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   (`--repeindre=invasion-carte`). La carte et ses figures sont un objet peint
   qu'aucun thème ne repeint (le bloc « La carte plein écran » de
   `styles.css`).
+- **Le réglage du troisième jour, prêt au QG** (le souhait du propriétaire,
+  le 13 décembre 2026 : « Je garderais aussi un réglage prêt pour le
+  troisième jour : l'emprise par anneau se change au QG en cours de saison,
+  si la carte avance trop lentement ») : `lectureDeLaSaison`, pure, tirée du
+  pli, que le serveur envoie avec la saison en cours (`SaisonAuQg.lecture`)
+  — jour k sur n, emprise reprise et par jour, chaque palier du butin tombé
+  ou projeté à ce rythme (jamais un jour passé ; « après la fin »), et, dès
+  `JOUR_DU_REGLAGE`, un facteur pour les anneaux que le front n'a pas
+  atteints (les seuls que `programmer` laisse changer). **Il se règle sur un
+  rythme de référence, pas sur une ligne droite** : le rythme lu rapporté à
+  `REPRISE_DE_REFERENCE_PAR_JOUR` (432, la médiane d'une saison qui tient sa
+  mesure au quatrième matin) ; dans `MARGE_DU_REGLAGE` (±25 %, le bruit d'une
+  saison à l'autre à dix joueurs : −14 % à +29 %), rien. Projeté en ligne
+  droite vers le jour 14, il proposait d'alourdir de moitié une saison sur
+  deux qui allait bien (le compagnon 98 % → 90 %, le vaisseau 30 % → 20 %).
+  **Le levier est court** : au troisième jour, l'anneau 2 est presque
+  toujours atteint, seul l'anneau 3 porte le réglage pour le compagnon, et
+  tout écart hors de la marge touche une borne (`BORNES_DU_REGLAGE`,
+  0,5–1,5). **Rien ne change tout seul** : « Préparer ce réglage » ouvre
+  « Régler » avec les valeurs proposées écrites, l'administrateur confirme.
+  `rendu-invasion.ts` le photographie, la réponse du serveur retouchée — la
+  saison d'essai a déjà atteint les anneaux du compagnon — et sort en
+  erreur si le formulaire ne porte pas l'emprise proposée. Ses mesures :
+  `docs/reference/baremes.md`, « Le réglage du troisième jour ».
 - **La préproduction essaie une saison à l'instant** : « Commencer
   maintenant » au QG la fait partir aujourd'hui, « Arrêter » la clôt sur
   l'heure (sa plaque, son butin). Une saison de la production se programme

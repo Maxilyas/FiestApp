@@ -86,7 +86,7 @@ Rien n'y rapporte rien : ni trophée, ni objet de collection, ni avantage — un
 
 ## Au QG
 
-`/admin#invasion`, sous « Animer » : programmer une saison — sa date, sa durée, l'emprise de chaque anneau et le calcul qui la règle sur les joueurs actifs —, la suivre, l'arrêter ; « Commencer maintenant » pour l'essayer en préproduction ([administrer](../guides/administrer.md#linvasion)). Le barème et sa mesure : [les barèmes](../reference/baremes.md#linvasion).
+`/admin#invasion`, sous « Animer » : programmer une saison — sa date, sa durée, l'emprise de chaque anneau et le calcul qui la règle sur les joueurs actifs —, la suivre, l'arrêter ; « Commencer maintenant » pour l'essayer en préproduction ([administrer](../guides/administrer.md#linvasion)). La saison en cours dit où elle en est — le jour, l'emprise reprise par jour, chaque palier du butin à ce rythme — et, dès le troisième jour, propose un réglage si la carte traîne ou file : un seul facteur sur l'emprise des anneaux que le front n'a pas atteints, que l'administrateur prépare d'un geste et confirme ; rien ne change tout seul ([au troisième jour](../guides/administrer.md#au-troisième-jour)). Le barème et sa mesure : [les barèmes](../reference/baremes.md#linvasion).
 
 ## Comment c'est construit
 

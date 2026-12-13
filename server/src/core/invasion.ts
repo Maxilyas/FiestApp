@@ -22,6 +22,7 @@ import {
   BATAILLE,
   OBJECTIF_PAR_TETE,
   frontsOfferts,
+  lectureDeLaSaison,
   surpriseDuJour,
   sujetTireAuSort,
   estTireeAuSort,
@@ -1193,6 +1194,8 @@ export class InvasionStore {
           (b): BatailleAuQg => ({ jour: b.jour, sujet: b.sujet, general: b.general ? vu(b.general).prenom : null, voix: b.voix, tiree: b.tiree, territoire: b.territoire, justes: b.justes, objectif: b.objectif, resistants: b.resistants.length, issue: b.issue }),
         ),
         demain: jourVote ? { jour: jourVote, propositions: this.propositions(s.id, jourVote).map(p => ({ sujet: p.sujet, voix: p.voix })) } : null,
+        // Où elle en est, et le réglage proposé (`lectureDeLaSaison`) : en cours seulement — rien ne change tout seul.
+        lecture: etat === 'en-cours' && carte ? lectureDeLaSaison({ debut: s.debut, fin: s.fin, emprise: empriseComplete(s.emprise) }, carte, maintenant) : null,
       })
     }
     // Une base qui ne se lit pas ne prive pas le QG de sa page : la liste des thèmes manque, rien d'autre.

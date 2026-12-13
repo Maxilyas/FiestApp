@@ -1155,6 +1155,33 @@ test('sans une voix, la bataille du lendemain est tirée au sort, sans Général
   }
 })
 
+test('le QG lit la saison en cours et propose son réglage : rien avant le troisième jour, rien d’une saison à venir', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16 }, admin)).status, 200)
+    const saison = async () => (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0]
+    assert.equal((await saison()).lecture, null, 'à venir : rien à lire')
+    horloge.t = a(1, 9)
+    await jouer(banc, lea, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)).corps)
+    const premier = (await saison()).lecture!
+    assert.deepEqual([premier.jour, premier.sur, premier.pourquoi, premier.proposition], [1, 16, 'trop-tot', null])
+    assert.ok(premier.reprise > 0 && premier.parJour > 0, JSON.stringify(premier))
+    assert.deepEqual(premier.paliers.map(p => p.objet), ['fond', 'theme', 'compagnon', 'avatar'])
+    // Au troisième jour, une seule joueuse sur toute la saison : la carte traîne, le QG propose d'alléger ce que le
+    // front n'a pas atteint — rien ne change tant que l'administrateur ne confirme pas.
+    horloge.t = a(3, 9)
+    const troisieme = (await saison()).lecture!
+    assert.equal(troisieme.proposition?.facteur, 0.5)
+    assert.ok(!troisieme.proposition!.anneaux.includes(1), 'l’anneau 1, atteint, ne se règle plus')
+    assert.equal((await saison()).emprise[3], 440, 'proposé, pas appliqué')
+  } finally {
+    await banc.close()
+  }
+})
+
 // Le vote sous verrou, l'heure relue juste avant d'écrire (la relecture du 13 décembre 2026) : un magasin monté à la main,
 // dont la campagne fait passer minuit au milieu d'un vote — là où la route relisait l'heure après coup et rendait
 // `null` la dernière nuit, ou écrivait une voix pour un jour déjà figé.
