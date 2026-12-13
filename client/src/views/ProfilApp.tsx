@@ -671,7 +671,10 @@ export function ProfilApp() {
     // L'Invasion qui commence, après lui — son jour passe, l'Invasion dure : elle s'annonce tant qu'il n'a pas vu son
     // tutoriel, à la même place (`BandeauDeLInvasion`).
     const invasion = 'invasion' in profil ? profil.invasion : undefined
-    const annonceDeLInvasion = !grandPrix && !!invasion?.ouverte && !invasion.tutorielVu
+    // Le tutoriel vu, le jour d'une bataille, tant qu'un assaut l'attend : la bataille s'annonce à la même place
+    // (« Bataille aujourd'hui : la Grèce »), lue de mémoire avec le reste de l'accueil (`InvasionEnVue.bataille`).
+    const batailleDuJour = !grandPrix && invasion?.ouverte && invasion.tutorielVu && invasion.point ? invasion.bataille : undefined
+    const annonceDeLInvasion = (!grandPrix && !!invasion?.ouverte && !invasion.tutorielVu) || !!batailleDuJour
     // Son épingle, à droite de « Seul » ; la campagne fermée pour lui, l'Invasion avec : ses assauts en sont des parties
     // (`pageDeLAdresse`).
     const epingleDeLInvasion = invasion && pageOuverte('campagne', etats) ? <EpingleDeLInvasion point={invasion.point} /> : undefined
@@ -715,7 +718,7 @@ export function ProfilApp() {
         {grandPrix ? (
           <BandeauDuGrandPrix gp={grandPrix} />
         ) : annonceDeLInvasion ? (
-          <BandeauDeLInvasion />
+          <BandeauDeLInvasion bataille={batailleDuJour} />
         ) : (
           grande && <AfficheDeLaNouveaute key={grande.id} affiche={grande} onRanger={() => rangerLAffiche(grande.id)} />
         )}

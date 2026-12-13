@@ -727,6 +727,12 @@ try {
   await photo(page, '31-bord-bataille-un-de-moins')
   for (const [i, front] of [[7, 'noel-decors'], [8, 'chine'], [9, 'noel-decors']] as const) await assaut(figurants[i], 'chine', front, [8, 9])
   await assaut(ben, 'chine', 'chine', [9])
+  // L'accueil l'annonce à la place de l'affiche, tant qu'un assaut l'attend : « Bataille aujourd'hui : la Chine ».
+  await page.goto(`${banc.url}/`)
+  await page.waitForSelector('.inv-bandeau-bataille')
+  if (!(await page.textContent('.inv-bandeau-bataille .affiche-titre'))?.includes('la Chine')) throw new Error('l’accueil n’annonce pas la bataille de Chine')
+  await photo(page, '40-accueil-bataille')
+  await mesurerLEpingle(page, 'avec l’annonce de la bataille')
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(2800)

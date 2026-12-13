@@ -20,9 +20,9 @@ thème voté « Le sapin, la crèche et les marchés » (le plus long nom de fro
 | `35-fronts-bataille.png` | La liste des fronts, le chemin du clavier : la bataille en tête |
 | `36-chronique-bataille.png` | Le lendemain : la bataille, son thème et son Général, puis « gagnée ! » et ceux qui y étaient |
 | `39-denouement-gagnee.png` | Le lendemain, à la première visite : la carte plein écran du dénouement — la bataille de Chine gagnée, le coup « ×2 » sur le Colosse et l'emprise reprise, ceux qui y étaient, le Général du jour — sans défiler ; refermée, elle ne revient pas (le rendu sort en erreur sinon) |
+| `40-accueil-bataille.png` | L'accueil le jour de la bataille, tant qu'un assaut attend : « Bataille aujourd'hui : la Chine », « Rejoindre la bataille », à la place de l'affiche — l'accueil ne défile pas aux quatre tailles, l'épingle à côté (ici sous une annonce de l'administrateur, dite une fois, qui le fait défiler à elle seule) |
 | `37-tutoriel-la-bataille.png` | L'image 5 du tutoriel, à la place de l'appel du Général (sa dernière image, l'animation finie) : « ×2 », « tout tombe en double » |
 | `38-fiche-a-deux-fronts.png` | Les Pays-Bas, deux fronts — leur pays et les cadeaux — : 328 px, sans trou |
 | `15-qg-360.png`, `15-qg-1366.png` | Le QG : la bataille d'ouverture à la programmation, les batailles de la saison et les propositions pour demain |
 
-Ce qui reste à faire, hors de ce chantier : l'annonce et l'épingle de l'accueil le jour d'une bataille, la plaque
-(« 5 batailles gagnées sur 8 »).
+Ce qui reste à faire, hors de ce chantier : la plaque (« 5 batailles gagnées sur 8 »).

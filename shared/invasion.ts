@@ -1666,6 +1666,14 @@ export interface InvasionEnVue {
    * la joue, une fois — retenu au serveur, pas sur le téléphone, pour qu'elle ne rejoue sur aucun autre appareil.
    */
   arriveeVue: boolean
+  /**
+   * La bataille du jour, que l'accueil annonce à la place de l'affiche d'une nouveauté (« Bataille aujourd'hui : la
+   * Grèce ») — de mémoire, sans un aller-retour : figée et son lieu lu par une carte depuis minuit. Déjà mise en mots
+   * (`lieu`, « la Grèce », null tant qu'aucune carte ne l'a lu ; `theme` ; `tombe`, « en double ») : le bandeau de
+   * l'accueil n'importe pas la carte. Absente sans bataille figée ; l'accueil ne la dit qu'une fois le tutoriel vu —
+   * l'annonce de la saison passe devant — et tant qu'un assaut l'attend (`point`).
+   */
+  bataille?: { lieu: string | null; theme: string; tombe: string }
 }
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */

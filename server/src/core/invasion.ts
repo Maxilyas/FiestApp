@@ -58,6 +58,7 @@ import {
   saisonEnVue,
   tableauDHonneur,
   territoire,
+  tombeAuBonus,
   vaisseauDeLaSaison,
   valeurDuHeros,
   type Anneau,
@@ -373,6 +374,29 @@ export class InvasionStore {
       point: ouverte && this.pointDeMemoire(s.id, profileId, maintenant),
       tutorielVu: this.tutoriels.has(`${s.id}|${profileId}`),
       arriveeVue: this.arrivees.has(`${s.id}|${profileId}`),
+      ...(ouverte && this.batailleDeMemoire(s, maintenant)),
+    }
+  }
+
+  /**
+   * La bataille du jour, pour l'annonce de l'accueil, de mémoire : figée (une carte lue depuis minuit l'a figée), son
+   * lieu tiré de la dernière carte lue aujourd'hui — jamais d'une carte d'hier, où il était celui de la veille — sinon
+   * celui de l'ouverture, sinon tu. Rien sans bataille figée : l'accueil ne fige rien, il ne fait qu'annoncer.
+   */
+  private batailleDeMemoire(s: SaisonRec, maintenant: number): { bataille: NonNullable<InvasionEnVue['bataille']> } | null {
+    const jour = jourDe(maintenant)
+    const b = this.bataillesDe(s.id).get(jour)
+    if (!b) return null
+    const c = this.carte
+    const lu = c && c.saison === s.id && jourDe(c.le) === jour && c.etat.bataille?.jour === jour ? c.etat.bataille.territoire : null
+    const lieu = lu ?? b.territoire
+    const nom = lieu ? territoire(lieu)?.nom : undefined
+    return {
+      bataille: {
+        lieu: nom ? nom.charAt(0).toLowerCase() + nom.slice(1) : null,
+        theme: sujetParCle(b.sujet)?.nom ?? b.sujet,
+        tombe: tombeAuBonus(b.bonus),
+      },
     }
   }
 

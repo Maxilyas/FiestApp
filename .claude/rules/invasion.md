@@ -166,7 +166,14 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   aujourd'hui — le renfort compté s'il a été lu par une carte ce jour-là) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
   il s'allume — la page dira le reste. Son annonce (`BandeauDeLInvasion`)
   prend la place de l'affiche d'une nouveauté — le Grand Prix passe devant
-  —, tant que la saison tourne et qu'il n'a pas vu le tutoriel.
+  —, tant que la saison tourne et qu'il n'a pas vu le tutoriel ; puis, le
+  jour d'une bataille et tant que le point d'or est allumé, « Bataille
+  aujourd'hui : la Grèce » (`InvasionEnVue.bataille`, `batailleDeMemoire`) :
+  de mémoire aussi — figée par une carte lue depuis minuit, son lieu tiré de
+  la dernière carte lue **ce jour-là** (jamais d'une carte d'hier), sinon
+  celui de l'ouverture, sinon son thème seul. Ses mots viennent du serveur
+  (« la Grèce », « en double ») : le bandeau n'importe pas la carte.
+  `rendu-invasion.ts` la mesure aux quatre tailles, l'épingle à côté.
 - **Qui a aidé se nomme, à son rang partagé** (le propriétaire, le
   7 décembre 2026 : « mettre en valeur justement les actions des gens qui
   aident à l'effort de guerre ») : le pli compte la part de chacun

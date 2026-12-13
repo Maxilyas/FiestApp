@@ -921,6 +921,10 @@ test('deux « Camille » sous le même renard : le Général du jour et qui prop
     const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.deepEqual(territoireDe(vue, 'irlande').honneurs.map(h => h.resistant.prenom).sort(), ['Camille', 'Camille (2)'])
     assert.equal(vue.bataille?.general?.prenom, 'Camille (2)', 'la même marque que le tableau d’honneur')
+    // Votée, son lieu n'est écrit nulle part : l'accueil le tient de la carte que Léa vient de lire.
+    const accueil = (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', lea)).corps.profile.invasion
+    assert.equal(vue.bataille?.territoire, 'royaume-uni')
+    assert.deepEqual(accueil?.bataille, { lieu: 'le Royaume-Uni', theme: 'Astérix', tombe: 'en double' })
     const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
     assert.equal(qg.saisons[0].batailles.find(b => b.jour === '2026-12-20')?.general, 'Camille (2)')
   } finally {
@@ -967,6 +971,28 @@ test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée,
     // Le surlendemain, plus rien : sans voix, pas de bataille le 20.
     horloge.t = a(3, 9)
     assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.hier, null)
+  } finally {
+    await banc.close()
+  }
+})
+
+test('l’accueil annonce la bataille du jour de mémoire : son lieu tel que la carte l’a lu ce jour-là, son thème, son bonus', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const enVue = async () => (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', lea)).corps.profile.invasion
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    // La veille, rien : la saison n'est pas ouverte.
+    assert.equal((await enVue())?.bataille, undefined)
+    horloge.t = a(1, 9)
+    // L'ouverture : son lieu est écrit, l'accueil le dit sans qu'aucune carte ne l'ait lu.
+    assert.deepEqual((await enVue())?.bataille, { lieu: 'l’Italie', theme: 'Astérix', tombe: 'en double' })
+    // Le lendemain, sans voix, pas de bataille : rien — jamais celle d'hier.
+    await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
+    horloge.t = a(2, 9)
+    assert.equal((await enVue())?.bataille, undefined)
   } finally {
     await banc.close()
   }
