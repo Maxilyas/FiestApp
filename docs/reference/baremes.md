@@ -858,13 +858,30 @@ Tout le serveur repousse ensemble une invasion sur une carte du monde, une saiso
 | `VAISSEAU_A` | 20 | `shared/invasion.ts` | Les territoires libérés qui ouvrent le vaisseau-mère | Relu dans le pli |
 | `PALIERS_DU_BUTIN` | le fond à 7 territoires, le thème à 13, le compagnon à 19, l'avatar au vaisseau tombé | `shared/invasion.ts` | Le butin du serveur, palier par palier | Relu dans le pli pour dire ce qui est atteint ; un objet rangé ne se reprend pas. Un choix de produit, à dire |
 | `ASSAUTS_POUR_AVOIR_AIDE` | 5 | `shared/invasion.ts` | Les assauts d'une saison qui donnent le butin atteint | Un choix de produit, à dire |
-| `BATAILLE` | 1,5 | `shared/invasion.ts` | Ce que multiplie une bataille du jour gagnée — la jauge pleine et trois résistants — : tout ce qui attendait minuit sur son territoire, à la place d'un bonus plus faible, jamais d'un plus fort (une brèche reste à ×2) ; le tir groupé s'y ajoute (le choix du propriétaire du 13 décembre 2026) | Figé avec chaque bataille (`invasion_batailles.bonus`) : le changer ne vaut que pour les batailles qui se figent ensuite. **Mesuré le 13 décembre 2026, il n'est pas neutre pour la saison** : à dix joueurs par jour, la moitié des assauts dans la bataille, le vaisseau tombe 3 % des saisons au lieu de 25 ; à ×2, 30 % (`calibrage-invasion.ts --batailles --bonus 2`). Un choix de produit, à dire |
+| `BATAILLE` | 2 | `shared/invasion.ts` | Ce que multiplie une bataille du jour gagnée — la jauge pleine et trois résistants — : tout ce qui attendait minuit sur son territoire, à la place d'un bonus plus faible ; le tir groupé s'y ajoute. ×2 depuis le 13 décembre 2026, le choix du propriétaire ([la bataille du jour](#la-bataille-du-jour)) ; 1,5 avant. À ×2, la brèche d'un maître est à égalité, elle ne passe plus devant : l'une ou l'autre, jamais les deux. Toutes les phrases de la page le lisent (`bonusDit`, `tombeAuBonus`) | Figé avec chaque bataille (`invasion_batailles.bonus`) : le changer ne vaut que pour les batailles qui se figent ensuite. Mesuré, il n'est pas neutre pour la saison : le tableau est plus bas. Un choix de produit, à dire |
 | `OBJECTIF_PAR_TETE` | 13, 10, 7, 5,5 ; 3,5 au vaisseau | `shared/invasion.ts` | Les bonnes réponses par tête qu'une bataille demande, selon l'anneau de son territoire, multipliées par les résistants venus la veille | Figé avec chaque bataille (`invasion_batailles.objectif`). Mesuré le 13 décembre 2026 : gagnée 26 % des jours quand 30 % des assauts la rejoignent, 71 % à la moitié, 92 % à 70 % — gagnable et perdable. Les 9, 7, 5, 4, 2,5 de la conception la faisaient gagner 92 % des jours à la moitié : son front facile à moyen remplit la jauge plus vite |
 | `TETES_D_UNE_BATAILLE` | 3 | `shared/invasion.ts` | Le moins de têtes que compte l'objectif : à un ou deux venus la veille, et le premier jour | Relu dans le pli à l'ouverture de chaque bataille |
 | `RESISTANTS_D_UNE_BATAILLE` | 3 | `shared/invasion.ts` | Les résistants différents qui doivent avoir joué sur le territoire de la bataille ce jour-là pour la gagner : un joueur seul ne la gagne pas | Relu dans le pli |
 | `MELANGE_DE_LA_BATAILLE` | 5 faciles, 5 moyennes | `shared/invasion.ts` | Le mélange d'un assaut sur le front de la bataille, quel que soit l'anneau — la règle de l'anneau 1 : un débutant n'est pas exclu d'une bataille en Chine. Ses dégâts restent ceux des marches (`DEGATS`) | Un assaut commencé garde ses questions. Plus dur, il frapperait plus fort ; plus facile, il remplirait la jauge plus vite — l'objectif se remesure avec lui |
 | `FOIS_LE_MELANGE_D_UNE_BATAILLE` | 4 | `shared/invasion.ts` | Combien de fois la base doit tenir le mélange de la bataille pour qu'un sujet soit admis au vote : vingt faciles et vingt moyennes (`tientUneBataille`) | Relu à chaque vote : un sujet admis peut ne plus l'être, une voix déjà posée reste |
 | `JOURS_APRES_LA_SAISON` | 3 | `shared/invasion.ts` | Les jours où l'onglet de l'Invasion reste après la fin d'une saison — la carte figée, sa plaque (`saisonEnVue`). Avant sa première minute, une saison programmée ne se montre jamais : c'est une surprise | Relu à chaque lecture : l'onglet paraît ou s'en va d'un coup pour tous. Un choix de produit (« laisser même 3 jours c'est bien pour la fin d'une saison », le propriétaire, le 6 décembre 2026) |
+
+### La bataille du jour
+
+Le 13 décembre 2026, `calibrage-invasion.ts --batailles --renfort 0.5` : dix joueurs par jour, la moitié des assidus à leur renfort, la moitié des assauts du jour dans la bataille et la moitié de ceux-là sur son front, l'objectif d'office (13, 10, 7, 5,5 ; 3,5), quarante saisons, à sept points près. À +50 %, la bataille n'était pas neutre : tout attend minuit sur l'ennemi le plus fort — un bastion, puis le vaisseau —, ce qui déborde d'un territoire tombé d'un coup se perd, et son front facile frappe moins qu'un front lointain. Le propriétaire a choisi ×2 : le vaisseau y retrouve la saison sans bataille, et la bataille reste gagnable et perdable. `EMPRISE_PAR_ANNEAU` et `OBJECTIF_PAR_TETE` ne bougent pas.
+
+| Bonus | Batailles gagnées | Compagnon | Vaisseau |
+|---|---|---|---|
+| sans bataille | — | jour 14, 100 % | 25 % |
+| +50 % | 71 % | jour 15, 93 % | 3 % |
+| ×1,75 | 71 % | jour 14, 93 % | 10 % |
+| ×2 | 73 % | jour 13, 98 % | 30 % |
+| ×2, 30 % des assauts la rejoignent | 27 % | jour 14, 98 % | 8 % |
+| ×2, 70 % la rejoignent | 92 % | jour 14, 98 % | 33 % |
+| ×2, tous sur son front | 80 % | jour 13, 98 % | 18 % |
+| ×2, aucun sur son front | 53 % | jour 13, 90 % | 25 % |
+| +50 %, emprise allégée de 10 % | 73 % | jour 13, 98 % | 15 % |
+| +50 %, emprise allégée de 15 % | 77 % | jour 13, 100 % | 30 % |
 
 ## Les duels
 

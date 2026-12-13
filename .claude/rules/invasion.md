@@ -470,8 +470,10 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   s'ouvre ni ne se complète. **Le dénouement** (`denouer`) à minuit, avant la
   riposte, et à la fin de la saison — `maintenant >= saison.fin`, arrêtée au
   QG comprise : gagnée (la jauge et trois résistants), tout tombe au bonus
-  qui remplace un plus faible, le tir groupé par-dessus ; tenue, tout tombe
-  tel quel. **Les escouades n'échoient pas par-dessus un minuit de
+  (`BATAILLE`, ×2) qui remplace un plus faible, le tir groupé par-dessus ;
+  tenue, tout tombe tel quel. **À ×2, la brèche d'un maître ne passe plus
+  devant la bataille : elles sont à égalité** — « le plus fort compte » reste
+  vrai, l'une ou l'autre, jamais les deux (4 × 2, jamais 4 × 2 × 2). **Les escouades n'échoient pas par-dessus un minuit de
   bataille** (`prochainMinuitDeBataille`) : échue juste après minuit, elle
   serait tombée avant que la bataille ne la prenne. Sans bataille, ce
   minuit-là n'existe pas, et le pli garde l'ordre d'avant elles :
@@ -496,16 +498,29 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   espace ordinaire disparaît) — qui vole au territoire ; sans bataille, le
   vote (« Propose le thème de demain », « Demain : 3 thèmes proposés ») ; le
   jour d'une bataille, le vote passe au quatrième bouton des feuilles
-  (« Demain »). **La fiche de son territoire** : la jauge d'or sur la barre
-  d'emprise, la pastille « Bataille +50 % · 33/28 », le front de la bataille
+  (« Demain »). **La ligne n'est d'or que gagnée d'avance** — la jauge
+  pleine et trois résistants (`ceQuiManqueALaBataille`) ; la jauge pleine
+  sans eux, elle dit ce qui manque (« encore un résistant ») à la place du
+  compte : à deux, elle passait en or et la bataille tombait sans son bonus
+  (`rendu-invasion.ts` la photographie ainsi, et sort en erreur sinon).
+  **Le bonus se dit d'un seul endroit** : `bonusDit` (« ×2 », « +50 % ») et
+  `tombeAuBonus` (« en double ») — la pastille, son front, la ligne des
+  fronts, les détails, la chronique, la feuille du vote, la fin d'un assaut
+  et le tutoriel ; « +50 % » écrit en dur restait sur six écrans le jour où
+  `BATAILLE` passait à 2. La fin d'un assaut nomme le bonus d'après la
+  bataille de son départ (`Ecran.bataille`) : lancé à 23 h 58 sur son lieu,
+  fini à 0 h 03, il disait « L'escouade complète ×1,5 ».
+  **La fiche de son territoire** : la jauge d'or sur la barre
+  d'emprise, la pastille « Bataille ×2 · 33/28 », le front de la bataille
   en grand, en premier, choisi d'office, les autres serrés sur une rangée
   (`.inv-choix-serres` : un pays s'y dit court ; un front qui porte une
-  marque garde son nom, les autres se coupent) — **359 px en 360 × 640** sur
+  marque garde son nom, les autres se coupent) — **326 px en 360 × 640**
+  (359 avant que les serrés ne tiennent sur une rangée sans leur article) sur
   un bastion à trois fronts, une brèche, le plus long nom de front et
   l'achat (380 sans bataille ; une fiche à deux fronts, les Pays-Bas,
   328) ; l'escouade s'y tait ce jour-là. La fin d'un assaut sur son lieu dit
-  ce qui « tombera à minuit, +50 % si la jauge est pleine », au lieu de
-  « −0 ». La feuille du vote ouvre la feuille du choix de la campagne
+  ce qui « tombera à minuit, ×2 si elle est gagnée », et ce qui lui manque
+  encore (« encore 3 bonnes réponses et un résistant »), au lieu de « −0 ». La feuille du vote ouvre la feuille du choix de la campagne
   réduite aux sujets admis, à sa place — jamais deux voiles.
 - **Mesurée, elle n'est pas neutre** (`calibrage-invasion.ts --batailles`,
   le 13 décembre 2026, dix joueurs par jour, la moitié des assidus à leur
@@ -530,6 +545,29 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   frappe moins qu'un front lointain. À cinq joueurs, 53 % gagnées (le thème
   du butin à 5 % des saisons au lieu de 23) ; à vingt et quarante, l'emprise
   multipliée par 2,33 et 4,95, 71 et 64 % gagnées, le compagnon à 65 et 60 %
-  des saisons au lieu de 98 et 100. À +50 %, le propriétaire a donc une
-  saison plus dure ; le QG règle l'emprise des anneaux pas encore atteints,
-  ou `BATAILLE` à 2 la rend neutre — à décider avec lui.
+  des saisons au lieu de 98 et 100.
+
+  **`BATAILLE` est passé à ×2** (le choix du propriétaire, le 13 décembre
+  2026, sur ces mesures — dix joueurs par jour, renfort à la moitié, la
+  moitié des assauts du jour dans la bataille et la moitié de ceux-là sur son
+  front, l'objectif 13, 10, 7, 5,5 ; 3,5, quarante saisons, à sept points
+  près) :
+
+  | Bonus | Batailles gagnées | Compagnon | Vaisseau |
+  |---|---|---|---|
+  | sans bataille | — | jour 14, 100 % | 25 % |
+  | +50 % | 71 % | jour 15, 93 % | 3 % |
+  | ×1,75 | 71 % | jour 14, 93 % | 10 % |
+  | ×2 | 73 % | jour 13, 98 % | 30 % |
+  | ×2, 30 % des assauts la rejoignent | 27 % | jour 14, 98 % | 8 % |
+  | ×2, 70 % la rejoignent | 92 % | jour 14, 98 % | 33 % |
+  | ×2, tous sur son front | 80 % | jour 13, 98 % | 18 % |
+  | ×2, aucun sur son front | 53 % | jour 13, 90 % | 25 % |
+  | +50 %, emprise allégée de 10 % | 73 % | jour 13, 98 % | 15 % |
+  | +50 %, emprise allégée de 15 % | 77 % | jour 13, 100 % | 30 % |
+
+  À ×2, la saison retrouve le vaisseau d'une saison sans bataille, et la
+  bataille reste gagnable et perdable ; alléger l'emprise de 15 % y menait
+  aussi, mais rendait le compagnon certain. `EMPRISE_PAR_ANNEAU` et
+  `OBJECTIF_PAR_TETE` ne bougent pas. Une bataille déjà figée garde le bonus
+  de son jour (`invasion_batailles.bonus`).

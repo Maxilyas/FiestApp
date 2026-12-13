@@ -323,16 +323,24 @@ export const VAISSEAU_A = 20
 // bastion du front le plus tenu, sinon le territoire du front qui garde le
 // plus d'emprise — et ce jour-là, tout ce qui tombe sur ce territoire, quel
 // que soit le front, attend minuit : la jauge pleine et trois résistants, il
-// tombe d'un coup à +50 %, sinon tel quel. Aucun assaut de plus : elle se
-// prend sur ceux du jour.
+// tombe d'un coup au bonus de la bataille (`BATAILLE`), sinon tel quel.
+// Aucun assaut de plus : elle se prend sur ceux du jour.
 
 /**
- * Ce qu'une bataille gagnée ajoute à ce qui attendait : +50 %, comme
- * l'escouade — « +50 % » est déjà connu des joueurs. Le plus fort bonus
- * compte : une brèche (×2) reste devant. Mesuré au calibrage, à +50 % elle
- * est neutre pour la saison (`calibrage-invasion.ts --batailles`).
+ * Ce que multiplie une bataille gagnée — tout ce qui attendait minuit sur son
+ * territoire : ×2 (le choix du propriétaire du 13 décembre 2026). À +50 %,
+ * mesurée (`calibrage-invasion.ts --batailles`, dix joueurs par jour, la
+ * moitié des assauts dans la bataille), elle n'était pas neutre : le vaisseau
+ * tombait 3 % des saisons au lieu de 25 — tout attend minuit sur l'ennemi le
+ * plus fort, ce qui déborde d'un territoire tombé d'un coup se perd, et son
+ * front facile frappe moins qu'un front lointain. À ×2, 30 %, et elle reste
+ * gagnable et perdable (73 %) ; le tableau entier est à « La bataille du
+ * jour » de la règle et de `docs/reference/baremes.md`. Le plus fort bonus
+ * compte : la brèche d'un maître (×2) est désormais à égalité, elle ne passe
+ * plus devant — sur la même réponse, l'une ou l'autre, jamais les deux.
+ * Toutes les phrases de la page le lisent par `bonusDit`.
  */
-export const BATAILLE = 1.5
+export const BATAILLE = 2
 
 /**
  * L'objectif d'une bataille, en bonnes réponses par tête, selon l'anneau de
@@ -373,6 +381,16 @@ export const FOIS_LE_MELANGE_D_UNE_BATAILLE = 4
 export function bonusDit(bonus: number): string {
   if (bonus >= 2) return `×${String(Math.round(bonus * 100) / 100).replace('.', ',')}`
   return `+${Math.round((bonus - 1) * 100)} %`
+}
+
+/**
+ * Le même bonus au bout d'une phrase, après « tout tombe » : 2 → « en double », 3 → « au triple », sinon « à +50 % »,
+ * « à ×2,5 ». « Tout tombe ×2 » ne se dit pas ; le tutoriel et les phrases en entier le lisent d'ici.
+ */
+export function tombeAuBonus(bonus: number): string {
+  if (bonus === 2) return 'en double'
+  if (bonus === 3) return 'au triple'
+  return `à ${bonusDit(bonus)}`
 }
 
 /**

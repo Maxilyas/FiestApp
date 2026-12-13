@@ -717,6 +717,14 @@ try {
   // Le lendemain : la bataille du jour se fixe à minuit sur l'ennemi le plus fort du front — la Chine, un bastion, la
   // Russie tombée la veille. Des figurants s'y battent, Ben y ouvre une brèche.
   horloge.t = a(3, 9)
+  // La jauge pleine à deux résistants n'est pas gagnée : la ligne le dit (« encore un résistant ») et ne passe pas en or.
+  for (const i of [7, 8]) for (let k = 0; k < 2; k++) await assaut(figurants[i], 'chine', 'noel-decors')
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-bord-bataille')
+  await page.waitForTimeout(2800)
+  if (!(await page.textContent('.inv-bord-bataille-jauge'))?.includes('encore un résistant')) throw new Error('la jauge pleine à deux résistants devait dire « encore un résistant »')
+  if (await page.$('.inv-bord-bataille.pleine')) throw new Error('la jauge pleine à deux résistants ne doit pas passer en or')
+  await photo(page, '31-bord-bataille-un-de-moins')
   for (const [i, front] of [[7, 'noel-decors'], [8, 'chine'], [9, 'noel-decors']] as const) await assaut(figurants[i], 'chine', front, [8, 9])
   await assaut(ben, 'chine', 'chine', [9])
   await ouvrirLInvasion(page)

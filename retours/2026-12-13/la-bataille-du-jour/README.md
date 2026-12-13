@@ -11,14 +11,15 @@ thème voté « Le sapin, la crèche et les marchés » (le plus long nom de fro
 | `30-vote-demain.png`, `30-vote-rallie.png` | La feuille « La bataille de demain » : les propositions par voix, qui les a proposées, « Rallier », sa voix marquée |
 | `30-vote-proposer.png` | « Proposer un autre thème » : la feuille du choix de la campagne, réduite aux sujets admis |
 | `30-vote-sans-assaut.png` | Sans assaut dans la saison : le geste éteint dit « Mène un assaut pour voter » |
-| `31-bord-bataille.png` | Le jour de la bataille : « Bataille · Chine · Le sapin… · 33 / 28 », l'avatar du Général du jour ; « Demain » aux feuilles |
-| `32-fiche-bataille.png` | La fiche de son bastion : la jauge d'or sur l'emprise, « Bataille +50 % », son front en premier, les trois autres serrés — **359 px**, sans défiler |
+| `31-bord-bataille-un-de-moins.png` | La jauge pleine à deux résistants : pas d'or, la ligne dit « encore un résistant » à la place du compte (refait le 13 décembre 2026, après la relecture) |
+| `31-bord-bataille.png` | Le jour de la bataille : « Bataille · Chine · Le sapin… · 82 / 28 », d'or — gagnée d'avance —, l'avatar du Général du jour ; « Demain » aux feuilles |
+| `32-fiche-bataille.png` | La fiche de son bastion : la jauge d'or sur l'emprise, « Bataille ×2 », son front en premier, les trois autres serrés — **326 px**, sans défiler |
 | `32-fiche-bataille-details.png` | Derrière le « i » : la bataille en une phrase, son Général, ce qui attend minuit |
-| `33-assaut-bataille-juste.png`, `33-fin-bataille-entiere.png` | Un assaut sur son front, puis sa fin : « 18 d'emprise tombera à minuit, +50 % si la jauge est pleine » |
-| `34-fiche-bataille-achat.png`, `34-fiche-bataille-confirmer.png` | Ses assauts du jour faits : l'achat, puis sa confirmation — 359 px |
+| `33-assaut-bataille-juste.png`, `33-fin-bataille-entiere.png` | Un assaut sur son front, puis sa fin : « 18 d'emprise tombera à minuit, en double », et « gagnée ! » sous la jauge — à une bataille pas encore gagnée, « en double si elle est gagnée » et ce qui lui manque |
+| `34-fiche-bataille-achat.png`, `34-fiche-bataille-confirmer.png` | Ses assauts du jour faits : l'achat, puis sa confirmation — 326 px |
 | `35-fronts-bataille.png` | La liste des fronts, le chemin du clavier : la bataille en tête |
 | `36-chronique-bataille.png` | Le lendemain : la bataille, son thème et son Général, puis « gagnée ! » et ceux qui y étaient |
-| `37-tutoriel-la-bataille.png` | L'image 5 du tutoriel, à la place de l'appel du Général (sa dernière image, l'animation finie) |
+| `37-tutoriel-la-bataille.png` | L'image 5 du tutoriel, à la place de l'appel du Général (sa dernière image, l'animation finie) : « ×2 », « tout tombe en double » |
 | `38-fiche-a-deux-fronts.png` | Les Pays-Bas, deux fronts — leur pays et les cadeaux — : 328 px, sans trou |
 | `15-qg-360.png`, `15-qg-1366.png` | Le QG : la bataille d'ouverture à la programmation, les batailles de la saison et les propositions pour demain |
 

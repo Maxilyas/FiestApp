@@ -18,7 +18,7 @@ import { useModale } from '../modale'
 import { Icon, type IconName } from '../components/Icon'
 import { INVASION_PEINTE } from '../components/invasion-peinte'
 import { FigureDeLInvasion } from '../components/FigureDeLInvasion'
-import { BASE, territoire, voisinsDe } from '../../../shared/invasion'
+import { BASE, BATAILLE, bonusDit, territoire, tombeAuBonus, voisinsDe } from '../../../shared/invasion'
 
 const Amnesien = ({ className, style }: { className?: string; style?: CSSProperties }) => (
   <FigureDeLInvasion qui="amnesien" className={'tuto-figure' + (className ? ` ${className}` : '')} style={style} />
@@ -180,7 +180,8 @@ function SceneDesForces() {
 /**
  * 5. La bataille du jour (le 13 décembre 2026, à la place de l'appel du Général) : la veille, trois voix sur un thème,
  * qui s'allume ; le lendemain, trois résistants convergent sur l'ennemi le plus fort du front — deux épées —, la jauge
- * se remplit, et « +50 % » tombe d'un coup à minuit. Des figurants inventés, comme aux forces.
+ * se remplit, et le bonus de la bataille (« ×2 », `bonusDit`) tombe d'un coup à minuit. Des figurants inventés, comme
+ * aux forces.
  */
 const VENUS: readonly { figurant: string; dx: number; dy: number }[] = [
   { figurant: '🦊', dx: -16, dy: 14 },
@@ -216,7 +217,7 @@ function SceneDeLaBataille() {
         <i />
       </span>
       <b className="tuto-bataille-coup" style={{ left: `${lieu.x + 22}%`, top: `${lieu.y - 20}%` }}>
-        +50 %
+        {bonusDit(BATAILLE)}
       </b>
     </div>
   )
@@ -262,7 +263,7 @@ export const CARTES_DU_TUTO: readonly CarteDuTuto[] = [
   { titre: 'Choisis un pays au front', sous: 'Juste à côté d’un pays déjà libre.', scene: SceneDuFront },
   { titre: 'Chaque bonne réponse les repousse', sous: 'Plus la question est dure, plus elle frappe fort.', scene: SceneDeLaReponse },
   { titre: 'Tous ensemble, on reprend la Terre', sous: 'Trois assauts par jour chacun : coordonnez-vous, chacun sur ses thèmes forts.', scene: SceneDesForces },
-  { titre: 'Chaque jour, une bataille', sous: 'La veille, votez son thème. À minuit, jauge pleine : tout tombe à +50 %.', scene: SceneDeLaBataille },
+  { titre: 'Chaque jour, une bataille', sous: `La veille, votez son thème. À minuit, jauge pleine : tout tombe ${tombeAuBonus(BATAILLE)}.`, scene: SceneDeLaBataille },
   { titre: 'Mène 5 assauts : le butin est à toi', sous: 'Quatre surprises, débloquées ensemble.', scene: SceneDuButin },
 ]
 

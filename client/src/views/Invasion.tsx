@@ -56,6 +56,7 @@ import {
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
   BASE,
+  BATAILLE,
   BRECHE,
   CATEGORIES_DE_HEROS,
   RESISTANTS_D_UNE_BATAILLE,
@@ -69,9 +70,12 @@ import {
   TERRITOIRES,
   VAISSEAU,
   VAISSEAU_A,
+  bonusDit,
+  ceQuiManqueALaBataille,
   frontsDeLaFiche,
   regleDeLAnneau,
   territoire,
+  tombeAuBonus,
   voisinsDe,
   type AssautVu,
   type BatailleDeDemain,
@@ -238,6 +242,11 @@ type Ecran =
       avant: TerritoireVu | null
       /** Les territoires au front au départ : la fin dit ceux qu'une libération ouvre. */
       frontsAvant: string[]
+      /**
+       * La bataille du jour sur son territoire, au départ : un assaut lancé à 23 h 58 et fini à 0 h 03 tombe avec elle,
+       * quand la carte relue n'en sait plus rien — sa fin nommait le bonus « L'escouade complète ×1,5 ».
+       */
+      bataille: BatailleVue | null
       /** Ce que vaut sa dernière bonne réponse, lu sur le territoire d'avant elle. */
       gain: ReturnType<typeof valeurDUneJuste> | null
       repris: number
@@ -250,6 +259,7 @@ type Ecran =
       territoire: TerritoireVu | null
       avant: TerritoireVu | null
       frontsAvant: string[]
+      bataille: BatailleVue | null
       xp: number
       justesIci: number
       correction: CorrectionDeCampagne[] | null
@@ -393,6 +403,7 @@ export function PageDeLInvasion() {
         territoire: t,
         avant: t,
         frontsAvant: frontsDe(vue).map(x => x.cle),
+        bataille: batailleSur(vue, cle),
         gain: null,
         repris: 0,
         xp: 0,
@@ -436,7 +447,7 @@ export function PageDeLInvasion() {
     if (ecran.e !== 'assaut' || !ecran.reponse) return
     const r = ecran.reponse
     if (r.assaut.finie || !r.assaut.question) {
-      setEcran({ e: 'fin', reponse: r, territoire: ecran.territoire, avant: ecran.avant, frontsAvant: ecran.frontsAvant, xp: ecran.xp, justesIci: ecran.justesIci, correction: null })
+      setEcran({ e: 'fin', reponse: r, territoire: ecran.territoire, avant: ecran.avant, frontsAvant: ecran.frontsAvant, bataille: ecran.bataille, xp: ecran.xp, justesIci: ecran.justesIci, correction: null })
       // La carte d'après : ce qu'il a libéré, ce qui s'ouvre, ses assauts du jour.
       void relire()
       return
@@ -845,9 +856,13 @@ const PLUS_DE_VOTE = 'Plus de vote ce soir : reviens demain sur la carte.'
  * vole au territoire et ouvre sa fiche.
  */
 function LigneDeLaBataille({ b, onOuvrir }: { b: BatailleVue; onOuvrir: () => void }) {
-  const pleine = b.justes >= b.objectif
+  // D'or seulement gagnée d'avance — la jauge pleine et trois résistants : à deux, la jauge pleine passait en or et la
+  // bataille tombait à minuit sans son bonus. La jauge pleine sans eux, la ligne dit ce qui manque à la place du compte.
+  const manque = ceQuiManqueALaBataille(b)
+  const gagnee = manque === null
+  const dit = b.justes >= b.objectif && manque ? manque : `${b.justes} / ${b.objectif}`
   return (
-    <button type="button" className={'inv-bord-bataille' + (pleine ? ' pleine' : '')} onClick={onOuvrir}>
+    <button type="button" className={'inv-bord-bataille' + (gagnee ? ' pleine' : '')} onClick={onOuvrir}>
       {b.general ? <AvatarEnLigne de={b.general} /> : <Icon name="swords" />}
       <span className="inv-bord-bataille-texte">
         {/* L'espace du bout est insécable : en fin d'un élément de boîte souple, une espace ordinaire disparaît. */}
@@ -855,8 +870,10 @@ function LigneDeLaBataille({ b, onOuvrir }: { b: BatailleVue; onOuvrir: () => vo
         <span className="inv-bord-bataille-sujet">{nomDuSujet(b.sujet)}</span>
       </span>
       <b className="inv-bord-bataille-jauge">
-        {`${b.justes} / ${b.objectif}`}
-        <span className="sr-only">{` bonnes réponses${b.general ? `, Général du jour : ${b.general.prenom}` : ''}`}</span>
+        {dit}
+        <span className="sr-only">
+          {(dit === manque ? '' : ` bonnes réponses : ${manque ?? `gagnée, tout tombera ${tombeAuBonus(b.bonus)} à minuit`}`) + (b.general ? `, Général du jour : ${b.general.prenom}` : '')}
+        </span>
       </b>
     </button>
   )
@@ -939,7 +956,7 @@ function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVot
     >
       <div className="inv-demain">
         <p className="small muted">
-          {`Chacun a une voix, jusqu’à minuit. Le thème le plus rallié devient le front de la bataille ${lu ? `du ${jourEnToutesLettres(lu.jour)}` : 'de demain'} ; son lieu se fixe à minuit, sur l’ennemi le plus fort du front. Jauge pleine : tout y tombe à +50 % d’un coup.`}
+          {`Chacun a une voix, jusqu’à minuit. Le thème le plus rallié devient le front de la bataille ${lu ? `du ${jourEnToutesLettres(lu.jour)}` : 'de demain'} ; son lieu se fixe à minuit, sur l’ennemi le plus fort du front. Jauge pleine : tout y tombe ${tombeAuBonus(BATAILLE)}, d’un coup.`}
         </p>
         {refus && (
           <p className="error" role="alert">
@@ -1320,7 +1337,7 @@ function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu;
       break
     case 'bataille-gagnee':
       icone = 'swords'
-      texte = <b>{`${laBatailleDe(e.territoire)} : gagnée ! Tout est tombé à +50 %`}</b>
+      texte = <b>{`${laBatailleDe(e.territoire)} : gagnée ! Tout est tombé ${tombeAuBonus(e.bonus)}`}</b>
       break
     case 'bataille-tenue':
       // Jamais « la bataille de Léa est perdue » : ce sont les Amnésiens qui ont tenu.
@@ -1759,7 +1776,7 @@ function LigneDeFront({ t, bataille, onOuvrir }: { t: TerritoireVu; bataille: Ba
   const x = territoire(t.cle)!
   const signes = [`Anneau ${x.anneau}`, difficulteDuMelange(regleDeLAnneau(x.anneau).melange)]
   // La bataille d'abord : c'est là qu'on se retrouve aujourd'hui — la liste est le chemin du clavier et du lecteur d'écran.
-  if (bataille) signes.unshift(`Bataille +50 % · ${bataille.justes} sur ${bataille.objectif}`)
+  if (bataille) signes.unshift(`Bataille ${bonusDit(bataille.bonus)} · ${bataille.justes} sur ${bataille.objectif}`)
   if (x.bastion && !bataille) signes.push(t.escouade ? `escouade ${t.escouade.reussis.length} sur ${ESCOUADE.resistants}` : 'bastion')
   if (t.breches.length > 0) signes.push('brèche ×2')
   if (t.resistantsDuJour > 0) signes.push(`${t.resistantsDuJour} aujourd’hui`)
@@ -1941,7 +1958,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </b>
       </div>
       <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
-      <fieldset className="inv-choix">
+      <fieldset className={'inv-choix' + (bataille ? ' inv-choix-bataille' : '')}>
         <legend className="label">Choisis ton front</legend>
         {(() => {
           const unFront = (f: string, serre: boolean) => {
@@ -1956,10 +1973,10 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
                 </span>
                 {/* Serré, le front d'un pays se dit court (« Chine »), un thème sans son article (`nomSerre`). */}
                 <b className="inv-choix-nom">{serre ? (f === x.cle ? x.court : nomSerre(f)) : nomDuFront(f)}</b>
-                {deBataille && (
+                {deBataille && bataille && (
                   <span className="inv-pastille or">
                     <Icon name="swords" />
-                    {'+50 %'}
+                    {bonusDit(bataille.bonus)}
                     <span className="sr-only">, le front de la bataille du jour, facile à moyen</span>
                   </span>
                 )}
@@ -2066,7 +2083,7 @@ function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: Te
         <li>
           <button type="button" className="inv-pastille or" onClick={onInfos}>
             <Icon name="swords" />
-            {`Bataille +50 % · ${bataille.justes}/${bataille.objectif}`}
+            {`Bataille ${bonusDit(bataille.bonus)} · ${bataille.justes}/${bataille.objectif}`}
             <span className="sr-only">{`, ${bataille.justes} bonnes réponses sur ${bataille.objectif} : tout ce qui tombe ici attend minuit`}</span>
           </button>
         </li>
@@ -2118,7 +2135,7 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
           <li className="or">
             <Icon name="swords" />
             <span>
-              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup à +50 %. Sinon, tout tombe tel quel : rien ne se perd.`}
+              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup ${tombeAuBonus(bataille.bonus)}. Sinon, tout tombe tel quel : rien ne se perd.`}
             </span>
           </li>
         )}
@@ -2365,10 +2382,20 @@ function FinDeLAssaut({
   const peutRelancer = !!vue?.ouverte && reste > 0 && !!apres && !apres.libere && !vue.enCours?.question
   const s = a.justes > 1 ? 's' : ''
   const perdu = d ? Math.round(d.base + d.bonus + d.reussi + d.tirGroupe - d.enAttente - d.tombe) : 0
-  // Le plus fort bonus du front, nommé : ils ne s'additionnent pas.
-  const nomDuBonus = fin.avant?.breches.some(b => b.front === a.front) ? 'La brèche ×2' : 'L’escouade complète ×1,5'
-  // Mené sur le lieu de la bataille du jour : tout ce qu'il a repris tombera à minuit, +50 % si la jauge est pleine.
+  // Le plus fort bonus du front, nommé : ils ne s'additionnent pas. La bataille du départ compte, même dénouée depuis :
+  // c'est elle qui l'a fait tomber — un jour de bataille, aucune escouade ne s'y complète. Hors d'un bastion, aucune
+  // escouade non plus : un bonus y vient d'une bataille (un assaut repris le lendemain sur son front).
+  const nomDuBonus = fin.avant?.breches.some(b => b.front === a.front)
+    ? `La brèche ${bonusDit(BRECHE)}`
+    : fin.bataille || !x?.bastion
+      ? `La bataille gagnée ${bonusDit(fin.bataille?.bonus ?? BATAILLE)}`
+      : 'L’escouade complète ×1,5'
+  // Mené sur le lieu de la bataille du jour : tout ce qu'il a repris tombera à minuit, au bonus si elle est gagnée — et
+  // la page dit ce qui lui manque encore, jamais « si la jauge est pleine » quand il manque un résistant.
   const bataille = batailleSur(vue, a.territoire)
+  const manque = bataille && ceQuiManqueALaBataille(bataille)
+  const aMinuit = bataille && `${tombeAuBonus(bataille.bonus)}${manque ? ' si elle est gagnée' : ''}`
+  const posteDeMinuit = bataille && `Tombera à minuit · ${bonusDit(bataille.bonus)}${manque ? ' si gagnée' : ''}`
   return (
     <div className="player-shell campagne inv-page">
       <header className="fin-tete inv-fin-tete">
@@ -2383,7 +2410,7 @@ function FinDeLAssaut({
           {d.tombe < 0.5 && d.enAttente > 0 ? (
             <div className="inv-detail-total">
               <b>{emprise(Math.round(d.enAttente))}</b>
-              <span>{bataille ? 'd’emprise tombera à minuit, +50 % si la jauge est pleine' : 'd’emprise attend l’escouade'}</span>
+              <span>{bataille ? `d’emprise tombera à minuit, ${aMinuit}` : 'd’emprise attend l’escouade'}</span>
             </div>
           ) : (
             <div className="inv-detail-total">
@@ -2415,7 +2442,7 @@ function FinDeLAssaut({
             )}
             {d.enAttente > 0 && (
               <>
-                <dt>{bataille ? 'Tombera à minuit · +50 % si la jauge est pleine' : 'En attente de l’escouade'}</dt>
+                <dt>{posteDeMinuit || 'En attente de l’escouade'}</dt>
                 <dd>{emprise(Math.round(d.enAttente))}</dd>
               </>
             )}
@@ -2430,7 +2457,7 @@ function FinDeLAssaut({
           {bataille && d.enAttente > 0 && (
             <p className="small inv-detail-bataille">
               <Icon name="swords" />
-              {` ${laBatailleDe(a.territoire)} · ${bataille.justes} bonnes réponses sur ${bataille.objectif}`}
+              {` ${laBatailleDe(a.territoire)} · ${bataille.justes} bonnes réponses sur ${bataille.objectif} · ${manque ?? 'gagnée !'}`}
             </p>
           )}
           {apres && !libereIci && <p className="small muted">{phraseDuTirGroupe(apres.resistantsDuJour)}</p>}

@@ -12129,7 +12129,7 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .tuto-force-pions { display: flex; gap: 3px; }
 .tuto-force-pions i { width: 7px; height: 7px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); }
 /* 5. La bataille du jour : trois voix sur un thème, qui s'allume ; trois résistants convergent sur le lieu aux deux
-   épées ; la jauge se remplit ; « +50 % » tombe d'un coup. Chaque pièce posée à son état final (`backwards`). */
+   épées ; la jauge se remplit ; le bonus (« ×2 ») tombe d'un coup. Chaque pièce posée à son état final (`backwards`). */
 .tuto-scene-bataille { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; container-type: inline-size; }
 .tuto-bataille-theme { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; color: #2a1d08; animation: tuto-apparait 0.4s ease-out backwards; }
 .tuto-bataille-theme > .icon { box-sizing: content-box; width: 20px; height: 20px; padding: 9px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 0.8s backwards; }

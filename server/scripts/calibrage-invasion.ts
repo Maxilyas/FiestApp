@@ -22,7 +22,7 @@
 //                                         [--saisons 40] [--emprise 250,400,500,600,1500] [--chercher]
 //                                         [--renfort 0.5]
 //                                         [--batailles] [--part 0.5] [--front 0.5] [--objectif 13,10,7,5.5,3.5]
-//                                         [--bonus 1.5]
+//                                         [--bonus 2]
 //
 // `--renfort` : la part de ceux qui mènent leurs trois assauts qui gagnent
 // aussi leur renfort (`ASSAUTS_DE_RENFORT`, le 12 décembre 2026). Les
