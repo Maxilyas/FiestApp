@@ -337,6 +337,13 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   reste celle de l'anneau, le pli ne la connaît pas. **Un catalogue changé
   en cours de saison rebat le mélange** : les surprises du jour et des
   jours à venir changent, un assaut laissé sur l'ancienne se reprend.
+  **Le serveur la tire à son horloge** (`InvasionStore.surpriseDe`, la
+  saison ouverte seulement) : `commencer` l'accepte parmi les fronts du jour
+  (`frontsOfferts`, qui la range en troisième, puis la bataille — le même
+  thème une seule fois, en front de bataille) ; passé minuit, celle d'hier
+  se refuse, sauf l'assaut laissé dessus (`reprise`) ; la vue la porte
+  (`TerritoireVu.surprise`), la page ne la recalcule jamais (invariant 6).
+  Sa brèche, comme celle d'une bataille, se tait le lendemain.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les

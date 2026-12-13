@@ -771,6 +771,11 @@ test('les fronts offerts un jour : ceux du territoire, puis la bataille s’il s
   assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'asterix' }), [...irlande], 'la bataille d’ailleurs n’y est pas')
   assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }), [...irlande, 'asterix'])
   assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: irlande[0] }), [...irlande], 'déjà un front : une fois')
+  // La surprise du jour en troisième ; le jour d'une bataille sur le même thème, il n'y paraît qu'une fois.
+  const paysBas = territoire('pays-bas')!.fronts
+  assert.deepEqual(frontsOfferts('pays-bas', null, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'dinosaures' }, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'asterix' }, 'dinosaures'), [...paysBas, 'dinosaures', 'asterix'])
 })
 
 test('le thème surprise du jour : tiré au sort, le même pour tous, trois différents chaque jour, jamais deux fois la saison', () => {

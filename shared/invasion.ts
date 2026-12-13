@@ -428,8 +428,10 @@ export function frontsDeLaFiche(fronts: readonly string[], bataille: string | nu
  * que celles des fronts offerts (`territoiresVus`), sans quoi la fiche choisissait d'office un front qu'elle ne montrait
  * pas, et « Lancer l'assaut » se le voyait refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
  */
-export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null): string[] {
+export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null, surprise: string | null = null): string[] {
   const fronts = [...(territoire(cle)?.fronts ?? [])]
+  // La surprise du jour (`surpriseDuJour`) en troisième ; le jour d'une bataille sur le même thème, une fois.
+  if (surprise && !fronts.includes(surprise)) fronts.push(surprise)
   if (bataille && bataille.territoire === cle && !fronts.includes(bataille.sujet)) fronts.push(bataille.sujet)
   return fronts
 }
@@ -1333,7 +1335,12 @@ export interface TerritoireVu {
   contributeurs: number
   /** Sa part ici, et son rang, quand il y a repris quelque chose : sa ligne sous le tableau s'il n'y est pas. */
   sienne: { repris: number; rang: number } | null
-  /** Les fronts où une brèche est ouverte, et jusqu'à quand. */
+  /**
+   * Le thème surprise du jour (`surpriseDuJour`), lu à l'horloge du serveur — la page ne le tire pas à la sienne
+   * (invariant 6) ; null hors des trois territoires sans thème natif, et la saison close.
+   */
+  surprise: string | null
+  /** Les fronts où une brèche est ouverte, et jusqu'à quand — ceux offerts ce jour-là seulement (`frontsOfferts`). */
   breches: { front: string; jusqua: number; par: ResistantVu | null }[]
   /** Sa dernière réponse : un front que personne n'a touché depuis longtemps riposte (`RIPOSTE`). */
   toucheLe: number | null
