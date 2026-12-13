@@ -395,8 +395,10 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
   `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, ou si la
   fiche d'un front défile (`mesurerLaFiche` : une brèche, le plus long nom de
-  front, un bastion et son escouade, le tir groupé, deux fronts aux Pays-Bas,
-  la bataille sur un bastion à trois fronts et l'achat), et dit
+  front, un bastion et son escouade, le tir groupé, les Pays-Bas et leur
+  surprise du jour, la bataille sur un bastion à trois fronts et l'achat, la
+  surprise un jour de bataille chez elle et l'assaut laissé sur celle
+  d'hier), et dit
   quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
   le monde, le regard et le brouillard — un nom choisi pour son rang, le
   dernier de la suite : `invasion-carte` décalait d'une tranche tous les
@@ -560,8 +562,15 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   marque garde son nom, les autres se coupent) — **326 px en 360 × 640**
   (359 avant que les serrés ne tiennent sur une rangée sans leur article) sur
   un bastion à trois fronts, une brèche, le plus long nom de front et
-  l'achat (380 sans bataille ; une fiche à deux fronts, les Pays-Bas,
-  328) ; l'escouade s'y tait ce jour-là. La fin d'un assaut sur son lieu dit
+  l'achat (380 sans bataille, les Pays-Bas et leur surprise compris ; 326
+  la bataille chez eux, trois serrés ; 322 l'assaut laissé sur la surprise
+  d'hier) ; l'escouade s'y tait ce jour-là. **La surprise sur la fiche** :
+  sous son vrai nom, en troisième (`frontsDeLaFiche`, la seule qui range
+  les fronts), sa pastille « Surprise » au dé ; serrée, le dé prend la place
+  de son icône — une pastille de plus ne lui laissait qu'une lettre — et le
+  lecteur d'écran l'entend (« surprise : un thème tiré au sort, qui change à
+  minuit ») ; ses détails le disent en une ligne. La liste des fronts
+  (`LigneDeFront`) ne la dit pas : sa ligne passait sur une ligne de plus. La fin d'un assaut sur son lieu dit
   ce qui « tombera à minuit, ×2 si elle est gagnée », et ce qui lui manque
   encore (« encore 3 bonnes réponses et un résistant »), au lieu de « −0 ».
   **Le lendemain, la carte du dénouement** (`DenouementDeLaBataille`,

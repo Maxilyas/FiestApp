@@ -415,11 +415,14 @@ export function ceQuiManqueALaBataille(b: { justes: number; objectif: number; re
  * territoire — passe devant lui : sans cela, la fiche ne montrait pas le front de l'assaut à reprendre, verrouillait
  * tous les autres et n'en cochait aucun. Sans l'un ni l'autre, les fronts du territoire, tous à la même taille.
  */
-export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null): { tete: string | null; autres: string[] } {
-  const enPlus = repris && !fronts.includes(repris) && repris !== bataille ? repris : null
+export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null, surprise: string | null = null): { tete: string | null; autres: string[] } {
+  // La surprise du jour en troisième, après les fronts du territoire ; le jour d'une bataille sur le même thème, elle
+  // n'y paraît qu'une fois, en front de bataille — et l'assaut laissé sur la surprise d'hier passe en grand.
+  const offerts = surprise && !fronts.includes(surprise) ? [...fronts, surprise] : [...fronts]
+  const enPlus = repris && !offerts.includes(repris) && repris !== bataille ? repris : null
   const tete = enPlus ?? bataille
-  if (!tete) return { tete: null, autres: [...fronts] }
-  return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...fronts.filter(f => f !== tete && f !== bataille)] }
+  if (!tete) return { tete: null, autres: offerts }
+  return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...offerts.filter(f => f !== tete && f !== bataille)] }
 }
 
 /**

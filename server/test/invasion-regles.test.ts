@@ -833,3 +833,17 @@ test('la base livrée : chaque candidat de la surprise tient quatre fois le mél
     assert.ok(!tient, `${e} tient la surprise : il n'a plus à être écarté`)
   }
 })
+
+test('la fiche range la surprise du jour : en troisième, une fois le jour d’une bataille sur elle, celle d’hier en grand si l’assaut y est laissé', () => {
+  const paysBas = ['pays-bas', 'cadeaux']
+  // Trois fronts à la même taille, la surprise en troisième.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, null, 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Le jour d'une bataille chez lui : son front en grand, les trois autres serrés.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'asterix', null, 'dinosaures'), { tete: 'asterix', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // La bataille sur le thème même de la surprise : il n'y paraît qu'une fois, en front de bataille.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'dinosaures', null, 'dinosaures'), { tete: 'dinosaures', autres: ['pays-bas', 'cadeaux'] })
+  // L'assaut laissé sur la surprise d'hier : elle en grand, la surprise du jour à côté.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Laissé sur la surprise du jour : rien ne change.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+})
