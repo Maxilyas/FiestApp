@@ -196,8 +196,14 @@ comme côté écrans, et le trait de l'album.
   `Sphinx` ; ses épreuves pures (`sphinx-pur.test.ts`) et au banc
   (`sphinx-accueil.test.ts`). Éteint en ligne (`TROIS_ENIGMES_EN_LIGNE`)
   jusqu'aux écrans ; le code et les écrans de l'énigme déchirée sont partis.
-- **À faire** : le trait de l'album et ses énigmes à résoudre seul, les
-  écrans, le QG.
+- **Les écrans** (le 13 décembre 2026) : le tableau de la manche, son
+  énigme, ce que ses membres ont tenté, les nouvelles à l'accueil, le mot de
+  tous ; la règle en colère la première fois — des effets sur le tableau
+  d'aujourd'hui, le choix du propriétaire —, sans rien pour la passer, puis
+  un Sphinx calme et court. Photographiés au téléphone (`rendu-sphinx.ts`,
+  le cas `manche`).
+- **À faire** : le trait de l'album et ses énigmes à résoudre seul — puis
+  les trois énigmes s'allument en ligne —, le QG.
 
 ## Les questions tranchées
 

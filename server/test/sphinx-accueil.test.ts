@@ -996,6 +996,7 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
     const sienne = laSienne(m)
     assert.deepEqual([sienne.place, sienne.neuve, sienne.essaisRestants, sienne.places, nomsDes(sienne)], [1, true, 3, 2, ['Léa']])
     assert.equal(sienne.echeance, Date.UTC(2026, 8, 28, 22), 'trois jours, jusqu’à minuit de Paris')
+    assert.equal(sienne.joursRestants, 3, 'comptés au serveur, aujourd’hui compris')
     assert.ok(m.enigmes.every((e: any) => e.vers.length > 0), 'toutes se lisent')
     // Une facile, une moyenne, une difficile, des devinettes et des charades seulement.
     assert.deepEqual(m.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), [...RANGS].sort())
@@ -1015,9 +1016,13 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
     // Oscar arrive septième : deux par énigme le premier jour, plus de place pour lui.
     assert.ok(!('sphinx' in (await missions(banc, c.oscar))))
     assert.equal((await leSphinx(banc, c.oscar)).manche, undefined)
-    // Léa sait qui a la même que la sienne, et qui a les autres.
+    // Léa sait qui a la même que la sienne, et qui a les autres ; elle s'y reconnaît (`toi`), seule.
     const vue = (await leSphinx(banc, c.lea)).manche
     assert.deepEqual(vue.enigmes.map(nomsDes), [['Léa', 'Max'], ['Tom', 'Zoé'], ['Inès', 'Paul']])
+    assert.deepEqual(
+      vue.enigmes.flatMap((e: any) => e.membres.filter((m: any) => m.toi).map((m: any) => m.nom)),
+      ['Léa'],
+    )
 
     // Son arrivée n'entend rien : la règle revient tant qu'elle ne l'a pas écoutée jusqu'au bout.
     assert.equal((await geste(banc, c.lea, { geste: 'surgir', enigme: sienne.id })).status, 200)
@@ -1038,7 +1043,10 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
     horloge.t = midi(27)
     assert.equal((await missions(banc, c.oscar)).sphinx, 'attend')
     const chezOscar = (await leSphinx(banc, c.oscar)).manche
-    assert.deepEqual([laSienne(chezOscar).place, laSienne(chezOscar).places, nomsDes(laSienne(chezOscar))], [1, 3, ['Léa', 'Max', 'Oscar']])
+    assert.deepEqual(
+      [laSienne(chezOscar).place, laSienne(chezOscar).places, laSienne(chezOscar).joursRestants, nomsDes(laSienne(chezOscar))],
+      [1, 3, 2, ['Léa', 'Max', 'Oscar']],
+    )
     // Ses lignes ne sont pas des visites : une manche, trois énigmes en base.
     assert.deepEqual(
       base(banc, db => [db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manches`).get(), db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manche_enigmes`).get()]).map((r: any) => r.n),

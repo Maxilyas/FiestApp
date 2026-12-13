@@ -14,6 +14,7 @@ import {
   courantes,
   debutDeLaPlace,
   dejaTentee,
+  ecartDeJours,
   echeanceDe,
   estEnCours,
   jourDeLaManche,
@@ -1528,7 +1529,14 @@ export class Sphinx {
     const habitue = (id: string): HabitueDuSphinx | null => {
       const f = fiches.get(id)
       if (!f) return null
-      return { id, nom: marques.get(id) ?? f.name, avatar: this.deps.profiles.avatarPorte(f), ...(amis.has(id) && { ami: true as const }), ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(f)) }
+      return {
+        id,
+        nom: marques.get(id) ?? f.name,
+        avatar: this.deps.profiles.avatarPorte(f),
+        ...(amis.has(id) && { ami: true as const }),
+        ...(id === profileId && { toi: true as const }),
+        ...apparenceDeLAvatar(this.deps.profiles.apparenceDe(f)),
+      }
     }
     const enigmes = courantes(etat.enigmes).flatMap((e): EnigmeDeLaManche[] => {
       const piece = this.enigme(e.enigme)
@@ -1554,7 +1562,7 @@ export class Sphinx {
           sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
           vers: piece.vers,
           ...(e.generation > 0 && { remplacement: e.generation }),
-          ...(e.issue === null && !close && echeance !== null && { echeance }),
+          ...(e.issue === null && !close && echeance !== null && { echeance, joursRestants: Math.max(1, ecartDeJours(aujourdhui, jourDe(echeance))) }),
           membres: membres.flatMap(p => habitue(p.profileId) ?? []),
           places: placesOuvertes(debutDeLaPlace(etat.enigmes, e.place), m.ouverte, aujourdhui),
           ...(sienne && { sienne: true as const }),

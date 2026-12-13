@@ -632,3 +632,92 @@ test('l’étape dite reste dans le cadre, la réponse avec la dernière — red
   // Elle paraît à 96 % de sa taille : sa marge de défilement garde son pied dans le cadre une fois à sa mesure.
   assert.match(lire('client/src/components/sphinx.css'), /\.sx-etapes li\.sx-courante \{[^}]*scroll-margin-bottom: \d+px/)
 })
+
+// ── Les trois énigmes ─────────────────────────────────────────────────────
+//
+// Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : le tableau de la manche et son énigme, la
+// règle en colère la première fois. Des énigmes et des prénoms inventés ; ce qui se voit se photographie
+// (`rendu-sphinx.ts`, le cas `manche`).
+
+const membre = (id: string, nom: string, toi = false) => ({ id, nom, avatar: '🦊', ...(toi && { toi: true as const }) })
+const enigmeDeLaManche = (e: object) => ({
+  id: 100,
+  place: 1,
+  etat: 'ouverte',
+  sorte: 'enigme',
+  vers: ['Je passe sans bruit,', 'Et je reviens chaque nuit.'],
+  membres: [membre('lea', 'Léa', true), membre('tom', 'Tom')],
+  places: 2,
+  tentatives: [],
+  source: { recueil: 'Un million d’énigmes, charades et logogriphes, publié par Hilaire Le Gai (Pierre-Alexandre Gratet-Duplessis), Paris, Passard, 1858' },
+  ...e,
+})
+
+test('les trois énigmes : le tableau dit le compte, la sienne et « toi », les jours qui restent — et rien d’une réponse', async () => {
+  const manche = {
+    rang: 1,
+    etat: 'ouverte',
+    resolues: 1,
+    divin: { key: 'dv:osiris', nom: 'Osiris' },
+    enigmes: [
+      enigmeDeLaManche({ sienne: true, joursRestants: 2 }),
+      enigmeDeLaManche({ id: 110, place: 2, membres: [membre('ines', 'Inès'), membre('hugo', 'Hugo')], etat: 'resolue' }),
+      enigmeDeLaManche({ id: 120, place: 3, membres: [], remplacement: 1 }),
+    ],
+  }
+  const html = blancs(await rendu('components/Sphinx.tsx', 'TableauDeLaManche', { manche }))
+  assert.match(html, /<b>1\/3<\/b>/)
+  assert.match(html, /aria-label="1 résolue sur 3"/)
+  assert.match(html, /sx-carte sx-sienne[\s\S]*Ton énigme[\s\S]*Encore 2 jours[\s\S]*toi/)
+  assert.match(html, /Énigme 2[\s\S]*Résolue/)
+  assert.match(html, /Énigme 3 · nouvelle[\s\S]*Elle attend ses premiers membres/)
+  for (const champ of ['solution', 'C’était', 'numero', 'Wikisource']) assert.ok(!html.includes(champ), champ)
+  // Son dernier jour se dit.
+  assert.match(blancs(await rendu('components/Sphinx.tsx', 'TableauDeLaManche', { manche: { ...manche, enigmes: [enigmeDeLaManche({ sienne: true, joursRestants: 1 })] } })), /Dernier jour/)
+})
+
+test('les trois énigmes : la sienne a son champ et « Plus tard », jamais la langue au chat ; celle d’un autre se lit sans champ ; close, sa réponse', async () => {
+  const sienne = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ sienne: true, essaisRestants: 2 }), champ: true }))
+  assert.match(sienne, /Ton énigme/)
+  assert.match(sienne, /avec [\s\S]*Tom/)
+  assert.ok(!sienne.includes('Léa'), 'il ne se nomme pas lui-même')
+  assert.match(sienne, /<input id="sx-reponse-manche"/)
+  assert.ok(!/autofocus/i.test(sienne), 'le clavier ne monte pas de lui-même')
+  assert.match(sienne, /Plus tard/)
+  assert.ok(!sienne.includes('langue au chat'), 'elle est à eux tous')
+  assert.equal((sienne.match(/sx-perdu/g) ?? []).length, 1, 'un essai sur trois donné')
+  assert.ok(!sienne.includes('Seuls ses membres'))
+  const dUnAutre = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ membres: [membre('ines', 'Inès')] }), champ: true, onRetour: () => {} }))
+  assert.match(dUnAutre, /Seuls ses membres peuvent y répondre\. Tu peux les aider\./)
+  assert.ok(!dUnAutre.includes('sx-reponse-manche'), 'pas de champ sur l’énigme d’un autre')
+  assert.match(dUnAutre, /← Les trois énigmes/)
+  // Ce que ses membres ont tenté, avec leur prénom — « Toi » pour lui.
+  const tentee = blancs(
+    await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', {
+      enigme: enigmeDeLaManche({ sienne: true, tentatives: [{ ...membre('lea', 'Léa', true), texte: 'la pluie', verdict: 'faux', le: 2 }, { ...membre('tom', 'Tom'), texte: 'le vent', verdict: 'brulant', le: 1 }] }),
+    }),
+  )
+  assert.match(tentee, /Ce qu’ils ont tenté[\s\S]*Toi[\s\S]*« la pluie »[\s\S]*non[\s\S]*Tom[\s\S]*« le vent »[\s\S]*ça brûle/)
+  const close = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ sienne: true, etat: 'resolue', solution: 'La lune', numero: '999', source: { recueil: 'Un livre, publié par Quelqu’un (X), 1858', facSimile: 'https://fr.wikisource.org/wiki/Page:Livre.djvu/9' } }) }))
+  assert.match(close, /C’était « La lune »/)
+  assert.match(close, /n° 999/)
+  assert.match(close, /Wikisource/)
+  assert.ok(!close.includes('sx-reponse-manche'), 'close, plus de champ')
+})
+
+// La première fois, en colère, et l'on ne passe pas (le choix du propriétaire du 13 décembre 2026 : « il faut que ça ne
+// soit pas passable la première fois. Puis après […] un texte plus court et le sphinx pas en colère »). Ce qui se voit se
+// photographie (`rendu-sphinx.ts`, le cas `manche`, qui sort en erreur si « Passer » paraît ou si la colère reste).
+test('les trois énigmes : la règle en colère à qui connaît le Sphinx, sans rien pour la passer — puis il s’apaise, et la visite ne dit « entendu » qu’au bout', () => {
+  const source = lire('client/src/components/Sphinx.tsx')
+  const scenario = source.slice(source.indexOf('const laManche = async'), source.indexOf('// Le scénario : joué une fois'))
+  assert.ok(scenario.length > 0)
+  assert.match(scenario, /const colere = regle && !!donnees\?\.dejaApparu/, 'en colère à qui le connaît déjà, jamais à un nouveau venu')
+  assert.match(scenario, /DIT\.saisTout[\s\S]*DIT\.parlezVous[\s\S]*DIT\.troisEnigmes[\s\S]*DIT\.troisJours[\s\S]*colere: false[\s\S]*DIT\.aVousTous/, 'il s’apaise au bout de la règle')
+  assert.ok(!scenario.includes('setPassable(true)'), 'rien ne passe la règle')
+  assert.ok(!scenario.includes("'surgir'"), 'son arrivée n’entend rien : fermée en route, la règle revient')
+  assert.ok(scenario.indexOf("gesteDeLaManche('ecouter'") > scenario.indexOf('direLesNouvelles(moi, annonces)'), 'entendue, une fois tout dit')
+  const feuille = lire('client/src/components/sphinx.css')
+  for (const regle of ['.sx-colere .sx-voile', '.sx-colere .sx-rayons', '.sx-colere .sx-sphinx', '.sx-colere .sx-boite']) assert.ok(feuille.includes(regle), regle)
+  assert.match(feuille, /\.sx-colere:not\(\.sx-calme\) \.sx-sphinx canvas \{ animation: sx-gronde/, 'sous moins de mouvement, le rouge seul')
+})

@@ -306,8 +306,8 @@ export const JOURS_D_UNE_ENIGME = 3
 /** Les essais de chacun sur son énigme de la manche : trois, comme une visite. */
 export const ESSAIS_PAR_HABITUE = 3
 
-/** Un habitué tel que la page le nomme : son prénom tel qu'on le lit (`nomsAffiches`), l'avatar qu'il porte. */
-export type HabitueDuSphinx = { id: string; nom: string; avatar: string; ami?: true } & ApparenceDeLAvatar
+/** Un habitué tel que la page le nomme : son prénom tel qu'on le lit (`nomsAffiches`), l'avatar qu'il porte ; lui-même, `toi`. */
+export type HabitueDuSphinx = { id: string; nom: string; avatar: string; ami?: true; toi?: true } & ApparenceDeLAvatar
 
 /** Ce qu'un membre a tenté : une réponse fausse, ou qui brûle — elles se lisent de toute la manche, avec son prénom. */
 export type TentativeDuSphinx = HabitueDuSphinx & { texte: string; verdict: 'faux' | 'brulant'; le: number }
@@ -326,6 +326,11 @@ export interface EnigmeDeLaManche {
   remplacement?: number
   /** Ouverte et reçue : l'instant où le Sphinx la changera, faute de réponse. */
   echeance?: number
+  /**
+   * Ouverte et reçue : ses jours qui restent, aujourd'hui compris, à l'heure de Paris — 3, 2, puis 1, le dernier.
+   * Comptés au serveur : l'horloge d'un téléphone dérive (invariant 6).
+   */
+  joursRestants?: number
   /** Ses membres, ses amis d'abord, nommés comme on les lit (`nomsAffiches`). */
   membres: HabitueDuSphinx[]
   /** Combien de places elle a aujourd'hui : deux, puis une de plus chaque jour, quatre au plus. */
