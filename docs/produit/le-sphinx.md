@@ -4,18 +4,18 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
-## L'énigme déchirée (depuis le 9 décembre 2026)
+## Les trois énigmes (prévues ; le serveur est prêt, les écrans viennent)
 
-Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan et sa maquette, `retours/2026-12-09/l-enigme-dechiree/` ; la décision, « L'énigme déchirée », `docs/architecture/decisions.md`). Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finit sous ses règles, puis le Sphinx ne pose plus que l'énigme déchirée.
+Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan, `retours/2026-12-13/les-trois-enigmes/` ; la décision, « Les trois énigmes », `docs/architecture/decisions.md`). Une première idée, l'énigme déchirée en morceaux, n'a jamais été mise en ligne. Ce qui suit, plus bas, décrit les visites seul à seul : une visite encore ouverte finira sous ses règles, puis le Sphinx ne posera plus que la manche.
 
-- **Une seule énigme à la fois, la même pour tous les habitués, déchirée en morceaux** : trois pour une charade et un problème à un nombre, trois ou quatre pour une énigme en vers. Seules celles qu'un morceau seul ne résout pas, au test à l'aveugle.
-- **L'intro, une fois** : « Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec. » — puis le parchemin paraît déchiré, son morceau parmi les autres. À qui ne l'a jamais vu, la présentation des Divins d'abord, sans le reproche. Ensuite, d'une réplique : « Ton morceau du jour. Les autres t'attendent quelque part… »
-- **Son morceau en clair, les autres chez qui ils sont** : « chez Tom et Inès », ses amis d'abord, ou « personne encore » ; un morceau de plus chaque jour où il passe, tant qu'il lui en manque — seul, il la tient entière en trois ou quatre jours ; à plusieurs, dès le premier.
-- **Trois essais chacun**, et **ce que le groupe a tenté**, sous le parchemin, la plus récente d'abord, avec le prénom de chacun : « non », ou « ça brûle ». Une réponse déjà tentée, par lui ou par un autre, ne coûte rien. Pas de langue au chat : l'énigme est à tous.
-- **« Envoyer mon morceau »** : le partage du téléphone, sinon la copie — ses vers seuls, sans numéro ni livre, et le lien de l'appli. Une image du morceau viendra ensuite.
-- **Résolue, le même mot pour tous ceux qui la tenaient** — un mot que personne n'avait dans la phrase du Divin du moment. « Exact » chez qui l'a dite ; chez les autres, à leur prochain accueil, une fois : « Inès me l'a dite. C'était … », le mot qui vole, « Vous étiez six : chacun reçoit le mot. » La suivante s'ouvre le lendemain.
-- **Sept jours sans que personne la dise** : le Sphinx la reprend, dit sa réponse à chacun, et pas de mot ce jour-là ; une autre s'ouvre le jour même.
-- Son numéro, son livre et le lien de sa page ne paraissent qu'avec sa solution, comme ceux d'une visite.
+- **Trois énigmes entières à la fois, pour tous** — une manche : des devinettes et des charades de 1858, une facile, une moyenne, une difficile.
+- **Une énigme confiée à chaque habitué qui passe**, à tour de rôle : deux par énigme le premier jour, un de plus chaque jour, quatre au plus. On sait qui a la même que soi. Ceux qui ont déjà trouvé la leur viennent après ceux qui n'ont pas encore été tirés.
+- **Toutes se lisent, seuls leurs membres répondent** : trois essais chacun ; ce que les membres ont tenté se voit, avec leur prénom ; une réponse déjà tentée ne coûte rien. Pas de langue au chat.
+- **Trois jours, jusqu'à minuit** : passés sans réponse — ou tous ses membres à court d'essais —, le Sphinx la change, dit sa réponse à ses membres et leur en donne une plus facile. Au deuxième remplacement raté d'une énigme, la manche se clôt sans mot.
+- **Le compte, « 1/3 »**, et à l'accueil, une fois chaque nouvelle : son énigme trouvée par son binôme (jamais qui), changée, la manche finie. Pas de notification du téléphone.
+- **Les trois résolues, le même mot pour tous les membres de la manche** — un mot que personne n'avait dans la phrase du Divin du moment. La suivante s'ouvre le lendemain.
+- **La première fois, le Sphinx en colère dit la règle**, et l'on ne peut pas passer ; ensuite, une phrase courte et un Sphinx calme (le choix du propriétaire du 13 décembre 2026).
+- La réponse d'une énigme ne part qu'à ses membres ; son numéro, son livre et le lien de sa page avec elle, comme ceux d'une visite.
 
 ## Qui il visite, et quand
 

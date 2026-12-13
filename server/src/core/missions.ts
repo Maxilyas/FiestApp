@@ -301,11 +301,11 @@ export class Missions {
       // Sa page fermée pour lui, le Sphinx retient quand même s'il est un habitué : l'audience du QG la compte avant de
       // l'ouvrir à tous, de ses jours déjà lus ici (`decider` le fait de lui-même).
       if (!decision) this.deps.sphinx?.noterLHabitue(profileId, aujourdhui, activites)
-      // La visite tirée à cette lecture se pose tout de suite — ou le morceau de l'énigme déchirée qu'elle lui donne —, de
-      // front avec ce qui suit — le tirage des missions, ce qui est fait : la première lecture du jour n'attend pas un
-      // aller-retour de plus. Elle échoue : le champ se tait, et la lecture de la visite la reposera.
+      // La visite tirée à cette lecture se pose tout de suite — ou ce qu'elle décide de la manche des trois énigmes, l'énigme
+      // qu'elle lui confie —, de front avec ce qui suit — le tirage des missions, ce qui est fait : la première lecture du
+      // jour n'attend pas un aller-retour de plus. Elle échoue : le champ se tait, et la lecture de la visite la reposera.
       const visitePosee =
-        sphinx && decision && (decision.aPoser || decision.commune)
+        sphinx && decision && (decision.aPoser || decision.manche)
           ? sphinx.appliquer(profileId, decision).then(
               () => true,
               e => {

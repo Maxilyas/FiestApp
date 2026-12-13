@@ -83,7 +83,15 @@ difficile, si la réserve le permet.
 
 1. **Le Sphinx, une fois, dit la règle**, à la première manche où il est tiré :
    trois énigmes, deux par énigme, trois jours, et le mot quand les trois
-   sont résolues.
+   sont résolues. **En colère, et sans qu'on puisse passer** (le propriétaire,
+   le 13 décembre 2026 : « il faut que ça ne soit pas passable la première
+   fois. Puis après carrément quand il revient, un texte plus court et le
+   sphinx pas en colère ») : les petites phrases d'introduction reviennent —
+   « Je sais tout. Vos petits messages… » —, et le changement se voit, pour
+   ceux qui passent les dialogues d'habitude. Le serveur garde la règle à
+   dire (`regle`) tant qu'elle n'a pas été écoutée jusqu'au bout : son arrivée
+   (`surgir`) n'écrit rien, l'application fermée en route, elle revient.
+   Ensuite, une réplique courte, un Sphinx calme.
 2. **Le tableau de la manche** : les trois énigmes en cartes — la sienne en
    or —, leurs membres (prénom et avatar), leur état (« Encore 2 jours »,
    « Résolue »), et le compte, « 1/3 ». Toutes les énigmes s'y lisent ; seuls
@@ -171,6 +179,25 @@ comme côté écrans, et le trait de l'album.
 5. **Le QG** : la manche en cours, ses équipes, ses issues.
 6. **Un mois après** : les mots par mois, le temps d'une énigme, combien de
    remplacements, qui résout dans l'album, si le noyau grandit.
+
+## Où en sont les lots
+
+- **Le contenu** (le 13 décembre 2026) : le livre de 1858 relu en entier
+  — 382 pièces lues, 145 gardées au tri —, puis résolu à l'aveugle par quatre
+  joueurs simulés (deux ordinaires, deux forts) et jugé : **116 retenues**
+  (71 énigmes, 45 charades ; 55 faciles, 46 moyennes, 15 difficiles), 29
+  écartées — ambiguës, déjà dans la réserve sous un autre tour, déjà vues du
+  propriétaire, en double. La réserve passe de 86 à 202 pièces. Quatre
+  retenues partagent une réponse acceptée avec une autre : la manche ne les
+  pose jamais ensemble (`seRessemblent`). Les feuilles, les réponses des
+  joueurs et le jugement pièce par pièce restent hors du dépôt.
+- **Le serveur** (le 13 décembre 2026) : `server/src/core/troisEnigmes.ts`,
+  les tables `sphinx_manches` et `sphinx_manche_enigmes`, la manche dans
+  `Sphinx` ; ses épreuves pures (`sphinx-pur.test.ts`) et au banc
+  (`sphinx-accueil.test.ts`). Éteint en ligne (`TROIS_ENIGMES_EN_LIGNE`)
+  jusqu'aux écrans ; le code et les écrans de l'énigme déchirée sont partis.
+- **À faire** : le trait de l'album et ses énigmes à résoudre seul, les
+  écrans, le QG.
 
 ## Les questions tranchées
 

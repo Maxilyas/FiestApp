@@ -141,8 +141,18 @@ import {
 } from '../../../shared/matieres'
 import { lireLesVus, type VusDeLaLoge } from '../../../shared/piecesDeLaLoge'
 import { gainsDesMissions, lireLaMission, RANG_DES_TROIS, type Mission } from '../../../shared/missions'
-import type { EtatDeLaVisite } from '../../../shared/sphinx'
-import { lireLesTentatives, type CommuneLue, type EtatDeLaCommune, type PartDUnHabitue, type TentativeLue } from '../core/enigmeDechiree'
+import { ENIGMES_PAR_MANCHE, type EtatDeLaVisite } from '../../../shared/sphinx'
+import {
+  jourDeLaManche,
+  jourDeLaPart,
+  lireLesTentatives,
+  type Changement,
+  type EnigmeLue,
+  type EtatDeLaManche,
+  type MancheLue,
+  type PartDUnMembre,
+  type TentativeLue,
+} from '../core/troisEnigmes'
 import {
   cleDeLObjet,
   COFFRE_DE_COMPENSATION,
@@ -662,16 +672,16 @@ export interface LigneDuSphinx {
  * son Divin dans `divin`). Les comptes des visites les écartent toutes
  * (`core/sphinx.ts` lit la même liste).
  */
-export const LIGNES_A_PART_DU_SPHINX = ['vue', 'lue', 'annoncee', 'appris', 'inscrits', 'fil', 'morceau'] as const
+export const LIGNES_A_PART_DU_SPHINX = ['vue', 'lue', 'annoncee', 'appris', 'inscrits', 'fil'] as const
 /**
- * Ce qui n'est pas une visite seul à seul : une ligne à part — un morceau de l'énigme déchirée compris (`morceau`) —, ou
- * sa part de l'énigme déchirée (`commune:<rang>`), dont l'état prend les mots d'une visite sans en être une : les
- * comptes du QG d'une visite l'auraient lue comme une énigme posée à lui seul.
+ * Ce qui n'est pas une visite seul à seul : une ligne à part, ou une ligne des trois énigmes — sa part d'une énigme de
+ * la manche (`part:<manche>:<id>`), sa ligne de la manche (`manche:<rang>`) —, dont l'état prend les mots d'une visite
+ * sans en être une : les comptes du QG d'une visite les auraient lues comme des énigmes posées à lui seul.
  */
 const A_PART = `(${LIGNES_A_PART_DU_SPHINX.map(e => `'${e}'`).join(', ')})`
-const HORS_DES_VISITES = `etat NOT IN ${A_PART} AND jour NOT LIKE 'commune:%'`
-/** Une ligne de `profile_sphinx` est-elle sa part de l'énigme déchirée ? */
-export const estUnePartCommune = (l: Pick<LigneDuSphinx, 'jour'>) => l.jour.startsWith('commune:')
+const HORS_DES_VISITES = `etat NOT IN ${A_PART} AND jour NOT LIKE 'part:%' AND jour NOT LIKE 'manche:%'`
+/** Une ligne de `profile_sphinx` est-elle des trois énigmes — sa part d'une énigme, ou sa ligne d'une manche ? */
+export const estDesTroisEnigmes = (l: Pick<LigneDuSphinx, 'jour'>) => l.jour.startsWith('part:') || l.jour.startsWith('manche:')
 
 /**
  * Un profil qui a trouvé un mot de la phrase d'un Divin : son prénom et son visage (les homonymes, invariant 17), quand
@@ -897,84 +907,98 @@ export interface DescenteDUnDivin {
   le: number
 }
 
-/**
- * Les Divins descendus, sur qui et quand : les seules lignes `dv:` de l'étagère, par l'index des badges — une vingtaine,
- * jamais l'étagère de tous —, sans les suspendus, qui ont disparu de tout ce qu'on lit.
- */
-/** L'énigme déchirée du moment — la dernière ouverte —, sa ligne de `sphinx_communes`. */
-const LECTURE_DE_LA_COMMUNE = 'SELECT rang, enigme, ouverte, ouverte_le, close_le, issue, par, divin, mot FROM sphinx_communes ORDER BY rang DESC LIMIT 1'
+// ── Les trois énigmes, telles que la base les garde ─────────────────────────
+
+/** La manche du moment — la dernière ouverte —, sa ligne de `sphinx_manches`. */
+const LECTURE_DE_LA_MANCHE = 'SELECT rang, ouverte, ouverte_le, close_le, issue, divin, mot FROM sphinx_manches ORDER BY rang DESC LIMIT 1'
+
+/** Ses énigmes, remplaçantes comprises, par l'index de leur manche : neuf lignes au plus. */
+const LECTURE_DES_ENIGMES_DE_LA_MANCHE = `SELECT id, manche, place, generation, enigme, recue, recue_le, close_le, issue, par FROM sphinx_manche_enigmes
+  WHERE manche = (SELECT MAX(rang) FROM sphinx_manches) ORDER BY place, generation`
 
 /**
- * Ce que ses habitués en tiennent : leur part (`commune:<rang>`) et leurs morceaux (`morceau:<rang>:<place>`), par
- * l'index de leur jour — une dizaine de lignes par énigme, jamais les visites de tous. Sans les suspendus, qui ont
- * disparu de tout ce qu'on lit. `morceau:12:` à `morceau:12;` : le point-virgule suit le deux-points, et
- * `morceau:120:0` reste dehors.
+ * Ce que ses membres en tiennent : leurs parts (`part:<manche>:<id>`), par l'index de leur jour — une trentaine de
+ * lignes au plus, jamais les visites de tous. Sans les suspendus, qui ont disparu de tout ce qu'on lit. `part:12:` à
+ * `part:12;` : le point-virgule suit le deux-points, et `part:120:…` reste dehors.
  */
 const LECTURE_DES_PARTS = `
-  SELECT s.profile_id, s.jour, s.essais, s.reponses, s.mot, s.proposee_le, s.ecoutee_le
+  SELECT s.profile_id, s.jour, s.essais, s.reponses, s.proposee_le, s.ecoutee_le
     FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id AND p.disabled_at IS NULL
-   WHERE s.jour = 'commune:' || (SELECT MAX(rang) FROM sphinx_communes)
-  UNION ALL
-  SELECT s.profile_id, s.jour, s.essais, s.reponses, s.mot, s.proposee_le, s.ecoutee_le
-    FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id AND p.disabled_at IS NULL
-   WHERE s.jour >= 'morceau:' || (SELECT MAX(rang) FROM sphinx_communes) || ':'
-     AND s.jour < 'morceau:' || (SELECT MAX(rang) FROM sphinx_communes) || ';'`
+   WHERE s.jour >= 'part:' || (SELECT MAX(rang) FROM sphinx_manches) || ':'
+     AND s.jour < 'part:' || (SELECT MAX(rang) FROM sphinx_manches) || ';'
+   ORDER BY s.proposee_le, s.rowid`
 
-/** Les pièces déjà posées à quelqu'un — seul à seul, en commun, ou comptées pour vues — : jamais reposées en commun. */
-const LECTURE_DES_POSEES = `SELECT DISTINCT enigme FROM profile_sphinx WHERE enigme <> ''`
+/**
+ * Les pièces déjà posées à quelqu'un — seul à seul, dans une manche, ou comptées pour vues — : jamais reposées. Toutes
+ * les lignes de `profile_sphinx` y passent : le Sphinx ne la lit que pour choisir des pièces (`Sphinx.posees`), une
+ * manche neuve ou une remplaçante, jamais à chaque minute.
+ */
+const LECTURE_DES_POSEES = `SELECT enigme FROM profile_sphinx WHERE enigme <> '' UNION SELECT enigme FROM sphinx_manche_enigmes`
 
 const nulOuNombre = (x: unknown): number | null => (x === null || x === undefined ? null : Number(x))
+const nulOuTexte = (x: unknown): string | null => (x === null || x === undefined ? null : String(x))
 
-function etatDeLaCommuneLu(derniere: readonly Row[], lignes: readonly Row[], posees: readonly Row[]): EtatDeLaCommune {
+/** La manche du moment telle que la base la garde, sans les pièces posées (`posees` vide : le Sphinx les tient à part). */
+function etatDeLaMancheLu(derniere: readonly Row[], enigmes: readonly Row[], lignes: readonly Row[]): EtatDeLaManche {
   const r = derniere[0]
-  const commune: CommuneLue | null = r
+  const manche: MancheLue | null = r
     ? {
         rang: Number(r.rang),
-        enigme: String(r.enigme),
         ouverte: String(r.ouverte),
         ouverteLe: Number(r.ouverte_le),
         closeLe: nulOuNombre(r.close_le),
-        issue: r.issue === 'resolue' || r.issue === 'reprise' ? r.issue : null,
-        par: r.par == null ? null : String(r.par),
-        divin: r.divin == null ? null : String(r.divin),
+        issue: r.issue === 'resolue' || r.issue === 'abandonnee' ? r.issue : null,
+        divin: nulOuTexte(r.divin),
         mot: nulOuNombre(r.mot),
       }
     : null
-  const parts = new Map<string, PartDUnHabitue>()
-  const partDe = (id: string): PartDUnHabitue => {
-    let p = parts.get(id)
-    if (!p) parts.set(id, (p = { profileId: id, morceaux: [], essais: 0, tentatives: [], ecouteeLe: null, mot: null }))
-    return p
-  }
-  for (const l of lignes) {
+  const lues: EnigmeLue[] = enigmes.map(e => ({
+    id: Number(e.id),
+    manche: Number(e.manche),
+    place: Number(e.place),
+    generation: Number(e.generation),
+    enigme: String(e.enigme),
+    recue: nulOuTexte(e.recue),
+    recueLe: nulOuNombre(e.recue_le),
+    closeLe: nulOuNombre(e.close_le),
+    issue: e.issue === 'resolue' || e.issue === 'changee' ? e.issue : null,
+    par: nulOuTexte(e.par),
+  }))
+  const parts: PartDUnMembre[] = lignes.map(l => {
     const jour = String(l.jour)
-    const p = partDe(String(l.profile_id))
-    if (jour.startsWith('morceau:')) {
-      p.morceaux.push({ k: Number(jour.slice(jour.lastIndexOf(':') + 1)), le: Number(l.proposee_le), vuLe: nulOuNombre(l.ecoutee_le) })
-      continue
-    }
     let reponses: unknown = []
     try {
       reponses = JSON.parse(String(l.reponses ?? '[]'))
     } catch {
-      // Illisibles, ses tentatives se taisent : elles ne servent qu'à les montrer à tous et à ne pas compter deux fois la même.
+      // Illisibles, ses tentatives se taisent : elles ne servent qu'à les montrer et à ne pas compter deux fois la même.
     }
-    p.essais = Number(l.essais ?? 0)
-    p.tentatives = lireLesTentatives(reponses)
-    p.ecouteeLe = nulOuNombre(l.ecoutee_le)
-    p.mot = nulOuNombre(l.mot)
-  }
-  for (const p of parts.values()) p.morceaux.sort((a, b) => a.k - b.k)
-  return { commune, parts, posees: new Set(posees.map(x => String(x.enigme))) }
+    return {
+      profileId: String(l.profile_id),
+      enigme: Number(jour.slice(jour.lastIndexOf(':') + 1)),
+      recueLe: Number(l.proposee_le),
+      essais: Number(l.essais ?? 0),
+      tentatives: lireLesTentatives(reponses),
+      ecouteeLe: nulOuNombre(l.ecoutee_le),
+    }
+  })
+  return { manche, enigmes: lues, parts, posees: new Set() }
 }
 
-/** Ce que la lecture de son accueil a décidé de l'énigme du moment (`Sphinx.decider`) : la reprendre, en ouvrir une, lui en donner un morceau. */
-export interface PoseDeLaCommune {
-  aReprendre?: { rang: number; closeLe: number }
-  aOuvrir?: { rang: number; enigme: string; ouverte: string; quand: number }
-  aDonner?: { rang: number; enigme: string; divin: string; morceau: number; quand: number }
+/**
+ * Ce que la lecture de son accueil a décidé de la manche (`Sphinx.decider`) : ses énigmes changées faute de réponse,
+ * sa fin sans mot, une manche neuve, l'énigme qu'il reçoit.
+ */
+export interface PoseDeLaManche {
+  aChanger?: Changement[]
+  aAbandonner?: { rang: number; closeLe: number }
+  aOuvrir?: { rang: number; ouverte: string; quand: number; enigmes: { id: number; place: number; enigme: string }[] }
+  aDonner?: { rang: number; id: number; enigme: string; divin: string; quand: number; recue: string; places: number }
 }
 
+/**
+ * Les Divins descendus, sur qui et quand : les seules lignes `dv:` de l'étagère, par l'index des badges — une vingtaine,
+ * jamais l'étagère de tous —, sans les suspendus, qui ont disparu de tout ce qu'on lit.
+ */
 const LECTURE_DES_DESCENTES = `SELECT b.profile_id, b.badge, MIN(b.created_at) AS le FROM profile_badges b JOIN profiles p ON p.id = b.profile_id
   WHERE b.badge >= 'dv:' AND b.badge < 'dv;' AND p.disabled_at IS NULL GROUP BY b.profile_id, b.badge`
 
@@ -2143,25 +2167,39 @@ export class ProfileStore {
          )`,
         // Les mots trouvés par tous, lus une fois par processus (`motsDuSphinx`) : par cet index partiel, sans parcourir les visites.
         'CREATE INDEX IF NOT EXISTS idx_profile_sphinx_mot ON profile_sphinx(divin, mot) WHERE mot IS NOT NULL',
-        // L'énigme déchirée (`core/enigmeDechiree.ts`, le plan du 9 décembre
-        // 2026) : une énigme à la fois pour tout le serveur, une ligne chacune,
-        // la dernière en cours. Ce que chaque habitué en tient vit dans ses
-        // lignes de `profile_sphinx` — sa part (`commune:<rang>`), ses morceaux
-        // (`morceau:<rang>:<place>`) —, lues pour tous par leur jour (l'index
-        // qui suit). Ouverte par la première lecture du jour qui la tire (`ON
-        // CONFLICT DO NOTHING` : deux serveurs tirent la même), close une fois
-        // par la réponse qui gagne (`WHERE close_le IS NULL`).
-        `CREATE TABLE IF NOT EXISTS sphinx_communes (
+        // Les trois énigmes (`core/troisEnigmes.ts`, le plan du 13 décembre
+        // 2026) : une manche à la fois pour tout le serveur, une ligne chacune,
+        // la dernière en cours — résolue, le mot qu'elle a soufflé ; et ses
+        // énigmes, une ligne par pièce posée, remplaçantes comprises (son
+        // identifiant dit sa manche, sa place et sa génération :
+        // `idDeLEnigme`). Ce que chaque membre en tient vit dans ses lignes de
+        // `profile_sphinx` — ses parts (`part:<manche>:<id>`), sa ligne de la
+        // manche (`manche:<rang>`) —, lues pour tous par leur jour (l'index
+        // qui suit). Ouvertes par la première lecture qui les tire (`ON
+        // CONFLICT DO NOTHING` : deux serveurs tirent les mêmes), closes une
+        // fois (`WHERE … IS NULL`).
+        `CREATE TABLE IF NOT EXISTS sphinx_manches (
            rang       INTEGER PRIMARY KEY,
-           enigme     TEXT NOT NULL,
            ouverte    TEXT NOT NULL,
            ouverte_le INTEGER NOT NULL,
            close_le   INTEGER,
            issue      TEXT,
-           par        TEXT,
            divin      TEXT,
            mot        INTEGER
          )`,
+        `CREATE TABLE IF NOT EXISTS sphinx_manche_enigmes (
+           id         INTEGER PRIMARY KEY,
+           manche     INTEGER NOT NULL,
+           place      INTEGER NOT NULL,
+           generation INTEGER NOT NULL,
+           enigme     TEXT NOT NULL,
+           recue      TEXT,
+           recue_le   INTEGER,
+           close_le   INTEGER,
+           issue      TEXT,
+           par        TEXT
+         )`,
+        'CREATE INDEX IF NOT EXISTS idx_sphinx_manche_enigmes_manche ON sphinx_manche_enigmes(manche)',
         'CREATE INDEX IF NOT EXISTS idx_profile_sphinx_jour ON profile_sphinx(jour)',
         // Ses soins (`shared/soins.ts`, la maquette validée le 20 octobre
         // 2026) : ses envies du jour comblées, une ligne par envie, par jour
@@ -3160,134 +3198,209 @@ export class ProfileStore {
     return { mots, premiers, trouveurs, resolues }
   }
 
+  // ── Les trois énigmes ──────────────────────────────────────────────────
+  //
+  // Une manche à la fois pour tout le serveur (`sphinx_manches`), ses énigmes
+  // (`sphinx_manche_enigmes`), et ce que chaque membre en tient dans ses
+  // lignes (`core/troisEnigmes.ts`). Le Sphinx garde l'état de tous en
+  // mémoire : chaque écriture le relit dans son lot, sans un aller-retour de
+  // plus.
+
+  /** La manche du moment, ses énigmes et les parts de ses membres, d'un lot. */
+  async mancheDuSphinx(): Promise<EtatDeLaManche> {
+    const [derniere, enigmes, lignes] = await this.client.batch([LECTURE_DE_LA_MANCHE, LECTURE_DES_ENIGMES_DE_LA_MANCHE, LECTURE_DES_PARTS], 'read')
+    return etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows)
+  }
+
+  /** Les pièces déjà posées à quelqu'un : toutes les lignes du Sphinx, lues seulement pour choisir (`Sphinx.posees`). */
+  async poseesDuSphinx(): Promise<Set<string>> {
+    const res = await this.client.execute(LECTURE_DES_POSEES)
+    return new Set(res.rows.map(r => String(r.enigme)))
+  }
+
+  /**
+   * Ce que la lecture de son accueil a décidé, d'un lot (`PoseDeLaManche`). Chaque écriture n'a lieu qu'une fois — deux
+   * serveurs décident pareil — et ne vaut que si celle d'avant a eu lieu telle quelle : une remplaçante n'entre que si
+   * l'énigme qu'elle remplace est changée à cet instant (une bonne réponse arrivée juste avant l'en garde), les pièces
+   * d'une manche neuve que si c'est la sienne (l'autre serveur a pu en ouvrir une, à un autre instant), sa part que
+   * l'énigme ouverte et une place libre — compte fait dans la base : deux habitués au même instant ne prennent pas la
+   * même. Rend l'état de tous et ses lignes, tels que la base les garde.
+   */
+  async poserLaMancheDuSphinx(profileId: string, d: PoseDeLaManche): Promise<{ etat: EtatDeLaManche; lignes: LigneDuSphinx[] }> {
+    const ecritures: InStatement[] = []
+    const changeeA = `EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND issue = 'changee' AND close_le = ?)`
+    for (const c of d.aChanger ?? []) {
+      const rang = Math.floor(c.ancienne / 100)
+      ecritures.push(
+        { sql: `UPDATE sphinx_manche_enigmes SET close_le = ?, issue = 'changee' WHERE id = ? AND issue IS NULL`, args: [c.closeLe, c.ancienne] },
+        {
+          sql: `UPDATE profile_sphinx SET etat = 'changee', close_le = ? WHERE jour = ? AND close_le IS NULL AND ${changeeA}`,
+          args: [c.closeLe, jourDeLaPart(rang, c.ancienne), c.ancienne, c.closeLe],
+        },
+      )
+      const r = c.remplacante
+      if (!r) continue
+      ecritures.push(
+        {
+          sql: `INSERT INTO sphinx_manche_enigmes (id, manche, place, generation, enigme, recue, recue_le) SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${changeeA}
+                ON CONFLICT(id) DO NOTHING`,
+          args: [r.id, r.manche, r.place, r.generation, r.enigme, r.recue, r.recueLe, c.ancienne, c.closeLe],
+        },
+        {
+          // Ses membres la gardent, leurs essais neufs : une part chacun, sans rien entendre encore.
+          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le)
+                SELECT profile_id, ?, ?, divin, 'proposee', ? FROM profile_sphinx
+                 WHERE jour = ? AND EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND enigme = ?)
+                ON CONFLICT(profile_id, jour) DO NOTHING`,
+          args: [jourDeLaPart(rang, r.id), r.enigme, r.recueLe, jourDeLaPart(rang, c.ancienne), r.id, r.enigme],
+        },
+      )
+    }
+    if (d.aAbandonner) {
+      const { rang, closeLe } = d.aAbandonner
+      ecritures.push(
+        { sql: `UPDATE sphinx_manches SET close_le = ?, issue = 'abandonnee' WHERE rang = ? AND close_le IS NULL`, args: [closeLe, rang] },
+        {
+          sql: `UPDATE profile_sphinx SET etat = 'abandonnee', close_le = ? WHERE jour = ? AND close_le IS NULL
+                  AND EXISTS (SELECT 1 FROM sphinx_manches WHERE rang = ? AND issue = 'abandonnee' AND close_le = ?)`,
+          args: [closeLe, jourDeLaManche(rang), rang, closeLe],
+        },
+      )
+    }
+    if (d.aOuvrir) {
+      const { rang, ouverte, quand, enigmes } = d.aOuvrir
+      ecritures.push({ sql: `INSERT INTO sphinx_manches (rang, ouverte, ouverte_le) VALUES (?, ?, ?) ON CONFLICT(rang) DO NOTHING`, args: [rang, ouverte, quand] })
+      for (const e of enigmes) {
+        ecritures.push({
+          sql: `INSERT INTO sphinx_manche_enigmes (id, manche, place, generation, enigme) SELECT ?, ?, ?, 0, ?
+                 WHERE EXISTS (SELECT 1 FROM sphinx_manches WHERE rang = ? AND ouverte_le = ?) ON CONFLICT(id) DO NOTHING`,
+          args: [e.id, rang, e.place, e.enigme, rang, quand],
+        })
+      }
+    }
+    if (d.aDonner) {
+      const { rang, id, enigme, divin, quand, recue, places } = d.aDonner
+      const part = jourDeLaPart(rang, id)
+      const saPart = 'EXISTS (SELECT 1 FROM profile_sphinx WHERE profile_id = ? AND jour = ?)'
+      ecritures.push(
+        {
+          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, ?, ?, 'proposee', ?
+                 WHERE EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND enigme = ? AND issue IS NULL)
+                   AND (SELECT COUNT(*) FROM profile_sphinx WHERE jour = ?) < ?
+                ON CONFLICT(profile_id, jour) DO NOTHING`,
+          args: [profileId, part, enigme, divin, quand, id, enigme, part, places],
+        },
+        {
+          // Le premier membre la reçoit : ses trois jours partent d'aujourd'hui.
+          sql: `UPDATE sphinx_manche_enigmes SET recue = ?, recue_le = ? WHERE id = ? AND recue IS NULL AND ${saPart}`,
+          args: [recue, quand, id, profileId, part],
+        },
+        {
+          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, '', ?, 'proposee', ? WHERE ${saPart}
+                ON CONFLICT(profile_id, jour) DO NOTHING`,
+          args: [profileId, jourDeLaManche(rang), divin, quand, profileId, part],
+        },
+      )
+    }
+    const res = await this.client.batch(
+      [...ecritures, LECTURE_DE_LA_MANCHE, LECTURE_DES_ENIGMES_DE_LA_MANCHE, LECTURE_DES_PARTS, lectureDuSphinx(profileId)],
+      'write',
+    )
+    const [derniere, enigmes, lignes, siennes] = res.slice(ecritures.length)
+    return { etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows), lignes: lignesDuSphinxLues(siennes.rows) }
+  }
+
+  /**
+   * Le Sphinx lui a tout dit de ses manches — la règle, son énigme neuve, une énigme trouvée ou changée, une fin — :
+   * l'instant s'écrit sur toutes ses lignes des trois énigmes, par sa clé. Rend ses lignes telles que la base les garde.
+   */
+  async entendreLaMancheDuSphinx(profileId: string, quand: number): Promise<LigneDuSphinx[]> {
+    const [, lignes] = await this.client.batch(
+      [
+        {
+          sql: `UPDATE profile_sphinx SET ecoutee_le = ? WHERE profile_id = ?
+                  AND ((jour >= 'part:' AND jour < 'part;') OR (jour >= 'manche:' AND jour < 'manche;'))`,
+          args: [quand, profileId],
+        },
+        lectureDuSphinx(profileId),
+      ],
+      'write',
+    )
+    return lignesDuSphinxLues(lignes.rows)
+  }
+
+  /**
+   * Une réponse fausse ou qui brûle de plus sur son énigme, si sa part est encore telle qu'il l'a lue — ses essais, ses
+   * tentatives — et l'énigme encore ouverte : deux gestes croisés n'en font jamais un troisième. Rend vrai s'il a écrit.
+   */
+  async tenterLaMancheDuSphinx(
+    profileId: string,
+    part: { rang: number; id: number },
+    avant: { essais: number; tentatives: number },
+    apres: { essais: number; tentatives: readonly TentativeLue[] },
+  ): Promise<boolean> {
+    // Pas `ecoutee_le` : répondre n'est pas entendre — une bonne réponse d'un autre au même instant ne lui serait jamais dite.
+    const res = await this.client.execute({
+      sql: `UPDATE profile_sphinx SET essais = ?, reponses = ?
+             WHERE profile_id = ? AND jour = ? AND essais = ? AND json_array_length(reponses) = ?
+               AND EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND issue IS NULL)`,
+      args: [apres.essais, JSON.stringify(apres.tentatives), profileId, jourDeLaPart(part.rang, part.id), avant.essais, avant.tentatives, part.id],
+    })
+    return res.rowsAffected > 0
+  }
+
+  /**
+   * La bonne réponse, d'un lot : l'énigme se clôt à son nom, une fois (`issue IS NULL` — deux justes au même instant,
+   * la première gagne), les parts de ses membres avec, la sienne son essai et l'instant entendu. Si c'était la
+   * troisième, la manche se clôt aussi, et chacun de ses membres prend le même mot, sous le Divin du moment — sa ligne
+   * de la manche en fait un trouveur : les mots de tous, les crédits de l'annonce et « À qui demander » la lisent comme
+   * un mot soufflé (`mot IS NOT NULL`). Rend s'il a gagné, si la manche est finie, et l'état de tous.
+   */
+  async resoudreLaMancheDuSphinx(
+    profileId: string,
+    r: { rang: number; id: number; quand: number; essais: number; divin: string | null; mot: number | null },
+  ): Promise<{ gagne: boolean; finie: boolean; etat: EtatDeLaManche; lignes: LigneDuSphinx[] }> {
+    const sienne = 'EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND par = ? AND close_le = ?)'
+    const finie = `EXISTS (SELECT 1 FROM sphinx_manches WHERE rang = ? AND issue = 'resolue' AND close_le = ?)`
+    const part = jourDeLaPart(r.rang, r.id)
+    const res = await this.client.batch(
+      [
+        { sql: `UPDATE sphinx_manche_enigmes SET close_le = ?, issue = 'resolue', par = ? WHERE id = ? AND issue IS NULL`, args: [r.quand, profileId, r.id] },
+        { sql: `UPDATE profile_sphinx SET etat = 'resolue', close_le = ? WHERE jour = ? AND ${sienne}`, args: [r.quand, part, r.id, profileId, r.quand] },
+        { sql: `UPDATE profile_sphinx SET essais = ?, ecoutee_le = ? WHERE profile_id = ? AND jour = ? AND ${sienne}`, args: [r.essais, r.quand, profileId, part, r.id, profileId, r.quand] },
+        {
+          sql: `UPDATE sphinx_manches SET close_le = ?, issue = 'resolue', divin = ?, mot = ? WHERE rang = ? AND close_le IS NULL AND ${sienne}
+                  AND (SELECT COUNT(*) FROM sphinx_manche_enigmes WHERE manche = ? AND issue = 'resolue') = ?`,
+          args: [r.quand, r.divin, r.mot, r.rang, r.id, profileId, r.quand, r.rang, ENIGMES_PAR_MANCHE],
+        },
+        {
+          sql: `UPDATE profile_sphinx SET etat = 'resolue', close_le = ?, mot = ?, divin = COALESCE(?, divin) WHERE jour = ? AND ${finie}`,
+          args: [r.quand, r.mot, r.divin, jourDeLaManche(r.rang), r.rang, r.quand],
+        },
+        // Lui, il voit le mot voler à sa réponse : sa fin lui est dite.
+        { sql: `UPDATE profile_sphinx SET ecoutee_le = ? WHERE profile_id = ? AND jour = ? AND ${finie}`, args: [r.quand, profileId, jourDeLaManche(r.rang), r.rang, r.quand] },
+        LECTURE_DE_LA_MANCHE,
+        LECTURE_DES_ENIGMES_DE_LA_MANCHE,
+        LECTURE_DES_PARTS,
+        lectureDuSphinx(profileId),
+      ],
+      'write',
+    )
+    const [gain, , , fin, , , derniere, enigmes, lignes, siennes] = res
+    return {
+      gagne: gain.rowsAffected > 0,
+      finie: fin.rowsAffected > 0,
+      etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows),
+      lignes: lignesDuSphinxLues(siennes.rows),
+    }
+  }
+
   /**
    * La phrase retrouvée qu'il finit avec le Sphinx (`Sphinx.finir`) : une
    * seule ligne à part (son jour `fil`), son Divin dans `divin`, remplacée
    * quand il en choisit une autre, effacée quand il revient au Divin du moment
    * (`divin` null). Rend ses lignes telles que la base les garde.
    */
-  // ── L'énigme déchirée ──────────────────────────────────────────────────
-  //
-  // Une énigme à la fois pour tout le serveur (`sphinx_communes`), et ce que
-  // chaque habitué en tient dans ses lignes (`core/enigmeDechiree.ts`). Le
-  // Sphinx garde l'état de tous en mémoire : chaque écriture le relit dans
-  // son lot, sans un aller-retour de plus.
-
-  /** L'énigme du moment et ce que ses habitués en tiennent, et les pièces déjà posées à quelqu'un, d'un lot. */
-  async communeDuSphinx(): Promise<EtatDeLaCommune> {
-    const [derniere, lignes, posees] = await this.client.batch([LECTURE_DE_LA_COMMUNE, LECTURE_DES_PARTS, LECTURE_DES_POSEES], 'read')
-    return etatDeLaCommuneLu(derniere.rows, lignes.rows, posees.rows)
-  }
-
-  /**
-   * Ce que la lecture de son accueil a décidé, d'un lot : la reprendre faute de réponse en sept jours, en ouvrir une
-   * neuve, lui en donner un morceau. Chaque écriture n'a lieu qu'une fois — deux serveurs décident pareil —, et un
-   * morceau ne se donne que d'une énigme ouverte, celle qu'il a lue : une autre ouverte entre-temps ne lui en donne pas
-   * un d'une pièce qu'elle n'est pas. Rend l'état de tous et ses lignes, tels que la base les garde.
-   */
-  async poserLaCommuneDuSphinx(profileId: string, d: PoseDeLaCommune): Promise<{ etat: EtatDeLaCommune; lignes: LigneDuSphinx[] }> {
-    const ecritures: InStatement[] = []
-    if (d.aReprendre) {
-      const { rang, closeLe } = d.aReprendre
-      ecritures.push(
-        { sql: `UPDATE sphinx_communes SET close_le = ?, issue = 'reprise' WHERE rang = ? AND close_le IS NULL`, args: [closeLe, rang] },
-        {
-          sql: `UPDATE profile_sphinx SET etat = 'reprise', close_le = ? WHERE jour = ? AND close_le IS NULL
-                  AND EXISTS (SELECT 1 FROM sphinx_communes WHERE rang = ? AND issue = 'reprise')`,
-          args: [closeLe, `commune:${rang}`, rang],
-        },
-      )
-    }
-    if (d.aOuvrir) {
-      const { rang, enigme, ouverte, quand } = d.aOuvrir
-      ecritures.push({ sql: `INSERT INTO sphinx_communes (rang, enigme, ouverte, ouverte_le) VALUES (?, ?, ?, ?) ON CONFLICT(rang) DO NOTHING`, args: [rang, enigme, ouverte, quand] })
-    }
-    if (d.aDonner) {
-      const { rang, enigme, divin, morceau, quand } = d.aDonner
-      const ouverte = 'EXISTS (SELECT 1 FROM sphinx_communes WHERE rang = ? AND enigme = ? AND close_le IS NULL)'
-      ecritures.push(
-        {
-          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, ?, ?, 'proposee', ? WHERE ${ouverte}
-                ON CONFLICT(profile_id, jour) DO NOTHING`,
-          args: [profileId, `commune:${rang}`, enigme, divin, quand, rang, enigme],
-        },
-        {
-          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, ?, '', 'morceau', ? WHERE ${ouverte}
-                ON CONFLICT(profile_id, jour) DO NOTHING`,
-          args: [profileId, `morceau:${rang}:${morceau}`, enigme, quand, rang, enigme],
-        },
-      )
-    }
-    const res = await this.client.batch([...ecritures, LECTURE_DE_LA_COMMUNE, LECTURE_DES_PARTS, LECTURE_DES_POSEES, lectureDuSphinx(profileId)], 'write')
-    const [derniere, lignes, posees, siennes] = res.slice(ecritures.length)
-    return { etat: etatDeLaCommuneLu(derniere.rows, lignes.rows, posees.rows), lignes: lignesDuSphinxLues(siennes.rows) }
-  }
-
-  /**
-   * Le Sphinx lui a parlé de l'énigme du moment — à son arrivée, son énigme écoutée, ses morceaux montrés, sa fin dite :
-   * l'instant s'écrit sur sa part et sur ses morceaux (le dernier, pas le premier : une fin plus récente reste à dire).
-   */
-  async entendreLaCommuneDuSphinx(profileId: string, rang: number, quand: number): Promise<void> {
-    await this.client.execute({
-      sql: `UPDATE profile_sphinx SET ecoutee_le = ? WHERE profile_id = ? AND (jour = ? OR (jour >= ? AND jour < ?))`,
-      args: [quand, profileId, `commune:${rang}`, `morceau:${rang}:`, `morceau:${rang};`],
-    })
-  }
-
-  /**
-   * Une réponse fausse ou qui brûle de plus sur l'énigme du moment, si sa part est encore telle qu'il l'a lue — ses
-   * essais, ses tentatives — et l'énigme encore ouverte : deux gestes croisés n'en font jamais un troisième. Rend vrai
-   * s'il a écrit.
-   */
-  async tenterLaCommuneDuSphinx(profileId: string, rang: number, avant: { essais: number; tentatives: number }, apres: { essais: number; tentatives: readonly TentativeLue[] }): Promise<boolean> {
-    // Pas `ecoutee_le` : répondre n'est pas entendre la fin — une bonne réponse d'un autre au même instant ne lui serait
-    // jamais dite.
-    const res = await this.client.execute({
-      sql: `UPDATE profile_sphinx SET essais = ?, reponses = ?
-             WHERE profile_id = ? AND jour = ? AND essais = ? AND json_array_length(reponses) = ?
-               AND EXISTS (SELECT 1 FROM sphinx_communes WHERE rang = ? AND close_le IS NULL)`,
-      args: [apres.essais, JSON.stringify(apres.tentatives), profileId, `commune:${rang}`, avant.essais, avant.tentatives, rang],
-    })
-    return res.rowsAffected > 0
-  }
-
-  /**
-   * La bonne réponse, d'un lot : l'énigme se clôt à son nom, une fois (`close_le IS NULL` — deux justes au même instant,
-   * la première gagne) ; puis chaque part prend le même mot, sous le Divin du moment — ceux qui ont pris un morceau
-   * entre-temps aussi —, et la sienne son essai. Le mot fait d'eux des trouveurs : les mots de tous, les crédits de
-   * l'annonce et « À qui demander » le lisent comme un mot soufflé (`mot IS NOT NULL`). Rend s'il a gagné, et l'état de
-   * tous tel que la base le garde.
-   */
-  async resoudreLaCommuneDuSphinx(
-    profileId: string,
-    r: { rang: number; quand: number; divin: string | null; mot: number | null; essais: number },
-  ): Promise<{ gagne: boolean; etat: EtatDeLaCommune; lignes: LigneDuSphinx[] }> {
-    const sienne = 'EXISTS (SELECT 1 FROM sphinx_communes WHERE rang = ? AND par = ? AND close_le = ?)'
-    const res = await this.client.batch(
-      [
-        {
-          sql: `UPDATE sphinx_communes SET close_le = ?, issue = 'resolue', par = ?, divin = ?, mot = ? WHERE rang = ? AND close_le IS NULL`,
-          args: [r.quand, profileId, r.divin, r.mot, r.rang],
-        },
-        {
-          sql: `UPDATE profile_sphinx SET etat = 'resolue', close_le = ?, mot = ?, divin = COALESCE(?, divin) WHERE jour = ? AND ${sienne}`,
-          args: [r.quand, r.mot, r.divin, `commune:${r.rang}`, r.rang, profileId, r.quand],
-        },
-        {
-          sql: `UPDATE profile_sphinx SET essais = ?, ecoutee_le = ? WHERE profile_id = ? AND jour = ? AND ${sienne}`,
-          args: [r.essais, r.quand, profileId, `commune:${r.rang}`, r.rang, profileId, r.quand],
-        },
-        LECTURE_DE_LA_COMMUNE,
-        LECTURE_DES_PARTS,
-        LECTURE_DES_POSEES,
-        lectureDuSphinx(profileId),
-      ],
-      'write',
-    )
-    const [gain, , , derniere, lignes, posees, siennes] = res
-    return { gagne: gain.rowsAffected > 0, etat: etatDeLaCommuneLu(derniere.rows, lignes.rows, posees.rows), lignes: lignesDuSphinxLues(siennes.rows) }
-  }
-
   async choisirLaPhraseAFinir(profileId: string, divin: string | null, quand: number): Promise<LigneDuSphinx[]> {
     const ecriture =
       divin === null
@@ -3417,7 +3530,7 @@ export class ProfileStore {
     const [parEnigme, parJour, premiers, duJour, siennes] = await this.client.batch(
       [
         // Les visites seules : ni une énigme comptée pour vue, ni une phrase lue ou annoncée (`LIGNES_A_PART_DU_SPHINX`), ni
-        // l'énigme déchirée (`HORS_DES_VISITES`).
+        // les trois énigmes (`HORS_DES_VISITES`).
         `SELECT enigme, etat, COUNT(*) AS n FROM profile_sphinx WHERE ${HORS_DES_VISITES} GROUP BY enigme, etat`,
         { sql: `SELECT jour, etat, COUNT(*) AS n FROM profile_sphinx WHERE ${HORS_DES_VISITES} AND jour >= ? AND jour <= ? GROUP BY jour, etat`, args: [depuis, aujourdhui] },
         // Par l'index partiel des mots (`idx_profile_sphinx_mot`) : seules les visites résolues s'y trouvent.

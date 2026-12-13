@@ -174,11 +174,11 @@ export interface QuizServerOptions {
    */
   phraseInventeeDuSphinx?: string
   /**
-   * L'énigme déchirée du Sphinx (`core/enigmeDechiree.ts`, le plan du 9 décembre 2026) : allumée en ligne
-   * (`ENIGME_DECHIREE_EN_LIGNE`) ; le banc l'éteint d'office, pour les épreuves des visites seul à seul, et les siennes
-   * l'allument.
+   * Les trois énigmes du Sphinx (`core/troisEnigmes.ts`, le plan du 13 décembre 2026) : éteintes en ligne tant que
+   * leurs écrans ne sont pas faits (`TROIS_ENIGMES_EN_LIGNE`) ; le banc les éteint d'office, pour les épreuves des
+   * visites seul à seul, et les siennes les allument.
    */
-  enigmeDechiree?: boolean
+  troisEnigmes?: boolean
   /**
    * Le jeton de la routine qui remplit la réserve du quiz du jour
    * (`RESERVE_TOKEN`, `quizDuJour.ts`). Absent : la porte n'existe pas, et
@@ -662,7 +662,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     ...(opts.tirageDuSphinx && { tirage: opts.tirageDuSphinx }),
     ...(opts.enigmesDuSphinx && { enigmes: opts.enigmesDuSphinx }),
     ...(opts.phraseInventeeDuSphinx && { phraseInventee: opts.phraseInventeeDuSphinx }),
-    ...(opts.enigmeDechiree !== undefined && { dechiree: opts.enigmeDechiree }),
+    ...(opts.troisEnigmes !== undefined && { troisEnigmes: opts.troisEnigmes }),
   })
   // Le classement des collectionneurs : le relevé de tous en fond, gardé dans `meta`, et la fiche de chacun à sa visite —
   // il ne lit que ce que les trois magasins savent déjà dire, et le Cabinet par les trophées qu'il a rangés.
