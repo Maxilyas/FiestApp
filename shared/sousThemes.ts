@@ -143,6 +143,11 @@ export const SOUS_THEMES: Record<Categorie, readonly SousTheme[]> = {
     { cle: "classique", nom: "Classique et opéra" },
     { cle: "jazz-monde", nom: "Jazz, blues et musiques du monde" },
     { cle: "danses", nom: "Danses de couple, de rue et du monde", specialite: true },
+    // La salsa (le 13 décembre 2026) a quitté les danses, où elle tenait deux familles sur huit : le propriétaire
+    // voulait « un thème centré uniquement sur la salsa et tout ce qui en découle » — le son, les rumbas, les
+    // orishas, le danzón, ses styles —, gros de plusieurs centaines de questions, pour une bataille de l'Invasion.
+    // Une spécialité : un savoir qu'on vient chercher, qui ne noie pas une série de musique.
+    { cle: "salsa", nom: "Salsa et musiques cubaines", specialite: true },
     { cle: "ecrans", nom: "Musiques de films et comédies musicales" },
     { cle: "instruments", nom: "Instruments et théorie" },
   ],

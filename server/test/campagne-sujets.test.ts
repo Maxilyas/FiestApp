@@ -83,6 +83,9 @@ test('une question est d’un thème par son sous-thème, dans sa catégorie, ou
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Autour de la fête', 'bal')), ['danse'])
   assert.deepEqual(sujetsDe(meta(null, ['danse'], 'monde', 'Sport', 'rugby')), ['danse'], 'le haka des All Blacks')
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'classique')), [], 'un concerto n’est pas de la danse')
+  // La salsa (le 13 décembre 2026) a quitté la danse pour son sous-thème, dont elle tient la rubrique : deux thèmes ne se
+  // contiennent pas, et la danse ne la lit plus.
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'salsa')), ['salsa'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Culture générale', 'sante')), ['sante'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Sciences', 'medecine')), ['sante'])
   // Le corps humain est du thème : c'est le socle de tous ces métiers.

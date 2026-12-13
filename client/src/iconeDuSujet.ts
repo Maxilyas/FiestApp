@@ -20,6 +20,7 @@ const ICONE_DU_SUJET: Record<string, IconName> = {
   plongee: 'masque',
   'petit-ecran': 'monitor',
   danse: 'dancer',
+  salsa: 'maracas',
   sante: 'stethoscope',
   informatique: 'code',
   astronomie: 'telescope',
