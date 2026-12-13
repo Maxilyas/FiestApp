@@ -20,6 +20,8 @@ import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import type { Categorie } from '../../shared/categories'
 import { BRANCHES } from '../../shared/branches'
+import { sujetsDe } from '../../shared/sujets'
+import { jourDe } from '../../shared/jour'
 import { RANG_DES_TROIS } from '../../shared/missions'
 import {
   DEGATS,
@@ -29,7 +31,9 @@ import {
   OBJECTIF_PAR_TETE,
   PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
+  CANDIDATS_DE_LA_SURPRISE,
   rangementDeLInvasion,
+  surpriseDuJour,
   type AssautVu,
   type BatailleDeDemain,
   type ChroniqueDeLaSaison,
@@ -58,7 +62,7 @@ const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24
  * À chiffres et en Géographie comme les pays, les assauts de la veille déplaçaient les marches de Disney — toutes faciles,
  * ou toutes moyennes, selon ce que le tirage avait fait répondre : « pas assez de questions » au vote, une fois sur six.
  */
-function baseDeLInvasion(): BaseDeLaCampagne {
+function baseDeLInvasion({ surprises = false } = {}): BaseDeLaCampagne {
   type Sujet = [string, number, (i: number) => number, Categorie]
   const sujets: Sujet[] = [
     ...['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].map((pays): Sujet => [pays, 40, i => [1, 2, 3][i % 3], 'Géographie']),
@@ -66,6 +70,9 @@ function baseDeLInvasion(): BaseDeLaCampagne {
     ['harry-potter', 50, i => (i % 2 ? 3 : 1), 'Cinéma & séries'],
     ['disney', 50, i => (i % 2 ? 3 : 1), 'Musique'],
     ['pokemon', 35, i => (i < 10 ? 3 : 1), 'Jeux & pop culture'],
+    // Les candidats du thème surprise, trente questions chacun, de quoi tenir un assaut de l'anneau 1 : seulement ceux
+    // qu'une étiquette suffit à nommer — une époque se lit à sa date —, filtrés plus bas.
+    ...(surprises ? CANDIDATS_DE_LA_SURPRISE.map((cle): Sujet => [cle, 30, i => [1, 2, 3][i % 3], 'Culture générale']) : []),
   ]
   const questions = sujets.flatMap(([pays, combien, difficulte, categorie], p) =>
     Array.from({ length: combien }, (_, i) => {
@@ -95,11 +102,15 @@ function baseDeLInvasion(): BaseDeLaCampagne {
         confiance: 3,
         aRelire: [],
       })
-      if ('refus' in lu) throw new Error(`baseDeLInvasion : ${lu.refus}`)
-      return lu.question
-    }),
+      if ('refus' in lu) {
+        // Un candidat de la surprise que son étiquette ne nomme pas (une époque, un thème de sous-thèmes) n'entre pas.
+        if (categorie === 'Culture générale') return []
+        throw new Error(`baseDeLInvasion : ${lu.refus}`)
+      }
+      return [lu.question]
+    }).flat(),
   )
-  return new BaseDeLaCampagne(questions)
+  return new BaseDeLaCampagne(questions.filter(q => q.meta.categorie !== 'Culture générale' || sujetsDe(q.meta).includes(q.meta.etiquettes[0])))
 }
 
 async function lire<T>(banc: Banc, chemin: string, cookie: string): Promise<{ status: number; corps: T }> {
@@ -1005,6 +1016,85 @@ test('l’accueil annonce la bataille du jour de mémoire : son lieu tel que la 
     await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)
     horloge.t = a(2, 9)
     assert.equal((await enVue())?.bataille, undefined)
+  } finally {
+    await banc.close()
+  }
+})
+
+/** Les douze maîtres des sentiers, écrits à la main : ce profil ouvre une brèche sur tout front qu'il réussit. */
+function faireMaitre(banc: Banc, login: string) {
+  const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+  const id = String((base.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
+  for (const b of BRANCHES) {
+    base
+      .prepare("INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')")
+      .run(`maitre-${login}-${b.key}`, id, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
+  }
+  base.close()
+}
+
+test('la brèche d’un front parti ne se dit plus : la fiche n’en choisit jamais un qu’elle n’offre pas', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+    faireMaitre(banc, 'ben')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    // Le premier jour, la bataille d'Italie : Ben, maître, y réussit son assaut sur Astérix — une brèche de vingt-quatre
+    // heures sur ce front.
+    horloge.t = a(1, 20)
+    await jouer(banc, ben, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, ben)).corps)
+    const italie = async () => territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'italie')
+    assert.deepEqual((await italie()).breches.map(b => b.front), ['asterix'], 'le jour même, la brèche est sur un front offert')
+    // Le lendemain matin, la brèche court encore, mais la bataille est partie, son front avec : la vue ne la taisait pas, et
+    // la fiche la choisissait d'office — « Lancer l'assaut » répondait « Ce front n'est pas sur ce territoire ».
+    horloge.t = a(2, 9)
+    assert.deepEqual((await italie()).breches, [])
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, ben)).corps.error, /pas sur ce territoire/)
+  } finally {
+    await banc.close()
+  }
+})
+
+test('le thème surprise du jour : la vue le porte, un assaut s’y lance et paie, passé minuit il se refuse — l’assaut laissé se reprend', async () => {
+  const base = baseDeLInvasion({ surprises: true })
+  const tenus = new Set(base.questions.filter(q => q.meta.categorie === 'Culture générale').map(q => q.meta.etiquettes[0]))
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: base, horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const programme = await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)
+    const saison = programme.corps.saisons[0]
+    // Le premier jour où la surprise des Pays-Bas est un thème que la base d'essai tient, et le lendemain.
+    const surprise = (n: number) => surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')
+    const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(surprise(j)!))!
+    assert.ok(n, 'un jour à surprise jouable dans la saison d’essai')
+    const front = surprise(n)!
+    horloge.t = a(n, 9)
+    const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal(territoireDe(vue, 'pays-bas').surprise, front, 'la vue la porte, tirée à l’horloge du serveur')
+    assert.equal(territoireDe(vue, 'irlande').surprise, null, 'un territoire à trois fronts n’en a pas')
+    assert.equal(territoireDe(vue, 'inde').surprise, surprise(n) === null ? null : surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'inde'))
+    // Un assaut s'y lance, à la règle de l'anneau, et paie comme un autre front.
+    const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    const { derniere } = await jouer(banc, lea, depart.corps)
+    assert.ok(derniere.territoire!.emprise < derniere.territoire!.max, 'l’emprise a baissé')
+    // Un second, laissé après sa première réponse.
+    const laisse = (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps
+    const q = laisse.question!
+    await poster(banc, `/api/campagne/invasion/assaut/${laisse.id}/reponse`, { index: q.index, choix: q.reponses.findIndex(r => r.startsWith('Bonne')) }, lea)
+    // Passé minuit, la surprise d'hier n'est plus un front : l'assaut laissé dessus se reprend, un neuf se refuse.
+    horloge.t = a(n + 1, 9)
+    assert.notEqual(surprise(n + 1), front)
+    assert.equal(territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'pays-bas').surprise, surprise(n + 1))
+    const repris = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)
+    assert.equal(repris.status, 200, JSON.stringify(repris.corps))
+    assert.equal(repris.corps.id, laisse.id, 'l’assaut laissé se reprend')
+    await jouer(banc, lea, repris.corps)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps.error, /pas sur ce territoire/)
   } finally {
     await banc.close()
   }

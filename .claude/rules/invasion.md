@@ -317,6 +317,33 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   cinquante-sept questions hors d'Europe l'ont porté à 46 le jour même
   (règle `campagne-base.md`). Un front change sans rien rejouer tant que la saison n'a pas commencé ; en cours de
   saison, les assauts menés sur l'ancien front le citent encore.
+- **Le thème surprise du jour** (le souhait du propriétaire, le 13 décembre
+  2026 : « Pour les pays qui n'ont pas 3 thèmes propres, peut-être mettre un
+  thème aléatoire ? car 2 c'est un peu pauvre ») : les trois territoires sans
+  thème natif — les Pays-Bas, l'Amérique du Sud, l'Inde
+  (`TERRITOIRES_A_SURPRISE`) — reçoivent un troisième front tiré au sort
+  (`surpriseDuJour`), **le même pour tous, changé à chaque minuit de Paris**
+  (`JOURS_D_UNE_SURPRISE`, le choix du propriétaire, le même jour — « avec
+  le tirage quotidien » : fixe, il ressemblerait au lien arbitraire retiré la
+  veille ; à seize, il le devient). Une fonction pure, sans table ni
+  figeage : les candidats (`CANDIDATS_DE_LA_SURPRISE` — thèmes, univers,
+  époques, fils rouges, moins les fronts fixes de la carte et les écartés,
+  `ECARTES_DE_LA_SURPRISE`, chacun sa raison) mélangés une fois par saison,
+  semés par son identifiant, puis distribués par (rang du jour, rang du
+  territoire) — trois différents chaque jour, aucun deux fois en seize jours
+  tant que la liste le permet. Chaque candidat tient quatre fois le mélange
+  des anneaux 1, 3 et 4 sur la base livrée (`invasion-regles.test.ts`) ;
+  celui qui ne tient pas s'écarte, le seuil ne baisse pas. La difficulté
+  reste celle de l'anneau, le pli ne la connaît pas. **Un catalogue changé
+  en cours de saison rebat le mélange** : les surprises du jour et des
+  jours à venir changent, un assaut laissé sur l'ancienne se reprend.
+  **Le serveur la tire à son horloge** (`InvasionStore.surpriseDe`, la
+  saison ouverte seulement) : `commencer` l'accepte parmi les fronts du jour
+  (`frontsOfferts`, qui la range en troisième, puis la bataille — le même
+  thème une seule fois, en front de bataille) ; passé minuit, celle d'hier
+  se refuse, sauf l'assaut laissé dessus (`reprise`) ; la vue la porte
+  (`TerritoireVu.surprise`), la page ne la recalcule jamais (invariant 6).
+  Sa brèche, comme celle d'une bataille, se tait le lendemain.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les
@@ -368,8 +395,10 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
   `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, ou si la
   fiche d'un front défile (`mesurerLaFiche` : une brèche, le plus long nom de
-  front, un bastion et son escouade, le tir groupé, deux fronts aux Pays-Bas,
-  la bataille sur un bastion à trois fronts et l'achat), et dit
+  front, un bastion et son escouade, le tir groupé, les Pays-Bas et leur
+  surprise du jour, la bataille sur un bastion à trois fronts et l'achat, la
+  surprise un jour de bataille chez elle et l'assaut laissé sur celle
+  d'hier), et dit
   quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
   le monde, le regard et le brouillard — un nom choisi pour son rang, le
   dernier de la suite : `invasion-carte` décalait d'une tranche tous les
@@ -495,7 +524,14 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   territoire — il n'y apparaît qu'une fois ; un assaut laissé sur lui se
   reprend le lendemain, comme tout assaut laissé, et la fiche pose alors ce
   front-là en grand, coché (`frontsDeLaFiche`) : il n'est plus du territoire,
-  et la fiche ne le montrait pas, tous les autres verrouillés. **Aucun assaut de plus** :
+  et la fiche ne le montrait pas, tous les autres verrouillés. **La brèche d'un
+  front parti se tait** : une brèche dure vingt-quatre heures, plus que le
+  front qui l'a vue s'ouvrir (la bataille d'hier) ; la vue ne dit que celles
+  des fronts offerts ce jour-là (`frontsOfferts`, `territoiresVus`), et la
+  fiche ne choisit d'office qu'une brèche d'un front qu'elle montre — elle
+  choisissait `t.breches[0]`, et « Lancer l'assaut » se voyait refuser « Ce
+  front n'est pas sur ce territoire ». Le pli paie toujours la brèche d'un
+  assaut repris sur ce front. **Aucun assaut de plus** :
   il vient du quota du jour. La phrase d'une défaite est « Les Amnésiens ont
   tenu la Grèce » — jamais le nom de qui l'a proposée ; rien de personnel ne
   s'y gagne (invariant 8).
@@ -526,8 +562,15 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   marque garde son nom, les autres se coupent) — **326 px en 360 × 640**
   (359 avant que les serrés ne tiennent sur une rangée sans leur article) sur
   un bastion à trois fronts, une brèche, le plus long nom de front et
-  l'achat (380 sans bataille ; une fiche à deux fronts, les Pays-Bas,
-  328) ; l'escouade s'y tait ce jour-là. La fin d'un assaut sur son lieu dit
+  l'achat (380 sans bataille, les Pays-Bas et leur surprise compris ; 326
+  la bataille chez eux, trois serrés ; 322 l'assaut laissé sur la surprise
+  d'hier) ; l'escouade s'y tait ce jour-là. **La surprise sur la fiche** :
+  sous son vrai nom, en troisième (`frontsDeLaFiche`, la seule qui range
+  les fronts), sa pastille « Surprise » au dé ; serrée, le dé prend la place
+  de son icône — une pastille de plus ne lui laissait qu'une lettre — et le
+  lecteur d'écran l'entend (« surprise : un thème tiré au sort, qui change à
+  minuit ») ; ses détails le disent en une ligne. La liste des fronts
+  (`LigneDeFront`) ne la dit pas : sa ligne passait sur une ligne de plus. La fin d'un assaut sur son lieu dit
   ce qui « tombera à minuit, ×2 si elle est gagnée », et ce qui lui manque
   encore (« encore 3 bonnes réponses et un résistant »), au lieu de « −0 ».
   **Le lendemain, la carte du dénouement** (`DenouementDeLaBataille`,

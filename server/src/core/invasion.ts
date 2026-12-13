@@ -21,6 +21,8 @@ import {
   BASE,
   BATAILLE,
   OBJECTIF_PAR_TETE,
+  frontsOfferts,
+  surpriseDuJour,
   PRESENTS_MONTRES,
   issueDuVote,
   regleDeLaBataille,
@@ -773,7 +775,7 @@ export class InvasionStore {
     // (invariant 17).
     const hier = etat.batailles.find(b => b.territoire && (b.issue === 'gagnee' || b.issue === 'tenue') && jourAvant(b.jour, -1) === jourDe(maintenant)) ?? null
     const presents = hier ? hier.resistants.slice(0, PRESENTS_MONTRES) : []
-    const carte = await this.territoiresVus(etat, profileId, undefined, [...presents, ...(hier?.general ? [hier.general] : [])])
+    const carte = await this.territoiresVus(etat, profileId, undefined, [...presents, ...(hier?.general ? [hier.general] : [])], cle => this.surpriseDe(s, maintenant, cle))
     return {
       maintenant,
       moi: profileId,
@@ -853,6 +855,15 @@ export class InvasionStore {
     }
   }
 
+  /**
+   * Le thème surprise du jour d'un territoire (`surpriseDuJour`), la saison ouverte seulement : close, la carte est
+   * figée, et plus rien ne se lance.
+   */
+  private surpriseDe(s: SaisonRec, maintenant: number, cle: string): string | null {
+    if (maintenant < s.debut || maintenant >= s.fin) return null
+    return surpriseDuJour({ id: s.id, debut: s.debut }, jourDe(maintenant), cle)
+  }
+
   /** Masqué pour celui qui regarde : tout autre que lui-même. */
   private masquePour(moi: string | null): (id: string) => boolean {
     return id => id !== moi && !!this.deps.masque?.(id)
@@ -897,7 +908,13 @@ export class InvasionStore {
    * réponse d'un assaut —, pour `moi` : un masqué s'y voit, les autres ne le
    * voient pas.
    */
-  private async territoiresVus(etat: EtatDeLaSaison, moi: string | null, seul?: string, autres: Iterable<string> = []): Promise<{ territoires: TerritoireVu[]; vu: (id: string) => ResistantVu }> {
+  private async territoiresVus(
+    etat: EtatDeLaSaison,
+    moi: string | null,
+    seul?: string,
+    autres: Iterable<string> = [],
+    surpriseDe: (cle: string) => string | null = () => null,
+  ): Promise<{ territoires: TerritoireVu[]; vu: (id: string) => ResistantVu }> {
     const montres = seul ? TERRITOIRES.filter(x => x.cle === seul) : TERRITOIRES
     const masque = this.masquePour(moi)
     // Le Général du jour et ceux que l'appelant nomme en plus — qui propose un thème, les Généraux au QG — se marquent
@@ -938,7 +955,10 @@ export class InvasionStore {
         honneurs: tableauDHonneur(sur, id => vu(id).prenom, masque, HONNEURS_MONTRES).map(l => ({ resistant: vu(l.id), repris: l.valeur, rang: l.rang })),
         contributeurs: [...sur.values()].filter(n => n > 0).length,
         sienne: siennes.get(x.cle) ?? null,
-        breches: etat.breches.filter(b => b.territoire === x.cle).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
+        surprise: surpriseDe(x.cle),
+        // Les seules brèches des fronts offerts ce jour-là (`frontsOfferts`) : une brèche survit un jour au front de la
+        // bataille qui l'a vue s'ouvrir — et demain à la surprise d'hier —, et la fiche l'aurait choisie d'office.
+        breches: etat.breches.filter(b => b.territoire === x.cle && frontsOfferts(x.cle, etat.bataille, surpriseDe(x.cle)).includes(b.front)).map(b => ({ front: b.front, jusqua: b.jusqua, par: vu(b.par) })),
         toucheLe: e.toucheLe,
       }
     })
@@ -1068,10 +1088,11 @@ export class InvasionStore {
     // Le front de la bataille, ce jour-là sur son territoire seulement : au mélange de la bataille, même s'il est déjà
     // l'un des siens — il n'y apparaît qu'une fois, en front de bataille.
     const deBataille = etat.bataille?.territoire === x.cle && etat.bataille.sujet === front
-    // L'assaut laissé sur ce front se reprend, même si le territoire est tombé depuis ou la bataille finie : ce qu'il
-    // reste à répondre paie encore.
+    // L'assaut laissé sur ce front se reprend, même si le territoire est tombé depuis, la bataille finie ou la surprise
+    // d'hier partie à minuit : ce qu'il reste à répondre paie encore.
     const reprise = enCours?.territoire === x.cle && enCours.front === front
-    if (!x.fronts.includes(front) && !deBataille && !reprise) throw new Error('Ce front n’est pas sur ce territoire')
+    // Les fronts du jour : les siens, la surprise du jour à l'horloge du serveur (invariant 6), la bataille.
+    if (!frontsOfferts(x.cle, etat.bataille, this.surpriseDe(s, maintenant, x.cle)).includes(front) && !reprise) throw new Error('Ce front n’est pas sur ce territoire')
     if (!reprise) {
       if (e.libere) throw new Error(`${x.nom} est déjà libre : choisis un autre territoire`)
       if (!e.auFront) throw new Error(x.cle === VAISSEAU ? 'Le vaisseau-mère s’ouvre quand vingt territoires sont libres' : `${x.nom} n’est pas encore au front : libère d’abord un de ses voisins`)
@@ -1103,7 +1124,7 @@ export class InvasionStore {
     const etat = await this.etatDe(s, maintenant)
     const {
       territoires: [vu],
-    } = await this.territoiresVus(etat, profileId, reponse.assaut.territoire)
+    } = await this.territoiresVus(etat, profileId, reponse.assaut.territoire, [], cle => this.surpriseDe(s, maintenant, cle))
     const detail = reponse.assaut.finie ? etat.parAssaut.get(id) : undefined
     // Son cinquième assaut, ou un palier que sa dernière réponse a fait passer : le butin à qui a aidé.
     if (reponse.assaut.finie) this.distribuer(s, etat)

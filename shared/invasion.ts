@@ -18,6 +18,7 @@
 
 import { classer } from './classement'
 import { jourAvant, jourDe } from './jour'
+import { SUJETS, type FamilleDeSujet } from './sujets'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
 import type { ApparenceDeLAvatar } from './profil'
@@ -414,11 +415,124 @@ export function ceQuiManqueALaBataille(b: { justes: number; objectif: number; re
  * territoire — passe devant lui : sans cela, la fiche ne montrait pas le front de l'assaut à reprendre, verrouillait
  * tous les autres et n'en cochait aucun. Sans l'un ni l'autre, les fronts du territoire, tous à la même taille.
  */
-export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null): { tete: string | null; autres: string[] } {
-  const enPlus = repris && !fronts.includes(repris) && repris !== bataille ? repris : null
+export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null, surprise: string | null = null): { tete: string | null; autres: string[] } {
+  // La surprise du jour en troisième, après les fronts du territoire ; le jour d'une bataille sur le même thème, elle
+  // n'y paraît qu'une fois, en front de bataille — et l'assaut laissé sur la surprise d'hier passe en grand.
+  const offerts = surprise && !fronts.includes(surprise) ? [...fronts, surprise] : [...fronts]
+  const enPlus = repris && !offerts.includes(repris) && repris !== bataille ? repris : null
   const tete = enPlus ?? bataille
-  if (!tete) return { tete: null, autres: [...fronts] }
-  return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...fronts.filter(f => f !== tete && f !== bataille)] }
+  if (!tete) return { tete: null, autres: offerts }
+  return { tete, autres: [...(enPlus && bataille ? [bataille] : []), ...offerts.filter(f => f !== tete && f !== bataille)] }
+}
+
+/**
+ * Les fronts qu'un territoire offre ce jour-là : les siens, puis celui de la bataille s'il s'y livre et n'en est pas
+ * déjà un. Une brèche dure vingt-quatre heures, plus que le front de la bataille qui l'a vue s'ouvrir : la vue ne dit
+ * que celles des fronts offerts (`territoiresVus`), sans quoi la fiche choisissait d'office un front qu'elle ne montrait
+ * pas, et « Lancer l'assaut » se le voyait refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
+ */
+export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null, surprise: string | null = null): string[] {
+  const fronts = [...(territoire(cle)?.fronts ?? [])]
+  // La surprise du jour (`surpriseDuJour`) en troisième ; le jour d'une bataille sur le même thème, une fois.
+  if (surprise && !fronts.includes(surprise)) fronts.push(surprise)
+  if (bataille && bataille.territoire === cle && !fronts.includes(bataille.sujet)) fronts.push(bataille.sujet)
+  return fronts
+}
+
+// ── Le thème surprise du jour ─────────────────────────────────────────────
+//
+// Le souhait du propriétaire, le 13 décembre 2026 : « Pour les pays qui n'ont
+// pas 3 thèmes propres, peut-être mettre un thème aléatoire ? car 2 c'est un
+// peu pauvre. » Les territoires sans thème natif — les Pays-Bas, l'Amérique
+// du Sud, l'Inde — reçoivent un troisième front, tiré au sort parmi les
+// sujets du catalogue. **Il change chaque jour à minuit de Paris, le même
+// pour tous** — proposé par le coordinateur, confirmé par le propriétaire le
+// même jour (« avec le tirage quotidien »). Fixé pour la saison, un thème au hasard ressemblerait au lien
+// arbitraire retiré le 12 décembre (« son thème natif seulement quand le lien
+// se comprend en une seconde ») ; changé chaque jour et marqué « Surprise »,
+// l'absence de lien est le jeu. Rien n'est écrit : une fonction pure de la
+// saison, du jour et du territoire, que le serveur lit à son horloge
+// (invariant 6) et dont la vue porte le résultat. La difficulté reste celle
+// de l'anneau (`regleDeLAnneau`) : aucun barème ne bouge, et le pli ne la
+// connaît pas — un assaut porte son front, quel qu'il soit.
+
+/**
+ * Combien de jours dure une surprise : un, d'office. Le propriétaire peut vouloir un thème fixe pour la saison — c'est
+ * cette seule constante qui change (seize, ou plus : le rang du jour reste zéro).
+ */
+export const JOURS_D_UNE_SURPRISE = 1
+
+/** Les familles du catalogue où la surprise se tire : ni un pays — un autre pays sur un pays — ni une fête. */
+export const FAMILLES_DE_LA_SURPRISE: readonly FamilleDeSujet[] = ['theme', 'univers', 'epoque', 'fil']
+
+/**
+ * Les sujets écartés de la surprise, chacun sa raison. Un candidat doit tenir quatre fois le mélange de chacun des
+ * anneaux où elle se tire (`invasion-regles.test.ts`, sur la base livrée) : celui qui ne tient pas vient ici, il ne
+ * fait pas baisser le seuil.
+ */
+export const ECARTES_DE_LA_SURPRISE: Readonly<Record<string, string>> = {
+  // Mesurés le 13 décembre 2026 : neuf expertes chacun, pour douze à l'anneau de l'Inde (trois par assaut, quatre fois).
+  friends: 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
+  'game-of-thrones': 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
+}
+
+/** Les territoires qui ont une surprise : ceux qui n'ont que deux fronts (pas de thème natif), jamais le vaisseau. */
+export const TERRITOIRES_A_SURPRISE: readonly string[] = TERRITOIRES.filter(x => x.cle !== VAISSEAU && x.fronts.length < 3).map(x => x.cle)
+
+/**
+ * Les candidats, dans l'ordre du catalogue : les familles de la surprise, moins le front fixe d'un territoire de la
+ * carte — sa réserve est déjà comptée pour ses territoires (la réserve d'un front partagé), une surprise de plus la
+ * partagerait sans qu'aucune épreuve ne le recompte —, moins les écartés.
+ */
+export const CANDIDATS_DE_LA_SURPRISE: readonly string[] = (() => {
+  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
+  return SUJETS.filter(s => FAMILLES_DE_LA_SURPRISE.includes(s.famille) && !fixes.has(s.cle) && !(s.cle in ECARTES_DE_LA_SURPRISE)).map(s => s.cle)
+})()
+
+/** Un hasard semé, le même partout : FNV-1a sur la graine, puis mulberry32. Pur, sans `Math.random`. */
+function hasardSeme(graine: string): () => number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < graine.length; i++) h = Math.imul(h ^ graine.charCodeAt(i), 0x01000193)
+  let a = h >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Le nombre de jours de Paris du premier au second (« 2026-12-19 » → « 2026-12-21 » : 2). */
+const joursEntre = (de: string, a: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000)
+
+/**
+ * Le thème surprise d'un territoire un jour de Paris, ou null — un territoire à trois fronts, le vaisseau, un jour
+ * avant la saison. Les candidats mélangés une fois par saison (semés par son identifiant), puis distribués par le rang
+ * du jour et celui du territoire : trois thèmes différents chaque jour, et aucun deux fois dans la saison tant que la
+ * liste le permet — seize jours, trois territoires, quarante-huit tirages ; au-delà, la liste recommence dans le même
+ * ordre. **Un catalogue changé en cours de saison** (un sujet ajouté, écarté, devenu front fixe) rebat le mélange : les
+ * surprises des jours à venir changent, celles du jour aussi — un assaut laissé sur l'ancienne se reprend quand même
+ * (`reprise`), comme sur le front d'une bataille passée.
+ */
+export function surpriseDuJour(
+  saison: { id: string; debut: number },
+  jour: string,
+  cle: string,
+  candidats: readonly string[] = CANDIDATS_DE_LA_SURPRISE,
+  periode: number = JOURS_D_UNE_SURPRISE,
+): string | null {
+  const rangDuTerritoire = TERRITOIRES_A_SURPRISE.indexOf(cle)
+  const ecart = joursEntre(jourDe(saison.debut), jour)
+  if (rangDuTerritoire < 0 || ecart < 0 || candidats.length === 0) return null
+  const hasard = hasardSeme(`surprise|${saison.id}`)
+  const melange = [...candidats]
+  for (let i = melange.length - 1; i > 0; i--) {
+    const j = Math.floor(hasard() * (i + 1))
+    ;[melange[i], melange[j]] = [melange[j], melange[i]]
+  }
+  const rangDuJour = Math.floor(ecart / Math.max(1, periode))
+  return melange[(rangDuJour * TERRITOIRES_A_SURPRISE.length + rangDuTerritoire) % melange.length]
 }
 
 /** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
@@ -1224,7 +1338,12 @@ export interface TerritoireVu {
   contributeurs: number
   /** Sa part ici, et son rang, quand il y a repris quelque chose : sa ligne sous le tableau s'il n'y est pas. */
   sienne: { repris: number; rang: number } | null
-  /** Les fronts où une brèche est ouverte, et jusqu'à quand. */
+  /**
+   * Le thème surprise du jour (`surpriseDuJour`), lu à l'horloge du serveur — la page ne le tire pas à la sienne
+   * (invariant 6) ; null hors des trois territoires sans thème natif, et la saison close.
+   */
+  surprise: string | null
+  /** Les fronts où une brèche est ouverte, et jusqu'à quand — ceux offerts ce jour-là seulement (`frontsOfferts`). */
   breches: { front: string; jusqua: number; par: ResistantVu | null }[]
   /** Sa dernière réponse : un front que personne n'a touché depuis longtemps riposte (`RIPOSTE`). */
   toucheLe: number | null

@@ -2026,10 +2026,12 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   // La bataille du jour, si elle se livre ici : son front se pose en premier, choisi d'office ; les autres se serrent.
   const bataille = batailleSur(vue, cle)
   // Un assaut laissé sur le front de la bataille d'hier se pose en grand lui aussi (`frontsDeLaFiche`).
-  const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null)
+  const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null, t.surprise)
   // L'assaut laissé ici reprend son front ; sinon le front de la bataille, ou celui d'une brèche ouverte, qui double tout.
   // Il survit aux détails.
-  const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches[0]?.front ?? x.fronts[0])
+  // Jamais un front que la fiche n'offre pas : la vue ne dit que les brèches des fronts du jour, et la fiche ne choisit
+  // de brèche que parmi ceux qu'elle montre — l'une ou l'autre seule laisserait « Lancer l'assaut » sur un refus.
+  const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches.find(b => b.front === tete || autres.includes(b.front))?.front ?? x.fronts[0])
   const { faits, parJour, prix, solde } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
   const empeche = !vue.ouverte
@@ -2073,11 +2075,14 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
             const b = t.breches.find(y => y.front === f)
             const verrouille = !!ici && ici.front !== f
             const deBataille = bataille?.sujet === f
+            // La surprise du jour, sous son vrai nom, sa pastille « Surprise » : le dé dit qu'elle est tirée au sort.
+            const deSurprise = t.surprise === f && !deBataille
             return (
               <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '') + (serre ? ' serre' : '') + (serre && (b || ici?.front === f) ? ' marque' : '') + (deBataille ? ' de-bataille' : '')}>
                 <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
                 <span className="inv-choix-icone" aria-hidden="true">
-                  <Icon name={iconeDuFront(f)} />
+                  {/* Serrée, la surprise prend le dé pour icône : une pastille de plus ne lui laissait qu'une lettre. */}
+                  <Icon name={deSurprise && serre ? 'dice' : iconeDuFront(f)} />
                 </span>
                 {/* Serré, le front d'un pays se dit court (« Chine »), un thème sans son article (`nomSerre`). */}
                 <b className="inv-choix-nom">{serre ? (f === x.cle ? x.court : nomSerre(f)) : nomDuFront(f)}</b>
@@ -2088,6 +2093,16 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
                     <span className="sr-only">, le front de la bataille du jour, facile à moyen</span>
                   </span>
                 )}
+                {deSurprise &&
+                  (serre ? (
+                    <span className="sr-only">, surprise : un thème tiré au sort, qui change à minuit</span>
+                  ) : (
+                    <span className="inv-pastille">
+                      <Icon name="dice" />
+                      Surprise
+                      <span className="sr-only">, un thème tiré au sort, qui change à minuit</span>
+                    </span>
+                  ))}
                 {ici?.front === f && (
                   <span className="inv-pastille or">
                     <Icon name="play" />
@@ -2111,7 +2126,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
               <div className="inv-choix-serres">{autres.map(f => unFront(f, true))}</div>
             </>
           ) : (
-            x.fronts.map(f => unFront(f, false))
+            autres.map(f => unFront(f, false))
           )
         })()}
       </fieldset>
@@ -2245,6 +2260,12 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
             <span>
               {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup ${tombeAuBonus(bataille.bonus)}. Sinon, tout tombe tel quel : rien ne se perd.`}
             </span>
+          </li>
+        )}
+        {t.surprise && (
+          <li>
+            <Icon name="dice" />
+            <span>{`Surprise : ${nomDuSujet(t.surprise)}, un thème tiré au sort pour tous, qui change chaque jour à minuit.`}</span>
           </li>
         )}
         <li className={t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE ? 'or' : undefined}>

@@ -24,6 +24,12 @@ import {
   bonusDit,
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
+  frontsOfferts,
+  surpriseDuJour,
+  CANDIDATS_DE_LA_SURPRISE,
+  ECARTES_DE_LA_SURPRISE,
+  JOURS_D_UNE_SURPRISE,
+  TERRITOIRES_A_SURPRISE,
   tombeAuBonus,
   issueDuVote,
   regleDeLaBataille,
@@ -757,4 +763,87 @@ test('le bonus d’une bataille se dit d’un seul endroit : « ×2 », « en do
   assert.equal(ceQuiManqueALaBataille({ justes: 27, objectif: 28, resistants: 1 }), 'encore 1 bonne réponse et 2 résistants')
   assert.equal(ceQuiManqueALaBataille({ justes: 20, objectif: 28, resistants: 3 }), 'encore 8 bonnes réponses')
   assert.equal(ceQuiManqueALaBataille({ justes: 28, objectif: 28, resistants: 3 }), null)
+})
+
+test('les fronts offerts un jour : ceux du territoire, puis la bataille s’il s’y livre, une fois', () => {
+  const irlande = territoire('irlande')!.fronts
+  assert.deepEqual(frontsOfferts('irlande', null), [...irlande])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'asterix' }), [...irlande], 'la bataille d’ailleurs n’y est pas')
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }), [...irlande, 'asterix'])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: irlande[0] }), [...irlande], 'déjà un front : une fois')
+  // La surprise du jour en troisième ; le jour d'une bataille sur le même thème, il n'y paraît qu'une fois.
+  const paysBas = territoire('pays-bas')!.fronts
+  assert.deepEqual(frontsOfferts('pays-bas', null, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'dinosaures' }, 'dinosaures'), [...paysBas, 'dinosaures'])
+  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'asterix' }, 'dinosaures'), [...paysBas, 'dinosaures', 'asterix'])
+})
+
+test('le thème surprise du jour : tiré au sort, le même pour tous, trois différents chaque jour, jamais deux fois la saison', () => {
+  const s = { id: 'noel-2026', debut: DEBUT }
+  const jours = Array.from({ length: 16 }, (_, i) => jourDe(a(i + 1, 12)))
+  assert.deepEqual(TERRITOIRES_A_SURPRISE, ['pays-bas', 'amerique-du-sud', 'inde'], 'les trois territoires sans thème natif')
+  // Déterministe : la même saison, le même jour, le même territoire donnent le même thème.
+  assert.equal(surpriseDuJour(s, jours[3], 'inde'), surpriseDuJour({ ...s }, jours[3], 'inde'))
+  const tires = jours.flatMap(j => TERRITOIRES_A_SURPRISE.map(cle => surpriseDuJour(s, j, cle)!))
+  for (let i = 0; i < 16; i++) assert.equal(new Set(tires.slice(3 * i, 3 * i + 3)).size, 3, `jour ${i + 1} : trois thèmes différents`)
+  assert.ok(CANDIDATS_DE_LA_SURPRISE.length >= 48, `${CANDIDATS_DE_LA_SURPRISE.length} candidats : de quoi ne rien redire en seize jours`)
+  assert.equal(new Set(tires).size, 48, 'aucun thème deux fois dans une saison de seize jours')
+  // Jamais un pays, une fête, un front fixe de la carte, ni un écarté.
+  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
+  const famille = new Map(SUJETS.map(x => [x.cle, x.famille]))
+  for (const t of tires) {
+    assert.ok(!['pays', 'fete', 'rubrique'].includes(famille.get(t)!), `${t} : ni pays ni fête`)
+    assert.ok(!fixes.has(t), `${t} : pas un front fixe`)
+    assert.ok(!(t in ECARTES_DE_LA_SURPRISE), `${t} : pas un écarté`)
+  }
+  // Une autre saison tire autrement.
+  assert.notDeepEqual(jours.map(j => surpriseDuJour({ id: 'paques-2027', debut: DEBUT }, j, 'inde')), jours.map(j => surpriseDuJour(s, j, 'inde')))
+  // Null pour un territoire à trois fronts, pour le vaisseau, et la veille de la saison.
+  assert.equal(surpriseDuJour(s, jours[0], 'irlande'), null)
+  assert.equal(surpriseDuJour(s, jours[0], VAISSEAU), null)
+  assert.equal(surpriseDuJour(s, jourDe(a(0, 12)), 'inde'), null)
+  // Une période de seize jours : le même thème toute la saison — la seule constante à changer pour le fixer.
+  assert.equal(new Set(jours.map(j => surpriseDuJour(s, j, 'inde', CANDIDATS_DE_LA_SURPRISE, 16))).size, 1)
+  assert.equal(JOURS_D_UNE_SURPRISE, 1)
+})
+
+test('la base livrée : chaque candidat de la surprise tient quatre fois le mélange de chacun de ses anneaux', () => {
+  const parSujet = new Map<string, Map<Niveau, number>>()
+  for (const q of lireLaBase().questions) {
+    const niveau = niveauDeQuestion(q.meta.difficulte)
+    for (const x of sujetsDe(q.meta)) {
+      const n = parSujet.get(x) ?? new Map<Niveau, number>()
+      n.set(niveau, (n.get(niveau) ?? 0) + 1)
+      parSujet.set(x, n)
+    }
+  }
+  const anneaux = [...new Set(TERRITOIRES_A_SURPRISE.map(cle => territoire(cle)!.anneau))]
+  assert.deepEqual(anneaux.sort(), [1, 3, 4])
+  for (const c of CANDIDATS_DE_LA_SURPRISE) {
+    for (const anneau of anneaux) {
+      for (const [niveau, k] of Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]) {
+        const tenues = parSujet.get(c)?.get(niveau) ?? 0
+        assert.ok(tenues >= 4 * k, `${c} : ${tenues} questions ${niveau}, il en faut ${4 * k} à l’anneau ${anneau} — à écarter, avec sa raison`)
+      }
+    }
+  }
+  // Les écartés ne le tiennent pas : sinon, qu'ils reviennent.
+  for (const e of Object.keys(ECARTES_DE_LA_SURPRISE)) {
+    const tient = anneaux.every(anneau => (Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]).every(([niveau, k]) => (parSujet.get(e)?.get(niveau) ?? 0) >= 4 * k))
+    assert.ok(!tient, `${e} tient la surprise : il n'a plus à être écarté`)
+  }
+})
+
+test('la fiche range la surprise du jour : en troisième, une fois le jour d’une bataille sur elle, celle d’hier en grand si l’assaut y est laissé', () => {
+  const paysBas = ['pays-bas', 'cadeaux']
+  // Trois fronts à la même taille, la surprise en troisième.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, null, 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Le jour d'une bataille chez lui : son front en grand, les trois autres serrés.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'asterix', null, 'dinosaures'), { tete: 'asterix', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // La bataille sur le thème même de la surprise : il n'y paraît qu'une fois, en front de bataille.
+  assert.deepEqual(frontsDeLaFiche(paysBas, 'dinosaures', null, 'dinosaures'), { tete: 'dinosaures', autres: ['pays-bas', 'cadeaux'] })
+  // L'assaut laissé sur la surprise d'hier : elle en grand, la surprise du jour à côté.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+  // Laissé sur la surprise du jour : rien ne change.
+  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
 })
