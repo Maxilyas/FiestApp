@@ -7,8 +7,26 @@ import { Divin } from './Divin'
 import { Icon } from './Icon'
 import { IMAGES } from './legendaires-peints'
 import { CompteDeLaPhrase, PhraseDuDivin, placesDevoilees } from './PhraseDuDivin'
+import { AvatarEnLigne, Nommes } from './Avatar'
 import { DIVINS } from '../../../shared/divins'
-import { essaisDe, type EnigmeDuSphinx, type GesteDuSphinx, type PhraseDuSphinx, type SorteDePiece, type SphinxOuvert, type VerdictDuSphinx, type VisiteDuSphinx as LaVisite } from '../../../shared/sphinx'
+import {
+  ESSAIS_PAR_HABITUE,
+  essaisDe,
+  type AnnonceDeLaManche,
+  type EnigmeDeLaManche,
+  type EnigmeDuSphinx,
+  type GesteDuSphinx,
+  type HabitueDuSphinx,
+  type MancheDuSphinx,
+  type PhraseDuSphinx,
+  type PieceDevoilee,
+  type SorteDePiece,
+  type SphinxOuvert,
+  type TentativeDuSphinx,
+  type VerdictDeLaManche,
+  type VerdictDuSphinx,
+  type VisiteDuSphinx as LaVisite,
+} from '../../../shared/sphinx'
 
 // Le Sphinx de l'accueil, côté écran (l'étape 2 du plan du 24 novembre 2026,
 // `retours/2026-11-24/le-sphinx/plan.md` ; la maquette validée par le
@@ -131,7 +149,72 @@ const DIT = {
   // La maquette promettait le lendemain : une visite ne vient qu'un jour sur trois.
   autreJour: 'Je reviendrai un autre jour, avec une autre énigme et un autre mot à souffler.',
   sansReseau: (motif: string) => `Le sable m’a retenu. ${motif}.`,
+
+  // ── Les trois énigmes (le plan du 13 décembre 2026) ──
+  // La première fois, il est en colère, et l'on ne passe pas (le choix du propriétaire du 13 décembre 2026 : « il faut
+  // que ça ne soit pas passable la première fois. Puis après […] un texte plus court et le sphinx pas en colère ») : il
+  // sait que ses énigmes passaient de main en main. À qui ne l'a jamais vu, la présentation des Divins, sans reproche.
+  colere: (prenom: string) => `… *${prenom}*.`,
+  saisTout: 'Je sais tout. Vos petits messages. Mes énigmes qui passent de main en main… et mes réponses avec.',
+  parlezVous: 'Vous aimez vous parler ? Alors parlez-vous. Désormais, vous chercherez *ensemble*.',
+  troisEnigmes: 'Je pose *trois énigmes* à la fois. Chacune à deux d’entre vous… et chaque jour, quelqu’un de plus vous rejoint.',
+  troisJours: 'Trois jours pour la trouver, trois essais chacun. Passé ce temps, je la change.',
+  aVousTous: 'Résolvez les trois, et je vous souffle un mot. *À vous tous*.',
+  // Ensuite, court, et calme.
+  nouvelle: (prenom: string) => `… Psst. *${prenom}*. Trois énigmes, et un mot pour tous quand elles sont résolues.`,
+  laTienne: (rang: string, avec: string) =>
+    avec ? `Toi, tu as la *${rang}*… avec ${avec}.` : `Toi, tu as la *${rang}*. Personne d’autre ne l’a encore : quelqu’un te rejoindra.`,
+  tuRejoins: (avec: string, tentee: boolean) => `Aujourd’hui, tu rejoins ${avec}.${tentee ? ' Regarde ce qu’ils ont tenté.' : ''}`,
+  tonEnigme: 'Ton énigme t’attend.',
+  trouvee: (binome: boolean, solution: string) => `${binome ? 'Ton binôme a trouvé votre énigme' : 'Votre énigme est trouvée'} ! C’était ${solution}.`,
+  changee: (solution: string) => `Personne n’a trouvé la vôtre à temps. C’était ${solution}.`,
+  uneAutre: (avec: string) => (avec ? `Je la change. En voici une autre, pour toi et ${avec}.` : 'Je la change. En voici une autre.'),
+  lesTrois: 'Les trois énigmes sont résolues !',
+  chacun: (n: number) =>
+    n > 1 ? `Vous étiez ${enLettres(n)} : chacun de vous reçoit ce mot. Demain, je pose une nouvelle manche.` : 'Demain, je pose une nouvelle manche.',
+  sansMot: 'Personne n’a trouvé la dernière à temps : cette manche se clôt *sans mot*. Demain, je vous en pose une autre.',
+  resolue: 'Votre énigme est résolue.',
+  dejaDiteManche: 'Celle-là, on me l’a déjà dite. Cet essai ne compte pas.',
+  fauxManche: (restants: number) => (restants >= 2 ? 'Non… Encore *deux essais* pour toi.' : 'Non. Plus qu’*un essai* pour toi. Réfléchis bien.'),
+  plusDEssais: (avec: string) => (avec ? `Non. Tes trois essais sont donnés : c’est à ${avec}, maintenant.` : 'Non. Tes trois essais sont donnés.'),
+  plusTardManche: 'Prends ton temps. Ton énigme t’attendra, et tes essais aussi.',
+  aider: 'Tu peux lire leurs énigmes, et les aider.',
 }
+
+/** La place d'une énigme dans la manche, dite : « la première ». */
+const RANGS_DE_LA_MANCHE = ['première', 'deuxième', 'troisième']
+
+/** Des prénoms en or, à la française : « *Tom* », « *Inès* et *Hugo* », « *Léa*, *Tom* et *Max* ». */
+function enOr(noms: readonly string[]): string {
+  return noms.map(n => `*${n}*`).reduce((a, n, i, t) => (i === 0 ? n : i === t.length - 1 ? `${a} et ${n}` : `${a}, ${n}`), '')
+}
+
+/** « d’*Inès* et *Hugo* », « de *Jade* et *Max* » : la préposition élidée devant le premier prénom. */
+function deCeuxLa(noms: readonly string[]): string {
+  const lie = deNom(noms[0])
+  return `${lie.slice(0, lie.length - noms[0].trim().length)}${enOr(noms)}`
+}
+
+/**
+ * Ce qui reste de la manche, hors de la sienne : « Il ne manque que celle de *Jade* et *Max*. » — et une énigme que
+ * personne n'a encore reçue se dit ainsi.
+ */
+function ceQuiReste(manche: MancheDuSphinx): string {
+  const autres = manche.enigmes.filter(e => e.etat === 'ouverte' && !e.sienne)
+  const celle = (e: EnigmeDeLaManche) => (e.membres.length ? `celle ${deCeuxLa(e.membres.map(m => m.nom))}` : 'une que personne n’a encore reçue')
+  if (autres.length === 0) return ''
+  if (autres.length === 1) return `Il ne manque que ${celle(autres[0])}.`
+  return `Il manque encore ${autres.map(celle).join(', et ')}.`
+}
+
+/** « Une sur trois. Il ne manque que… » : le compte de la manche, dit. */
+function leCompte(manche: MancheDuSphinx): string {
+  const n = manche.resolues
+  return `${n === 0 ? 'Aucune' : enLettres(n).replace(/^./, c => c.toUpperCase()).replace(/^Un$/, 'Une')} sur trois. ${ceQuiReste(manche)}`.trim()
+}
+
+/** La solution d'une énigme close de la manche, telle que le Sphinx la dit — comme celle d'une visite. */
+const laSolutionDe = (p: Pick<PieceDevoilee, 'solution' | 'cle'>) => `« *${p.solution}* »${p.cle ? ` (${p.cle})` : ''}`
 
 /**
  * La solution telle que le Sphinx la dit, en or entre guillemets : celle de la
@@ -458,7 +541,8 @@ export function ParcheminDeLEnigme({
   return (
     <section className={'sx-parchemin' + (montre ? ' sx-montre' : '')} aria-label="L’énigme du Sphinx">
       <div className="sx-parchemin-tete">
-        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'} n° ${enigme.numero}`}</p>
+        {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
+        <p className="sx-sourcil">{`${enigme.sorte === 'charade' ? 'La charade' : 'L’énigme'}${enigme.numero ? ` n° ${enigme.numero}` : ''}`}</p>
         <EssaisDuSphinx total={essaisDe(enigme)} restants={essaisRestants} />
       </div>
       <p className="sx-vers">
@@ -471,10 +555,16 @@ export function ParcheminDeLEnigme({
       <p className="sx-source">
         <i>{source.titre}</i>
         {source.auteur && `, ${source.auteur}`}
-        {source.annee && `, ${source.annee}`} · domaine public, via{' '}
-        <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-          Wikisource
-        </a>
+        {source.annee && `, ${source.annee}`} · domaine public
+        {/* Le lien vers sa page du livre, une fois qu'elle a sa solution : avant, il y menait, et à sa clé. */}
+        {enigme.source.facSimile && (
+          <>
+            , via{' '}
+            <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
+              Wikisource
+            </a>
+          </>
+        )}
       </p>
       <form className={'sx-reponse' + (faux ? ' sx-faux' : '')} onSubmit={soumettre} autoComplete="off">
         <label className="sr-only" htmlFor="sx-reponse">
@@ -515,6 +605,203 @@ function EssaisDuSphinx({ total, restants }: { total: number; restants: number }
         <i key={i} className={i < perdus ? 'sx-perdu' : undefined} />
       ))}
     </span>
+  )
+}
+
+// ── Les trois énigmes : le tableau de la manche, son énigme ─────────────────
+
+/** L'état d'une énigme sur sa carte : « Encore 2 jours », « Dernier jour », « Résolue » — ses jours comptés au serveur. */
+function etatDeLaCarte(e: EnigmeDeLaManche): string {
+  if (e.etat === 'resolue') return 'Résolue'
+  if (e.etat === 'changee') return 'Pas trouvée'
+  // Personne ne l'a encore reçue : ses jours ne courent pas, sa carte le dit sous son nom (« Elle attend… »).
+  if (e.joursRestants === undefined) return ''
+  return e.joursRestants <= 1 ? 'Dernier jour' : `Encore ${e.joursRestants} jours`
+}
+
+/**
+ * Le tableau de la manche (la maquette validée le 13 décembre 2026) : le compte en losanges, « 1/3 », puis les trois
+ * énigmes en cartes — la sienne en or —, leurs membres et leur état. Chacune se touche : toutes se lisent, seuls leurs
+ * membres répondent.
+ */
+export function TableauDeLaManche({ manche, montre = true, onOuvrir }: { manche: MancheDuSphinx; montre?: boolean; onOuvrir?: (id: number) => void }) {
+  const n = manche.resolues
+  return (
+    <section className={'sx-manche' + (montre ? ' sx-montre' : '')} aria-label="Les trois énigmes du moment">
+      <div className="sx-manche-tete">
+        <p className="sx-sourcil">Les trois énigmes</p>
+        <p className="sx-compte" role="img" aria-label={`${n} résolue${n > 1 ? 's' : ''} sur 3`}>
+          {manche.enigmes.map(e => (
+            <i key={e.id} className={e.etat === 'resolue' ? 'sx-trouvee' : undefined} />
+          ))}
+          <b>{n}/3</b>
+        </p>
+      </div>
+      <ol>
+        {manche.enigmes.map(e => (
+          <li key={e.id}>
+            <button
+              type="button"
+              className={'sx-carte' + (e.sienne ? ' sx-sienne' : '') + (e.etat === 'resolue' ? ' sx-resolue' : '')}
+              onClick={() => onOuvrir?.(e.id)}
+            >
+              <span className="sx-carte-tete">
+                <span className="sx-carte-rang">
+                  {e.sienne ? 'Ton énigme' : `Énigme ${e.place}`}
+                  {e.remplacement ? ' · nouvelle' : ''}
+                </span>
+                {etatDeLaCarte(e) && <span className="sx-carte-etat">{etatDeLaCarte(e)}</span>}
+              </span>
+              <span className="sx-membres">
+                {e.membres.length === 0 ? (
+                  <span className="sx-personne">Elle attend ses premiers membres</span>
+                ) : (
+                  e.membres.map(m => (
+                    <span key={m.id} className="sx-membre">
+                      <AvatarEnLigne de={m} /> {m.toi ? 'toi' : m.nom}
+                    </span>
+                  ))
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** Ce que ses membres ont tenté, le plus récent d'abord : leur prénom, leur réponse, « non » ou « ça brûle ». Cinq au plus. */
+function TentativesDeLaManche({ tentatives }: { tentatives: readonly TentativeDuSphinx[] }) {
+  if (tentatives.length === 0) return null
+  return (
+    <section className="sx-tente" aria-label="Ce qu’ils ont tenté">
+      <h3>Ce qu’ils ont tenté</h3>
+      <ul>
+        {tentatives.slice(0, 5).map((t, i) => (
+          <li key={i}>
+            <AvatarEnLigne de={t} />
+            <b>{t.toi ? 'Toi' : t.nom}</b>
+            <span className="sx-tente-dit">{espacesFines(`« ${t.texte} »`)}</span>
+            <span className={t.verdict === 'brulant' ? 'sx-tente-brule' : 'sx-tente-non'}>{t.verdict === 'brulant' ? 'ça brûle' : 'non'}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * Une énigme de la manche, en haut de l'écran : à qui elle est (« avec Tom »), ses vers, sa source, et — la sienne,
+ * ouverte — ses essais, le champ et « Plus tard » ; close, sa réponse à ses membres ; une autre, « seuls ses membres
+ * y répondent ». Dessous, ce que ses membres ont tenté. Pas de langue au chat : elle est à eux tous.
+ */
+export function ParcheminDeLaManche({
+  enigme,
+  montre = true,
+  versMontres = Infinity,
+  champ = false,
+  valeur = '',
+  faux = false,
+  onValeur,
+  onRepondre,
+  onPlusTard,
+  onRetour,
+  refChamp,
+}: {
+  enigme: EnigmeDeLaManche
+  montre?: boolean
+  versMontres?: number
+  /** Le champ et « Plus tard » : la sienne, ouverte, quand le Sphinx attend sa réponse. */
+  champ?: boolean
+  valeur?: string
+  faux?: boolean
+  onValeur?: (v: string) => void
+  onRepondre?: () => void
+  onPlusTard?: () => void
+  /** Ouverte depuis le tableau : « ← Les trois énigmes ». */
+  onRetour?: () => void
+  refChamp?: Ref<HTMLInputElement>
+}) {
+  const source = laSource(enigme.source.recueil)
+  const autres = enigme.membres.filter(m => !m.toi)
+  const ouverte = enigme.etat === 'ouverte'
+  const soumettre = (e: FormEvent) => {
+    e.preventDefault()
+    onRepondre?.()
+  }
+  const sorte = enigme.sorte === 'charade' ? 'charade' : 'énigme'
+  return (
+    <div className={'sx-de-la-manche' + (montre ? ' sx-montre' : '')}>
+      <section className="sx-parchemin sx-montre" aria-label={enigme.sienne ? `Ta ${sorte}` : `L’${sorte} ${enigme.place}`}>
+        <div className="sx-parchemin-tete">
+          {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
+          <p className="sx-sourcil">{`${enigme.sienne ? (enigme.sorte === 'charade' ? 'Ta charade' : 'Ton énigme') : `Énigme ${enigme.place}`}${enigme.numero ? ` · n° ${enigme.numero}` : ''}`}</p>
+          {enigme.sienne && ouverte && <EssaisDuSphinx total={ESSAIS_PAR_HABITUE} restants={enigme.essaisRestants ?? 0} />}
+        </div>
+        {autres.length > 0 && (
+          <p className="sx-avec">
+            {enigme.sienne ? 'avec ' : ''}
+            <Nommes joueurs={autres} />
+          </p>
+        )}
+        <p className="sx-vers">
+          {enigme.vers.map((v, i) => (
+            <span key={i} className={i < versMontres ? 'sx-la' : undefined}>
+              {espacesFines(v)}
+            </span>
+          ))}
+        </p>
+        {enigme.solution && <p className="sx-solution-manche">{espacesFines(`C’était « ${enigme.solution} »${enigme.cle ? ` (${enigme.cle})` : ''}`)}</p>}
+        <p className="sx-source">
+          <i>{source.titre}</i>
+          {source.auteur && `, ${source.auteur}`}
+          {source.annee && `, ${source.annee}`} · domaine public
+          {enigme.source.facSimile && (
+            <>
+              , via{' '}
+              <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
+                Wikisource
+              </a>
+            </>
+          )}
+        </p>
+        {champ && enigme.sienne && ouverte && (
+          <>
+            <form className={'sx-reponse' + (faux ? ' sx-faux' : '')} onSubmit={soumettre} autoComplete="off">
+              <label className="sr-only" htmlFor="sx-reponse-manche">
+                Ta réponse
+              </label>
+              <input
+                id="sx-reponse-manche"
+                ref={refChamp}
+                value={valeur}
+                onChange={e => onValeur?.(e.target.value)}
+                placeholder="Ta réponse"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
+                maxLength={80}
+              />
+              <button type="submit">Répondre</button>
+            </form>
+            <div className="sx-issues">
+              <button type="button" className="sx-plus-tard" onClick={onPlusTard}>
+                Plus tard
+              </button>
+            </div>
+          </>
+        )}
+        {ouverte && !enigme.sienne && <p className="sx-seuls">Seuls ses membres peuvent y répondre. Tu peux les aider.</p>}
+        {onRetour && (
+          <button type="button" className="sx-retour" onClick={onRetour}>
+            ← Les trois énigmes
+          </button>
+        )}
+      </section>
+      <TentativesDeLaManche tentatives={enigme.tentatives} />
+    </div>
   )
 }
 
@@ -880,19 +1167,43 @@ class Abandon extends Error {}
 /** Ce que la visite rend à l'accueil en partant : épinglé jusqu'à la fin de son énigme, close pour aujourd'hui, ou rien à montrer. */
 export type IssueDeLaVisite = 'epingle' | 'close' | 'rien'
 
-type Vue = 'rien' | 'vitrine' | 'focus' | 'enigme' | 'solution'
+type Vue = 'rien' | 'vitrine' | 'focus' | 'enigme' | 'solution' | 'manche' | 'enigme-manche'
 
-/** Ce que la scène porte : assombrie, en énigme (le Sphinx rétréci), secouée, glorieuse. */
+/** Ce que la scène porte : assombrie, en énigme (le Sphinx rétréci), secouée, glorieuse — et en colère, la première fois des trois énigmes. */
 interface EtatDeLaScene {
   visite: boolean
   enigme: boolean
   non: boolean
   frisson: boolean
   glorieux: boolean
+  colere: boolean
 }
 
 /** L'issue d'une énigme, attendue par le scénario : juste, perdue, la langue au chat, ou remise à plus tard. */
 type Issue = { quoi: 'juste' | 'perdu' | 'abandon' | 'plus-tard'; verdict: VerdictDuSphinx }
+
+/**
+ * L'issue de son énigme de la manche : juste ; ses essais donnés, les autres en ont encore ; changée — tous à court
+ * d'essais, le Sphinx en pose une autre ; ou remise à plus tard.
+ */
+type IssueDeLaManche = { quoi: 'juste' | 'epuise' | 'changee' | 'plus-tard'; verdict: VerdictDeLaManche }
+
+/** Une énigme changée, telle que le Sphinx la montre en disant sa réponse : ses vers, sa solution, aux membres de la nouvelle. */
+const enigmeDeLaPiece = (p: PieceDevoilee, membres: readonly HabitueDuSphinx[]): EnigmeDeLaManche => ({
+  id: -1,
+  place: 0,
+  etat: 'changee',
+  sorte: p.sorte,
+  vers: p.vers,
+  membres: [...membres],
+  places: 0,
+  sienne: true,
+  tentatives: [],
+  source: p.source,
+  numero: p.numero,
+  solution: p.solution,
+  ...(p.cle && { cle: p.cle }),
+})
 
 /** La phrase d'avant le mot gagné : sa place encore cachée, ses comptes d'avant. */
 function avantLeMot(apres: PhraseDuSphinx, index: number, neuf: boolean): PhraseDuSphinx {
@@ -929,7 +1240,19 @@ function SceneDuSphinx({
   const sonAllume = useRef(son)
   sonAllume.current = son
   const sons = useMemo(() => fabriquerLesSons(() => sonAllume.current), [])
-  const [scene, setScene] = useState<EtatDeLaScene>({ visite: false, enigme: false, non: false, frisson: false, glorieux: false })
+  const [scene, setScene] = useState<EtatDeLaScene>({ visite: false, enigme: false, non: false, frisson: false, glorieux: false, colere: false })
+  /**
+   * Les trois énigmes : la manche telle que le serveur la dit, tenue à chaque verdict ; l'énigme que le scénario montre
+   * (`-1`, l'ancienne d'une énigme changée), celle qu'il a ouverte d'un toucher sur le tableau, et le champ de la sienne.
+   */
+  const [manche, setManche] = useState<MancheDuSphinx | null>(donnees?.manche ?? null)
+  const [enigmeVue, setEnigmeVue] = useState<number | null>(null)
+  const [ancienne, setAncienne] = useState<EnigmeDeLaManche | null>(null)
+  const [lue, setLue] = useState<number | null>(null)
+  const [champManche, setChampManche] = useState(false)
+  const issueManche = useRef<((i: IssueDeLaManche) => void) | null>(null)
+  const mancheVue = useRef(manche)
+  mancheVue.current = manche
   const [boite, setBoite] = useState<'cachee' | 'la' | 'part'>('cachee')
   const [vue, setVue] = useState<Vue>('rien')
   const [replique, setReplique] = useState<Replique | null>(null)
@@ -937,7 +1260,8 @@ function SceneDuSphinx({
   const [menu, setMenu] = useState<[string, string][] | null>(null)
   const [vise, setVise] = useState(0)
   const [visite, setVisite] = useState<LaVisite | null>(donnees?.visite ?? null)
-  const [phrase, setPhrase] = useState<PhraseDuSphinx | null>(donnees?.visite?.phrase ?? null)
+  // La phrase de sa visite ; sans visite — la manche —, celle du Divin du moment.
+  const [phrase, setPhrase] = useState<PhraseDuSphinx | null>(donnees?.visite?.phrase ?? donnees?.phrase ?? null)
   const [retourne, setRetourne] = useState<number | readonly number[] | undefined>(undefined)
   const [vitrineLa, setVitrineLa] = useState(0)
   const [versMontres, setVersMontres] = useState(0)
@@ -1043,12 +1367,15 @@ function SceneDuSphinx({
   // Ce que le haut montre de neuf se lit depuis son début : l'énigme défilée laissait le Divin du moment défilé d'autant.
   useLayoutEffect(() => {
     if (haut.current) haut.current.scrollTop = 0
-  }, [vue])
+  }, [vue, lue, enigmeVue])
   useLayoutEffect(montrerLEtape, [vue, etape])
 
   // Modale : le reste de la page inerte, le focus dans la scène, Échap la remet à plus tard.
   const fuir = () => {
     tour.current++
+    // La manche : rien à écrire — ce qu'il n'a pas entendu jusqu'au bout, la règle comprise, reviendra.
+    const m = mancheVue.current
+    if (!visiteVue.current && m) return onPartir(m.etat === 'ouverte' ? 'epingle' : 'close')
     const v = visiteVue.current
     if (v && (v.etat === 'proposee' || v.etat === 'plus-tard')) {
       // Écrit en chemin : un échec le laisse proposé, et l'épingle le rouvre de même.
@@ -1135,11 +1462,23 @@ function SceneDuSphinx({
     peindre(toile, image.current, inverse ? null : 1)
   }
 
-  /** L'arrivée : l'accueil s'assombrit, l'écran frissonne, le sable se lève, la boîte monte, le Sphinx paraît dans un éclair. */
-  const arriver = async (moi: number) => {
+  /**
+   * L'arrivée : l'accueil s'assombrit, l'écran frissonne, le sable se lève, la boîte monte, le Sphinx paraît dans un
+   * éclair. En colère (`colere`, la première fois des trois énigmes, à qui le connaît déjà) : l'écran tremble deux fois,
+   * le grondement redouble — le rouge, c'est la feuille (`.sx-colere`).
+   */
+  const arriver = async (moi: number, colere = false) => {
     setScene(s => ({ ...s, visite: true, frisson: !calme }))
     if (!calme) window.setTimeout(() => setScene(s => ({ ...s, frisson: false })), 450)
     sons.grondement()
+    if (colere && !calme) {
+      window.setTimeout(() => {
+        setScene(s => ({ ...s, frisson: true }))
+        sons.grondement()
+        vibrer([60, 40, 60])
+      }, 620)
+      window.setTimeout(() => setScene(s => ({ ...s, frisson: false })), 1070)
+    }
     if (!calme) sable.current?.lever()
     await attendre(moi, calme ? 0 : 500)
     setBoite('la')
@@ -1258,6 +1597,51 @@ function SceneDuSphinx({
     onPartir('epingle')
   }
 
+  /**
+   * Le mot gagné vole : il naît là où était l'énigme, puis part se ranger dans la phrase de son Divin, et s'y retourne
+   * lettre à lettre. Celui d'une visite comme celui d'une manche, le même vol.
+   */
+  const voler = async (moi: number, mot: { index: number; texte: string }, apres: PhraseDuSphinx, nom: string, neuf: boolean) => {
+    setMotVole(mot.texte)
+    setVue('rien')
+    const h = haut.current?.getBoundingClientRect()
+    if (!calme && h) sable.current?.rafale(h.left + h.width / 2, h.top + h.height / 2, 60)
+    vibrer([30, 40, 30])
+    setScene(s => ({ ...s, enigme: false }))
+    await ecrire(moi, DIT.voici(nom))
+    await attendre(moi, calme ? 200 : 700)
+    setPhrase(avantLeMot(apres, mot.index, neuf))
+    setVue('focus')
+    await attendre(moi, calme ? 50 : 500)
+    const cible = racine.current?.querySelector(`.sx-focus .phrase-mot[data-i="${mot.index}"]`)?.getBoundingClientRect()
+    const el = vole.current
+    const depart = el?.getBoundingClientRect()
+    if (!calme && el && cible && depart && typeof el.animate === 'function') {
+      const vol = el.animate(
+        [
+          { translate: '0 0', scale: '1', opacity: 1 },
+          {
+            translate: `${cible.left + cible.width / 2 - (depart.left + depart.width / 2)}px ${cible.top + cible.height / 2 - (depart.top + depart.height / 2)}px`,
+            scale: '0.5',
+            opacity: 0.3,
+          },
+        ],
+        { duration: 700, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'forwards' },
+      )
+      await vol.finished.catch(() => {})
+      verifier(moi)
+      setMotVole(null)
+      vol.cancel()
+    } else setMotVole(null)
+    setPhrase(apres)
+    setRetourne(mot.index)
+    for (let i = 0; i < [...mot.texte].length; i++) {
+      sons.lettre()
+      await attendre(moi, calme ? 0 : 120)
+    }
+    await attendre(moi, calme ? 0 : 250)
+  }
+
   const victoire = async (moi: number, v: VerdictDuSphinx) => {
     const lui = v.visite
     await ecrire(moi, DIT.exact(laSolution(lui.enigme)))
@@ -1267,45 +1651,7 @@ function SceneDuSphinx({
     const nom = lui.divin.nom
     const neuf = v.motNeuf === true
     if (mot) {
-      // Le mot naît là où était l'énigme, puis part se ranger dans la phrase.
-      setMotVole(mot.texte)
-      setVue('rien')
-      const h = haut.current?.getBoundingClientRect()
-      if (!calme && h) sable.current?.rafale(h.left + h.width / 2, h.top + h.height / 2, 60)
-      vibrer([30, 40, 30])
-      setScene(s => ({ ...s, enigme: false }))
-      await ecrire(moi, DIT.voici(nom))
-      await attendre(moi, calme ? 200 : 700)
-      setPhrase(avantLeMot(apres, mot.index, neuf))
-      setVue('focus')
-      await attendre(moi, calme ? 50 : 500)
-      const cible = racine.current?.querySelector(`.sx-focus .phrase-mot[data-i="${mot.index}"]`)?.getBoundingClientRect()
-      const el = vole.current
-      const depart = el?.getBoundingClientRect()
-      if (!calme && el && cible && depart && typeof el.animate === 'function') {
-        const vol = el.animate(
-          [
-            { translate: '0 0', scale: '1', opacity: 1 },
-            {
-              translate: `${cible.left + cible.width / 2 - (depart.left + depart.width / 2)}px ${cible.top + cible.height / 2 - (depart.top + depart.height / 2)}px`,
-              scale: '0.5',
-              opacity: 0.3,
-            },
-          ],
-          { duration: 700, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'forwards' },
-        )
-        await vol.finished.catch(() => {})
-        verifier(moi)
-        setMotVole(null)
-        vol.cancel()
-      } else setMotVole(null)
-      setPhrase(apres)
-      setRetourne(mot.index)
-      for (let i = 0; i < [...mot.texte].length; i++) {
-        sons.lettre()
-        await attendre(moi, calme ? 0 : 120)
-      }
-      await attendre(moi, calme ? 0 : 250)
+      await voler(moi, mot, apres, nom, neuf)
     } else {
       setScene(s => ({ ...s, enigme: false }))
       setPhrase(apres)
@@ -1523,6 +1869,322 @@ function SceneDuSphinx({
     }
   }
 
+  /** La présentation des Divins, à qui ne l'a jamais entendue : qui il est, la vitrine, ce qu'est un Divin. */
+  const presenterLesDivins = async (moi: number) => {
+    await dire(moi, DIT.psst(prenom))
+    await dire(moi, DIT.jeSuis)
+    setVue('vitrine')
+    for (let i = 1; i <= VOILES; i++) {
+      await attendre(moi, calme ? 0 : 140)
+      setVitrineLa(i)
+      sons.lettre()
+    }
+    await dire(moi, DIT.divins)
+    await dire(moi, DIT.rares)
+    await dire(moi, DIT.exploit)
+  }
+
+  // ── Les trois énigmes ──────────────────────────────────────────────────────
+  //
+  // Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : la règle la première fois — en colère à qui
+  // le connaît déjà, et sans qu'on puisse passer —, ensuite une réplique courte ; les nouvelles de ses manches, une fois
+  // chacune ; puis sa propre énigme, jusqu'à son issue. Dite jusqu'au bout, la visite le dit au serveur (`ecouter`) :
+  // fermée avant, tout revient.
+
+  /** Un geste sur la manche ; un refus ou un réseau perdu se dit dans la boîte, et la promesse rend null. */
+  const envoyerManche = async (moi: number, geste: GesteDuSphinx, enigme: number, reponse?: string): Promise<VerdictDeLaManche | null> => {
+    try {
+      const v = await api.joueur.gesteDeLaManche(geste, enigme, reponse)
+      verifier(moi)
+      if (v.manche) setManche(v.manche)
+      return v
+    } catch (e) {
+      if (e instanceof Abandon) throw e
+      await ecrire(moi, DIT.sansReseau((e as Error).message.replace(/[.\s]+$/, '')), true).catch(() => {})
+      return null
+    }
+  }
+
+  const laSienne = (m: MancheDuSphinx | null | undefined) => m?.enigmes.find(e => e.sienne)
+  /** Les autres membres d'une énigme, en or : « *Tom* », « *Inès* et *Hugo* » ; personne, rien. */
+  const avecQui = (e: EnigmeDeLaManche | undefined) => {
+    const noms = (e?.membres ?? []).filter(m => !m.toi).map(m => m.nom)
+    return noms.length ? enOr(noms) : ''
+  }
+  const membresDeLaManche = (m: MancheDuSphinx) => new Set(m.enigmes.flatMap(e => e.membres.map(x => x.id))).size
+
+  const montrerLeTableau = () => {
+    setLue(null)
+    setScene(s => ({ ...s, enigme: true }))
+    setVue('manche')
+  }
+  /** Une énigme de la manche, en haut : ses vers un à un. */
+  const montrerLEnigme = async (moi: number, id: number) => {
+    setLue(null)
+    setEnigmeVue(id)
+    setVersMontres(0)
+    setScene(s => ({ ...s, enigme: true }))
+    setVue('enigme-manche')
+    const e = id === -1 ? null : mancheVue.current?.enigmes.find(x => x.id === id)
+    const n = id === -1 ? Infinity : (e?.vers.length ?? 0)
+    if (n === Infinity) return setVersMontres(Infinity)
+    for (let i = 1; i <= n; i++) {
+      await attendre(moi, calme ? 0 : 450)
+      setVersMontres(i)
+    }
+  }
+
+  /**
+   * Les nouvelles de ses manches, une fois chacune : son énigme trouvée par un autre membre — jamais qui —, changée
+   * faute de réponse — sa réponse, et la nouvelle —, une manche finie — sans mot, ou le mot qui vole dans la phrase.
+   * Rend vrai si un mot a volé : la visite finit alors à l'album, où sa phrase l'attend.
+   */
+  const direLesNouvelles = async (moi: number, annonces: readonly AnnonceDeLaManche[]): Promise<{ index: number; divin: string } | null> => {
+    let vole: { index: number; divin: string } | null = null
+    for (const a of annonces) {
+      const m = mancheVue.current
+      if (a.sorte === 'trouvee') {
+        const e = m?.enigmes.find(x => x.id === a.enigme)
+        if (e) await montrerLEnigme(moi, e.id)
+        await dire(moi, DIT.trouvee((e?.membres.filter(x => !x.toi).length ?? 0) === 1, laSolutionDe(a.piece)))
+        if (m?.etat === 'ouverte') {
+          montrerLeTableau()
+          await dire(moi, leCompte(m))
+        }
+      } else if (a.sorte === 'changee') {
+        const nouvelle = a.nouvelle === undefined ? undefined : m?.enigmes.find(x => x.id === a.nouvelle)
+        setAncienne(enigmeDeLaPiece(a.ancienne, nouvelle?.membres ?? []))
+        await montrerLEnigme(moi, -1)
+        await dire(moi, DIT.changee(laSolutionDe(a.ancienne)))
+        if (nouvelle) {
+          montrerLeTableau()
+          await dire(moi, DIT.uneAutre(avecQui(nouvelle)))
+        }
+      } else if (a.issue === 'abandonnee') {
+        setScene(s => ({ ...s, enigme: false }))
+        setVue(donnees?.phrase ? 'focus' : 'rien')
+        await dire(moi, DIT.sansMot)
+      } else {
+        const laMeme = m && m.rang === a.manche
+        if (laMeme) montrerLeTableau()
+        await dire(moi, DIT.lesTrois)
+        // Les données d'arrivée, pas l'état : le scénario tient les fonctions de son premier rendu.
+        const apres = donnees?.phrase ?? null
+        if (a.mot && apres && apres.divin.key === a.mot.divin.key) {
+          await voler(moi, a.mot, apres, a.mot.divin.nom, true)
+          vole = { index: a.mot.index, divin: a.mot.divin.key }
+        } else if (a.mot) {
+          // Un mot d'une phrase qui n'est plus celle du moment : il le dit, sans le faire voler.
+          await dire(moi, `${DIT.voici(a.mot.divin.nom)} « *${a.mot.texte}* ».`)
+          vole = { index: a.mot.index, divin: a.mot.divin.key }
+        }
+        await dire(moi, DIT.chacun(laMeme && m ? membresDeLaManche(m) : 0))
+      }
+    }
+    return vole
+  }
+
+  /** La manche dite, rien de plus à jouer : le tableau, ce qui reste, et il s'en va — épinglé tant qu'elle est ouverte. */
+  const finirLaManche = async (moi: number) => {
+    const m = mancheVue.current
+    if (m?.etat === 'ouverte') {
+      montrerLeTableau()
+      const reste = ceQuiReste(m)
+      if (reste) await dire(moi, `${reste} ${DIT.aider}`)
+    }
+    await partir(moi)
+    onPartir(m?.etat === 'ouverte' ? 'epingle' : 'close')
+  }
+
+  /** Le mot de la manche a volé : il s'en va, et l'album s'ouvre sur la phrase, son mot retourné. */
+  const versLAlbum = async (moi: number, mot: { index: number; divin: string }) => {
+    await partir(moi)
+    retenirPourLAlbum({ divin: mot.divin, mot: mot.index })
+    onPartir('close')
+    window.location.assign('/profil#collection-avatars-divin')
+  }
+
+  /** Sa propre énigme, ouverte : ses vers, la question, puis l'issue — juste, ses essais donnés, changée, ou plus tard. */
+  const jouerSaManche = async (moi: number): Promise<void> => {
+    const e = laSienne(mancheVue.current)
+    if (!e || e.etat !== 'ouverte' || mancheVue.current?.etat !== 'ouverte') return finirLaManche(moi)
+    repondu.current = false
+    setValeur('')
+    setFaux(false)
+    const attendue = new Promise<IssueDeLaManche>(r => {
+      issueManche.current = i => {
+        issueManche.current = null
+        r(i)
+      }
+    })
+    await montrerLEnigme(moi, e.id)
+    setChampManche(true)
+    if (!repondu.current) await ecrire(moi, DIT.quiSuisJe(e.sorte, e.essaisRestants ?? ESSAIS_PAR_HABITUE)).catch(() => {})
+    const fin = await attendue
+    verifier(moi)
+    setChampManche(false)
+    if (fin.quoi === 'juste') return victoireDeLaManche(moi, fin.verdict)
+    if (fin.quoi === 'changee') {
+      await direLesNouvelles(moi, fin.verdict.annonces)
+      return jouerSaManche(moi)
+    }
+    if (fin.quoi === 'plus-tard') {
+      montrerLeTableau()
+      await dire(moi, DIT.plusTardManche)
+      await partir(moi)
+      onPartir('epingle')
+      return
+    }
+    await dire(moi, DIT.plusDEssais(avecQui(laSienne(mancheVue.current))))
+    return finirLaManche(moi)
+  }
+
+  /** Sa bonne réponse : la réponse dite ; la troisième de la manche, le mot de tous qui vole — sinon le compte. */
+  const victoireDeLaManche = async (moi: number, v: VerdictDeLaManche) => {
+    const m = v.manche
+    const e = laSienne(m)
+    if (e?.solution) await ecrire(moi, DIT.exact(laSolutionDe({ solution: e.solution, cle: e.cle })))
+    await attendre(moi, calme ? 300 : 900)
+    if (m?.etat === 'resolue' && m.mot && v.phrase) {
+      montrerLeTableau()
+      await dire(moi, DIT.lesTrois)
+      await voler(moi, m.mot, v.phrase, m.divin.nom, true)
+      await dire(moi, DIT.chacun(membresDeLaManche(m)))
+      if (v.retrouvee) {
+        await dire(moi, DIT.entiere(m.divin.nom))
+        await dire(moi, DIT.entiereAlbum)
+      }
+      return versLAlbum(moi, { index: m.mot.index, divin: m.divin.key })
+    }
+    if (m) {
+      montrerLeTableau()
+      await dire(moi, `${DIT.resolue} ${leCompte(m)}`)
+    }
+    return finirLaManche(moi)
+  }
+
+  /** Une réponse à son énigme : son verdict se dit tout de suite, même si le Sphinx parlait encore. */
+  const repondreALaManche = async () => {
+    const moi = tour.current
+    const texte = valeur.trim()
+    const e = laSienne(mancheVue.current)
+    if (!texte || !e || occupe.current || !issueManche.current) return
+    occupe.current = true
+    repondu.current = true
+    champ.current?.blur()
+    try {
+      const v = await envoyerManche(moi, 'repondre', e.id, texte)
+      if (!v) return
+      setFaux(false)
+      if (v.verdict === 'juste') {
+        sons.juste()
+        issueManche.current?.({ quoi: 'juste', verdict: v })
+        return
+      }
+      setValeur('')
+      if (v.verdict === 'brulant') {
+        sons.presque()
+        await ecrire(moi, DIT.brule)
+        return
+      }
+      if (v.dejaDite) {
+        await ecrire(moi, DIT.dejaDiteManche)
+        return
+      }
+      sons.faux()
+      vibrer(80)
+      requestAnimationFrame(() => setFaux(true))
+      if (!calme) {
+        setScene(s => ({ ...s, non: true }))
+        window.setTimeout(() => setScene(s => ({ ...s, non: false })), 520)
+      }
+      // Tous à court d'essais : le Sphinx l'a changée — sa réponse, puis la nouvelle.
+      if (v.annonces.some(a => a.sorte === 'changee')) return issueManche.current?.({ quoi: 'changee', verdict: v })
+      const restants = v.manche?.enigmes.find(x => x.id === e.id)?.essaisRestants ?? 0
+      if (restants <= 0) return issueManche.current?.({ quoi: 'epuise', verdict: v })
+      await ecrire(moi, DIT.fauxManche(restants))
+    } catch (e) {
+      if (!(e instanceof Abandon)) throw e
+    } finally {
+      occupe.current = false
+    }
+  }
+
+  /** « Plus tard », son énigme ouverte : écrit au serveur d'abord — un refus ou le réseau perdu se disent, et elle reste. */
+  const plusTardALaManche = async () => {
+    const moi = tour.current
+    const e = laSienne(mancheVue.current)
+    if (!e || occupe.current || !issueManche.current) return
+    occupe.current = true
+    repondu.current = true
+    sons.menu()
+    try {
+      const v = await envoyerManche(moi, 'plus-tard', e.id)
+      if (v) issueManche.current?.({ quoi: 'plus-tard', verdict: v })
+    } catch (e) {
+      if (!(e instanceof Abandon)) throw e
+    } finally {
+      occupe.current = false
+    }
+  }
+
+  /**
+   * La manche, données en main : la règle la première fois, sinon une réplique courte ; les nouvelles ; puis sa propre
+   * énigme — tout de suite si elle est neuve, sinon le tableau et le choix de l'ouvrir.
+   */
+  const laManche = async (moi: number) => {
+    const m = mancheVue.current
+    const annonces = donnees?.annonces ?? []
+    const sienne = laSienne(m)
+    const regle = !!m?.regle
+    // En colère à qui le connaît déjà : ses énigmes passaient de main en main. À qui ne l'a jamais vu, sans reproche.
+    const colere = regle && !!donnees?.dejaApparu
+    if (colere) setScene(s => ({ ...s, colere: true }))
+    await arriver(moi, colere)
+    if (regle && m) {
+      if (colere) {
+        await dire(moi, DIT.colere(prenom))
+        await dire(moi, DIT.saisTout)
+        await dire(moi, DIT.parlezVous)
+      } else {
+        await presenterLesDivins(moi)
+        if (donnees?.phrase) {
+          setVue('focus')
+          await dire(moi, DIT.moment(donnees.phrase.divin.nom))
+        }
+      }
+      montrerLeTableau()
+      await dire(moi, DIT.troisEnigmes)
+      if (sienne) await dire(moi, DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', avecQui(sienne)))
+      await dire(moi, DIT.troisJours)
+      // Il s'apaise : la règle est dite.
+      setScene(s => ({ ...s, colere: false }))
+      await dire(moi, DIT.aVousTous)
+    } else if (sienne?.neuve && m && !annonces.some(a => a.sorte === 'changee')) {
+      montrerLeTableau()
+      await dire(moi, DIT.nouvelle(prenom))
+      const avec = avecQui(sienne)
+      await dire(moi, avec ? DIT.tuRejoins(avec, sienne.tentatives.length > 0) : DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', ''))
+    }
+    const vole = await direLesNouvelles(moi, annonces)
+    // Tout est dit : le serveur l'apprend, la règle et ces nouvelles ne reviendront plus. Fermée avant, tout revient.
+    if (regle || annonces.length > 0 || sienne?.neuve) void api.joueur.gesteDeLaManche('ecouter', sienne?.id ?? 0).catch(() => {})
+    if (vole) return versLAlbum(moi, vole)
+    const e = laSienne(mancheVue.current)
+    if (!e || e.etat !== 'ouverte' || mancheVue.current?.etat !== 'ouverte') return finirLaManche(moi)
+    if (regle || e.neuve || annonces.some(a => a.sorte === 'changee')) return jouerSaManche(moi)
+    // Revenu par l'épingle, rien de neuf : le tableau, et son énigme s'il le veut.
+    montrerLeTableau()
+    const r = await demander(moi, DIT.tonEnigme, [
+      ['oui', 'Mon énigme'],
+      ['non', 'Plus tard'],
+    ])
+    if (r === 'oui') return jouerSaManche(moi)
+    await dire(moi, DIT.plusTardManche)
+    await partir(moi)
+    onPartir('epingle')
+  }
+
   // Le scénario : joué une fois, à l'arrivée des données. La page démontée ou la visite fuie l'arrêtent.
   useEffect(() => {
     const moi = ++tour.current
@@ -1536,6 +2198,13 @@ function SceneDuSphinx({
     if (DECOUPE) img.src = DECOUPE
     image.current = img
     const jouer = async () => {
+      // Sans visite seul à seul, la manche des trois énigmes, s'il en est ou qu'une de ses nouvelles l'attend.
+      const aLaManche = !donnees?.visite && (!!donnees?.manche || (donnees?.annonces?.length ?? 0) > 0)
+      if (aLaManche) {
+        await chargee
+        verifier(moi)
+        return laManche(moi)
+      }
       if (erreur || !donnees?.visite) {
         // Les données ne sont pas venues : la boîte le dit, et propose de réessayer.
         setScene(s => ({ ...s, visite: true }))
@@ -1646,6 +2315,11 @@ function SceneDuSphinx({
   if (scene.non) classes.push('sx-non')
   if (scene.frisson) classes.push('sx-frisson')
   if (calme) classes.push('sx-calme')
+  if (scene.colere) classes.push('sx-colere')
+  // L'énigme de la manche à l'écran : celle qu'il a ouverte sur le tableau, sinon celle que le scénario montre — l'ancienne
+  // d'une énigme changée (`-1`), le temps de dire sa réponse.
+  const enigmeMontree =
+    lue !== null ? manche?.enigmes.find(e => e.id === lue) : enigmeVue === -1 ? ancienne : enigmeVue !== null ? manche?.enigmes.find(e => e.id === enigmeVue) : undefined
   // Le menu ouvert : le cadre du haut lui laisse de l'air (sa feuille), et la mesure du voile le relit (`ajusterLeVoile`).
   if (menu) classes.push('sx-avec-menu')
   const autres = DIVINS.length - VOILES
@@ -1700,6 +2374,22 @@ function SceneDuSphinx({
             />
           )}
           {v?.enigme.probleme && <SolutionDuProbleme enigme={v.enigme} etape={etape} montre={vue === 'solution'} />}
+          {manche && <TableauDeLaManche manche={manche} montre={vue === 'manche' && lue === null} onOuvrir={id => setLue(id)} />}
+          {enigmeMontree && (
+            <ParcheminDeLaManche
+              enigme={enigmeMontree}
+              montre={lue !== null || vue === 'enigme-manche'}
+              versMontres={lue !== null ? Infinity : versMontres}
+              champ={champManche && lue === null}
+              valeur={valeur}
+              faux={faux}
+              onValeur={setValeur}
+              onRepondre={() => void repondreALaManche()}
+              onPlusTard={() => void plusTardALaManche()}
+              onRetour={lue !== null ? () => setLue(null) : undefined}
+              refChamp={champ}
+            />
+          )}
           <div ref={vole} className={'sx-mot-vole' + (motVole ? ' sx-montre' : '')} aria-hidden="true">
             {motVole}
           </div>
@@ -1797,7 +2487,10 @@ export function VisiteDuSphinx({ prenom, touchee = false, onPartir }: { prenom: 
       const lu = await lire
       if (!vivant) return
       // Rien à dire aujourd'hui — sa page fermée, la visite close d'ailleurs — : il ne vient pas.
-      if (!lu.erreur && (!lu.donnees?.visite || !['proposee', 'plus-tard'].includes(lu.donnees.visite.etat))) return partir.current('rien')
+      // La manche des trois énigmes compte comme une visite : il en est, ou une de ses nouvelles l'attend.
+      const aLaManche = !!lu.donnees?.manche || (lu.donnees?.annonces?.length ?? 0) > 0
+      const visiteOuverte = !!lu.donnees?.visite && ['proposee', 'plus-tard'].includes(lu.donnees.visite.etat)
+      if (!lu.erreur && !visiteOuverte && !aLaManche) return partir.current('rien')
       if (lu.erreur && !touchee && essai === 0) return partir.current('epingle')
       if (!touchee && essai === 0) {
         while (vivant && (Date.now() - debut < AVANT_DE_SURGIR_MS || autreFenetre() || document.visibilityState === 'hidden')) {

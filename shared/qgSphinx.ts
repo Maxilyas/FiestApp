@@ -52,10 +52,75 @@ export interface EnigmeAuQg {
    * Ce que le profil de l'administrateur en sait : `vue` — une visite, ou
    * comptée pour vue (les huit qu'il connaissait, une réponse lue ici) —,
    * `en-cours` — le Sphinx la lui pose en ce moment, de quelque jour qu'elle
-   * date : sa réponse attend —, ou null : il ne l'a jamais vue.
+   * date, dans une visite, une manche ou le rattrapage de son album : sa
+   * réponse attend —, ou null : il ne l'a jamais vue.
    */
   aToi: 'vue' | 'en-cours' | null
+  /** La manche des trois énigmes qui l'a posée : une pièce posée ne revient jamais. */
+  manche?: number
+  /** Elle se joue en ce moment dans la manche : sa réponse ne se lit ici qu'une fois close, il pourrait la recevoir. */
+  enJeu?: true
 }
+
+// ── Les trois énigmes (le plan du 13 décembre 2026) ─────────────────────────
+//
+// Au QG, des comptes : combien de membres, d'essais, de jours — jamais qui
+// (rien d'un joueur n'est nommé sur cette page), ni une réponse, ni le mot
+// qu'une manche a soufflé (invariant 21) : son Divin seulement.
+
+/** Ce qu'est devenue une énigme d'une manche, au QG. */
+export type EtatDUneEnigmeDeManche = 'attend' | 'en-jeu' | 'resolue' | 'changee' | 'close'
+
+export const NOM_DE_L_ETAT_EN_MANCHE: Record<EtatDUneEnigmeDeManche, string> = {
+  attend: 'Pas encore reçue',
+  'en-jeu': 'En jeu',
+  resolue: 'Trouvée',
+  changee: 'Changée',
+  close: 'Close sans réponse',
+}
+
+/** Une énigme d'une manche : sa place, sa génération, ses comptes. */
+export interface EnigmeDUneMancheAuQg {
+  numero: string
+  /** Sa place, de 1 à 3. */
+  place: number
+  /** 0 : posée à l'ouverture ; 1, 2 : la remplaçante d'une énigme changée. */
+  remplacement: number
+  sorte: 'enigme' | 'charade'
+  difficulte: 'facile' | 'moyenne' | 'difficile'
+  etat: EtatDUneEnigmeDeManche
+  /** Ses membres — combien, jamais qui. */
+  membres: number
+  /** En jeu : ses places aujourd'hui (deux le premier jour, une de plus chaque jour, quatre au plus). */
+  places?: number
+  /** En jeu, reçue : ses jours qui restent, aujourd'hui compris. */
+  joursRestants?: number
+  /** Les réponses fausses de ses membres, et tout ce qu'ils ont tenté — les réponses qui brûlent comprises. */
+  essais: number
+  tentatives: number
+}
+
+/** Une manche, telle que le QG la montre. */
+export interface MancheAuQg {
+  rang: number
+  /** Le jour de Paris où elle s'est ouverte. */
+  ouverte: string
+  /** L'instant où elle s'est close ; null, elle court. */
+  close: number | null
+  issue: 'resolue' | 'abandonnee' | null
+  /** Résolue : le Divin dont elle a soufflé un mot — son nom, jamais le mot. */
+  divin: { key: string; nom: string } | null
+  /** Ses membres, toutes énigmes confondues. */
+  membres: number
+  /** Ses énigmes, place par place, remplaçantes comprises. */
+  enigmes: EnigmeDUneMancheAuQg[]
+  /** Résolue : ses énigmes rattrapées dans l'album par ceux qui n'en étaient pas, trouvées ou perdues. */
+  rattrapees: { trouvees: number; perdues: number }
+}
+
+/** Les énigmes d'une manche telles qu'elles sont aujourd'hui : la dernière posée de chaque place. */
+export const enigmesCourantes = (m: Pick<MancheAuQg, 'enigmes'>): EnigmeDUneMancheAuQg[] =>
+  [1, 2, 3].flatMap(place => m.enigmes.filter(e => e.place === place).slice(-1))
 
 /** La page du Sphinx au QG (`GET /api/admin/sphinx`). */
 export interface PageDuSphinxAuQg {
@@ -74,6 +139,8 @@ export interface PageDuSphinxAuQg {
   jours: VisitesDUnJour[]
   /** La réserve, dans son ordre. */
   enigmes: EnigmeAuQg[]
+  /** Les manches des trois énigmes, la plus récente d'abord ; absent tant qu'elles sont éteintes et qu'aucune ne s'est jouée. */
+  manches?: MancheAuQg[]
   /** Le compte d'administration tient un profil : sans lui, aucune réponse ne se lit — rien où la ranger. */
   profil: boolean
 }

@@ -229,7 +229,7 @@ export interface ProblemeDuSphinx {
   /** Une ligne d'emojis qui montre la situation — jamais la solution. */
   figure?: string
   reponse: ReponseDUnProbleme
-  /** D'où il vient : un livre du domaine public, raconté avec nos mots. */
+  /** D'où il vient : un livre du domaine public, raconté avec nos mots — son lien, une fois la visite close (`EnigmeDuSphinx.source`). */
   source: { texte: string; lien?: string }
 }
 
@@ -241,11 +241,16 @@ export interface EtapeDeLaSolution {
 
 /** Une énigme, telle que la page la reçoit : sa réponse seulement une fois la visite close. */
 export interface EnigmeDuSphinx {
-  numero: string
+  /**
+   * Son numéro dans le livre, une fois la visite close — avec le recueil, il menait au livre, et le livre a sa clé :
+   * un morceau partagé suffisait à retrouver l'énigme entière, réponse comprise (le 9 décembre 2026).
+   */
+  numero?: string
   sorte: SorteDePiece
   /** Les vers d'une énigme ou d'une charade ; un problème n'en a pas. */
   vers: string[]
-  source: { recueil: string; page: string; facSimile: string }
+  /** Le livre d'où elle vient, toujours ; sa page et le lien de son fac-similé, une fois la visite close, comme son numéro. */
+  source: { recueil: string; page?: string; facSimile?: string }
   /** Un problème : son récit, sa question et comment s'y répond. */
   probleme?: ProblemeDuSphinx
   /**
@@ -283,6 +288,185 @@ export interface VisiteDuSphinx {
   phrase: PhraseDuSphinx
 }
 
+// ── Les trois énigmes ───────────────────────────────────────────────────────
+//
+// Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/plan.md`),
+// qui remplace l'énigme déchirée (jamais mise en ligne) : trois énigmes
+// entières à la fois pour tout le serveur — une manche —, deux habitués par
+// énigme le premier jour, un de plus chaque jour, quatre au plus. Trois jours
+// chacune, puis le Sphinx la change. Les trois résolues, la manche souffle le
+// même mot à tous ses membres. Ce que la page reçoit : les vers de toutes,
+// leurs membres, ce qu'ils ont tenté — la réponse d'une énigme seulement à ses
+// membres, une fois close.
+
+/** Les énigmes d'une manche : le mot vient quand les trois sont résolues. */
+export const ENIGMES_PAR_MANCHE = 3
+/** Les jours d'une énigme, du jour où son premier membre la reçoit jusqu'à minuit (heure de Paris) : puis elle est changée. */
+export const JOURS_D_UNE_ENIGME = 3
+/** Les essais de chacun sur son énigme de la manche : trois, comme une visite. */
+export const ESSAIS_PAR_HABITUE = 3
+
+/** Un habitué tel que la page le nomme : son prénom tel qu'on le lit (`nomsAffiches`), l'avatar qu'il porte ; lui-même, `toi`. */
+export type HabitueDuSphinx = { id: string; nom: string; avatar: string; ami?: true; toi?: true } & ApparenceDeLAvatar
+
+/** Ce qu'un membre a tenté : une réponse fausse, ou qui brûle — elles se lisent de toute la manche, avec son prénom. */
+export type TentativeDuSphinx = HabitueDuSphinx & { texte: string; verdict: 'faux' | 'brulant'; le: number }
+
+/** Une énigme de la manche, telle qu'un de ses membres la voit — la sienne, ou celle des autres, qu'il peut lire et aider. */
+export interface EnigmeDeLaManche {
+  /** Ce que le geste redit (`enigme`) : une page d'avant ne répond pas à celle qui l'a remplacée. */
+  id: number
+  /** Sa place dans la manche, de 1 à 3. */
+  place: number
+  /** Changée : la manche s'est close sans mot sur elle — sa deuxième remplaçante, pas trouvée non plus. */
+  etat: 'ouverte' | 'resolue' | 'changee'
+  sorte: 'enigme' | 'charade'
+  vers: string[]
+  /** Elle en remplace une que personne n'a trouvée : la première (1), ou la deuxième (2). */
+  remplacement?: number
+  /** Ouverte et reçue : l'instant où le Sphinx la changera, faute de réponse. */
+  echeance?: number
+  /**
+   * Ouverte et reçue : ses jours qui restent, aujourd'hui compris, à l'heure de Paris — 3, 2, puis 1, le dernier.
+   * Comptés au serveur : l'horloge d'un téléphone dérive (invariant 6).
+   */
+  joursRestants?: number
+  /** Ses membres, ses amis d'abord, nommés comme on les lit (`nomsAffiches`). */
+  membres: HabitueDuSphinx[]
+  /** Combien de places elle a aujourd'hui : deux, puis une de plus chaque jour, quatre au plus. */
+  places: number
+  /** Il en est. */
+  sienne?: true
+  /** Sienne, reçue et pas encore montrée par le Sphinx. */
+  neuve?: true
+  /** Sienne : ses essais qui restent. */
+  essaisRestants?: number
+  /** Ce que ses membres ont tenté, la plus récente d'abord. */
+  tentatives: TentativeDuSphinx[]
+  /** Le livre d'où elle vient ; sa page et son lien seulement avec sa solution. */
+  source: { recueil: string; page?: string; facSimile?: string }
+  /** Close — trouvée, changée, ou la manche finie —, à ses membres seulement : son numéro, sa solution, sa clé. Aux autres, dans l'album. */
+  numero?: string
+  solution?: string
+  cle?: string
+}
+
+/** La manche telle qu'un de ses membres la voit. */
+export interface MancheDuSphinx {
+  /** Son rang depuis la première. */
+  rang: number
+  etat: 'ouverte' | 'resolue' | 'abandonnee'
+  /** Combien sont résolues : « 1/3 ». */
+  resolues: number
+  /** Les trois, chacune telle qu'elle est aujourd'hui — une énigme changée laisse sa place à la suivante. */
+  enigmes: EnigmeDeLaManche[]
+  /** Le Divin dont elle soufflera le mot — celui du moment —, ou dont elle l'a soufflé. */
+  divin: { key: string; nom: string }
+  /** Résolue : le mot qu'elle lui a soufflé. */
+  mot?: { index: number; texte: string }
+  /**
+   * Le Sphinx ne lui a jamais dit la règle des trois énigmes : il la dit, en colère, et l'on ne peut pas passer — le
+   * choix du propriétaire du 13 décembre 2026 (« il faut que ça ne soit pas passable la première fois. Puis après […]
+   * un texte plus court et le sphinx pas en colère »). Écoutée jusqu'au bout (`ecouter`), elle ne revient plus.
+   */
+  regle?: true
+}
+
+/** Une énigme close dont la réponse se dit à ses membres : ses vers, et ce que le livre en dit. */
+export interface PieceDevoilee {
+  sorte: 'enigme' | 'charade'
+  vers: string[]
+  numero: string
+  solution: string
+  cle?: string
+  source: { recueil: string; page?: string; facSimile?: string }
+}
+
+/**
+ * Ce que le Sphinx lui dit à l'accueil, une fois chaque nouvelle — jamais une notification du téléphone (le choix du
+ * propriétaire du 13 octobre 2026, redit le 12 décembre) : son énigme trouvée par un autre membre (jamais qui), son
+ * énigme changée faute de réponse — sa réponse, et la nouvelle —, la manche finie, et le mot qu'elle lui souffle.
+ */
+export type AnnonceDeLaManche =
+  | { sorte: 'trouvee'; manche: number; enigme: number; piece: PieceDevoilee; resolues: number }
+  | { sorte: 'changee'; manche: number; ancienne: PieceDevoilee; nouvelle?: number }
+  | { sorte: 'fin'; manche: number; issue: 'resolue' | 'abandonnee'; mot?: { index: number; texte: string; divin: { key: string; nom: string } } }
+
+/** Ce qu'un geste sur une énigme de la manche rend (`POST /api/joueur/sphinx`, `{ geste, enigme, reponse? }`). */
+export interface VerdictDeLaManche {
+  accuse: true
+  geste: GesteDuSphinx
+  verdict?: 'juste' | 'brulant' | 'faux'
+  /** Une réponse déjà tentée — par lui ou par un autre membre : elle ne coûte pas d'essai. */
+  dejaDite?: true
+  /** Juste, mais un autre membre l'avait dite avant lui, à l'instant. */
+  parUnAutre?: true
+  /** Son mot était le dernier qui manquait à tous : avec lui, la phrase est retrouvée. */
+  retrouvee?: true
+  /** La manche du moment, s'il en est : écouter la fin d'une manche d'avant se fait aussi sans elle. */
+  manche?: MancheDuSphinx
+  /** Ce qu'il reste à lui dire. */
+  annonces: AnnonceDeLaManche[]
+  phrase: PhraseDuSphinx | null
+}
+
+// ── Le rattrapage, dans l'album ─────────────────────────────────────────────
+//
+// Une manche résolue souffle son mot à ses seuls membres ; qui n'en était pas
+// le rattrape dans l'album, discrètement (le choix du propriétaire du
+// 13 décembre 2026 : « un truc subtil, qui se trouve par exemple dans la
+// collection […] vous n'avez pas encore ce mot, il a été résolu, voulez-vous
+// résoudre les énigmes ? ») — une ligne sous la phrase de son Divin, jamais
+// sur un trait : lequel des mots tous ont trouvé ne se dit pas (invariant 21).
+
+/** Une manche résolue dont il n'a pas le mot, et le Divin dont elle l'a soufflé. */
+export interface RattrapageDuSphinx {
+  manche: number
+  divin: { key: string; nom: string }
+}
+
+/** Une énigme d'une manche qu'il rattrape, seul : sa réponse seulement une fois close — trouvée, ou ses essais finis. */
+export interface EnigmeARattraper {
+  /** Sa place dans la manche, de 1 à 3 : ce que le geste redit. */
+  place: number
+  etat: 'ouverte' | 'resolue' | 'perdue'
+  sorte: 'enigme' | 'charade'
+  vers: string[]
+  essaisRestants: number
+  /** Le livre d'où elle vient ; sa page et son lien seulement avec sa solution. */
+  source: { recueil: string; page?: string; facSimile?: string }
+  numero?: string
+  solution?: string
+  cle?: string
+}
+
+/** Les trois énigmes d'une manche qu'il rattrape, telles qu'il les a laissées. */
+export interface VueDuRattrapage {
+  manche: number
+  divin: { key: string; nom: string }
+  enigmes: EnigmeARattraper[]
+}
+
+/** Ouvrir ses énigmes, répondre à l'une d'elles, ou voir le mot tout de suite. */
+export const GESTES_DU_RATTRAPAGE = ['ouvrir', 'repondre', 'voir'] as const
+export type GesteDuRattrapage = (typeof GESTES_DU_RATTRAPAGE)[number]
+
+/** Ce qu'un geste du rattrapage rend (`POST /api/joueur/sphinx/rattrapage`, `{ manche, geste, place?, reponse? }`). */
+export interface VerdictDuRattrapage {
+  accuse: true
+  verdict?: 'juste' | 'brulant' | 'faux' | 'perdu'
+  /** Une réponse qu'il avait déjà donnée à cette énigme : elle ne coûte pas un second essai. */
+  dejaDite?: true
+  /** Ses trois énigmes, telles qu'elles sont après le geste. */
+  rattrapage: VueDuRattrapage
+  /** Le mot, à lui désormais — ses trois énigmes closes, ou « Le voir tout de suite » —, sa place et son texte. */
+  mot?: { index: number; texte: string }
+  /** La phrase de son Divin, telle qu'il la voit après le geste. */
+  phrase: PhraseDuSphinx | null
+  /** Ce qu'il lui reste à rattraper. */
+  rattrapages: RattrapageDuSphinx[]
+}
+
 /** Ce que `GET /api/joueur/sphinx` rend à un profil : sa page fermée pour lui, rien d'autre ne part. */
 export type LeSphinx = SphinxFerme | SphinxOuvert
 
@@ -304,6 +488,12 @@ export interface SphinxOuvert {
    */
   dejaApparu?: true
   visite: VisiteDuSphinx | null
+  /** La manche des trois énigmes dont il est — celle du moment —, absente s'il n'en est pas (le plan du 13 décembre 2026). */
+  manche?: MancheDuSphinx
+  /** Ce que le Sphinx a à lui dire de ses manches, une fois chaque nouvelle. */
+  annonces?: AnnonceDeLaManche[]
+  /** Les manches résolues dont il n'a pas le mot, de la plus ancienne à la dernière : l'album les rattrape. */
+  rattrapages?: RattrapageDuSphinx[]
   /** La phrase du Divin du moment ; null quand tous les Divins sont dévoilés — leur phrase reconstituée, ou descendus. */
   phrase: PhraseDuSphinx | null
   /**

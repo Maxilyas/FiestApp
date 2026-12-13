@@ -7,12 +7,22 @@ import { GrapheDuTemps, type SerieDuGraphe } from './QgGraphes'
 import { CopierLeTableau } from './CopierLeTableau'
 import { confirmDialog } from './Dialog'
 import { showToast } from '../state'
-import { espacesFines } from '../format'
+import { duNom, espacesFines } from '../format'
 import { formatNumber } from '../../../shared/typographie'
 import { jourDe, jourEnToutesLettres } from '../../../shared/jour'
 import { jourAbrege } from '../../../shared/qg'
 import { partEcrite } from '../../../shared/qgJoueurs'
-import { ISSUES_DES_VISITES, NOM_DE_L_ISSUE, reussiteDe, type EnigmeAuQg, type PageDuSphinxAuQg, type ReponseDuSphinxAuQg } from '../../../shared/qgSphinx'
+import {
+  ISSUES_DES_VISITES,
+  NOM_DE_L_ETAT_EN_MANCHE,
+  NOM_DE_L_ISSUE,
+  enigmesCourantes,
+  reussiteDe,
+  type EnigmeAuQg,
+  type MancheAuQg,
+  type PageDuSphinxAuQg,
+  type ReponseDuSphinxAuQg,
+} from '../../../shared/qgSphinx'
 import type { EtatDeLaMaintenance } from '../../../shared/maintenance'
 
 /**
@@ -86,10 +96,11 @@ export function SphinxAuQg({
     <>
       <p className="muted small">
         {espacesFines(
-          'Ce que les visites du Sphinx disent, sans rien dévoiler : du Divin du moment, combien de ses mots tous ont trouvés — jamais lesquels ; d’une énigme, ses comptes — ses vers au toucher de sa ligne, sa réponse derrière un geste.',
+          'Ce que le Sphinx dit, sans rien dévoiler : du Divin du moment, combien de ses mots tous ont trouvés — jamais lesquels ; d’une manche, ses comptes — combien de membres, d’essais, de jours, jamais qui, ni le mot soufflé ; d’une énigme, ses comptes — ses vers au toucher de sa ligne, sa réponse derrière un geste.',
         )}
       </p>
       <LeDivinDuMoment page={page} />
+      <LesTroisEnigmes page={page} ouvrir={setOuverte} />
       <LAudience page={page} />
       <EnigmeParEnigme page={page} ouvrir={setOuverte} />
       <SaPorte maintenance={maintenance} versLaMaintenance={versLaMaintenance} />
@@ -144,6 +155,182 @@ function LeDivinDuMoment({ page }: { page: PageDuSphinxAuQg }) {
         )}
       </section>
     </div>
+  )
+}
+
+// ── Les trois énigmes ──────────────────────────────────────────────────────
+//
+// Le 13 décembre 2026, « Fais le QG de la manche » : la manche du moment place par place, puis toutes les manches.
+// Des comptes seulement — combien de membres, d'essais, de jours ; jamais qui (rien d'un joueur n'est nommé ici), ni une
+// réponse, ni le mot qu'une manche a soufflé : son Divin. Une énigme touchée ouvre sa feuille, comme dans « Énigme par
+// énigme » ; tant qu'elle se joue, sa réponse ne s'y lit pas.
+
+const issueDeLaManche = (m: MancheAuQg) =>
+  m.issue === null ? 'En cours' : m.issue === 'resolue' ? (m.divin ? `Un mot ${duNom(m.divin.nom)}` : 'Résolue') : 'Close sans mot'
+
+function LesTroisEnigmes({ page, ouvrir }: { page: PageDuSphinxAuQg; ouvrir: (e: EnigmeAuQg) => void }) {
+  if (!page.manches) return null
+  const derniere = page.manches[0]
+  return (
+    <>
+      <section className="qg-carte" aria-labelledby="sphinx-manche">
+        <div className="qg-carte-tete qg-carte-tete-pile">
+          <h2 id="sphinx-manche">{!derniere ? 'La manche du moment' : derniere.issue === null ? `La manche du moment · n° ${derniere.rang}` : `La dernière manche · n° ${derniere.rang}`}</h2>
+          <span className="muted small">trois énigmes pour tous ; leurs membres, combien — jamais qui</span>
+        </div>
+        {derniere ? (
+          <LaManche m={derniere} page={page} ouvrir={ouvrir} />
+        ) : (
+          <p className="muted small">{espacesFines('Aucune manche encore : la première s’ouvre quand un habitué passe sur son accueil.')}</p>
+        )}
+      </section>
+      {page.manches.length > 0 && <LesManches manches={page.manches} />}
+    </>
+  )
+}
+
+function LaManche({ m, page, ouvrir }: { m: MancheAuQg; page: PageDuSphinxAuQg; ouvrir: (e: EnigmeAuQg) => void }) {
+  const courantes = enigmesCourantes(m)
+  const resolues = courantes.filter(e => e.etat === 'resolue').length
+  const remplacees = m.enigmes.filter(e => e.remplacement > 0).length
+  const essais = m.enigmes.reduce((n, e) => n + e.essais, 0)
+  return (
+    <>
+      <ul className="qg-tuiles">
+        <Chiffre nom="Résolues" valeur={`${formatNumber(resolues)}/3`} detail={issueDeLaManche(m)} />
+        <Chiffre nom="Membres" valeur={formatNumber(m.membres)} detail="ses trois énigmes ensemble" />
+        <Chiffre nom="Réponses fausses" valeur={formatNumber(essais)} detail={`${pluriel(m.enigmes.reduce((n, e) => n + e.tentatives, 0), 'tentative')} en tout`} />
+        <Chiffre nom="Remplacées" valeur={formatNumber(remplacees)} detail={`ouverte ${jourEnToutesLettres(m.ouverte)}`} />
+      </ul>
+      <div className="qg-outils">
+        <CopierLeTableau nom={`la manche n° ${m.rang}`} />
+      </div>
+      <div className="qg-table-cadre">
+        <table className="qg-table qg-jouees-table qg-sphinx-table">
+          <caption className="sr-only">{`Les trois énigmes de la manche n° ${m.rang}, place par place`}</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="qg-tri">Énigme</span>
+              </th>
+              <th scope="col" className="qg-colonne-detail">
+                <span className="qg-tri">État</span>
+              </th>
+              <th scope="col" className="qg-nombre">
+                <span className="qg-tri" title="Ses membres, sur ses places d’aujourd’hui">
+                  Membres
+                </span>
+              </th>
+              <th scope="col" className="qg-nombre qg-colonne-detail">
+                <span className="qg-tri" title="Ses jours qui restent, aujourd’hui compris">
+                  Jours
+                </span>
+              </th>
+              <th scope="col" className="qg-nombre">
+                <span className="qg-tri" title="Les réponses fausses de ses membres">
+                  Fausses
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {courantes.map(e => {
+              const dans = page.enigmes.find(x => x.numero === e.numero)
+              return (
+                <tr key={e.place}>
+                  <th scope="row">
+                    <button type="button" className="qg-jouee" aria-haspopup="dialog" disabled={!dans} onClick={() => dans && ouvrir(dans)}>
+                      <span className="qg-jouee-texte">{`${e.sorte === 'charade' ? 'Charade' : 'Énigme'} ${e.place} · n° ${e.numero}`}</span>
+                      {/* Au téléphone, la colonne de l'état se tait : il se lit ici. */}
+                      <span className="qg-jouee-sous">
+                        {`${NOM_DE_L_ETAT_EN_MANCHE[e.etat].toLowerCase()} · ${NOM_DE_LA_DIFFICULTE[e.difficulte].toLowerCase()}${e.remplacement > 0 ? ` · remplaçante ${e.remplacement === 1 ? 'première' : 'deuxième'}` : ''}`}
+                      </span>
+                    </button>
+                  </th>
+                  <td className="qg-colonne-detail">{NOM_DE_L_ETAT_EN_MANCHE[e.etat]}</td>
+                  <td className="qg-nombre">{e.places !== undefined ? `${formatNumber(e.membres)} sur ${formatNumber(e.places)}` : formatNumber(e.membres)}</td>
+                  <td className="qg-nombre qg-colonne-detail">{e.joursRestants !== undefined ? (e.joursRestants === 1 ? 'dernier' : formatNumber(e.joursRestants)) : '—'}</td>
+                  <td className="qg-nombre">{formatNumber(e.essais)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        {espacesFines(
+          'Ses membres : deux places le premier jour d’une énigme, une de plus chaque jour, quatre au plus. Ses jours : ceux qui restent, aujourd’hui compris, avant que le Sphinx la change. Ses réponses fausses : trois chacun au plus ; une réponse qui brûle ne compte pas.',
+        )}
+      </p>
+    </>
+  )
+}
+
+function LesManches({ manches }: { manches: readonly MancheAuQg[] }) {
+  return (
+    <section className="qg-carte" aria-labelledby="sphinx-manches">
+      <div className="qg-carte-tete qg-carte-tete-pile">
+        <h2 id="sphinx-manches">Les manches</h2>
+        <span className="muted small">{`${pluriel(manches.length, 'manche')}, la plus récente d’abord`}</span>
+      </div>
+      <div className="qg-outils">
+        <CopierLeTableau nom="les manches du Sphinx" />
+      </div>
+      <div className="qg-table-cadre">
+        <table className="qg-table qg-jouees-table qg-sphinx-table">
+          <caption className="sr-only">Les manches des trois énigmes, la plus récente d’abord</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="qg-tri">Manche</span>
+              </th>
+              <th scope="col" className="qg-colonne-detail">
+                <span className="qg-tri">Issue</span>
+              </th>
+              <th scope="col" className="qg-nombre">
+                <span className="qg-tri">Membres</span>
+              </th>
+              <th scope="col" className="qg-nombre qg-colonne-detail">
+                <span className="qg-tri" title="Ses énigmes changées faute de réponse">
+                  Remplacées
+                </span>
+              </th>
+              <th scope="col" className="qg-nombre qg-colonne-detail">
+                <span className="qg-tri" title="Énigmes rattrapées dans l’album, trouvées · perdues">
+                  Rattrapées
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {manches.map(m => (
+              <tr key={m.rang}>
+                <th scope="row">
+                  <span className="qg-sphinx-manche-tete">
+                    <span className="qg-jouee-texte">
+                      {`n° ${m.rang} · ${m.close === null ? `depuis ${jourAbrege(m.ouverte)}` : `${jourAbrege(m.ouverte)} → ${jourAbrege(jourDe(m.close))}`}`}
+                    </span>
+                    {/* Au téléphone, la colonne de l'issue se tait : elle se lit ici. */}
+                    <span className="qg-jouee-sous">{issueDeLaManche(m).toLowerCase()}</span>
+                  </span>
+                </th>
+                <td className="qg-colonne-detail">{issueDeLaManche(m)}</td>
+                <td className="qg-nombre">{formatNumber(m.membres)}</td>
+                <td className="qg-nombre qg-colonne-detail">{formatNumber(m.enigmes.filter(e => e.remplacement > 0).length)}</td>
+                <td className="qg-nombre qg-colonne-detail" title="Énigmes rattrapées dans l’album, trouvées et perdues">
+                  {m.rattrapees.trouvees + m.rattrapees.perdues > 0 ? `${formatNumber(m.rattrapees.trouvees)} · ${formatNumber(m.rattrapees.perdues)}` : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        {espacesFines(
+          'Une manche résolue souffle un mot de son Divin à ses membres — lequel, la page ne le dit pas. Rattrapées : les énigmes que ceux qui n’en étaient pas ont rejouées dans leur album, trouvées · perdues.',
+        )}
+      </p>
+    </section>
   )
 }
 
@@ -318,6 +505,7 @@ function EnigmeParEnigme({ page, ouvrir }: { page: PageDuSphinxAuQg; ouvrir: (e:
                     <span className="qg-jouee-texte">
                       {e.sorte === 'probleme' ? e.titre ?? e.numero : `n° ${e.numero}`}
                       {e.aToi && <span className="etiquette qg-sphinx-a-toi">{e.aToi === 'en-cours' ? 'la tienne, en cours' : 'vue'}</span>}
+                      {e.manche !== undefined && <span className="etiquette qg-sphinx-a-toi">{e.enJeu ? `en jeu · manche ${e.manche}` : `manche ${e.manche}`}</span>}
                     </span>
                     <span className="qg-jouee-sous">{`${nomDeLaSorte(e)} · ${NOM_DE_LA_DIFFICULTE[e.difficulte].toLowerCase()} · ${formatNumber(e.resolues)} résolue${e.resolues > 1 ? 's' : ''}, ${formatNumber(e.perdues)} perdue${e.perdues > 1 ? 's' : ''}, ${formatNumber(e.chat)} au chat`}</span>
                   </button>
@@ -377,7 +565,7 @@ function FeuilleDeLEnigme({ e, profil, onFermer, apresUnGeste }: { e: EnigmeAuQg
   }
   return (
     <Feuille titre={titreDe(e)} onFermer={onFermer}>
-      <p className="muted small">{`${nomDeLaSorte(e)} · ${NOM_DE_LA_DIFFICULTE[e.difficulte].toLowerCase()} · ${pluriel(e.vues, 'visite')}`}</p>
+      <p className="muted small">{`${nomDeLaSorte(e)} · ${NOM_DE_LA_DIFFICULTE[e.difficulte].toLowerCase()} · ${pluriel(e.vues, 'visite')}${e.manche !== undefined ? ` · manche ${e.manche}` : ''}`}</p>
       <blockquote className="qg-sphinx-vers">
         {e.vers.map((v, i) => (
           <span key={i}>{espacesFines(v)}</span>
@@ -412,8 +600,23 @@ function FeuilleDeLEnigme({ e, profil, onFermer, apresUnGeste }: { e: EnigmeAuQg
           {reponse.presque.length > 0 && <span className="muted small">{espacesFines(`Brûlent, sans coûter d’essai : ${reponse.presque.join(', ')}`)}</span>}
           <span className="muted small">{reponse.deja ? 'Tu l’avais déjà vue.' : 'Elle est rangée parmi tes énigmes vues : le Sphinx ne te la posera pas.'}</span>
         </div>
+      ) : e.enJeu ? (
+        // Elle se joue dans la manche : il pourrait la recevoir demain, ses places s'ouvrant chaque jour.
+        <p className="muted small">
+          {espacesFines(
+            e.aToi === 'en-cours'
+              ? 'Elle est à toi dans la manche : sa réponse se lira ici une fois l’énigme close.'
+              : 'Elle se joue en ce moment dans une manche : sa réponse se lira ici une fois l’énigme close.',
+          )}
+        </p>
       ) : e.aToi === 'en-cours' ? (
-        <p className="muted small">{espacesFines('Le Sphinx te la pose en ce moment : réponds-lui sur ton accueil, ou donne ta langue au chat, avant de lire sa réponse ici.')}</p>
+        <p className="muted small">
+          {espacesFines(
+            e.manche !== undefined
+              ? 'Tu la rattrapes dans ton album : finis-la, ou vois le mot tout de suite, avant de lire sa réponse ici.'
+              : 'Le Sphinx te la pose en ce moment : réponds-lui sur ton accueil, ou donne ta langue au chat, avant de lire sa réponse ici.',
+          )}
+        </p>
       ) : !profil ? (
         <p className="muted small">{espacesFines('Ton compte n’a pas de profil où ranger cette énigme : connecte-toi à ton profil pour lire sa réponse.')}</p>
       ) : (

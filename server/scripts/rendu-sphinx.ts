@@ -943,6 +943,247 @@ try {
     }
   }
 
+  // ── Les trois énigmes (le plan du 13 décembre 2026) : la règle en colère à qui connaît déjà le Sphinx, sans qu'on puisse
+  // la passer ; la présentation à qui ne l'a jamais vu ; le tableau, son énigme, une fausse, « Plus tard » et l'épingle ;
+  // le binôme qui la trouve, ce qu'il lit des autres ; la nouvelle dite à l'autre ; et le mot de tous. Les trois énigmes
+  // de la maquette seules, qu'il connaît : rien d'autre ne s'y pose. ──
+  if (veut('manche')) {
+    const cas = 'manche'
+    const reglages = { troisEnigmes: true, enigmesDuSphinx: DE_LA_MAQUETTE.map(enigme) }
+    await banc.redemarrer({ reglages })
+    const j: Record<string, string> = {}
+    for (const [login, nom, avatar] of [
+      ['manon', 'Manon', '🦊'],
+      ['julie', 'Julie', '🐰'],
+      ['theo', 'Théo', '🐻'],
+      ['lucas', 'Lucas', '🐸'],
+    ] as const) {
+      j[login] = await inscrireProfil(banc.url, login, nom, avatar)
+      habitue(login)
+    }
+    // Manon connaît le Sphinx : une visite d'avant, perdue — à elle, il dira la règle en colère.
+    const d = db()
+    try {
+      d.prepare(
+        `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, ecoutee_le, close_le) VALUES (?, ?, 'figurant-v', ?, 'perdue', 3, '[]', 1, 1, 2)`,
+      ).run(idDe('manon'), jourDe(horloge.t - 20 * 24 * 3_600_000), ORDRE_DU_SPHINX[0])
+    } finally {
+      d.close()
+    }
+    await banc.redemarrer({ reglages })
+    const laManche = (page: any) => page.waitForSelector('.sx-manche.sx-montre', { timeout: 30000 })
+    const sonEnigme = async (page: any) => {
+      await page.waitForSelector('.sx-de-la-manche.sx-montre #sx-reponse-manche', { timeout: 30000 })
+      await page.waitForFunction(() => (globalThis as any).document.querySelectorAll('.sx-de-la-manche.sx-montre .sx-vers span:not(.sx-la)').length === 0, null, { timeout: 30000 })
+      await page.waitForTimeout(1800)
+    }
+    const repondreManche = async (page: any, texte: string) => {
+      await page.locator('#sx-reponse-manche').tap()
+      await page.locator('#sx-reponse-manche').fill(texte)
+      await page.locator('.sx-de-la-manche .sx-reponse button').tap()
+      await page.waitForTimeout(250)
+    }
+    /** Le toucher sur la boîte jusqu'à son énigme, sans photo : ce que l'on a déjà regardé chez une autre. */
+    const jusquASonEnigme = async (page: any) => {
+      // Une dizaine de répliques, écrites lettre à lettre : une minute et demie au plus.
+      const fin = Date.now() + 90_000
+      while (Date.now() < fin && !(await page.locator('.sx-de-la-manche.sx-montre #sx-reponse-manche').count())) {
+        if (await page.locator('.sx-boite.sx-attend').count()) await toucherLaBoite(page)
+        await page.waitForTimeout(300)
+      }
+      await sonEnigme(page)
+    }
+    /** La pièce d'une énigme de la manche, retrouvée par ses vers : la page ne reçoit sa réponse qu'une fois close. */
+    const sienneDe = async (cookie: string) => {
+      const r = await fetch(`${banc.url}/api/joueur/sphinx`, { headers: { Cookie: cookie } }).then(x => x.json() as Promise<any>)
+      const e = r.manche.enigmes.find((x: any) => x.sienne)
+      return { id: e.id as number, piece: DE_LA_MAQUETTE.map(enigme).find(p => p.vers.join('\n') === e.vers.join('\n'))! }
+    }
+    const pasPassable = (page: any, ou: string) =>
+      page.locator('.sx-passer').count().then((c: number) => c && ratees.push(`${cas} : « Passer la présentation » ${ou}`))
+
+    // Manon, la première : la manche s'ouvre, le Sphinx en colère dit la règle — rien ne se passe.
+    {
+      const { ctx, page } = await telephone({ cookie: j.manon, ecran: PETIT })
+      await accueil(page)
+      await page.waitForSelector('.sx-scene.sx-colere .sx-boite.sx-boite-la', { timeout: 30000 })
+      await page.waitForTimeout(1600)
+      await photo(page, cas, 'colere-arrivee', PETIT)
+      await pasPassable(page, 'pendant la colère')
+      await replique(page, cas, 'colere-nom', PETIT)
+      await replique(page, cas, 'colere-je-sais-tout', PETIT)
+      await replique(page, cas, 'colere-parlez-vous', PETIT)
+      await laManche(page)
+      await replique(page, cas, 'regle-trois-enigmes', PETIT)
+      await replique(page, cas, 'regle-la-tienne', PETIT)
+      await replique(page, cas, 'regle-trois-jours', PETIT)
+      if (await page.locator('.sx-scene.sx-colere').count()) ratees.push(`${cas} : le Sphinx est encore en colère au bout de la règle`)
+      await replique(page, cas, 'regle-a-vous-tous', PETIT)
+      await sonEnigme(page)
+      await photo(page, cas, 'son-enigme', PETIT)
+      await repondreManche(page, 'la pluie')
+      await quandIlADit(page, 'Encore deux essais')
+      await photo(page, cas, 'une-fausse', PETIT)
+      await page.locator('.sx-de-la-manche .sx-plus-tard').tap()
+      await replique(page, cas, 'plus-tard', PETIT)
+      await page.waitForSelector('.sx-epingle', { timeout: 20000 })
+      await page.waitForTimeout(800)
+      await photo(page, cas, 'l-epingle', PETIT, { surAccueil: true })
+      await ctx.close()
+    }
+
+    // Julie ne l'a jamais vu : la présentation des Divins d'abord, sans reproche, puis la règle — au grand téléphone.
+    horloge.t += 60_000
+    {
+      const { ctx, page } = await telephone({ cookie: j.julie, ecran: MOYEN })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      if (await page.locator('.sx-scene.sx-colere').count()) ratees.push(`${cas} : en colère contre qui ne l’a jamais vu`)
+      await replique(page, cas, 'julie-psst', MOYEN)
+      for (let i = 0; i < 5; i++) await replique(page, cas, null, MOYEN)
+      await pasPassable(page, 'à sa première manche')
+      await laManche(page)
+      await replique(page, cas, 'julie-le-tableau', MOYEN)
+      await jusquASonEnigme(page)
+      await photo(page, cas, 'julie-son-enigme', MOYEN)
+      await ctx.close()
+    }
+    // Théo, le troisième : la dernière énigme ; puis Lucas, qui rejoint Manon.
+    horloge.t += 60_000
+    {
+      const { ctx, page } = await telephone({ cookie: j.theo, ecran: PETIT })
+      await accueil(page)
+      await jusquASonEnigme(page)
+      await ctx.close()
+    }
+    horloge.t += 60_000
+    {
+      const { ctx, page } = await telephone({ cookie: j.lucas, ecran: PETIT })
+      await accueil(page)
+      await jusquASonEnigme(page)
+      await photo(page, cas, 'lucas-avec-manon', PETIT)
+      const { piece } = await sienneDe(j.lucas)
+      await repondreManche(page, reponses(piece).juste)
+      await quandIlADit(page, 'Exact')
+      await photo(page, cas, 'lucas-exact', PETIT)
+      await quandIlADit(page, 'sur trois')
+      await replique(page, cas, 'lucas-une-sur-trois', PETIT)
+      // Le tableau : une autre énigme se lit d'un toucher, sans champ — seuls ses membres y répondent.
+      await enAttente(page)
+      await page.locator('.sx-carte').nth(1).tap()
+      await page.waitForSelector('.sx-de-la-manche.sx-montre .sx-retour', { timeout: 15000 })
+      await page.waitForTimeout(500)
+      await photo(page, cas, 'lucas-lit-une-autre', PETIT)
+      if (await page.locator('.sx-de-la-manche.sx-montre #sx-reponse-manche').count()) ratees.push(`${cas} : un champ sur l’énigme d’un autre`)
+      await page.locator('.sx-retour').tap()
+      await laManche(page)
+      await toucherLaBoite(page)
+      await ctx.close()
+    }
+
+    // Manon revient : son binôme a trouvé — la nouvelle, une fois, sans dire qui.
+    horloge.t += 60_000
+    {
+      const { ctx, page } = await telephone({ cookie: j.manon, ecran: PETIT })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      await replique(page, cas, 'manon-trouvee', PETIT)
+      await replique(page, cas, 'manon-le-compte', PETIT)
+      await ctx.close()
+    }
+    // Julie et Théo trouvent les leurs — la troisième clôt la manche, et souffle le même mot à tous.
+    for (const qui of ['julie', 'theo']) {
+      horloge.t += 60_000
+      const { id, piece } = await sienneDe(j[qui])
+      const r = await ecrire(banc.url, '/api/joueur/sphinx', { geste: 'repondre', enigme: id, reponse: reponses(piece).juste }, j[qui])
+      if (!r.ok) ratees.push(`${cas} : ${qui} ne répond pas (${r.status})`)
+    }
+    horloge.t += 60_000
+    {
+      const { ctx, page } = await telephone({ cookie: j.manon, ecran: PETIT })
+      await accueil(page)
+      await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
+      await replique(page, cas, 'manon-les-trois', PETIT)
+      await page.waitForSelector('.sx-mot-vole.sx-montre', { timeout: 15000 })
+      await page.waitForTimeout(500)
+      await photo(page, cas, 'manon-le-mot', PETIT)
+      await page.waitForFunction(() => !!(globalThis as any).document.querySelector('.sx-focus .phrase-sien'), null, { timeout: 15000 })
+      // Le mot rangé, il dit combien vous étiez : chacun le reçoit.
+      await replique(page, cas, 'manon-vous-etiez', PETIT)
+      await page.waitForURL(/\/profil#collection-avatars-divin/, { timeout: 20000 })
+      await page.waitForSelector('.album-phrase', { timeout: 20000 })
+      await page.locator('.album-phrase').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(1600)
+      await photo(page, cas, 'manon-l-album', PETIT)
+      await ctx.close()
+    }
+
+    // Nina n'en était pas : sous la phrase, une ligne discrète lui dit qu'un mot a été trouvé ; touchée, elle le rattrape —
+    // ses trois énigmes, seule, ou le mot tout de suite (le choix du propriétaire du 13 décembre 2026).
+    horloge.t += 60_000
+    {
+      const nina = await inscrireProfil(banc.url, 'nina-m', 'Nina', '🐼')
+      const lu = await fetch(`${banc.url}/api/joueur/sphinx`, { headers: { Cookie: nina } }).then(x => x.json() as Promise<any>)
+      const r = lu.rattrapages?.[0]
+      if (!r) ratees.push(`${cas} : rien à rattraper pour qui n’en était pas`)
+      else {
+        const { ctx, page } = await telephone({ cookie: nina, ecran: PETIT })
+        await page.goto(`${banc.url}/profil#collection-avatars-divin`)
+        await page.waitForSelector('.album-divins', { timeout: 30000 })
+        await page.waitForTimeout(800)
+        await page.locator(`.album-case[aria-label^="${r.divin.nom}"]`).first().tap()
+        await page.waitForSelector('.album-phrase .rattrapage-ligne', { timeout: 20000 })
+        await page.locator('.rattrapage-ligne').scrollIntoViewIfNeeded()
+        await page.waitForTimeout(800)
+        await photo(page, cas, 'nina-la-ligne', PETIT)
+        await page.locator('.rattrapage-ligne').tap()
+        await page.waitForSelector('.rattrapage-choix', { timeout: 20000 })
+        await page.waitForTimeout(600)
+        await photo(page, cas, 'nina-le-choix', PETIT)
+        await page.getByRole('button', { name: 'Résoudre ses trois énigmes' }).tap()
+        await page.waitForSelector('.rattrapage-enigme', { timeout: 20000 })
+        await page.waitForTimeout(400)
+        await photo(page, cas, 'nina-les-enigmes', PETIT)
+        // Ses énigmes, retrouvées par leurs vers : la page ne reçoit leur réponse qu'une fois closes.
+        const ouvertes = await ecrire(banc.url, '/api/joueur/sphinx/rattrapage', { manche: r.manche, geste: 'ouvrir' }, nina).then(x => x.json() as Promise<any>)
+        const pieceDe = (place: number) => {
+          const e = ouvertes.rattrapage.enigmes.find((x: any) => x.place === place)
+          return DE_LA_MAQUETTE.map(enigme).find(p => p.vers.join('\n') === e.vers.join('\n'))!
+        }
+        const repondre = async (place: number, texte: string, attendu: string) => {
+          const champ = page.locator(`#rattrapage-enigme-${place}`).locator('xpath=..').locator('input')
+          await champ.tap()
+          await champ.fill(texte)
+          await page.locator(`#rattrapage-enigme-${place}`).locator('xpath=..').getByRole('button', { name: 'Répondre' }).tap()
+          await page.waitForFunction(
+            ([p, a]: readonly [number, string]) => !!(globalThis as any).document.querySelector(`#rattrapage-enigme-${p}-essais`)?.textContent?.includes(a),
+            [place, attendu] as const,
+            { timeout: 15000 },
+          )
+          await page.waitForTimeout(300)
+        }
+        await repondre(1, reponses(pieceDe(1)).fausse, 'Ce n’est pas ça')
+        await photo(page, cas, 'nina-une-fausse', PETIT)
+        await repondre(1, reponses(pieceDe(1)).juste, 'Juste')
+        await repondre(2, reponses(pieceDe(2)).juste, 'Juste')
+        await page.locator('#rattrapage-enigme-3').scrollIntoViewIfNeeded()
+        const champ = page.locator('#rattrapage-enigme-3').locator('xpath=..').locator('input')
+        await champ.tap()
+        await champ.fill(reponses(pieceDe(3)).juste)
+        await page.locator('#rattrapage-enigme-3').locator('xpath=..').getByRole('button', { name: 'Répondre' }).tap()
+        await page.waitForSelector('.rattrapage-mot', { timeout: 15000 })
+        await page.waitForTimeout(500)
+        await photo(page, cas, 'nina-le-mot', PETIT)
+        await page.getByRole('button', { name: 'Le voir dans sa phrase' }).tap()
+        await page.waitForSelector('.album-phrase .phrase-appris', { timeout: 15000 })
+        if (await page.locator('.rattrapage-ligne').count()) ratees.push(`${cas} : la ligne reste, le mot rattrapé`)
+        await page.waitForTimeout(1600)
+        await photo(page, cas, 'nina-dans-sa-phrase', PETIT)
+        await ctx.close()
+      }
+    }
+  }
+
   writeFileSync(path.join(sortie, 'mesures.json'), JSON.stringify(rapport, null, 2))
   console.log(`\n${n} photos et leurs mesures dans ${sortie}`)
   if (ratees.length) {

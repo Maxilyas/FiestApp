@@ -191,8 +191,9 @@ test('la page du Sphinx lit les visites de tous d’un seul aller-retour, en com
   assert.ok(premiere.allersRetours <= 2, `les mots de tous, une fois, puis la page d’un lot — ${premiere.allersRetours}`)
   const sphinx = compte.lignes.filter(l => /\bprofile_sphinx\b/.test(l.sql))
   // Les mots de tous en trois lectures d'un lot — leurs places, leurs trouveurs, et depuis le 26 novembre 2026 les énigmes
-  // résolues de huit jours, le rythme que suit la chance du mot neuf —, puis la page en quatre.
-  assert.ok(sphinx.length <= 7, `${sphinx.length} lectures`)
+  // résolues de huit jours, le rythme que suit la chance du mot neuf —, puis la page en quatre, et depuis le 13 décembre
+  // 2026 une de plus dans le même lot : les lignes des trois énigmes, comptées par la base (`LignesDesManchesAuQg`).
+  assert.ok(sphinx.length <= 8, `${sphinx.length} lectures`)
   // Des comptes, déjà faits : jamais les soixante visites, une à une.
   for (const l of sphinx) assert.ok(l.lignes < VISITES / 2, `${l.lignes} lignes à décoder (${l.sql.slice(0, 80)}…)`)
   const suivante = await mesurer(() => lire('/api/admin/sphinx'))

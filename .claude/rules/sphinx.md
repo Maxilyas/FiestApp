@@ -2,14 +2,14 @@
 paths:
   - "shared/{sphinx,qgSphinx}.ts"
   - "server/src/{sphinx,sphinxDuQg}.ts"
-  - "server/src/core/sphinx.ts"
+  - "server/src/core/{sphinx,troisEnigmes}.ts"
   - "server/content/sphinx/{enigmes,problemes}.json"
   - "server/test/{sphinx-pur,sphinx-accueil,sphinx-ecran,sphinx-annonce,qg-sphinx,voile-des-divins}.test.ts"
   - "server/test/passeur.ts"
   - "client/src/sphinx.ts"
   - "client/src/components/{Sphinx,PhraseDuDivin,QuiADesMots,QgSphinx}.tsx"
   - "client/src/components/sphinx.css"
-  - "server/scripts/{rendu-sphinx,rendu-sphinx-qg}.ts"
+  - "server/scripts/{rendu-sphinx,rendu-sphinx-qg,essayer-le-sphinx}.ts"
 ---
 
 # Le Sphinx de l'accueil
@@ -33,8 +33,9 @@ touche, depuis le 9 décembre 2026 (plus bas).
 
 ## Les fichiers
 
-- `server/content/sphinx/enigmes.json` — la réserve : les 86 pièces retenues (55 énigmes, 31 charades), sans les traces du test à l'aveugle, chacune ses vers, sa solution (la clé du livre ; `cle`, son découpage pour une charade), ses réponses acceptées et celles qui brûlent (sans accents ni article), sa difficulté mesurée à l'aveugle, sa page et le lien de son fac-similé. **Serveur seulement** : jamais lue par `shared/` ni `client/` — ni importée, ni citée par son chemin (`divins.test.ts`). Une pièce de plus se relit à l'aveugle d'abord (le `README.md` du dossier dit comment)
+- `server/content/sphinx/enigmes.json` — la réserve : les 202 pièces retenues (126 énigmes, 76 charades — 86 le 24 novembre 2026, puis 116 le 13 décembre, le livre de 1858 relu en entier et résolu à l'aveugle par quatre joueurs simulés, `retours/2026-12-13/les-trois-enigmes/plan.md`), sans les traces du test à l'aveugle, chacune ses vers, sa solution (la clé du livre ; `cle`, son découpage pour une charade), ses réponses acceptées et celles qui brûlent (sans accents ni article), sa difficulté mesurée à l'aveugle, sa page et le lien de son fac-similé. **Serveur seulement** : jamais lue par `shared/` ni `client/` — ni importée, ni citée par son chemin (`divins.test.ts`). Une pièce de plus se relit à l'aveugle d'abord (le `README.md` du dossier dit comment)
 - `server/content/sphinx/problemes.json` — les soixante-deux problèmes retenus (trente et un à un nombre, trente et un à un choix ; vingt et un redoutables ; leur passage à l'aveugle et les quatre écartés, `retours/2026-11-25/le-probleme-du-sphinx/` — `problemes-candidats.json`, puis `problemes-redoutables-candidats.json`), une visite sur cinq. Un redoutable se mesure par trois joueurs à l'aveugle : le fort le démontre, l'ordinaire, qui raisonne deux ou trois minutes, ne départage rien — les joueurs simulés reconnaissent les casse-tête classiques —, et c'est le pressé, une phrase de réflexion au plus, qui doit s'y tromper (le souhait du propriétaire du 25 novembre 2026, sur les « Can you solve this riddle? » de TED-Ed ; la maquette, `retours/2026-11-25/le-probleme-du-sphinx/`) : chacun son numéro (`p…`), son titre — avec son article, « Le passeur » : la page dit « Le problème du passeur » (`nomDuProbleme`) —, son récit, sa question, ce qui la précise (`aide`), sa figure, sa réponse — un nombre (`valeur`) ou un choix (`propositions`, `bonne`) —, sa solution en mots, sa solution pas à pas (`explication`, `dit` et `etat`), sa source (un livre du domaine public, raconté avec nos mots), sa difficulté mesurée à l'aveugle. **Serveur seulement**, comme les énigmes ; lu champ par champ (`lireUnProbleme`) : un problème mal formé ne se pose pas, un fichier absent n'en pose aucun. Le banc pose le passeur de la maquette (`server/test/passeur.ts`, ses deux formes), que tout le monde connaît : les épreuves et les photos le montrent sans rien gâcher — jamais dans la réserve livrée
+- **Les trois énigmes** (le plan du 13 décembre 2026, `retours/2026-12-13/les-trois-enigmes/plan.md`, toutes ses recommandations acceptées ; il remplace l'énigme déchirée, `retours/2026-12-09/l-enigme-dechiree/`, construite et jamais mise en ligne — son code est parti) : une manche de trois énigmes entières pour tout le serveur. `server/src/core/troisEnigmes.ts` — ses dérivations pures : l'identifiant d'une énigme (`idDeLEnigme` : sa manche, sa place, sa génération) et les jours de ses lignes (`jourDeLaPart`, `jourDeLaManche`) ; ses trois jours (`echeanceDe`, minuit de Paris, jamais l'heure de la lecture : deux serveurs l'écrivent pareil ; `JOURS_D_UNE_ENIGME`) ; ses places (`placesOuvertes` : deux le premier jour de sa place, une de plus par jour, quatre au plus — une remplaçante garde le compte de sa place, `debutDeLaPlace`) ; les pièces d'une manche neuve (`choisirLesEnigmesDeLaManche` : des devinettes et des charades jamais vues, une facile, une moyenne, une difficile, mêlées, jamais deux qui se répondent, `seRessemblent`) et d'une remplaçante (`choisirUneRemplacante` : plus facile si possible) ; le temps qui passe (`avancer` : changée à minuit au bout de trois jours ou dès que tous ses membres ont épuisé leurs essais, `changeeLe` ; la remplaçante aux mêmes membres, leurs essais neufs ; la deuxième remplaçante ratée clôt la manche sans mot, `REMPLACEMENTS_AU_PLUS`) ; quand une neuve s'ouvre (`uneMancheNeuvePeutSOuvrir` : le lendemain de la fin) ; l'énigme qu'un habitué reçoit (`placeADonner` : à son arrivée, la moins tenue puis la première ; les nouveaux d'abord — qui a trouvé la sienne vient après, sur une place ouverte depuis la veille, jamais deux à la fois ni deux le même jour) ; le mot de tous (`motDeLaManche`). Les tables `sphinx_manches` et `sphinx_manche_enigmes`, et ses lignes de `profile_sphinx` — ses parts, `part:<manche>:<id>`, lues pour tous par `idx_profile_sphinx_jour`, et sa ligne de la manche, `manche:<rang>`, qui porte le mot — : `ProfileStore.mancheDuSphinx`, `poseesDuSphinx`, `poserLaMancheDuSphinx`, `entendreLaMancheDuSphinx`, `tenterLaMancheDuSphinx`, `resoudreLaMancheDuSphinx`. Dans `Sphinx` : l'état de tous en mémoire (`manche`, lu par `pret` de front avec les mots de tous, relu au plus toutes les minutes, `MANCHE_GARDEE_MS`), les pièces posées à part (`posees`, `poseesPretes`, plus bas), la décision de l'accueil (`deciderLaManche` — elle passe après une visite seul à seul encore ouverte, qui finit sous ses règles), son écriture (`appliquer`, `ecrireLaPose`, que la ligne des missions appelle aussi), ce qu'il en voit (`vueDeLaManche`, `MancheDuSphinx`) et ce qu'il reste à lui dire (`nouvelles`, `annoncesDe`, `AnnonceDeLaManche`), ses gestes (`gesteDeLaManche`, sous `#manche` derrière son verrou ; `resoudreLaManche`, `ajouterLeMotDeTous`). **Ses écrans**, dans `Sphinx.tsx` (la maquette validée le 13 décembre 2026) : le tableau de la manche (`TableauDeLaManche` — le compte en losanges, les trois cartes, la sienne en or, leurs membres, « toi » pour lui, `HabitueDuSphinx.toi` ; une carte touchée ouvre l'énigme d'un autre, sans champ), son énigme (`ParcheminDeLaManche` : « avec Tom », ses vers, ses essais, le champ, « Plus tard », jamais la langue au chat ; close, sa réponse à ses membres ; dessous `TentativesDeLaManche`), et son scénario dans `SceneDuSphinx` (`laManche` : la règle la première fois — en colère à qui connaît déjà le Sphinx, `colere`, `.sx-colere`, sans « Passer », puis il s'apaise ; à qui ne l'a jamais vu, la présentation des Divins d'abord, `presenterLesDivins` —, sinon une réplique courte ; les nouvelles, `direLesNouvelles` ; puis sa propre énigme, `jouerSaManche`, `repondreALaManche`, `plusTardALaManche`, `victoireDeLaManche` ; le mot de tous vole comme celui d'une visite, `voler`). Le geste part par `api.joueur.gesteDeLaManche` ; `ecouter` seulement au bout de ce qu'il avait à entendre. Leurs jours se comptent au serveur (`joursRestants`). **Le rouge de la colère est fait d'effets sur le tableau d'aujourd'hui** (le choix du propriétaire du 13 décembre 2026, « les effets sur le tableau actuel ») : le sable, le voile, les rayons, un halo de braise, la boîte — rien de repeint. `rendu-sphinx.ts`, le cas `manche`, la joue de bout en bout. **Le rattrapage, dans l'album** (le choix du propriétaire du 13 décembre 2026, « la ligne discrète sous la phrase ») : qui n'était pas d'une manche résolue — habitué ou non — rattrape son mot. Les manches résolues se lisent avec la manche du moment, dans ses lots (`LECTURE_DES_MANCHES_RESOLUES`, `EtatDeLaManche.resolues`, `MancheResolue`) ; celles dont le mot ne se lit pas sur sa phrase (`manchesManquees`, `rattrapagesDe` — ni une phrase dévoilée qu'il n'a pas lue) partent dans `SphinxOuvert.rattrapages`, la manche et son Divin, jamais le mot. `Sphinx.rattraper`, `POST /api/joueur/sphinx/rattrapage` (sa porte avec la page) : `ouvrir` ses trois énigmes trouvées (`rattrapageDuSphinx`), `repondre` à l'une — trois essais, une ligne `rattrapage:<manche>:<place>` chacune (`jourDuRattrapage`, `rattraperUneEnigmeDuSphinx`), écrite si elle est encore telle qu'il l'a lue —, ou `voir` le mot ; ses trois closes, ou vu, le mot est appris (`appris:<Divin>:<place>`, la ligne d'un mot inscrit — jamais un `mot`). L'écran : `client/src/components/RattrapageDuSphinx.tsx` — la ligne sous le compte de la phrase (`RattrapageDeLaPhrase`, `ceQueDitLeRattrapage`, jamais sur un trait), la feuille (`FeuilleDuRattrapage` : le choix, puis ses énigmes, `EnigmeDuRattrapage`, puis le mot, en argent) —, posée par l'album (`ouvrirLeRattrapage`, `apresLeRattrapage`, `LeSphinxDeLAlbum`) ; ses règles `.rattrapage-*` dans `styles.css`. **Allumées en ligne le 13 décembre 2026** (`TROIS_ENIGMES_EN_LIGNE`, le choix du propriétaire, leurs écrans et l'album faits) : le Sphinx ne pose plus de visite seul à seul — celle qui reste ouverte finit sous ses règles, puis vient la manche (`sphinx-accueil.test.ts`, « allumées en ligne », démarre sans le réglage, comme `index.ts`). Le banc les éteint d'office (`troisEnigmes: false`, `banc.ts`) — les épreuves des visites les jouent encore ; celles de la manche les allument. Au QG, la manche a sa section (plus bas, « Le QG »)
 - `shared/sphinx.ts` — ce que la page reçoit, sans un secret : les types (`LeSphinx`, `VisiteDuSphinx`, `PhraseDuSphinx`, `VerdictDuSphinx`), les gestes, les états, et les barèmes que la page dira (`JOURS_DE_L_HABITUE`, `FENETRE_DE_L_HABITUE`, `ESSAIS_DU_SPHINX`)
 - `server/src/core/sphinx.ts` — tout ce qui se décide : les dérivations pures d'abord — la réponse lue (`normaliser`, `jugerLaReponse`), l'habitué (`joursJoues`, sur `ActiviteDuJour.joue`, `shared/missions.ts`), la visite (`tirageDeLaVisite`, la graine `profil|jour`), l'énigme (`choisirLEnigme`), la phrase (`motsDeLaLegende`, `estUnNombre`, `phraseVue`), le mot (`choisirLeMot`), le Divin du moment (`ORDRE_DU_SPHINX`, `divinDuMoment`, `phrasesReconstituees`), le verdict (`appliquerLeGeste`) — puis la classe `Sphinx` : les mots de tous en mémoire (`pret`, `oublier`), la décision que lisent ses missions et sa route (`decider`, `poser`), `lire`, `geste`, une écriture à la fois par profil (`unALaFois`), et les énigmes que le propriétaire connaissait (`compterLesVuesDuProprietaire`, au démarrage)
 - `server/src/sphinx.ts` — `GET` et `POST /api/joueur/sphinx`, pour les profils ; `sphinxFermePour`, que la ligne des missions lit aussi
@@ -47,9 +48,69 @@ touche, depuis le 9 décembre 2026 (plus bas).
 - `client/src/components/QuiADesMots.tsx` — à qui demander ses mots, dans l'album seul (la maquette validée le 6 décembre 2026, `retours/2026-12-06/qui-a-des-mots/`) : la ligne sous la phrase (`QuiADesMotsDeLaPhrase`, `ceQueDitLaLigne`), la feuille « À qui demander » (`FeuilleDeQuiADesMots`, qui lit la liste à son ouverture) et sa liste sans état (`ListeDeQuiADesMots`, que `sphinx-ecran.test.ts` rend dans Node) ; ses règles `.qui-*` dans `styles.css`, ses lignes celles de la feuille des amis (`.ligne-joueur`, `.joueurs-trouves`)
 - L'accueil (`ProfilApp.tsx`) : ses missions lues par `useMissionsDuJour`, ce que la visite devient gardé à côté (`sphinxIci` : un geste ne relit pas les missions), l'épingle passée à `AccueilJouer` (`epingle`, posée à côté du nom d'« Entre amis »), la visite rendue après la barre du menu. L'album (`AlbumDesAvatars.tsx`) : sa page des Divins lit le Sphinx en s'ouvrant, allume la case du Divin du moment (`album-moment`) et passe la phrase à ses fiches par un contexte (`LeSphinxDeLAlbum`, `SaPhrase`)
 - `server/scripts/rendu-sphinx.ts` — la visite pas à pas et ses cas, mesurée à chaque photo (règle de la skill `regarder-le-rendu`) ; `server/test/sphinx-ecran.test.ts`, ce qui ne se voit qu'en lisant le code
-- Le QG (`/admin#sphinx`, « Sphinx » sous « Modes », après le Cabinet ; règle `qg.md`) : `shared/qgSphinx.ts` — ce que la page reçoit, des comptes (`PageDuSphinxAuQg`, `EnigmeAuQg`, `ReponseDuSphinxAuQg`, `ISSUES_DES_VISITES`, `visitesParJour`, `reussiteDe`) — ; `server/src/sphinxDuQg.ts` — `GET /api/admin/sphinx` et « Voir la réponse », `POST /api/admin/sphinx/enigmes/:numero/reponse`, noté au journal des gestes (sorte `profil`, sa cible le profil de l'administrateur) — ; dans `Sphinx` (`core/sphinx.ts`), `auQg` (la page, d'un lot, `ProfileStore.lecturesDuSphinxAuQg`), `reponseAuQg` (`compterUneEnigmePourVue`, une ligne `vue:<numéro>`) et les habitués du jour en mémoire (`noterLHabitue`, que `decider` et la ligne des missions appellent, sa page ouverte ou non) ; `client/src/components/QgSphinx.tsx` — le Divin du moment, les phrases reconstituées, l'audience, jour par jour (`GrapheDuTemps`, aux couleurs d'état des traversées du Cabinet, `.qg-sphinx-*`), énigme par énigme (la table des questions, `qg-jouees-table`), la feuille d'une énigme et « Voir la réponse », la porte de la maintenance ; `server/test/qg-sphinx.test.ts` ; `server/scripts/rendu-sphinx-qg.ts` la photographie, l'énigme n° 32 seule ouverte
+- `server/scripts/essayer-le-sphinx.ts` — le bac à sable des trois énigmes, pour les jouer soi-même sans attendre quatre jours (le souhait du propriétaire du 10 décembre 2026 : « comment je peux tester en hors prod ? ») : un vrai serveur jetable sur un port fixe, six habitués prêts (`rendreHabitues` : leurs cinq derniers jours écrits au quiz du jour, réécrits à chaque saut de l'horloge, puis le serveur redémarré — ce qui s'écrit derrière son dos ne se lit qu'ainsi), neuf pièces inventées et la phrase inventée ; `demain` et `trois` dans son terminal. Une préproduction ne le permet pas : il faut y être habitué, quatre jours de jeu
+- Le QG (`/admin#sphinx`, « Sphinx » sous « Modes », après le Cabinet ; règle `qg.md`) : `shared/qgSphinx.ts` — ce que la page reçoit, des comptes (`PageDuSphinxAuQg`, `EnigmeAuQg`, `ReponseDuSphinxAuQg`, `ISSUES_DES_VISITES`, `visitesParJour`, `reussiteDe`) — ; `server/src/sphinxDuQg.ts` — `GET /api/admin/sphinx` et « Voir la réponse », `POST /api/admin/sphinx/enigmes/:numero/reponse`, noté au journal des gestes (sorte `profil`, sa cible le profil de l'administrateur) — ; dans `Sphinx` (`core/sphinx.ts`), `auQg` (la page, d'un lot, `ProfileStore.lecturesDuSphinxAuQg`), `reponseAuQg` (`compterUneEnigmePourVue`, une ligne `vue:<numéro>`) et les habitués du jour en mémoire (`noterLHabitue`, que `decider` et la ligne des missions appellent, sa page ouverte ou non) ; `client/src/components/QgSphinx.tsx` — le Divin du moment, les phrases reconstituées, les trois énigmes (`LesTroisEnigmes` : la manche du moment place par place, `LaManche`, puis toutes les manches, `LesManches`), l'audience, jour par jour (`GrapheDuTemps`, aux couleurs d'état des traversées du Cabinet, `.qg-sphinx-*`), énigme par énigme (la table des questions, `qg-jouees-table` — « manche 4 », « en jeu » sur la ligne d'une pièce posée en manche), la feuille d'une énigme et « Voir la réponse », la porte de la maintenance ; `server/test/qg-sphinx.test.ts` ; `server/scripts/rendu-sphinx-qg.ts` la photographie, l'énigme n° 32 seule ouverte, puis deux manches inventées écrites en base. **La manche au QG** (le 13 décembre 2026, « Fais le QG de la manche ») : ses manches, ses énigmes et les lignes de ses membres partent dans le lot de la page (`lecturesDuSphinxAuQg` — ces lignes comptées par la base, jour par jour et état par état, `LignesDesManchesAuQg` : une ligne de plus dans `profile_sphinx`, `qg-charge.test.ts` en compte huit), dérivées par `manchesPourLeQg` (`core/troisEnigmes.ts`, pure) en `MancheAuQg` : des comptes, jamais qui (la page ne nomme personne), ni une réponse, ni le mot qu'une manche a soufflé — son Divin seulement, son `mot` lu reste au serveur. **« Voir la réponse » se refuse pour une énigme qui se joue encore** (`enJeu`, relu de la base au geste, pas de la mémoire d'une minute) : même pas la sienne, le propriétaire pourrait la recevoir demain, ses places s'ouvrant chaque jour ; ni pour une qu'il rattrape dans son album ; « la tienne, en cours » se lit aussi sur sa part d'une énigme en jeu
 
 ## Les pièges
+
+- **Une ligne des trois énigmes n'est pas une visite** : une part
+  (`part:<manche>:<id>`) prend les états d'une visite (`proposee`,
+  `resolue`) et se rangerait après chaque jour daté (`p` passe après `2`) —
+  `visiteEnCours` l'aurait prise pour la dernière visite. `estUneVisite`
+  l'écarte (`estDesTroisEnigmes`, la ligne `manche:<rang>` aussi, et une
+  énigme rattrapée dans l'album, `rattrapage:<manche>:<place>`, qui prend
+  `resolue` et `perdue` : comptée pour visite, elle aurait dit le Sphinx déjà
+  apparu à qui ne l'a jamais vu, `dejaApparu`), les comptes du QG de même
+  (`HORS_DES_VISITES`) ; une sorte de ligne de plus pour la manche commence
+  par l'un de ces trois préfixes, ou rejoint `LIGNES_A_PART_DU_SPHINX`.
+- **Le rattrapage ne dit pas lequel** : la ligne de l'album vit sous la
+  phrase, jamais sur un trait (invariant 21 : combien tous ont trouvé, jamais
+  lesquels — `sphinx-ecran.test.ts` le garde), et `rattrapages` ne porte que
+  la manche et son Divin. Le mot ne part qu'à lui devenu sien, appris : un
+  `mot` le compterait dans les mots de tous, déjà comptés par ses membres.
+  La feuille se tient telle qu'il l'a ouverte (`rattrapage`, l'album) : le
+  mot à lui, la manche sort de la liste, et la relire de la liste aurait fermé
+  la feuille au moment de le lui dire.
+- **Répondre n'est pas entendre, et arriver non plus** : seuls `ecouter` et
+  `plus-tard` écrivent `ecoutee_le`, sur toutes ses lignes des trois
+  énigmes d'un coup (`entendreLaMancheDuSphinx`) — une nouvelle se dit à qui
+  ne l'a pas entendue depuis (`nouvelles` : sa part plus ancienne que la
+  fin de son énigme, sa ligne de la manche plus ancienne que la fin de la
+  manche). Une tentative qui l'écrivait, au même instant qu'une bonne
+  réponse d'un autre, la lui taisait pour toujours. Et `surgir` n'écrit
+  rien : la première fois, la règle se dit jusqu'au bout, sans qu'on puisse
+  passer (le choix du propriétaire du 13 décembre 2026) — l'application
+  fermée en route, elle revient (`regle`, tant qu'aucune ligne de manche
+  n'est entendue). **L'horloge du banc ne bouge pas seule** : un membre qui
+  écoute et un autre qui répond au même instant tombent à la même
+  milliseconde, et la nouvelle passe pour entendue (`>` strict : celui qui
+  trouve s'entend à l'instant de sa réponse) — les épreuves avancent d'une
+  minute entre eux.
+- **Un seul mot pour tous** : la troisième bonne réponse souffle un mot du
+  Divin du moment, le même sur la ligne de la manche de chaque membre —
+  « La finir avec le Sphinx » (`fil`) n'y change rien, une phrase dévoilée
+  se lit (`lirePhrase`). Et une pièce déjà vue de quelqu'un — seul à seul,
+  dans une manche, comptée pour vue — ne se pose jamais dans une manche : il
+  en saurait la réponse.
+- **Les pièces posées ne se lisent que pour choisir** (`poseesDuSphinx`,
+  `aChoisir`, `poseesPretes`) : elles parcourent toutes les lignes du
+  Sphinx, et relues avec la manche à chaque minute, elles l'auraient fait à
+  chaque minute où quelqu'un joue, au quota de Turso. Lues quand une manche
+  neuve peut s'ouvrir ou qu'une énigme doit changer, gardées dix minutes
+  (`POSEES_GARDEES_MS`), tenues de chaque pièce que ce serveur pose. **Sans
+  elles, le temps ne passe pas** (`avancee`) : changer une énigme sans
+  savoir ce qui est posé reposerait une pièce vue, ou closerait la manche
+  faute de remplaçante — la lecture suivante les lira, et changera alors.
+- **Une place se recompte dans la base** : deux habitués qui passent au même
+  instant décident sur la même mémoire et prendraient la même dernière
+  place ; la part ne s'écrit que si les membres de l'énigme sont moins que
+  ses places (`poserLaMancheDuSphinx`), et le premier membre seul pose
+  `recue` — ses trois jours en partent. Une remplaçante n'entre que si
+  l'énigme qu'elle remplace est changée à l'instant dit : une bonne réponse
+  arrivée juste avant l'en garde.
+- **Une réponse ne s'écrit jamais dans un message d'épreuve** : une
+  comparaison de solution qui échoue l'afficherait, et le propriétaire joue
+  aussi — `sphinx-accueil.test.ts` compare `solution === …` et dit `true`.
 
 - **Une légende ne part que mot à mot** (invariant 21) : un champ de plus qui
   part vers la page passe par `phraseVue` — les mots qu'il a gagnés, les
@@ -65,6 +126,12 @@ touche, depuis le 9 décembre 2026 (plus bas).
   seuil d'une règle.
 - **La réponse ne part qu'une fois la visite close** (`visiteDe`) : ni la
   solution ni la clé avant, ni jamais les réponses acceptées ou qui brûlent.
+  **Ni rien qui y mène** : le numéro de la pièce, sa page et le lien de son
+  fac-similé (celui du livre d'un problème aussi, `problemeVu`) partent avec
+  la solution (le 9 décembre 2026 — les joueurs se partagent les énigmes, et
+  le lien menait au livre, qui a sa clé). Le recueil se dit toujours. Une
+  épreuve qui veut la pièce d'une visite ouverte la retrouve par ses vers
+  (`laPieceDe`, `server/test/passeur.ts`), jamais par `enigme.numero`.
   Les deux côtés se lisent par `normaliser`, sans espaces (`jugerLaReponse`) :
   « pente-côte » et « pentecôte » sont la même réponse. Une acceptée qui
   brûle aussi est juste.

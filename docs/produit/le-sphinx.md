@@ -4,6 +4,20 @@
 
 Le souhait du propriétaire, le 24 novembre 2026 : que, parfois, quelqu'un vienne parler aux joueurs les plus actifs sur leur accueil, « boîte de dialogue un peu comme les jeux rétro type Pokémon, avec l'avatar qui nous parle » ; qu'on puisse résoudre une énigme ; qu'elle fasse découvrir une partie de la phrase d'un Divin. Puis : « Je veux que les joueurs se disent ouaaah ! J'ai jamais eu ça, c'est quoi ? » La maquette validée, le plan et les énigmes relues à l'aveugle : `retours/2026-11-24/le-sphinx/`.
 
+## Les trois énigmes (depuis le 13 décembre 2026)
+
+Les habitués se partageaient leurs énigmes, réponses comprises, et les mots allaient plus vite que prévu. Le partage, c'est ce que voulait le propriétaire : le Sphinx en fait la règle (le plan, `retours/2026-12-13/les-trois-enigmes/` ; la décision, « Les trois énigmes », `docs/architecture/decisions.md`). Une première idée, l'énigme déchirée en morceaux, n'a jamais été mise en ligne. Ce qui suit, plus bas, décrit les visites seul à seul, que le Sphinx ne pose plus : une visite encore ouverte finit sous ses règles, puis il ne pose plus que la manche.
+
+- **Trois énigmes entières à la fois, pour tous** — une manche : des devinettes et des charades de 1858, une facile, une moyenne, une difficile.
+- **Une énigme confiée à chaque habitué qui passe**, à tour de rôle : deux par énigme le premier jour, un de plus chaque jour, quatre au plus. On sait qui a la même que soi. Ceux qui ont déjà trouvé la leur viennent après ceux qui n'ont pas encore été tirés.
+- **Toutes se lisent, seuls leurs membres répondent** : trois essais chacun ; ce que les membres ont tenté se voit, avec leur prénom ; une réponse déjà tentée ne coûte rien. Pas de langue au chat.
+- **Trois jours, jusqu'à minuit** : passés sans réponse — ou tous ses membres à court d'essais —, le Sphinx la change, dit sa réponse à ses membres et leur en donne une plus facile. Au deuxième remplacement raté d'une énigme, la manche se clôt sans mot.
+- **Le compte, « 1/3 »**, et à l'accueil, une fois chaque nouvelle : son énigme trouvée par son binôme (jamais qui), changée, la manche finie. Pas de notification du téléphone.
+- **Les trois résolues, le même mot pour tous les membres de la manche** — un mot que personne n'avait dans la phrase du Divin du moment. La suivante s'ouvre le lendemain.
+- **La première fois, le Sphinx en colère dit la règle**, et l'on ne peut pas passer ; ensuite, une phrase courte et un Sphinx calme (le choix du propriétaire du 13 décembre 2026).
+- La réponse d'une énigme ne part qu'à ses membres ; son numéro, son livre et le lien de sa page avec elle, comme ceux d'une visite.
+- **Qui n'était pas de la manche la rattrape dans l'album**, habitué ou non (le choix du propriétaire du 13 décembre 2026 : « un truc subtil, qui se trouve par exemple dans la collection ») : plus bas, « Dans l'album ».
+
 ## Qui il visite, et quand
 
 - **Un habitué** : un profil qui a joué au moins quatre des sept derniers jours (heure de Paris), tous modes confondus — quiz du jour, campagne, Cabinet, soirées qui comptent. Les nombres vivent dans [les barèmes](../reference/baremes.md).
@@ -32,7 +46,9 @@ L'accueil s'assombrit, l'écran frissonne, du sable se lève ; la boîte monte d
 
 ## L'énigme
 
-En haut de l'écran — le clavier du téléphone monte par le bas : son numéro (« L'énigme n° … », ou « La charade n° … »), ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public, via Wikisource, le lien vers la page du fac-similé), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+En haut de l'écran — le clavier du téléphone monte par le bas : « L'énigme » ou « La charade », ses vers qui paraissent un à un, sa source (*Un million d'énigmes, charades et logogriphes*, Hilaire Le Gai, 1858, domaine public), le champ de la réponse et « Répondre ». Le champ ne prend jamais le focus de lui-même : le clavier ne s'ouvre que si on le touche.
+
+Son numéro dans le livre (« L'énigme n° … ») et le lien vers sa page du fac-similé, sur Wikisource, ne paraissent qu'une fois l'énigme résolue, perdue ou abandonnée, avec sa solution — le serveur ne les envoie pas avant. Jusqu'au 9 décembre 2026, ils se montraient dès l'énigme posée : le lien menait à la page du livre, et le livre a sa clé ; les joueurs se partagent les énigmes, et un vers suffisait à retrouver l'énigme entière, réponse comprise. Un problème garde de même le lien de son livre pour la fin.
 
 - **Trois essais**, en trois losanges d'or qui s'éteignent un à un.
 - Une réponse **qui brûle** — proche, sans être la bonne — ne coûte pas d'essai : « Tu brûles… ». Une réponse déjà dite non plus.
@@ -86,6 +102,8 @@ La page des Divins de « Ma collection » (`/profil#collection-avatars-divin`) m
 - **Pour tout profil**, habitué ou non : un ami peut lui dire ses mots. Sur la phrase du Divin du moment, et sur une phrase retrouvée par tous qu'il n'a pas encore choisi de lire — à son rythme, il peut la compléter mot à mot.
 
 Le Sphinx, après un mot soufflé, le dit aussi : « Demande-leur : dans ton album, tu inscriras leurs mots sur ta phrase. »
+
+**Le mot d'une manche qu'il a manquée** (le choix du propriétaire du 13 décembre 2026, « la ligne discrète sous la phrase ») : sous le compte de la phrase, une ligne sans cadre — le médaillon du Sphinx, « Un mot a été trouvé », et en or « tu ne l'as pas encore » —, jamais sur un trait : lequel des mots tous ont trouvé ne se dit pas. Touchée, la feuille « Le mot des trois énigmes » propose **« Résoudre ses trois énigmes »** — les trois que la manche a trouvées, seul, à son rythme, trois essais chacune ; une réponse qui brûle ou une fausse redite ne coûte rien ; ratée trois fois, sa réponse se dit — ou **« Voir le mot tout de suite »**. Ses trois énigmes finies, trouvées ou non, le mot est à lui : il se retourne en argent dans sa phrase, appris comme un mot qu'on lui a dit, et la ligne s'en va. Rouverte, la feuille reprend où il en était. Pour tout profil, habitué ou non ; ni sur une phrase dévoilée qu'il n'a pas lue — un toucher la lui donne entière.
 
 ## Le son, le mouvement, la lecture
 

@@ -12,7 +12,7 @@ import { ProfileStore } from '../src/auth/profiles'
 import { legendeDe } from '../src/core/divins'
 import { ENIGMES_DEJA_VUES_DU_PROPRIETAIRE, ORDRE_DU_SPHINX, enigmesDuSphinx, motsDeLaLegende, type Enigme } from '../src/core/sphinx'
 import { jourAvant } from '../../shared/jour'
-import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
+import { PASSEUR, PASSEUR_A_CHOISIR, laPieceDe } from './passeur'
 
 ProfileStore.tirageEclat = () => false
 
@@ -88,7 +88,9 @@ async function avecBanc(debut: number, reglages: Parameters<typeof demarrer>[0],
   }
 }
 
-const enigmeDe = (numero: string): Enigme => enigmesDuSphinx().find(e => e.numero === numero)!
+/** La pièce d'une visite, retrouvée par ses vers ou son problème : la page ne reçoit son numéro qu'une fois la visite close. */
+const enigmeDe = (vue: Parameters<typeof laPieceDe>[0]): Enigme => laPieceDe(vue, [...enigmesDuSphinx(), PASSEUR, PASSEUR_A_CHOISIR])
+const numeroDe = (vue: Parameters<typeof laPieceDe>[0]) => enigmeDe(vue).numero
 
 /** Les mots cachés d'une légende qu'un profil n'a pas gagnés : aucun ne doit partir vers lui. */
 function motsQuIlNaPas(divin: string, siens: ReadonlySet<number>): { place: number; texte: string }[] {
@@ -100,7 +102,9 @@ function motsQuIlNaPas(divin: string, siens: ReadonlySet<number>): { place: numb
  * lit. L'échec dit sa place, jamais le mot : le propriétaire joue aussi, et la sortie des épreuves peut lui être montrée.
  */
 function rienQueSesMots(reponse: unknown, divin: string, siens: ReadonlySet<number>, ou: string) {
-  const texte = JSON.stringify(reponse, (cle, valeur) => (cle === 'enigme' ? undefined : valeur))
+  // Le texte d'une énigme — de la manche aussi : ses vers, sa solution, ce que chacun a tapé — dit ce qu'il veut.
+  const TEXTE_D_UNE_ENIGME = new Set(['enigme', 'vers', 'lignes', 'solution', 'cle', 'explication', 'tentatives'])
+  const texte = JSON.stringify(reponse, (cle, valeur) => (TEXTE_D_UNE_ENIGME.has(cle) ? undefined : valeur))
   for (const { place, texte: mot } of motsQuIlNaPas(divin, siens)) {
     assert.ok(!new RegExp(`(^|[^\\p{L}])${mot}([^\\p{L}]|$)`, 'iu').test(texte), `${ou} : le mot caché n° ${place}, qu’il n’a pas gagné`)
   }
@@ -165,11 +169,14 @@ test('seul un habitué est visité, une fois par jour, la même après un rechar
     assert.deepEqual([premiere.habitue, premiere.joursJoues], [true, 4])
     const v = premiere.visite
     assert.deepEqual([v.etat, v.essaisRestants, v.divin.key, v.jour], ['proposee', 3, DIVIN_DU_MOMENT, septembre(26)])
-    const enigme = enigmeDe(v.enigme.numero)
+    const enigme = enigmeDe(v.enigme)
     assert.equal(enigme.difficulte, 'facile', 'sa première visite : une facile')
     assert.deepEqual(v.enigme.vers, enigme.vers)
     assert.match(v.enigme.source.recueil, /1858/)
-    assert.equal(v.enigme.source.facSimile, enigme.facSimile)
+    // Ni son numéro, ni sa page, ni le lien du fac-similé tant qu'elle est ouverte : avec le recueil, ils menaient au
+    // livre, et le livre a sa clé — un morceau d'énigme partagé suffisait à la retrouver entière, réponse comprise.
+    assert.deepEqual([v.enigme.numero, v.enigme.source.page, v.enigme.source.facSimile], [undefined, undefined, undefined])
+    assert.ok(!JSON.stringify(premiere).includes(enigme.facSimile), 'le lien ne part nulle part ailleurs')
     // La réponse ne part pas avant la fin : ni la solution, ni les réponses acceptées ou brûlantes.
     assert.equal(v.enigme.solution, undefined)
     const sansLesVers = JSON.stringify({ ...premiere, visite: { ...v, enigme: { ...v.enigme, vers: [] } } })
@@ -178,9 +185,9 @@ test('seul un habitué est visité, une fois par jour, la même après un rechar
     rienQueSesMots(premiere, DIVIN_DU_MOMENT, new Set(), 'Léa')
 
     // La même visite, relue, et après un redémarrage — une seule ligne.
-    assert.equal((await leSphinx(banc, lea)).visite.enigme.numero, v.enigme.numero)
+    assert.equal(numeroDe((await leSphinx(banc, lea)).visite.enigme), enigme.numero)
     await banc.redemarrer()
-    assert.equal((await leSphinx(banc, lea)).visite.enigme.numero, v.enigme.numero)
+    assert.equal(numeroDe((await leSphinx(banc, lea)).visite.enigme), enigme.numero)
     assert.equal(base(banc, db => (db.prepare('SELECT COUNT(*) AS n FROM profile_sphinx WHERE profile_id = ?').get(idDe(banc, 'lea')) as { n: number }).n), 1)
 
     // Plus tard : épinglé jusqu'à sa fin.
@@ -202,6 +209,11 @@ test('seul un habitué est visité, une fois par jour, la même après un rechar
     const perdu = await geste(banc, lea, { geste: 'repondre', reponse: 'Un têtard' })
     assert.deepEqual([perdu.corps.verdict, perdu.corps.visite.etat, perdu.corps.visite.essaisRestants], ['perdu', 'perdue', 0])
     assert.equal(perdu.corps.visite.enigme.solution, enigme.solution, 'la visite close, la solution part')
+    assert.deepEqual(
+      [perdu.corps.visite.enigme.numero, perdu.corps.visite.enigme.source.page, perdu.corps.visite.enigme.source.facSimile],
+      [enigme.numero, enigme.page, enigme.facSimile],
+      'et avec elle, d’où elle vient',
+    )
     assert.equal(perdu.corps.visite.mot, undefined, 'perdue : pas de mot')
     rienQueSesMots(perdu.corps, DIVIN_DU_MOMENT, new Set(), 'Léa, perdue')
     // Close : plus rien ne s'y joue, et le Sphinx ne repasse pas le même jour.
@@ -270,7 +282,7 @@ test('le Sphinx dit s’il est déjà apparu : sa présentation se passe dès qu
     assert.equal((await geste(banc, lea, { geste: 'surgir' })).status, 200)
     assert.equal((await leSphinx(banc, lea)).dejaApparu, true)
     // Résolue, puis la suivante, un autre jour, et après un redémarrage : toujours — il ne l'oublie pas.
-    assert.equal((await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(premiere.visite.enigme.numero).acceptees[0] })).corps.verdict, 'juste')
+    assert.equal((await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(premiere.visite.enigme).acceptees[0] })).corps.verdict, 'juste')
     horloge.t = midi(23)
     await banc.redemarrer()
     const seconde = await leSphinx(banc, lea)
@@ -314,7 +326,7 @@ test('une énigme reste jusqu’à sa fin : épinglée les jours suivants, ses e
       horloge.t = midi(jour)
       assert.equal((await missions(banc, lea)).sphinx, 'epingle', `le ${jour}`)
       const v = (await leSphinx(banc, lea)).visite
-      assert.deepEqual([v.enigme.numero, v.jour, v.etat, v.essaisRestants], [posee.enigme.numero, septembre(22), 'proposee', 3], `le ${jour}`)
+      assert.deepEqual([numeroDe(v.enigme), v.jour, v.etat, v.essaisRestants], [numeroDe(posee.enigme), septembre(22), 'proposee', 3], `le ${jour}`)
     }
     assert.equal(visitesDe(banc, 'lea'), 1)
     // Essayée, puis remise à plus tard : ses essais la suivent d'un jour à l'autre, et d'un redémarrage.
@@ -323,7 +335,7 @@ test('une énigme reste jusqu’à sa fin : épinglée les jours suivants, ses e
     await banc.redemarrer()
     horloge.t = midi(26)
     assert.equal((await missions(banc, lea)).sphinx, 'epingle')
-    const juste = await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(posee.enigme.numero).acceptees[0] })
+    const juste = await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(posee.enigme).acceptees[0] })
     assert.deepEqual([juste.status, juste.corps.verdict, juste.corps.visite.jour, juste.corps.visite.essaisRestants], [200, 'juste', septembre(22), 1])
     assert.ok(juste.corps.visite.mot, 'résolue un autre jour, elle souffle son mot')
     // Finie aujourd'hui : il ne repasse pas ce jour-là, et sa page la montre close.
@@ -336,7 +348,7 @@ test('une énigme reste jusqu’à sa fin : épinglée les jours suivants, ses e
     assert.equal((await missions(banc, lea)).sphinx, 'attend')
     const suivante = (await leSphinx(banc, lea)).visite
     assert.deepEqual([suivante.jour, suivante.etat], [septembre(27), 'proposee'])
-    assert.notEqual(suivante.enigme.numero, posee.enigme.numero)
+    assert.notEqual(numeroDe(suivante.enigme), numeroDe(posee.enigme))
   }))
 
 test('une visite d’avant, restée ouverte sous la règle de minuit, attend encore si c’est sa dernière ; suivie d’une autre, elle ne revient pas', () =>
@@ -360,12 +372,12 @@ test('une visite d’avant, restée ouverte sous la règle de minuit, attend enc
     poser('tom', septembre(23), troisieme.numero, 'abandonnee', 1)
     await banc.redemarrer()
     assert.equal((await missions(banc, lea)).sphinx, 'epingle')
-    assert.equal((await leSphinx(banc, lea)).visite.enigme.numero, facile.numero)
+    assert.equal(numeroDe((await leSphinx(banc, lea)).visite.enigme), facile.numero)
     // Tom : une visite neuve, épinglée sans surgir — il avait donné sa langue au chat sans un essai.
     assert.equal((await missions(banc, tom)).sphinx, 'epingle')
     const deTom = (await leSphinx(banc, tom)).visite
     assert.deepEqual([deTom.jour, deTom.etat], [septembre(26), 'proposee'])
-    assert.ok(![autre.numero, troisieme.numero].includes(deTom.enigme.numero), 'une énigme qu’il n’a jamais vue')
+    assert.ok(![autre.numero, troisieme.numero].includes(numeroDe(deTom.enigme)), 'une énigme qu’il n’a jamais vue')
   }))
 
 test('la suivante ne surgit que s’il a joué celle d’avant : sa langue au chat sans un essai, elle s’épingle en silence', () =>
@@ -395,7 +407,7 @@ test('la suivante ne surgit que s’il a joué celle d’avant : sa langue au ch
     assert.equal((await missions(banc, lea)).sphinx, 'attend')
     // Tom l'ouvre de lui-même, par l'épingle, et la résout : la suivante surgira chez lui aussi.
     assert.equal((await geste(banc, tom, { geste: 'ecouter' })).status, 200)
-    assert.equal((await geste(banc, tom, { geste: 'repondre', reponse: enigmeDe(deTom.enigme.numero).acceptees[0] })).corps.verdict, 'juste')
+    assert.equal((await geste(banc, tom, { geste: 'repondre', reponse: enigmeDe(deTom.enigme).acceptees[0] })).corps.verdict, 'juste')
     horloge.t = midi(24)
     assert.equal((await missions(banc, tom)).sphinx, 'attend')
   }))
@@ -425,7 +437,7 @@ test('une énigme qui a attendu souffle un mot du Divin du moment à sa fin, pas
     assert.equal((await geste(banc, lea, { geste: 'plus-tard' })).status, 200)
     // Ana résout la sienne : le dernier mot, la phrase reconstituée — le Divin du moment passe au suivant.
     const deAna = (await leSphinx(banc, ana)).visite
-    const dAna = (await geste(banc, ana, { geste: 'repondre', reponse: enigmeDe(deAna.enigme.numero).acceptees[0] })).corps
+    const dAna = (await geste(banc, ana, { geste: 'repondre', reponse: enigmeDe(deAna.enigme).acceptees[0] })).corps
     assert.deepEqual([dAna.verdict, dAna.visite.mot.index], ['juste', caches[0]])
     const SUIVANT = ORDRE_DU_SPHINX[1]
     assert.equal((await leSphinx(banc, lea)).phrase.divin.key, SUIVANT)
@@ -433,9 +445,9 @@ test('une énigme qui a attendu souffle un mot du Divin du moment à sa fin, pas
     // Le lendemain, Léa retrouve son énigme : elle vise le Divin du moment, et sa fin en souffle un mot.
     horloge.t = midi(27)
     const attend = (await leSphinx(banc, lea)).visite
-    assert.deepEqual([attend.enigme.numero, attend.jour, attend.divin.key, attend.phrase.divin.key], [deLea.enigme.numero, septembre(26), SUIVANT, SUIVANT])
+    assert.deepEqual([numeroDe(attend.enigme), attend.jour, attend.divin.key, attend.phrase.divin.key], [numeroDe(deLea.enigme), septembre(26), SUIVANT, SUIVANT])
     rienQueSesMots(attend, SUIVANT, new Set(), 'Léa, son énigme qui attend')
-    const sonMot = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(deLea.enigme.numero).acceptees[0] })).corps
+    const sonMot = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(deLea.enigme).acceptees[0] })).corps
     assert.deepEqual([sonMot.verdict, sonMot.motNeuf, sonMot.visite.divin.key], ['juste', true, SUIVANT])
     const duSuivant = motsDeLaLegende(legendeDe(SUIVANT)!)
     assert.ok(duSuivant[sonMot.visite.mot.index]?.cache, 'un mot caché de la phrase du Divin du moment')
@@ -585,8 +597,8 @@ test('le mot gagné : d’abord un que personne n’a ; une énigme vue ne revie
       horloge.t = midi(jour)
       const visite = (await leSphinx(banc, cleo)).visite
       assert.ok(visite, `le ${jour}`)
-      vues.push(visite.enigme.numero)
-      const enigme = enigmeDe(visite.enigme.numero)
+      vues.push(numeroDe(visite.enigme))
+      const enigme = enigmeDe(visite.enigme)
       if (jour <= 22) assert.equal(enigme.difficulte, 'facile', 'ses trois premières visites : des faciles')
       const juste = await geste(banc, cleo, { geste: 'repondre', reponse: enigme.acceptees[0] })
       assert.equal(juste.corps.verdict, 'juste')
@@ -605,14 +617,14 @@ test('le mot gagné : d’abord un que personne n’a ; une énigme vue ne revie
     // propriétaire du 26 novembre 2026, « ça tombe toujours sur celui qui se lève le plus tôt »). Chaque énigme résolue a
     // la même chance — une par jour jusqu'ici, elle est entière : un second mot neuf.
     const deDede = (await leSphinx(banc, dede)).visite
-    const sonMot = (await geste(banc, dede, { geste: 'repondre', reponse: enigmeDe(deDede.enigme.numero).solution })).corps
+    const sonMot = (await geste(banc, dede, { geste: 'repondre', reponse: enigmeDe(deDede.enigme).solution })).corps
     assert.deepEqual([sonMot.verdict, sonMot.motNeuf, sonMot.pasLeMotNeuf], ['juste', true, undefined])
     assert.ok(!sesMots.has(sonMot.visite.mot.index), 'un mot que personne n’avait')
     // Ève, la troisième : deux mots neufs par jour au plus (`MOTS_NEUFS_PAR_JOUR_MAX`). Elle repart avec un mot que
     // d'autres avaient, et le Sphinx dit pourquoi.
     const deTous = new Set([...sesMots, sonMot.visite.mot.index])
     const dEve = (await leSphinx(banc, eve)).visite
-    const sonMotAElle = (await geste(banc, eve, { geste: 'repondre', reponse: enigmeDe(dEve.enigme.numero).solution })).corps
+    const sonMotAElle = (await geste(banc, eve, { geste: 'repondre', reponse: enigmeDe(dEve.enigme).solution })).corps
     assert.deepEqual([sonMotAElle.verdict, sonMotAElle.motNeuf, sonMotAElle.pasLeMotNeuf], ['juste', false, true])
     assert.ok(deTous.has(sonMotAElle.visite.mot.index), 'un mot déjà trouvé, qu’elle n’avait pas')
     // Léa voit combien ils en ont trouvé ensemble, jamais lesquels.
@@ -656,7 +668,7 @@ test('une phrase reconstituée par tous ne s’impose à personne — chacun la 
     assert.deepEqual([avant.phrase.divin.key, avant.phrase.parTous, avant.phrase.aTrouver, avant.reconstituees], [DIVIN_DU_MOMENT, caches.length - 1, caches.length, []])
     assert.equal(avant.visite.divin.key, DIVIN_DU_MOMENT)
     // Léa trouve le dernier : le seul que personne n'avait.
-    const juste = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(avant.visite.enigme.numero).solution })).corps
+    const juste = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(avant.visite.enigme).solution })).corps
     assert.deepEqual([juste.motNeuf, juste.visite.mot.index], [true, caches[0]])
     // La phrase est reconstituée, et le Sphinx passe au suivant. Elle ne s'impose à personne (la décision du 24 novembre
     // 2026) : ni Léa ni Bob ne la reçoivent entière — chacun ses mots, la forme du reste, et qu'elle se dévoile à sa demande.
@@ -751,7 +763,7 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
       [ouverte.aFinir.divin.key, ouverte.visite.divin.key, ouverte.visite.phrase.divin.key, ouverte.phrase.divin.key],
       [DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, DIVIN_DU_MOMENT, TROISIEME],
     )
-    const premier = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(ouverte.visite.enigme.numero).solution })).corps
+    const premier = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(ouverte.visite.enigme).solution })).corps
     // Un mot qu'elle n'avait pas, que d'autres avaient : ni neuf, ni « pas le mot neuf » — celui-là se joue au Divin du moment.
     assert.deepEqual([premier.verdict, premier.motNeuf, premier.pasLeMotNeuf, premier.retrouvee], ['juste', false, undefined, undefined])
     assert.ok(caches.slice(0, 2).includes(premier.visite.mot.index), 'un des deux qui lui manquaient')
@@ -768,7 +780,7 @@ test('une phrase retrouvée par tous, chacun peut la finir avec le Sphinx, mot �
     assert.equal((await finir(lea, DIVIN_DU_MOMENT)).status, 200)
     const reprise = (await leSphinx(banc, lea)).visite
     assert.equal(reprise.divin.key, DIVIN_DU_MOMENT)
-    const dernier = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(reprise.enigme.numero).solution })).corps
+    const dernier = (await geste(banc, lea, { geste: 'repondre', reponse: enigmeDe(reprise.enigme).solution })).corps
     assert.equal(dernier.verdict, 'juste')
     assert.equal(dernier.visite.phrase.legende, legendeDe(DIVIN_DU_MOMENT))
     // Le Sphinx revient de lui-même au Divin du moment, et une phrase finie ne se choisit plus.
@@ -830,7 +842,7 @@ test('qui porte le Divin, ou en a trouvé chaque mot, voit sa phrase retrouvée 
 test('les énigmes que le propriétaire a déjà vues comptent pour vues sur le profil de l’administrateur ; plus rien à lui poser, plus de visite', () => {
   // Les huit et une neuvième : sa seule énigme à voir.
   const neuvieme = enigmesDuSphinx().find(e => !(ENIGMES_DEJA_VUES_DU_PROPRIETAIRE as readonly string[]).includes(e.numero))!
-  const reserve = [...ENIGMES_DEJA_VUES_DU_PROPRIETAIRE.map(enigmeDe), neuvieme]
+  const reserve = [...ENIGMES_DEJA_VUES_DU_PROPRIETAIRE.map(n => enigmesDuSphinx().find(e => e.numero === n)!), neuvieme]
   return avecBanc(midi(26), { enigmesDuSphinx: reserve }, async (banc, horloge) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
     const proprio = await inscrireProfil(banc.url, 'proprio', 'Antoine', '🦉')
@@ -844,7 +856,7 @@ test('les énigmes que le propriétaire a déjà vues comptent pour vues sur le 
     const vues = base(banc, db => db.prepare(`SELECT enigme, etat FROM profile_sphinx WHERE profile_id = ? ORDER BY enigme`).all(idDe(banc, 'proprio')))
     assert.deepEqual(vues, [...ENIGMES_DEJA_VUES_DU_PROPRIETAIRE].sort().map(enigme => ({ enigme, etat: 'vue' })))
     const sienne = (await leSphinx(banc, proprio)).visite
-    assert.equal(sienne.enigme.numero, neuvieme.numero, 'la seule qu’il n’a pas vue')
+    assert.equal(numeroDe(sienne.enigme), neuvieme.numero, 'la seule qu’il n’a pas vue')
     // Comptées pour vues, elles ne sont pas des visites : ce n'est que sa première, une facile si la réserve en a.
     assert.equal((await geste(banc, proprio, { geste: 'chat' })).corps.visite.etat, 'abandonnee')
     // Le lendemain, plus rien à lui poser : pas de visite.
@@ -867,7 +879,7 @@ test('un problème à nombre : son récit et sa question partent, jamais sa rép
     joue(banc, 'lea', jours(20, 26))
     assert.equal((await missions(banc, lea)).sphinx, 'attend')
     const v = (await leSphinx(banc, lea)).visite
-    assert.deepEqual([v.enigme.sorte, v.enigme.numero, v.essaisRestants, v.enigme.vers], ['probleme', PASSEUR.numero, 3, []])
+    assert.deepEqual([v.enigme.sorte, numeroDe(v.enigme), v.essaisRestants, v.enigme.vers], ['probleme', PASSEUR.numero, 3, []])
     assert.deepEqual(v.enigme.probleme, {
       titre: PASSEUR.probleme!.titre,
       recit: PASSEUR.probleme!.recit,
@@ -906,7 +918,7 @@ test('un problème difficile se dit redoutable dans sa visite, sans rien de sa r
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     joue(banc, 'lea', jours(20, 26))
     const v = (await leSphinx(banc, lea)).visite
-    assert.deepEqual([v.enigme.numero, v.enigme.redoutable], [PASSEUR.numero, true])
+    assert.deepEqual([numeroDe(v.enigme), v.enigme.redoutable], [PASSEUR.numero, true])
     for (const champ of ['valeur', 'solution', 'explication', 'bonne']) assert.ok(!JSON.stringify(v).includes(`"${champ}"`), `« ${champ} » avant la fin`)
   }))
 
@@ -926,4 +938,392 @@ test('un problème à choisir se joue d’un seul toucher : une mauvaise proposi
     assert.deepEqual([perdu.corps.visite.enigme.bonne, perdu.corps.visite.enigme.solution], [1, PASSEUR_A_CHOISIR.solution])
     assert.equal(perdu.corps.visite.enigme.explication.length, PASSEUR.probleme!.explication.length, 'perdu, il voit quand même la solution')
     assert.equal(perdu.corps.visite.mot, undefined)
+  }))
+
+// ── Les trois énigmes ─────────────────────────────────────────────────────
+//
+// Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : une
+// manche de trois énigmes entières pour tout le serveur, deux habitués par
+// énigme le premier jour, un de plus chaque jour, trois jours chacune. Éteintes
+// en ligne tant que leurs écrans ne sont pas faits ; le banc les éteint
+// d'office, et ces épreuves les allument (`troisEnigmes`). Les énigmes en vers
+// de la réserve : elles répondent par leurs réponses acceptées.
+
+const troisEnigmes = (debut: number, scenario: Parameters<typeof avecBanc>[2]) => avecBanc(debut, { troisEnigmes: true }, scenario)
+
+/** Les jours de fin septembre et de début octobre 2026, du `premier` au `dernier` de septembre (au-delà de 30, octobre). */
+const joursDe = (premier: number, dernier: number) => Array.from({ length: dernier - premier + 1 }, (_, i) => new Date(Date.UTC(2026, 8, premier + i)).toISOString().slice(0, 10))
+
+/** Des habitués, inscrits et joueurs depuis le 20 septembre, dans l'ordre où ils passeront. */
+async function habitues(banc: Banc, qui: readonly [string, string][]): Promise<Record<string, string>> {
+  const cookies: Record<string, string> = {}
+  for (const [login, nom] of qui) {
+    cookies[login] = await inscrireProfil(banc.url, login, nom, '🦊')
+    joue(banc, login, joursDe(20, 45))
+  }
+  return cookies
+}
+
+/** Son énigme de la manche, telle qu'il la voit. */
+const laSienne = (manche: any) => manche.enigmes.find((e: any) => e.sienne)
+const nomsDes = (e: any) => e.membres.map((m: any) => m.nom)
+const RANGS = ['facile', 'moyenne', 'difficile']
+
+test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de rôle, deux par énigme le premier jour ; la règle se dit jusqu’au bout ; rien d’une réponse avant la fin', () =>
+  troisEnigmes(midi(26), async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+      ['paul', 'Paul'],
+      ['oscar', 'Oscar'],
+    ])
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    joue(banc, 'nina', jours(25, 26))
+    // Nina n'est pas une habituée : ni énigme, ni Sphinx.
+    assert.ok(!('sphinx' in (await missions(banc, nina))))
+    assert.equal((await leSphinx(banc, nina)).manche, undefined)
+
+    // Léa passe la première : la manche s'ouvre, et lui confie une énigme ; le Sphinx surgit pour la lui dire.
+    assert.equal((await missions(banc, c.lea)).sphinx, 'attend')
+    const premiere = await leSphinx(banc, c.lea)
+    const m = premiere.manche
+    assert.equal(premiere.visite, null, 'plus aucune visite seul à seul')
+    assert.deepEqual([m.rang, m.etat, m.resolues, m.enigmes.length, m.divin.key, m.regle], [1, 'ouverte', 0, 3, DIVIN_DU_MOMENT, true])
+    const sienne = laSienne(m)
+    assert.deepEqual([sienne.place, sienne.neuve, sienne.essaisRestants, sienne.places, nomsDes(sienne)], [1, true, 3, 2, ['Léa']])
+    assert.equal(sienne.echeance, Date.UTC(2026, 8, 28, 22), 'trois jours, jusqu’à minuit de Paris')
+    assert.equal(sienne.joursRestants, 3, 'comptés au serveur, aujourd’hui compris')
+    assert.ok(m.enigmes.every((e: any) => e.vers.length > 0), 'toutes se lisent')
+    // Une facile, une moyenne, une difficile, des devinettes et des charades seulement.
+    assert.deepEqual(m.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), [...RANGS].sort())
+    // Rien de leur réponse : ni solution, ni clé, ni numéro, ni lien, ni réponses acceptées.
+    const texte = JSON.stringify(premiere)
+    for (const champ of ['numero', 'solution', 'cle', 'facSimile', 'acceptees', 'presque', 'par', 'mot', 'annonces']) assert.ok(!texte.includes(`"${champ}"`), `« ${champ} » avant la fin`)
+    for (const e of m.enigmes) assert.ok(!texte.toLowerCase().includes(`"${enigmeDe(e).solution.toLowerCase()}"`))
+    rienQueSesMots(premiere, DIVIN_DU_MOMENT, new Set(), 'Léa')
+
+    // À tour de rôle : Tom la deuxième, Inès la troisième, puis Max avec Léa, Zoé avec Tom, Paul avec Inès.
+    const places: Record<string, number> = {}
+    for (const qui of ['tom', 'ines', 'max', 'zoe', 'paul']) {
+      assert.equal((await missions(banc, c[qui])).sphinx, 'attend', qui)
+      places[qui] = laSienne((await leSphinx(banc, c[qui])).manche).place
+    }
+    assert.deepEqual(places, { tom: 2, ines: 3, max: 1, zoe: 2, paul: 3 })
+    // Oscar arrive septième : deux par énigme le premier jour, plus de place pour lui.
+    assert.ok(!('sphinx' in (await missions(banc, c.oscar))))
+    assert.equal((await leSphinx(banc, c.oscar)).manche, undefined)
+    // Léa sait qui a la même que la sienne, et qui a les autres ; elle s'y reconnaît (`toi`), seule.
+    const vue = (await leSphinx(banc, c.lea)).manche
+    assert.deepEqual(vue.enigmes.map(nomsDes), [['Léa', 'Max'], ['Tom', 'Zoé'], ['Inès', 'Paul']])
+    assert.deepEqual(
+      vue.enigmes.flatMap((e: any) => e.membres.filter((m: any) => m.toi).map((m: any) => m.nom)),
+      ['Léa'],
+    )
+
+    // Son arrivée n'entend rien : la règle revient tant qu'elle ne l'a pas écoutée jusqu'au bout.
+    assert.equal((await geste(banc, c.lea, { geste: 'surgir', enigme: sienne.id })).status, 200)
+    assert.equal((await missions(banc, c.lea)).sphinx, 'attend')
+    assert.equal((await leSphinx(banc, c.lea)).manche.regle, true)
+    // Écoutée, il s'épingle ; la règle ne revient plus, son énigme n'est plus neuve.
+    assert.equal((await geste(banc, c.lea, { geste: 'ecouter', enigme: sienne.id })).status, 200)
+    assert.equal((await missions(banc, c.lea)).sphinx, 'epingle')
+    const entendue = (await leSphinx(banc, c.lea)).manche
+    assert.deepEqual([entendue.regle, laSienne(entendue).neuve], [undefined, undefined])
+    // Une page d'avant les trois énigmes, qui ne dit pas laquelle, n'a plus de visite où jouer ; une autre que la sienne ne se répond pas.
+    assert.equal((await geste(banc, c.lea, { geste: 'ecouter' })).status, 404)
+    const deTom = vue.enigmes.find((e: any) => e.place === 2)
+    assert.equal((await geste(banc, c.lea, { geste: 'repondre', enigme: deTom.id, reponse: enigmeDe(deTom).acceptees[0] })).status, 409)
+    assert.equal((await geste(banc, c.lea, { geste: 'chat', enigme: sienne.id })).status, 400, 'pas de langue au chat : elle est à eux deux')
+
+    // Le lendemain, une place de plus par énigme : Oscar rejoint la première, à tour de rôle.
+    horloge.t = midi(27)
+    assert.equal((await missions(banc, c.oscar)).sphinx, 'attend')
+    const chezOscar = (await leSphinx(banc, c.oscar)).manche
+    assert.deepEqual(
+      [laSienne(chezOscar).place, laSienne(chezOscar).places, laSienne(chezOscar).joursRestants, nomsDes(laSienne(chezOscar))],
+      [1, 3, 2, ['Léa', 'Max', 'Oscar']],
+    )
+    // Ses lignes ne sont pas des visites : une manche, trois énigmes en base.
+    assert.deepEqual(
+      base(banc, db => [db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manches`).get(), db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manche_enigmes`).get()]).map((r: any) => r.n),
+      [1, 3],
+    )
+  }))
+
+test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse déjà tentée ne coûte rien ; trouvée, le Sphinx le dit à l’autre une fois, sans dire qui ; les trois, le même mot à tous', () =>
+  troisEnigmes(midi(26), async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+      ['paul', 'Paul'],
+    ])
+    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    const enigmes = (await leSphinx(banc, c.lea)).manche.enigmes
+    const [p1, p2, p3] = enigmes
+    const [e1, e2, e3] = enigmes.map(enigmeDe)
+
+    // Max se trompe : Léa le lit, avec son prénom ; redite par elle, elle ne lui coûte rien.
+    const faux = await geste(banc, c.max, { geste: 'repondre', enigme: p1.id, reponse: 'Une grenouille' })
+    assert.deepEqual([faux.status, faux.corps.verdict, laSienne(faux.corps.manche).essaisRestants], [200, 'faux', 2])
+    const vu = laSienne((await leSphinx(banc, c.lea)).manche)
+    assert.deepEqual(
+      vu.tentatives.map((t: any) => [t.nom, t.texte, t.verdict]),
+      [['Max', 'Une grenouille', 'faux']],
+    )
+    const redite = await geste(banc, c.lea, { geste: 'repondre', enigme: p1.id, reponse: 'la grenouille !' })
+    assert.deepEqual([redite.corps.verdict, redite.corps.dejaDite, laSienne(redite.corps.manche).essaisRestants], ['faux', true, 3], 'déjà tentée par Max')
+    // La même réponse sur une autre énigme, elle, compte : Tom paie la sienne.
+    const ailleurs = await geste(banc, c.tom, { geste: 'repondre', enigme: p2.id, reponse: 'Une grenouille' })
+    assert.deepEqual([ailleurs.corps.dejaDite, laSienne(ailleurs.corps.manche).essaisRestants], [undefined, 2])
+
+    // Léa trouve la leur : sa réponse à ses membres seulement — Tom la voit trouvée, sans la réponse.
+    const juste = await geste(banc, c.lea, { geste: 'repondre', enigme: p1.id, reponse: e1.acceptees[0] })
+    const resolue = laSienne(juste.corps.manche)
+    // Les réponses se comparent sans s'écrire : un échec ne doit jamais en afficher une (le propriétaire joue aussi).
+    assert.deepEqual(
+      [juste.corps.verdict, juste.corps.manche.resolues, resolue.etat, resolue.solution === e1.solution, resolue.numero === e1.numero],
+      ['juste', 1, 'resolue', true, true],
+    )
+    assert.ok(resolue.source.facSimile === e1.facSimile, 'close, son lien part avec sa solution')
+    assert.deepEqual(juste.corps.annonces, [], 'c’est elle qui l’a dite : rien à lui redire')
+    const chezTom = (await leSphinx(banc, c.tom)).manche.enigmes.find((e: any) => e.id === p1.id)
+    assert.deepEqual([chezTom.etat, 'solution' in chezTom, 'numero' in chezTom], ['resolue', false, false], 'les autres la trouveront dans l’album')
+    // Max l'apprend à l'accueil, une fois : sa réponse, et le compte — jamais qui l'a trouvée.
+    horloge.t += 60_000
+    assert.equal((await missions(banc, c.max)).sphinx, 'attend')
+    const chezMax = await leSphinx(banc, c.max)
+    assert.deepEqual(
+      chezMax.annonces.map((a: any) => [a.sorte, a.enigme, a.piece.solution === e1.solution, a.resolues, 'par' in a]),
+      [['trouvee', p1.id, true, 1, false]],
+    )
+    assert.ok(!JSON.stringify(chezMax.annonces).includes('Léa'))
+    await geste(banc, c.max, { geste: 'ecouter', enigme: p1.id })
+    assert.deepEqual([(await missions(banc, c.max)).sphinx, (await leSphinx(banc, c.max)).annonces], ['epingle', undefined])
+
+    // Les deux autres, une minute après : la troisième clôt la manche, et souffle le même mot à tous ses membres.
+    horloge.t += 60_000
+    assert.equal((await geste(banc, c.zoe, { geste: 'repondre', enigme: p2.id, reponse: e2.acceptees[0] })).corps.manche.resolues, 2)
+    const fin = await geste(banc, c.paul, { geste: 'repondre', enigme: p3.id, reponse: e3.acceptees[0] })
+    assert.deepEqual([fin.corps.verdict, fin.corps.manche.etat, fin.corps.manche.resolues], ['juste', 'resolue', 3])
+    const mot = fin.corps.manche.mot.index
+    assert.deepEqual(fin.corps.annonces, [], 'il voit le mot voler à sa réponse')
+    rienQueSesMots(fin.corps, DIVIN_DU_MOMENT, new Set([mot]), 'Paul, à la fin')
+    for (const qui of ['lea', 'tom', 'ines', 'max', 'zoe']) {
+      assert.equal((await missions(banc, c[qui])).sphinx, 'attend', qui)
+      const chezLui = await leSphinx(banc, c[qui])
+      const laFin = chezLui.annonces.find((a: any) => a.sorte === 'fin')
+      assert.deepEqual([laFin.manche, laFin.issue, laFin.mot.index, chezLui.manche.mot.index], [1, 'resolue', mot, mot], qui)
+      assert.deepEqual([chezLui.phrase.siens, chezLui.phrase.parTous], [1, 1], `${qui} : le mot est à lui, compté une fois pour tous`)
+      rienQueSesMots(chezLui, DIVIN_DU_MOMENT, new Set([mot]), qui)
+    }
+    await geste(banc, c.lea, { geste: 'ecouter', enigme: p1.id })
+    assert.ok(!('sphinx' in (await missions(banc, c.lea))), 'dite, puis rien : la suivante vient demain')
+    await banc.redemarrer()
+    assert.equal((await leSphinx(banc, c.lea)).manche.mot.index, mot, 'relue de la base au redémarrage')
+
+    // Le lendemain, une manche neuve, d'autres énigmes.
+    horloge.t = midi(27)
+    assert.equal((await missions(banc, c.tom)).sphinx, 'attend')
+    const suivante = (await leSphinx(banc, c.tom)).manche
+    assert.deepEqual([suivante.rang, suivante.etat, suivante.resolues], [2, 'ouverte', 0])
+    const avant = new Set([e1, e2, e3].map(e => e.numero))
+    assert.ok(suivante.enigmes.every((e: any) => !avant.has(enigmeDe(e).numero)), 'une énigme posée ne revient jamais')
+  }))
+
+test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa réponse à ses membres, une plus facile aux mêmes — ; à court d’essais, tout de suite ; la deuxième remplaçante ratée clôt la manche sans mot', () =>
+  troisEnigmes(midi(26), async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const { lea } = await habitues(banc, [['lea', 'Léa']])
+    await missions(banc, lea)
+    const premiere = laSienne((await leSphinx(banc, lea)).manche)
+    const e0 = enigmeDe(premiere)
+    await geste(banc, lea, { geste: 'ecouter', enigme: premiere.id })
+    // Le 28, elle attend encore.
+    horloge.t = midi(28)
+    assert.equal((await missions(banc, lea)).sphinx, 'epingle')
+    // Le 29, ses trois jours sont passés : le Sphinx dit sa réponse, et en pose une autre, plus facile si possible.
+    horloge.t = midi(29)
+    assert.equal((await missions(banc, lea)).sphinx, 'attend')
+    const lu = await leSphinx(banc, lea)
+    const remplacante = laSienne(lu.manche)
+    const e1 = enigmeDe(remplacante)
+    assert.deepEqual(
+      lu.annonces.map((a: any) => [a.sorte, a.ancienne.solution === e0.solution, a.nouvelle]),
+      [['changee', true, remplacante.id]],
+    )
+    assert.deepEqual([remplacante.place, remplacante.remplacement, remplacante.neuve, remplacante.essaisRestants], [premiere.place, 1, true, 3])
+    assert.ok(RANGS.indexOf(e1.difficulte) <= RANGS.indexOf(e0.difficulte), 'pas plus difficile')
+    assert.notEqual(e1.numero, e0.numero)
+    assert.equal((await geste(banc, lea, { geste: 'repondre', enigme: premiere.id, reponse: e0.acceptees[0] })).status, 409, 'changée, elle ne se répond plus')
+    await geste(banc, lea, { geste: 'ecouter', enigme: remplacante.id })
+
+    // Ses trois essais donnés, une minute après, elle seule membre : changée tout de suite, la deuxième remplaçante à sa place.
+    horloge.t += 60_000
+    let dernier: any
+    for (const r of ['zzz un', 'zzz deux', 'zzz trois']) dernier = await geste(banc, lea, { geste: 'repondre', enigme: remplacante.id, reponse: r })
+    const deuxieme = laSienne(dernier.corps.manche)
+    assert.deepEqual([dernier.corps.verdict, deuxieme.remplacement, deuxieme.essaisRestants], ['faux', 2, 3])
+    assert.deepEqual(
+      dernier.corps.annonces.map((a: any) => [a.sorte, a.ancienne.solution === e1.solution, a.nouvelle]),
+      [['changee', true, deuxieme.id]],
+    )
+
+    // Le 3 octobre, la deuxième remplaçante a passé ses trois jours : la manche s'est close sans mot, le 2 à minuit ;
+    // la suivante s'ouvre aujourd'hui, et Léa apprend la fin de l'autre.
+    horloge.t = midi(33)
+    assert.equal((await missions(banc, lea)).sphinx, 'attend')
+    const apres = await leSphinx(banc, lea)
+    assert.deepEqual(apres.annonces.map((a: any) => [a.sorte, a.manche, a.issue, a.mot]), [['fin', 1, 'abandonnee', undefined]])
+    assert.equal(apres.manche.rang, 2)
+    assert.deepEqual(
+      base(banc, db => db.prepare(`SELECT issue, close_le FROM sphinx_manches WHERE rang = 1`).get()),
+      { issue: 'abandonnee', close_le: Date.UTC(2026, 9, 1, 22) },
+    )
+    assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 0, 'aucun mot')
+  }))
+
+// Allumées en ligne (le choix du propriétaire du 13 décembre 2026, une fois l'album fait) : un serveur démarré sans
+// réglage — comme `index.ts` — pose la manche, et plus aucune visite seul à seul ; celle qui reste ouverte finit d'abord.
+test('les trois énigmes sont allumées en ligne : sans réglage, la manche ; une visite seul à seul encore ouverte finit d’abord sous ses règles', () =>
+  avecBanc(midi(26), { troisEnigmes: undefined }, async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+    ])
+    // Tom avait une visite d'avant-hier, encore ouverte.
+    base(banc, db =>
+      db
+        .prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le) VALUES (?, ?, ?, ?, 'proposee', 0, '[]', ?)`)
+        .run(idDe(banc, 'tom'), septembre(24), EN_VERS[0].numero, DIVIN_DU_MOMENT, midi(24)),
+    )
+    const chezLea = await leSphinx(banc, c.lea)
+    assert.deepEqual([chezLea.visite, chezLea.manche?.rang], [null, 1], 'plus de visite seul à seul : la manche')
+    const chezTom = await leSphinx(banc, c.tom)
+    assert.deepEqual([chezTom.visite?.jour, chezTom.manche], [septembre(24), undefined], 'sa visite d’avant d’abord')
+    // Il donne sa langue au chat : finie aujourd'hui, rien d'autre ce jour-là ; le lendemain, sa place dans la manche.
+    assert.equal((await geste(banc, c.tom, { geste: 'chat' })).status, 200)
+    assert.equal((await leSphinx(banc, c.tom)).manche, undefined)
+    horloge.t = midi(27)
+    const lendemain = await leSphinx(banc, c.tom)
+    assert.deepEqual([lendemain.visite, lendemain.manche?.rang, !!laSienne(lendemain.manche)], [null, 1, true])
+  }))
+
+// Le rattrapage, dans l'album (le choix du propriétaire du 13 décembre 2026) :
+// qui n'était pas de la manche rattrape son mot — ses trois énigmes, seul, ou
+// le mot tout de suite. Sur la phrase inventée : ses mots se comparent ici
+// sans rien dévoiler.
+const rattraper = (banc: Banc, cookie: string, corps: unknown) =>
+  ecrire(banc.url, '/api/joueur/sphinx/rattrapage', corps, cookie).then(async r => ({ status: r.status, corps: (await r.json()) as any }))
+
+/** Une réponse ne dit le mot nulle part — hors des vers et des solutions, qui disent ce qu'ils veulent. */
+function sansLeMot(reponse: unknown, mot: number, ou: string) {
+  const texte = JSON.stringify(reponse, (cle, valeur) => (['vers', 'solution', 'cle', 'tentatives'].includes(cle) ? undefined : valeur))
+  const leMot = motsDeLaLegende(INVENTEE)[mot].texte
+  assert.ok(!new RegExp(`(^|[^\\p{L}])${leMot}([^\\p{L}]|$)`, 'iu').test(texte), `${ou} : le mot n° ${mot} avant qu’il soit à lui`)
+}
+
+test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’album — ses trois énigmes, seul, ou le mot tout de suite ; appris, jamais trouvé', () =>
+  avecBanc(midi(26), { troisEnigmes: true, phraseInventeeDuSphinx: INVENTEE }, async (banc, horloge) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+      ['paul', 'Paul'],
+      ['oscar', 'Oscar'],
+    ])
+    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    // Nina n'est pas une habituée : elle n'aura jamais d'énigme, mais son album rattrape les manches comme les autres.
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    joue(banc, 'nina', jours(25, 26))
+    assert.equal((await leSphinx(banc, nina)).rattrapages, undefined, 'rien à rattraper tant que la manche court')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })).status, 404)
+
+    // La manche se résout, une minute entre chaque réponse.
+    const [p1, p2, p3] = (await leSphinx(banc, c.lea)).manche.enigmes
+    horloge.t += 60_000
+    await geste(banc, c.lea, { geste: 'repondre', enigme: p1.id, reponse: enigmeDe(p1).acceptees[0] })
+    horloge.t += 60_000
+    await geste(banc, c.zoe, { geste: 'repondre', enigme: p2.id, reponse: enigmeDe(p2).acceptees[0] })
+    horloge.t += 60_000
+    const fin = await geste(banc, c.paul, { geste: 'repondre', enigme: p3.id, reponse: enigmeDe(p3).acceptees[0] })
+    const mot: number = fin.corps.manche.mot.index
+    horloge.t += 60_000
+
+    // Ses membres ont le mot : rien à rattraper. Oscar, venu trop tard, et Nina, si.
+    assert.equal((await leSphinx(banc, c.lea)).rattrapages, undefined)
+    const chezNina = await leSphinx(banc, nina)
+    assert.deepEqual(chezNina.rattrapages, [{ manche: 1, divin: { key: DIVIN_DU_MOMENT, nom: chezNina.phrase.divin.nom } }])
+    assert.deepEqual([chezNina.phrase.siens, chezNina.phrase.parTous, chezNina.phrase.mots[mot].texte === undefined], [0, 1, true])
+    assert.equal((await leSphinx(banc, c.oscar)).rattrapages.length, 1)
+
+    // Ouvertes : ses trois énigmes, leurs vers, trois essais chacune — rien de leur réponse, ni le mot.
+    assert.equal((await rattraper(banc, nina, { geste: 'ouvrir' })).status, 400, 'sans manche')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 4, reponse: 'x' })).status, 400)
+    const ouvert = await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })
+    assert.equal(ouvert.status, 200, ouvert.corps.error)
+    const r = ouvert.corps.rattrapage
+    assert.deepEqual(
+      [r.manche, r.divin.key, r.enigmes.map((e: any) => [e.place, e.etat, e.essaisRestants])],
+      [1, DIVIN_DU_MOMENT, [[1, 'ouverte', 3], [2, 'ouverte', 3], [3, 'ouverte', 3]]],
+    )
+    const texte = JSON.stringify(ouvert.corps)
+    for (const champ of ['numero', 'solution', 'facSimile', 'acceptees', 'presque', '"mot"']) assert.ok(!texte.includes(champ.startsWith('"') ? champ : `"${champ}"`), `« ${champ} » avant la fin`)
+    sansLeMot(ouvert.corps, mot, 'ouvertes')
+    const [e1, e2, e3] = r.enigmes.map(enigmeDe)
+    assert.deepEqual([e1.numero, e2.numero, e3.numero], [enigmeDe(p1).numero, enigmeDe(p2).numero, enigmeDe(p3).numero], 'les trois que la manche a trouvées')
+
+    // Une fausse coûte un essai, redite rien ; la troisième la perd, et sa solution se dit.
+    const faux = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'Une grenouille' })
+    assert.deepEqual([faux.corps.verdict, faux.corps.rattrapage.enigmes[0].essaisRestants], ['faux', 2])
+    const redite = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'la grenouille !' })
+    assert.deepEqual([redite.corps.verdict, redite.corps.dejaDite, redite.corps.rattrapage.enigmes[0].essaisRestants], ['faux', true, 2])
+    await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'zzz deux' })
+    // Un redémarrage n'y change rien : ses lignes se relisent.
+    await banc.redemarrer()
+    const perdue = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: 'zzz trois' })
+    const p = perdue.corps.rattrapage.enigmes[0]
+    assert.deepEqual([perdue.corps.verdict, p.etat, p.essaisRestants, p.solution === e1.solution, p.numero === e1.numero], ['perdu', 'perdue', 0, true, true])
+    assert.equal(perdue.corps.mot, undefined, 'deux énigmes encore ouvertes')
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 1, reponse: e1.acceptees[0] })).status, 409, 'finie')
+    sansLeMot(perdue.corps, mot, 'une perdue')
+
+    // Les deux autres trouvées : le mot est à elle, appris — à part des siens, jamais trouvé.
+    const deux = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 2, reponse: e2.acceptees[0] })
+    assert.deepEqual([deux.corps.verdict, deux.corps.rattrapage.enigmes[1].etat, deux.corps.mot], ['juste', 'resolue', undefined])
+    const trois = await rattraper(banc, nina, { manche: 1, geste: 'repondre', place: 3, reponse: e3.acceptees[0] })
+    assert.deepEqual(
+      [trois.corps.verdict, trois.corps.mot.index, trois.corps.mot.texte === motsDeLaLegende(INVENTEE)[mot].texte, trois.corps.phrase.mots[mot].appris, trois.corps.rattrapages],
+      ['juste', mot, true, true, []],
+    )
+    assert.deepEqual(trois.corps.rattrapage.enigmes.map((e: any) => e.etat), ['perdue', 'resolue', 'resolue'])
+    // Ce qui lui manque de chacun a changé : l'aperçu de ceux à qui demander revient refait — six ont le mot, aucun pour elle.
+    assert.deepEqual([trois.corps.phrase.apercuDeQui.combien, trois.corps.phrase.apercuDeQui.pourToi], [6, 0])
+    const apres = await leSphinx(banc, nina)
+    assert.deepEqual([apres.rattrapages, apres.phrase.siens, apres.phrase.appris, apres.phrase.parTous, apres.dejaApparu], [undefined, 0, 1, 1, undefined])
+    assert.equal((await rattraper(banc, nina, { manche: 1, geste: 'ouvrir' })).status, 409, 'son mot, elle le lit')
+    // Les mots de tous ne la comptent pas : six trouveurs, ses membres.
+    assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 6)
+
+    // Oscar ne veut pas chercher : le mot tout de suite, sans une énigme.
+    const vu = await rattraper(banc, c.oscar, { manche: 1, geste: 'voir' })
+    assert.deepEqual([vu.status, vu.corps.mot.index, vu.corps.phrase.mots[mot].appris, vu.corps.rattrapages], [200, mot, true, []])
+    assert.ok(vu.corps.rattrapage.enigmes.every((e: any) => e.etat === 'ouverte' && !('solution' in e)), 'leurs réponses restent au livre')
+
+    // Le lendemain, une manche neuve s'ouvre : la première se rattrape encore, à qui ne l'a pas.
+    horloge.t = midi(27)
+    const jade = await inscrireProfil(banc.url, 'jade', 'Jade', '🐙')
+    assert.equal((await missions(banc, c.tom)).sphinx, 'attend')
+    assert.deepEqual((await leSphinx(banc, jade)).rattrapages.map((x: any) => x.manche), [1])
   }))

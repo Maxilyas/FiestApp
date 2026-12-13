@@ -48,6 +48,28 @@ import { DIVINS } from '../../shared/divins'
 import { AUCUNE_ACTIVITE, type ActiviteDuJour } from '../../shared/missions'
 import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, essaisDe, pourToiDAbord, visagesDe } from '../../shared/sphinx'
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
+import {
+  avancer,
+  choisirLesEnigmesDeLaManche,
+  choisirUneRemplacante,
+  dejaTentee,
+  ecartDeJours,
+  echeanceDe,
+  idDeLEnigme,
+  jourDuRattrapage,
+  lireLesTentatives,
+  manchesManquees,
+  motDeLaManche,
+  placeADonner,
+  placesOuvertes,
+  seRepondEnManche,
+  uneMancheNeuvePeutSOuvrir,
+  type EnigmeLue,
+  type EtatDeLaManche,
+  type MancheLue,
+  type PartDUnMembre,
+  type TentativeLue,
+} from '../src/core/troisEnigmes'
 import { jourAvant } from '../../shared/jour'
 import { hasardDe } from '../../shared/missions'
 
@@ -92,13 +114,14 @@ test('le Sphinx juge sur les réponses acceptées, et une réponse proche brûle
   }
 })
 
-test('la réserve : quatre-vingt-six pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+test('la réserve : deux cent deux pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier.
   const toutes = enigmesDuSphinx().filter(e => e.sorte !== 'probleme')
-  assert.equal(toutes.length, 86)
-  assert.equal(new Set(toutes.map(e => e.numero)).size, 86, 'un numéro chacune')
+  assert.equal(toutes.length, 202)
+  assert.equal(new Set(toutes.map(e => e.numero)).size, 202, 'un numéro chacune')
   assert.deepEqual(
     { enigme: toutes.filter(e => e.sorte === 'enigme').length, charade: toutes.filter(e => e.sorte === 'charade').length },
-    { enigme: 55, charade: 31 },
+    { enigme: 126, charade: 76 },
   )
   for (const e of toutes) {
     assert.ok(e.vers.length > 0 && e.solution && e.acceptees.length > 0, e.numero)
@@ -704,4 +727,228 @@ test('un problème sur trois est redoutable, passé ses premières visites ; les
   assert.ok(enVers > 0.17 && enVers < 0.23, `énigmes en vers : ${enVers.toFixed(3)} de difficiles`)
   // Ses premières visites, un problème facile quand même.
   for (let i = 0; i < 50; i++) assert.equal(choisirLEnigme(trois('probleme'), new Set(), VISITES_FACILES - 1, hasardDe(`f|${i}`))?.difficulte, 'facile')
+})
+
+// ── Les trois énigmes ───────────────────────────────────────────────────────
+//
+// Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : une
+// manche de trois énigmes entières pour tout le serveur, deux habitués par
+// énigme le premier jour, un de plus chaque jour, trois jours chacune. Des
+// pièces inventées : aucune réponse de la réserve ici.
+
+/** Midi (Paris) d'un jour de septembre 2026 — au-delà du 30, d'octobre. */
+const aMidi = (jour: number) => Date.UTC(2026, 8, jour, 10)
+/** Une pièce inventée, sur le modèle d'une de la réserve : sa solution est sa seule réponse acceptée. */
+const piece = (numero: string, difficulte: Enigme['difficulte'], solution: string, sorte: Enigme['sorte'] = 'enigme'): Enigme => ({
+  ...enigme('32'),
+  numero,
+  difficulte,
+  sorte,
+  solution,
+  acceptees: [solution],
+  presque: [],
+})
+/** Une énigme de la manche 1, ouverte le 26 septembre 2026. */
+const lue = (place: number, generation: number, e: Partial<EnigmeLue> = {}): EnigmeLue => ({
+  id: idDeLEnigme(1, place, generation),
+  manche: 1,
+  place,
+  generation,
+  enigme: `p${place}${generation}`,
+  recue: null,
+  recueLe: null,
+  closeLe: null,
+  issue: null,
+  par: null,
+  ...e,
+})
+const membre = (profileId: string, enigme: number, jour = 26, p: Partial<PartDUnMembre> = {}): PartDUnMembre => ({
+  profileId,
+  enigme,
+  recueLe: aMidi(jour),
+  essais: 0,
+  tentatives: [],
+  ecouteeLe: null,
+  ...p,
+})
+const manche = (enigmes: EnigmeLue[], parts: PartDUnMembre[] = [], m: Partial<MancheLue> = {}): EtatDeLaManche => ({
+  manche: { rang: 1, ouverte: '2026-09-26', ouverteLe: aMidi(26), closeLe: null, issue: null, divin: null, mot: null, ...m },
+  enigmes,
+  parts,
+  posees: new Set(enigmes.map(e => e.enigme)),
+})
+const recue = (jour: number) => ({ recue: jourAvant('2026-09-26', 26 - jour), recueLe: aMidi(jour) })
+/** Trois énigmes neuves : la première reçue le 26, les autres personne encore. */
+const troisNeuves = () => [lue(0, 0, recue(26)), lue(1, 0), lue(2, 0)]
+
+test('les trois énigmes : trois jours jusqu’à minuit (Paris) ; deux places le premier jour, une de plus chaque jour, quatre au plus', () => {
+  // Reçue le samedi 26, changée le mardi 29 à minuit de Paris (22 h en temps universel, l'heure d'été).
+  assert.equal(echeanceDe({ recue: '2026-09-26' }), Date.UTC(2026, 8, 28, 22))
+  assert.equal(echeanceDe({ recue: null }), null, 'personne ne l’a encore : elle attend')
+  assert.equal(ecartDeJours('2026-10-24', '2026-10-26'), 2, 'le changement d’heure n’y change rien')
+  assert.equal(ecartDeJours('2026-09-27', '2026-09-26'), -1)
+  // Sa place ouverte le 26 : deux ce jour-là, trois le 27, quatre le 28, et pas plus ; avant, aucune.
+  const places = (jour: string) => placesOuvertes('2026-09-26', '2026-09-20', jour)
+  assert.deepEqual(['2026-09-25', '2026-09-26', '2026-09-27', '2026-09-28', '2026-10-10'].map(places), [0, 2, 3, 4, 4])
+  // Personne ne l'a encore : ses places comptent du jour de la manche.
+  assert.deepEqual([placesOuvertes(null, '2026-09-26', '2026-09-26'), placesOuvertes(null, '2026-09-26', '2026-09-27')], [2, 3])
+})
+
+test('une manche neuve : une facile, une moyenne, une difficile, jamais vues, jamais un problème, jamais deux qui se répondent — mêlées sur leur graine', () => {
+  const reserve = [
+    piece('f1', 'facile', 'alpha'),
+    piece('f2', 'facile', 'beta', 'charade'),
+    piece('m1', 'moyenne', 'gamma'),
+    piece('d1', 'difficile', 'delta'),
+    piece('d2', 'difficile', 'epsilon', 'charade'),
+    PASSEUR,
+  ]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(['f1']), hasardDe(`manche|${i}`))!
+    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['difficile', 'facile', 'moyenne'])
+    assert.ok(!choisies.some(e => e.numero === 'f1'), 'déjà vue de quelqu’un')
+    assert.ok(choisies.every(seRepondEnManche), 'des devinettes et des charades seulement')
+  }
+  // Deux serveurs, la même graine : les mêmes, dans le même ordre ; d'une graine à l'autre, la facile change de place.
+  const numeros = (graine: string) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(graine))!.map(e => e.numero)
+  assert.deepEqual(numeros('manche|7'), numeros('manche|7'))
+  const premieres = new Set(Array.from({ length: 30 }, (_, i) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(`m|${i}`))![0].difficulte))
+  assert.ok(premieres.size >= 2, 'la première arrivée n’a pas toujours la facile')
+  // Une difficulté qui manque se remplace par une autre ; deux qui se répondent ne vont jamais ensemble.
+  const sansDifficile = [piece('a', 'facile', 'un'), piece('b', 'moyenne', 'deux'), piece('c', 'facile', 'un'), piece('d', 'moyenne', 'trois')]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(sansDifficile, new Set(), hasardDe(`s|${i}`))!
+    assert.equal(choisies.length, 3)
+    assert.ok(!(choisies.some(e => e.numero === 'a') && choisies.some(e => e.numero === 'c')), 'la même réponse : jamais ensemble')
+  }
+  // Moins de trois à poser : pas de manche.
+  assert.equal(choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'm1', 'd1']), hasardDe('x')), null)
+  assert.ok(enigmesDuSphinx().filter(seRepondEnManche).length >= 80, 'la réserve livrée : de quoi tenir des semaines')
+})
+
+test('la remplaçante : plus facile si possible, jamais vue, jamais une qui se répond avec les autres énigmes de la manche', () => {
+  const reserve = [piece('f', 'facile', 'alpha'), piece('m', 'moyenne', 'beta'), piece('d', 'difficile', 'gamma'), PASSEUR]
+  const remplacer = (difficulte: Enigme['difficulte'], posees: string[] = [], voisines: Enigme[] = []) =>
+    choisirUneRemplacante(reserve, new Set(posees), difficulte, voisines, hasardDe('r'))?.numero ?? null
+  assert.equal(remplacer('difficile'), 'm', 'une marche plus bas')
+  assert.equal(remplacer('difficile', ['m']), 'f', 'sinon deux')
+  assert.equal(remplacer('difficile', ['m', 'f']), 'd', 'sinon la même difficulté')
+  assert.equal(remplacer('moyenne'), 'f')
+  assert.equal(remplacer('facile'), 'f')
+  assert.equal(remplacer('facile', ['f']), 'm', 'sinon une autre')
+  assert.equal(remplacer('moyenne', [], [piece('v', 'difficile', 'alpha')]), 'm', 'pas celle qui a la réponse d’une voisine')
+  assert.equal(remplacer('facile', ['f', 'm', 'd']), null, 'plus rien : la manche se clôt')
+})
+
+test('le temps passe : changée à minuit au bout de trois jours, ou dès que tous ses membres ont épuisé leurs essais — la remplaçante aux mêmes membres, leurs essais neufs', () => {
+  const remplacer = (e: EnigmeLue) => `r${e.id}`
+  const parts = [membre('lea', 100, 26, { essais: 2 }), membre('tom', 100, 26)]
+  // Le 28, rien ; le 29 au matin, ses trois jours sont passés depuis minuit.
+  assert.deepEqual(avancer(manche(troisNeuves(), parts), aMidi(28), remplacer).changements, [])
+  const { etat, changements, abandon } = avancer(manche(troisNeuves(), parts), aMidi(29), remplacer)
+  const minuit = Date.UTC(2026, 8, 28, 22)
+  assert.equal(abandon, undefined)
+  assert.deepEqual(changements.map(c => [c.ancienne, c.closeLe, c.remplacante?.id, c.remplacante?.enigme, c.remplacante?.recue]), [[100, minuit, 101, 'r100', '2026-09-29']])
+  assert.deepEqual(
+    etat.parts.filter(p => p.enigme === 101).map(p => [p.profileId, p.essais, p.recueLe]),
+    [
+      ['lea', 0, minuit],
+      ['tom', 0, minuit],
+    ],
+    'ses membres la gardent, leurs essais neufs',
+  )
+  assert.ok(etat.posees.has('r100'))
+  assert.equal(etat.enigmes.find(e => e.id === 100)?.issue, 'changee')
+  // Une énigme que personne n'a reçue ne change jamais ; une résolue non plus.
+  const resolue = [lue(0, 0, { ...recue(26), issue: 'resolue', closeLe: aMidi(27) }), lue(1, 0), lue(2, 0)]
+  assert.deepEqual(avancer(manche(resolue, parts), aMidi(60), remplacer).changements, [])
+  // Tous ses essais épuisés : changée tout de suite, à l'instant de la dernière réponse fausse.
+  const faux = (le: number): TentativeLue => ({ texte: 'non', lue: 'non', verdict: 'faux', le })
+  const epuises = [membre('lea', 100, 26, { essais: 3, tentatives: [faux(aMidi(27))] }), membre('tom', 100, 26, { essais: 3, tentatives: [faux(aMidi(27) + 5)] })]
+  assert.deepEqual(
+    avancer(manche(troisNeuves(), epuises), aMidi(27) + 10, remplacer).changements.map(c => [c.ancienne, c.closeLe]),
+    [[100, aMidi(27) + 5]],
+  )
+  assert.deepEqual(avancer(manche(troisNeuves(), [epuises[0], membre('tom', 100)]), aMidi(27) + 10, remplacer).changements, [], 'Tom a encore ses essais')
+})
+
+test('le temps passe : oubliée, une remplaçante change à son tour ; la deuxième remplaçante pas trouvée clôt la manche sans mot', () => {
+  const remplacer = (e: EnigmeLue) => `r${e.id}`
+  const { etat, changements, abandon } = avancer(manche(troisNeuves(), [membre('lea', 100)]), aMidi(40), remplacer)
+  // Le 29, le 2 octobre, le 5 octobre, chaque fois à minuit de Paris.
+  const minuits = [Date.UTC(2026, 8, 28, 22), Date.UTC(2026, 9, 1, 22), Date.UTC(2026, 9, 4, 22)]
+  assert.deepEqual(
+    changements.map(c => [c.ancienne, c.closeLe, c.remplacante?.id ?? null]),
+    [
+      [100, minuits[0], 101],
+      [101, minuits[1], 102],
+      [102, minuits[2], null],
+    ],
+  )
+  assert.deepEqual(abandon, { rang: 1, closeLe: minuits[2] })
+  assert.deepEqual([etat.manche?.issue, etat.manche?.closeLe], ['abandonnee', minuits[2]])
+  // Plus aucune pièce à poser : la manche se clôt dès la première.
+  const sansPiece = avancer(manche(troisNeuves(), [membre('lea', 100)]), aMidi(29), () => null)
+  assert.deepEqual([sansPiece.changements.length, sansPiece.abandon?.closeLe], [1, minuits[0]])
+  // Close, rien ne bouge plus.
+  assert.deepEqual(avancer(etat, aMidi(60), remplacer).changements, [])
+})
+
+test('la place d’un habitué : à son arrivée, à tour de rôle ; les nouveaux d’abord — qui a trouvé vient après, sur une place ouverte depuis hier ; jamais deux à la fois', () => {
+  const neuve = () => [lue(0, 0), lue(1, 0), lue(2, 0)]
+  const jour26 = '2026-09-26'
+  // À tour de rôle : la moins tenue, puis la première.
+  assert.equal(placeADonner(manche(neuve()), 'lea', jour26, aMidi(26)), 100)
+  assert.equal(placeADonner(manche(neuve(), [membre('lea', 100)]), 'tom', jour26, aMidi(26)), 110)
+  assert.equal(placeADonner(manche(neuve(), [membre('lea', 100), membre('tom', 110), membre('ines', 120)]), 'zoe', jour26, aMidi(26)), 100)
+  // Le premier jour, deux par énigme : six habitués, plus de place ; le lendemain, une de plus chacune.
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => membre(id, idDeLEnigme(1, i % 3, 0)))
+  const pleines = [lue(0, 0, recue(26)), lue(1, 0, recue(26)), lue(2, 0, recue(26))]
+  assert.equal(placeADonner(manche(pleines, six), 'zoe', jour26, aMidi(26)), null)
+  assert.equal(placeADonner(manche(pleines, six), 'zoe', '2026-09-27', aMidi(27)), 100)
+  // Déjà dans une énigme ouverte : rien de plus.
+  assert.equal(placeADonner(manche(pleines, six), 'a', '2026-09-27', aMidi(27)), null)
+  // Léa a trouvé la sienne : pas le jour où elle l'a reçue ; le lendemain, une place ouverte depuis hier.
+  const trouvee = [lue(0, 0, { ...recue(26), issue: 'resolue', closeLe: aMidi(26) + 1 }), lue(1, 0, recue(26)), lue(2, 0, recue(27))]
+  const parts = [membre('lea', 100), membre('tom', 100), membre('ines', 110), membre('max', 120, 27)]
+  assert.equal(placeADonner(manche(trouvee, parts), 'lea', jour26, aMidi(26)), null)
+  assert.equal(placeADonner(manche(trouvee, parts), 'lea', '2026-09-27', aMidi(27)), 110, 'la place d’hier — pas celle qui s’ouvre aujourd’hui')
+  assert.equal(placeADonner(manche(trouvee, parts), 'zoe', '2026-09-27', aMidi(27)), 110, 'un nouveau prend la moins tenue')
+  assert.equal(placeADonner(manche(trouvee, [...parts, membre('zoe', 110, 27)]), 'lea', '2026-09-27', aMidi(27)), null, 'la place d’hier prise, celle du jour attend un nouveau')
+  // Une énigme due à changer ne prend personne ; une manche close non plus.
+  assert.equal(placeADonner(manche(pleines, six), 'zoe', '2026-09-29', aMidi(29)), null)
+  assert.equal(placeADonner(manche(neuve(), [], { closeLe: aMidi(26), issue: 'resolue' }), 'zoe', jour26, aMidi(26)), null)
+})
+
+test('l’album rattrape les manches dont il n’a pas le mot — jamais un mot qu’il connaît déjà', () => {
+  const resolues = [
+    { rang: 1, divin: 'dv:osiris', mot: 4 },
+    { rang: 2, divin: 'dv:osiris', mot: 7 },
+    { rang: 3, divin: 'dv:hecate', mot: 2 },
+  ]
+  const connus = new Set(['dv:osiris|7'])
+  assert.deepEqual(
+    manchesManquees(resolues, (divin, mot) => connus.has(`${divin}|${mot}`)).map(m => m.rang),
+    [1, 3],
+  )
+  assert.deepEqual(manchesManquees(resolues, () => true), [], 'il les a tous')
+  assert.equal(jourDuRattrapage(12, 0), 'rattrapage:12:0')
+})
+
+test('une manche neuve le lendemain de la fin de la précédente ; le mot de tous, un que personne n’a ; une réponse déjà tentée sur la même énigme ; les tentatives se lisent avec méfiance', () => {
+  const ouverte: MancheLue = { rang: 1, ouverte: '2026-09-26', ouverteLe: aMidi(26), closeLe: null, issue: null, divin: null, mot: null }
+  assert.equal(uneMancheNeuvePeutSOuvrir(null, '2026-09-26'), true, 'la toute première')
+  assert.equal(uneMancheNeuvePeutSOuvrir(ouverte, '2026-09-30'), false, 'une à la fois')
+  for (const issue of ['resolue', 'abandonnee'] as const) {
+    const close = { ...ouverte, closeLe: aMidi(28), issue }
+    assert.deepEqual([uneMancheNeuvePeutSOuvrir(close, '2026-09-28'), uneMancheNeuvePeutSOuvrir(close, '2026-09-29')], [false, true], issue)
+  }
+  assert.equal(motDeLaManche([1, 4, 6], new Set([1, 6]), hasardDe('m')), 4)
+  assert.equal(motDeLaManche([1, 4], new Set([1, 4]), hasardDe('m')), null, 'tous trouvés : la phrase est retrouvée')
+  const tentative: TentativeLue = { texte: 'La lune', lue: 'lune', verdict: 'faux', le: 1 }
+  const parts = [membre('tom', 100, 26, { essais: 1, tentatives: [tentative] }), membre('ines', 110, 26, { tentatives: [{ ...tentative, lue: 'soleil' }] })]
+  assert.deepEqual(dejaTentee(parts, 100, 'lune'), tentative)
+  assert.equal(dejaTentee(parts, 100, 'soleil'), undefined, 'tentée sur une autre énigme : elle compte')
+  assert.deepEqual(lireLesTentatives([tentative, { texte: 'x' }, 'lune', null, { ...tentative, verdict: 'juste' }]), [tentative])
+  assert.deepEqual(lireLesTentatives('{}'), [])
 })

@@ -3,8 +3,24 @@
 // Tout le monde le connaît : les épreuves et les photos le posent sans rien
 // gâcher au propriétaire, qui joue aussi. Jamais dans la réserve livrée
 // (`server/content/sphinx/problemes.json`), seulement au banc
-// (`enigmesDuSphinx`), en ses deux formes de réponse.
+// (`enigmesDuSphinx`), en ses deux formes de réponse. Et de quoi retrouver la
+// pièce qu'une visite pose (`laPieceDe`).
 import type { Enigme, ProblemeDeLaReserve } from '../src/core/sphinx'
+
+/**
+ * La pièce qu'une visite pose, retrouvée dans une réserve par ce que la page en reçoit — ses vers, ou le titre et la
+ * question de son problème. Son numéro ne part qu'une fois la visite close : avec le recueil, il menait à la page du
+ * livre, et le livre a sa clé (le 9 décembre 2026). Les épreuves s'en servent pour y répondre.
+ */
+export function laPieceDe(vue: { vers: readonly string[]; probleme?: { titre: string; question: string } }, reserve: readonly Enigme[]): Enigme {
+  const piece = reserve.find(e =>
+    vue.probleme
+      ? e.probleme?.titre === vue.probleme.titre && e.probleme.question === vue.probleme.question
+      : e.vers.length > 0 && e.vers.join('\n') === vue.vers.join('\n'),
+  )
+  if (!piece) throw new Error('La pièce de cette visite n’est pas dans la réserve du banc.')
+  return piece
+}
 
 const RECIT = [
   'Un passeur doit faire traverser la rivière à un loup, une chèvre et un chou.',

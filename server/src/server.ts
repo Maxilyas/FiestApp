@@ -174,6 +174,12 @@ export interface QuizServerOptions {
    */
   phraseInventeeDuSphinx?: string
   /**
+   * Les trois énigmes du Sphinx (`core/troisEnigmes.ts`, le plan du 13 décembre 2026) : allumées en ligne
+   * (`TROIS_ENIGMES_EN_LIGNE`) ; le banc les éteint d'office, pour les épreuves des visites seul à seul, et les
+   * siennes les allument.
+   */
+  troisEnigmes?: boolean
+  /**
    * Le jeton de la routine qui remplit la réserve du quiz du jour
    * (`RESERVE_TOKEN`, `quizDuJour.ts`). Absent : la porte n'existe pas, et
    * la réserve se remplit à la main.
@@ -666,6 +672,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     ...(opts.tirageDuSphinx && { tirage: opts.tirageDuSphinx }),
     ...(opts.enigmesDuSphinx && { enigmes: opts.enigmesDuSphinx }),
     ...(opts.phraseInventeeDuSphinx && { phraseInventee: opts.phraseInventeeDuSphinx }),
+    ...(opts.troisEnigmes !== undefined && { troisEnigmes: opts.troisEnigmes }),
   })
   // Le classement des collectionneurs : le relevé de tous en fond, gardé dans `meta`, et la fiche de chacun à sa visite —
   // il ne lit que ce que les trois magasins savent déjà dire, et le Cabinet par les trophées qu'il a rangés.

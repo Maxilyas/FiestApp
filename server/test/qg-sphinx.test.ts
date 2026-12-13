@@ -17,7 +17,7 @@ import { legendeDe } from '../src/core/divins'
 import { ENIGMES_DEJA_VUES_DU_PROPRIETAIRE, ORDRE_DU_SPHINX, enigmesDuSphinx, motsDeLaLegende, normaliser, type Enigme } from '../src/core/sphinx'
 import { JOURS_DU_SPHINX_AU_QG, type PageDuSphinxAuQg, type ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
 import type { EtatDeLaMaintenance } from '../../shared/maintenance'
-import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
+import { PASSEUR, PASSEUR_A_CHOISIR, laPieceDe } from './passeur'
 
 ProfileStore.tirageEclat = () => false
 
@@ -78,6 +78,8 @@ async function avecBanc(debut: number, reglages: Parameters<typeof demarrer>[0],
 }
 
 const enigmeDe = (numero: string): Enigme => enigmesDuSphinx().find(e => e.numero === numero)!
+/** Le numéro de la pièce d'une visite ouverte, retrouvée par ses vers : la page ne le reçoit qu'une fois la visite close. */
+const numeroDe = (vue: Parameters<typeof laPieceDe>[0]) => laPieceDe(vue, [...enigmesDuSphinx(), PASSEUR, PASSEUR_A_CHOISIR]).numero
 
 /** Ce qu'une énigme ne doit jamais laisser lire hors de son geste : sa solution, sa clé, ses réponses acceptées et brûlantes. */
 const sesReponses = (e: Enigme) => [e.solution, ...(e.cle ? [e.cle] : []), ...e.acceptees, ...e.presque].map(normaliser).filter(r => r.length > 2)
@@ -90,7 +92,7 @@ const contient = (texte: string, mot: string) => ` ${normaliser(texte)} `.includ
  * pour toutes les énigmes, que chaque épreuve compare mot pour mot — : leurs valeurs ne se cherchent pas (un mot
  * ordinaire de la phrase peut être la réponse d'une énigme).
  */
-const CODES = new Set(['sorte', 'difficulte', 'aToi', 'jour', 'aujourdhui', 'numero', 'key', 'error'])
+const CODES = new Set(['sorte', 'difficulte', 'aToi', 'jour', 'aujourdhui', 'numero', 'key', 'error', 'etat', 'issue', 'ouverte'])
 
 /**
  * Aucun champ qui porterait un secret, et dans le texte de la page — ses
@@ -132,8 +134,8 @@ test('la page du Sphinx au QG compte tout et ne dit rien : ni une réponse, ni u
 
     // Zoé n'est pas une habituée ; Léa et Tom le sont, et chacun a sa visite.
     for (const c of [lea, tom, zoe]) assert.equal((await lire(banc, c, '/api/joueur/missions')).status, 200)
-    const deLea = (await lire(banc, lea, '/api/joueur/sphinx')).corps.visite.enigme.numero as string
-    const deTom = (await lire(banc, tom, '/api/joueur/sphinx')).corps.visite.enigme.numero as string
+    const deLea = numeroDe((await lire(banc, lea, '/api/joueur/sphinx')).corps.visite.enigme)
+    const deTom = numeroDe((await lire(banc, tom, '/api/joueur/sphinx')).corps.visite.enigme)
     const juste = await faire(banc, lea, '/api/joueur/sphinx', { geste: 'repondre', reponse: enigmeDe(deLea).solution })
     assert.equal(juste.corps.verdict, 'juste')
     assert.equal((await faire(banc, tom, '/api/joueur/sphinx', { geste: 'chat' })).corps.verdict, 'abandon')
@@ -191,7 +193,7 @@ test('« Voir la réponse » la rend, la range pour vue sur le profil de l’adm
     const admin2 = await connexionAnimateur(banc.url)
 
     // Sa visite du jour : la réponse de son énigme ne se lit pas ici tant qu'elle est ouverte.
-    const sienne = (await lire(banc, proprio, '/api/joueur/sphinx')).corps.visite.enigme.numero as string
+    const sienne = numeroDe((await lire(banc, proprio, '/api/joueur/sphinx')).corps.visite.enigme)
     const autre = neuves.find(e => e.numero !== sienne)!.numero
     let page = await laPage(banc, admin2)
     assert.equal(page.profil, true)
@@ -340,4 +342,103 @@ test('la ligne du Sphinx de la maintenance s’ouvre à ses testeurs : bientôt 
     // Ouvert à tous : Bob aussi.
     assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
     assert.equal((await lire(banc, bob, '/api/joueur/missions')).corps.sphinx, 'attend')
+  }))
+
+// Les trois énigmes au QG (le 13 décembre 2026, « Fais le QG de la manche ») : chaque manche place par place, en comptes —
+// membres, essais, jours —, jamais qui, ni une réponse, ni le mot soufflé ; et la réponse d'une énigme qui se joue encore
+// ne se lit pas ici, ni celle de la sienne.
+test('les trois énigmes au QG : la manche place par place, en comptes ; sa réponse ne se lit pas tant qu’elle se joue ; close, son Divin et ce que l’album a rattrapé', () =>
+  avecBanc(midi(26), { troisEnigmes: true }, async (banc, horloge) => {
+    const admin = await connexionAnimateur(banc.url)
+    assert.equal((await ecrire(banc.url, '/api/admin/maintenance/pages/sphinx', { etat: 'ouverte' }, admin, 'PUT')).status, 200)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const tom = await inscrireProfil(banc.url, 'tom', 'Tom', '🐻')
+    const proprio = await inscrireProfil(banc.url, 'proprio', 'Antoine', '🦉')
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    for (const login of ['lea', 'tom', 'proprio']) joue(banc, login, 22, 26)
+    base(banc, db => db.prepare(`UPDATE accounts SET profile_id = ? WHERE role = 'admin'`).run(idDe(banc, 'proprio')))
+    await banc.redemarrer()
+    const admin2 = await connexionAnimateur(banc.url)
+
+    // Léa, Tom, puis le propriétaire passent : chacun sa place.
+    for (const c of [lea, tom, proprio]) assert.equal((await lire(banc, c, '/api/joueur/missions')).corps.sphinx, 'attend')
+    const sienne = async (c: string) => (await lire(banc, c, '/api/joueur/sphinx')).corps.manche.enigmes.find((e: any) => e.sienne)
+    const [deLea, deTom, duProprio] = [await sienne(lea), await sienne(tom), await sienne(proprio)]
+    const numeros = [deLea, deTom, duProprio].map(numeroDe)
+    horloge.t += 60_000
+    assert.equal((await faire(banc, tom, '/api/joueur/sphinx', { geste: 'repondre', enigme: deTom.id, reponse: 'zzz une' })).corps.verdict, 'faux')
+
+    let page = await laPage(banc, admin2)
+    rienDeSecret(page, EN_VERS, 'la page, la manche en jeu')
+    assert.ok(!JSON.stringify(page).includes('"mot"'), 'jamais le mot d’une manche')
+    const m = page.manches![0]
+    assert.deepEqual([page.manches!.length, m.rang, m.issue, m.close, m.membres, m.divin], [1, 1, null, null, 3, null])
+    assert.deepEqual(
+      m.enigmes.map(e => [e.place, e.remplacement, e.etat, e.membres, e.places, e.joursRestants, e.essais, e.tentatives]),
+      [
+        [1, 0, 'en-jeu', 1, 2, 3, 0, 0],
+        [2, 0, 'en-jeu', 1, 2, 3, 1, 1],
+        [3, 0, 'en-jeu', 1, 2, 3, 0, 0],
+      ],
+    )
+    assert.deepEqual(
+      m.enigmes.map(e => e.numero),
+      numeros,
+    )
+    // Énigme par énigme : la manche qui les a posées, en jeu ; la sienne, « la tienne, en cours ».
+    const ligne = (n: string) => page.enigmes.find(e => e.numero === n)!
+    assert.deepEqual(
+      numeros.map(n => [ligne(n).manche, ligne(n).enJeu, ligne(n).aToi]),
+      [
+        [1, true, null],
+        [1, true, null],
+        [1, true, 'en-cours'],
+      ],
+    )
+    // Leur réponse ne se lit pas ici : la sienne, ni celle d'une autre, qu'il pourrait recevoir demain.
+    for (const n of numeros) {
+      const refus = await voirLaReponse(banc, admin2, n)
+      assert.deepEqual([refus.status, refus.corps], [409, { error: 'Elle se joue en ce moment dans une manche : sa réponse se lira ici une fois l’énigme close.' }], `l’énigme n° ${n}`)
+    }
+
+    // Les trois trouvées : la manche close, son Divin — jamais son mot.
+    for (const [c, e, n] of [
+      [lea, deLea, numeros[0]],
+      [tom, deTom, numeros[1]],
+      [proprio, duProprio, numeros[2]],
+    ] as const) {
+      horloge.t += 60_000
+      assert.equal((await faire(banc, c, '/api/joueur/sphinx', { geste: 'repondre', enigme: e.id, reponse: enigmeDe(n).acceptees[0] })).corps.verdict, 'juste')
+    }
+    // Nina, qui n'en était pas, en rattrape une dans son album et la perd.
+    horloge.t += 60_000
+    for (const r of ['zzz un', 'zzz deux', 'zzz trois']) assert.equal((await faire(banc, nina, '/api/joueur/sphinx/rattrapage', { manche: 1, geste: 'repondre', place: 1, reponse: r })).status, 200)
+    page = await laPage(banc, admin2)
+    rienDeSecret(page, EN_VERS, 'la page, la manche close')
+    assert.ok(!JSON.stringify(page).includes('"mot"'), 'jamais le mot d’une manche')
+    const close = page.manches![0]
+    assert.deepEqual(
+      [close.issue, close.close !== null, close.divin?.key, close.membres, close.rattrapees],
+      ['resolue', true, ORDRE_DU_SPHINX[0], 3, { trouvees: 0, perdues: 1 }],
+    )
+    assert.deepEqual(
+      close.enigmes.map(e => [e.etat, e.places, e.joursRestants]),
+      [
+        ['resolue', undefined, undefined],
+        ['resolue', undefined, undefined],
+        ['resolue', undefined, undefined],
+      ],
+    )
+    assert.deepEqual(
+      numeros.map(n => [ligne(n).manche, page.enigmes.find(e => e.numero === n)!.enJeu, page.enigmes.find(e => e.numero === n)!.aToi]),
+      [
+        [1, undefined, null],
+        [1, undefined, null],
+        [1, undefined, 'vue'],
+      ],
+    )
+    // Close, sa réponse se lit — et se range pour vue, comme toute autre.
+    const lue = await voirLaReponse(banc, admin2, numeros[0])
+    assert.equal(lue.status, 200, lue.corps.error)
+    assert.ok((lue.corps as ReponseDuSphinxAuQg).solution === enigmeDe(numeros[0]).solution)
   }))

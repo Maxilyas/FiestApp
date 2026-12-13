@@ -45,7 +45,18 @@ import type { Envie } from '../../shared/envie'
 import type { NouveautesDeLaLoge, VusDeLaLoge } from '../../shared/piecesDeLaLoge'
 import type { MissionsDuJour } from '../../shared/missions'
 import type { CoffreOuvert } from '../../shared/coffre'
-import type { GesteDuSphinx, InscriptionDuSphinx, LeSphinx, PhraseAFinirDuSphinx, PhraseLueDuSphinx, QuiADesMotsDUnePhrase, VerdictDuSphinx } from '../../shared/sphinx'
+import type {
+  GesteDuRattrapage,
+  GesteDuSphinx,
+  InscriptionDuSphinx,
+  LeSphinx,
+  PhraseAFinirDuSphinx,
+  PhraseLueDuSphinx,
+  QuiADesMotsDUnePhrase,
+  VerdictDeLaManche,
+  VerdictDuRattrapage,
+  VerdictDuSphinx,
+} from '../../shared/sphinx'
 import type { DivinsDeTous, LegendeLue } from '../../shared/divins'
 import type { PageDuSphinxAuQg, ReponseDuSphinxAuQg } from '../../shared/qgSphinx'
 import type { PageDuPuitsAuQg, ReponsesContesteesAuQg, ReponseTrancheeAuQg } from '../../shared/qgPuits'
@@ -509,6 +520,12 @@ export const api = {
      */
     gesteDuSphinx: (geste: GesteDuSphinx, reponse?: string) =>
       req<VerdictDuSphinx>('/api/joueur/sphinx', { method: 'POST', body: JSON.stringify(reponse === undefined ? { geste } : { geste, reponse }) }),
+    /**
+     * Un geste sur une énigme de la manche des trois énigmes (`{ geste, enigme, reponse? }`) : l'écouter — la règle, ce
+     * qu'il avait à apprendre —, la remettre à plus tard, ou y répondre. Pas de reprise au réveil, comme une visite.
+     */
+    gesteDeLaManche: (geste: GesteDuSphinx, enigme: number, reponse?: string) =>
+      req<VerdictDeLaManche>('/api/joueur/sphinx', { method: 'POST', body: JSON.stringify(reponse === undefined ? { geste, enigme } : { geste, enigme, reponse }) }),
     /** « La phrase est retrouvée : la lire » : la phrase entière d'un Divin que tous ont retrouvée, à lui pour de bon. */
     lirePhraseDuSphinx: (divin: string) => req<PhraseLueDuSphinx>('/api/joueur/sphinx/phrase', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** « La finir avec le Sphinx » : ses prochains mots viendront de cette phrase retrouvée ; `null`, du Divin du moment. */
@@ -539,6 +556,12 @@ export const api = {
       req<InscriptionDuSphinx>('/api/joueur/sphinx/inscrire', { method: 'POST', body: JSON.stringify({ divin, place, mot }) }),
     /** « À qui demander » : tous ceux qui ont des mots de la phrase d'un Divin, combien, et combien lui en manquent. */
     quiADesMotsDuSphinx: (divin: string) => req<QuiADesMotsDUnePhrase>(`/api/joueur/sphinx/qui?divin=${encodeURIComponent(divin)}`),
+    /**
+     * Le mot d'une manche qu'il a manquée, rattrapé dans l'album : ouvrir ses trois énigmes, répondre à l'une, ou voir le
+     * mot tout de suite. Pas de reprise au réveil : rejouée, une réponse fausse coûterait deux essais.
+     */
+    rattraperLeSphinx: (corps: { manche: number; geste: GesteDuRattrapage; place?: number; reponse?: string }) =>
+      req<VerdictDuRattrapage>('/api/joueur/sphinx/rattrapage', { method: 'POST', body: JSON.stringify(corps) }),
     enregistrer: (patch: {
       name?: string
       avatar?: string

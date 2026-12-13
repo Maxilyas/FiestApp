@@ -14786,6 +14786,35 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
 .qui-vide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; text-align: center; font-size: 0.875rem; color: var(--muted); }
 .qui-vide p { margin: 0; }
 .qui-fin { margin: 4px 0 0; text-align: center; }
+/* Le rattrapage (`RattrapageDuSphinx.tsx`, le choix du propriétaire du 13 décembre 2026 : « la ligne discrète sous la
+   phrase ») : sans cadre, sous le compte de la phrase — le médaillon du Sphinx, deux lignes de texte, un chevron —, moins
+   présente qu'« À qui demander », sa voisine : elle ne dit qu'un mot de plus. Sa cible fait 44 px. Le mot rattrapé est
+   appris, jamais trouvé : il s'écrit à l'argent, comme sur la phrase (`.phrase-appris`). */
+.rattrapage-ligne { display: flex; align-items: center; gap: 8px; max-width: 21rem; min-height: 44px; margin: 8px auto 0; padding: 4px 8px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.rattrapage-ligne:hover { background: var(--surface-strong); }
+.rattrapage-ligne > .icon { flex: none; width: 14px; height: 14px; color: var(--accent-text); }
+.rattrapage-medaillon { flex: none; width: 28px; height: 28px; border: 1px solid var(--accent); border-radius: 50%; object-fit: cover; }
+.rattrapage-texte { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.3; }
+.rattrapage-texte b { font-weight: 600; color: var(--accent-text); }
+.rattrapage-choix { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.rattrapage-choix p { margin: 0; }
+.rattrapage-choix .btn { align-self: stretch; }
+.rattrapage-medaillon-grand { width: 64px; height: 64px; border: 1px solid var(--accent); border-radius: 50%; object-fit: cover; }
+.rattrapage-enigmes { display: flex; flex-direction: column; gap: 12px; }
+.rattrapage-enigme { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--bg-raised); }
+/* Son numéro se lit seul : à l'ancienne, le 1 de Cormorant passait pour un i sans point (règle `css.md`). */
+.rattrapage-enigme h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-variant-numeric: lining-nums; }
+.rattrapage-enigme h3 .icon { width: 14px; height: 14px; color: var(--accent-text); }
+.rattrapage-resolue { border-color: var(--accent); }
+.rattrapage-vers { display: flex; flex-direction: column; margin: 0; }
+.rattrapage-champ { display: flex; gap: 8px; }
+.rattrapage-champ .input { flex: 1; min-width: 0; }
+.rattrapage-reponse { margin: 0; font-weight: 600; }
+.rattrapage-dit { min-height: 1.3em; margin: 0; }
+.rattrapage-voir { align-self: center; min-height: 44px; }
+.rattrapage-mot { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 12px; text-align: center; }
+.rattrapage-mot p { margin: 0; }
+.rattrapage-le-mot { font: 600 1.75rem/1.2 var(--serif); color: var(--argent-text); }
 .album-etape-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .album-etape-texte b { font-weight: 600; }
 .album-progres { display: flex; align-items: center; gap: 10px; margin-top: 3px; font-size: 0.85rem; font-weight: 600; color: var(--accent-text); font-variant-numeric: lining-nums tabular-nums; }
@@ -17727,6 +17756,8 @@ button.qg-route:hover .qg-route-chemin { text-decoration: underline; }
 .qg-sphinx-jauge .qg-part-piste { width: 120px; height: 8px; }
 .qg-sphinx-reconstituees > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 8px 0; }
 .qg-sphinx-a-toi { margin-left: 8px; vertical-align: 1px; }
+/* Une manche, dans la table des manches : son numéro, puis ses jours et son issue — qu'un téléphone ne lit qu'ici. */
+.qg-sphinx-manche-tete { display: flex; flex-direction: column; gap: 3px; }
 /* Une énigme ouverte : ses vers, un par ligne, puis ses chiffres, puis le geste — ou la réponse qu'il a rendue. */
 .qg-sphinx-vers { display: grid; gap: 2px; margin: 12px 0 16px; padding: 10px 14px; border-left: 3px solid var(--edge-strong); font: italic 1.05rem/1.45 var(--serif); color: var(--ink); }
 .qg-sphinx-chiffres { margin-bottom: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

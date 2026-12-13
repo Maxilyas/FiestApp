@@ -2245,6 +2245,3988 @@
       ],
       "page": "52",
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/86"
+    },
+    {
+      "numero": "19",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Pour se garantir des filous,",
+        "On me met souvent en usage ;",
+        "L’avare ainsi que le jaloux,",
+        "De son bonheur me croit le gage.",
+        "Si je fais quelque fâcheux tour,",
+        "Je suis aussi fort nécessaire,",
+        "Soit dans les mystères d’amour,",
+        "Soit dans la plus secrète affaire.",
+        "Je trouve partout de l’emploi,",
+        "À me connaître l’on s’applique :",
+        "Et jamais personne sans moi",
+        "Ne pourrait savoir la musique."
+      ],
+      "solution": "Clé",
+      "acceptees": [
+        "cle",
+        "clef",
+        "cles",
+        "clefs",
+        "cle de sol"
+      ],
+      "presque": [
+        "serrure",
+        "verrou",
+        "cadenas",
+        "trousseau"
+      ],
+      "page": "16",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/50",
+      "note": "Le dernier vers joue sur la clé de sol."
+    },
+    {
+      "numero": "34",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis dans le milieu du monde,",
+        "J’ai quatre pieds dans un tonneau",
+        "Je ne suis point en terre, encore moins dans l’eau,",
+        "Et cependant je suis dans l’onde.",
+        "Je dis fort souvent non, et ne dis jamais oui,",
+        "Je suis en même temps la tête d’une anguille,",
+        "Et la queue du serpent ;",
+        "Jamais pourtant je ne frétille ;",
+        "Or devinez mon sort plaisant."
+      ],
+      "solution": "La lettre N",
+      "acceptees": [
+        "n",
+        "lettre n",
+        "la lettre n"
+      ],
+      "presque": [
+        "lettre",
+        "lettre o",
+        "lettre u",
+        "lettre m",
+        "o",
+        "u",
+        "m",
+        "consonne"
+      ],
+      "page": "25",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/59",
+      "note": "Une lettre : n (« monde », « onde », « non », « anguille », « serpent »). La strophe du milieu commence sans point. Coquille de l’édition corrigée : « la queue nu serpent ».",
+      "corrections": [
+        {
+          "imprime": "la queue nu serpent",
+          "corrige": "la queue du serpent"
+        }
+      ]
+    },
+    {
+      "numero": "36",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier est chef de famille :",
+        "Aux amants qui vous poursuivront,",
+        "Pour rester sage, jeune fille,",
+        "Répondez toujours mon second.",
+        "Ah ! que mon tout ferait merveille,",
+        "Lecteur, et vous surprendrait bien,",
+        "Si pour être musicien,",
+        "Il ne fallait que de l’oreille."
+      ],
+      "solution": "Ânon",
+      "acceptees": [
+        "anon",
+        "anons"
+      ],
+      "presque": [
+        "ane",
+        "anes",
+        "baudet",
+        "bourricot",
+        "non",
+        "lapin",
+        "lievre"
+      ],
+      "page": "27",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/61",
+      "note": "« Chef de famille » : a, la première lettre. L’âne et ses grandes oreilles.",
+      "cle": "A-non"
+    },
+    {
+      "numero": "40",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Quand la voix meurt, on me voit naître.",
+        "L’on me fait mourir d’un seul mot,",
+        "Je suis moins que rien, ou plutôt",
+        "J’empêche quelque chose d’être.",
+        "Le chartreux me prend pour son lot.",
+        "Aux yeux je ne saurais paraître ;",
+        "Par moi l’on ne peut reconnaître",
+        "L’habile homme d’avec le sot.",
+        "Ce n’est pas moi qui persuade ?",
+        "Je suis propre pour un malade,",
+        "Et mon règne est durant les nuits.",
+        "Qui suis-je, Esprits que l’on admire ?",
+        "Je ne suis pas ce que je suis.",
+        "Si j‘ai pouvoir de vous le dire."
+      ],
+      "solution": "Silence",
+      "acceptees": [
+        "silence",
+        "silences"
+      ],
+      "presque": [
+        "mutisme",
+        "secret",
+        "nuit",
+        "chut",
+        "taire",
+        "se taire",
+        "sommeil"
+      ],
+      "page": "30",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/64",
+      "note": "Le chartreux : le moine du vœu de silence."
+    },
+    {
+      "numero": "42",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Du médecin et de l’apothicaire",
+        "Mon premier se passe aisément :",
+        "Veut-il se procurer un prompt soulagement,",
+        "Il cherche mon entier à ses maux salutaire ;",
+        "Mais s’il n’a mon dernier, ma foi, tout est perdu ;",
+        "Le remède est pour lui sans force et sans vertu."
+      ],
+      "solution": "Chiendent",
+      "acceptees": [
+        "chiendent",
+        "chiendents"
+      ],
+      "presque": [
+        "chien",
+        "dent",
+        "tisane",
+        "remede",
+        "herbe",
+        "purge"
+      ],
+      "page": "31",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/65",
+      "note": "Le chien qui mange du chiendent pour se purger.",
+      "cle": "Chien-dent"
+    },
+    {
+      "numero": "44",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Celui qui détruit tout est celui qui m’engendre.",
+        "Pourvu qu’on sache l’art de ménager le vent,",
+        "Et que par un souffle savant",
+        "On tire mon corps de la cendre."
+      ],
+      "solution": "Verre",
+      "acceptees": [
+        "verre",
+        "verres",
+        "verre souffle"
+      ],
+      "presque": [
+        "cristal",
+        "bouteille",
+        "flamme",
+        "feu",
+        "souffleur",
+        "vitre"
+      ],
+      "page": "32",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/66",
+      "note": "Le verre soufflé. La Clé imprime « 44 Verre » sans point. Coquille de l’édition corrigée : « ménager le veut ».",
+      "corrections": [
+        {
+          "imprime": "ménager le veut",
+          "corrige": "ménager le vent"
+        }
+      ]
+    },
+    {
+      "numero": "46",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis un corps sans âme, et j’ai du mouvement,",
+        "Je m’arrête aussitôt qu’un indiscret me touche ;",
+        "Je sais marcher sans pieds, je sais parler sans bouche.",
+        "Et sans sortir d’un lieu je cours incessamment.",
+        "Ce que je ne sais pas, je puis même l’apprendre.",
+        "Et lorsque je me tais je sais me faire entendre.",
+        "Je parle avecque règle, et je suis sans raison ;",
+        "Un sévère tyran me tient dans sa puissance,",
+        "Et bien que le soleil m’ait donné la naissance.",
+        "J’habite une sombre prison."
+      ],
+      "solution": "Montre",
+      "acceptees": [
+        "montre",
+        "montres",
+        "horloge",
+        "horloges",
+        "pendule",
+        "pendules",
+        "pendulette",
+        "montre a gousset"
+      ],
+      "presque": [
+        "balancier",
+        "cadran",
+        "aiguille",
+        "reveil",
+        "sablier",
+        "cadran solaire",
+        "coucou"
+      ],
+      "page": "33",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/67",
+      "note": "Montre, pendule ou horloge : le texte ne les départage pas, les trois sont acceptées."
+    },
+    {
+      "numero": "49",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je règne également sur la terre et sur l’onde,",
+        "Et je suis nécessaire en tout temps, en tous lieux ;",
+        "Tout agit par moi sous les cieux ;",
+        "Et j’emplis tout le monde,",
+        "Il n’est rien ici-bas qui ne soit sous ma loi,",
+        "Rien ne peut vivre sans la prendre ;",
+        "Si je différais de la rendre,",
+        "On aurait peu de temps à se plaindre de moi",
+        "Je ne suis point une Divinité,",
+        "Mon empire est pourtant sensible ;",
+        "Enfin je suis, et j’ai toujours été",
+        "De couleur invisible."
+      ],
+      "solution": "Air",
+      "acceptees": [
+        "air",
+        "atmosphere"
+      ],
+      "presque": [
+        "vent",
+        "souffle",
+        "respiration",
+        "oxygene",
+        "gaz",
+        "ciel"
+      ],
+      "page": "34",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/68",
+      "note": "Wikisource a ajouté « Il », oublié à l’impression (« Il n’est rien ici-bas »)."
+    },
+    {
+      "numero": "61",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Lecteur, je suis discret, religieux et tranquille,",
+        "J’aime les ombres de la nuit,",
+        "Je sers de retraite et d’asile,",
+        "Rien que je sache ne me nuit.",
+        "Certain dépôt avec soin je conserve,",
+        "Qu’un jour je rendrai promptement.",
+        "Car enfin il faut que je serve",
+        "À mettre au jour le juste et le méchant.",
+        "C’est vainement que tout conspire",
+        "À m’éviter ou bien à me braver :",
+        "Malgré l’horreur que mon nom seul inspire,",
+        "Tôt ou tard on vient me trouver."
+      ],
+      "solution": "Tombeau",
+      "acceptees": [
+        "tombeau",
+        "tombeaux",
+        "tombe",
+        "tombes",
+        "sepulcre",
+        "sepulture",
+        "caveau",
+        "mausolee"
+      ],
+      "presque": [
+        "cimetiere",
+        "cercueil",
+        "mort",
+        "fosse",
+        "crypte",
+        "biere",
+        "linceul"
+      ],
+      "page": "41",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/75",
+      "note": "« La tombe », « le sépulcre » sont acceptés ; « le cimetière » et « le cercueil » brûlent."
+    },
+    {
+      "numero": "62",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Souvent en embuscade, à l’abri des dangers.",
+        "Malheur à l’ennemi que mes filets légers",
+        "Arrêtent tout à coup dans sa course rapide",
+        "De ma cruelle soif victime trop timide,",
+        "Dans les flots de son sang je m’enivre soudain,",
+        "Et s’il veut m’échapper, il se débat en vain.",
+        "Mais admirez ici ma perfide industrie",
+        "À surprendre ma proie, et prolonger ma vie :",
+        "Pour ne point effrayer l’ennemi qui me fuit,",
+        "Je plonge le cadavre en un sombre réduit,",
+        "J’use de cent détours dans ma course légère,",
+        "Mais je crains fort la main de quelque ménagère."
+      ],
+      "solution": "Araignée",
+      "acceptees": [
+        "araignee",
+        "araignees"
+      ],
+      "presque": [
+        "toile",
+        "toile d araignee",
+        "scorpion",
+        "mante religieuse",
+        "tarentule"
+      ],
+      "page": "41",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/75"
+    },
+    {
+      "numero": "66",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Suzon dès la pointe du jour.",
+        "Prend mon premier et se met à l’ouvrage ;",
+        "Sur mon second, près d’elle, inspiré par l’amour,",
+        "Je chante les douceurs du lien qui m’engage ;",
+        "Sensible aux accords de ma voix,",
+        "Suzette de mon tout a peine à se défendre ;",
+        "Son sourire est plus doux, son regard est plus tendre.",
+        "Et l’aiguille échappe à ses doigts."
+      ],
+      "solution": "Délire",
+      "acceptees": [
+        "delire"
+      ],
+      "presque": [
+        "de",
+        "lyre",
+        "lire",
+        "de a coudre",
+        "extase",
+        "ivresse",
+        "folie"
+      ],
+      "page": "43",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/77",
+      "note": "Le dé à coudre et la lyre (« lire »). Des points au milieu des phrases : la typographie du livre.",
+      "cle": "Dé-lire"
+    },
+    {
+      "numero": "68",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je ne tiens rien de la magnificence",
+        "Du nom que l’on me fait porter.",
+        "Je ne suis pas en évidence,",
+        "En tout temps cependant on cherche à me flatter.",
+        "Plusieurs gardes font sentinelle",
+        "À la porte des lieux remplis d’humidité.",
+        "Où sans lumière ni chandelle,",
+        "Je suis mis en captivité.",
+        "De la table la mieux servie",
+        "Je goûte de tout en passant ;",
+        "Car je suis juge, et décidé à l’instant",
+        "De tout ce qui sert à la vie."
+      ],
+      "solution": "Palais",
+      "acceptees": [
+        "palais",
+        "palais de la bouche"
+      ],
+      "presque": [
+        "langue",
+        "gout",
+        "bouche",
+        "luette",
+        "dents"
+      ],
+      "page": "44",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/78",
+      "note": "Le palais (de la bouche), qui n’a rien d’un palais. « La langue » brûle."
+    },
+    {
+      "numero": "72",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier mène à l’échafaud,",
+        "Par des routes plus naturelles",
+        "Mon dernier conduit au tombeau ;",
+        "Mon tout, à la haine des belles."
+      ],
+      "solution": "Volage",
+      "acceptees": [
+        "volage",
+        "volages"
+      ],
+      "presque": [
+        "vol",
+        "age",
+        "infidele",
+        "inconstant",
+        "vieillesse",
+        "inconstance"
+      ],
+      "page": "46",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/80",
+      "cle": "Vol-age"
+    },
+    {
+      "numero": "79",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Dans le premier âge du monde.",
+        "Qu’à l’homme j’ai coûté de pleurs !",
+        "Quand il m’impute ses malheurs,",
+        "Que veut-il que je lui réponde ?",
+        "À ma fraîcheur, à ma beauté.",
+        "Si son cœur eût mieux résisté.",
+        "Me ferait-il aucun reproche ?",
+        "Ce trait me dévoile aisément,",
+        "Et si vous fouillez un Normand,",
+        "Vous me trouverez dans sa poche."
+      ],
+      "solution": "Pomme",
+      "acceptees": [
+        "pomme",
+        "pommes"
+      ],
+      "presque": [
+        "fruit defendu",
+        "fruit",
+        "pomme d adam",
+        "cidre",
+        "poire",
+        "calvados"
+      ],
+      "page": "50",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/84",
+      "note": "Ève, et la pomme de Normandie."
+    },
+    {
+      "numero": "80",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Après une lecture ou deux ;",
+        "Œdipe, nomme-moi de grâce :",
+        "Mon corps est souvent tortueux,",
+        "Souvent on en parcourt l’espace.",
+        "Mon propre est d’élever quiconque est abaissé.",
+        "Comme aussi d’abaisser quiconque est exhaussé.",
+        "Afin que point tu ne me rates,",
+        "J’habite où sont tes dieux pénates.",
+        "Caché, je masque les plaisirs ;",
+        "Visible, à tes moindres désirs",
+        "Je donne un secours favorable.",
+        "Si le mot ne s’offre à ton gré,",
+        "De ce qui t’est si serviable,",
+        "Cherche à le savoir par degré."
+      ],
+      "solution": "Escalier",
+      "acceptees": [
+        "escalier",
+        "escaliers",
+        "degre",
+        "degres",
+        "escalier en colimacon"
+      ],
+      "presque": [
+        "echelle",
+        "rampe",
+        "marche",
+        "marches",
+        "marchepied",
+        "ascenseur"
+      ],
+      "page": "51",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/85",
+      "note": "« Par degré » : par marches. « Le degré », l’ancien nom, est accepté."
+    },
+    {
+      "numero": "84",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier au porc frais en potage s’allie",
+        "À la parure ajoutez mon dernier,",
+        "La beauté même en peut être embellie.",
+        "À table enfin, dans la primeur.",
+        "Mon tout parait avec honneur."
+      ],
+      "solution": "Chou-fleur",
+      "acceptees": [
+        "chou fleur",
+        "choux fleurs"
+      ],
+      "presque": [
+        "chou",
+        "fleur",
+        "artichaut",
+        "brocoli",
+        "chou rouge"
+      ],
+      "page": "53",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/87",
+      "cle": "Chou-fleur"
+    },
+    {
+      "numero": "88",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Plusieurs sœurs, au sortir de l’onde,",
+        "Composent mon corps précieux ;",
+        "On me voit dès lors dans le monde",
+        "Occuper un rang glorieux.",
+        "Je suis pour le beau sexe un ami plein de charmes",
+        "Je sais augmenter sa beauté ;",
+        "Pour lui ma chaîne est sans alarmes,",
+        "Et ne peut attaquer sa douce liberté.",
+        "Tous les jours j’embrasse Sylvie ;",
+        "Mon sort est cependant douteux",
+        "Car d’un filet dépend ma vie :",
+        "Jugez si je puis être heureux."
+      ],
+      "solution": "Collier de perles",
+      "acceptees": [
+        "collier de perles",
+        "colliers de perles",
+        "collier",
+        "colliers",
+        "rang de perles",
+        "sautoir"
+      ],
+      "presque": [
+        "perles",
+        "perle",
+        "chaine",
+        "bracelet",
+        "chapelet"
+      ],
+      "page": "55",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/89",
+      "note": "Les perles sortent de l’onde ; « collier » seul suffit. Coquille de l’édition corrigée : « au sortir de Ponde ».",
+      "corrections": [
+        {
+          "imprime": "au sortir de Ponde",
+          "corrige": "au sortir de l’onde"
+        }
+      ]
+    },
+    {
+      "numero": "90",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Quand je vois Dorival, cet obscur personnage,",
+        "Qui, fort riche en écus mais fort pauvre en usage.",
+        "Parce qu’il a changé d’habit et de métier,",
+        "Croit pouvoir avec art conduire mon premier,",
+        "Et qui, loin de cacher sa grossière ignorance.",
+        "Traverse maint et maint quartier,",
+        "Pour se montrer dans mon dernier,",
+        "Riant de son inconséquence,",
+        "Je suis tente de m’écrier :",
+        "Eh ! qu’il eût bien mieux fait de mener mon entier !"
+      ],
+      "solution": "Charrue",
+      "acceptees": [
+        "charrue",
+        "charrues"
+      ],
+      "presque": [
+        "char",
+        "rue",
+        "charrette",
+        "carrosse",
+        "equipage",
+        "chariot"
+      ],
+      "page": "56",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/90",
+      "note": "Dorival, un parvenu qui mène son char au lieu de la charrue.",
+      "cle": "Char-rue"
+    },
+    {
+      "numero": "91",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Le plus actif des éléments",
+        "Est celui dont je tiens la vie ;",
+        "L’art me divise ensuite en morceaux différents,",
+        "Pour me poser dans des compartiments,",
+        "Où de nombreuses sœurs me tiennent compagnie.",
+        "Quoique je sois simple et polie,",
+        "Je sers à garantir des injures du temps.",
+        "Mon corps, impénétrable aux vents,",
+        "Est à l’épreuve de la pluie.",
+        "Vous de qui les soins curieux",
+        "Veulent savoir et mon nom et mon être,",
+        "Sans sortir de chez vous, vous pouvez me connaître.",
+        "J’y suis toujours devant vos yeux."
+      ],
+      "solution": "Vitres",
+      "acceptees": [
+        "vitres",
+        "vitre",
+        "carreau",
+        "carreaux",
+        "carreaux de fenetre",
+        "vitrage"
+      ],
+      "presque": [
+        "verre",
+        "fenetre",
+        "fenetres",
+        "miroir",
+        "glace"
+      ],
+      "page": "57",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/91",
+      "note": "Faites de feu (le verre), en carreaux. « Le carreau » est accepté."
+    },
+    {
+      "numero": "94",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je fus en tous les temps des mortels désiré ;",
+        "Souvent de mes faveurs j’ai comblé le jeune âge ;",
+        "Pour moi l’avare en vain a toujours soupiré,",
+        "Et jamais du jaloux je ne fus le partage,",
+        "Près du volage amant j’apparais et j’expire,",
+        "Je suis le prix des constantes amours ;",
+        "Dans un cœur bienfaisant j’établis mon empire,",
+        "Et chez le sage enfin j’habiterai toujours."
+      ],
+      "solution": "Bonheur",
+      "acceptees": [
+        "bonheur",
+        "felicite"
+      ],
+      "presque": [
+        "plaisir",
+        "contentement",
+        "joie",
+        "amitie",
+        "amour",
+        "sagesse"
+      ],
+      "page": "58",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/92"
+    },
+    {
+      "numero": "108",
+      "sorte": "charade",
+      "difficulte": "difficile",
+      "vers": [
+        "Mon premier de Cérès compose la parure ;",
+        "On connaît mon second dans les calculs nouveaux ;",
+        "Et mon tout très-malin, dicté par la censure,",
+        "Lance ses traits mordants sur les fats et les sots."
+      ],
+      "solution": "Épigramme",
+      "acceptees": [
+        "epigramme",
+        "epigrammes"
+      ],
+      "presque": [
+        "epi",
+        "gramme",
+        "satire",
+        "pamphlet",
+        "epitaphe",
+        "epigraphe",
+        "sarcasme"
+      ],
+      "page": "67",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/101",
+      "note": "Cérès (l’épi), le gramme « des calculs nouveaux » (le système métrique).",
+      "cle": "Épi-gramme"
+    },
+    {
+      "numero": "114",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Combien de fois auprès de ma première,",
+        "Philis, ai-je attendu qu’un fidèle courrier.",
+        "Vint, de ta part, m’apporter ma dernière,",
+        "Qu’avec transport je baise et serre mon entier !"
+      ],
+      "solution": "Portefeuille",
+      "acceptees": [
+        "portefeuille",
+        "portefeuilles",
+        "porte lettres",
+        "porte lettre"
+      ],
+      "presque": [
+        "porte",
+        "feuille",
+        "lettre",
+        "billet",
+        "enveloppe",
+        "porte documents",
+        "portrait",
+        "cassette"
+      ],
+      "page": "70",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/104",
+      "note": "Wikisource a corrigé « attenduqu’un » (imprimé). La porte, la feuille (une lettre), et le portefeuille où l’on serre ses lettres ; « le porte-lettres » est accepté. Le point après « courrier » est la typographie du livre.",
+      "cle": "Porte-feuille"
+    },
+    {
+      "numero": "116",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Ami lecteur, en mille endroits divers",
+        "Nous habitons, même sous les chaumières.",
+        "Au même lieu nous sommes plusieurs frères.",
+        "Souvent tournés de même, et de même couverts.",
+        "Chez les uns nous brillons de pourpre et de dorures",
+        "Chez d’autres nous portons une simple parure.",
+        "Nous figurons au Louvre, au théâtre, à la cour ;",
+        "Nous sommes bien souvent des confidents d’amour.",
+        "Tantôt, rangés sans goût, et tantôt à la ronde.",
+        "Nous présentons un pied droit ou tortu.",
+        "Et nous tendons les bras à tout le monde."
+      ],
+      "solution": "Fauteuils",
+      "acceptees": [
+        "fauteuils",
+        "fauteuil"
+      ],
+      "presque": [
+        "chaises",
+        "chaise",
+        "sieges",
+        "siege",
+        "bergeres",
+        "bergere",
+        "canapes",
+        "canape",
+        "bancs"
+      ],
+      "page": "71",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/105",
+      "note": "« Chaises » brûle."
+    },
+    {
+      "numero": "121",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je puis te rendre heureux, pouvant te rendre sage ;",
+        "Ne me borne donc pas au seul amusement ;",
+        "Lorsqu’on veut bien me faire avec discernement,",
+        "Des faveurs de Plutus j’apprends à faire usage,",
+        "De ses rigueurs aussi je console aisément ;",
+        "L’ennui, je le bannis ; les maux, je les soulage,",
+        "Et si j’égare quelquefois,",
+        "C’est parce qu’on me fait sans choix."
+      ],
+      "solution": "Lecture",
+      "acceptees": [
+        "lecture",
+        "lectures"
+      ],
+      "presque": [
+        "livre",
+        "livres",
+        "etude",
+        "bibliotheque",
+        "ecriture",
+        "roman"
+      ],
+      "page": "73",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/107",
+      "note": "Plutus (la richesse) en ornement."
+    },
+    {
+      "numero": "122",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Dans ce vaste univers tout travaille pour moi",
+        "Je gouverne à mon gré le berger et le roi ;",
+        "Je suis tout à la fois séduisante et volage ;",
+        "D’un guerrier au combat j’enflamme le courage ;",
+        "D’un poète inspiré je nourris les transports ;",
+        "Par moi le matelot sait braver mille morts ;",
+        "Je sais des malheureux adoucir la misère ;",
+        "Mais surtout aux vieillards j’ai le pouvoir de plaire ;",
+        "Un même instant me voit et renaître et mourir ;",
+        "Aux regards des mortels, j’embellis l’avenir ;",
+        "L’impossible par moi paraît souvent facile ;",
+        "Sans moi, vivre serait une charge inutile ;",
+        "Enfin, si tu n’étais séduit par mes appas,",
+        "Pour me trouver, lecteur, tu ne rêverais pas."
+      ],
+      "solution": "Espérance",
+      "acceptees": [
+        "esperance",
+        "espoir"
+      ],
+      "presque": [
+        "illusion",
+        "imagination",
+        "chimere",
+        "reve",
+        "ambition",
+        "foi"
+      ],
+      "page": "73",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/107"
+    },
+    {
+      "numero": "133",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis la merveille du monde.",
+        "Les plus rares beautés, les plus riches trésors,",
+        "S’étalent dans mon vaste corps.",
+        "Où tout bien et tout mal abonde.",
+        "J’ai par toute la terre un célèbre renom,",
+        "Des petits et des grands mon sein est le refuge,",
+        "Devinez qui je suis ; l’on me donne le nom",
+        "D’un berger, d’un prince et d’un juge."
+      ],
+      "solution": "Paris",
+      "acceptees": [
+        "paris"
+      ],
+      "presque": [
+        "troie",
+        "rome",
+        "capitale",
+        "france",
+        "londres",
+        "ville"
+      ],
+      "page": "79",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/113",
+      "note": "Le berger, le prince et le juge : Pâris. La Clé imprime ce numéro « 135 »."
+    },
+    {
+      "numero": "142",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis d’humeur leste et volage ;",
+        "Ne m’a pas qui voudrait m’avoir :",
+        "Qui ne cherche point à me voir",
+        "En acquiert souvent l’avantage.",
+        "Qu’on me laisse une fois partir",
+        "Il est rare que je revienne",
+        "Il faut donc que l’on se souvienne",
+        "Qu’on doit bien ferme me tenir.",
+        "À l’amant je suis secourable ;",
+        "Sans horloge, pour l’obliger,",
+        "Je fais sonner cette heure aimable",
+        "Qu’on nomme l’heure du berger."
+      ],
+      "solution": "Occasion",
+      "acceptees": [
+        "occasion",
+        "opportunite"
+      ],
+      "presque": [
+        "moment",
+        "chance",
+        "fortune",
+        "hasard",
+        "heure du berger",
+        "instant"
+      ],
+      "page": "86",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/120",
+      "note": "L’heure du berger : l’heure propice aux amants. « La chance » brûle."
+    },
+    {
+      "numero": "144",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Le joueur, soutenu par un peu d’espérance.",
+        "Dans mon premier souvent place sa confiance ;",
+        "Et qu’en résulte-t-il ? il aggrave ses maux,",
+        "Il cause sa ruine, et pour lui le repos",
+        "Disparait sans retour. Celui qui, pour s’instruire,",
+        "Voudrait de l’univers parcourir chaque empire,",
+        "Serait à ses projets forcé de renoncer",
+        "Si l’on n’avait pris soin de percer mon dernier.",
+        "On trouve mon entier dans le Dictionnaire :",
+        "C’est très-vrai ; cependant s’il t’arrive jamais",
+        "De vouloir l’employer devant un militaire :",
+        "« Halte-là, dira-t-il, ce mot n’est pas français. »"
+      ],
+      "solution": "Déroute",
+      "acceptees": [
+        "deroute",
+        "deroutes"
+      ],
+      "presque": [
+        "de",
+        "route",
+        "defaite",
+        "retraite",
+        "impossible",
+        "debandade",
+        "fuite"
+      ],
+      "page": "88",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/122",
+      "note": "Le militaire qui refuse le mot.",
+      "cle": "Dé-route"
+    },
+    {
+      "numero": "150",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Dans la carrière de l’honneur.",
+        "Fussiez-vous parvenu jusques à ma première,",
+        "Intrépide guerrier, malgré votre valeur,",
+        "Hélas ! souvent mon tout vous mit dans ma dernière."
+      ],
+      "solution": "Cimeterre",
+      "acceptees": [
+        "cimeterre",
+        "cimeterres"
+      ],
+      "presque": [
+        "cime",
+        "terre",
+        "sabre",
+        "cimetiere",
+        "epee",
+        "glaive",
+        "yatagan"
+      ],
+      "page": "93",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/127",
+      "note": "Le point après « honneur » est la typographie du livre. Coquille de l’édition corrigée : « Pussiez-vous parvenu ».",
+      "corrections": [
+        {
+          "imprime": "Pussiez-vous parvenu",
+          "corrige": "Fussiez-vous parvenu"
+        }
+      ],
+      "cle": "Cime-terre"
+    },
+    {
+      "numero": "163",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Quoique je ne sois fait que de pierre ou de bois,",
+        "Par moi, par mon secours, rien n’est inaccessible :",
+        "Je sais l’art de donner des lois",
+        "À l’ennemi le plus terrible ;",
+        "Il veut en vain me résister,",
+        "Un nouveau chemin que je trace",
+        "Est suffisant pour le dompter,",
+        "Et fait que sur le corps tout le monde lui passe.",
+        "De son courroux, de son orgueil,",
+        "Je suis l’inévitable écueil ;",
+        "Réduit à me céder, il écume de rage ;",
+        "Mais ses plus grands efforts fussent-ils employés,",
+        "J’en triomphe et j’ai l’avantage",
+        "De voir qu’il se réduit à me laver les pieds."
+      ],
+      "solution": "Pont",
+      "acceptees": [
+        "pont",
+        "ponts"
+      ],
+      "presque": [
+        "arche",
+        "passerelle",
+        "viaduc",
+        "digue",
+        "barrage",
+        "bac",
+        "quai"
+      ],
+      "page": "101",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/135",
+      "note": "L’ennemi : la rivière."
+    },
+    {
+      "numero": "168",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "De la nature eussiez-vous en partage,",
+        "Vertus, talent, esprit, courage,",
+        "Vous ne devez prétendre à rien",
+        "Sans mon premier ; c’est bien certain.",
+        "Rarement mon dernier est venu sur la terre ;",
+        "Aussi, nul de nous n’en a vu :",
+        "C’est pour nous un être inconnu ;",
+        "Mais il ne l’était pas à notre premier père.",
+        "Je définis quel est mon tout,",
+        "Qui, je crois, est de votre goût,",
+        "Une production rare dans ces contrées,",
+        "Mais abondante en d’autres lieux,",
+        "Que le marin audacieux",
+        "Nous apporte souvent des rives éloignées."
+      ],
+      "solution": "Orange",
+      "acceptees": [
+        "orange",
+        "oranges"
+      ],
+      "presque": [
+        "or",
+        "ange",
+        "citron",
+        "ananas",
+        "mandarine",
+        "pamplemousse"
+      ],
+      "page": "105",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/139",
+      "note": "Notre premier père : Adam, qui vit l’ange.",
+      "cle": "Or-ange"
+    },
+    {
+      "numero": "170",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Je suis grand ou petit, et ma taille varie ;",
+        "Et je n’ai cependant ni plus ni moins qu’un pied",
+        "Qui m’a ne fait pas grande envie,",
+        "Qui ne m’a pas fait grand’pitié."
+      ],
+      "solution": "Soulier",
+      "acceptees": [
+        "soulier",
+        "souliers",
+        "chaussure",
+        "chaussures",
+        "sabot",
+        "sabots",
+        "savate",
+        "savates",
+        "pantoufle",
+        "pantoufles"
+      ],
+      "presque": [
+        "botte",
+        "bottes",
+        "pied",
+        "chaussette",
+        "bas",
+        "nez",
+        "pied de nez",
+        "vers",
+        "jambe de bois",
+        "semelle",
+        "talon"
+      ],
+      "page": "106",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/140",
+      "note": "Personne ne l’a trouvée à l’aveugle ; relue avec sa solution, elle est juste et franche : la taille qui varie, le pied unique, l’envie et la pitié. Toute chaussure qu’on porte d’un pied est acceptée ; « la botte » brûle (n° 256)."
+    },
+    {
+      "numero": "181",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Tout à la fois mâle et femelle,",
+        "J’habite et sur terre et sur mer ;",
+        "Je puis, sans ballon et sans aile,",
+        "Paraître, quand je veux, en l’air.",
+        "Tout ceci n’est point un mystère ;",
+        "On me connaît fort aisément,",
+        "En voyant la jeune bergère,",
+        "Me fouler avec son amant."
+      ],
+      "solution": "Mousse",
+      "acceptees": [
+        "mousse",
+        "mousses"
+      ],
+      "presque": [
+        "ecume",
+        "gazon",
+        "matelot",
+        "marin",
+        "herbe",
+        "lichen",
+        "mousson"
+      ],
+      "page": "112",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/146",
+      "note": "Trois mousses : le mousse du navire, la mousse des bois, la mousse qui monte."
+    },
+    {
+      "numero": "186",
+      "sorte": "charade",
+      "difficulte": "difficile",
+      "vers": [
+        "Le riche, en mon premier, se loge d’ordinaire ;",
+        "Le malheureux, souffrant, en mon second espère.",
+        "Et mon tout est souvent sa demeure dernière."
+      ],
+      "solution": "Hôtel-Dieu",
+      "acceptees": [
+        "hotel dieu",
+        "hotels dieu"
+      ],
+      "presque": [
+        "hopital",
+        "hospice",
+        "hotel",
+        "dieu",
+        "maison dieu",
+        "asile"
+      ],
+      "page": "115",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/149",
+      "note": "L’hôpital qui porte encore ce nom à Paris, Lyon, Nantes…",
+      "cle": "Hôtel-Dieu"
+    },
+    {
+      "numero": "198",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "De mon premier souvent retentissent les bois ;",
+        "Mon second ici-bas se rencontre parfois,",
+        "Et mon tout est charmant s’il tient entre deux doigts."
+      ],
+      "solution": "Corsage",
+      "acceptees": [
+        "corsage",
+        "corsages"
+      ],
+      "presque": [
+        "cor",
+        "sage",
+        "corset",
+        "taille",
+        "ceinture",
+        "bustier"
+      ],
+      "page": "123",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/157",
+      "note": "Le cor qui retentit dans les bois ; un corsage « qui tient entre deux doigts » : une taille fine. Coquille de l’édition corrigée : « retentissent les Lois ».",
+      "corrections": [
+        {
+          "imprime": "retentissent les Lois",
+          "corrige": "retentissent les bois"
+        }
+      ],
+      "cle": "Cor-sage"
+    },
+    {
+      "numero": "217",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "De cinq façons, lecteur, je ressemble à l’Amour :",
+        "Comme lui je porte des ailes ;",
+        "À la beauté ce dieu sait jouer plus d’un tour ;",
+        "Comme ce dieu, je fais mille larcins aux belles.",
+        "Chacun le trouve charmant……",
+        "Je rencontre peu de cruelles ;",
+        "On le dit inconstant ;",
+        "Je fais, à tout instant,",
+        "Des conquêtes nouvelles.",
+        "Le cinquième rapport entre nous, le voici :",
+        "L’Amour se plaît aux champs, moi, je m’y plais aussi."
+      ],
+      "solution": "Papillon",
+      "acceptees": [
+        "papillon",
+        "papillons"
+      ],
+      "presque": [
+        "abeille",
+        "zephyr",
+        "oiseau",
+        "libellule",
+        "chenille",
+        "colibri"
+      ],
+      "page": "132",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/166",
+      "note": "Les points de suspension doublés sont la typographie du livre."
+    },
+    {
+      "numero": "220",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Dans le monde je suis tellement nécessaire,",
+        "Que personne aujourd’hui ne se passe de moi ;",
+        "Avant que d’exister je suis une matière",
+        "Tantôt de précieux, tantôt de mince aloi.",
+        "Des souverains, des rois je reçois la naissance,",
+        "Eux seuls ont le pouvoir de me donner le jour ;",
+        "Et lorsque par leur ordre on m’ôte l’existence,",
+        "C’est encor pour renaître et mourir tour à tour."
+      ],
+      "solution": "Monnaie",
+      "acceptees": [
+        "monnaie",
+        "monnaies",
+        "piece",
+        "pieces",
+        "piece de monnaie",
+        "pieces de monnaie",
+        "argent",
+        "sou",
+        "sous"
+      ],
+      "presque": [
+        "ecu",
+        "medaille",
+        "or",
+        "billet",
+        "louis",
+        "tresor",
+        "fortune"
+      ],
+      "page": "134",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/168",
+      "note": "« L’argent », « une pièce » sont acceptés. « Pièce » est la solution du n° 392 : à ne pas poser dans la même manche."
+    },
+    {
+      "numero": "222",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Au jeu de cartes quelquefois",
+        "Mon premier vaut mieux que les rois ;",
+        "Mon second, dans l’autre hémisphère,",
+        "Semble cacher sa tête altière",
+        "Dans le vide immense des cieux",
+        "Et provoquer même les dieux.",
+        "Une reine aima mieux mettre fin à sa vie",
+        "En portant mon tout à son cœur,",
+        "Que d’aller déposer sa couronne avilie",
+        "Aux pieds d’Auguste son vainqueur."
+      ],
+      "solution": "Aspic",
+      "acceptees": [
+        "aspic",
+        "aspics"
+      ],
+      "presque": [
+        "as",
+        "pic",
+        "vipere",
+        "serpent",
+        "cobra",
+        "couleuvre"
+      ],
+      "page": "134",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/168",
+      "note": "La reine : Cléopâtre ; le pic, la montagne.",
+      "cle": "As-pic"
+    },
+    {
+      "numero": "232",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "On voit marcher sous ma tenture",
+        "Et l’honnête homme et le fripon :",
+        "On me voit de toute mesure,",
+        "Neuf ou revêtu d’un jupon ;",
+        "Mais toujours en habit de soie",
+        "Je m’étale chaque saison ;",
+        "Et lorsque ta main me déploie,",
+        "J’intercepte ton horizon.",
+        "Toujours sur un pied je voyage,",
+        "Et cependant, tout seul, je ne puis faire un pas ;",
+        "Mais, suivant le nouvel usage,",
+        "Quand je marche, chez moi le haut se place en bas.",
+        "Ainsi, pour les gens à la mode,",
+        "Je deviens utile et commode."
+      ],
+      "solution": "Parapluie",
+      "acceptees": [
+        "parapluie",
+        "parapluies"
+      ],
+      "presque": [
+        "parasol",
+        "ombrelle",
+        "canne",
+        "tente",
+        "dais",
+        "pepin"
+      ],
+      "page": "141",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/175",
+      "note": "« Ombrelle » brûle."
+    },
+    {
+      "numero": "234",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Un jour, faible mortel, mon premier vengera",
+        "L’insulte que tes pieds font à son territoire ;",
+        "Et pour bien assurer sa terrible victoire,",
+        "Que fera-t-il ?… Hélas ! il te dévorera.",
+        "Autant il est cruel et difficile",
+        "De s’endormir sur mon dernier,",
+        "Autant il est doux et facile",
+        "De folâtrer sur mon entier."
+      ],
+      "solution": "Verdure",
+      "acceptees": [
+        "verdure",
+        "verdures"
+      ],
+      "presque": [
+        "ver",
+        "dure",
+        "gazon",
+        "herbe",
+        "pelouse",
+        "prairie",
+        "pre"
+      ],
+      "page": "142",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/176",
+      "note": "Le ver du tombeau, le lit dur, la verdure.",
+      "cle": "Ver-dure"
+    },
+    {
+      "numero": "246",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Que le Champagne emplisse ma première,",
+        "Et que Jenny l’accepte de ma main :",
+        "Que sur sa tige on voie éclore ma dernière,",
+        "Et que de la beauté j’ose en parer le sein :",
+        "Mais mon tout gâterait son teint ;",
+        "Laissons-le chez l’apothicaire."
+      ],
+      "solution": "Couperose",
+      "acceptees": [
+        "couperose"
+      ],
+      "presque": [
+        "coupe",
+        "rose",
+        "rosacee",
+        "rougeur",
+        "acne",
+        "fard"
+      ],
+      "page": "148",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/182",
+      "note": "La coupe de champagne, la rose ; la couperose des joues.",
+      "cle": "Coupe-rose"
+    },
+    {
+      "numero": "256",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Souvent je change de nature,",
+        "Et mon usage est assez singulier ;",
+        "Tantôt je sers au cavalier,",
+        "Tantôt je nourris sa monture.",
+        "De légumes, parfois, je me compose aussi :",
+        "À mon sujet, maint étourdi,",
+        "Sans réfléchir, cherche dispute ;",
+        "Alors, il faut en venir sur le pré ;",
+        "Alors, pour se tirer sain et sauf de la lutte.",
+        "Heureux celui qui me porte à son gré !"
+      ],
+      "solution": "Botte",
+      "acceptees": [
+        "botte",
+        "bottes"
+      ],
+      "presque": [
+        "foin",
+        "gerbe",
+        "eperon",
+        "fleuret",
+        "epee",
+        "bottine",
+        "escrime"
+      ],
+      "page": "153",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/187",
+      "note": "Quatre bottes : du cavalier, de foin, de légumes, et la botte de l’escrime."
+    },
+    {
+      "numero": "261",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mets quatre lettres à mon nom ;",
+        "Chez toi, lecteur, est ma prison.",
+        "Si tu retranches la première,",
+        "Je ne suis plus qu’un franc oison ;",
+        "Mais n’effaçant que la dernière,",
+        "Qui me suit a toujours raison."
+      ],
+      "solution": "Foie",
+      "acceptees": [
+        "foie",
+        "foies"
+      ],
+      "presque": [
+        "oie",
+        "foi",
+        "rate",
+        "coeur",
+        "raison"
+      ],
+      "page": "156",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/190",
+      "note": "Un jeu de lettres, comme un logogriphe : foie, oie, foi."
+    },
+    {
+      "numero": "262",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je dis le bien, le mal, le vrai comme le faux,",
+        "Je suis sérieux et frivole ;",
+        "À tout instant je change de propos ;",
+        "Le tout sans dire une parole.",
+        "En cent lieux à la fois je puis me faire entendre.",
+        "À peine suis-je né,",
+        "Que l’on s’empresse de me vendre,",
+        "Peu de chose à la vérité.",
+        "Chaque jour je renais.",
+        "Tout semblables à moi l’on me voit bien des frères,",
+        "Nous n’avons point de mère et comptons plusieurs pères.",
+        "Nous portons même nom sans le porter jamais ;",
+        "Ma personne est légère ainsi qu’inanimée.",
+        "Et j’ai bien du rapport avec la renommée."
+      ],
+      "solution": "Journal",
+      "acceptees": [
+        "journal",
+        "journaux",
+        "gazette",
+        "quotidien"
+      ],
+      "presque": [
+        "feuille",
+        "nouvelles",
+        "revue",
+        "magazine",
+        "livre",
+        "almanach"
+      ],
+      "page": "156",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/190"
+    },
+    {
+      "numero": "266",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "En peu de mots, voici les traits",
+        "Auxquels on peut me reconnaître :",
+        "J’aime à parler, j’aime à paraître ;",
+        "J’aime à prôner ce que je fais ;",
+        "J’aime à grossir ce que je sais ;",
+        "J’aime à juger, j’aime à promettre ;",
+        "J’annonce les plus beaux secrets :",
+        "Je n’en ai qu’un, celui de mettre",
+        "Tous les sots dans mes intérêts."
+      ],
+      "solution": "Charlatan",
+      "acceptees": [
+        "charlatan",
+        "charlatans"
+      ],
+      "presque": [
+        "imposteur",
+        "hableur",
+        "vantard",
+        "fat",
+        "escroc",
+        "menteur",
+        "bonimenteur",
+        "fanfaron"
+      ],
+      "page": "158",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/192",
+      "note": "« Le vantard », « l’escroc » brûlent."
+    },
+    {
+      "numero": "268",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Chez les moines séditieux",
+        "Je fus souvent tumultueux ;",
+        "Chez les chanoines orgueilleux",
+        "J’étais un peu trop fastueux ;",
+        "Mais dans un livre, jeune ou vieux,",
+        "Je suis toujours silencieux :",
+        "Devine-moi, si tu le peux."
+      ],
+      "solution": "Chapitre",
+      "acceptees": [
+        "chapitre",
+        "chapitres"
+      ],
+      "presque": [
+        "concile",
+        "synode",
+        "assemblee",
+        "chapelle",
+        "cloche",
+        "livre"
+      ],
+      "page": "159",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/193",
+      "note": "Le chapitre des moines et des chanoines (leur assemblée), et celui d’un livre."
+    },
+    {
+      "numero": "270",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Pour travailler, Zulmis, vous prenez mon premier ;",
+        "Pour mériter le bonheur de vous plaire,",
+        "Contre tous mes rivaux j’entre dans ma dernière ;",
+        "Votre présence ici fait mon entier."
+      ],
+      "solution": "Délice",
+      "acceptees": [
+        "delice",
+        "delices"
+      ],
+      "presque": [
+        "de",
+        "lice",
+        "plaisir",
+        "bonheur",
+        "joie",
+        "fete"
+      ],
+      "page": "161",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/195",
+      "note": "Le dé à coudre ; entrer en lice.",
+      "cle": "Dé-lice"
+    },
+    {
+      "numero": "276",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Dans un cercle, à la comédie",
+        "Dès qu’on entend gentil couplet, bon mot,",
+        "Belle sentence ou douce mélodie,",
+        "Mon premier retentit bientôt.",
+        "J’entends ; mais mon second, qu’est-il ?",
+        "C’est ce que fait la poularde à la broche,",
+        "La côtelette sur le gril,",
+        "Au four le pâté, la brioche.",
+        "Fort bien. Et mon tout ? est un petit mets friand,",
+        "Qu’à la fin du repas on apporte sur table,",
+        "Et qui paraît lorsque l’on sable",
+        "Le Champagne, le Frontignan ;",
+        "Qu’on mange encor, quoiqu’on ait bien dîné ;",
+        "Oh ! pour le coup, j’ai deviné."
+      ],
+      "solution": "Biscuit",
+      "acceptees": [
+        "biscuit",
+        "biscuits"
+      ],
+      "presque": [
+        "bis",
+        "cuit",
+        "gateau",
+        "dessert",
+        "bravo",
+        "biscotte",
+        "macaron"
+      ],
+      "page": "163",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/197",
+      "note": "« Bis ! » au théâtre. Le Frontignan : un vin doux.",
+      "cle": "Bis-cuit"
+    },
+    {
+      "numero": "280",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Blanche je suis très-agréable,",
+        "Et j’exhale une bonne odeur ;",
+        "Noire, je suis épouvantable ;",
+        "J’ai causé plus d’une frayeur !",
+        "Blanche ou noire, mon cher lecteur.",
+        "Fuyez ces gens dont le langage,",
+        "Paraît quelquefois si mielleux,",
+        "Et qui, pour tromper davantage,",
+        "Ont soin de me jeter aux yeux."
+      ],
+      "solution": "Poudre",
+      "acceptees": [
+        "poudre",
+        "poudres"
+      ],
+      "presque": [
+        "poussiere",
+        "farine",
+        "cendre",
+        "fumee",
+        "poudre a canon",
+        "talc",
+        "fard"
+      ],
+      "page": "169",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/203",
+      "note": "La poudre des perruques, la poudre à canon, et « jeter de la poudre aux yeux »."
+    },
+    {
+      "numero": "282",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Connaissez-vous ces plaisirs que l’hiver",
+        "Voit commencer quand il ne fait plus clair ?",
+        "Mon premier est du nombre.",
+        "Connaissez-vous le jeu du corbillon",
+        "Et toutes ses rimes en on !",
+        "Mon second est du nombre.",
+        "Connaissez-vous, pour abréger,",
+        "Tous les moyens de voyager ?",
+        "Mon entier est du nombre."
+      ],
+      "solution": "Ballon",
+      "acceptees": [
+        "ballon",
+        "ballons"
+      ],
+      "presque": [
+        "bal",
+        "lon",
+        "aerostat",
+        "montgolfiere",
+        "dirigeable"
+      ],
+      "page": "171",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/205",
+      "note": "Le bal ; le jeu du corbillon, où l’on répond par des rimes en « on » ; le ballon (l’aérostat). La Clé écrit le mot sans découpage.",
+      "cle": "Bal-lon"
+    },
+    {
+      "numero": "284",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je suis le même que j’étais,",
+        "Et cependant j’ai cessé d’être.",
+        "L’anagramme me fait paraître",
+        "Le même en latin qu’en français.",
+        "Songez donc, pour me bien connaître,",
+        "À ce que je suis et je fus :",
+        "J’étais naguère et ne suis plus.",
+        "Dans peu je dois encore éclore :",
+        "Mon trépas commence au matin ;",
+        "Et comme je tiens à l’aurore,",
+        "Vous pourrez me nommer demain."
+      ],
+      "solution": "Hier",
+      "acceptees": [
+        "hier"
+      ],
+      "presque": [
+        "veille",
+        "aujourd hui",
+        "demain",
+        "passe",
+        "jour",
+        "avant hier"
+      ],
+      "page": "172",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/206",
+      "note": "Le vers de l’anagramme : hier, et le latin « heri ». « Aujourd’hui » brûle."
+    },
+    {
+      "numero": "288",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Chaque matin, lecteur, tu cherches mon premier,",
+        "À ton baudet parfois tu donnes mon dernier,",
+        "Souvent dans un concert l’on entend mon entier."
+      ],
+      "solution": "Basson",
+      "acceptees": [
+        "basson",
+        "bassons"
+      ],
+      "presque": [
+        "bas",
+        "son",
+        "basse",
+        "bourdon",
+        "hautbois",
+        "contrebasse",
+        "clarinette"
+      ],
+      "page": "175",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/209",
+      "note": "Le son : l’enveloppe du blé, qu’on donne aux ânes.",
+      "cle": "Bas-son"
+    },
+    {
+      "numero": "301",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Sur quatre pieds, lecteur, je te présente",
+        "Un petit mot à triple entente.",
+        "Écoute-moi. Veux-tu, d’abord,",
+        "Me connaître sous un rapport ?…",
+        "De peur que ton esprit ne batte la campagne,",
+        "Je te préviens que j’habite en Champagne…",
+        "Sous un autre rapport faut-il m’offrir à toi ?",
+        "Dans une église, à l’autel, cherche-moi ;",
+        "Tu m’y verras, je t’en fais la promesse",
+        "Quand ton curé chantera la grand’messe…",
+        "Enfin, en dernier lieu, si tu veux me trouver,",
+        "À la pointe du jour tu n’as qu’à te lever."
+      ],
+      "solution": "Aube",
+      "acceptees": [
+        "aube",
+        "aubes"
+      ],
+      "presque": [
+        "aurore",
+        "point du jour",
+        "troyes",
+        "surplis",
+        "chasuble",
+        "matin",
+        "champagne",
+        "coq"
+      ],
+      "page": "182",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/216",
+      "note": "Trois aubes : le département (en Champagne), le vêtement du prêtre, le point du jour. Coquille de l’édition corrigée : « Je, te préviens ».",
+      "corrections": [
+        {
+          "imprime": "Je, te préviens",
+          "corrige": "Je te préviens"
+        }
+      ]
+    },
+    {
+      "numero": "307",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Quelque obscure que je puisse être,",
+        "À ces marques, lecteur, tu dois me reconnaître :",
+        "Quoique souvent fille de roturier,",
+        "À peine je parais que chacun me désire ;",
+        "Le roi même est sujet à mon fantasque empire.",
+        "Sans faire jamais rien, je suis de tout métier.",
+        "Je décide à la cour en maîtresse absolue ;",
+        "Quelque bizarre que je sois,",
+        "L’usage m’introduit au nombre de ses lois,",
+        "Dès l’instant que j’y suis reçue.",
+        "Mais que mon règne est court ! après un certain temps",
+        "Des caprices du sort j’éprouve la disgrâce,",
+        "Et quand je ne plais plus aux hommes inconstants",
+        "Une autre me succède et se met à ma place."
+      ],
+      "solution": "Mode",
+      "acceptees": [
+        "mode",
+        "modes"
+      ],
+      "presque": [
+        "vogue",
+        "gout",
+        "usage",
+        "coutume",
+        "tendance",
+        "caprice"
+      ],
+      "page": "186",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/220"
+    },
+    {
+      "numero": "308",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Je suis bonne, méchante, ignoble, douce, fière ;",
+        "Bien souvent je dis vrai ; je trompe quelquefois :",
+        "Mon trône est sur le front des rois",
+        "Et dans les yeux de la bergère.",
+        "Enfant des fureurs de la guerre,",
+        "Quelquefois dans mes flancs je cache le tonnerre,",
+        "Je recèle la mort et la donne en jouant.",
+        "Autrefois dans la Grèce antique,",
+        "Pendant le règne du talent,",
+        "J’avais mon prix, et partageai souvent",
+        "Avec le sel le beau surnom d’Attique."
+      ],
+      "solution": "Mine",
+      "acceptees": [
+        "mine",
+        "mines"
+      ],
+      "presque": [
+        "physionomie",
+        "figure",
+        "visage",
+        "air",
+        "bombe",
+        "fortune",
+        "explosif"
+      ],
+      "page": "186",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/220",
+      "note": "Trois mines : la mine du visage, la mine qu’on fait sauter, et la mine de la Grèce antique (une monnaie, en ornement)."
+    },
+    {
+      "numero": "310",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Je suis grande ou petite, et plus ou moins bien faite",
+        "Je donne à qui vient m’approcher",
+        "Un rien, mais qu’avec art emploie une coquette.",
+        "Malgré ma grande utilité,",
+        "On me met souvent de côté ;",
+        "Je sers à femme de tout âge ;",
+        "On me voit dans chaque ménage ;",
+        "Sans être un instrument, dans plus d’une maison,",
+        "Sitôt que je vieillis, lecteur, je rends du son.",
+        "Mais je termine ici ce badinage.",
+        "Cherche, lecteur, dans tout ce bavardage,",
+        "Cherche le mot qui, sans être marquant,",
+        "A quelque chose de piquant."
+      ],
+      "solution": "Pelote",
+      "acceptees": [
+        "pelote",
+        "pelotte",
+        "pelotes",
+        "pelote a epingles",
+        "pelotte a epingles",
+        "pique epingles",
+        "pique aiguilles",
+        "coussin a epingles"
+      ],
+      "presque": [
+        "epingle",
+        "epingles",
+        "aiguille",
+        "aiguilles",
+        "coussinet",
+        "coussin",
+        "pelote de laine",
+        "de a coudre"
+      ],
+      "page": "188",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/222",
+      "note": "La pelote à épingles, bourrée de son. Le livre écrit « Pelotte »."
+    },
+    {
+      "numero": "312",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier est aimé du sage et de l’avare,",
+        "Il est l’objet de leur désir.",
+        "Mais l’un, à mon second, le joint avec plaisir ;",
+        "L’autre, avec plaisir, l’en sépare.",
+        "Du bonheur et de la bonté",
+        "Mon tout sans doute a pris naissance,",
+        "Et de ce père respecté",
+        "Naquit l’ingratitude et la reconnaissance."
+      ],
+      "solution": "Bienfait",
+      "acceptees": [
+        "bienfait",
+        "bienfaits"
+      ],
+      "presque": [
+        "bien",
+        "fait",
+        "bienfaisance",
+        "bonte",
+        "charite",
+        "service",
+        "don"
+      ],
+      "page": "189",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/223",
+      "cle": "Bien-fait"
+    },
+    {
+      "numero": "322",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis gris, jaune, rouge ou blanc.",
+        "Après le malheur le plus grand",
+        "Je parus, des mortels j’adoucis la misère ;",
+        "À mon bienheureux inventeur,",
+        "Sauf mon respect pour le lecteur,",
+        "Je fis montrer le derrière.",
+        "Je suis ennemi du chagrin,",
+        "Et je fais braver le destin.",
+        "Je force mes prisons, j’inspire la tendresse ;",
+        "L’amour est sujet à mes lois ;",
+        "Je fomente, accrois son ivresse.",
+        "J’en ai trop dit pour cette fois."
+      ],
+      "solution": "Vin",
+      "acceptees": [
+        "vin",
+        "vins"
+      ],
+      "presque": [
+        "vigne",
+        "raisin",
+        "champagne",
+        "alcool",
+        "ivresse",
+        "eau de vie",
+        "biere"
+      ],
+      "page": "195",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/229",
+      "note": "Noé, après le Déluge, en ornement."
+    },
+    {
+      "numero": "332",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Avec plaisir au printemps,",
+        "Lecteur, tu me vois naître ;",
+        "Mais quand je viens à disparaître,",
+        "Adieu beaux jours et pour longtemps ;",
+        "Alors chez soi l’on se retire,",
+        "Et seul auprès de son foyer",
+        "On me prend, non pour s’instruire.",
+        "Mais pour se désennuyer."
+      ],
+      "solution": "Feuille",
+      "acceptees": [
+        "feuille",
+        "feuilles"
+      ],
+      "presque": [
+        "journal",
+        "feuillage",
+        "livre",
+        "gazette",
+        "page",
+        "roman",
+        "arbre"
+      ],
+      "page": "202",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/236",
+      "note": "La feuille de l’arbre et la feuille qu’on lit. La réserve accepte « feuille » au n° 218 (le papier) : à ne pas poser dans la même manche."
+    },
+    {
+      "numero": "350",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Sortis d’un animal grossier de sa nature,",
+        "Lecteur, nous sommes deux d’une même figure.",
+        "Travaillés avec art, voici notre tableau :",
+        "Quoique blancs en naissant, on nous noircit la peau ;",
+        "Par nous, deux combattants se disputent la gloire,",
+        "Et par nous, l’un des deux remporte la victoire :",
+        "Chaque athlète à son tour nous mettant en prison,",
+        "Nous y tient avec bruit dans l’agitation ;",
+        "Mais quand avec éclat son caprice nous chasse,",
+        "Sur le champ de bataille à l’instant renversés,",
+        "De l’un nous faisons la disgrâce ;",
+        "De l’autre, le bonheur : mais c’est en dire assez."
+      ],
+      "solution": "Dés à jouer",
+      "acceptees": [
+        "des a jouer",
+        "des",
+        "de",
+        "de a jouer",
+        "paire de des"
+      ],
+      "presque": [
+        "cornet",
+        "trictrac",
+        "osselets",
+        "dominos",
+        "jacquet",
+        "backgammon"
+      ],
+      "page": "214",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/248",
+      "note": "« Dés » suffit."
+    },
+    {
+      "numero": "351",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Que j’aime à voir, armé de mon premier,",
+        "Le joli doigt de ma Glycère,",
+        "Éloigner la main téméraire",
+        "Qui veut un peu trop approcher",
+        "De cette gentille ouvrière !",
+        "Glycère est faite à mon dernier ;",
+        "Avec tant de beauté que n’est-elle moins fière !",
+        "Mon cœur pourrait près d’elle s’expliquer,",
+        "Sans se servir de mon entier."
+      ],
+      "solution": "Détour",
+      "acceptees": [
+        "detour",
+        "detours"
+      ],
+      "presque": [
+        "de",
+        "tour",
+        "aveu",
+        "faux fuyant",
+        "biais",
+        "eventail"
+      ],
+      "page": "214",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/248",
+      "note": "« Faite au tour » : bien faite. Glycère en ornement.",
+      "cle": "Dé-tour"
+    },
+    {
+      "numero": "352",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Nous sommes deux frères jumeaux,",
+        "Destinés à servir deux sœurs aussi jumelles ;",
+        "Les frères sont plus ou moins beaux,",
+        "Et les sœurs sont plus ou moins belles.",
+        "Quand certain chevalier d’honneur",
+        "Jette l’un de nous sur la place,",
+        "S’il s’y trouve un homme de cœur",
+        "Tout aussitôt il le ramasse,",
+        "Et contre l’ennemi qui l’ose défier",
+        "Signale sa valeur en combat singulier."
+      ],
+      "solution": "Gants",
+      "acceptees": [
+        "gants",
+        "gant",
+        "paire de gants",
+        "gantelets",
+        "gantelet"
+      ],
+      "presque": [
+        "mitaines",
+        "mitaine",
+        "moufles",
+        "defi",
+        "mains"
+      ],
+      "page": "215",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/249",
+      "note": "Le gant qu’on jette pour un défi."
+    },
+    {
+      "numero": "358",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Il est certain être invisible",
+        "Qui blesse nos cœurs malgré nous ;",
+        "Le lieu le plus inaccessible",
+        "N’est point à couvert de ses coups.",
+        "De lui l’oisiveté, presque toujours, accouche.",
+        "Du matin jusqu’au temps où le soleil se couche,",
+        "Loin de l’objet aimé partout il suit nos pas.",
+        "Son atteinte fâcheuse, aux plus fiers potentats,",
+        "Pour le peu qu’il les touche,",
+        "Fait étendre les bras.",
+        "Quelquefois même aux rois il fait ouvrir la bouche ;",
+        "Les modernes écrits le font naître, et souvent",
+        "L’orateur le débite, et l’imprimeur le vend."
+      ],
+      "solution": "Ennui",
+      "acceptees": [
+        "ennui",
+        "ennuis"
+      ],
+      "presque": [
+        "baillement",
+        "melancolie",
+        "oisivete",
+        "lassitude",
+        "spleen",
+        "sommeil",
+        "fatigue"
+      ],
+      "page": "217",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/251",
+      "note": "Il fait bâiller et s’étirer."
+    },
+    {
+      "numero": "364",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Grâce à mon double sens, je suis assez bizarre ;",
+        "J’existe en tout pays comme en toute saison :",
+        "Quelquefois je me plais sur les bords d’une mare,",
+        "Et quelquefois aussi je prends place au salon.",
+        "Je suis vive, coquette, agaçante, folâtre ;",
+        "Avec âme, sans âme, avec cœur ou sans cœur :",
+        "À mes pieds fort souvent est tombé plus d’un pâtre ;",
+        "Et l’on y voit aussi maint et maint grand seigneur.",
+        "Symbole de candeur, symbole de mollesse,",
+        "J’aime quand vient l’été ; mais on m’aime aux frimas.",
+        "Je sais au coin du feu délasser la vieillesse,",
+        "Et je rends le jeune âge ivre de mes appas."
+      ],
+      "solution": "Bergère",
+      "acceptees": [
+        "bergere",
+        "bergeres"
+      ],
+      "presque": [
+        "fauteuil",
+        "pastourelle",
+        "causeuse",
+        "bergeronnette",
+        "berger",
+        "chaise"
+      ],
+      "page": "221",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/255",
+      "note": "Deux bergères : celle des champs, et le fauteuil."
+    },
+    {
+      "numero": "366",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier peut être un faux-pas,",
+        "Que mon dernier fuit, s’il est sage ;",
+        "Mon tout, cher lecteur, ici-bas,",
+        "N’est, à dire vrai, qu’un passage."
+      ],
+      "solution": "Passage",
+      "acceptees": [
+        "passage",
+        "passages"
+      ],
+      "presque": [
+        "pas",
+        "sage",
+        "vie",
+        "voyage",
+        "passager",
+        "couloir"
+      ],
+      "page": "222",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/256",
+      "note": "La réponse est le dernier mot du texte.",
+      "cle": "Pas-sage"
+    },
+    {
+      "numero": "368",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Mon destin est des plus bizarres :",
+        "D’abord, sans l’avoir mérité,",
+        "Je tombe dans des mains barbares",
+        "Qui me jettent au feu qu’elles ont apprêté.",
+        "Lorsque cette épreuve est finie,",
+        "On me traîne en un lieu des mortels respecté,",
+        "Pour faire la cérémonie",
+        "De transmettre mon nom à la postérité.",
+        "Après ce vain honneur, garrottée et pendue,",
+        "Je me trouve exposée aux injures du temps ;",
+        "On m’agite à tous les instants,",
+        "Et j’ai peu de repos que je ne sois fendue."
+      ],
+      "solution": "Cloche",
+      "acceptees": [
+        "cloche",
+        "cloches"
+      ],
+      "presque": [
+        "clochette",
+        "bourdon",
+        "battant",
+        "carillon",
+        "beffroi",
+        "plume",
+        "campane"
+      ],
+      "page": "224",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/258",
+      "note": "La cloche fondue, baptisée, pendue."
+    },
+    {
+      "numero": "374",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Lecteur, je suis de forme ronde,",
+        "D’or ou d’argent, ou de cuivre ou de fer,",
+        "Suivant l’emploi que dans ce monde",
+        "On a voulu me destiner.",
+        "On me place en la chambre, on me donne à l’église ;",
+        "On me voit dans les ponts, et l’on m’observe aux cieux.",
+        "C’est selon ma valeur que le fripon me prise.",
+        "Je suis, pour le beau sexe, un objet précieux ;",
+        "Soit qu’on s’endorme, ou qu’on s’éveille,",
+        "De mon utilité souvent on s’aperçoit.",
+        "Fillette à moi prête l’oreille,",
+        "Et puis après me montre au doigt."
+      ],
+      "solution": "Anneau",
+      "acceptees": [
+        "anneau",
+        "anneaux"
+      ],
+      "presque": [
+        "bague",
+        "alliance",
+        "boucle",
+        "boucle d oreille",
+        "cercle",
+        "chaine",
+        "montre",
+        "bracelet"
+      ],
+      "page": "227",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/261",
+      "note": "L’anneau de l’oreille, du doigt, de Saturne. « La bague » n’en dit qu’un : elle brûle."
+    },
+    {
+      "numero": "380",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Du mortel qu’en ces vers je trace,",
+        "Tâche de deviner le nom :",
+        "C’est un vilain qui, de sa grâce.",
+        "Change le Pactole en poison.",
+        "C’est un ingrat, une âme basse,",
+        "Qui retient son maître en prison."
+      ],
+      "solution": "Avare",
+      "acceptees": [
+        "avare",
+        "avares",
+        "harpagon",
+        "grippe sou",
+        "pingre",
+        "radin",
+        "ladre"
+      ],
+      "presque": [
+        "avarice",
+        "usurier",
+        "midas",
+        "tresor",
+        "or",
+        "thesauriseur",
+        "cresus"
+      ],
+      "page": "231",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/265",
+      "note": "Le Pactole : la rivière d’or. « Le grippe-sou », « un harpagon » sont acceptés."
+    },
+    {
+      "numero": "386",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Tel que l’arbre qui, dans Éden,",
+        "Fut fatal à nos premiers pères,",
+        "Je produis des poisons ou des fruits salutaires ;",
+        "Je fais le mal, je fais le bien.",
+        "Comme cet arbre j’ai des feuilles,",
+        "Mais sans avoir de tronc, de branches comme lui.",
+        "C’est dans mon sein pourtant, lecteur, que tu recueilles",
+        "La vérité, l’erreur, le plaisir ou l’ennui."
+      ],
+      "solution": "Livre",
+      "acceptees": [
+        "livre",
+        "livres"
+      ],
+      "presque": [
+        "journal",
+        "bible",
+        "cahier",
+        "arbre de la science",
+        "page",
+        "feuille",
+        "bibliotheque"
+      ],
+      "page": "235",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/269",
+      "note": "Le livre imprime ce numéro « 440 ». L’arbre d’Éden."
+    },
+    {
+      "numero": "392",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Quand j’en parcours une à grands pas,",
+        "J’en roule une autre dans ma tête ;",
+        "De mon gousset trop plat, hélas !",
+        "À s’échapper l’autre s’apprête :",
+        "De celle-ci quel est le bruit ?",
+        "Malheur, peut-être, à plus d’un brave.",
+        "Ciel ! j’en vois trois à mon habit,",
+        "Oui, mais j’en ai six dans ma cave."
+      ],
+      "solution": "Pièce",
+      "acceptees": [
+        "piece",
+        "pieces"
+      ],
+      "presque": [
+        "chambre",
+        "piece de vin",
+        "piece de theatre",
+        "piece de monnaie",
+        "tonneau",
+        "ecu",
+        "canon",
+        "montre"
+      ],
+      "page": "238",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/272",
+      "note": "Six pièces : de l’appartement, de théâtre, de monnaie, de canon, sur l’habit, de vin. Le n° 220 accepte « pièce » : à ne pas poser dans la même manche."
+    },
+    {
+      "numero": "400",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Sans être Éole, les zéphirs",
+        "Reçoivent de moi la naissance,",
+        "Et mes ailes ont la puissance",
+        "De causer comme eux des plaisirs.",
+        "Je sais contenter les désirs",
+        "D’une languissante indolence ;",
+        "On rit souvent en ma présence,",
+        "Et l’on y pousse des soupirs.",
+        "Je ne parais plus sur la terre",
+        "Quand l’Aquilon lui fait la guerre ;",
+        "Je me resserre dans mes plis :",
+        "Mais quand le froid, le vent, l’orage",
+        "Cessent de causer leur ravage,",
+        "Alors je viens revoir Iris."
+      ],
+      "solution": "Éventail",
+      "acceptees": [
+        "eventail",
+        "eventails"
+      ],
+      "presque": [
+        "ombrelle",
+        "ecran",
+        "zephyr",
+        "soufflet",
+        "plumeau",
+        "brise"
+      ],
+      "page": "243",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/277",
+      "note": "Éole, les zéphyrs, l’Aquilon et Iris en ornement."
+    },
+    {
+      "numero": "405",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Cher et brillant produit d’une vile poussière,",
+        "Dans le palais des rois étalant ma splendeur,",
+        "J’ai des fruits différents que nous offre la terre,",
+        "La forme, la couleur, et le goût et l’odeur.",
+        "La flamme me détruit, et je nais par la flamme ;",
+        "Souvent d’affreux écueils je couvre au loin la mer.",
+        "Dans son boudoir toujours la beauté me réclame ;",
+        "Et douce dans l’été, brillante dans l’hiver,",
+        "Semblable à l’Éternel, aux feux de la lumière,",
+        "J’enfante sur-le-champ mille corps sans matière."
+      ],
+      "solution": "Glace",
+      "acceptees": [
+        "glace",
+        "glaces"
+      ],
+      "presque": [
+        "miroir",
+        "verre",
+        "cristal",
+        "banquise",
+        "sorbet",
+        "glacon",
+        "iceberg"
+      ],
+      "page": "246",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/280",
+      "note": "Trois glaces : le miroir, la banquise, la glace qu’on mange. La réserve accepte « glace » au n° 413 (le miroir) : à ne pas poser dans la même manche."
+    },
+    {
+      "numero": "408",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "En honorant les morts, instruire les mortels,",
+        "C’est et ce fut toujours ma triste destinée ;",
+        "Tantôt simple, tantôt ornée,",
+        "Dans l’église, aux pieds des autels,",
+        "J’annonce qui tu fus et que tu cessas d’être.",
+        "Partout où l’on me voit paraître",
+        "Je suis compagne du cercueil ;",
+        "Enfin je dois mon existence",
+        "Parfois à la reconnaissance,",
+        "Rarement au mérite, et souvent à l’orgueil."
+      ],
+      "solution": "Épitaphe",
+      "acceptees": [
+        "epitaphe",
+        "epitaphes"
+      ],
+      "presque": [
+        "oraison funebre",
+        "pierre tombale",
+        "inscription",
+        "mausolee",
+        "tombe",
+        "tombeau",
+        "eloge funebre"
+      ],
+      "page": "247",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/281",
+      "note": "« La pierre tombale » et « l’oraison funèbre » brûlent : l’épitaphe se voit."
+    },
+    {
+      "numero": "415",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "L’histoire auprès de nous découvre peu de chose,",
+        "Nous en faisons voir beaucoup plus ;",
+        "Notre place, toujours, c’est d’avoir le dessus ;",
+        "Et le seul piédestal sur lequel on nous pose",
+        "Ne se donnerait pas pour cinq cent mille écus.",
+        "Incommodes toujours à ceux que nous servons,",
+        "On les voit nous ôter et bientôt nous remettre :",
+        "Notre solide corps, qu’aisément on pénètre,",
+        "Peut servir à tout sexe et dans toutes saisons."
+      ],
+      "solution": "Lunettes",
+      "acceptees": [
+        "lunettes",
+        "lunette",
+        "besicles",
+        "paire de lunettes"
+      ],
+      "presque": [
+        "lorgnon",
+        "pince nez",
+        "binocle",
+        "monocle",
+        "loupe",
+        "chapeau",
+        "longue vue"
+      ],
+      "page": "251",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/285",
+      "note": "Le piédestal : le nez. « Les besicles » sont acceptées."
+    },
+    {
+      "numero": "417",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Chez nos aïeux presque toujours",
+        "J’occupais le sommet des plus hautes montagnes,",
+        "Et là j’étais d’un grand secours :",
+        "Plus souvent aujourd’hui j’habite les campagnes,",
+        "Où je figure noblement,",
+        "Et j’en fais à coup sûr le plus bel ornement.",
+        "Examine mon tout, et fais-en deux parties :",
+        "L’une est un animal très-subtil et gourmand,",
+        "Réjouissant par ses folies,",
+        "De doux maintien, maître en minauderies,",
+        "Traître surtout ; l’autre est un élément."
+      ],
+      "solution": "Château",
+      "acceptees": [
+        "chateau",
+        "chateaux"
+      ],
+      "presque": [
+        "chat",
+        "eau",
+        "forteresse",
+        "manoir",
+        "castel",
+        "palais"
+      ],
+      "page": "251",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/285",
+      "cle": "Chat-eau"
+    },
+    {
+      "numero": "422",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier et mon dernier,",
+        "Au sexe près, sont tout à fait semblables :",
+        "Ils sont, par un doux nœud, unis dans mon entier ;",
+        "Le petit bruit qu’il fait les rend inséparables.",
+        "D’une telle union ne vous étonnez pas :",
+        "Trouveriez-vous un seul ménage",
+        "Qui subsistât longtemps sans bruit et sans tapage ?",
+        "Ma nature est pourtant qu’il se fasse tout bas.",
+        "Mon premier, aux voleurs cause bien de la peine :",
+        "Communément on le fait tout exprès ;",
+        "Et mon second, du bonhomme Silène",
+        "Grotesquement jadis enluminait les traits."
+      ],
+      "solution": "Murmure",
+      "acceptees": [
+        "murmure",
+        "murmures"
+      ],
+      "presque": [
+        "mur",
+        "mure",
+        "chuchotement",
+        "baiser",
+        "bruit",
+        "soupir"
+      ],
+      "page": "255",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/289",
+      "note": "Le mur et la mûre ; Silène barbouillé de mûres, en ornement.",
+      "cle": "Mur-mure"
+    },
+    {
+      "numero": "443",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Pour me loger je n’ai besoin d’autrui ;",
+        "Aussi, chez moi je ne souffre personne ;",
+        "Et sous mon toit si quelqu’un s’introduit,",
+        "C’est quand j’y meurs, ou quand je l’abandonne.",
+        "Dans ce solide et singulier abri,",
+        "Je brave tout, vent, frimas, pluie et grêle ;",
+        "À m’enfermer si le froid me réduit,",
+        "Jusqu’au retour de la saison nouvelle,",
+        "Sans art, sans peine, et sans aucun apprêt,",
+        "Tout simplement je clos ma solitude ;",
+        "Et là, je prends, exempt de tout regret,",
+        "Du jeûne et du repos l’économe habitude."
+      ],
+      "solution": "Escargot",
+      "acceptees": [
+        "escargot",
+        "escargots",
+        "limacon",
+        "colimacon",
+        "limacons",
+        "colimacons"
+      ],
+      "presque": [
+        "tortue",
+        "limace",
+        "coquille",
+        "bernard l ermite",
+        "coquillage",
+        "huitre"
+      ],
+      "page": "267",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/301",
+      "note": "« Limaçon », « colimaçon » sont acceptés. Coquille de l’édition corrigée : « Du jeune et du repos ».",
+      "corrections": [
+        {
+          "imprime": "Du jeune et du repos",
+          "corrige": "Du jeûne et du repos"
+        }
+      ]
+    },
+    {
+      "numero": "459",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je suis l’enfant et le roi de la terre",
+        "Autrefois j’ai servi le maître du tonnerre ;",
+        "Mais de mille attributs que j’ai.",
+        "Celui-ci peut suffire à me faire connaître ;",
+        "Tant que chez mon patron je demeure engagé,",
+        "Je lui suis inutile, et dangereux peut-être,",
+        "Je ne rends service à mon maître",
+        "Que quand j’en reçois mon congé."
+      ],
+      "solution": "Or",
+      "acceptees": [
+        "or"
+      ],
+      "presque": [
+        "argent",
+        "monnaie",
+        "ecu",
+        "fer",
+        "tresor",
+        "pluie d or",
+        "louis"
+      ],
+      "page": "278",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/312",
+      "note": "Le maître du tonnerre : Jupiter, changé en pluie d’or. « L’argent » brûle."
+    },
+    {
+      "numero": "464",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Lorsque la nature sommeille,",
+        "On voit paraître mes beautés ;",
+        "Aux champs que le jour a quittés,",
+        "Je suis la petite merveille.",
+        "Mon éclat n’est point emprunté :",
+        "Sur la terre, je suis un astre",
+        "Qui ne prédit aucun désastre.",
+        "De me saisir on est tenté.",
+        "Ma lumière croit, diminue ;",
+        "Souvent, quand on veut m’approcher,",
+        "Je sais me cacher à la vue,",
+        "Et l’on ne sait où me chercher."
+      ],
+      "solution": "Ver luisant",
+      "acceptees": [
+        "ver luisant",
+        "vers luisants",
+        "luciole",
+        "lucioles",
+        "lampyre",
+        "lampyres"
+      ],
+      "presque": [
+        "etoile",
+        "feu follet",
+        "lune",
+        "lanterne",
+        "chandelle",
+        "ver"
+      ],
+      "page": "281",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/315",
+      "note": "« Luciole », « lampyre » sont acceptés."
+    },
+    {
+      "numero": "471",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Un avare, un amant, serrent dans mon premier,",
+        "L’avare son argent, l’amant de son amante",
+        "Le portrait, les cheveux, quelque lettre charmante,",
+        "Heureux qui peut toucher le point de mon dernier !",
+        "Heureux encor celui qui, le premier janvier,",
+        "À la beauté qui l’intéresse",
+        "Et qui mérite sa tendresse,",
+        "Pourrait présenter mon entier !"
+      ],
+      "solution": "Cachemire",
+      "acceptees": [
+        "cachemire",
+        "cachemires",
+        "chale de cachemire"
+      ],
+      "presque": [
+        "cache",
+        "mire",
+        "chale",
+        "cachette",
+        "etrennes",
+        "foulard"
+      ],
+      "page": "287",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/321",
+      "note": "La cache, la mire (le but qu’on vise), le châle de cachemire.",
+      "cle": "Cache-mire"
+    },
+    {
+      "numero": "479",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis un symbole funèbre ;",
+        "Tous les jours cependant on chante ma douceur ;",
+        "Chez les païens je fus célèbre.",
+        "J’eus une triste mère, une plus triste sœur ;",
+        "Comme elles je fuis la lumière.",
+        "Quand je vous frappe, homme présomptueux",
+        "Vous perdez à l’instant votre vigueur première ;",
+        "Iris, j’éteins aussi l’éclat de vos beaux yeux.",
+        "Le héros le plus fier, et le lion farouche,",
+        "Sont terrassés sitôt que je les touche ;",
+        "Rien ne peut résister au pouvoir de mon bras.",
+        "Encore un mot pour me faire connaître.",
+        "Un mortel, sans le moi qui ranime son être,",
+        "Tomberait dans un moi qui ne finirait pas."
+      ],
+      "solution": "Sommeil",
+      "acceptees": [
+        "sommeil"
+      ],
+      "presque": [
+        "somme",
+        "repos",
+        "morphee",
+        "mort",
+        "pavot",
+        "hypnos",
+        "reve",
+        "nuit"
+      ],
+      "page": "292",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/326",
+      "note": "Sa mère, la Nuit ; sa sœur, la Mort. Le dernier vers : le sommeil, et le sommeil éternel."
+    },
+    {
+      "numero": "482",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Tantôt majestueux, tantôt simple et modeste,",
+        "Tantôt vert, tantôt blanc, et tantôt bigarré,",
+        "À détourner de l’homme un éclat trop funeste,",
+        "Je fus par la coutume en tous temps consacré.",
+        "Sans jamais s’écarter du séjour de la terre,",
+        "Ma tête touche au ciel ; et, quoique dans les fers,",
+        "J’ai parfois le bonheur d’aller rejoindre un frère.",
+        "Le jour, la nuit, au gré du maître que je sers,",
+        "De combien de secrets je suis dépositaire… !",
+        "Faut-il les révéler au grand jour, ces secrets ?",
+        "Non, non. On doit surtout respecter le mystère,",
+        "Quand on est établi contre les indiscrets."
+      ],
+      "solution": "Rideau",
+      "acceptees": [
+        "rideau",
+        "rideaux"
+      ],
+      "presque": [
+        "paravent",
+        "tenture",
+        "store",
+        "voilage",
+        "draperie",
+        "baldaquin",
+        "volet"
+      ],
+      "page": "294",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/328",
+      "note": "Le rideau du lit, sur sa tringle."
+    },
+    {
+      "numero": "489",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Voyez quelle bizarrerie !",
+        "Du bien, du mal, je suis l’auteur ;",
+        "Je suis un principe de vie,",
+        "Je suis un fléau destructeur.",
+        "C’est dans l’hiver qu’on me courtise ;",
+        "C’est dans l’été que l’on me fuit.",
+        "Je brille dans les jeux de Lise,",
+        "Je m’éteins dès qu’elle est au lit."
+      ],
+      "solution": "Feu",
+      "acceptees": [
+        "feu",
+        "feux"
+      ],
+      "presque": [
+        "flamme",
+        "chaleur",
+        "soleil",
+        "foyer",
+        "incendie",
+        "braise"
+      ],
+      "page": "299",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/333",
+      "note": "Coquille de l’édition corrigée : « que l’un me fuit ».",
+      "corrections": [
+        {
+          "imprime": "que l’un me fuit",
+          "corrige": "que l’on me fuit"
+        }
+      ]
+    },
+    {
+      "numero": "501",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Quand on entend gronder l’orage,",
+        "Qu’il est doux d’être en mon premier !",
+        "On aime assez dans le village",
+        "Le goût puant de mon dernier ;",
+        "On voit mon tout à chaque église",
+        "Plus ou moins richement orné ;",
+        "Il n’est besoin que plus j’en dise",
+        "Même à l’esprit le plus borné."
+      ],
+      "solution": "Portail",
+      "acceptees": [
+        "portail",
+        "portails"
+      ],
+      "presque": [
+        "port",
+        "ail",
+        "porche",
+        "porte",
+        "parvis",
+        "portique"
+      ],
+      "page": "307",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/341",
+      "note": "Le port, l’ail, le portail. La Clé écrit le mot sans découpage.",
+      "cle": "Port-ail"
+    },
+    {
+      "numero": "504",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Je fais avec l’échine un contraste frappant ;",
+        "Si quelques nœuds, formés de distance en distance",
+        "Veulent qu’à cet égard je lui sois ressemblant,",
+        "Lorsque je la mesure, on sent la différence,",
+        "Je hâte d’un baudet le pas tardif et lent,",
+        "Je modère l’ardeur d’un coursier qui s’élance ;",
+        "Dans les mains de l’aveugle utile suppléant,",
+        "S’il me trouve à ses pieds, gare la révérence,",
+        "Des plus nobles guerriers j’étais la récompense,",
+        "Je suis celle aujourd’hui du faquin imprudent."
+      ],
+      "solution": "Bâton",
+      "acceptees": [
+        "baton",
+        "batons"
+      ],
+      "presque": [
+        "canne",
+        "gourdin",
+        "cravache",
+        "jonc",
+        "trique",
+        "fouet",
+        "baton de marechal"
+      ],
+      "page": "309",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/343",
+      "note": "Le bâton de l’aveugle, du maréchal, et les coups de bâton."
+    },
+    {
+      "numero": "511",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier, mon second, répétés tour à tour,",
+        "Au buveur, à l’enfant, présentent de quoi plaire.",
+        "L’un imite ce bruit connu du troubadour,",
+        "Peignant du jus divin la chute passagère ;",
+        "L’autre, simple jouet, captive par ses tours,",
+        "Et se meut en vertu d’une loi générale.",
+        "À table, enfin, mon tout se découvre toujours",
+        "Par une avidité tout à fait animale."
+      ],
+      "solution": "Glouton",
+      "acceptees": [
+        "glouton",
+        "gloutons"
+      ],
+      "presque": [
+        "glou",
+        "ton",
+        "goinfre",
+        "gourmand",
+        "glouglou",
+        "toton",
+        "goulu",
+        "vorace"
+      ],
+      "page": "312",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/346",
+      "note": "Le glouglou du buveur et le toton, la toupie d’autrefois : le tout se trouve par le dernier vers.",
+      "cle": "Glou-ton"
+    },
+    {
+      "numero": "516",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Au masculin, je suis cet antre redouté",
+        "Où veille la divinité",
+        "Que le peuple appelle justice ;",
+        "Au féminin, germe heureux et propice,",
+        "J’annonce la fécondité.",
+        "Des plaideurs au Palais la foule m’environne ;",
+        "Le jardinier m’observe en ses jardins fleuris ;",
+        "J’ai souvent ruiné les sujets de Thémis,",
+        "Mais j’enrichis ceux de Pomone."
+      ],
+      "solution": "Greffe",
+      "acceptees": [
+        "greffe",
+        "greffes"
+      ],
+      "presque": [
+        "greffier",
+        "bouture",
+        "tribunal",
+        "greffon",
+        "marcotte"
+      ],
+      "page": "316",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/350",
+      "note": "Le greffe du tribunal et la greffe du jardinier ; Thémis et Pomone en ornement. Coquille de l’édition corrigée : « ta foule m’environne ».",
+      "corrections": [
+        {
+          "imprime": "ta foule m’environne",
+          "corrige": "la foule m’environne"
+        }
+      ]
+    },
+    {
+      "numero": "518",
+      "sorte": "enigme",
+      "difficulte": "difficile",
+      "vers": [
+        "Mon origine est fort ancienne :",
+        "Avec un philosophe on me vit dans le temps,",
+        "Courir et la ville et les champs.",
+        "Avec Jeannot on me vit sur la scène.",
+        "On ne trouve jamais une auberge sans moi.",
+        "Je suis du voiturier la fidèle compagne :",
+        "En Suède, en Russie, en Prusse, en Allemagne,",
+        "J’habite la chaumière et le palais du roi.",
+        "À t’intriguer, lecteur, tu crois que je m’applique,",
+        "Je le pourrais assurément :",
+        "Mais si parfois je suis un peu magique,",
+        "C’est pour contribuer à ton amusement."
+      ],
+      "solution": "Lanterne",
+      "acceptees": [
+        "lanterne",
+        "lanternes",
+        "lanterne magique"
+      ],
+      "presque": [
+        "falot",
+        "fanal",
+        "lampe",
+        "lampion",
+        "bougie",
+        "chien"
+      ],
+      "page": "317",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/351",
+      "note": "Diogène, sa lanterne à la main ; Jeannot, un personnage de théâtre ; la lanterne magique."
+    },
+    {
+      "numero": "523",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Trouver en moi, dans un seul mot,",
+        "Trois êtres différents et de même origine,",
+        "Ce n’est pas l’affaire d’un sot.",
+        "Je suis peuple, pays, grain qui porte farine",
+        "En précis voilà tout mon lot :",
+        "Vite, lecteur, qu’on me devine.",
+        "Sans attendre jusqu’à tantôt."
+      ],
+      "solution": "Sarrasin",
+      "acceptees": [
+        "sarrasin",
+        "sarrasins",
+        "sarrazin"
+      ],
+      "presque": [
+        "ble noir",
+        "maure",
+        "maures",
+        "turc",
+        "mais",
+        "arabe",
+        "sarrasine"
+      ],
+      "page": "321",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/355",
+      "note": "Les Sarrasins, et le sarrasin des galettes. Coquille de l’édition corrigée : « Vile, lecteur ».",
+      "corrections": [
+        {
+          "imprime": "Vile, lecteur",
+          "corrige": "Vite, lecteur"
+        }
+      ]
+    },
+    {
+      "numero": "528",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier, sans travail.",
+        "Nourrit gros et menu bétail ;",
+        "Mon second, des plus pures flammes,",
+        "S’il est pur et sacré,",
+        "Bien remâché, bien digéré.",
+        "Nourrit les chastes âmes ;",
+        "Et mon tout nourrit de vains mots",
+        "La troupe nombreuse des sots."
+      ],
+      "solution": "Prétexte",
+      "acceptees": [
+        "pretexte",
+        "pretextes"
+      ],
+      "presque": [
+        "pre",
+        "texte",
+        "prejuge",
+        "presage",
+        "preface",
+        "excuse",
+        "alibi"
+      ],
+      "page": "323",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/357",
+      "note": "Le pré, le texte sacré, le prétexte. Deux accrocs de la transcription de Wikisource corrigés : « sacr », « {{em|} ».",
+      "corrections": [
+        {
+          "imprime": "S’il est pur et sacr,",
+          "corrige": "S’il est pur et sacré,"
+        },
+        {
+          "imprime": "{{em|}Nourrit les chastes âmes ;",
+          "corrige": "Nourrit les chastes âmes ;"
+        }
+      ],
+      "cle": "Pré-texte"
+    },
+    {
+      "numero": "531",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon maître porte à mon premier",
+        "Une mortelle haine,",
+        "Et le poursuit jusque dans son grenier ;",
+        "Mais ce n’est pas sans peine",
+        "Qu’il se procure mon dernier,",
+        "S’il n’a près de lui la fontaine.",
+        "Mon tout convient au jardinier."
+      ],
+      "solution": "Râteau",
+      "acceptees": [
+        "rateau",
+        "rateaux"
+      ],
+      "presque": [
+        "rat",
+        "eau",
+        "arrosoir",
+        "beche",
+        "fourche",
+        "binette"
+      ],
+      "page": "326",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/360",
+      "note": "C’est le chat qui parle de son maître.",
+      "cle": "Rat-eau"
+    },
+    {
+      "numero": "534",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Avec cinq pieds, en certaine saison,",
+        "Je suis, lecteur, un meuble fort utile ;",
+        "Plus d’une fois, rentrant dans ta maison,",
+        "Autour de moi tu cherches un asile ;",
+        "Mais si toujours je sers avec chaleur,",
+        "Garde-toi bien de m’arracher le cœur ;",
+        "Du globe alors je franchirai l’espace,",
+        "Pour ne t’offrir qu’un point froid comme glace."
+      ],
+      "solution": "Poêle",
+      "acceptees": [
+        "poele",
+        "poeles"
+      ],
+      "presque": [
+        "pole",
+        "cheminee",
+        "foyer",
+        "fourneau",
+        "calorifere",
+        "radiateur"
+      ],
+      "page": "328",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/362",
+      "note": "Un jeu de lettres : poêle, et pôle sans son « e ». La Clé imprime ce numéro « 554 »."
+    },
+    {
+      "numero": "542",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je ne suis point esprit et j’existe dans l’âme ;",
+        "Simple dans la malice, et double dans la femme ;",
+        "J’ai trois pieds assez courts ; ma voisine en a deux.",
+        "On ne verrait sans moi jamais de malheureux ;",
+        "Sans peine vous pourrez me trouver dans le monde ;",
+        "Parcourez cependant le ciel, la terre et l’onde.",
+        "Vos efforts seront vains, l’on ne m’y trouve point ;",
+        "Seule je ne puis rien (observez bien ce point),",
+        "Il faut que de mes sœurs la troupe m’environne ;",
+        "Si je marche avec Mars, je fuis pourtant Bellone ;",
+        "Enfin, pour abréger, nécessaire en amour,",
+        "Je suis dans la lumière, et j’abhorre le jour."
+      ],
+      "solution": "La lettre M",
+      "acceptees": [
+        "m",
+        "lettre m",
+        "la lettre m"
+      ],
+      "presque": [
+        "lettre",
+        "lettre n",
+        "lettre w",
+        "n",
+        "w",
+        "consonne"
+      ],
+      "page": "334",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/368",
+      "note": "Une lettre : m (« âme », « femme », « monde », « amour », « lumière »). Wikisource a corrigé « necessaire » (imprimé)."
+    },
+    {
+      "numero": "551",
+      "sorte": "charade",
+      "difficulte": "difficile",
+      "vers": [
+        "Mon premier, cher lecteur, à la ville, au village,",
+        "En tout temps, chaque jour, est d’un fréquent usage ;",
+        "Du robin, du soldat, du bourgeois, du manant,",
+        "L’on tire de son sein le meilleur aliment.",
+        "Passons à mon second ; tu le vois dans la gamme,",
+        "J’en atteste Lays, Chéron, Lainez, Bertin,",
+        "Elleviou, Chenard, et Baptiste et Martin,",
+        "Virtuoses chéris que le bon goût proclame,",
+        "Qui de nous enchanter possèdent l’art divin.",
+        "De mon entier, lecteur, chanté par La Fontaine,",
+        "Grave bien dans ton cœur cette utile leçon :",
+        "« Sache économiser pendant chaque saison,",
+        "Pour ne point emprunter à la saison prochaine. »"
+      ],
+      "solution": "Fourmi",
+      "acceptees": [
+        "fourmi",
+        "fourmis"
+      ],
+      "presque": [
+        "four",
+        "mi",
+        "cigale",
+        "fourmiliere",
+        "abeille"
+      ],
+      "page": "342",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/376",
+      "note": "Les chanteurs de l’Opéra du temps (Laïs, Chéron, Lainez…) en ornement ; La Fontaine suffit. Wikisource a corrigé « Cheron » (imprimé). La Clé écrit le mot sans découpage. Coquille de l’édition corrigée : « chante par La Fontaine ».",
+      "corrections": [
+        {
+          "imprime": "chante par La Fontaine",
+          "corrige": "chanté par La Fontaine"
+        }
+      ],
+      "cle": "Four-mi"
+    },
+    {
+      "numero": "567",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "L’enfant en doublant mon premier",
+        "Exprime une peine légère ;",
+        "Pauvres oiseaux, tâchez d’éviter mon dernier,",
+        "Et toi Chloris, si la vertu t’est chère,",
+        "Crains mon entier, asile du mystère :",
+        "Souvent l’amour s’y cache en tapinois,",
+        "Et soudain lance au cœur de la bergère",
+        "Le plus aigu des traits de son carquois."
+      ],
+      "solution": "Bocage",
+      "acceptees": [
+        "bocage",
+        "bocages",
+        "boscage"
+      ],
+      "presque": [
+        "bo",
+        "cage",
+        "bobo",
+        "bosquet",
+        "bois",
+        "foret",
+        "taillis"
+      ],
+      "page": "352",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/386",
+      "note": "Le bobo de l’enfant, la cage, le bocage.",
+      "cle": "Bo-cage"
+    },
+    {
+      "numero": "568",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "De Thémire, innocente encore,",
+        "Je tourmente les quinze ans ;",
+        "Souvent je devance l’aurore",
+        "Et de la raison et des sens.",
+        "J’excite une aimable tempête",
+        "Dans la prison qui me dérobe au jour ;",
+        "Je la romps, et rien ne m’arrête :",
+        "Car mon Éole, c’est l’Amour.",
+        "Quelquefois de la plus sage",
+        "Innocemment je trahis le secret ;",
+        "Mais l’amant seul devine mon langage…",
+        "En face d’un jaloux, je suis triste ou muet."
+      ],
+      "solution": "Soupir",
+      "acceptees": [
+        "soupir",
+        "soupirs"
+      ],
+      "presque": [
+        "desir",
+        "coeur",
+        "sein",
+        "amour",
+        "souffle",
+        "sanglot"
+      ],
+      "page": "352",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/386",
+      "note": "Thémire et Éole en ornement."
+    },
+    {
+      "numero": "572",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier, quoique vil, a pourtant l’avantage",
+        "De soutenir quelquefois l’indigent :",
+        "Mon second, sur la mer développant sa rage,",
+        "Bouleverse cet élément,",
+        "Et porte bien loin le ravage.",
+        "Mon tout est un adverbe et se trouve aisément :",
+        "Tes yeux, lecteur, le rencontrent souvent."
+      ],
+      "solution": "Souvent",
+      "acceptees": [
+        "souvent"
+      ],
+      "presque": [
+        "sou",
+        "vent",
+        "parfois",
+        "toujours",
+        "frequemment",
+        "quelquefois"
+      ],
+      "page": "355",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/389",
+      "note": "La réponse est le dernier mot du texte.",
+      "cle": "Sou-vent"
+    },
+    {
+      "numero": "577",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier tous les ans n’arrive qu’une fois,",
+        "Mon second sur la tête élégamment s’arrange,",
+        "Et mon tout sur les cœurs a le pouvoir d’un ange",
+        "Qui descendrait du ciel pour nous donner des lois."
+      ],
+      "solution": "Maîtresse",
+      "acceptees": [
+        "maitresse",
+        "maitresses"
+      ],
+      "presque": [
+        "mai",
+        "tresse",
+        "beaute",
+        "amante",
+        "bien aimee",
+        "maitre"
+      ],
+      "page": "359",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/393",
+      "note": "La maîtresse : la bien-aimée, au sens d’autrefois.",
+      "cle": "Mai-tresse"
+    },
+    {
+      "numero": "585",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Éloigné de l’objet que j’aime,",
+        "Lui seul peut calmer mon ennui.",
+        "Il est plus beau que l’amour même,",
+        "Mais elle est plus belle que lui."
+      ],
+      "solution": "Portrait",
+      "acceptees": [
+        "portrait",
+        "portraits"
+      ],
+      "presque": [
+        "medaillon",
+        "souvenir",
+        "miniature",
+        "image",
+        "photo",
+        "photographie",
+        "tableau",
+        "effigie"
+      ],
+      "page": "365",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/399"
+    },
+    {
+      "numero": "588",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je suis aux champs avec ma tête.",
+        "Dans la basse-cour sans ma tête ;",
+        "Si l’on me mange avec ma tête,",
+        "On me mange aussi sans ma tête ;",
+        "Je suis très-gros avec ma tête ;",
+        "Je suis fort petit sans ma tête.",
+        "Couvert de poil avec ma tête,",
+        "Je suis lisse, uni, sans ma tête ;",
+        "Roux, gris, blanc, noir, avec ma tête,",
+        "Et toujours très-blanc sans ma tête."
+      ],
+      "solution": "Bœuf",
+      "acceptees": [
+        "boeuf",
+        "boeufs"
+      ],
+      "presque": [
+        "oeuf",
+        "veau",
+        "vache",
+        "taureau",
+        "mouton"
+      ],
+      "page": "367",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/401",
+      "note": "Un jeu de lettres : bœuf, et œuf sans sa tête."
+    },
+    {
+      "numero": "592",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Ce que l’on voit enclore",
+        "Les beaux présents de Flore,",
+        "C’est mon premier.",
+        "Une utile machine",
+        "Sépare la farine",
+        "De mon dernier.",
+        "Quelquefois en voyage",
+        "On cherche de l’ombrage",
+        "Sous mon entier."
+      ],
+      "solution": "Buisson",
+      "acceptees": [
+        "buisson",
+        "buissons"
+      ],
+      "presque": [
+        "buis",
+        "son",
+        "bosquet",
+        "haie",
+        "arbuste",
+        "fourre"
+      ],
+      "page": "370",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/404",
+      "note": "La haie de buis ; le son que le blutoir sépare de la farine. La Clé écrit le mot sans découpage.",
+      "cle": "Buis-son"
+    },
+    {
+      "numero": "595",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Le sage pense et tend à mon premier ;",
+        "L’avare pense et tend à mon dernier ;",
+        "Je ne sais trop à quoi pense et tend mon entier."
+      ],
+      "solution": "Butor",
+      "acceptees": [
+        "butor",
+        "butors"
+      ],
+      "presque": [
+        "but",
+        "or",
+        "sot",
+        "nigaud",
+        "rustre",
+        "balourd",
+        "lourdaud"
+      ],
+      "page": "374",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/408",
+      "note": "Le butor : un rustre (et un oiseau des marais).",
+      "cle": "But-or"
+    },
+    {
+      "numero": "601",
+      "sorte": "charade",
+      "difficulte": "difficile",
+      "vers": [
+        "Je voudrais pour que l’homme eût un destin prospère.",
+        "Que l’amour à l’hymen fut toujours mon premier ;",
+        "Que toujours Apollon inspirât mon dernier ;",
+        "Que sans cesse la paix régnât dans mon entier",
+        "Mais n’est-ce pas courir après une chimère ?"
+      ],
+      "solution": "Univers",
+      "acceptees": [
+        "univers"
+      ],
+      "presque": [
+        "uni",
+        "vers",
+        "monde",
+        "cosmos",
+        "mariage"
+      ],
+      "page": "377",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/411",
+      "note": "Uni, les vers d’Apollon, l’univers.",
+      "cle": "Uni-vers"
+    },
+    {
+      "numero": "603",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Habitant des forêts, qu’anime sa présence,",
+        "Fier, orgueilleux, léger comme le vent,",
+        "Triste jouet de la puissance,",
+        "Mon premier quelquefois sert au plaisir des grands",
+        "Et rarement échappe à leur perfide adresse.",
+        "Mon dernier, qu’on dirige avec dextérité,",
+        "Va de l’amant à la maîtresse,",
+        "Et bien souvent, dans sa légèreté,",
+        "Est un tableau de l’infidélité",
+        "Qui cependant amuse la jeunesse.",
+        "Mais mon tout, plus audacieux,",
+        "Plus vif en sa course légère,",
+        "S’en va presque toucher les cieux",
+        "Sans se séparer de la terre."
+      ],
+      "solution": "Cerf-volant",
+      "acceptees": [
+        "cerf volant",
+        "cerfs volants"
+      ],
+      "presque": [
+        "cerf",
+        "volant",
+        "ballon"
+      ],
+      "page": "379",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/413",
+      "note": "Le cerf chassé, le volant du jeu de volant.",
+      "cle": "Cerf-volant"
+    },
+    {
+      "numero": "605",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier toujours vert, et cher à plus d’un cœur,",
+        "De ses rameaux sacrés ceint le front du vainqueur.",
+        "Mon second, cher lecteur, cache ainsi que les belles,",
+        "Sous des dehors charmants, des épines cruelles.",
+        "Mon tout, qui de la rose a le nom, les appas,",
+        "Y joint encor des traits qu’elle même n’a pas,",
+        "Comme elle, s’embellit des larmes de l’aurore ;",
+        "Mais plus qu’elle survit aux doux baisers de Flore."
+      ],
+      "solution": "Laurier-rose",
+      "acceptees": [
+        "laurier rose",
+        "lauriers roses",
+        "oleandre"
+      ],
+      "presque": [
+        "laurier",
+        "rose",
+        "rosier",
+        "eglantier"
+      ],
+      "page": "380",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/414",
+      "cle": "Laurier-rose"
+    },
+    {
+      "numero": "608",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Lorsqu’on a vu passer trois jeudis du carême,",
+        "On voit avec plaisir arriver mon premier :",
+        "Lorsqu’on doit sommeiller près de celle qu’on aime,",
+        "On voit avec bonheur arriver mon dernier.",
+        "Mais dans un vieux château de gothique structure.",
+        "Lorsqu’on va se coucher seul et loin du portier,",
+        "Qui d’un fantôme blanc a conté l’aventure,",
+        "On voit avec frayeur arriver mon entier."
+      ],
+      "solution": "Minuit",
+      "acceptees": [
+        "minuit"
+      ],
+      "presque": [
+        "mi",
+        "nuit",
+        "mi careme",
+        "midi",
+        "fantome",
+        "heure du crime"
+      ],
+      "page": "382",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/416",
+      "note": "La mi-carême ; la nuit ; minuit, l’heure des fantômes. Coquille de l’édition corrigée : « a coûté l’aventure ».",
+      "corrections": [
+        {
+          "imprime": "a coûté l’aventure",
+          "corrige": "a conté l’aventure"
+        }
+      ],
+      "cle": "Mi-nuit"
+    },
+    {
+      "numero": "620",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Dans leurs jeux, leurs combats, usant de mon premier,",
+        "Les Romains volaient à la gloire :",
+        "Du méchant qui voudrait opprimer mon dernier,",
+        "Périsse le nom….., ta mémoire !",
+        "Un subtil élément dévore mon entier :",
+        "Voilà la fin de mon histoire."
+      ],
+      "solution": "Charbon",
+      "acceptees": [
+        "charbon",
+        "charbons"
+      ],
+      "presque": [
+        "char",
+        "bon",
+        "bois",
+        "houille",
+        "braise",
+        "tison",
+        "anthracite"
+      ],
+      "page": "389",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/423",
+      "note": "Le char des Romains, le bon, le charbon. Les points de suspension sont dans le livre.",
+      "cle": "Char-bon"
+    },
+    {
+      "numero": "621",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Je suis l’ainé de tous mes frères,",
+        "Mon cadet expirant décide de mon sort ;",
+        "Je suis plus désiré des enfants que des pères,",
+        "Et l’avare me hait presque autant que la mort,",
+        "Je suis vieux, cependant mes heures sont bornées :",
+        "Mon règne a de l’éclat qu’on voit bientôt finir ;",
+        "Je viens dans la saison des plus courtes journées,",
+        "Je disparais et suis longtemps à revenir."
+      ],
+      "solution": "Premier jour de l’an",
+      "acceptees": [
+        "premier jour de l an",
+        "jour de l an",
+        "premier janvier",
+        "1er janvier",
+        "1 janvier",
+        "premier de l an",
+        "nouvel an",
+        "jour du nouvel an"
+      ],
+      "presque": [
+        "janvier",
+        "etrennes",
+        "31 decembre",
+        "saint sylvestre",
+        "reveillon",
+        "hiver",
+        "annee",
+        "an"
+      ],
+      "page": "389",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/423",
+      "note": "Les étrennes. « Le jour de l’an », « le premier janvier », « le nouvel an » sont acceptés ; « janvier » brûle : ses heures sont bornées."
+    },
+    {
+      "numero": "626",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Coupe la queue à mon premier,",
+        "Coupe la queue à mon dernier,",
+        "Je suis, dans l’Inde, un fruit qui désaltère.",
+        "Mon premier répété deux fois,",
+        "C’est mon entier qui, dans les bois,",
+        "Au mois de mai, devient son propre Homère."
+      ],
+      "solution": "Coucou",
+      "acceptees": [
+        "coucou",
+        "coucous"
+      ],
+      "presque": [
+        "cou",
+        "coco",
+        "rossignol",
+        "oiseau",
+        "pivert",
+        "horloge"
+      ],
+      "page": "393",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/427",
+      "note": "Le cou sans queue : co, et le coco ; le coucou qui chante son nom en mai.",
+      "cle": "Cou-cou"
+    },
+    {
+      "numero": "627",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Sans être ni femme, ni fille.",
+        "Ami lecteur, tiens pour certain,",
+        "Qu’ainsi que toute ma famille,",
+        "Je suis du genre féminin.",
+        "Ici je suis Française, et quoique favorable",
+        "À maint et maint écrivain,",
+        "À beaucoup de savants j’ai paru détestable.",
+        "Combien d’entre eux dédaignent la beauté",
+        "De mes plus jeunes sœurs, et courtisent les vieilles,",
+        "Leur consacrent travaux et veilles ;",
+        "Dans leur possession placent la volupté,",
+        "Et préfèrent, la chose est des plus étonnantes,",
+        "Quoique l’exacte vérité,",
+        "Par un goût singulier, les mortes aux vivantes."
+      ],
+      "solution": "Langue",
+      "acceptees": [
+        "langue",
+        "langues",
+        "langue francaise",
+        "francais"
+      ],
+      "presque": [
+        "grammaire",
+        "latin",
+        "langue morte",
+        "idiome",
+        "dictionnaire",
+        "parole"
+      ],
+      "page": "393",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/427",
+      "note": "La langue française ; les savants préfèrent les langues mortes. « Le français » est accepté. Coquille de l’édition corrigée : « Far un goût singulier ».",
+      "corrections": [
+        {
+          "imprime": "Far un goût singulier",
+          "corrige": "Par un goût singulier"
+        }
+      ]
+    },
+    {
+      "numero": "667",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Ma tête est sur la terre,",
+        "Et mes pieds sont aux cieux :",
+        "Je le dis sans mystère.",
+        "Mon tout est précieux."
+      ],
+      "solution": "Précieux",
+      "acceptees": [
+        "precieux"
+      ],
+      "presque": [
+        "pre",
+        "cieux",
+        "ciel",
+        "or",
+        "perle",
+        "precieuse",
+        "tresor"
+      ],
+      "page": "418",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/452",
+      "note": "Le livre imprime ce numéro « 607 ». La réponse est le dernier mot du texte.",
+      "cle": "Pré-cieux"
+    },
+    {
+      "numero": "677",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "À tout venant beau jeu, sans être une coquette,",
+        "Jeune ou vieux m’est indifférent ;",
+        "Je leur réponds également.",
+        "Je rends fleurette pour fleurette",
+        "Au voyageur, surpris que j’amuse en passant ;",
+        "je fais tout ce qu’on veut : je chante, je raisonne ;",
+        "Je ne suis ni mort ni vivant :",
+        "Quant à l’esprit, ma foi, j’en ai si l’on m’en donne."
+      ],
+      "solution": "Écho",
+      "acceptees": [
+        "echo",
+        "echos"
+      ],
+      "presque": [
+        "perroquet",
+        "miroir",
+        "reflet",
+        "resonance",
+        "voix"
+      ],
+      "page": "425",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/459",
+      "note": "Le « je » sans capitale au sixième vers est dans le livre."
+    },
+    {
+      "numero": "692",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Ma femme chaque jour s’applique",
+        "À me faire perdre le mien ;",
+        "Mon libraire a dans sa boutique",
+        "De quoi nourrir longtemps le sien ;",
+        "Celui des Chaulieu, des Voltaire",
+        "Aujourd’hui n’est pas très-commun ;",
+        "Ciel ! j’entends dire à ma grand’mère",
+        "Qu’elle en a vu revenir un."
+      ],
+      "solution": "Esprit",
+      "acceptees": [
+        "esprit",
+        "esprits"
+      ],
+      "presque": [
+        "fantome",
+        "revenant",
+        "raison",
+        "ame",
+        "spectre",
+        "intelligence"
+      ],
+      "page": "435",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/469",
+      "note": "Perdre l’esprit, l’esprit de Voltaire, un esprit qui revient. Chaulieu, un poète du temps, en ornement."
+    },
+    {
+      "numero": "694",
+      "sorte": "charade",
+      "difficulte": "facile",
+      "vers": [
+        "Mon premier, a-t-on dit, vaut mieux qu’une couronne ;",
+        "Le sentiment le forme, et la raison le donne.",
+        "Un homme bienfaisant fait souvent mon dernier.",
+        "Chez une blanchisseuse on trouve mon entier."
+      ],
+      "solution": "Amidon",
+      "acceptees": [
+        "amidon"
+      ],
+      "presque": [
+        "ami",
+        "don",
+        "empois",
+        "savon",
+        "lessive",
+        "fecule"
+      ],
+      "page": "437",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/471",
+      "note": "Coquille de l’édition corrigée : « Le sentiment de forme ».",
+      "corrections": [
+        {
+          "imprime": "Le sentiment de forme",
+          "corrige": "Le sentiment le forme"
+        }
+      ],
+      "cle": "Ami-don"
+    },
+    {
+      "numero": "701",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "J’ai grand ou petit œil,",
+        "Et je pleure sans deuil ;",
+        "J’enfle sans nul orgueil,",
+        "Je rends ce qu’on me donne, et ne suis pas ingrate,",
+        "Il est vrai qu’il faut me presser.",
+        "Lorsque près d’une belle on me voit m’avancer.",
+        "Je fais bien du chemin, et n’ai ni pieds ni patte.",
+        "Maris jaloux,",
+        "Tyrans des dames,",
+        "J’ai presque autant de droits que vous :",
+        "Vous me souffrez cependant sans courroux",
+        "À la toilette de vos femmes."
+      ],
+      "solution": "Éponge",
+      "acceptees": [
+        "eponge",
+        "eponges"
+      ],
+      "presque": [
+        "houppe",
+        "seringue",
+        "gant de toilette",
+        "serviette",
+        "savon",
+        "coton"
+      ],
+      "page": "441",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/475"
+    },
+    {
+      "numero": "713",
+      "sorte": "charade",
+      "difficulte": "moyenne",
+      "vers": [
+        "Mon premier d’un pronom a quelquefois l’usage ;",
+        "Mon second fut un droit qu’aimait peu le village :",
+        "Mon tout croît loin d’ici, c’est un don précieux",
+        "Qu’on prodigue aux humains, mais qui n’est dû qu’aux dieux."
+      ],
+      "solution": "Encens",
+      "acceptees": [
+        "encens"
+      ],
+      "presque": [
+        "en",
+        "cens",
+        "myrrhe",
+        "dime",
+        "louange",
+        "encensoir",
+        "parfum",
+        "flatterie"
+      ],
+      "page": "448",
+      "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/482",
+      "note": "Wikisource a corrigé le titre (l’imprimé : « Énigme »). Le cens : un impôt d’autrefois, que les deux derniers vers rendent inutile.",
+      "cle": "En-cens"
     }
   ]
 }
