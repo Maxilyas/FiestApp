@@ -113,6 +113,11 @@
 /* Ce qui ne tient pas — une longue phrase au texte agrandi, une énigme de huit vers — défile dans son cadre : la boîte
    reste en bas, le Sphinx couché sur elle. Le voile du Divin du moment rétrécit d'abord (`--sx-divin`, mesuré par la
    visite). Centré par ses marges, pas par la grille : plus haut que son cadre, il part de son haut, et tout s'y lit. */
+/* Un cadre qui défile reçoit les gestes lui-même (`pointer-events: auto`, que la règle de `.sx-cadre > *` lui rend) :
+   posé à `none`, Safari sur iPhone ne le faisait plus défiler au doigt, même sur ses enfants qui les recevaient — Chrome
+   si. Une charade de treize vers y restait coupée sous la boîte, sans champ ni « Plus tard » (le retour du 13 décembre
+   2026, la capture d'un iPhone). Rien ne vit sous lui : le Sphinx, la boîte et le menu passent devant, et un toucher
+   dans son vide remonte à la scène comme avant. */
 .sx-haut {
   position: absolute;
   left: 16px;
@@ -124,9 +129,9 @@
   z-index: 5;
   overflow-y: auto;
   overscroll-behavior: contain;
-  pointer-events: none;
+  pointer-events: auto;
 }
-.sx-haut > * { grid-area: 1 / 1; margin: auto; pointer-events: auto; }
+.sx-haut > * { grid-area: 1 / 1; margin: auto; }
 /* Le menu ouvert s'élève au-dessus de la boîte jusqu'au bas du haut : un peu d'air entre eux, que sa jauge ne passe pas
    sous son cadre (une phrase de vingt et un mots, en 360 × 640). */
 /* Plus haut que le Sphinx — trois choix, au dernier mot d'une phrase (le 26 novembre 2026) —, le menu se mesure

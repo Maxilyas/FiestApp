@@ -1321,6 +1321,34 @@ function SceneDuSphinx({
   }
 
   /**
+   * Amène dans le cadre du haut ce qui en dépasse, du moins qu'il faut : le vers qui paraît, le champ quand le Sphinx
+   * le demande. Une énigme plus longue que son cadre — treize vers sur un téléphone — se lisait jusqu'à son bord, et
+   * le Sphinx disait « Écris ta réponse en haut » d'un champ resté dessous (le retour du 13 décembre 2026 : sur un
+   * iPhone, où le cadre ne défilait pas au doigt, ni champ ni « Plus tard »). Par le cadre lui-même, jamais
+   * `scrollIntoView`, qui ferait aussi défiler ce qui le porte ; plus haut que le cadre, son début d'abord.
+   */
+  const amener = (selecteur: string) => {
+    const cadre = haut.current
+    const el = cadre?.querySelector(selecteur)
+    if (!cadre || !el) return
+    const c = cadre.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    // Pas à l'écran (son parchemin caché) : rien à amener.
+    if (r.width === 0 && r.height === 0) return
+    const MARGE = 10
+    const sous = r.bottom + MARGE - c.bottom
+    const dessus = c.top + MARGE - r.top
+    const de = sous > 0 ? Math.min(sous, Math.max(0, -dessus)) : dessus > 0 ? -dessus : 0
+    if (Math.abs(de) < 1) return
+    try {
+      cadre.scrollTo({ top: cadre.scrollTop + de, behavior: calme ? 'auto' : 'smooth' })
+    } catch {
+      // Un navigateur d'avant ces options : d'un coup.
+      cadre.scrollTop += de
+    }
+  }
+
+  /**
    * Le Divin du moment tient au-dessus du Sphinx : quand sa phrase est longue
    * — vingt mots, le texte agrandi — ou la boîte haute, son voile rétrécit
    * (`--sx-divin`) plutôt que la phrase ne parte sous la boîte. Au-delà de son
@@ -1369,6 +1397,11 @@ function SceneDuSphinx({
     if (haut.current) haut.current.scrollTop = 0
   }, [vue, lue, enigmeVue])
   useLayoutEffect(montrerLEtape, [vue, etape])
+  // Le champ de son énigme de la manche arrive sous ses vers : il vient dans le cadre avec « Plus tard », le Sphinx dit
+  // « Écris ta réponse en haut ».
+  useLayoutEffect(() => {
+    if (champManche && lue === null) amener('.sx-de-la-manche.sx-montre .sx-issues')
+  }, [champManche, lue]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Modale : le reste de la page inerte, le focus dans la scène, Échap la remet à plus tard.
   const fuir = () => {
@@ -1572,12 +1605,16 @@ function SceneDuSphinx({
       // vers ne laissent pas les suivants paraître, puis la réplique s'écrire, avant que le Sphinx réponde.
       if (!issue.current) break
       setVersMontres(i)
+      // Le vers qui paraît reste sous les yeux : une énigme plus longue que son cadre le suit.
+      if (!probleme) amener(`:scope > .sx-parchemin.sx-montre .sx-vers span:nth-child(${i})`)
     }
     if (issue.current) {
       await ecrite
       // Le récit lu, la page descend jusqu'à la réponse : sur un petit téléphone, le Sphinx disait « en haut » d'un champ
-      // encore caché sous l'histoire (la maquette du 25 novembre 2026).
+      // encore caché sous l'histoire (la maquette du 25 novembre 2026). Une énigme en vers de même, jusqu'à son champ et
+      // ses deux sorties.
       if (probleme) racine.current?.querySelector('.sx-probleme .sx-question')?.scrollIntoView?.({ block: 'start', behavior: calme ? 'auto' : 'smooth' })
+      else amener(':scope > .sx-parchemin.sx-montre .sx-issues')
       const consigne = !probleme ? DIT.quiSuisJe(v.enigme.sorte, v.essaisRestants) : probleme.reponse.sorte === 'choix' ? DIT.aChoisir : DIT.unNombre(v.essaisRestants)
       if (!repondu.current) await ecrire(moi, consigne).catch(() => {})
     }
@@ -1927,11 +1964,19 @@ function SceneDuSphinx({
     setVue('enigme-manche')
     const e = id === -1 ? null : mancheVue.current?.enigmes.find(x => x.id === id)
     const n = id === -1 ? Infinity : (e?.vers.length ?? 0)
-    if (n === Infinity) return setVersMontres(Infinity)
-    for (let i = 1; i <= n; i++) {
-      await attendre(moi, calme ? 0 : 450)
-      setVersMontres(i)
-    }
+    if (n === Infinity) {
+      setVersMontres(Infinity)
+      // Le temps qu'elle soit à l'écran, d'un bloc.
+      await attendre(moi, 80)
+    } else
+      for (let i = 1; i <= n; i++) {
+        await attendre(moi, calme ? 0 : 450)
+        setVersMontres(i)
+        // Le vers qui paraît reste sous les yeux : une énigme plus longue que son cadre le suit.
+        amener(`.sx-de-la-manche.sx-montre .sx-vers span:nth-child(${i})`)
+      }
+    // Close, sa réponse est sous ses vers : le Sphinx va la dire, elle se lit avec lui.
+    amener('.sx-de-la-manche.sx-montre .sx-solution-manche')
   }
 
   /**
