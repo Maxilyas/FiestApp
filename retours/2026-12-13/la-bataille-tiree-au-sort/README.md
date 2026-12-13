@@ -6,6 +6,10 @@ Général. » Aucune notification : rien hors de la page. Le rendu écrit d'avan
 l'Allemagne — tirée par le serveur, elle se serait posée sur la Russie et y aurait tu l'escouade que les écrans de ce
 jour-là photographient ; le serveur, lui, ne fixe jamais le lieu d'une bataille tirée.
 
+À la relecture, le même jour : le tirage écarte les thèmes de passionné — l'équitation, la plongée, la danse, la salsa, la
+santé, l'anglais, l'espagnol — avec les pays : personne ne l'a choisie, tout le serveur la joue. Sur la base livrée,
+quatre-vingt-trois candidats ; une saison sans une voix, rejouée sur un vrai serveur, tire quinze thèmes différents.
+
 | Photo | Ce qu'elle montre |
 |---|---|
 | `30-bord-vote.png` | Le deuxième jour, personne n'avait voté : la ligne de la bataille, le dé à la place de l'avatar du Général ; le vote de demain passe à « Demain · 3 » |

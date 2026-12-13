@@ -72,6 +72,7 @@ const POURQUOI: Record<NonNullable<LectureDeLaSaison['pourquoi']>, string> = {
   'trop-tot': `Trop tôt pour juger : un réglage se propose à partir du jour ${JOUR_DU_REGLAGE}.`,
   'dans-la-marge': `Le rythme tient : à moins de ${Math.round(MARGE_DU_REGLAGE * 100)} % de celui d’une saison qui tient sa mesure, rien à régler.`,
   'rien-a-regler': 'Plus rien à régler pour le compagnon : le front a atteint ses anneaux.',
+  'deja-regle': 'Déjà réglé : les anneaux que le front n’a pas atteints sont à l’emprise que ce rythme demande.',
 }
 
 /**
@@ -92,7 +93,10 @@ function LectureDuQg({ l, onPreparer }: { l: LectureDeLaSaison; onPreparer: () =
       </span>
       {l.proposition ? (
         <span>
-          {espacesFines(`Réglage proposé : l’emprise des anneaux ${l.proposition.anneaux.join(', ')} × ${fr(l.proposition.facteur)} — ${l.proposition.facteur < 1 ? 'la carte traîne' : 'la carte file'}. `)}
+          {/* Les valeurs, pas un facteur seul : il se compte de l'emprise d'office, et l'emprise du jour peut déjà s'en écarter. */}
+          {espacesFines(
+            `Réglage proposé — ${l.proposition.sens === 'alleger' ? 'la carte traîne' : 'la carte file'} : ${l.proposition.anneaux.length > 1 ? 'les anneaux' : 'l’anneau'} ${l.proposition.anneaux.join(', ')} à ${l.proposition.anneaux.map(a => formatNumber(l.proposition!.emprise[a])).join(' / ')} d’emprise (× ${fr(l.proposition.facteur)} l’emprise d’office). `,
+          )}
           <button type="button" className="salon-geste" onClick={onPreparer}>
             <Icon name="edit" />
             Préparer ce réglage

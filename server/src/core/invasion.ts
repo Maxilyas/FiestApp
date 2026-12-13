@@ -25,6 +25,7 @@ import {
   lectureDeLaSaison,
   surpriseDuJour,
   sujetTireAuSort,
+  candidatsAuTirage,
   estTireeAuSort,
   PRESENTS_MONTRES,
   issueDuVote,
@@ -606,7 +607,6 @@ export class InvasionStore {
       const aTirer = jours.some(jour => !this.voixDe(s.id).some(v => v.jour === jour))
       const admis = aTirer ? await this.sujetsDeBataille() : []
       const joues = this.sujetsJoues(s.id)
-      const pays = new Set(SUJETS.filter(x => x.famille === 'pays').map(x => x.cle))
       const lignes = jours.flatMap((jour): { jour: string; sujet: string; general: string | null; voix: number }[] => {
         const voix = this.voixDe(s.id).filter(v => v.jour === jour)
         if (voix.length > 0) {
@@ -615,7 +615,7 @@ export class InvasionStore {
           return issue ? [{ jour, ...issue }] : []
         }
         // Dans l'ordre des jours : deux jours tirés le même soir ne tirent pas le même thème.
-        const sujet = sujetTireAuSort(s.id, jour, admis.filter(c => !joues.has(c) && !pays.has(c)))
+        const sujet = sujetTireAuSort(s.id, jour, candidatsAuTirage(admis, joues))
         if (!sujet) {
           this.sansTirage.add(`${s.id}|${jour}`)
           return []

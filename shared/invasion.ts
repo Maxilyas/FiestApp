@@ -18,7 +18,8 @@
 
 import { classer } from './classement'
 import { jourAvant, jourDe } from './jour'
-import { SUJETS, type FamilleDeSujet } from './sujets'
+import { SUJETS, type FamilleDeSujet, type Sujet } from './sujets'
+import { estUneSpecialite } from './sousThemes'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
 import type { ApparenceDeLAvatar } from './profil'
@@ -539,12 +540,31 @@ export function surpriseDuJour(
  * Le thème d'une bataille tirée au sort, quand personne n'a voté la veille (le choix du propriétaire, le 13 décembre
  * 2026 : « Je veux bien une bataille tirée au sort quand personne n'a voté, sans Général ») : semé par la saison et le
  * jour, le même hasard semé que la surprise — un redémarrage tire le même —, parmi les candidats que le serveur passe
- * (les sujets admis à une bataille, moins ceux déjà joués dans la saison et les pays). Null sans candidat : pas de
- * bataille ce jour-là. Le serveur la fige comme une bataille votée : une base qui change ensuite ne la rebat pas.
+ * (`candidatsAuTirage`). Null sans candidat : pas de bataille ce jour-là. Le serveur la fige comme une bataille votée :
+ * une base qui change ensuite ne la rebat pas.
  */
 export function sujetTireAuSort(saison: string, jour: string, candidats: readonly string[]): string | null {
   if (candidats.length === 0) return null
   return candidats[Math.floor(hasardSeme(`bataille|${saison}|${jour}`)() * candidats.length)]
+}
+
+/**
+ * Un thème de passionné : il tient une spécialité de sa catégorie (`SOUS_THEMES`, `specialite`) — celle que la campagne
+ * ne sert déjà qu'une fois sur trois (`TOURS_D_UNE_SPECIALITE`).
+ */
+const estDePassionne = (s: Sujet): boolean => Object.entries(s.sousThemes ?? {}).some(([categorie, cles]) => (cles ?? []).some(cle => estUneSpecialite(categorie, cle)))
+
+/**
+ * Ce que le tirage ne prend jamais : les pays — celui d'un territoire est déjà son premier front — et les thèmes de
+ * passionné (l'équitation, la plongée, la danse, la salsa, la santé, l'anglais, l'espagnol). Une bataille tirée, personne
+ * ne l'a choisie et tout le serveur la joue : « un truc un peu épique où tout le monde peut rejoindre », pas la plongée
+ * en apnée pour tous. Au vote, ils restent proposables — là, quelqu'un les a voulus.
+ */
+export const HORS_DU_TIRAGE: ReadonlySet<string> = new Set(SUJETS.filter(s => s.famille === 'pays' || estDePassionne(s)).map(s => s.cle))
+
+/** Les candidats d'une bataille tirée au sort : les sujets admis à une bataille, moins ceux déjà joués dans la saison et ceux que le tirage ne prend jamais. */
+export function candidatsAuTirage(admis: readonly string[], joues: ReadonlySet<string>): string[] {
+  return admis.filter(c => !joues.has(c) && !HORS_DU_TIRAGE.has(c))
 }
 
 /**
@@ -1842,7 +1862,11 @@ export interface InvasionEnVue {
 
 /** Avant ce jour, le QG lit la saison mais ne propose rien : deux jours de jeu, c'est trop tôt pour juger. */
 export const JOUR_DU_REGLAGE = 3
-/** Le facteur proposé reste entre ces bornes : au-delà, le pli d'un anneau changerait de nature. */
+/**
+ * Le réglage proposé tient un anneau entre ces bornes de son emprise d'office (`EMPRISE_PAR_ANNEAU`) : au-delà, le pli
+ * d'un anneau changerait de nature. De l'emprise d'office, pas de celle du jour : comptées de l'emprise déjà réglée,
+ * les bornes ne bornaient rien — un réglage appliqué, la lecture suivante proposait la moitié de la moitié.
+ */
 export const BORNES_DU_REGLAGE = { min: 0.5, max: 1.5 } as const
 /**
  * La reprise par jour d'une saison qui tient sa mesure : dix joueurs par jour, la moitié des assidus à leur renfort,
@@ -1874,10 +1898,16 @@ export interface LectureDeLaSaison {
    * anneaux se prennent dans l'ordre — un palier demande l'emprise de ses territoires les moins tenus.
    */
   paliers: { objet: ObjetDuButin; atteint: boolean; jour: number | null }[]
-  /** Le facteur proposé pour les anneaux que le front n'a pas atteints, et l'emprise qu'il donne ; null : rien. */
-  proposition: { facteur: number; anneaux: Anneau[]; emprise: Record<Anneau, number> } | null
-  /** Pourquoi rien n'est proposé : trop tôt, dans la marge, ou plus rien qui compte pour le compagnon à régler. */
-  pourquoi: 'trop-tot' | 'dans-la-marge' | 'rien-a-regler' | null
+  /**
+   * Le réglage proposé : le facteur de l'emprise d'office, les anneaux qu'il change — pas encore atteints par le front
+   * —, l'emprise de chaque anneau une fois réglée, et si la carte traîne ou file ; null : rien.
+   */
+  proposition: { facteur: number; anneaux: Anneau[]; emprise: Record<Anneau, number>; sens: 'alleger' | 'alourdir' } | null
+  /**
+   * Pourquoi rien n'est proposé : trop tôt, dans la marge, plus rien qui compte pour le compagnon à régler, ou déjà
+   * réglé — les anneaux encore réglables sont à l'emprise que la lecture proposerait.
+   */
+  pourquoi: 'trop-tot' | 'dans-la-marge' | 'rien-a-regler' | 'deja-regle' | null
 }
 
 /**
@@ -1886,6 +1916,14 @@ export interface LectureDeLaSaison {
  * atteints (`programmer` refuse les autres), borné, arrondi. Une projection à rythme constant : la reprise d'une
  * journée varie avec qui vient, et un anneau plus loin coûte plus cher — `calibrage-invasion.ts --reglage` mesure ce
  * que vaut cette lecture au matin du quatrième jour.
+ *
+ * **Le réglage vise une emprise, il ne multiplie pas celle du jour** : ce que la saison peut porter pour le compagnon
+ * — le besoin d'une saison d'office, à proportion de son rythme —, moins ce que les anneaux atteints en prennent déjà,
+ * réparti sur les anneaux encore réglables à proportion de leur emprise d'office. Appliqué, la lecture suivante vise
+ * la même emprise et ne propose plus rien (« déjà réglé ») : calculé de l'emprise du jour, il se proposait de nouveau
+ * tant que le front n'avait pas atteint l'anneau — 440, 220, 110 en trois visites au QG. Et il ne va jamais à rebours :
+ * une carte qui traîne n'alourdit rien, une carte qui file n'allège rien — une saison programmée à dessein loin de
+ * l'emprise d'office (allégée pour un petit serveur) n'y est pas ramenée.
  */
 export function lectureDeLaSaison(saison: SaisonLue & { emprise: Record<Anneau, number> }, etat: EtatDeLaSaison, maintenant: number): LectureDeLaSaison {
   const { jour, sur } = jourDeLaSaison(saison, maintenant)
@@ -1894,15 +1932,14 @@ export function lectureDeLaSaison(saison: SaisonLue & { emprise: Record<Anneau, 
   const reprise = [...etat.territoires.values()].reduce((n, e) => n + (e.max - e.emprise), 0)
   const parJour = ecoules > 0 ? reprise / ecoules : 0
   const atteints = new Set(ANNEAUX.filter(a => TERRITOIRES.some(x => x.anneau === a && (etat.territoires.get(x.cle)?.auFront || etat.territoires.get(x.cle)?.libere))))
-  // Ce qu'il faut reprendre pour libérer `n` terres, l'anneau le plus proche d'abord, chacune à son emprise — celle de
-  // la saison, ou multipliée pour un anneau pas encore atteint.
-  const besoin = (n: number, facteur = 1) =>
-    [...terres]
-      .map(x => (atteints.has(x.anneau) ? saison.emprise[x.anneau] : saison.emprise[x.anneau] * facteur))
-      .map((e, i) => ({ e, a: terres[i].anneau }))
-      .sort((p, q) => p.a - q.a || p.e - q.e)
+  // Ce qu'il faut reprendre pour libérer `n` terres, l'anneau le plus proche d'abord, chacune à l'emprise qu'on donne
+  // à son anneau — celle de la saison, d'office.
+  const besoin = (n: number, de: (a: Anneau) => number = a => saison.emprise[a]) =>
+    terres
+      .map(x => x.anneau)
+      .sort((p, q) => p - q)
       .slice(0, n)
-      .reduce((s, p) => s + p.e, 0)
+      .reduce((s, a) => s + de(a), 0)
   const vaisseau = besoin(VAISSEAU_A) + saison.emprise[5]
   const jourPour = (il: number): number | null => {
     if (parJour <= 0) return null
@@ -1923,22 +1960,35 @@ export function lectureDeLaSaison(saison: SaisonLue & { emprise: Record<Anneau, 
   const reglables = ANNEAUX.filter(a => !atteints.has(a))
   const lecture = { jour, sur, liberes: etat.liberes, reprise: Math.round(reprise), parJour: Math.round(parJour), paliers }
   if (jour < JOUR_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'trop-tot' }
-  const fixe = besoin(compagnon, 0)
-  const variable = besoin(compagnon, 1) - fixe
+  // Pour le compagnon : ce que les anneaux atteints prennent, à l'emprise de la saison — elle ne bouge plus — ; ce que
+  // les autres prendraient à l'emprise d'office ; et le besoin d'une saison tout entière d'office, la référence.
+  const fixe = besoin(compagnon, a => (atteints.has(a) ? saison.emprise[a] : 0))
+  const variable = besoin(compagnon, a => (atteints.has(a) ? 0 : EMPRISE_PAR_ANNEAU[a]))
+  const dOffice = besoin(compagnon, a => EMPRISE_PAR_ANNEAU[a])
   if (paliers.find(p => p.objet === 'compagnon')!.atteint || variable <= 0 || !anneauxDuCompagnon.some(a => reglables.includes(a))) {
     return { ...lecture, proposition: null, pourquoi: 'rien-a-regler' }
   }
-  // Le rythme de la saison rapporté à celui d'une saison qui tient sa mesure ; dans la marge, rien. Sinon, l'emprise
-  // des anneaux encore réglables qui ramène ce qu'il reste à reprendre pour le compagnon au rythme lu, à proportion :
-  // à rythme moitié, la même emprise à reprendre en deux fois moins — seuls les anneaux pas encore atteints la portent.
+  // Le rythme de la saison rapporté à celui d'une saison qui tient sa mesure ; dans la marge, rien. Sinon, ce qu'elle
+  // peut porter pour le compagnon — le besoin d'office, à proportion : à rythme moitié, moitié moins —, moins ce que
+  // les anneaux atteints en prennent : le reste, rapporté à l'emprise d'office des anneaux encore réglables, borné.
   const rythme = parJour / REPRISE_DE_REFERENCE_PAR_JOUR
   if (Math.abs(rythme - 1) <= MARGE_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'dans-la-marge' }
-  const brut = (rythme * (fixe + variable) - fixe) / variable
+  const brut = (rythme * dOffice - fixe) / variable
   const borne = Math.min(BORNES_DU_REGLAGE.max, Math.max(BORNES_DU_REGLAGE.min, brut))
-  const facteur = Math.round(borne / PAS_DU_REGLAGE) * PAS_DU_REGLAGE
-  if (Math.abs(facteur - 1) < PAS_DU_REGLAGE) return { ...lecture, proposition: null, pourquoi: 'dans-la-marge' }
-  const emprise = Object.fromEntries(ANNEAUX.map(a => [a, reglables.includes(a) ? Math.max(10, Math.round((saison.emprise[a] * facteur) / 10) * 10) : saison.emprise[a]])) as Record<Anneau, number>
-  return { ...lecture, proposition: { facteur: Math.round(facteur * 100) / 100, anneaux: reglables, emprise }, pourquoi: null }
+  const facteur = Math.round(Math.round(borne / PAS_DU_REGLAGE) * PAS_DU_REGLAGE * 100) / 100
+  const sens = rythme < 1 ? ('alleger' as const) : ('alourdir' as const)
+  // Jamais à rebours : qui traîne ne s'alourdit pas, qui file ne s'allège pas — l'anneau déjà plus loin que la visée
+  // garde son emprise.
+  const emprise = Object.fromEntries(
+    ANNEAUX.map(a => {
+      if (!reglables.includes(a)) return [a, saison.emprise[a]]
+      const visee = Math.max(10, Math.round((EMPRISE_PAR_ANNEAU[a] * facteur) / 10) * 10)
+      return [a, sens === 'alleger' ? Math.min(saison.emprise[a], visee) : Math.max(saison.emprise[a], visee)]
+    }),
+  ) as Record<Anneau, number>
+  const anneaux = reglables.filter(a => emprise[a] !== saison.emprise[a])
+  if (anneaux.length === 0) return { ...lecture, proposition: null, pourquoi: 'deja-regle' }
+  return { ...lecture, proposition: { facteur, anneaux, emprise, sens }, pourquoi: null }
 }
 
 /** Le jour de la saison, de 1 à sa durée, pour « jour 8 sur 16 ». */

@@ -928,7 +928,7 @@ try {
       const corps = await reponse.json()
       const s0 = corps.saisons[0]
       const emprise = { ...s0.emprise, 3: 220, 4: 260, 5: 660 }
-      const lecture = { ...s0.lecture, jour: 4, parJour: 180, paliers: s0.lecture.paliers.map((p: any) => (p.atteint ? p : { ...p, jour: p.objet === 'fond' ? 9 : null })), proposition: { facteur: 0.5, anneaux: [3, 4, 5], emprise }, pourquoi: null }
+      const lecture = { ...s0.lecture, jour: 4, parJour: 180, paliers: s0.lecture.paliers.map((p: any) => (p.atteint ? p : { ...p, jour: p.objet === 'fond' ? 9 : null })), proposition: { facteur: 0.5, anneaux: [3, 4, 5], emprise, sens: 'alleger' }, pourquoi: null }
       await route.fulfill({ response: reponse, json: { ...corps, saisons: [{ ...s0, lecture }, ...corps.saisons.slice(1)] } })
     }
     await qg.route('**/api/admin/invasion', retoucher)

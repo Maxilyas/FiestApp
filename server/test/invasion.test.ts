@@ -1177,6 +1177,13 @@ test('le QG lit la saison en cours et propose son réglage : rien avant le trois
     assert.equal(troisieme.proposition?.facteur, 0.5)
     assert.ok(!troisieme.proposition!.anneaux.includes(1), 'l’anneau 1, atteint, ne se règle plus')
     assert.equal((await saison()).emprise[3], 440, 'proposé, pas appliqué')
+    // Confirmé par « Régler » : l'emprise proposée est celle de la saison, et le QG ne la propose plus — il proposait
+    // de nouveau la moitié tant que le front n'avait pas atteint l'anneau.
+    const s = await saison()
+    assert.equal((await poster(banc, '/api/admin/invasion', { id: s.id, jour: '2026-12-19', jours: 16, emprise: troisieme.proposition!.emprise }, admin)).status, 200)
+    const reglee = await saison()
+    assert.deepEqual(reglee.emprise, troisieme.proposition!.emprise)
+    assert.deepEqual([reglee.lecture!.proposition, reglee.lecture!.pourquoi], [null, 'deja-regle'])
   } finally {
     await banc.close()
   }

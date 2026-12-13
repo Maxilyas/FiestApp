@@ -434,7 +434,20 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   **Le levier est court** : au troisième jour, l'anneau 2 est presque
   toujours atteint, seul l'anneau 3 porte le réglage pour le compagnon, et
   tout écart hors de la marge touche une borne (`BORNES_DU_REGLAGE`,
-  0,5–1,5). **Rien ne change tout seul** : « Préparer ce réglage » ouvre
+  0,5–1,5). **Il vise une emprise, il ne multiplie pas celle du jour** : ce
+  que la saison peut porter pour le compagnon (le besoin d'une saison
+  d'office, à proportion de son rythme), moins ce que les anneaux atteints
+  prennent déjà, réparti sur les anneaux encore réglables à proportion de
+  leur emprise d'office — les bornes se comptent d'elle. Calculé de
+  l'emprise du jour, il se proposait de nouveau après chaque « Régler »,
+  tant que le front n'avait pas atteint l'anneau : 440, 220, 110, 60 en
+  quatre visites, des bornes qui ne bornaient rien. Appliqué, la lecture
+  suivante dit « déjà réglé » (`pourquoi: 'deja-regle'`) ; et **jamais à
+  rebours** — une carte qui traîne n'alourdit rien, une carte qui file
+  n'allège rien : une saison programmée à dessein loin de l'emprise d'office
+  n'y est pas ramenée. `calibrage-invasion.ts --reglage 4 --chaque-matin`
+  l'applique à chaque visite : aucune saison réglée deux fois. **Rien ne
+  change tout seul** : « Préparer ce réglage » ouvre
   « Régler » avec les valeurs proposées écrites, l'administrateur confirme.
   `rendu-invasion.ts` le photographie, la réponse du serveur retouchée — la
   saison d'essai a déjà atteint les anneaux du compagnon — et sort en
@@ -521,9 +534,13 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   la page) : chaque jour du deuxième au dernier qui arrive à son figeage
   sans voix tire un sujet (`sujetTireAuSort`, semé par la saison et le jour,
   le même hasard semé que la surprise) parmi les admis à une bataille
-  (`sujetsDeBataille`), moins les déjà joués et les pays ; figé comme une
-  bataille votée (`general` NULL, `voix` 0) — une base qui change ensuite
-  ne le rebat pas. Les sujets ne se mesurent que s'il faut tirer ; un jour
+  (`sujetsDeBataille`), moins les déjà joués, les pays et **les thèmes de
+  passionné** (`candidatsAuTirage`, `HORS_DU_TIRAGE` : un thème qui tient
+  une spécialité de sa catégorie — l'équitation, la plongée, la danse, la
+  salsa, la santé, l'anglais, l'espagnol ; personne ne l'a choisie et tout le
+  serveur la joue ; au vote, ils restent proposables) : quatre-vingt-trois
+  candidats sur la base livrée ; figé comme une bataille votée (`general`
+  NULL, `voix` 0) — une base qui change ensuite ne le rebat pas. Les sujets ne se mesurent que s'il faut tirer ; un jour
   sans candidat se retient (`sansTirage`), sans quoi chaque lecture
   reprendrait le verrou. Plusieurs jours sans lecture : chacun reçoit la
   sienne à la première, dans l'ordre (deux jours ne tirent pas le même) ;
@@ -689,13 +706,28 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 
   **`--batailles` met déjà une bataille chaque jour**, dès le premier :
   la bataille tirée au sort ne change donc pas ces mesures, elle les rend
-  vraies sur un serveur où l'on ne vote pas. Mais une bataille que personne
-  ne suit n'est pas neutre (le 13 décembre 2026, mêmes réglages) : à 0 % des
-  assauts dans la bataille, le compagnon arrive au jour 13 (100 %) et **le
-  vaisseau ne tombe plus (0 % des saisons, 25 % sans bataille)** ; à 10 %,
-  1 % gagnées, le vaisseau 0 %. La raison : le vaisseau ouvert est un
-  bastion, la bataille s'y pose chaque jour, et **sur son lieu aucune
-  escouade ne s'ouvre ni ne se complète** — son ×1,5 se perd, et tenue, tout
-  tombe tel quel. À décider avec le propriétaire (aucune constante n'a
-  bougé) : laisser l'escouade se compléter sous une bataille tenue, ou ne
-  pas tirer la bataille sur le vaisseau.
+  vraies sur un serveur où l'on ne vote pas — c'est le même marché qu'une
+  bataille votée, tous les jours. **`--part` est la part des assauts du
+  jour menés sur son lieu, et ceux qui n'y vont pas l'évitent** : à
+  `--part 0`, personne n'attaque jamais le lieu de la bataille — le
+  vaisseau, dès qu'il s'ouvre —, et il ne tombe dans aucune saison ; ce
+  zéro-là dit le modèle, pas la règle. Ce qui se mesure (le 13 décembre
+  2026, renfort à la moitié, quarante saisons, à sept points près) :
+
+  | Joueurs par jour | Sans bataille | 20 % sur son lieu | 35 % | 50 % | 70 % |
+  |---|---|---|---|---|---|
+  | 3 — le fond (7) | 50 % des saisons | 25 % | 23 % | 18 % | 53 % |
+  | 5 — le thème (13) | 23 % | 0 % | 8 % | 25 % | 38 % |
+  | 7 — le compagnon (19) | 5 % | 0 % | 3 % | 10 % | 8 % |
+  | 10 — le vaisseau | 25 % | 0 % | 3 % | 30 % | 33 % |
+
+  Les territoires libérés ne bougent pas (médianes 6 à 7, 11 à 12, 16, 21 à
+  22) : une bataille peu suivie coûte le palier qui se jouait à un
+  territoire près, une bataille que la moitié des assauts rejoint le rend.
+  Ce qu'elle coûte, peu suivie : tout ce qui tombe sur son lieu attend
+  minuit, et sur un bastion — le vaisseau ouvert en est un — aucune escouade
+  ne s'ouvre ni ne se complète ce jour-là. À moins de trois venus par jour,
+  elle ne se gagne jamais (`RESISTANTS_D_UNE_BATAILLE`). Aucune constante
+  n'a bougé ; si la première saison montre des batailles tirées que
+  personne ne suit, les deux pistes : laisser l'escouade d'un bastion se
+  compléter sous une bataille tirée, ou ne jamais la poser sur le vaisseau.
