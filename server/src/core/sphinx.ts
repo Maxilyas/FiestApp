@@ -18,15 +18,17 @@ import {
   echeanceDe,
   estEnCours,
   jourDeLaManche,
+  jourDuCandidat,
   jourDuRattrapage,
   manchesManquees,
   manchesPourLeQg,
   membresDe,
   motDeLaManche,
   ouvrirLaManche,
-  placeADonner,
   placesOuvertes,
   resoluesDe,
+  tirageDu,
+  tirerLesPlaces,
   uneMancheNeuvePeutSOuvrir,
   type EnigmeLue,
   type EtatDeLaManche,
@@ -913,6 +915,7 @@ export interface DepsDuSphinx {
     | 'apparenceDe'
     | 'mancheDuSphinx'
     | 'poseesDuSphinx'
+    | 'candidatsDuSphinx'
     | 'poserLaMancheDuSphinx'
     | 'entendreLaMancheDuSphinx'
     | 'tenterLaMancheDuSphinx'
@@ -928,6 +931,11 @@ export interface DepsDuSphinx {
   maintenant: () => number
   /** Le tirage de la visite, dans [0, 1[ : les tests le fixent (`tirageDuSphinx`). */
   tirage?: (graine: string) => number
+  /**
+   * Le rang d'un inscrit au tirage du soir des trois énigmes, le plus petit tiré d'abord : les tests le fixent
+   * (`ordreDuTirageDuSphinx`) ; en ligne, sa graine (la manche, la nuit, le profil) — deux serveurs tirent pareil.
+   */
+  ordreDuTirage?: (profileId: string) => number
   /** La réserve : les tests en posent une à eux (`enigmesDuSphinx`). */
   enigmes?: readonly Enigme[]
   /**
@@ -1112,6 +1120,11 @@ export class Sphinx {
    * (`POSEES_GARDEES_MS`), tenues à chaque pièce que ce serveur pose. Jamais lues, il ne choisit rien.
    */
   private posees: { numeros: Set<string>; lu: number } | null = null
+  /**
+   * Les inscrits d'une nuit à tirer (`candidat:<jour>`), lus seulement quand elle est à tirer (`tirageDu`) — une fois
+   * par jour : passé minuit, la liste d'hier ne bouge plus.
+   */
+  private candidats: { jour: string; ids: string[] } | null = null
 
   constructor(private deps: DepsDuSphinx) {}
 
@@ -1192,7 +1205,7 @@ export class Sphinx {
   private manchePrete(): Promise<void> {
     if (!this.troisEnigmes) return Promise.resolve()
     const maintenant = this.deps.maintenant()
-    if (this.manche && maintenant - this.manche.lu < MANCHE_GARDEE_MS) return this.poseesPretes()
+    if (this.manche && maintenant - this.manche.lu < MANCHE_GARDEE_MS) return this.choixPrets()
     if (!this.mancheEnLecture) {
       this.mancheEnLecture = this.deps.profiles.mancheDuSphinx().then(
         etat => {
@@ -1206,7 +1219,27 @@ export class Sphinx {
         },
       )
     }
-    return this.mancheEnLecture.then(() => this.poseesPretes())
+    return this.mancheEnLecture.then(() => this.choixPrets())
+  }
+
+  /** Ce qu'il faut pour choisir à cette lecture : les pièces posées, les inscrits de la nuit à tirer. */
+  private choixPrets(): Promise<void> {
+    return Promise.all([this.poseesPretes(), this.candidatsPrets()]).then(() => {})
+  }
+
+  /** Les inscrits de la nuit d'hier, lus si elle est à tirer et qu'ils ne le sont pas ; une lecture qui tombe ne tire rien. */
+  private candidatsPrets(): Promise<void> {
+    const etat = this.manche?.etat
+    const aujourdhui = jourDe(this.deps.maintenant())
+    if (!etat || !tirageDu(etat.dernierTirage, aujourdhui)) return Promise.resolve()
+    const hier = jourAvant(aujourdhui)
+    if (this.candidats?.jour === hier) return Promise.resolve()
+    return this.deps.profiles.candidatsDuSphinx(hier).then(
+      ids => {
+        this.candidats = { jour: hier, ids }
+      },
+      e => console.error('[sphinx] les inscrits du tirage ne se lisent pas :', e),
+    )
   }
 
   /**
@@ -1311,6 +1344,7 @@ export class Sphinx {
     // Ses lignes des trois énigmes parties avec lui : ce que tous en tiennent se relit aussi.
     this.manche = null
     this.posees = null
+    this.candidats = null
   }
 
   /**
@@ -1430,9 +1464,11 @@ export class Sphinx {
 
   /**
    * Ce que la lecture de son accueil décide de la manche, sur l'état de tous en mémoire (`pret`) : la faire avancer —
-   * ses énigmes changées, sa fin sans mot —, en ouvrir une neuve à un habitué le lendemain de la précédente quand un
-   * Divin attend ses mots, lui confier son énigme (`placeADonner`). Il surgit pour ce qui est neuf — son énigme, une
-   * nouvelle à lui dire (`nouvelles`) —, s'épingle sinon tant qu'il est de la manche ouverte.
+   * ses énigmes changées, sa fin sans mot —, tirer la nuit d'hier si personne ne l'a encore fait (`tirerLaNuit` : une
+   * manche neuve, les places du jour), et l'inscrire au tirage de cette nuit s'il est habitué. Il surgit pour ce qui est
+   * neuf — son énigme tirée, une nouvelle à lui dire (`nouvelles`) —, s'épingle sinon tant qu'il est de la manche
+   * ouverte. Le tirage du soir (le choix du propriétaire du 13 décembre 2026, « Tirage du soir ») : les places allaient
+   * aux premiers qui ouvraient leur accueil — l'avantage du lève-tôt, refusé pour le mot neuf le 26 novembre.
    */
   private deciderLaManche(profileId: string, aujourdhui: string, habitue: boolean, lignes: readonly LigneDuSphinx[]): DecisionDuSphinx {
     const gardee = this.manche?.etat
@@ -1441,29 +1477,73 @@ export class Sphinx {
     const { etat: avancee, ...pose } = this.avancee(gardee, maintenant) as { etat: EtatDeLaManche } & PoseDeLaManche
     let etat = avancee
     const moment = this.moment()
-    const avecPosees = this.avecLesPosees(etat)
-    if (habitue && moment && avecPosees && uneMancheNeuvePeutSOuvrir(etat.manche, aujourdhui)) {
+    const nuit = this.aChoisir(gardee, maintenant) && !this.posees ? null : this.tirerLaNuit(etat, aujourdhui, maintenant, moment)
+    if (nuit) {
+      etat = nuit.etat
+      if (nuit.aOuvrir) pose.aOuvrir = nuit.aOuvrir
+      pose.aTirer = nuit.aTirer
+    }
+    // Inscrit au tirage de cette nuit, une fois par jour — qu'il tienne déjà une énigme ou non : le tirage écarte ceux qui
+    // en tiennent une encore ouverte, et la sienne peut se clore d'ici là.
+    if (habitue && moment && !lignes.some(l => l.jour === jourDuCandidat(aujourdhui))) pose.aInscrire = { jour: aujourdhui, quand: maintenant }
+    const m = etat.manche
+    const ecrit = pose.aChanger || pose.aAbandonner || pose.aOuvrir || pose.aTirer || pose.aInscrire
+    const avec = (d: DecisionDuSphinx): DecisionDuSphinx => (ecrit ? { ...d, manche: pose } : d)
+    if (this.nouvelles(profileId, etat, lignes).length > 0) return avec({ champ: 'attend' })
+    const membre = etat.parts.some(p => p.profileId === profileId)
+    return avec(membre && m?.closeLe === null ? { champ: 'epingle' } : {})
+  }
+
+  /**
+   * Le tirage de la nuit d'hier, à la première lecture du jour, quel que soit le lecteur : ses inscrits lus
+   * (`candidatsPrets`), une manche neuve s'il y en a et qu'elle peut s'ouvrir, puis les places du jour tirées au sort
+   * (`tirerLesPlaces`). Rend l'état de tous avec les places données — le tiré l'apprend à sa visite suivante — et ce
+   * qu'il faut écrire ; rien si la nuit est déjà tirée, ou ses inscrits pas encore lus : la lecture suivante tirera.
+   * Écrit même sans une place : la nuit est tirée, la suivante ne la refait pas.
+   */
+  private tirerLaNuit(
+    etat: EtatDeLaManche,
+    aujourdhui: string,
+    maintenant: number,
+    moment: string | null,
+  ): { etat: EtatDeLaManche; aOuvrir?: PoseDeLaManche['aOuvrir']; aTirer: NonNullable<PoseDeLaManche['aTirer']> } | null {
+    if (!tirageDu(etat.dernierTirage, aujourdhui)) return null
+    const hier = jourAvant(aujourdhui)
+    if (this.candidats?.jour !== hier) return null
+    const inscrits = this.candidats.ids
+    let apres = etat
+    let aOuvrir: PoseDeLaManche['aOuvrir']
+    if (inscrits.length > 0 && moment && uneMancheNeuvePeutSOuvrir(etat.manche, aujourdhui)) {
+      // Sans les pièces posées, la nuit attend : la manche s'ouvrirait sur une pièce déjà vue.
+      const avecPosees = this.avecLesPosees(etat)
+      if (!avecPosees) return null
       const rang = (etat.manche?.rang ?? 0) + 1
       const pieces = choisirLesEnigmesDeLaManche(this.enigmes, avecPosees.posees, hasardDe(`manche|${rang}`))
       if (pieces) {
-        etat = ouvrirLaManche(avecPosees, rang, aujourdhui, maintenant, pieces)
-        pose.aOuvrir = { rang, ouverte: aujourdhui, quand: maintenant, enigmes: etat.enigmes.map(e => ({ id: e.id, place: e.place, enigme: e.enigme })) }
+        apres = ouvrirLaManche(avecPosees, rang, aujourdhui, maintenant, pieces)
+        aOuvrir = { rang, ouverte: aujourdhui, quand: maintenant, enigmes: apres.enigmes.map(e => ({ id: e.id, place: e.place, enigme: e.enigme })) }
       }
     }
-    const m = etat.manche
-    const id = habitue && moment && m ? placeADonner(etat, profileId, aujourdhui, maintenant) : null
-    const e = id === null ? undefined : etat.enigmes.find(x => x.id === id)
-    if (e && m && moment) {
-      // La place qu'il prend : celles du jour pour un nouveau, celles d'hier pour qui a déjà trouvé — la base recompte.
-      const nouveau = !etat.parts.some(p => p.profileId === profileId)
-      const places = placesOuvertes(debutDeLaPlace(etat.enigmes, e.place), m.ouverte, nouveau ? aujourdhui : jourAvant(aujourdhui))
-      pose.aDonner = { rang: m.rang, id: e.id, enigme: e.enigme, divin: moment, quand: maintenant, recue: aujourdhui, places }
+    const m = apres.manche
+    const ordre = (p: string) => this.deps.ordreDuTirage?.(p) ?? hasardDe(`tirage|${m?.rang ?? 0}|${hier}|${p}`)()
+    const tirees = m && moment ? tirerLesPlaces(apres, inscrits, ordre, aujourdhui, maintenant) : []
+    const places = tirees.flatMap(t => {
+      const e = apres.enigmes.find(x => x.id === t.id)
+      // La base recompte chaque place sur celles du jour : deux serveurs, ou deux nuits, ne la donnent pas deux fois.
+      return e && m ? [{ profileId: t.profileId, id: e.id, enigme: e.enigme, places: placesOuvertes(debutDeLaPlace(apres.enigmes, e.place), m.ouverte, aujourdhui) }] : []
+    })
+    const donnees = new Set(places.map(p => p.id))
+    apres = {
+      ...apres,
+      enigmes: apres.enigmes.map(e => (e.recue === null && donnees.has(e.id) ? { ...e, recue: aujourdhui, recueLe: maintenant } : e)),
+      parts: [...apres.parts, ...places.map(p => ({ profileId: p.profileId, enigme: p.id, recueLe: maintenant, essais: 0, tentatives: [], ecouteeLe: null }))],
+      dernierTirage: hier,
     }
-    const ecrit = pose.aChanger || pose.aAbandonner || pose.aOuvrir || pose.aDonner
-    const avec = (d: DecisionDuSphinx): DecisionDuSphinx => (ecrit ? { ...d, manche: pose } : d)
-    if (pose.aDonner || this.nouvelles(profileId, etat, lignes).length > 0) return avec({ champ: 'attend' })
-    const membre = etat.parts.some(p => p.profileId === profileId)
-    return avec(membre && m?.closeLe === null ? { champ: 'epingle' } : {})
+    return {
+      etat: apres,
+      ...(aOuvrir && { aOuvrir }),
+      aTirer: { jour: hier, quand: maintenant, rang: m?.rang ?? null, divin: moment, recue: aujourdhui, places },
+    }
   }
 
   /** Écrit ce que le temps ou une lecture a décidé de la manche, et garde l'état de tous tel que la base le rend. */
@@ -2633,7 +2713,7 @@ export class Sphinx {
           ...(enJeu.has(e.numero) && { enJeu: true as const }),
         }
       }),
-      ...(manches && { manches }),
+      ...(manches && { manches, inscrits: lu.lignesDesManches.filter(l => l.jour === jourDuCandidat(aujourdhui)).reduce((n, l) => n + l.n, 0) }),
       profil: profileId !== null,
     }
   }

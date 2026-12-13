@@ -258,6 +258,8 @@ for (const ecran of ECRANS) {
     ligne.run(idDe('nina'), 'rattrapage:1:0', '211', ORDRE_DU_SPHINX[0], 'resolue', 1, '[]', ilYA(3), ilYA(3))
     ligne.run(idDe('nina'), 'rattrapage:1:1', '146', ORDRE_DU_SPHINX[0], 'perdue', 3, '[]', ilYA(3), ilYA(3))
     ligne.run(idDe('nina'), 'rattrapage:1:2', '32', ORDRE_DU_SPHINX[0], 'resolue', 1, '[]', ilYA(3), ilYA(3))
+    // Le tirage du soir : trois habitués passés aujourd'hui, inscrits à la nuit qui vient — la page n'en dit que le compte.
+    for (const login of ['hugo', 'marc', 'paul']) ligne.run(idDe(login), `candidat:${jourDe(AUJOURDHUI)}`, '', '', 'candidat', 0, '[]', ilYA(0), null)
   } finally {
     d.close()
   }

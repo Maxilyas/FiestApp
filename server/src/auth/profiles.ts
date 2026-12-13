@@ -145,6 +145,7 @@ import { ENIGMES_PAR_MANCHE, type EtatDeLaVisite } from '../../../shared/sphinx'
 import {
   jourDeLaManche,
   jourDeLaPart,
+  jourDuCandidat,
   jourDuRattrapage,
   lireLesTentatives,
   type Changement,
@@ -671,10 +672,12 @@ export interface LigneDuSphinx {
  * n'est pas trouvé), les erreurs d'inscription d'un jour (`inscrits`, son
  * jour `inscrits:<jour>`, leur nombre dans `essais`), la phrase retrouvée
  * qu'il a choisi de finir avec le Sphinx (`fil`, son jour `fil`, une seule,
- * son Divin dans `divin`). Les comptes des visites les écartent toutes
+ * son Divin dans `divin`), son inscription au tirage du soir des trois
+ * énigmes (`candidat`, son jour `candidat:<jour>`, effacée une fois la nuit
+ * d'après tirée). Les comptes des visites les écartent toutes
  * (`core/sphinx.ts` lit la même liste).
  */
-export const LIGNES_A_PART_DU_SPHINX = ['vue', 'lue', 'annoncee', 'appris', 'inscrits', 'fil'] as const
+export const LIGNES_A_PART_DU_SPHINX = ['vue', 'lue', 'annoncee', 'appris', 'inscrits', 'fil', 'candidat'] as const
 /**
  * Ce qui n'est pas une visite seul à seul : une ligne à part, ou une ligne des trois énigmes — sa part d'une énigme de
  * la manche (`part:<manche>:<id>`), sa ligne de la manche (`manche:<rang>`) —, dont l'état prend les mots d'une visite
@@ -948,6 +951,9 @@ const LECTURE_DES_POSEES = `SELECT enigme FROM profile_sphinx WHERE enigme <> ''
 const LECTURE_DES_MANCHES_RESOLUES = `SELECT rang, divin, mot FROM sphinx_manches
   WHERE issue = 'resolue' AND divin IS NOT NULL AND mot IS NOT NULL ORDER BY rang`
 
+/** Le jour des inscrits du dernier tirage du soir : une ligne par la clé, lue avec la manche du moment, dans son lot. */
+const LECTURE_DU_DERNIER_TIRAGE = `SELECT MAX(jour) AS jour FROM sphinx_tirages`
+
 const nulOuNombre = (x: unknown): number | null => (x === null || x === undefined ? null : Number(x))
 const nulOuTexte = (x: unknown): string | null => (x === null || x === undefined ? null : String(x))
 
@@ -977,7 +983,13 @@ const enigmeDeLaMancheLue = (e: Row): EnigmeLue => ({
 })
 
 /** La manche du moment telle que la base la garde, sans les pièces posées (`posees` vide : le Sphinx les tient à part). */
-function etatDeLaMancheLu(derniere: readonly Row[], enigmes: readonly Row[], lignes: readonly Row[], resolues: readonly Row[]): EtatDeLaManche {
+function etatDeLaMancheLu(
+  derniere: readonly Row[],
+  enigmes: readonly Row[],
+  lignes: readonly Row[],
+  resolues: readonly Row[],
+  tirage: readonly Row[],
+): EtatDeLaManche {
   const manche: MancheLue | null = derniere[0] ? mancheLue(derniere[0]) : null
   const lues: EnigmeLue[] = enigmes.map(enigmeDeLaMancheLue)
   const parts: PartDUnMembre[] = lignes.map(l => {
@@ -1003,18 +1015,32 @@ function etatDeLaMancheLu(derniere: readonly Row[], enigmes: readonly Row[], lig
     parts,
     posees: new Set(),
     resolues: resolues.map(r => ({ rang: Number(r.rang), divin: String(r.divin), mot: Number(r.mot) })),
+    dernierTirage: nulOuTexte(tirage[0]?.jour),
   }
 }
 
 /**
  * Ce que la lecture de son accueil a décidé de la manche (`Sphinx.decider`) : ses énigmes changées faute de réponse,
- * sa fin sans mot, une manche neuve, l'énigme qu'il reçoit.
+ * sa fin sans mot, une manche neuve, son inscription au tirage du soir, et le tirage de la nuit — les places qu'il donne.
  */
 export interface PoseDeLaManche {
   aChanger?: Changement[]
   aAbandonner?: { rang: number; closeLe: number }
   aOuvrir?: { rang: number; ouverte: string; quand: number; enigmes: { id: number; place: number; enigme: string }[] }
-  aDonner?: { rang: number; id: number; enigme: string; divin: string; quand: number; recue: string; places: number }
+  /** Il est passé aujourd'hui, habitué : inscrit au tirage de cette nuit (`candidat:<jour>`), une fois. */
+  aInscrire?: { jour: string; quand: number }
+  /**
+   * Le tirage des inscrits de `jour` : chaque place tirée, sous le Divin du moment, reçue aujourd'hui (`recue`) — la base
+   * recompte chacune (`places`). Écrit même sans une place : la nuit est tirée.
+   */
+  aTirer?: {
+    jour: string
+    quand: number
+    rang: number | null
+    divin: string | null
+    recue: string
+    places: { profileId: string; id: number; enigme: string; places: number }[]
+  }
 }
 
 /**
@@ -2240,6 +2266,14 @@ export class ProfileStore {
          )`,
         'CREATE INDEX IF NOT EXISTS idx_sphinx_manche_enigmes_manche ON sphinx_manche_enigmes(manche)',
         'CREATE INDEX IF NOT EXISTS idx_profile_sphinx_jour ON profile_sphinx(jour)',
+        // Le tirage du soir (le choix du propriétaire du 13 décembre 2026, « Tirage du soir ») : une ligne par nuit tirée,
+        // le jour de ses inscrits (`candidat:<jour>` dans `profile_sphinx`) — l'heure d'arrivée ne compte plus. Le premier
+        // serveur qui la pose a tiré : ses places ne s'écrivent que sous son instant (`tire_le`), jamais deux tirages.
+        `CREATE TABLE IF NOT EXISTS sphinx_tirages (
+           jour    TEXT PRIMARY KEY,
+           tire_le INTEGER NOT NULL,
+           tires   INTEGER NOT NULL DEFAULT 0
+         )`,
         // Ses soins (`shared/soins.ts`, la maquette validée le 20 octobre
         // 2026) : ses envies du jour comblées, une ligne par envie, par jour
         // et par compagnon, jamais effacée — seul s'écrit ce qui est fait,
@@ -3249,17 +3283,30 @@ export class ProfileStore {
 
   /** La manche du moment, ses énigmes et les parts de ses membres, d'un lot. */
   async mancheDuSphinx(): Promise<EtatDeLaManche> {
-    const [derniere, enigmes, lignes, resolues] = await this.client.batch(
-      [LECTURE_DE_LA_MANCHE, LECTURE_DES_ENIGMES_DE_LA_MANCHE, LECTURE_DES_PARTS, LECTURE_DES_MANCHES_RESOLUES],
+    const [derniere, enigmes, lignes, resolues, tirage] = await this.client.batch(
+      [LECTURE_DE_LA_MANCHE, LECTURE_DES_ENIGMES_DE_LA_MANCHE, LECTURE_DES_PARTS, LECTURE_DES_MANCHES_RESOLUES, LECTURE_DU_DERNIER_TIRAGE],
       'read',
     )
-    return etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows)
+    return etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows, tirage.rows)
   }
 
   /** Les pièces déjà posées à quelqu'un : toutes les lignes du Sphinx, lues seulement pour choisir (`Sphinx.posees`). */
   async poseesDuSphinx(): Promise<Set<string>> {
     const res = await this.client.execute(LECTURE_DES_POSEES)
     return new Set(res.rows.map(r => String(r.enigme)))
+  }
+
+  /**
+   * Les inscrits au tirage d'une nuit : ceux qui sont passés ce jour-là, habitués (`candidat:<jour>`), par l'index du
+   * jour — sans les suspendus. Lus seulement quand la nuit est à tirer (`Sphinx.candidats`), une fois par jour.
+   */
+  async candidatsDuSphinx(jour: string): Promise<string[]> {
+    const res = await this.client.execute({
+      sql: `SELECT s.profile_id FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id AND p.disabled_at IS NULL
+             WHERE s.jour = ? ORDER BY s.profile_id`,
+      args: [jourDuCandidat(jour)],
+    })
+    return res.rows.map(r => String(r.profile_id))
   }
 
   /**
@@ -3322,36 +3369,65 @@ export class ProfileStore {
         })
       }
     }
-    if (d.aDonner) {
-      const { rang, id, enigme, divin, quand, recue, places } = d.aDonner
-      const part = jourDeLaPart(rang, id)
-      const saPart = 'EXISTS (SELECT 1 FROM profile_sphinx WHERE profile_id = ? AND jour = ?)'
-      ecritures.push(
-        {
-          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, ?, ?, 'proposee', ?
-                 WHERE EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND enigme = ? AND issue IS NULL)
-                   AND (SELECT COUNT(*) FROM profile_sphinx WHERE jour = ?) < ?
-                ON CONFLICT(profile_id, jour) DO NOTHING`,
-          args: [profileId, part, enigme, divin, quand, id, enigme, part, places],
-        },
-        {
-          // Le premier membre la reçoit : ses trois jours partent d'aujourd'hui.
-          sql: `UPDATE sphinx_manche_enigmes SET recue = ?, recue_le = ? WHERE id = ? AND recue IS NULL AND ${saPart}`,
-          args: [recue, quand, id, profileId, part],
-        },
-        {
-          sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, '', ?, 'proposee', ? WHERE ${saPart}
-                ON CONFLICT(profile_id, jour) DO NOTHING`,
-          args: [profileId, jourDeLaManche(rang), divin, quand, profileId, part],
-        },
-      )
+    if (d.aInscrire) {
+      // Inscrit au tirage de cette nuit : une ligne à part, sans pièce ni Divin, que les comptes des visites écartent.
+      ecritures.push({
+        sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) VALUES (?, ?, '', '', 'candidat', ?)
+              ON CONFLICT(profile_id, jour) DO NOTHING`,
+        args: [profileId, jourDuCandidat(d.aInscrire.jour), d.aInscrire.quand],
+      })
+    }
+    if (d.aTirer) {
+      const { jour, quand, rang, divin, recue, places } = d.aTirer
+      // La nuit se tire une fois : le premier serveur qui la pose a tiré, ses places seules s'écrivent (sous son instant).
+      const tiree = 'EXISTS (SELECT 1 FROM sphinx_tirages WHERE jour = ? AND tire_le = ?)'
+      ecritures.push({
+        sql: `INSERT INTO sphinx_tirages (jour, tire_le, tires) VALUES (?, ?, ?) ON CONFLICT(jour) DO NOTHING`,
+        args: [jour, quand, places.length],
+      })
+      for (const p of places) {
+        if (rang === null || divin === null) break
+        const part = jourDeLaPart(rang, p.id)
+        const saPart = 'EXISTS (SELECT 1 FROM profile_sphinx WHERE profile_id = ? AND jour = ?)'
+        ecritures.push(
+          {
+            sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, ?, ?, 'proposee', ?
+                   WHERE ${tiree}
+                     AND EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND enigme = ? AND issue IS NULL)
+                     AND EXISTS (SELECT 1 FROM profiles WHERE id = ? AND disabled_at IS NULL)
+                     AND (SELECT COUNT(*) FROM profile_sphinx WHERE jour = ?) < ?
+                  ON CONFLICT(profile_id, jour) DO NOTHING`,
+            args: [p.profileId, part, p.enigme, divin, quand, jour, quand, p.id, p.enigme, p.profileId, part, p.places],
+          },
+          {
+            // Son premier membre la reçoit : ses trois jours partent d'aujourd'hui.
+            sql: `UPDATE sphinx_manche_enigmes SET recue = ?, recue_le = ? WHERE id = ? AND recue IS NULL AND ${saPart}`,
+            args: [recue, quand, p.id, p.profileId, part],
+          },
+          {
+            sql: `INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, proposee_le) SELECT ?, ?, '', ?, 'proposee', ? WHERE ${saPart}
+                  ON CONFLICT(profile_id, jour) DO NOTHING`,
+            args: [p.profileId, jourDeLaManche(rang), divin, quand, p.profileId, part],
+          },
+        )
+      }
+      // Les inscriptions des nuits tirées ne servent plus : elles s'en vont, chacun n'en garde qu'une ou deux.
+      ecritures.push({ sql: `DELETE FROM profile_sphinx WHERE jour >= 'candidat:' AND jour < ?`, args: [jourDuCandidat(jour)] })
     }
     const res = await this.client.batch(
-      [...ecritures, LECTURE_DE_LA_MANCHE, LECTURE_DES_ENIGMES_DE_LA_MANCHE, LECTURE_DES_PARTS, LECTURE_DES_MANCHES_RESOLUES, lectureDuSphinx(profileId)],
+      [
+        ...ecritures,
+        LECTURE_DE_LA_MANCHE,
+        LECTURE_DES_ENIGMES_DE_LA_MANCHE,
+        LECTURE_DES_PARTS,
+        LECTURE_DES_MANCHES_RESOLUES,
+        LECTURE_DU_DERNIER_TIRAGE,
+        lectureDuSphinx(profileId),
+      ],
       'write',
     )
-    const [derniere, enigmes, lignes, resolues, siennes] = res.slice(ecritures.length)
-    return { etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows), lignes: lignesDuSphinxLues(siennes.rows) }
+    const [derniere, enigmes, lignes, resolues, tirage, siennes] = res.slice(ecritures.length)
+    return { etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows, tirage.rows), lignes: lignesDuSphinxLues(siennes.rows) }
   }
 
   /**
@@ -3427,15 +3503,16 @@ export class ProfileStore {
         LECTURE_DES_ENIGMES_DE_LA_MANCHE,
         LECTURE_DES_PARTS,
         LECTURE_DES_MANCHES_RESOLUES,
+        LECTURE_DU_DERNIER_TIRAGE,
         lectureDuSphinx(profileId),
       ],
       'write',
     )
-    const [gain, , , fin, , , derniere, enigmes, lignes, resolues, siennes] = res
+    const [gain, , , fin, , , derniere, enigmes, lignes, resolues, tirage, siennes] = res
     return {
       gagne: gain.rowsAffected > 0,
       finie: fin.rowsAffected > 0,
-      etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows),
+      etat: etatDeLaMancheLu(derniere.rows, enigmes.rows, lignes.rows, resolues.rows, tirage.rows),
       lignes: lignesDuSphinxLues(siennes.rows),
     }
   }
@@ -3664,13 +3741,17 @@ export class ProfileStore {
         'SELECT id, manche, place, generation, enigme, recue, recue_le, close_le, issue, par FROM sphinx_manche_enigmes ORDER BY manche, place, generation',
         // Par l'index de leur jour (`idx_profile_sphinx_jour`), de `manche:` à `rattrapage;` — les parts au milieu —, comptées
         // par la base : jamais une ligne par membre. Une colonne de réponses illisible compte zéro tentative plutôt que de
-        // faire tomber la page.
-        `SELECT jour, etat, COUNT(*) AS n, SUM(essais) AS essais,
-                SUM(CASE WHEN json_valid(reponses) THEN json_array_length(reponses) ELSE 0 END) AS tentatives
-           FROM profile_sphinx
-          WHERE jour >= 'manche:' AND jour < 'rattrapage;'
-            AND (jour < 'manche;' OR (jour >= 'part:' AND jour < 'part;') OR jour >= 'rattrapage:')
-          GROUP BY jour, etat`,
+        // faire tomber la page. Et les inscrits au tirage de cette nuit (`candidat:<aujourd'hui>`), comptés de même.
+        {
+          sql: `SELECT jour, etat, COUNT(*) AS n, SUM(essais) AS essais,
+                       SUM(CASE WHEN json_valid(reponses) THEN json_array_length(reponses) ELSE 0 END) AS tentatives
+                  FROM profile_sphinx
+                 WHERE (jour >= 'manche:' AND jour < 'rattrapage;'
+                        AND (jour < 'manche;' OR (jour >= 'part:' AND jour < 'part;') OR jour >= 'rattrapage:'))
+                    OR jour = ?
+                 GROUP BY jour, etat`,
+          args: [jourDuCandidat(aujourdhui)],
+        },
       ],
       'read',
     )

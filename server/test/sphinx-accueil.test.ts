@@ -944,12 +944,35 @@ test('un problème à choisir se joue d’un seul toucher : une mauvaise proposi
 //
 // Le plan du 13 décembre 2026 (`retours/2026-12-13/les-trois-enigmes/`) : une
 // manche de trois énigmes entières pour tout le serveur, deux habitués par
-// énigme le premier jour, un de plus chaque jour, trois jours chacune. Éteintes
-// en ligne tant que leurs écrans ne sont pas faits ; le banc les éteint
-// d'office, et ces épreuves les allument (`troisEnigmes`). Les énigmes en vers
-// de la réserve : elles répondent par leurs réponses acceptées.
+// énigme le premier jour, un de plus chaque jour, trois jours chacune — tirés au
+// sort chaque nuit parmi les habitués passés la veille (le choix du
+// propriétaire du 13 décembre 2026, « Tirage du soir »). Le banc les éteint
+// d'office, et ces épreuves les allument (`troisEnigmes`) ; elles fixent l'ordre
+// du tirage (`ordreDuTirageDuSphinx`). Les énigmes en vers de la réserve : elles
+// répondent par leurs réponses acceptées.
 
-const troisEnigmes = (debut: number, scenario: Parameters<typeof avecBanc>[2]) => avecBanc(debut, { troisEnigmes: true }, scenario)
+/** L'ordre du tirage, que chaque épreuve écrit : les identifiants, le premier tiré d'abord ; un absent, après tous. */
+type OrdreDuTirage = string[]
+const tireDans = (ordre: OrdreDuTirage) => (p: string) => (ordre.includes(p) ? ordre.indexOf(p) : ordre.length)
+
+function troisEnigmes(
+  debut: number,
+  scenario: (banc: Banc, horloge: { t: number }, ordre: OrdreDuTirage) => Promise<void>,
+  reglages: Parameters<typeof demarrer>[0] = {},
+) {
+  const ordre: OrdreDuTirage = []
+  return avecBanc(debut, { troisEnigmes: true, ordreDuTirageDuSphinx: tireDans(ordre), ...reglages }, (banc, horloge) => scenario(banc, horloge, ordre))
+}
+
+/**
+ * Une nuit : ils passent sur leur accueil — habitués, inscrits au tirage de cette nuit, sans rien recevoir encore —,
+ * puis minuit passe, et la première lecture du lendemain tire au sort, dans l'ordre dit.
+ */
+async function uneNuit(banc: Banc, horloge: { t: number }, ordre: OrdreDuTirage, c: Record<string, string>, tires: readonly string[], lendemain: number) {
+  for (const qui of Object.keys(c)) assert.ok(!('sphinx' in (await missions(banc, c[qui]))), `${qui} : inscrit, rien encore`)
+  ordre.splice(0, ordre.length, ...tires.map(qui => idDe(banc, qui)))
+  horloge.t = lendemain
+}
 
 /** Les jours de fin septembre et de début octobre 2026, du `premier` au `dernier` de septembre (au-delà de 30, octobre). */
 const joursDe = (premier: number, dernier: number) => Array.from({ length: dernier - premier + 1 }, (_, i) => new Date(Date.UTC(2026, 8, premier + i)).toISOString().slice(0, 10))
@@ -969,32 +992,37 @@ const laSienne = (manche: any) => manche.enigmes.find((e: any) => e.sienne)
 const nomsDes = (e: any) => e.membres.map((m: any) => m.nom)
 const RANGS = ['facile', 'moyenne', 'difficile']
 
-test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de rôle, deux par énigme le premier jour ; la règle se dit jusqu’au bout ; rien d’une réponse avant la fin', () =>
-  troisEnigmes(midi(26), async (banc, horloge) => {
+test('les trois énigmes : trois pour tous, tirées au sort la nuit parmi les habitués passés la veille, deux par énigme le premier jour ; la règle se dit jusqu’au bout ; rien d’une réponse avant la fin', () =>
+  troisEnigmes(midi(25), async (banc, horloge, ordre) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
+    // Oscar passe le premier ce jour-là : l'heure de passage ne compte plus.
     const c = await habitues(banc, [
+      ['oscar', 'Oscar'],
       ['lea', 'Léa'],
       ['tom', 'Tom'],
       ['ines', 'Inès'],
       ['max', 'Max'],
       ['zoe', 'Zoé'],
       ['paul', 'Paul'],
-      ['oscar', 'Oscar'],
     ])
     const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
     joue(banc, 'nina', jours(25, 26))
-    // Nina n'est pas une habituée : ni énigme, ni Sphinx.
+    // Nina n'est pas une habituée : ni énigme, ni Sphinx, ni tirage.
     assert.ok(!('sphinx' in (await missions(banc, nina))))
     assert.equal((await leSphinx(banc, nina)).manche, undefined)
+    // Le 25, ils passent tous : aucune manche encore, rien ne surgit — inscrits au tirage de la nuit.
+    await uneNuit(banc, horloge, ordre, c, ['lea', 'tom', 'ines', 'max', 'zoe', 'paul', 'oscar'], midi(26))
+    assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE jour = ?`).get('candidat:2026-09-25') as { n: number }).n), 7)
 
-    // Léa passe la première : la manche s'ouvre, et lui confie une énigme ; le Sphinx surgit pour la lui dire.
+    // Le 26, la première lecture tire la nuit : la manche s'ouvre, et Léa, tirée la première, a une énigme ; le Sphinx
+    // surgit pour la lui dire.
     assert.equal((await missions(banc, c.lea)).sphinx, 'attend')
     const premiere = await leSphinx(banc, c.lea)
     const m = premiere.manche
     assert.equal(premiere.visite, null, 'plus aucune visite seul à seul')
     assert.deepEqual([m.rang, m.etat, m.resolues, m.enigmes.length, m.divin.key, m.regle], [1, 'ouverte', 0, 3, DIVIN_DU_MOMENT, true])
     const sienne = laSienne(m)
-    assert.deepEqual([sienne.place, sienne.neuve, sienne.essaisRestants, sienne.places, nomsDes(sienne)], [1, true, 3, 2, ['Léa']])
+    assert.deepEqual([sienne.place, sienne.neuve, sienne.essaisRestants, sienne.places, nomsDes(sienne)], [1, true, 3, 2, ['Léa', 'Max']])
     assert.equal(sienne.echeance, Date.UTC(2026, 8, 28, 22), 'trois jours, jusqu’à minuit de Paris')
     assert.equal(sienne.joursRestants, 3, 'comptés au serveur, aujourd’hui compris')
     assert.ok(m.enigmes.every((e: any) => e.vers.length > 0), 'toutes se lisent')
@@ -1006,14 +1034,15 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
     for (const e of m.enigmes) assert.ok(!texte.toLowerCase().includes(`"${enigmeDe(e).solution.toLowerCase()}"`))
     rienQueSesMots(premiere, DIVIN_DU_MOMENT, new Set(), 'Léa')
 
-    // À tour de rôle : Tom la deuxième, Inès la troisième, puis Max avec Léa, Zoé avec Tom, Paul avec Inès.
+    // Dans l'ordre du tirage, la moins tenue d'abord : Tom la deuxième, Inès la troisième, puis Max avec Léa, Zoé avec
+    // Tom, Paul avec Inès.
     const places: Record<string, number> = {}
     for (const qui of ['tom', 'ines', 'max', 'zoe', 'paul']) {
       assert.equal((await missions(banc, c[qui])).sphinx, 'attend', qui)
       places[qui] = laSienne((await leSphinx(banc, c[qui])).manche).place
     }
     assert.deepEqual(places, { tom: 2, ines: 3, max: 1, zoe: 2, paul: 3 })
-    // Oscar arrive septième : deux par énigme le premier jour, plus de place pour lui.
+    // Oscar, passé le premier, est tiré septième : deux par énigme le premier jour, plus de place pour lui.
     assert.ok(!('sphinx' in (await missions(banc, c.oscar))))
     assert.equal((await leSphinx(banc, c.oscar)).manche, undefined)
     // Léa sait qui a la même que la sienne, et qui a les autres ; elle s'y reconnaît (`toi`), seule.
@@ -1039,7 +1068,8 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
     assert.equal((await geste(banc, c.lea, { geste: 'repondre', enigme: deTom.id, reponse: enigmeDe(deTom).acceptees[0] })).status, 409)
     assert.equal((await geste(banc, c.lea, { geste: 'chat', enigme: sienne.id })).status, 400, 'pas de langue au chat : elle est à eux deux')
 
-    // Le lendemain, une place de plus par énigme : Oscar rejoint la première, à tour de rôle.
+    // Le lendemain, une place de plus par énigme : Oscar, inscrit de nouveau en passant le 26, rejoint la première au
+    // tirage de la nuit — les autres tiennent déjà la leur.
     horloge.t = midi(27)
     assert.equal((await missions(banc, c.oscar)).sphinx, 'attend')
     const chezOscar = (await leSphinx(banc, c.oscar)).manche
@@ -1052,10 +1082,24 @@ test('les trois énigmes : trois pour tous, confiées à l’arrivée à tour de
       base(banc, db => [db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manches`).get(), db.prepare(`SELECT COUNT(*) AS n FROM sphinx_manche_enigmes`).get()]).map((r: any) => r.n),
       [1, 3],
     )
+    // Chaque nuit tirée une fois : celle du 24, sans un inscrit — le premier jour, personne ne reçoit rien —, puis six
+    // places, puis une ; les inscriptions des nuits tirées s'en vont.
+    assert.deepEqual(
+      base(banc, db => db.prepare(`SELECT jour, tires FROM sphinx_tirages ORDER BY jour`).all()),
+      [
+        { jour: septembre(24), tires: 0 },
+        { jour: septembre(25), tires: 6 },
+        { jour: septembre(26), tires: 1 },
+      ],
+    )
+    assert.deepEqual(
+      base(banc, db => db.prepare(`SELECT DISTINCT jour FROM profile_sphinx WHERE jour LIKE 'candidat:%' ORDER BY jour`).all()).map((r: any) => r.jour),
+      ['candidat:2026-09-26', 'candidat:2026-09-27'],
+    )
   }))
 
 test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse déjà tentée ne coûte rien ; trouvée, le Sphinx le dit à l’autre une fois, sans dire qui ; les trois, le même mot à tous', () =>
-  troisEnigmes(midi(26), async (banc, horloge) => {
+  troisEnigmes(midi(25), async (banc, horloge, ordre) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
     const c = await habitues(banc, [
       ['lea', 'Léa'],
@@ -1065,7 +1109,7 @@ test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse d�
       ['zoe', 'Zoé'],
       ['paul', 'Paul'],
     ])
-    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    await uneNuit(banc, horloge, ordre, c, Object.keys(c), midi(26))
     const enigmes = (await leSphinx(banc, c.lea)).manche.enigmes
     const [p1, p2, p3] = enigmes
     const [e1, e2, e3] = enigmes.map(enigmeDe)
@@ -1129,7 +1173,7 @@ test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse d�
     await banc.redemarrer()
     assert.equal((await leSphinx(banc, c.lea)).manche.mot.index, mot, 'relue de la base au redémarrage')
 
-    // Le lendemain, une manche neuve, d'autres énigmes.
+    // Le lendemain, la nuit tirée parmi ceux passés le 26 : une manche neuve, d'autres énigmes.
     horloge.t = midi(27)
     assert.equal((await missions(banc, c.tom)).sphinx, 'attend')
     const suivante = (await leSphinx(banc, c.tom)).manche
@@ -1139,10 +1183,12 @@ test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse d�
   }))
 
 test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa réponse à ses membres, une plus facile aux mêmes — ; à court d’essais, tout de suite ; la deuxième remplaçante ratée clôt la manche sans mot', () =>
-  troisEnigmes(midi(26), async (banc, horloge) => {
+  troisEnigmes(midi(25), async (banc, horloge, ordre) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
-    const { lea } = await habitues(banc, [['lea', 'Léa']])
-    await missions(banc, lea)
+    const c = await habitues(banc, [['lea', 'Léa']])
+    const { lea } = c
+    await uneNuit(banc, horloge, ordre, c, ['lea'], midi(26))
+    assert.equal((await missions(banc, lea)).sphinx, 'attend')
     const premiere = laSienne((await leSphinx(banc, lea)).manche)
     const e0 = enigmeDe(premiere)
     await geste(banc, lea, { geste: 'ecouter', enigme: premiere.id })
@@ -1176,8 +1222,10 @@ test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa
       [['changee', true, deuxieme.id]],
     )
 
-    // Le 3 octobre, la deuxième remplaçante a passé ses trois jours : la manche s'est close sans mot, le 2 à minuit ;
-    // la suivante s'ouvre aujourd'hui, et Léa apprend la fin de l'autre.
+    // Le 2 octobre, la deuxième remplaçante a passé ses trois jours : la manche s'est close sans mot à minuit. Léa passe,
+    // inscrite au tirage de la nuit ; le 3, la suivante s'ouvre au tirage, et Léa apprend la fin de l'autre.
+    horloge.t = midi(32)
+    assert.equal((await missions(banc, lea)).sphinx, 'attend')
     horloge.t = midi(33)
     assert.equal((await missions(banc, lea)).sphinx, 'attend')
     const apres = await leSphinx(banc, lea)
@@ -1190,10 +1238,63 @@ test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa
     assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM profile_sphinx WHERE mot IS NOT NULL`).get() as { n: number }).n), 0, 'aucun mot')
   }))
 
+// Deux serveurs d'une mise en ligne tirent la même nuit sur la même mémoire : le premier qui la pose a tiré, et la base
+// recompte chaque place — jamais deux tirages, jamais une place de trop, jamais un suspendu.
+test('le tirage du soir s’écrit une fois : l’autre serveur qui tire la même nuit n’écrit rien ; chaque place se recompte, un suspendu n’en prend pas', () =>
+  troisEnigmes(midi(25), async banc => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+    ])
+    base(banc, db => db.prepare(`UPDATE profiles SET disabled_at = ? WHERE login = 'zoe'`).run(midi(24)))
+    const ailleurs = new ProfileStore(banc.quizDbUrl)
+    await ailleurs.init()
+    try {
+      const [p1, p2, p3] = EN_VERS.slice(0, 3).map(e => e.numero)
+      const place = (login: string, id: number, enigme: string) => ({ profileId: idDe(banc, login), id, enigme, places: 2 })
+      const premier = midi(25) - 3_600_000
+      // L'autre serveur ouvre la manche et tire la nuit du 24 : trois sur la première énigme pour deux places, et Zoé,
+      // suspendue entre-temps.
+      await ailleurs.poserLaMancheDuSphinx(idDe(banc, 'lea'), {
+        aOuvrir: { rang: 1, ouverte: septembre(25), quand: premier, enigmes: [p1, p2, p3].map((enigme, i) => ({ id: 100 + 10 * i, place: i, enigme })) },
+        aTirer: {
+          jour: septembre(24),
+          quand: premier,
+          rang: 1,
+          divin: DIVIN_DU_MOMENT,
+          recue: septembre(25),
+          places: [place('lea', 100, p1), place('tom', 100, p1), place('ines', 100, p1), place('zoe', 110, p2)],
+        },
+      })
+      // Puis un autre, une seconde après, sur la même mémoire : sa nuit est déjà tirée.
+      await ailleurs.poserLaMancheDuSphinx(idDe(banc, 'max'), {
+        aTirer: { jour: septembre(24), quand: premier + 1000, rang: 1, divin: DIVIN_DU_MOMENT, recue: septembre(25), places: [place('max', 110, p2)] },
+      })
+      const membres = (jour: string) =>
+        base(banc, db => db.prepare(`SELECT p.login FROM profile_sphinx s JOIN profiles p ON p.id = s.profile_id WHERE s.jour = ? ORDER BY p.login`).all(jour)).map(
+          (r: any) => r.login,
+        )
+      assert.deepEqual([membres('part:1:100'), membres('part:1:110'), membres('manche:1')], [['lea', 'tom'], [], ['lea', 'tom']])
+      assert.deepEqual(base(banc, db => db.prepare(`SELECT jour, tire_le, tires FROM sphinx_tirages`).all()), [{ jour: septembre(24), tire_le: premier, tires: 4 }])
+      assert.deepEqual(base(banc, db => db.prepare(`SELECT recue FROM sphinx_manche_enigmes ORDER BY id`).all()).map((r: any) => r.recue), [septembre(25), null, null])
+    } finally {
+      ailleurs.close()
+    }
+    // Ici, la nuit se lit tirée : Léa a la sienne, et rien ne se tire de nouveau.
+    const chezLea = (await leSphinx(banc, c.lea)).manche
+    assert.deepEqual([laSienne(chezLea).place, nomsDes(laSienne(chezLea))], [1, ['Léa', 'Tom']])
+    assert.equal((await leSphinx(banc, c.max)).manche, undefined)
+    assert.equal(base(banc, db => (db.prepare(`SELECT COUNT(*) AS n FROM sphinx_tirages`).get() as { n: number }).n), 1)
+  }))
+
 // Allumées en ligne (le choix du propriétaire du 13 décembre 2026, une fois l'album fait) : un serveur démarré sans
 // réglage — comme `index.ts` — pose la manche, et plus aucune visite seul à seul ; celle qui reste ouverte finit d'abord.
-test('les trois énigmes sont allumées en ligne : sans réglage, la manche ; une visite seul à seul encore ouverte finit d’abord sous ses règles', () =>
-  avecBanc(midi(26), { troisEnigmes: undefined }, async (banc, horloge) => {
+test('les trois énigmes sont allumées en ligne : sans réglage, la manche tirée la nuit ; une visite seul à seul encore ouverte finit d’abord sous ses règles', () =>
+  avecBanc(midi(25), { troisEnigmes: undefined }, async (banc, horloge) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
     const c = await habitues(banc, [
       ['lea', 'Léa'],
@@ -1203,15 +1304,21 @@ test('les trois énigmes sont allumées en ligne : sans réglage, la manche ; un
     base(banc, db =>
       db
         .prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le) VALUES (?, ?, ?, ?, 'proposee', 0, '[]', ?)`)
-        .run(idDe(banc, 'tom'), septembre(24), EN_VERS[0].numero, DIVIN_DU_MOMENT, midi(24)),
+        .run(idDe(banc, 'tom'), septembre(23), EN_VERS[0].numero, DIVIN_DU_MOMENT, midi(23)),
     )
     const chezLea = await leSphinx(banc, c.lea)
-    assert.deepEqual([chezLea.visite, chezLea.manche?.rang], [null, 1], 'plus de visite seul à seul : la manche')
+    assert.deepEqual([chezLea.visite, chezLea.manche], [null, undefined], 'plus de visite seul à seul : inscrite au tirage de la nuit')
     const chezTom = await leSphinx(banc, c.tom)
-    assert.deepEqual([chezTom.visite?.jour, chezTom.manche], [septembre(24), undefined], 'sa visite d’avant d’abord')
-    // Il donne sa langue au chat : finie aujourd'hui, rien d'autre ce jour-là ; le lendemain, sa place dans la manche.
+    assert.deepEqual([chezTom.visite?.jour, chezTom.manche], [septembre(23), undefined], 'sa visite d’avant d’abord')
+    // Il donne sa langue au chat : finie aujourd'hui, rien d'autre ce jour-là.
     assert.equal((await geste(banc, c.tom, { geste: 'chat' })).status, 200)
     assert.equal((await leSphinx(banc, c.tom)).manche, undefined)
+    // Le 26, la nuit tirée : Léa a sa place dans la manche ; Tom, qui finissait sa visite, s'inscrit aujourd'hui.
+    horloge.t = midi(26)
+    const lendemainDeLea = await leSphinx(banc, c.lea)
+    assert.deepEqual([lendemainDeLea.manche?.rang, !!laSienne(lendemainDeLea.manche)], [1, true])
+    assert.deepEqual([(await leSphinx(banc, c.tom)).visite, (await leSphinx(banc, c.tom)).manche], [null, undefined])
+    // Le 27, la sienne.
     horloge.t = midi(27)
     const lendemain = await leSphinx(banc, c.tom)
     assert.deepEqual([lendemain.visite, lendemain.manche?.rang, !!laSienne(lendemain.manche)], [null, 1, true])
@@ -1232,7 +1339,9 @@ function sansLeMot(reponse: unknown, mot: number, ou: string) {
 }
 
 test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’album — ses trois énigmes, seul, ou le mot tout de suite ; appris, jamais trouvé', () =>
-  avecBanc(midi(26), { troisEnigmes: true, phraseInventeeDuSphinx: INVENTEE }, async (banc, horloge) => {
+  troisEnigmes(
+    midi(25),
+    async (banc, horloge, ordre) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))
     const c = await habitues(banc, [
       ['lea', 'Léa'],
@@ -1243,7 +1352,8 @@ test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’
       ['paul', 'Paul'],
       ['oscar', 'Oscar'],
     ])
-    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    await uneNuit(banc, horloge, ordre, c, Object.keys(c), midi(26))
+    await missions(banc, c.lea)
     // Nina n'est pas une habituée : elle n'aura jamais d'énigme, mais son album rattrape les manches comme les autres.
     const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
     joue(banc, 'nina', jours(25, 26))
@@ -1261,7 +1371,7 @@ test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’
     const mot: number = fin.corps.manche.mot.index
     horloge.t += 60_000
 
-    // Ses membres ont le mot : rien à rattraper. Oscar, venu trop tard, et Nina, si.
+    // Ses membres ont le mot : rien à rattraper. Oscar, tiré trop tard, et Nina, si.
     assert.equal((await leSphinx(banc, c.lea)).rattrapages, undefined)
     const chezNina = await leSphinx(banc, nina)
     assert.deepEqual(chezNina.rattrapages, [{ manche: 1, divin: { key: DIVIN_DU_MOMENT, nom: chezNina.phrase.divin.nom } }])
@@ -1321,9 +1431,12 @@ test('le rattrapage : qui n’était pas de la manche rattrape son mot dans l’
     assert.deepEqual([vu.status, vu.corps.mot.index, vu.corps.phrase.mots[mot].appris, vu.corps.rattrapages], [200, mot, true, []])
     assert.ok(vu.corps.rattrapage.enigmes.every((e: any) => e.etat === 'ouverte' && !('solution' in e)), 'leurs réponses restent au livre')
 
-    // Le lendemain, une manche neuve s'ouvre : la première se rattrape encore, à qui ne l'a pas.
+    // Le lendemain, une manche neuve s'ouvre au tirage : la première se rattrape encore, à qui ne l'a pas.
     horloge.t = midi(27)
     const jade = await inscrireProfil(banc.url, 'jade', 'Jade', '🐙')
     assert.equal((await missions(banc, c.tom)).sphinx, 'attend')
+    assert.equal((await leSphinx(banc, c.lea)).manche.rang, 2)
     assert.deepEqual((await leSphinx(banc, jade)).rattrapages.map((x: any) => x.manche), [1])
-  }))
+    },
+    { phraseInventeeDuSphinx: INVENTEE },
+  ))

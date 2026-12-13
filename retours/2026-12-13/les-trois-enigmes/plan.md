@@ -221,6 +221,14 @@ comme côté écrans, et le trait de l'album.
   mot soufflé. « Voir la réponse » se refuse pour une énigme encore en jeu.
   Photographié (`rendu-sphinx-qg.ts`).
 
+- **Le tirage du soir** (le 13 décembre 2026, « On peut pas faire ça
+  aléatoirement ? Pour qui sait qui reçoit l'énigme ? », puis « Tirage du
+  soir ») : les places ne se confient plus à l'arrivée. Chaque habitué qui
+  passe dans la journée est inscrit ; passé minuit, la première lecture tire
+  au sort parmi ceux de la veille — mêmes places, même ordre de priorité. Le
+  tiré découvre son énigme à sa visite suivante ; une manche s'ouvre au
+  tirage. La décision : « Le tirage du soir » (`docs/architecture/decisions.md`).
+
 ## Les questions tranchées
 
 Toutes, le 12 et le 13 décembre 2026 : énigme confiée à l'arrivée ; une seule
