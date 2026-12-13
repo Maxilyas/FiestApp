@@ -93,6 +93,7 @@ export type IconName =
   | 'volcan'
   | 'medal'
   | 'dancer'
+  | 'maracas'
   | 'stethoscope'
   | 'code'
   | 'telescope'
@@ -706,6 +707,18 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
   // Une danseuse en tutu, les bras ouverts, une jambe repliée : la danse. La
   // note de musique aurait fait croire à la catégorie Musique, et une
   // silhouette sans tutu, essayée, se lisait comme un coureur.
+  // Deux maracas en V, une bande sur chaque tête : la salsa. La danseuse est à la danse, la note à la musique ; les
+  // maracas disent Cuba à qui n'a jamais dansé. Manches croisés, essayés d'abord, elles se lisaient comme des ciseaux.
+  maracas: {
+    paths: (
+      <>
+        <ellipse cx="7" cy="7.4" rx="3.4" ry="4.2" transform="rotate(-20 7 7.4)" />
+        <ellipse cx="17" cy="7.4" rx="3.4" ry="4.2" transform="rotate(20 17 7.4)" />
+        <path d="M8.5 11.4 10.9 20.6M15.5 11.4 13.1 20.6" />
+        <path d="M4.2 8.4c1.9.9 3.9.3 5.9-1.7M19.8 8.4c-1.9.9-3.9.3-5.9-1.7" />
+      </>
+    ),
+  },
   dancer: {
     paths: (
       <>

@@ -180,9 +180,22 @@ export const SUJETS: readonly Sujet[] = [
     cle: 'danse',
     nom: 'La danse',
     famille: 'theme',
-    description: 'Du ballet au hip-hop, de la salsa à la Macarena',
+    description: 'Du ballet au hip-hop, du tango à la Macarena',
     sousThemes: { 'Arts & lettres': ['ballet'], Musique: ['danses'], 'Autour de la fête': ['bal'] },
     etiquettes: ['danse'],
+  },
+  // La salsa (le 13 décembre 2026, le propriétaire : « un thème centré uniquement sur la salsa et tout ce qui en
+  // découle […] C'est un gros thème que je veux mettre en front de bataille le premier jour ») a quitté la danse,
+  // qui en tenait une centaine de questions dans ses deux familles cubaines : elle a pris son sous-thème, comme
+  // l'équitation et l'architecture, et en tient la rubrique — deux thèmes ne se contiennent pas. La danse garde
+  // le tango, les danses de salon, de rue et du monde, la rumba de salon et la rumba congolaise.
+  {
+    cle: 'salsa',
+    nom: 'La salsa',
+    famille: 'theme',
+    description: 'Son cubain, rumbas, orishas, mambo, Fania : la musique et la danse',
+    sousThemes: { Musique: ['salsa'] },
+    categorie: 'Musique',
   },
   {
     cle: 'sante',

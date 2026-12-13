@@ -295,8 +295,20 @@ import { sansAccent } from '../../shared/homonymes'
  * rédacteurs se sont arrêtés à leurs faits sûrs —, 30 retirées à la relecture
  * (une coutume en quatre questions, des années et des mots que seul un
  * habitant connaît, des faits d'histoire sans coutume), 57 rangées, 30 612.
+ * Le même jour, la salsa (« un thème centré uniquement sur la salsa et tout ce
+ * qui en découle », le propriétaire, pour la bataille d'ouverture de
+ * l'Invasion) : son inventaire en dix familles, 420 commandées en trois
+ * vagues, 3 refusées entre lots comme le même fait, 79 retirées à la
+ * relecture — une sur cinq : les rumbas qui ne sont pas cubaines, le
+ * candomblé et le vaudou pour eux-mêmes, des lignes de biographie sans
+ * musique, des figures qu'une seule école nomme, une « quatrième rumba » que
+ * Wikipédia avance sans source —, 90 corrigées, 338 rangées, 30 950. Puis
+ * un complément de 130 sur les sujets de l'inventaire restés sans question
+ * ou à une seule, les orishas, la rumba et la technique écrits d'après trois
+ * fiches faites à la main : 22 retirées, 20 corrigées, 108 rangées, 31 058 —
+ * le thème en compte 559.
  */
-const AU_MOINS = 30612
+const AU_MOINS = 31058
 
 const { questions, refusees } = lireLaBase()
 

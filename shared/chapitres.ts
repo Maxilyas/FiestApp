@@ -73,7 +73,7 @@ const THEMES: Readonly<Record<CleDeBranche, readonly (readonly [string, readonly
   scene: [
     ['Chanson française et pop', ['chanson-fr', 'pop-rock']],
     ['Instruments et musiques de films', ['instruments', 'ecrans']],
-    ['Rap, jazz et danses du monde', ['rap-electro', 'jazz-monde', 'danses']],
+    ['Rap, jazz et danses du monde', ['rap-electro', 'jazz-monde', 'danses', 'salsa']],
     ['Classique et opéra', ['classique']],
   ],
   contes: [

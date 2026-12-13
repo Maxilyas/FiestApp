@@ -83,6 +83,9 @@ test('une question est d’un thème par son sous-thème, dans sa catégorie, ou
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Autour de la fête', 'bal')), ['danse'])
   assert.deepEqual(sujetsDe(meta(null, ['danse'], 'monde', 'Sport', 'rugby')), ['danse'], 'le haka des All Blacks')
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'classique')), [], 'un concerto n’est pas de la danse')
+  // La salsa (le 13 décembre 2026) a quitté la danse pour son sous-thème, dont elle tient la rubrique : deux thèmes ne se
+  // contiennent pas, et la danse ne la lit plus.
+  assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Musique', 'salsa')), ['salsa'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Culture générale', 'sante')), ['sante'])
   assert.deepEqual(sujetsDe(meta(null, [], 'monde', 'Sciences', 'medecine')), ['sante'])
   // Le corps humain est du thème : c'est le socle de tous ces métiers.
@@ -371,6 +374,30 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
       assert.ok(part < 0.5, `${transverses[i].cle} et ${transverses[j].cle} se recoupent à ${Math.round(part * 100)} %`)
     }
   }
+})
+
+// La salsa, sur la base livrée (le 13 décembre 2026). Le propriétaire la voulait grosse, à tous les niveaux — « beaucoup
+// de questions faciles aussi. Moyen, difficile et expert aussi » —, pour en faire le front de la bataille d'ouverture
+// de l'Invasion : un front de bataille pose cinq faciles et cinq moyennes par assaut, à tout le serveur, le même jour.
+// Elle ne lit que son sous-thème, et « centré uniquement sur la salsa » se garde : les rumbas qui ne sont pas cubaines,
+// le candomblé, le vaudou et les autres danses latines, que les rédacteurs y ramènent d'eux-mêmes, n'y entrent que pour
+// dire qu'il ne faut pas confondre.
+test('dans la base livrée, la salsa tient une bataille pour tout le serveur, à tous les niveaux, et ne lit que la salsa', () => {
+  const { questions } = lireLaBase()
+  const siennes = questions.filter(q => sujetsDe(q.meta).includes('salsa'))
+  assert.ok(siennes.length >= 550, `${siennes.length} questions`)
+  for (const q of siennes) {
+    assert.deepEqual([q.meta.categorie, q.meta.sousTheme], ['Musique', 'salsa'], q.id)
+    assert.ok(!sujetsDe(q.meta).includes('danse'), `${q.id} : deux thèmes ne se contiennent pas`)
+  }
+  const marches = new Map<string, number>()
+  for (const q of siennes) marches.set(niveauDeQuestion(q.meta.difficulte), (marches.get(niveauDeQuestion(q.meta.difficulte)) ?? 0) + 1)
+  // Trente assauts de bataille sans revoir une question, et de quoi monter ses étapes les plus dures.
+  for (const [niveau, min] of [['facile', 200], ['moyen', 150], ['difficile', 120], ['expert', 70]] as const) {
+    assert.ok((marches.get(niveau) ?? 0) >= min, `${niveau} : ${marches.get(niveau) ?? 0}, ${min} au moins`)
+  }
+  const ailleurs = siennes.filter(q => /rumba (congolaise|catalane|flamenca|de salon)|candombl|vaudou|bachata|merengue/i.test(`${q.texte} ${q.reponses[q.bonne]}`))
+  assert.ok(ailleurs.length <= 3, `${ailleurs.length} questions sur ce qui n'est pas de la salsa : ${ailleurs.map(q => q.id).join(', ')}`)
 })
 
 // L'architecture, sur la base livrée (le 10 décembre 2026). Une joueuse, sur son parcours « Monuments et
