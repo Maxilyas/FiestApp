@@ -39,6 +39,7 @@ const MOTS_DES_ACHATS: Record<DepenseDeConfettis, [string, string]> = {
   vies: ['achat de vies', 'achats de vies'],
   sabliers: ['sablier', 'sabliers'],
   eclats: ['Éclat', 'Éclats'],
+  assauts: ['assaut de l’Invasion', 'assauts de l’Invasion'],
 }
 
 /** Les quatre chiffres d'aujourd'hui : gagnés, dépensés, les achats, ce qui circule. */
@@ -233,7 +234,7 @@ export function MeilleuresVentes({ page }: { page: PageDeLEconomie | null }) {
         </div>
         </>
       )}
-      <p className="muted small">Les vies, les sabliers et les Éclats se comptent dans « Où ils partent ».</p>
+      <p className="muted small">Les vies, les sabliers, les Éclats et les assauts de l’Invasion se comptent dans « Où ils partent ».</p>
     </section>
   )
 }

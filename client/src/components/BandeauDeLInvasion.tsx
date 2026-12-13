@@ -19,23 +19,34 @@
 
 import { FigureDeLInvasion } from './FigureDeLInvasion'
 import { PAGE_DE_L_INVASION } from '../../../shared/depart'
+import type { InvasionEnVue } from '../../../shared/invasion'
 
-export function BandeauDeLInvasion() {
+/**
+ * L'annonce de l'accueil : celle de la saison, tant qu'il n'a pas vu le tutoriel ; puis, le jour d'une bataille et
+ * tant qu'un assaut l'attend, celle de la bataille (« Bataille aujourd'hui : la Grèce »), à la même place, aux mêmes
+ * mesures — un bandeau d'affiche, que l'accueil sait tenir. Les mots de la bataille viennent du serveur
+ * (`InvasionEnVue.bataille`) : la carte n'entre pas dans l'accueil.
+ */
+export function BandeauDeLInvasion({ bataille }: { bataille?: InvasionEnVue['bataille'] }) {
   return (
-    <section className="affiche affiche-bandeau inv-bandeau" aria-labelledby="inv-bandeau-titre">
+    <section className={'affiche affiche-bandeau inv-bandeau' + (bataille ? ' inv-bandeau-bataille' : '')} aria-labelledby="inv-bandeau-titre">
       <div className="affiche-scene inv-bandeau-scene" aria-hidden="true">
-        <FigureDeLInvasion qui="vaisseau" className="inv-bandeau-vaisseau" />
+        <FigureDeLInvasion qui={bataille ? 'colosse' : 'vaisseau'} className="inv-bandeau-vaisseau" />
         <FigureDeLInvasion qui="amnesien" className="inv-bandeau-amnesien" />
       </div>
-      <p className="affiche-sur">Alerte</p>
+      <p className="affiche-sur">{bataille ? 'L’Invasion' : 'Alerte'}</p>
       <h2 className="affiche-titre" id="inv-bandeau-titre">
-        L’Invasion a commencé
+        {bataille ? (bataille.lieu ? `Bataille aujourd’hui\u00a0: ${bataille.lieu}` : `Bataille aujourd’hui\u00a0: ${bataille.theme}`) : 'L’Invasion a commencé'}
       </h2>
-      <p className="affiche-phrase">Les Amnésiens dévorent le savoir du monde : repoussons-les, tous ensemble.</p>
+      <p className="affiche-phrase">
+        {bataille
+          ? `${bataille.lieu ? `${bataille.theme}. ` : ''}À minuit, jauge pleine : tout tombe ${bataille.tombe}.`
+          : 'Les Amnésiens dévorent le savoir du monde : repoussons-les, tous ensemble.'}
+      </p>
       <div className="affiche-gestes">
         <a className="affiche-aller" href={PAGE_DE_L_INVASION}>
           <span className="affiche-aller-texte">
-            <span className="affiche-aller-ligne">Défendre la Terre</span>
+            <span className="affiche-aller-ligne">{bataille ? 'Rejoindre la bataille' : 'Défendre la Terre'}</span>
           </span>
         </a>
       </div>

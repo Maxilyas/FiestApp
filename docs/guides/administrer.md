@@ -314,10 +314,11 @@ Sous « Animer », après le Grand Prix : une **saison** où tout le serveur jou
 
 - **Le premier jour** et **sa durée** : de minuit à minuit, à l'heure de Paris, au plus tôt demain, d'un jour à deux mois ; deux saisons ne se chevauchent pas.
 - **L'emprise de chaque anneau** : combien d'emprise tient chacun de ses territoires — une bonne réponse en retire 1 si elle est facile, 2 moyenne, 3 difficile, 5 experte, un assaut réussi 5 de plus. D'office, celle du calibrage.
+- **La bataille d'ouverture** : chaque jour, les résistants votent la veille le thème de la bataille du lendemain ; le premier jour, personne n'a pu voter — choisis son thème ici, et s'il le faut son territoire parmi les voisins de la France (sinon, son lieu se fixe à minuit, sur l'ennemi le plus fort du front, comme les autres). Laissée vide, pas de bataille le premier jour. Elle se change tant que la saison n'a pas commencé.
 - **« Programmer »**, confirmé. Avant son premier jour, **« Modifier »** et **« Retirer »**. Commencée, **« Régler »** ne change plus que l'emprise des anneaux que le front n'a pas encore atteints — si les joueurs vont plus vite ou plus lentement que prévu.
 - **« Commencer maintenant »** : la saison part à l'instant plutôt qu'à minuit, son premier jour aujourd'hui — pour l'essayer en préproduction sans attendre le lendemain. Un jour suffit pour un essai.
 - **« Arrêter »**, sur une saison en cours, confirmé : elle se ferme tout de suite, pour tous. Les assauts s'arrêtent, la carte se fige où elle en est, sa plaque s'écrit ; le butin déjà gagné reste, et rien ne la rouvre. C'est ainsi qu'on referme un essai, et la place se libère pour la vraie saison.
-- **La suivre** : chaque saison dit ses territoires libérés, ses résistants et ses assauts ; close, jusqu'où le serveur a repoussé les Amnésiens — c'est sa plaque, que les joueurs lisent dans le volet jusqu'à la saison suivante.
+- **La suivre** : chaque saison dit ses territoires libérés, ses résistants et ses assauts, ses batailles — jour, thème, Général du jour et voix, lieu, jauge et objectif, issue — et, ouverte, les thèmes proposés pour demain ; close, jusqu'où le serveur a repoussé les Amnésiens — c'est sa plaque, que les joueurs lisent dans le volet jusqu'à la saison suivante.
 
 ## Les soirées
 

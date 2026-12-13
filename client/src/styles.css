@@ -11828,10 +11828,13 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 /* Libre : un disque d'or, l'avatar de qui y a porté le dernier coup. */
 .inv-repere-libre .inv-repere-marque { width: 30px; height: 30px; margin: 5px; font-size: 18px; color: var(--inv-or); background: radial-gradient(circle, rgba(233, 196, 106, 0.55), rgba(233, 196, 106, 0.1) 70%); box-shadow: 0 0 0 1.5px var(--inv-or), 0 0 14px rgba(233, 196, 106, 0.8); }
 .inv-repere-libre .inv-repere-marque > .icon { width: 14px; height: 14px; }
-.inv-repere-appele .inv-repere-marque { box-shadow: 0 0 0 2px var(--inv-or), 0 0 14px rgba(233, 196, 106, 0.6); }
 .inv-repere.choisi .inv-repere-marque { box-shadow: 0 0 0 2.5px #fbe7b5, 0 0 18px rgba(251, 231, 181, 0.7); }
 .inv-repere-signe { position: absolute; right: -4px; top: -2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #2a1d08; background: var(--inv-or); }
 .inv-repere-signe .icon { width: 11px; height: 11px; }
+/* Le lieu de la bataille du jour : l'anneau d'or de l'appel d'avant, et ses deux épées en signe, un peu plus grandes. */
+.inv-repere-bataille .inv-repere-marque { box-shadow: 0 0 0 2px var(--inv-or), 0 0 16px rgba(233, 196, 106, 0.75); }
+.inv-repere-bataille .inv-repere-signe { width: 22px; height: 22px; right: -7px; top: -5px; box-shadow: 0 0 10px rgba(233, 196, 106, 0.9); }
+.inv-repere-bataille .inv-repere-signe .icon { width: 14px; height: 14px; }
 .inv-repere-vaisseau .inv-repere-marque { width: 76px; }
 .inv-repere-vaisseau .inv-figure { width: 72px; animation: inv-flotte 4.5s ease-in-out infinite alternate; }
 @keyframes inv-flotte {
@@ -11879,15 +11882,23 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
 .inv-bord { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 12px 8px; border: 1px solid rgba(233, 196, 106, 0.3); border-radius: var(--radius); background: rgba(10, 18, 40, 0.94); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45); color: #f3ece2; }
 .inv-bord-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .inv-bord-assauts { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
-.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.inv-bord-butin { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; white-space: nowrap; padding: 0 4px 0 10px; border: 0; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.14); color: #fbe7b5; font: inherit; font-size: 0.875rem; cursor: pointer; }
 .inv-bord-butin b { font-variant-numeric: lining-nums; }
 .inv-bord-butin .icon { width: 16px; height: 16px; }
-.inv-bord-appel { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.82rem; color: #fbe7b5; }
-.inv-bord-appel .icon { flex: none; width: 16px; height: 16px; }
 .inv-bord .sous-le-pouce { margin: 0; }
 .inv-bord-volets { display: flex; gap: 4px; }
 .inv-bord-volets button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 4px 2px; border: 0; border-radius: var(--radius-sm); background: none; color: #c9bfae; font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
 .inv-bord-volets .icon { width: 18px; height: 18px; color: #fbe7b5; }
+/* La bataille du jour, ou le vote de demain, sur la ligne qu'avait l'appel du Général : une ligne, son thème coupé au
+   bout plutôt que la jauge — « Le sapin, la crèche et les marchés » ne tient pas à côté du lieu en 360 de large. 44 px
+   sous le doigt. */
+.inv-bord-bataille { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -6px 0; padding: 0 2px; border: 0; background: none; color: #fbe7b5; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
+.inv-bord-bataille > .icon { flex: none; width: 16px; height: 16px; }
+.inv-bord-bataille-texte { display: flex; flex: 1; min-width: 0; white-space: nowrap; }
+.inv-bord-bataille-lieu { flex: none; }
+.inv-bord-bataille-sujet { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.inv-bord-bataille-jauge { flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: rgba(233, 196, 106, 0.16); font-variant-numeric: lining-nums tabular-nums; }
+.inv-bord-bataille.pleine .inv-bord-bataille-jauge { color: #2a1d08; background: var(--inv-or); }
 /* La fiche d'un territoire : elle monte du bas et laisse la carte au-dessus d'elle. Ses fronts et « Lancer l'assaut »
    tiennent sans défiler en 360 × 640 (le propriétaire, le 10 décembre 2026 au soir : « ça passe en dessous et c'est
    beaucoup moins lisible ») ; seuls ses détails, derrière le « i », défilent. Sa hauteur suit son contenu jusqu'au
@@ -11908,6 +11919,19 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
    sa marge intérieure, et le bouton mordait sur le troisième front sans que la fiche défile. */
 .inv-fiche-corps .sous-le-pouce { bottom: 0; margin: 0; }
 .inv-fiche-raison { margin: -2px 0 0; }
+/* L'achat d'un assaut confirmé : « Annuler » et « Confirmer · 🎊 200 » côte à côte, à la hauteur du geste qu'ils
+   remplacent — sur deux rangées, la fiche défilerait en 360 × 640. */
+.inv-achat { display: flex; gap: 8px; }
+/* « Annuler » à sa largeur, « Confirmer · 🎊 200 » prend le reste : à parts égales, ses capitales espacées passaient
+   ses bords en 360 de large. */
+.inv-achat .btn { flex: 0 0 auto; min-width: 0; padding-inline: 18px; letter-spacing: 0.08em; }
+.inv-achat .btn-primary { flex: 1 1 auto; padding-inline: 12px; }
+/* « Renfort aux missions » : la ligne des assauts mène à la feuille des missions, où il se gagne — sur une ligne, à
+   côté du compte des territoires libérés. */
+.inv-bord-renfort { position: relative; color: #fbe7b5; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+/* 20 px à l'œil, 44 sous le doigt, comme une pastille de la fiche. */
+.inv-bord-renfort::after { content: ''; position: absolute; inset: -12px -4px; }
+.inv-bord-minuit { white-space: nowrap; }
 /* L'emprise en une ligne : son nom, sa barre, son pourcentage. */
 .inv-fiche-etat { display: flex; align-items: center; gap: 10px; }
 .inv-fiche-etat-nom { flex: none; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -11934,6 +11958,19 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 @media (prefers-reduced-motion: reduce) {
   .inv-fiche { animation: none; }
 }
+/* La bataille de demain : les propositions par voix, qui les a proposées, « Rallier » ; la sienne en or pâle. */
+.inv-demain { display: flex; flex-direction: column; gap: 12px; }
+.inv-demain > p { margin: 0; }
+.inv-propositions { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-propositions li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); }
+.inv-propositions li.inv-moi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text-hover); }
+.inv-proposition-icone { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--muted); }
+.inv-proposition-icone .icon { width: 18px; height: 18px; }
+.inv-proposition-corps { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.inv-proposition-corps .small { display: inline-flex; align-items: center; gap: 4px; }
+.inv-propositions .inv-pastille, .inv-propositions .btn { flex: none; }
+.inv-detail-bataille { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent-text); }
+.inv-detail-bataille .icon { flex: none; width: 16px; height: 16px; }
 /* Les feuilles de la carte : la chronique, les héros, les fronts, la saison. */
 .inv-feuille .inv-chronique, .inv-saison { display: flex; flex-direction: column; gap: 14px; }
 .inv-ligne-figure { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #0b1630; }
@@ -12001,10 +12038,45 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .inv-tuto-points button::before { content: ''; position: absolute; inset: 17px 12px; border-radius: 50%; background: rgba(243, 236, 226, 0.35); }
 .inv-tuto-points button.actif::before { inset: 17px 4px; border-radius: 999px; background: var(--inv-or); }
 .inv-tuto-suivant { width: 100%; }
+/* Le dénouement de la bataille d'hier, sur le voile du tutoriel : l'ennemi, le coup qui tombe sur lui à minuit (le
+   bouclier, tenue), l'emprise reprise ; puis ceux qui y étaient et le Général du jour. Chaque pièce à son état final
+   (`backwards`) : sous « moins de mouvement », sa dernière image. */
+/* Dix présents aux prénoms longs, un titre sur deux lignes : la carte tient en 360 × 640, pas en 320 × 568 — centrée,
+   elle se coupait en haut et en bas, le Général du jour sous le bouton (rendu du 13 décembre 2026). Un écran bas serre la
+   scène ; et si elle déborde encore (un texte agrandi), elle commence en haut et défile, au lieu de se couper des deux
+   côtés — le voile retient le doigt (`touch-action: none`), la carte le reprend. */
+.inv-denouement .inv-tuto-carte { gap: 12px; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.inv-denouement-scene { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-top: 8px; }
+.inv-denouement-ennemi { width: 132px; height: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+.inv-denouement.gagnee .inv-denouement-ennemi { animation: inv-denouement-frappe 0.5s ease-out 0.85s backwards; }
+.inv-denouement-coup, .inv-denouement-bouclier { position: absolute; top: -6px; right: -12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; font-size: 1.15rem; font-weight: 800; font-variant-numeric: lining-nums; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 26px rgba(233, 196, 106, 0.95); animation: inv-denouement-tombe 0.6s cubic-bezier(0.5, 0, 0.75, 0) 0.25s backwards; }
+.inv-denouement-bouclier { padding: 8px; color: #dccfba; background: #24304d; box-shadow: 0 0 0 3px rgba(159, 232, 218, 0.25); }
+.inv-denouement-coup .icon, .inv-denouement-bouclier .icon { width: 18px; height: 18px; }
+.inv-denouement-tombe { position: absolute; bottom: 0; left: 50%; translate: -50% 0; padding: 2px 10px; border-radius: 999px; font-weight: 800; font-variant-numeric: lining-nums; color: #9fe8da; background: rgba(7, 13, 31, 0.85); animation: tuto-apparait 0.4s ease-out 1.2s backwards; }
+.inv-denouement-sujet { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-weight: 700; color: #fbe7b5; }
+.inv-denouement-sujet .icon { flex: none; width: 18px; height: 18px; color: #e9c46a; }
+.inv-denouement-presents { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inv-denouement-presents li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; color: #f3ece2; background: rgba(243, 236, 226, 0.1); animation: tuto-apparait 0.3s ease-out 1.4s backwards; }
+.inv-denouement-presents .inv-denouement-autres { padding-left: 10px; color: #c9bfae; }
+.inv-denouement-general { display: inline-flex; align-items: center; gap: 6px; color: #dccfba; }
+.inv-denouement-general b { color: #fbe7b5; }
+@media (max-height: 600px) {
+  .inv-denouement .inv-tuto-carte { gap: 8px; }
+  .inv-denouement-scene { width: 108px; height: 108px; margin-top: 0; }
+  .inv-denouement-ennemi { width: 86px; }
+  .inv-denouement h2 { font-size: 1.6rem; }
+}
+@keyframes inv-denouement-tombe {
+  from { opacity: 0; transform: translateY(-90px) scale(1.4); }
+}
+@keyframes inv-denouement-frappe {
+  30% { transform: translateX(-6px) rotate(-3deg); filter: brightness(1.8) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6)); }
+  60% { transform: translateX(5px) rotate(2deg); }
+}
 
 /* Ses scènes. */
 .tuto-scene { position: absolute; inset: 0; background: radial-gradient(90% 70% at 40% 40%, rgba(233, 196, 106, 0.1), transparent 60%), #0b1630; }
-.tuto-scene-invasion, .tuto-scene-forces, .tuto-scene-general, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
+.tuto-scene-invasion, .tuto-scene-forces, .tuto-zoom { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; }
 .tuto-figure { position: absolute; translate: -50% -72%; width: 15%; }
 .tuto-noeud { position: absolute; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; }
 /* 1. L'invasion : le vaisseau descend, les Amnésiens tombent, la brume monte, les lumières s'éteignent. */
@@ -12091,25 +12163,28 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .tuto-force-theme .icon { width: 12px; height: 12px; }
 .tuto-force-pions { display: flex; gap: 3px; }
 .tuto-force-pions i { width: 7px; height: 7px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); }
-/* 5. Le Général : ses douze maîtres en couronne autour de lui, puis son appel — deux pays qui s'allument, +50 %. */
-.tuto-general { position: absolute; translate: -50% -50%; width: 30%; aspect-ratio: 1; display: grid; place-items: center; container-type: inline-size; }
-.tuto-general > i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 13%; aspect-ratio: 1; color: #f3d488; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-44cqw); animation: tuto-maitre 0.25s ease-out backwards; }
-.tuto-general > i .icon { width: 100%; height: 100%; rotate: calc(-1 * var(--a)); }
-@keyframes tuto-maitre {
-  from { opacity: 0; scale: 0.2; }
+/* 5. La bataille du jour : trois voix sur un thème, qui s'allume ; trois résistants convergent sur le lieu aux deux
+   épées ; la jauge se remplit ; le bonus (« ×2 ») tombe d'un coup. Chaque pièce posée à son état final (`backwards`). */
+.tuto-scene-bataille { background: linear-gradient(rgba(6, 12, 28, 0.3), rgba(6, 12, 28, 0.3)), var(--tuto-carte, none) center / cover no-repeat, #0b1630; container-type: inline-size; }
+.tuto-bataille-theme { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; color: #2a1d08; animation: tuto-apparait 0.4s ease-out backwards; }
+.tuto-bataille-theme > .icon { box-sizing: content-box; width: 20px; height: 20px; padding: 9px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 0.8s backwards; }
+.tuto-bataille-voix { display: flex; gap: 4px; }
+.tuto-bataille-voix i { width: 8px; height: 8px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 5px rgba(233, 196, 106, 0.8); animation: tuto-pion 0.3s ease-out backwards; }
+.tuto-bataille-lieu { width: 44px; height: 44px; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.9); animation: tuto-or 0.5s ease-out 0.7s backwards; }
+.tuto-bataille-lieu .icon { width: 24px; height: 24px; }
+.tuto-bataille-venu { position: absolute; translate: -50% -50%; font-size: 1.5rem; line-height: 1; animation: tuto-converge 0.8s ease-in-out backwards; }
+@keyframes tuto-converge {
+  from { transform: translate(var(--dx, 0), 30cqh); opacity: 0; }
 }
-.tuto-general > b { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; font-size: 1.9rem; line-height: 1; background: radial-gradient(circle at 35% 30%, #4a3768, #1a1326 70%); box-shadow: 0 0 0 2px #e9c46a, 0 0 18px rgba(233, 196, 106, 0.7); }
-.tuto-general-appel { position: absolute; right: -30%; top: 30%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #2a1d08; background: #e9c46a; animation: tuto-appel 0.5s ease-out 1.1s 2 alternate backwards; }
-.tuto-general-appel .icon { width: 14px; height: 14px; }
-@keyframes tuto-appel {
-  from { scale: 1; }
-  to { scale: 1.35; }
+.tuto-bataille-jauge { position: absolute; translate: -50% -50%; width: 46%; height: 10px; border-radius: 999px; background: rgba(233, 196, 106, 0.22); box-shadow: inset 0 0 0 1px rgba(233, 196, 106, 0.6); overflow: hidden; }
+.tuto-bataille-jauge i { display: block; width: 100%; height: 100%; border-radius: inherit; background: #e9c46a; transform-origin: left; animation: tuto-jauge 1.2s ease-in-out 1.6s backwards; }
+@keyframes tuto-jauge {
+  from { transform: scaleX(0); }
 }
-.tuto-appels { animation: tuto-apparait 0.4s ease-out 1.3s backwards; }
+.tuto-bataille-coup { position: absolute; translate: -50% -50%; padding: 3px 10px; border-radius: 999px; font-size: 0.95rem; font-weight: 800; font-variant-numeric: lining-nums; white-space: nowrap; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 22px rgba(233, 196, 106, 0.95); animation: tuto-allume 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) 2.9s backwards; }
 @keyframes tuto-apparait {
   from { opacity: 0; }
 }
-.tuto-appele { position: absolute; translate: -50% -50%; padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: lining-nums; white-space: nowrap; color: #2a1d08; background: #e9c46a; box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.3), 0 0 18px rgba(233, 196, 106, 0.9); animation: tuto-allume 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
 /* 6. Le butin : cinq assauts qui s'allument, puis les quatre surprises. */
 .tuto-scene-butin { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%; background: radial-gradient(70% 60% at 50% 55%, rgba(233, 196, 106, 0.22), transparent 70%), #0b1630; }
 .tuto-pions { display: flex; gap: 10px; }
@@ -12267,6 +12342,9 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-pions { display: inline-flex; gap: 5px; }
 .inv-pions i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); }
 .inv-pions i.reste { background: var(--accent); }
+/* Le renfort, gagné aux missions : un losange, pas une couleur de plus — il se distingue sans la lire. */
+.inv-pions i.renfort { border-radius: 2px; transform: rotate(45deg) scale(0.85); }
+.inv-pions-achetes { align-self: center; font-size: var(--t-label); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 /* Sur la nuit de la carte, l'or de la carte, qu'aucun thème ne repeint. */
 .inv-bord .inv-pions i { border-color: var(--inv-or); }
 .inv-bord .inv-pions i.reste { background: var(--inv-or); }
@@ -12276,15 +12354,16 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-fronts { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 12px; }
 .inv-fronts h2 { margin: 0 0 2px; }
 .inv-ligne { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
-.inv-ligne[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
 .inv-ligne > .icon { flex: none; color: var(--muted); }
-.inv-coche { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-xs); border: 2px solid var(--edge-strong); color: var(--accent-text-hover); }
 .inv-ligne-corps { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .inv-ligne-signes { font-size: 0.78rem; color: var(--muted); }
 .inv-ligne-pct { flex: none; font-size: 0.82rem; font-variant-numeric: lining-nums tabular-nums; color: var(--muted); }
 .inv-jauge { display: block; height: 4px; border-radius: var(--radius-pill); background: rgba(var(--accent-rgb), 0.35); overflow: hidden; }
 .inv-jauge > i { display: block; height: 100%; border-radius: inherit; background: var(--inv-ennemi); }
 .inv-jauge-grande { height: 8px; }
+/* La jauge de la bataille du jour, d'or, posée sur le bas de la barre d'emprise. */
+.inv-fiche-etat .inv-jauge { position: relative; }
+.inv-jauge > i.inv-jauge-bataille { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0; background: var(--inv-or); }
 .inv-plaque { display: flex; flex-direction: column; gap: 4px; }
 .inv-plaque h2 { margin: 0; }
 .inv-plaque-loin { font-family: var(--serif); font-size: 1.3rem; }
@@ -12311,8 +12390,9 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 /* L'ennemi d'en face à gauche, sur les deux lignes : son emprise et ce que l'assaut en a déjà repris. */
 .inv-emprise-assaut { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .inv-emprise-assaut > :not(.inv-adversaire) { grid-column: 2; }
-/* Les trois fronts d'un territoire : l'icône de son sujet et son nom, le choisi en or ; une brèche, l'assaut laissé,
-   en pastille au bout. Une ligne de 46 px, deux lignes de nom au plus (« Les grands rendez-vous du sport »). */
+/* Les deux ou trois fronts d'un territoire : l'icône de son sujet et son nom, le choisi en or ; une brèche, l'assaut
+   laissé, en pastille au bout. Une ligne de 46 px, deux lignes de nom au plus (« Le sapin, la crèche et les marchés »).
+   À deux fronts, la fiche est d'autant plus courte : sa hauteur suit son contenu, la carte en gagne. */
 .inv-choix { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .inv-choix legend { margin-bottom: 4px; padding: 0; }
 .inv-choix-front { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px 6px 7px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
@@ -12326,6 +12406,15 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-choix-front.choisi .inv-choix-icone { background: var(--accent); color: var(--on-accent); }
 .inv-choix-nom { flex: 1; min-width: 0; font-size: 0.95rem; line-height: 1.2; }
 .inv-choix-front .inv-pastille { flex: none; }
+/* Le jour de la bataille, son front en grand, en premier, et les autres serrés sur une rangée — trois au plus sur un
+   bastion : la fiche tient sans défiler en 360 × 640 (`mesurerLaFiche`). Leur nom se coupe au bout. */
+.inv-choix-serres { display: flex; gap: 6px; min-width: 0; }
+.inv-choix-front.serre { flex: 1 1 auto; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 8px 4px 4px; }
+.inv-choix-front.serre .inv-choix-icone { width: 28px; height: 28px; }
+.inv-choix-front.serre .inv-choix-nom { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; }
+.inv-choix-front.serre .inv-pastille { padding: 2px 6px; }
+/* Un front serré qui porte une marque — une brèche, l'assaut laissé — garde son nom entier : ce sont les autres qui se coupent. */
+.inv-choix-front.serre.marque { flex: none; }
 .inv-escouade { display: flex; flex-direction: column; gap: 8px; }
 .inv-escouade p { margin: 0; }
 .inv-escouade-tete { display: flex; justify-content: space-between; gap: 8px; }

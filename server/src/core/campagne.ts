@@ -550,7 +550,14 @@ export interface DemandeDAssaut {
   front: string
   regle: RegleDuPalier
   depuisMinuit: number
+  /** Les assauts que ce jour permet — les trois, le renfort, les achetés, et celui qu'on achète, s'il y en a un (`assautsPermis`). */
   parJour: number
+  /**
+   * L'achat de cet assaut, s'il s'achète (`ProfileStore.acheterUnAssaut`) :
+   * sa ligne s'écrit dans le lot même de l'assaut, et seulement s'il part —
+   * pas s'il ne restait pas que lui à acheter, ni s'il en reprend un.
+   */
+  achat?: InStatement
 }
 
 /**
@@ -1273,6 +1280,8 @@ export class CampagneStore {
   private choixGardes = new WeakMap<readonly QuestionDeLaBase[], ChoixDeLaCampagne>()
   /** Combien chaque sujet compte de questions, par liste de jouables (`sujetsComptes`). */
   private comptesDesSujets = new WeakMap<readonly QuestionDeLaBase[], ReadonlyMap<string, number>>()
+  /** Combien chaque sujet compte de questions à chaque marche, par liste de jouables et par mesure (`marchesDesSujets`). */
+  private marchesGardees = new WeakMap<readonly QuestionDeLaBase[], { mesure: ReadonlyMap<string, MesureDUneQuestion>; marches: Promise<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> }>()
   /** Les jouables de chaque sujet, par liste de jouables (`duSujet`). */
   private listesDesSujets = new WeakMap<readonly QuestionDeLaBase[], Map<string, readonly QuestionDeLaBase[]>>()
   /** Les jouables de chaque catégorie, par liste de jouables (`deLaCategorie`). */
@@ -2456,6 +2465,42 @@ export class CampagneStore {
       this.comptesDesSujets.set(jouables, (compte = neuf))
     }
     return compte
+  }
+
+  /**
+   * Combien chaque sujet compte de jouables à chaque marche, à la mesure du
+   * jour : la bataille de l'Invasion n'admet au vote que les sujets qui
+   * tiennent son mélange (`tientUneBataille`), et le tirage de ses assauts lit
+   * la marche par la même mesure. Une fois par liste et par mesure — une fois
+   * par jour au plus —, en tranches : vingt-cinq mille questions d'une traite
+   * gèleraient la boucle (règle `campagne.md`), et partagée avec qui l'attend.
+   */
+  async marchesDesSujets(): Promise<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> {
+    const [jouables, mesure] = await Promise.all([this.jouables(), this.mesures()])
+    const gardee = this.marchesGardees.get(jouables)
+    if (gardee && gardee.mesure === mesure) return gardee.marches
+    const marches = enTranches(
+      (function* (questions: readonly QuestionDeLaBase[]): CalculEnTranches<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> {
+        const parSujet = new Map<string, Record<Niveau, number>>()
+        for (let i = 0; i < questions.length; i++) {
+          if (i > 0 && i % QUESTIONS_D_UNE_TRANCHE === 0) yield
+          const q = questions[i]
+          const niveau = niveauDeQuestion(q.meta.difficulte, mesure.get(q.id))
+          for (const s of sujetsDeLaQuestion(q)) {
+            const n = parSujet.get(s) ?? { facile: 0, moyen: 0, difficile: 0, expert: 0 }
+            n[niveau] += 1
+            parSujet.set(s, n)
+          }
+        }
+        return parSujet
+      })(jouables),
+    )
+    this.marchesGardees.set(jouables, { mesure, marches })
+    // Ratée, elle ne se garde pas : la suivante recalcule, au lieu de rendre l'échec jusqu'à la mesure d'après.
+    marches.catch(() => {
+      if (this.marchesGardees.get(jouables)?.marches === marches) this.marchesGardees.delete(jouables)
+    })
+    return marches
   }
 
   /**
@@ -7615,7 +7660,11 @@ export class CampagneStore {
         sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?",
         args: [profileId, demande.depuisMinuit],
       })
-      if (Number(duJour.rows[0]?.n ?? 0) >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
+      const faits = Number(duJour.rows[0]?.n ?? 0)
+      if (faits >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
+      // Un assaut ne s'achète que s'il n'en reste aucun à lancer sans payer : compté ici, sous le verrou, deux touchers
+      // ne paient pas celui qui était encore gratuit.
+      if (demande.achat && faits < demande.parJour - 1) throw new Error('Il te reste un assaut du jour : lance-le d’abord, sans payer')
       const [jouables, mesure, vues] = await Promise.all([this.jouablesDuSujet(demande.front), this.mesures(), this.vuesPar(profileId)])
       const tirees = await enTranches(tirerUneEpreuveEnTranches(jouables, demande.regle, vues, mesure, this.maintenant()))
       const questions = tirees.map(x => versQuestionDeSerie(x.question, x.niveau))
@@ -7639,11 +7688,14 @@ export class CampagneStore {
         territoire: demande.territoire,
         breche: false,
       }
-      await this.client.execute({
+      const depart: InStatement = {
         sql: `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, palier, seuil, rejeu, issue, sujet, saison, territoire)
               VALUES (?, ?, ?, 0, 0, 0, ?, NULL, 'invasion', ?, ?, 0, NULL, ?, ?, ?)`,
         args: [e.id, profileId, JSON.stringify(questions), this.maintenant(), demande.regle.n, demande.regle.seuil, demande.front, demande.saison, demande.territoire],
-      })
+      }
+      // Acheté, il part avec son achat, d'un seul lot : un lot tombé n'écrit ni l'un ni l'autre.
+      if (demande.achat) await this.client.batch([demande.achat, depart], 'write')
+      else await this.client.execute(depart)
       this.garderEnCours(e)
       return vueDAssaut(e)
     })

@@ -34,6 +34,7 @@ import {
   type PageDeLEconomie,
 } from '../../shared/qgEconomie'
 import { PRIX_D_UNE_VIE } from '../../shared/sentiers'
+import { PRIX_D_UN_ASSAUT } from '../../shared/invasion'
 import { NOM_DE_RARETE, PRIX_DES_THEMES, THEMES } from '../../shared/themes'
 
 ProfileStore.tirageEclat = () => false
@@ -91,11 +92,13 @@ test('les confettis jour par jour, les étoiles et les ligues datées, la circul
     { quand: aujourdhui + 11 * H, sorte: 'vies', objets: 3, article: null, confettis: 3 * PRIX_D_UNE_VIE },
     { quand: hier + 11 * H, sorte: 'vies', objets: 2, article: null, confettis: 2 * PRIX_D_UNE_VIE },
     { quand: hier + 13 * H, sorte: 'fonds', objets: 1, article: 'jazz', confettis: PRIX_D_UN_FOND },
+    // Un assaut de l'Invasion acheté hier en le lançant : une dépense comme une autre.
+    { quand: hier + 20 * H, sorte: 'assauts', objets: 1, article: null, confettis: PRIX_D_UN_ASSAUT },
     { quand: maintenant + H, sorte: 'compagnons', objets: 1, article: 'loup', confettis: PRIX_D_UN_COMPAGNON },
   )
   const f = fluxDeConfettis(m, minuits, maintenant)
   assert.deepEqual(f.jours.at(-1), { jour: jourDe(maintenant), gagnes: 12, depenses: 475 }, 'un achat à venir ne compte pas encore')
-  assert.deepEqual(f.jours.at(-2), { jour: jourDe(hier + 12 * H), gagnes: 38, depenses: 50 + PRIX_D_UN_FOND })
+  assert.deepEqual(f.jours.at(-2), { jour: jourDe(hier + 12 * H), gagnes: 38, depenses: 50 + PRIX_D_UN_FOND + PRIX_D_UN_ASSAUT })
   assert.deepEqual(
     f.sources,
     { campagne: 20, jour: 0, soirees: 0, ligues: 30, etoiles: 0, defis: 0, missions: 0, coffres: 0, dons: 0 },
@@ -109,8 +112,9 @@ test('les confettis jour par jour, les étoiles et les ligues datées, la circul
     vies: { objets: 5, confettis: 5 * PRIX_D_UNE_VIE },
     sabliers: { objets: 0, confettis: 0 },
     eclats: { objets: 0, confettis: 0 },
+    assauts: { objets: 1, confettis: PRIX_D_UN_ASSAUT },
   })
-  assert.deepEqual(f.aujourdhui.achatsParSorte, { themes: 1, compagnons: 0, fonds: 0, motifs: 0, vies: 1, sabliers: 0, eclats: 0 })
+  assert.deepEqual(f.aujourdhui.achatsParSorte, { themes: 1, compagnons: 0, fonds: 0, motifs: 0, vies: 1, sabliers: 0, eclats: 0, assauts: 0 })
   assert.deepEqual([f.aujourdhui.achats.aujourdhui, f.aujourdhui.gagnes.aujourdhui, f.aujourdhui.depenses.aujourdhui], [2, 12, 475])
 
   // Les étoiles d'un palier : la meilleure note paie, une meilleure ne paie que la différence, à l'épreuve qui l'atteint.
@@ -284,6 +288,8 @@ test('l’économie sur un vrai serveur : chaque source et chaque achat à sa pl
       db.prepare('INSERT INTO profile_fonds (profile_id, fond, prix, created_at) VALUES (?, ?, ?, ?)').run(deLea, 'jazz', PRIX_D_UN_FOND, avantHier)
       db.prepare('INSERT INTO profile_vies (id, profile_id, nombre, prix, created_at) VALUES (?, ?, 2, ?, ?)').run(randomUUID(), deTom, 2 * PRIX_D_UNE_VIE, hier)
       db.prepare('INSERT INTO profile_sabliers (id, profile_id, prix, created_at) VALUES (?, ?, 50, ?)').run(randomUUID(), deTom, tantot)
+      // Un assaut de l'Invasion acheté par Léa hier soir, à son prix — la ligne que l'achat écrit avec son assaut.
+      db.prepare('INSERT INTO profile_assauts (id, profile_id, saison, prix, created_at) VALUES (?, ?, ?, ?, ?)').run(randomUUID(), deLea, 'une-saison', PRIX_D_UN_ASSAUT, hier + 9 * H)
       // Deux Éclats : un au quiz du jour d'hier, un en soirée.
       const eclat = db.prepare('INSERT INTO profile_eclats (profile_id, avatar, soiree_id, created_at) VALUES (?, ?, ?, ?)')
       eclat.run(deLea, '🦊', `#jour:${jourDe(hier)}`, hier)
@@ -334,6 +340,7 @@ test('l’économie sur un vrai serveur : chaque source et chaque achat à sa pl
       vies: { objets: 2, confettis: 2 * PRIX_D_UNE_VIE },
       sabliers: { objets: 1, confettis: 50 },
       eclats: { objets: 0, confettis: 0 },
+      assauts: { objets: 1, confettis: PRIX_D_UN_ASSAUT },
     })
     const gagnes = Object.values(page.sources).reduce((n, x) => n + x, 0)
     assert.equal(
@@ -343,7 +350,7 @@ test('l’économie sur un vrai serveur : chaque source et chaque achat à sa pl
     assert.equal(page.jours.at(-1)!.jour, jourDe(maintenant))
     assert.equal(page.aujourdhui.gagnes.aujourdhui, 3 + 4 + 240 + 90 + (lundiQuiPaie(passee) >= minuit ? ligues : 0))
     assert.equal(page.aujourdhui.depenses.aujourdhui, PRIX_DES_THEMES.commune + 50)
-    assert.deepEqual(page.aujourdhui.achatsParSorte, { themes: 1, compagnons: 0, fonds: 0, motifs: 0, vies: 0, sabliers: 1, eclats: 0 })
+    assert.deepEqual(page.aujourdhui.achatsParSorte, { themes: 1, compagnons: 0, fonds: 0, motifs: 0, vies: 0, sabliers: 1, eclats: 0, assauts: 0 })
 
     // La circulation : la somme des soldes que la fiche de chaque profil donne, au confetti près.
     const ids = base(banc, db => (db.prepare('SELECT id FROM profiles').all() as { id: string }[]).map(r => r.id))

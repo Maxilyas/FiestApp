@@ -363,6 +363,10 @@ test('dans la base livrée, aucun sujet ne double une rubrique, et deux sujets n
       const b = membres.get(transverses[j].cle)!
       const [petit, grand] = a.size <= b.size ? [transverses[i], transverses[j]] : [transverses[j], transverses[i]]
       if (petit.famille === 'univers' && grand.famille === 'theme') continue
+      // Une facette d'une fête (le 12 décembre 2026, « toutes les thématiques autour de Noël », le propriétaire) : un thème
+      // dont la fête lit toutes les étiquettes — les films de Noël sont de Noël, et c'est juste, comme Lost est une série.
+      // Rien d'autre : deux facettes ne se contiennent pas l'une l'autre, ni un thème quelconque dans une fête.
+      if (petit.famille === 'theme' && grand.famille === 'fete' && petit.etiquettes?.length && petit.etiquettes.every(e => grand.etiquettes?.includes(e))) continue
       const part = communes(a, b) / Math.min(a.size, b.size)
       assert.ok(part < 0.5, `${transverses[i].cle} et ${transverses[j].cle} se recoupent à ${Math.round(part * 100)} %`)
     }

@@ -107,6 +107,12 @@ export type IconName =
   | 'citrouille'
   | 'artifice'
   | 'gateau'
+  // Les thèmes de Noël et de l'hiver (le 12 décembre 2026) : le clap des films, le bonnet du père Noël, la boule du sapin, le flocon, le cadeau.
+  | 'clap'
+  | 'bonnet'
+  | 'boule'
+  | 'flocon'
+  | 'cadeau'
   // Les pays de la campagne, tous du même repère.
   | 'repere'
   // Les univers de la campagne : Disney, Harry Potter, James Bond, Marvel, le Seigneur des anneaux, Star Wars, Stargate, Kaamelott, Lost — et le casque de la Seconde Guerre mondiale.
@@ -1037,6 +1043,46 @@ const ICONS: Record<IconName, { paths: ReactNode; filled?: boolean }> = {
       <>
         <path d="M4.5 20.5V13a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5v7.5M3 20.5h18" />
         <path d="M4.5 15.5c1.2.9 2.4.9 3.6 0s2.4-.9 3.6 0 2.4.9 3.6 0 2.4-.9 3.6 0M8 11.5v-3M12 11.5v-3M16 11.5v-3M8 5.5v.01M12 5.5v.01M16 5.5v.01" />
+      </>
+    ),
+  },
+  // Les thèmes de Noël et de l'hiver (le 12 décembre 2026), au trait des autres : le clap et ses rayures, le bonnet
+  // penché et son pompon, la boule et sa frise, le flocon à six branches, le paquet et son nœud.
+  clap: {
+    paths: (
+      <>
+        <path d="M4 10.8h16v8.2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.2Z" />
+        <path d="M4 10.8 3.3 7.6l15.4-3.9.7 3.2L4 10.8ZM7.6 6.5l1.8 3M12 5.4l1.8 3M16.3 4.3l1.8 3" />
+      </>
+    ),
+  },
+  bonnet: {
+    paths: (
+      <>
+        <path d="M4.5 17.2h13.2a1.6 1.6 0 0 1 0 3.2H4.5a1.6 1.6 0 0 1 0-3.2Z" />
+        <path d="M5.6 17.2c.5-6.4 3.7-10.9 8.6-11.9 2.4-.5 4.4.6 5.2 2.8M16.6 17.2c-.3-3.7-1.5-6.6-3.6-8.6" />
+        <path d="M21.3 10.4a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Z" />
+      </>
+    ),
+  },
+  boule: {
+    paths: (
+      <>
+        <path d="M12 8.6a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM10.4 8.8V6.6h3.2v2.2M12 6.6V5a1.3 1.3 0 1 1 1.3 1.3" />
+        <path d="M6.4 13.6c1.9 1.3 3.7 1.3 5.6 0s3.7-1.3 5.6 0" />
+      </>
+    ),
+  },
+  flocon: {
+    paths: (
+      <path d="M12 2.8v18.4M4 7.4l16 9.2M4 16.6l16-9.2M12 6.4 9.8 4.4M12 6.4l2.2-2M12 17.6l-2.2 2M12 17.6l2.2 2M7.2 9.2l-2.9.6M7.2 9.2 6.2 6.4M16.8 14.8l2.9-.6M16.8 14.8l1 2.8M7.2 14.8l-2.9-.6M7.2 14.8l-1 2.8M16.8 9.2l2.9.6M16.8 9.2l1-2.8" />
+    ),
+  },
+  cadeau: {
+    paths: (
+      <>
+        <path d="M4.8 11.2h14.4V19a1.5 1.5 0 0 1-1.5 1.5H6.3A1.5 1.5 0 0 1 4.8 19v-7.8ZM3.6 7.6h16.8v3.6H3.6V7.6ZM12 7.6v12.9" />
+        <path d="M12 7.6c-1.2-2.9-2.8-4.2-4.4-3.6-1.6.6-1.2 3.1.9 3.6M12 7.6c1.2-2.9 2.8-4.2 4.4-3.6 1.6.6 1.2 3.1-.9 3.6" />
       </>
     ),
   },

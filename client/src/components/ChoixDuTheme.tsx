@@ -89,7 +89,9 @@ function Compte({ compte }: { compte: CompteDuChoix | undefined }) {
  * (`SujetsDuChoix`). Rien ne change avant « Choisir » : « Fermer » rend le
  * choix d'avant. Sa hauteur ne suit pas son onglet : « Choisir » restait
  * sous le doigt d'un onglet à l'autre. Le carnet la reprend, chaque case
- * disant ce qui y attend (`comptes`).
+ * disant ce qui y attend (`comptes`) ; la bataille de l'Invasion aussi,
+ * réduite à ses sujets (`seulementLesSujets` : ni catégories, ni onglets —
+ * une seule porte vers le catalogue, celle qu'on connaît déjà).
  */
 export function FeuilleDuChoix({
   categoriesJouables,
@@ -98,6 +100,7 @@ export function FeuilleDuChoix({
   sujet,
   toutes = 'Toutes les catégories',
   comptes,
+  seulementLesSujets,
   onChoisir,
   onFermer,
 }: {
@@ -111,6 +114,8 @@ export function FeuilleDuChoix({
   toutes?: string
   /** Ce que chaque case compte, sous son nom : au carnet, ce qui attend dans chaque catégorie, chaque sujet et chaque rubrique. */
   comptes?: { toutes?: CompteDuChoix; categories: ReadonlyMap<string, CompteDuChoix>; sujets: ReadonlyMap<string, CompteDuChoix> }
+  /** Ses sujets seuls, un à choisir, sous son titre et son geste : la bataille de l'Invasion (« Proposer · Astérix »). */
+  seulementLesSujets?: { titre: string; geste: string }
   /** Le choix fait : ses catégories (aucune : toutes), et le sujet qui les laisse de côté s'il y en a un. */
   onChoisir: (categories: string[], sujet: string | null) => void
   onFermer: () => void
@@ -122,12 +127,12 @@ export function FeuilleDuChoix({
   // Sur une rubrique, la feuille s'ouvre sur sa catégorie : elle vit sous elle, pas dans l'onglet des thèmes. Le sujet
   // qui en tient une aussi, s'il y a été choisi (`sousSaCategorie`).
   const [onglet, setOnglet] = useState<'categories' | 'sujets'>(
-    sujet && transverses.some(s => s.cle === sujet) && !sousSaCategorie(sujetParCle(sujet), categories) ? 'sujets' : 'categories',
+    seulementLesSujets || (sujet && transverses.some(s => s.cle === sujet) && !sousSaCategorie(sujetParCle(sujet), categories)) ? 'sujets' : 'categories',
   )
   const leSujet = choisi ? sujetParCle(choisi) : undefined
   const rubrique = sousSaCategorie(leSujet, choisies)
   const nom = nomDuChoix(choisies, choisi) ?? toutes.toLowerCase()
-  const avecSujets = transverses.length > 0
+  const avecSujets = transverses.length > 0 && !seulementLesSujets
   // Toucher une catégorie quitte le sujet ; sur un sujet, elle se choisit seule — la basculer retirerait celle qu'on ne voyait plus choisie.
   // Sur une rubrique, sa catégorie touchée se rejoue entière.
   const basculer = (c: string) => {
@@ -147,7 +152,7 @@ export function FeuilleDuChoix({
   const apres = ouverte < 0 ? -1 : finDeRangee(ouverte, categoriesJouables.length, COLONNES_DE_LA_FEUILLE)
   return (
     <Feuille
-      titre="Sur quoi ?"
+      titre={seulementLesSujets?.titre ?? 'Sur quoi ?'}
       className="feuille-du-choix"
       onFermer={onFermer}
       pied={
@@ -156,12 +161,15 @@ export function FeuilleDuChoix({
           <button
             type="button"
             className="btn btn-primary btn-block quoi-choisir"
+            aria-disabled={(seulementLesSujets && !choisi) || undefined}
             onClick={() => {
+              // Réduite à ses sujets, rien ne part tant qu'aucun n'est choisi : « toutes les catégories » n'y a pas de sens.
+              if (seulementLesSujets && !choisi) return
               onChoisir(choisies, choisi)
               onFermer()
             }}
           >
-            {`Choisir · ${nom}`}
+            {seulementLesSujets ? (choisi ? `${seulementLesSujets.geste} · ${nom}` : 'Choisis un thème') : `Choisir · ${nom}`}
           </button>
         </>
       }
@@ -181,7 +189,9 @@ export function FeuilleDuChoix({
         />
       )}
       <div className="quoi-panneau" {...(avecSujets ? { id: 'quoi-panneau', role: 'tabpanel', 'aria-labelledby': `quoi-${onglet}` } : {})}>
-        {onglet === 'categories' || !avecSujets ? (
+        {seulementLesSujets ? (
+          <SujetsDuChoix sujets={transverses} choisi={choisi} comptes={comptes?.sujets} onChoisi={setChoisi} />
+        ) : onglet === 'categories' || !avecSujets ? (
           <>
             <button
               type="button"
