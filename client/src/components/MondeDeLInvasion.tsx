@@ -543,7 +543,8 @@ export const MondeDeLInvasion = forwardRef<PiloteDuMonde, Props>(function MondeD
             t={parCle.get(c)}
             choisi={choisi === c}
             neuf={neufs.has(c)}
-            prio={prioriteDuRepere(c, etats.get(c)!, parCle.get(c), choisi === c)}
+            bataille={vue.bataille?.territoire === c}
+            prio={prioriteDuRepere(c, etats.get(c)!, parCle.get(c), choisi === c, vue.bataille?.territoire === c)}
             onOuvrir={() => onTerritoire(c)}
           />
         ))}
@@ -566,22 +567,23 @@ export const MondeDeLInvasion = forwardRef<PiloteDuMonde, Props>(function MondeD
 
 /**
  * L'ordre où les repères se posent, et où ils gardent leur nom quand ils se couvrent : celui qu'on regarde, la base,
- * un front qui attend quelque chose — l'appel du Général, une brèche, une escouade —, les autres fronts, puis ce qui
- * est libre, dont l'avatar dit déjà l'essentiel.
+ * le lieu de la bataille du jour — tout le monde doit le trouver —, un front qui attend quelque chose — une brèche,
+ * une escouade, le vaisseau —, les autres fronts, puis ce qui est libre, dont l'avatar dit déjà l'essentiel.
  */
-function prioriteDuRepere(cle: string, etat: EtatSurLaCarte, t: TerritoireVu | undefined, choisi: boolean): number {
+function prioriteDuRepere(cle: string, etat: EtatSurLaCarte, t: TerritoireVu | undefined, choisi: boolean, bataille: boolean): number {
   if (choisi) return 0
   if (etat === 'base') return 1
-  if (etat === 'front') return t?.appele || t?.breches.length || t?.escouade || cle === VAISSEAU ? 2 : 3
-  return 4
+  if (etat === 'front' && bataille) return 2
+  if (etat === 'front') return t?.breches.length || t?.escouade || cle === VAISSEAU ? 3 : 4
+  return 5
 }
 
 /** Ce qu'un repère dit à l'oreille : son nom et où il en est. */
-function ceQueDitLeRepere(cle: string, etat: EtatSurLaCarte, t: TerritoireVu | undefined): string {
+function ceQueDitLeRepere(cle: string, etat: EtatSurLaCarte, t: TerritoireVu | undefined, bataille: boolean): string {
   if (etat === 'base') return `${BASE.nom}, ta base`
   if (etat === 'libre') return `${nomLong(cle)}, libéré${t?.libere?.dernier ? ` par ${t.libere.dernier.prenom}` : ''}`
   const p = Math.round(prise(t) * 100)
-  const signes = [t?.appele ? 'appelé par le Général' : '', t?.breches.length ? 'brèche ouverte' : '', t?.escouade ? 'escouade en route' : ''].filter(Boolean)
+  const signes = [bataille ? 'la bataille du jour' : '', t?.breches.length ? 'brèche ouverte' : '', t?.escouade ? 'escouade en route' : ''].filter(Boolean)
   return `${nomLong(cle)}, au front, ${p} % d’emprise${signes.length ? `, ${signes.join(', ')}` : ''}`
 }
 
@@ -591,11 +593,29 @@ function ceQueDitLeRepere(cle: string, etat: EtatSurLaCarte, t: TerritoireVu | u
  * tient, sa jauge d'emprise sous son nom. Un bouton : au clavier, il ouvre sa
  * fiche ; au doigt, c'est la carte qui le trouve (`toucher`).
  */
-function Repere({ cle, etat, t, choisi, neuf, prio, onOuvrir }: { cle: string; etat: EtatSurLaCarte; t: TerritoireVu | undefined; choisi: boolean; neuf: boolean; prio: number; onOuvrir: () => void }) {
+function Repere({
+  cle,
+  etat,
+  t,
+  choisi,
+  neuf,
+  bataille,
+  prio,
+  onOuvrir,
+}: {
+  cle: string
+  etat: EtatSurLaCarte
+  t: TerritoireVu | undefined
+  choisi: boolean
+  neuf: boolean
+  bataille: boolean
+  prio: number
+  onOuvrir: () => void
+}) {
   const classes = ['inv-repere', `inv-repere-${etat}`]
   if (choisi) classes.push('choisi')
   if (neuf) classes.push('inv-repere-neuf')
-  if (etat === 'front' && t?.appele) classes.push('inv-repere-appele')
+  if (etat === 'front' && bataille) classes.push('inv-repere-bataille')
   if (cle === VAISSEAU) classes.push('inv-repere-vaisseau')
   return (
     <button
@@ -605,7 +625,7 @@ function Repere({ cle, etat, t, choisi, neuf, prio, onOuvrir }: { cle: string; e
       data-prio={prio}
       // Le plus important passe devant quand deux repères se touchent encore.
       style={{ zIndex: 10 - prio }}
-      aria-label={ceQueDitLeRepere(cle, etat, t)}
+      aria-label={ceQueDitLeRepere(cle, etat, t, bataille)}
       // Au doigt et à la souris, la carte trouve le repère sous le geste (`toucher`) ; le clic qui suit ne compte pas deux fois.
       onClick={e => {
         if (e.detail === 0) onOuvrir()
@@ -619,9 +639,10 @@ function Repere({ cle, etat, t, choisi, neuf, prio, onOuvrir }: { cle: string; e
         ) : (
           <FigureDeLInvasion qui={occupantDe(cle)} />
         )}
-        {etat === 'front' && (t?.breches.length || t?.escouade) ? (
+        {/* Deux épées au lieu de la bataille du jour : elle passe devant une brèche ou une escouade, que sa fiche dit. */}
+        {etat === 'front' && (bataille || t?.breches.length || t?.escouade) ? (
           <span className="inv-repere-signe">
-            <Icon name={t?.breches.length ? 'zap' : 'users'} />
+            <Icon name={bataille ? 'swords' : t?.breches.length ? 'zap' : 'users'} />
           </span>
         ) : null}
       </span>

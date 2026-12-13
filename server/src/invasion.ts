@@ -104,15 +104,33 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
-  // `{ territoires }` : les appels d'un Général pour demain.
+  // La bataille de demain : les propositions, sa voix, les thèmes qu'on peut proposer. Hors du vote — la saison close,
+  // ou sa dernière nuit —, rien.
+  app.get(
+    '/api/campagne/invasion/bataille',
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (!profil) return
+      const bataille = await deps.invasion.batailleDeDemain(profil.id)
+      if (!bataille) return res.status(404).json({ error: 'Pas de bataille à voter en ce moment' })
+      res.json(bataille)
+    }),
+  )
+
+  // `{ sujet }` : sa voix pour la bataille de demain — proposer un thème, ou en rallier un. Le jour visé se lit ici.
   app.post(
-    '/api/campagne/invasion/appel',
+    '/api/campagne/invasion/voix',
     petit,
     wrap(async (req, res) => {
       const profil = await profilDe(req, res)
-      if (profil) res.json(await deps.invasion.appeler(profil.id, req.body?.territoires))
+      if (profil) res.json(await deps.invasion.voter(profil.id, req.body?.sujet))
     }),
   )
+
+  // L'appel du Général, parti le 13 décembre 2026 : son adresse répond « introuvable », comme celles de l'Expédition
+  // (`api.ts`) — sans cela, la porte des animateurs, plus loin, la prenait pour la sienne et répondait « Connexion
+  // requise » à un joueur connecté à son profil.
+  app.post('/api/campagne/invasion/appel', (_req, res) => res.status(404).json({ error: 'Introuvable' }))
 
   // ── Le QG ──────────────────────────────────────────────────────────────
 
@@ -124,7 +142,8 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
-  // `{ id?, jour, jours, emprise?, maintenant? }` : programme une saison, la règle, ou la lance à l'instant.
+  // `{ id?, jour, jours, emprise?, ouverture?, maintenant? }` : programme une saison — sa bataille d'ouverture comprise —,
+  // la règle, ou la lance à l'instant.
   app.post(
     '/api/admin/invasion',
     petit,

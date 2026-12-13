@@ -26,9 +26,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 
 ## Les fichiers
 
-- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, le renfort `ASSAUTS_DE_RENFORT`, l'assaut acheté `PRIX_D_UN_ASSAUT`, le quota d'un jour `assautsPermis`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), l'appel du Général (`APPEL`, celui qui tient les douze maîtres), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses appels
-- `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les appels, la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
-- `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) posée sur la carte plein écran (`CarteEnGrand`) : sa tête (`TeteDeLaCarte`), le tableau de bord du bas (`TableauDeBord`), la fiche d'un territoire touché (`FicheDuTerritoire`, son tableau d'honneur), les feuilles — les fronts (`LesFronts`), la chronique, les héros, la saison (`LaSaison` : le butin, la plaque) —, puis l'assaut, sa fin, l'appel ; `client/src/components/QgInvasion.tsx`, le QG
+- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, le renfort `ASSAUTS_DE_RENFORT`, l'assaut acheté `PRIX_D_UN_ASSAUT`, le quota d'un jour `assautsPermis`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), la bataille du jour gagnée (`BATAILLE`), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), la bataille du jour (`OBJECTIF_PAR_TETE`, `TETES_D_UNE_BATAILLE`, `RESISTANTS_D_UNE_BATAILLE`, `MELANGE_DE_LA_BATAILLE`, `regleDeLaBataille`, `tientUneBataille`, `issueDuVote`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses batailles figées — le lieu de chacune, sa jauge, son issue
+- `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), les voix et les batailles figées (`voter`, `batailleDeDemain`, `figerLesBatailles`, l'ouverture à la programmation), la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
+- `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) posée sur la carte plein écran (`CarteEnGrand`) : sa tête (`TeteDeLaCarte`), le tableau de bord du bas (`TableauDeBord`), la fiche d'un territoire touché (`FicheDuTerritoire`, son tableau d'honneur), les feuilles — les fronts (`LesFronts`), la chronique, les héros, la saison (`LaSaison` : le butin, la plaque), la bataille de demain (`FeuilleDeLaBataille`, qui cède la place à la feuille du choix, `FeuilleDuChoix` `seulementLesSujets`) —, la ligne de la bataille du tableau de bord (`LigneDeLaBataille`), puis l'assaut, sa fin ; `client/src/components/QgInvasion.tsx`, le QG ; `server/test/pliDAvantLesBatailles.ts`, le pli d'avant les batailles, gardé mot pour mot pour l'épreuve qui les compare
 - `client/src/components/MondeDeLInvasion.tsx` · `client/src/regardSurLeMonde.ts` · `client/src/brumeDuMonde.ts` — la carte plein écran (le 10 décembre 2026) : le monde sous une transformation, les gestes, les repères à taille constante, le brouillard et la lumière ; le regard (pur : borner, zoomer autour d'un point, cadrer, l'envol, l'élan) ; le flou et la composition des deux calques (purs)
 - `server/scripts/anime/monde-de-l-invasion.ts` · `client/src/components/monde-de-l-invasion.ts` — le monde aux vrais contours, que le script écrit : Natural Earth projeté autour de la France (`projeter`), les pays de chaque territoire (`PAYS`), ses ancres ; et le croquis que `decors.ts` peint (`croquisDuMonde`)
 - `client/src/views/TutorielDeLInvasion.tsx` — le tutoriel en six images, plein écran, une phrase chacune, animé en CSS seul (`.inv-tuto`, `.tuto-*`) ; `client/src/components/BandeauDeLInvasion.tsx`, l'annonce et l'épingle de l'accueil (`EpingleDeLInvasion`)
@@ -40,7 +40,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - **La saison est une dérivation des journaux** (invariant 14) : rien
   n'est écrit de la carte, tout se replie des assauts de la saison
   (`assautsDeLaSaison`, du journal des réponses de la campagne en mémoire)
-  et de ses appels, triés par l'instant de chaque réponse, puis par
+  et de ses batailles figées, triés par l'instant de chaque réponse, puis par
   l'identifiant de l'assaut, puis par son rang. **Deux réponses au même
   instant se départagent par un identifiant tiré au hasard** : une épreuve
   ou un rendu qui fige son horloge voit le dernier coup sur un territoire
@@ -149,7 +149,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   sentiers ne lit plus rien de l'Invasion. Elle se ferme avec la campagne
   (`pageDeLAdresse`, `'invasion'` → `'campagne'`). La chronique et les
   héros ont leur adresse (`#chronique`, `#heros`, `ADRESSES_DES_VOLETS`), et
-  ce qu'on ouvre sur la carte — une fiche, une feuille, l'appel — pousse une
+  ce qu'on ouvre sur la carte — une fiche, une feuille — pousse une
   seule entrée d'historique (`empiler`), que le geste retour referme.
 - **L'épingle de l'accueil ne lui prend pas une ligne** (`EpingleDeLInvasion`,
   à droite du titre « Seul », `AccueilDesRoles.epingleSeul`) : 44 × 44, son
@@ -353,7 +353,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
   `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, ou si la
   fiche d'un front défile (`mesurerLaFiche` : une brèche, le plus long nom de
-  front, un bastion et son escouade, l'appel et le tir groupé), et dit
+  front, un bastion et son escouade, le tir groupé, deux fronts aux Pays-Bas,
+  la bataille sur un bastion à trois fronts et l'achat), et dit
   quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
   le monde, le regard et le brouillard — un nom choisi pour son rang, le
   dernier de la suite : `invasion-carte` décalait d'une tranche tous les
@@ -391,3 +392,122 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   saison se rejoue au tirage près d'avant) : avec dix joueurs par jour et la
   moitié des assidus à leur renfort, le vaisseau tombe une saison sur quatre
   (25 % ; 3 % sans aucun renfort, 43 % pour tous — le 12 décembre 2026).
+  `--batailles` y met une bataille chaque jour (`--part`, `--front`,
+  `--objectif`, `--bonus`) : ses mesures du 13 décembre 2026 sont plus haut,
+  à « La bataille du jour ».
+- **L'appel du Général est parti, la bataille du jour a pris ses places**
+  (le 13 décembre 2026, avant la première saison : une seule personne
+  tenait les douze maîtres en production — l'appel aurait été sa décision
+  seize jours durant). `APPEL`, `APPELS_PAR_JOUR`, `AppelLu`,
+  `MAITRES_D_UN_GENERAL`, `estGeneral`, sa route et ses écrans sont partis ;
+  sa route répond 404, comme celles de l'Expédition (sans quoi la porte des
+  animateurs répondait « Connexion requise » à un joueur). **Sa table est
+  retirée au réveil** (`DROP TABLE IF EXISTS invasion_appels`, dans le
+  premier lot) : vide en production, elle portait un profil (`general`),
+  et laissée dormir comme `expedition_gestes`, elle aurait gardé en
+  préproduction l'identifiant d'un profil supprimé ensuite. Les maîtres
+  gardent leur brèche (× 2). Ce qui a pris ses places : la ligne du tableau
+  de bord (la bataille, ou le vote de demain), le bouton des feuilles (« Demain »,
+  le jour d'une bataille), la pastille de la fiche, l'anneau d'or du repère,
+  l'image 5 du tutoriel.
+- **La bataille du jour** (le souhait du propriétaire, le 12 décembre 2026 :
+  « je veux mettre en jeu une sorte de bataille que l'on peut activer où on
+  peut choisir un thème de notre choix. Je trouve dommage de ne pas avoir à
+  disposition tout ce que l'application peut procurer », « un truc un peu
+  épique où tout le monde peut rejoindre », « J'aimerais que l'on ait tout
+  le 19, bataille y compris » ; la conception :
+  `retours/2026-12-12/renforts-et-batailles.md`, B1 — les règles validées le
+  13 s'en écartent : le thème se vote la veille, le lieu se fixe seul). **Le
+  vote** : la veille, une voix par profil qui a commencé un assaut dans la
+  saison (`aUneVoix` : le journal, ou un assaut du jour, ou en route),
+  posée sur un sujet de `SUJETS` que la base tient à quatre fois le mélange
+  de la bataille (`tientUneBataille`, `CampagneStore.marchesDesSujets` : à la
+  mesure du jour, en tranches, gardé par liste et par mesure) et qui n'a pas
+  déjà fait une bataille de la saison ; déplaçable jusqu'à minuit — sur le
+  même sujet, elle garde son instant (`invasion_voix`). **Le jour visé se
+  calcule au serveur** (`jourVote`, invariant 6). **À minuit**, `issueDuVote` :
+  le plus rallié, puis la plus ancienne voix encore posée — elle fait le
+  Général du jour. **Le résultat se fige à la première lecture d'après**
+  (`figerLesBatailles`, dans `etatDe`) : un seul figeage à la fois
+  (`figeage`), `ON CONFLICT DO NOTHING` puis relu dans le même lot — deux
+  lectures de front gardent la même. Il porte sa règle du jour (l'objectif
+  par tête de chaque anneau, le bonus) : un réglage plus tard ne rejoue pas
+  une bataille passée ; un profil supprimé emporte ses voix et vide
+  `general` (comme l'auteur d'une question du public), sans rien rejouer.
+  **L'ouverture** — le premier jour, personne n'a pu voter — s'écrit à la
+  programmation (`invasion_batailles`, `general` NULL, `voix` 0, son
+  territoire s'il est choisi parmi les voisins de la France), réécrite avec
+  la saison tant qu'elle n'a pas commencé ; « Commencer maintenant » de
+  même.
+- **Le lieu n'est jamais écrit** (sauf celui de l'ouverture) : le pli le
+  fixe au passage de la nuit qui ouvre le jour, après la riposte — un
+  bastion du front, le plus tenu, sinon le territoire qui garde le plus
+  d'emprise, l'ordre de `TERRITOIRES` à égalité (`lieuDeLaBataille`). Le
+  vaisseau ouvert est un bastion. Ce jour-là, **tout ce qui tombe sur ce
+  territoire attend minuit**, quel que soit le front (ses contributions,
+  comme une escouade), la jauge compte les bonnes réponses ; sur un bastion,
+  ce que l'escouade gardait rejoint la bataille et aucune escouade ne
+  s'ouvre ni ne se complète. **Le dénouement** (`denouer`) à minuit, avant la
+  riposte, et à la fin de la saison — `maintenant >= saison.fin`, arrêtée au
+  QG comprise : gagnée (la jauge et trois résistants), tout tombe au bonus
+  qui remplace un plus faible, le tir groupé par-dessus ; tenue, tout tombe
+  tel quel. **Les escouades n'échoient pas par-dessus un minuit de
+  bataille** (`prochainMinuitDeBataille`) : échue juste après minuit, elle
+  serait tombée avant que la bataille ne la prenne. Sans bataille, ce
+  minuit-là n'existe pas, et le pli garde l'ordre d'avant elles :
+  `invasion-regles.test.ts` compare des saisons au hasard au pli d'avant,
+  gardé mot pour mot (`server/test/pliDAvantLesBatailles.ts` — ne le corrige
+  pas, c'est la référence).
+- **Le front de la bataille** ne s'accepte que ce jour-là, sur son lieu
+  (`commencer` : `etat.bataille`), au mélange de la bataille quel que soit
+  l'anneau (`regleDeLaBataille`), même si le thème est déjà un front du
+  territoire — il n'y apparaît qu'une fois ; un assaut laissé sur lui se
+  reprend le lendemain, comme tout assaut laissé. **Aucun assaut de plus** :
+  il vient du quota du jour. La phrase d'une défaite est « Les Amnésiens ont
+  tenu la Grèce » — jamais le nom de qui l'a proposée ; rien de personnel ne
+  s'y gagne (invariant 8).
+- **Ses écrans prennent la place d'un autre, aucune ligne de plus.** La
+  ligne de l'appel du tableau de bord porte la bataille du jour —
+  « Bataille · Chine · Le sapin, la crèche et les marchés · 33 / 28 »,
+  l'avatar du Général du jour (`AvatarEnLigne`), le thème coupé au bout,
+  l'espace de son « · » insécable (en fin d'élément de boîte souple, une
+  espace ordinaire disparaît) — qui vole au territoire ; sans bataille, le
+  vote (« Propose le thème de demain », « Demain : 3 thèmes proposés ») ; le
+  jour d'une bataille, le vote passe au quatrième bouton des feuilles
+  (« Demain »). **La fiche de son territoire** : la jauge d'or sur la barre
+  d'emprise, la pastille « Bataille +50 % · 33/28 », le front de la bataille
+  en grand, en premier, choisi d'office, les autres serrés sur une rangée
+  (`.inv-choix-serres` : un pays s'y dit court ; un front qui porte une
+  marque garde son nom, les autres se coupent) — **359 px en 360 × 640** sur
+  un bastion à trois fronts, une brèche, le plus long nom de front et
+  l'achat (380 sans bataille ; une fiche à deux fronts, les Pays-Bas,
+  328) ; l'escouade s'y tait ce jour-là. La fin d'un assaut sur son lieu dit
+  ce qui « tombera à minuit, +50 % si la jauge est pleine », au lieu de
+  « −0 ». La feuille du vote ouvre la feuille du choix de la campagne
+  réduite aux sujets admis, à sa place — jamais deux voiles.
+- **Mesurée, elle n'est pas neutre** (`calibrage-invasion.ts --batailles`,
+  le 13 décembre 2026, dix joueurs par jour, la moitié des assidus à leur
+  renfort, quarante saisons). Sans bataille, le vaisseau tombe 25 % des
+  saisons. L'objectif d'office (13, 10, 7, 5,5 ; 3,5) la rend gagnable et
+  perdable, la moitié de ceux qui la rejoignent sur son front :
+
+  | Part des assauts du jour dans la bataille | Gagnées | Fond | Thème | Compagnon | Vaisseau |
+  |---|---|---|---|---|---|
+  | sans bataille | — | j 5 | j 9 | j 14 (100 %) | 25 % |
+  | 30 % | 26 % | j 5 | j 9 | j 14 (98 %) | 0 % |
+  | 50 % | 71 % | j 6 | j 10 | j 15 (93 %) | 3 % |
+  | 70 % | 92 % | j 6 | j 10 | j 16 (83 %) | 0 % |
+  | 50 %, ×2 au lieu de +50 % | 73 % | j 5 | j 9 | j 13 (98 %) | 30 % |
+
+  Selon la part qui joue son front (la moitié dans la bataille) : aucun,
+  52 % gagnées, vaisseau 5 % ; la moitié, 71 %, 3 % ; tous, 77 %, 0 %. Les
+  valeurs de la conception (9, 7, 5, 4, 2,5) la faisaient gagner 55, 92 et
+  100 % — son front facile remplit la jauge. Ce qu'elle coûte : tout attend
+  minuit sur l'ennemi le plus fort — un bastion, puis le vaisseau —, ce qui
+  déborde d'un territoire qui tombe d'un coup se perd, et son front facile
+  frappe moins qu'un front lointain. À cinq joueurs, 53 % gagnées (le thème
+  du butin à 5 % des saisons au lieu de 23) ; à vingt et quarante, l'emprise
+  multipliée par 2,33 et 4,95, 71 et 64 % gagnées, le compagnon à 65 et 60 %
+  des saisons au lieu de 98 et 100. À +50 %, le propriétaire a donc une
+  saison plus dure ; le QG règle l'emprise des anneaux pas encore atteints,
+  ou `BATAILLE` à 2 la rend neutre — à décider avec lui.

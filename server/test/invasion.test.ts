@@ -2,7 +2,7 @@
 // les règles pures : `invasion-regles.test.ts`) : une saison programmée au QG,
 // jouée par ses routes, l'horloge à la main — les assauts et leurs refus, la
 // bonne réponse jamais avant la sienne (invariant 1), la carte qui bouge, un
-// territoire libéré, un Général et ses appels, la brèche d'un maître, la
+// territoire libéré, la brèche d’un maître, la
 // plaque de la saison close.
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -23,10 +23,12 @@ import {
   ASSAUT_REUSSI,
   ASSAUTS_DE_RENFORT,
   ASSAUTS_PAR_JOUR,
+  OBJECTIF_PAR_TETE,
   PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
   rangementDeLInvasion,
   type AssautVu,
+  type BatailleDeDemain,
   type ChroniqueDeLaSaison,
   type EvenementVu,
   type HerosDeLaSaison,
@@ -44,10 +46,21 @@ const VEILLE = Date.UTC(2026, 11, 18, 11, 0)
 /** Le jour `n` de la saison (1 = le 19 décembre), à `h` heures de Paris. */
 const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24 * H + h * H
 
-/** Quarante questions par pays d'Europe de l'Ouest — sept, de quoi atteindre le premier palier du butin —, étiquetées comme la base livrée. */
+/**
+ * Quarante questions par pays d'Europe de l'Ouest — sept, de quoi atteindre le premier palier du butin —, étiquetées comme
+ * la base livrée ; et trois univers pour les batailles : Astérix, Harry Potter et Disney à vingt-cinq faciles et vingt-cinq
+ * moyennes — de quoi tenir quatre fois le mélange d'une bataille —, Pokémon à dix moyennes seulement.
+ */
 function baseDeLInvasion(): BaseDeLaCampagne {
-  const questions = ['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].flatMap((pays, p) =>
-    Array.from({ length: 40 }, (_, i) => {
+  const sujets: [string, number, (i: number) => number][] = [
+    ...['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'portugal', 'allemagne'].map((pays): [string, number, (i: number) => number] => [pays, 40, i => [1, 2, 3][i % 3]]),
+    ['asterix', 50, i => (i % 2 ? 3 : 1)],
+    ['harry-potter', 50, i => (i % 2 ? 3 : 1)],
+    ['disney', 50, i => (i % 2 ? 3 : 1)],
+    ['pokemon', 35, i => (i < 10 ? 3 : 1)],
+  ]
+  const questions = sujets.flatMap(([pays, combien, difficulte], p) =>
+    Array.from({ length: combien }, (_, i) => {
       const n = p * 100 + i
       const autres = ['A', 'B', 'C', 'D', 'E', 'F'].map(l => `Autre ${l}${n}`)
       const lu = lireQuestionDeLaBase({
@@ -60,7 +73,7 @@ function baseDeLInvasion(): BaseDeLaCampagne {
         categorie: 'Géographie',
         sousTheme: SOUS_THEMES['Géographie'][0].cle,
         etiquettes: [pays],
-        difficulte: [1, 2, 3][i % 3],
+        difficulte: difficulte(i),
         ageMin: 10,
         date: null,
         entites: [],
@@ -238,7 +251,8 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.deepEqual(pourElle.honneurs.map(h => h.resistant.prenom), ['Léa', 'Nina'])
     assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea, masque: false }, admin)).status, 200)
 
-    // Ben tient les douze maîtres : un Général. Il appelle pour demain ; Léa, non.
+    // Ben tient les douze maîtres des sentiers : maître de la Géographie, il ouvre des brèches. Les douze ne font plus un
+    // Général qui appelle (le 13 décembre 2026) : la route de l'appel n'existe plus.
     const base1 = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     const idDeBen = String((base1.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
     for (const b of BRANCHES) {
@@ -247,13 +261,8 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
         .run(`maitre-${b.key}`, idDeBen, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
     }
     base1.close()
-    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps.general, true)
-    assert.equal((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.general, false)
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/appel', { territoires: ['espagne'] }, lea)).corps.error, /Seuls les Généraux/)
-    const appel = await poster<VueDeLInvasion>(banc, '/api/campagne/invasion/appel', { territoires: ['espagne', 'italie'] }, ben)
-    assert.equal(appel.status, 200, JSON.stringify(appel.corps))
-    assert.deepEqual([...appel.corps.appelsDeDemain].sort(), ['espagne', 'italie'])
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/appel', { territoires: ['pays-bas'] }, ben)).corps.error, /déjà posés/)
+    assert.equal('general' in (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, false)
+    assert.equal((await poster(banc, '/api/campagne/invasion/appel', { territoires: ['espagne'] }, ben)).status, 404)
 
     // Maître de la Géographie, son assaut réussi ouvre une brèche sur son front.
     const sonAssaut = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front: 'pays-bas' }, ben)
@@ -261,14 +270,10 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const breche = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'pays-bas')
     assert.deepEqual(breche.breches.map(b => ({ front: b.front, par: b.par?.prenom })), [{ front: 'pays-bas', par: 'Ben' }])
 
-    // Le lendemain : trois assauts de nouveau, et l'appel de la veille vaut.
+    // Le lendemain : trois assauts de nouveau.
     horloge.t = a(2, 9)
     const jour2 = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.deepEqual(jour2.assautsDuJour, { faits: 0, parJour: 3, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT })
-    assert.equal(territoireDe(jour2, 'espagne').appele, true)
-    // L'appel se dit avec son Général : « Appel du Général Ben ».
-    assert.equal(territoireDe(jour2, 'espagne').appelePar?.prenom, 'Ben')
-    assert.equal(territoireDe(jour2, 'pays-bas').appelePar, null)
 
     // Au QG, la saison en cours ; après sa fin, la plaque, pour tous.
     const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps
@@ -297,10 +302,6 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     const fait = <S extends EvenementVu['sorte']>(sorte: S) => chronique.evenements.find((e): e is Extract<EvenementVu, { sorte: S }> => e.sorte === sorte)
     assert.deepEqual(fait('liberation') && { ou: fait('liberation')!.territoire, qui: fait('liberation')!.qui.prenom }, { ou: 'irlande', qui: 'Nina' })
     assert.deepEqual(fait('breche') && { ou: fait('breche')!.territoire, qui: fait('breche')!.qui.prenom }, { ou: 'pays-bas', qui: 'Ben' })
-    assert.deepEqual(
-      chronique.evenements.filter(e => e.sorte === 'appel').map(e => e.sorte === 'appel' && `${e.territoire} · ${e.qui.prenom} · ${e.jour}`).sort(),
-      ['espagne · Ben · 2026-12-20', 'italie · Ben · 2026-12-20'],
-    )
     assert.ok(fait('coup-du-jour'), 'le plus gros assaut de chaque jour')
     assert.equal(chronique.moi, irlande.honneurs[1].resistant.id)
 
@@ -735,6 +736,134 @@ test('le renfort des trois missions et l’assaut acheté : un de plus par jour 
     assert.equal((await poster(banc, `/api/admin/invasion/${saison.id}/arret`, undefined, admin)).status, 200)
     assert.match((await lancer(lea, 'portugal', true)).corps.error!, /saison est finie/)
     assert.equal(achetes(deLea).length, 1)
+  } finally {
+    await banc.close()
+  }
+})
+
+// La bataille du jour (le 13 décembre 2026) : la voix posée la veille, déplaçable jusqu'à minuit, figée une fois à la
+// première lecture d'après ; le front de la bataille ce jour-là, sur son lieu seulement ; l'ouverture choisie au QG ; un
+// profil supprimé qui emporte ses voix sans rien rejouer.
+test('la bataille du jour : la voix de la veille, figée à minuit, son front sur son lieu ce jour-là seulement', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+    const base = () => new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const lignes = <T>(sql: string, ...args: unknown[]): T[] => {
+      const db = base()
+      try {
+        return db.prepare(sql).all(...args) as T[]
+      } finally {
+        db.close()
+      }
+    }
+    const vue = async (cookie: string) => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', cookie)).corps
+    const demain = async (cookie: string) => lire<BatailleDeDemain & { error?: string }>(banc, '/api/campagne/invasion/bataille', cookie)
+    const voter = (cookie: string, sujet: string) => poster<BatailleDeDemain & { error?: string }>(banc, '/api/campagne/invasion/voix', { sujet }, cookie)
+    const lancer = (cookie: string, territoire: string, front: string) => poster<AssautVu & { error?: string }>(banc, '/api/campagne/invasion/assaut', { territoire, front }, cookie)
+
+    // Hors saison, pas de vote.
+    assert.equal((await demain(lea)).status, 404)
+    assert.match((await voter(lea, 'asterix')).corps.error!, /pas commencé/)
+
+    // L'ouverture, choisie au QG en programmant la saison : un thème que la base tient au mélange de la bataille, et un
+    // voisin de la France s'il le veut.
+    const programmer = (ouverture: unknown) => poster<PageDeLInvasionAuQg & { error?: string }>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 30 }, ouverture }, admin)
+    assert.match((await programmer({ sujet: 'pokemon' })).corps.error!, /pas assez de questions/)
+    assert.match((await programmer({ sujet: 'harry-potter', territoire: 'grece' })).corps.error!, /voisin de la France/)
+    const page = await programmer({ sujet: 'harry-potter', territoire: 'italie' })
+    assert.equal(page.status, 200, JSON.stringify(page.corps))
+    assert.deepEqual(page.corps.saisons[0].ouverture, { sujet: 'harry-potter', territoire: 'italie' })
+    assert.ok(page.corps.sujetsDeBataille.includes('asterix') && !page.corps.sujetsDeBataille.includes('pokemon'))
+
+    // Le premier jour : la bataille d'ouverture, en Italie, sans Général.
+    horloge.t = a(1, 9)
+    const jour1 = await vue(lea)
+    assert.deepEqual(jour1.bataille && { ou: jour1.bataille.territoire, sujet: jour1.bataille.sujet, general: jour1.bataille.general, objectif: jour1.bataille.objectif }, { ou: 'italie', sujet: 'harry-potter', general: null, objectif: 3 * OBJECTIF_PAR_TETE[1] })
+    // Son front : sur l'Italie, ce jour-là ; ailleurs, non.
+    assert.match((await lancer(lea, 'irlande', 'harry-potter')).corps.error!, /pas sur ce territoire/)
+    const depart = await lancer(lea, 'italie', 'harry-potter')
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    // Le mélange de la bataille, facile à moyen, et jamais la bonne réponse avant la sienne (invariant 1, dans `jouer`).
+    const { derniere } = await jouer(banc, lea, depart.corps, [9])
+    assert.equal(derniere.territoire?.emprise, 30, 'tout ce qui tombe sur l’Italie attend minuit')
+    assert.ok(derniere.detail && derniere.detail.enAttente > 0 && derniere.detail.tombe === 0)
+    const niveaux = lignes<{ questions: string }>("SELECT questions FROM campagne_series WHERE mode = 'invasion'")[0]
+    assert.ok((JSON.parse(niveaux.questions) as { niveau: string }[]).every(q => q.niveau === 'facile' || q.niveau === 'moyen'))
+    assert.equal((await vue(lea)).bataille?.justes, 9)
+
+    // Le vote de demain : qui n'a pas mené d'assaut n'a pas de voix ; le thème de l'ouverture est joué, Pokémon trop maigre.
+    const pourNina = (await demain(nina)).corps
+    assert.equal(pourNina.peutVoter, false)
+    assert.equal(pourNina.jour, '2026-12-20')
+    assert.ok(pourNina.admis.includes('asterix') && pourNina.admis.includes('disney'))
+    assert.ok(!pourNina.admis.includes('harry-potter') && !pourNina.admis.includes('pokemon'))
+    assert.match((await voter(nina, 'asterix')).corps.error!, /Mène un assaut pour voter/)
+    for (const cookie of [nina, ben]) await jouer(banc, cookie, (await lancer(cookie, 'irlande', 'irlande')).corps, [...Array(10).keys()])
+    assert.match((await voter(nina, 'harry-potter')).corps.error!, /déjà eu sa bataille/)
+    assert.match((await voter(nina, 'pokemon')).corps.error!, /pas assez de questions/)
+    assert.match((await voter(nina, 'nimporte-quoi')).corps.error!, /n’existe pas/)
+
+    // Léa propose Astérix, Nina le rallie, Ben propose Disney ; Léa part chez Disney, puis revient : sa voix reprend
+    // l'instant de son retour, et Nina, restée, a la plus ancienne voix sur Astérix.
+    assert.equal((await voter(lea, 'asterix')).status, 200)
+    horloge.t += 60_000
+    await voter(nina, 'asterix')
+    horloge.t += 60_000
+    await voter(ben, 'disney')
+    horloge.t += 60_000
+    const chezDisney = (await voter(lea, 'disney')).corps
+    assert.deepEqual(chezDisney.propositions.map(p => [p.sujet, p.voix, p.par.prenom, p.sienne]), [['disney', 2, 'Ben', true], ['asterix', 1, 'Nina', false]])
+    horloge.t += 60_000
+    const revenue = (await voter(lea, 'asterix')).corps
+    assert.deepEqual(revenue.propositions.map(p => [p.sujet, p.voix, p.par.prenom]), [['asterix', 2, 'Nina'], ['disney', 1, 'Ben']])
+    assert.equal(revenue.sienne, 'asterix')
+    assert.deepEqual((await vue(ben)).demain, { jour: '2026-12-20', propositions: 2, voix: 3, sienne: 'disney', peutVoter: true })
+    assert.equal(lignes('SELECT * FROM invasion_voix').length, 3, 'une voix par profil et par jour')
+
+    // Minuit passé : deux lectures de front figent la bataille une fois, et lisent la même — et une voix partie avec elles
+    // sur le thème qui vient de l'emporter, pour le lendemain, se refuse : il a eu sa bataille.
+    horloge.t = a(2, 0) + 60_000
+    const [v1, v2, , revote] = await Promise.all([vue(lea), vue(ben), lire(banc, '/api/campagne/invasion/chronique', nina), voter(lea, 'asterix')])
+    assert.match(revote.corps.error!, /déjà eu sa bataille/)
+    assert.deepEqual(lignes<{ jour: string; sujet: string; general: string; voix: number }>("SELECT jour, sujet, general, voix FROM invasion_batailles WHERE jour = '2026-12-20'").map(b => [b.sujet, b.voix]), [['asterix', 2]])
+    assert.deepEqual([v1.bataille?.sujet, v1.bataille?.general?.prenom, v1.bataille?.territoire], ['asterix', 'Nina', 'irlande'])
+    assert.deepEqual(v2.bataille, v1.bataille)
+    // Le vote d'après minuit vise le lendemain : la bataille du jour ne bouge plus.
+    assert.match((await voter(ben, 'asterix')).corps.error!, /déjà eu sa bataille/)
+    const apres = (await voter(ben, 'disney')).corps
+    assert.equal(apres.jour, '2026-12-21')
+    assert.ok(!apres.admis.includes('asterix'), 'joué aujourd’hui, Astérix ne se propose plus de la saison')
+    assert.equal((await vue(lea)).bataille?.sujet, 'asterix')
+    // Le front de la bataille : sur l'Irlande ce jour-là ; plus sur l'Italie, ni ailleurs.
+    assert.match((await lancer(lea, 'italie', 'harry-potter')).corps.error!, /pas sur ce territoire/)
+    assert.match((await lancer(lea, 'espagne', 'asterix')).corps.error!, /pas sur ce territoire/)
+    assert.equal((await lancer(lea, 'irlande', 'asterix')).status, 200)
+
+    // Au QG : les batailles de la saison et les propositions pour demain.
+    const qg = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0]
+    assert.deepEqual(qg.batailles.map(b => [b.jour, b.sujet, b.general, b.territoire, b.issue]), [
+      ['2026-12-19', 'harry-potter', null, 'italie', 'tenue'],
+      ['2026-12-20', 'asterix', 'Nina', 'irlande', 'en-cours'],
+    ])
+    assert.deepEqual(qg.demain, { jour: '2026-12-21', propositions: [{ sujet: 'disney', voix: 1 }] })
+
+    // Nina supprimée : ses voix partent avec elle, la bataille figée reste, sans son nom.
+    const idDeNina = lignes<{ id: string }>("SELECT id FROM profiles WHERE login = 'nina'")[0].id
+    assert.equal((await poster(banc, `/api/admin/profils/${idDeNina}`, undefined, admin, 'DELETE')).status, 200)
+    assert.equal(lignes('SELECT * FROM invasion_voix WHERE profile_id = ?', idDeNina).length, 0)
+    const sansElle = await vue(lea)
+    assert.deepEqual([sansElle.bataille?.sujet, sansElle.bataille?.general], ['asterix', null])
+    assert.equal(lignes<{ general: string | null }>("SELECT general FROM invasion_batailles WHERE jour = '2026-12-20'")[0].general, null)
+
+    // Le dernier jour, plus de vote : la saison finit cette nuit.
+    horloge.t = a(16, 10)
+    assert.equal((await demain(lea)).status, 404)
+    assert.match((await voter(lea, 'disney')).corps.error!, /finit cette nuit/)
   } finally {
     await banc.close()
   }

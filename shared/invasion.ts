@@ -263,14 +263,19 @@ export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => 
 // ── Les bonus ─────────────────────────────────────────────────────────────
 
 /**
- * Le bonus d'un front : la brèche d'un maître, l'appel d'un Général,
- * l'escouade complète. Ils ne s'additionnent pas — le plus fort compte : un
- * front n'a pas à empiler trois bonus pour rester juste. Le tir groupé, lui,
- * s'y ajoute : il récompense d'être plusieurs, pas un geste. La réussite
- * d'un assaut, elle, ne prend pas le bonus du front.
+ * Le bonus d'un front : la brèche d'un maître, l'escouade complète. Ils ne
+ * s'additionnent pas — le plus fort compte : un front n'a pas à empiler deux
+ * bonus pour rester juste. Le tir groupé, lui, s'y ajoute : il récompense
+ * d'être plusieurs, pas un geste. La réussite d'un assaut, elle, ne prend pas
+ * le bonus du front.
+ *
+ * L'appel du Général (+50 % sur deux territoires choisis la veille par qui
+ * tenait les douze maîtres des sentiers) est parti le 13 décembre 2026,
+ * avant la première saison : mesuré en production, une seule personne tenait
+ * les douze maîtres — l'appel aurait été la décision de la même personne
+ * seize jours durant.
  */
 export const BRECHE = 2
-export const APPEL = 1.5
 export const ESCOUADE_COMPLETE = 1.5
 export const TIR_GROUPE = 1.25
 
@@ -287,9 +292,6 @@ export const RESISTANTS_DU_TIR_GROUPE = 3
  */
 export const ESCOUADE = { resistants: 3, dureeMs: 48 * 3_600_000 } as const
 
-/** Les Généraux posent deux appels par jour, pour le lendemain : les deux premiers valent. */
-export const APPELS_PAR_JOUR = 2
-
 /**
  * La riposte : à minuit (Paris), un territoire du front que personne n'a
  * touché ni ce jour-là ni la veille regagne 5 % de son emprise. Un
@@ -300,6 +302,102 @@ export const RIPOSTE = 0.05
 
 /** Le vaisseau-mère s'ouvre quand vingt territoires sont libérés. */
 export const VAISSEAU_A = 20
+
+// ── La bataille du jour ───────────────────────────────────────────────────
+//
+// Le souhait du propriétaire, le 12 décembre 2026 : « je veux mettre en jeu
+// une sorte de bataille que l'on peut activer où on peut choisir un thème de
+// notre choix. Je trouve dommage de ne pas avoir à disposition tout ce que
+// l'application peut procurer » ; « un truc un peu épique où tout le monde
+// peut rejoindre » ; « J'aimerais que l'on ait tout le 19, bataille y
+// compris ». La conception : `retours/2026-12-12/renforts-et-batailles.md`,
+// B1 ; les règles validées le 13 décembre 2026 s'en écartent : le thème se
+// vote la veille, le lieu se fixe seul à minuit.
+//
+// La veille, chaque résistant qui a mené un assaut dans la saison a une voix,
+// qu'il pose sur un sujet du catalogue ; à minuit, le plus rallié l'emporte,
+// et la plus ancienne voix posée dessus fait le Général du jour. Le serveur
+// fige ce résultat (`invasion_batailles`) ; le pli, lui, fixe le lieu — le
+// bastion du front le plus tenu, sinon le territoire du front qui garde le
+// plus d'emprise — et ce jour-là, tout ce qui tombe sur ce territoire, quel
+// que soit le front, attend minuit : la jauge pleine et trois résistants, il
+// tombe d'un coup à +50 %, sinon tel quel. Aucun assaut de plus : elle se
+// prend sur ceux du jour.
+
+/**
+ * Ce qu'une bataille gagnée ajoute à ce qui attendait : +50 %, comme
+ * l'escouade — « +50 % » est déjà connu des joueurs. Le plus fort bonus
+ * compte : une brèche (×2) reste devant. Mesuré au calibrage, à +50 % elle
+ * est neutre pour la saison (`calibrage-invasion.ts --batailles`).
+ */
+export const BATAILLE = 1.5
+
+/**
+ * L'objectif d'une bataille, en bonnes réponses par tête, selon l'anneau de
+ * son territoire : multiplié par les résistants venus la veille, trois têtes
+ * au moins (`TETES_D_UNE_BATAILLE`). Figé avec la bataille à minuit : un
+ * réglage de plus tard ne rejoue pas une bataille passée. Mesuré le
+ * 13 décembre 2026 (`calibrage-invasion.ts --batailles`, dix joueurs par
+ * jour, la moitié des assidus à leur renfort, la moitié de ceux qui la
+ * rejoignent sur son front) : gagnée 26 % des jours quand 30 % des assauts
+ * la rejoignent, 71 % à la moitié, 92 % à 70 %. Les valeurs de la conception
+ * (9, 7, 5, 4, 2,5) la faisaient gagner 92 % des jours à la moitié : son
+ * front facile à moyen remplit la jauge plus vite.
+ */
+export const OBJECTIF_PAR_TETE: Readonly<Record<Anneau, number>> = { 1: 13, 2: 10, 3: 7, 4: 5.5, 5: 3.5 }
+
+/** Une bataille compte au moins trois têtes : à un ou deux venus la veille, l'objectif ne tombe pas à rien. */
+export const TETES_D_UNE_BATAILLE = 3
+
+/** Une bataille ne se gagne qu'à trois résistants différents : un joueur seul ne la gagne pas. */
+export const RESISTANTS_D_UNE_BATAILLE = 3
+
+/**
+ * Le front de la bataille se joue facile à moyen, quel que soit l'anneau —
+ * la règle de l'anneau 1 : un débutant n'est pas exclu d'une bataille en
+ * Chine. Ses dégâts restent ceux des marches (`DEGATS`) : il frappe moins
+ * fort qu'un front d'anneau lointain, les experts gardent les leurs.
+ */
+export const MELANGE_DE_LA_BATAILLE: Readonly<Melange> = { facile: 5, moyen: 5 }
+
+/** Un sujet n'est admis au vote que si la base tient quatre fois le mélange de la bataille : vingt faciles, vingt moyennes. */
+export const FOIS_LE_MELANGE_D_UNE_BATAILLE = 4
+
+/** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
+export function regleDeLaBataille(anneau: Anneau): RegleDuPalier {
+  return { ...regleDeLAnneau(anneau), melange: MELANGE_DE_LA_BATAILLE, sansVraiFaux: false }
+}
+
+/** La base en tient-elle assez, marche par marche, pour qu'il soit le thème d'une bataille. */
+export const tientUneBataille = (marches: Partial<Readonly<Record<Niveau, number>>>): boolean =>
+  (Object.entries(MELANGE_DE_LA_BATAILLE) as [Niveau, number][]).every(([niveau, k]) => (marches[niveau] ?? 0) >= FOIS_LE_MELANGE_D_UNE_BATAILLE * k)
+
+/**
+ * Les voix d'un jour départagées : le sujet le plus rallié, puis celui dont la
+ * plus ancienne voix encore posée l'est le plus — son Général est le profil
+ * de cette voix-là, qui l'a proposé s'il lui est resté fidèle. Sans voix, pas
+ * de bataille.
+ */
+export function issueDuVote(voix: readonly { qui: string; sujet: string; pose: number }[]): { sujet: string; general: string; voix: number } | null {
+  const parSujet = new Map<string, { voix: number; premiere: { qui: string; pose: number } }>()
+  for (const v of voix) {
+    const s = parSujet.get(v.sujet)
+    if (!s) parSujet.set(v.sujet, { voix: 1, premiere: { qui: v.qui, pose: v.pose } })
+    else {
+      s.voix += 1
+      if (v.pose < s.premiere.pose || (v.pose === s.premiere.pose && v.qui < s.premiere.qui)) s.premiere = { qui: v.qui, pose: v.pose }
+    }
+  }
+  let meilleur: { sujet: string; voix: number; premiere: { qui: string; pose: number } } | null = null
+  for (const [sujet, s] of parSujet) {
+    const devant =
+      !meilleur ||
+      s.voix > meilleur.voix ||
+      (s.voix === meilleur.voix && (s.premiere.pose < meilleur.premiere.pose || (s.premiere.pose === meilleur.premiere.pose && sujet < meilleur.sujet)))
+    if (devant) meilleur = { sujet, ...s }
+  }
+  return meilleur && { sujet: meilleur.sujet, general: meilleur.premiere.qui, voix: meilleur.voix }
+}
 
 // ── Le butin ──────────────────────────────────────────────────────────────
 
@@ -370,18 +468,29 @@ export interface AssautLu {
   fin: number | null
 }
 
-export interface AppelLu {
-  /** Le jour de Paris où il vaut. */
-  jour: string
-  territoire: string
-  general: string
-  pose: number
-}
-
 export interface SaisonLue {
   debut: number
   fin: number
   emprise?: EmpriseDesAnneaux
+}
+
+/**
+ * Une bataille telle que le serveur l'a figée (`invasion_batailles`) : son
+ * jour de Paris, le thème voté, son Général, ses voix, et la règle du jour où
+ * elle s'est figée — l'objectif par tête de chaque anneau et le bonus —, pour
+ * qu'un réglage de plus tard ne la rejoue pas. Son lieu n'y est pas : le pli
+ * le fixe à minuit, sauf celui de l'ouverture, que le QG peut choisir.
+ */
+export interface BatailleLue {
+  jour: string
+  sujet: string
+  /** Le Général du jour ; null pour la bataille d'ouverture, choisie au QG, ou un profil supprimé depuis. */
+  general: string | null
+  voix: number
+  objectif: Readonly<Partial<Record<Anneau, number>>>
+  bonus: number
+  /** Le territoire choisi au QG pour l'ouverture ; null : le pli le fixe à minuit. */
+  territoire: string | null
 }
 
 // ── Ce qu'elle rend ───────────────────────────────────────────────────────
@@ -464,19 +573,41 @@ export interface PartDUnResistant {
 
 /**
  * Ce qui s'est passé dans la saison, daté : sa chronique. Chaque libération,
- * chaque brèche, chaque escouade complète, chaque appel qui vaut, le plus gros
- * assaut de chaque jour, l'ouverture du vaisseau-mère et chaque palier du
- * butin — jamais une réponse : la chronique dit les faits d'armes, pas le
- * détail.
+ * chaque brèche, chaque escouade complète, le plus gros assaut de chaque
+ * jour, l'ouverture du vaisseau-mère et chaque palier du butin — jamais une
+ * réponse : la chronique dit les faits d'armes, pas le détail.
  */
 export type EvenementDeLaSaison =
   | { sorte: 'liberation'; le: number; territoire: string; qui: string; par: number }
   | { sorte: 'breche'; le: number; territoire: string; front: string; qui: string }
   | { sorte: 'escouade'; le: number; territoire: string; quis: readonly string[] }
-  | { sorte: 'appel'; le: number; jour: string; territoire: string; qui: string }
   | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: string; repris: number }
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
+  /** La bataille du jour, à minuit : son lieu, son thème et son Général (null : l'ouverture, ou un profil parti). */
+  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: string | null }
+  /** Gagnée, à minuit : ceux qui y étaient. Perdue, « Les Amnésiens ont tenu » — jamais le nom de qui l'a proposée. */
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[] }
+  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
+
+/** Une bataille de la saison, telle que le pli l'a menée : son lieu, sa jauge, son issue. */
+export interface BatailleMenee {
+  jour: string
+  sujet: string
+  general: string | null
+  voix: number
+  /** Son lieu ; null quand aucun territoire n'était au front à minuit — pas de bataille ce jour-là. */
+  territoire: string | null
+  /** Les bonnes réponses données ce jour-là sur son territoire, et celles qu'il fallait. */
+  justes: number
+  objectif: number
+  /** Ceux qui y ont joué ce jour-là, dans l'ordre de leur arrivée. */
+  resistants: readonly string[]
+  /** Ce qui attend minuit, au barème — ce qu'une escouade gardait compris. */
+  enAttente: number
+  bonus: number
+  issue: 'en-cours' | 'gagnee' | 'tenue' | 'sans-lieu'
+}
 
 export interface EtatDeLaSaison {
   territoires: ReadonlyMap<string, EtatDUnTerritoire>
@@ -497,6 +628,10 @@ export interface EtatDeLaSaison {
   reprisSur: ReadonlyMap<string, ReadonlyMap<string, number>>
   /** La chronique, dans l'ordre du temps. */
   evenements: readonly EvenementDeLaSaison[]
+  /** Les batailles de la saison jusqu'à `maintenant`, dans l'ordre des jours ; celle du jour en cours, `en-cours`. */
+  batailles: readonly BatailleMenee[]
+  /** La bataille du jour de `maintenant`, tant qu'elle n'est pas dénouée. */
+  bataille: BatailleMenee | null
 }
 
 // ── La dérivation ─────────────────────────────────────────────────────────
@@ -538,26 +673,21 @@ type DetailMutable = { -readonly [K in keyof DetailDUnAssaut]: DetailDUnAssaut[K
 
 /**
  * La carte telle que la saison l'a faite à `maintenant` : un pli sur toutes
- * les réponses de ses assauts, dans l'ordre du temps. Une bonne réponse
- * retire son emprise à l'instant où elle est donnée — la barre baisse
- * pendant l'assaut —, sauf sur un bastion, où elle attend son escouade. Ce
+ * les réponses de ses assauts, dans l'ordre du temps, et sur ses batailles.
+ * Une bonne réponse retire son emprise à l'instant où elle est donnée — la
+ * barre baisse pendant l'assaut —, sauf sur un bastion, où elle attend son
+ * escouade, et sur le territoire d'une bataille, où elle attend minuit. Ce
  * qui tombe sur un territoire déjà libre se perd. Quelques milliers de
  * réponses par saison : le pli se refait entier quand quelque chose change.
+ * Sans bataille, il se replie exactement comme avant elles
+ * (`invasion-regles.test.ts` le compare au pli d'avant, gardé dans l'épreuve).
  */
-export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], appels: readonly AppelLu[], maintenant: number): EtatDeLaSaison {
+export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], maintenant: number, lesBatailles: readonly BatailleLue[] = []): EtatDeLaSaison {
   const fin = Math.min(maintenant, saison.fin)
   const etats = new Map<string, EtatMutable>()
   for (const x of TERRITOIRES) {
     const max = empriseDe(x, saison.emprise)
     etats.set(x.cle, { cle: x.cle, max, emprise: max, libere: null, par: [], escouade: null, touches: new Set(), toucheLe: null, jours: new Map() })
-  }
-
-  // Deux appels par jour au plus : les deux premiers posés.
-  const appelsDuJour = new Map<string, Set<string>>()
-  for (const a of [...appels].sort((p, q) => p.pose - q.pose)) {
-    const s = appelsDuJour.get(a.jour) ?? new Set<string>()
-    if (s.size < APPELS_PAR_JOUR) s.add(a.territoire)
-    appelsDuJour.set(a.jour, s)
   }
 
   // Les réponses de tous, à la file : dans l'ordre du temps, puis de
@@ -588,6 +718,15 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   const brechesDe = new Map<string, number>()
   const escouadesDe = new Map<string, number>()
   const plus = (m: Map<string, number>, qui: string, n = 1) => m.set(qui, (m.get(qui) ?? 0) + n)
+
+  // Les batailles de la saison, par leur jour — une par jour, la dernière lue si deux s'y disputaient —, celle qui se
+  // livre, et ceux qui sont venus chaque jour, n'importe où : l'objectif compte ceux de la veille.
+  const bataillesDuJour = new Map<string, BatailleLue>()
+  for (const b of lesBatailles) bataillesDuJour.set(b.jour, b)
+  const joursDeBataille = [...bataillesDuJour.keys()].sort()
+  const menees: BatailleMenee[] = []
+  let enBataille: { menee: BatailleMenee; contributions: Contribution[] } | null = null
+  const venusLe = new Map<string, Set<string>>()
 
   const detail = (id: string): DetailMutable => {
     let d = parAssaut.get(id)
@@ -687,18 +826,92 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     }
   }
 
+  // Le lieu d'une bataille, à minuit : celui de l'ouverture, s'il est au front ; sinon un bastion du front — le plus
+  // tenu —, sinon le territoire du front qui garde le plus d'emprise. À égalité, l'ordre de la carte. Le vaisseau-mère,
+  // ouvert, est un bastion : les batailles de la fin s'y livrent.
+  const lieuDeLaBataille = (b: BatailleLue): string | null => {
+    if (b.territoire && auFront(b.territoire)) return b.territoire
+    const fronts = TERRITOIRES.filter(x => auFront(x.cle))
+    const bastions = fronts.filter(x => x.bastion)
+    let lieu: Territoire | null = null
+    for (const x of bastions.length ? bastions : fronts) if (!lieu || etats.get(x.cle)!.emprise > etats.get(lieu.cle)!.emprise) lieu = x
+    return lieu?.cle ?? null
+  }
+
+  // La bataille du jour s'ouvre à son premier instant. Son objectif se fixe là, sur ceux venus la veille ; sur un
+  // bastion, ce qu'une escouade gardait la rejoint — la bataille tient lieu d'escouade ce jour-là.
+  const ouvrirLaBataille = (jour: string, le: number) => {
+    const b = bataillesDuJour.get(jour)
+    if (!b) return
+    const lieu = lieuDeLaBataille(b)
+    const menee: BatailleMenee = { jour, sujet: b.sujet, general: b.general, voix: b.voix, territoire: lieu, justes: 0, objectif: 0, resistants: [], enAttente: 0, bonus: b.bonus, issue: lieu ? 'en-cours' : 'sans-lieu' }
+    menees.push(menee)
+    if (!lieu) return
+    const x = territoire(lieu)!
+    const tetes = Math.max(TETES_D_UNE_BATAILLE, venusLe.get(jourAvant(jour))?.size ?? 0)
+    menee.objectif = Math.ceil(tetes * (b.objectif[x.anneau] ?? OBJECTIF_PAR_TETE[x.anneau]))
+    const contributions: Contribution[] = []
+    const e = etats.get(lieu)!
+    if (e.escouade) {
+      contributions.push(...e.escouade.contributions)
+      e.escouade = null
+    }
+    enBataille = { menee, contributions }
+    evenements.push({ sorte: 'bataille', le, jour, territoire: lieu, sujet: b.sujet, general: b.general })
+  }
+
+  // Le dénouement, à minuit : la jauge pleine et trois résistants, tout ce qui attendait tombe au bonus de la bataille
+  // — qui remplace un bonus plus faible, jamais un plus fort —, le tir groupé par-dessus ; sinon tel quel. Rien ne se
+  // perd, rien ne se reprend.
+  const denouer = (le: number) => {
+    const s = enBataille
+    if (!s) return
+    enBataille = null
+    const m = s.menee
+    const lieu = m.territoire!
+    m.resistants = [...(etats.get(lieu)!.jours.get(m.jour)?.resistants ?? [])]
+    const gagnee = m.justes >= m.objectif && m.resistants.length >= RESISTANTS_D_UNE_BATAILLE
+    m.issue = gagnee ? 'gagnee' : 'tenue'
+    m.enAttente = 0
+    evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet })
+    for (const c of s.contributions) {
+      detail(c.assaut).enAttente -= valeurDe(c)
+      const fort = 1 + c.bonus / c.base
+      tomber(c, le, gagnee ? c.base * Math.max(0, m.bonus - fort) : 0)
+    }
+  }
+
+  // Le prochain minuit où une bataille se dénoue ou s'ouvre : les escouades n'échoient pas par-dessus — sans quoi une
+  // escouade échue juste après minuit tomberait avant que la bataille ne la prenne. Sans bataille, jamais : le pli
+  // garde l'ordre d'avant elles.
+  const prochainMinuitDeBataille = (): number => {
+    if (enBataille) return debutDuJour(jourAvant(enBataille.menee.jour, -1))
+    const suivant = joursDeBataille.find(j => j > jourEnCours)
+    return suivant ? debutDuJour(suivant) : Infinity
+  }
+
   let jourEnCours = jourDe(saison.debut)
   const passerLesNuits = (jusqua: number) => {
     const cible = jourDe(jusqua)
     while (jourEnCours < cible) {
+      const lendemain = jourAvant(jourEnCours, -1)
+      const minuit = enBataille || bataillesDuJour.has(lendemain) ? debutDuJour(lendemain) : null
+      if (minuit !== null) {
+        echoir(minuit)
+        denouer(minuit)
+      }
       riposter(jourEnCours)
-      jourEnCours = jourAvant(jourEnCours, -1)
+      jourEnCours = lendemain
+      if (minuit !== null) ouvrirLaBataille(jourEnCours, minuit)
     }
   }
+  // La bataille du premier jour, l'ouverture, s'ouvre avec la saison.
+  ouvrirLaBataille(jourEnCours, saison.debut)
 
   for (const p of pas) {
-    echoir(p.le)
+    echoir(Math.min(p.le, prochainMinuitDeBataille()))
     passerLesNuits(p.le)
+    echoir(p.le)
     const a = p.assaut
     const r = a.reponses[p.rang]
     const e = etats.get(a.territoire)
@@ -708,6 +921,9 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     e.touches.add(jour)
     e.toucheLe = r.le
     const duJour = jourDu(e, jour)
+    const venus = venusLe.get(jour) ?? new Set<string>()
+    venus.add(a.qui)
+    venusLe.set(jour, venus)
 
     if (!duJour.resistants.includes(a.qui)) {
       duJour.resistants.push(a.qui)
@@ -736,12 +952,21 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const justes = (justesDe.get(a.id) ?? 0) + 1
     justesDe.set(a.id, justes)
     const base = DEGATS[r.niveau]
-    const fort = bonusDuFront(a, r.le, jour, breches, appelsDuJour)
+    const fort = bonusDuFront(a, r.le, breches)
     const c: Contribution = { assaut: a.id, qui: a.qui, territoire: a.territoire, jour, base, bonus: base * (fort - 1), reussi: justes === SEUIL_D_UN_ASSAUT ? ASSAUT_REUSSI : 0 }
     const d = detail(a.id)
     d.base += c.base
     d.bonus += c.bonus
     d.reussi += c.reussi
+
+    // Le jour de la bataille, sur son territoire, tout attend minuit, quel que soit le front ; la jauge compte la réponse.
+    const b = enBataille as { menee: BatailleMenee; contributions: Contribution[] } | null
+    if (b && b.menee.territoire === a.territoire) {
+      b.contributions.push(c)
+      b.menee.justes += 1
+      d.enAttente += valeurDe(c)
+      continue
+    }
 
     if (!x.bastion) {
       tomber(c, r.le)
@@ -755,8 +980,16 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     if (c.reussi && !s.reussis.includes(a.qui)) s.reussis.push(a.qui)
     if (s.reussis.length >= ESCOUADE.resistants) fairePasser(e, r.le, true)
   }
-  echoir(fin)
+  echoir(Math.min(fin, prochainMinuitDeBataille()))
   passerLesNuits(fin)
+  echoir(fin)
+  // La saison finie, la bataille de son dernier jour se dénoue à sa fin — à minuit, ou à l'instant où le QG l'arrête.
+  if (maintenant >= saison.fin) denouer(saison.fin)
+  const enCours = enBataille as { menee: BatailleMenee; contributions: Contribution[] } | null
+  if (enCours) {
+    enCours.menee.resistants = [...(etats.get(enCours.menee.territoire!)!.jours.get(enCours.menee.jour)?.resistants ?? [])]
+    enCours.menee.enAttente = enCours.contributions.reduce((n, c) => n + valeurDe(c), 0)
+  }
 
   const jourDeMaintenant = jourDe(fin)
   const territoires = new Map<string, EtatDUnTerritoire>()
@@ -772,12 +1005,6 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       resistantsDuJour: [...(e.jours.get(jourDeMaintenant)?.resistants ?? [])],
       toucheLe: e.toucheLe,
     })
-  }
-  // Les appels qui valent — les deux premiers posés d'un jour —, à l'instant où le Général les a posés.
-  for (const a of [...appels].sort((p, q) => p.pose - q.pose)) {
-    if (a.pose <= fin && appelsDuJour.get(a.jour)?.has(a.territoire) && !evenements.some(e => e.sorte === 'appel' && e.jour === a.jour && e.territoire === a.territoire)) {
-      evenements.push({ sorte: 'appel', le: a.pose, jour: a.jour, territoire: a.territoire, qui: a.general })
-    }
   }
   // Le coup du jour : chaque jour, l'assaut fini qui a repris le plus — un seul, pour que la chronique dise les faits
   // d'armes sans se noyer dans les assauts. À égalité, le premier fini.
@@ -829,13 +1056,28 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     parts: new Map([...parts].map(([qui, p]) => [qui, { ...p, jours: p.jours.size }])),
     reprisSur,
     evenements,
+    batailles: menees.map(m => ({ ...m, resistants: [...m.resistants] })),
+    bataille: enCours && enCours.menee.jour === jourDeMaintenant ? { ...enCours.menee, resistants: [...enCours.menee.resistants] } : null,
   }
 }
 
-/** Le plus fort bonus du front d'un assaut à cet instant : la brèche, l'appel du jour, ou rien. */
-function bonusDuFront(a: AssautLu, le: number, jour: string, breches: readonly BrecheOuverte[], appels: ReadonlyMap<string, ReadonlySet<string>>): number {
+/** Le premier instant d'un jour de Paris : son minuit, cherché comme `minuitDe` (`shared/qg.ts`, que la page n'a pas à charger ici). */
+function debutDuJour(jour: string): number {
+  const [a, m, j] = jour.split('-').map(Number)
+  // À midi de Greenwich, on est toujours ce jour-là à Paris ; vingt-six heures avant, toujours la veille.
+  let apres = Date.UTC(a, m - 1, j, 12)
+  let avant = apres - 26 * 3_600_000
+  while (apres - avant > 1) {
+    const milieu = Math.floor((avant + apres) / 2)
+    if (jourDe(milieu) === jour) apres = milieu
+    else avant = milieu
+  }
+  return apres
+}
+
+/** Le plus fort bonus du front d'un assaut à cet instant : la brèche, ou rien. */
+function bonusDuFront(a: AssautLu, le: number, breches: readonly BrecheOuverte[]): number {
   let fort = 1
-  if (appels.get(jour)?.has(a.territoire)) fort = Math.max(fort, APPEL)
   if (breches.some(b => b.territoire === a.territoire && b.front === a.front && b.depuis <= le && le < b.jusqua)) fort = Math.max(fort, BRECHE)
   return fort
 }
@@ -909,10 +1151,6 @@ export interface TerritoireVu {
   escouade: { echeance: number; reussis: ResistantVu[]; enAttente: number } | null
   /** Ceux qui y ont joué aujourd'hui (Paris) : trois, et c'est le tir groupé. */
   resistantsDuJour: number
-  /** Appelé aujourd'hui par un Général. */
-  appele: boolean
-  /** Le Général qui l'a appelé aujourd'hui : l'appel se dit avec son nom (« Appel du Général Ben »). */
-  appelePar: ResistantVu | null
   /**
    * Son tableau d'honneur : ceux qui y ont repris le plus d'emprise, à leur
    * rang partagé (`tableauDHonneur`), `HONNEURS_MONTRES` au plus — un masqué
@@ -996,12 +1234,62 @@ export interface VueDeLInvasion {
    */
   assautsDuJour: { faits: number; parJour: number; renfort: boolean; achetes: number; prix: number; solde?: number }
   enCours: AssautVu | null
-  /** Tient-il les douze maîtres : il lance les appels du lendemain. */
-  general: boolean
-  /** Les territoires appelés pour demain, déjà posés. */
-  appelsDeDemain: string[]
+  /** La bataille du jour, tant qu'elle se livre ; null sans bataille aujourd'hui. */
+  bataille: BatailleVue | null
+  /** Le vote pour la bataille de demain, en bref ; null quand il n'y en a pas — la saison close, ou son dernier jour. */
+  demain: VoteDeDemain | null
   /** La plaque de la saison en vue, une fois close ; null tant qu'elle tourne. */
   plaque: PlaqueVue | null
+}
+
+/**
+ * La bataille du jour telle que la page la lit (`BatailleMenee`) : son lieu, son thème, son Général — avec l'avatar
+ * qu'il porte, « Un résistant » s'il est masqué —, sa jauge et son objectif, et combien y ont joué.
+ */
+export interface BatailleVue {
+  jour: string
+  territoire: string
+  sujet: string
+  general: ResistantVu | null
+  voix: number
+  justes: number
+  objectif: number
+  resistants: number
+  bonus: number
+}
+
+/** Le vote de demain, en bref : le tableau de bord dit « Demain : 3 thèmes proposés », ou invite à proposer. */
+export interface VoteDeDemain {
+  /** Le jour de Paris de la bataille votée. */
+  jour: string
+  propositions: number
+  voix: number
+  /** Le sujet où il a posé sa voix. */
+  sienne: string | null
+  /** A-t-il une voix : un assaut commencé dans la saison. */
+  peutVoter: boolean
+}
+
+/** Une proposition pour demain : le sujet, ses voix, qui l'a proposé — la plus ancienne voix encore posée dessus. */
+export interface PropositionDeBataille {
+  sujet: string
+  voix: number
+  par: ResistantVu
+  sienne: boolean
+}
+
+/** La feuille « La bataille de demain » (`GET /api/campagne/invasion/bataille`, `POST …/voix`). */
+export interface BatailleDeDemain {
+  /** L'heure du serveur : « jusqu'à minuit » ne se lit pas à l'horloge du téléphone (invariant 6). */
+  maintenant: number
+  moi: string
+  jour: string
+  /** Par nombre de voix, puis par la plus ancienne voix : l'ordre même où le vote se départage. */
+  propositions: PropositionDeBataille[]
+  sienne: string | null
+  peutVoter: boolean
+  /** Les sujets qu'on peut proposer : ceux que la base tient au mélange de la bataille, hors des thèmes déjà joués dans la saison. */
+  admis: string[]
 }
 
 // ── La chronique et les héros, à la demande ──────────────────────────────
@@ -1015,10 +1303,12 @@ export type EvenementVu =
   | { sorte: 'liberation'; le: number; territoire: string; qui: ResistantVu; par: number }
   | { sorte: 'breche'; le: number; territoire: string; front: string; qui: ResistantVu }
   | { sorte: 'escouade'; le: number; territoire: string; quis: ResistantVu[] }
-  | { sorte: 'appel'; le: number; jour: string; territoire: string; qui: ResistantVu }
   | { sorte: 'coup-du-jour'; le: number; jour: string; territoire: string; qui: ResistantVu; repris: number }
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
+  | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: ResistantVu | null }
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[] }
+  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
 
 /** La chronique de la saison en vue (`GET /api/campagne/invasion/chronique`) : ses faits d'armes, du plus récent au plus ancien. */
 export interface ChroniqueDeLaSaison {
@@ -1123,6 +1413,32 @@ export interface SaisonAuQg {
   resistants: number
   assauts: number
   plaque: PlaqueDeLaSaison | null
+  /** La bataille d'ouverture choisie à la programmation ; null : pas de bataille le premier jour. */
+  ouverture: OuvertureDeLaSaison | null
+  /** Ses batailles, jour par jour, dans l'ordre : thème, Général, voix, lieu, jauge et objectif, issue. */
+  batailles: BatailleAuQg[]
+  /** Les propositions pour demain, la saison ouverte ; null sinon. */
+  demain: { jour: string; propositions: { sujet: string; voix: number }[] } | null
+}
+
+/** La bataille du premier jour, que le propriétaire choisit en programmant la saison : son thème, et peut-être son territoire. */
+export interface OuvertureDeLaSaison {
+  sujet: string
+  /** Un voisin de la France ; null : le pli le fixe à minuit, comme les autres. */
+  territoire: string | null
+}
+
+export interface BatailleAuQg {
+  jour: string
+  sujet: string
+  /** Le prénom du Général ; null pour l'ouverture, ou un profil supprimé. */
+  general: string | null
+  voix: number
+  territoire: string | null
+  justes: number
+  objectif: number
+  resistants: number
+  issue: BatailleMenee['issue']
 }
 
 export interface PageDeLInvasionAuQg {
@@ -1130,6 +1446,8 @@ export interface PageDeLInvasionAuQg {
   saisons: SaisonAuQg[]
   /** L'emprise d'office de chaque anneau, que le formulaire propose. */
   empriseDOffice: Record<Anneau, number>
+  /** Les sujets qu'une bataille peut prendre — la base en tient le mélange —, pour la bataille d'ouverture. */
+  sujetsDeBataille: string[]
 }
 
 /** Ce que le QG envoie pour programmer une saison, ou la régler avant son tour. */
@@ -1139,6 +1457,8 @@ export interface DemandeDeSaison {
   jour: string
   jours: number
   emprise?: Partial<Record<Anneau, number>>
+  /** La bataille d'ouverture : son thème, et s'il le veut un voisin de la France ; null ou absente, pas de bataille le premier jour. */
+  ouverture?: { sujet: string; territoire?: string | null } | null
   /**
    * Commencer à l'instant plutôt qu'à minuit : son premier jour est
    * aujourd'hui. Pour l'essayer en préproduction sans attendre le lendemain

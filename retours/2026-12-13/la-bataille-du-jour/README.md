@@ -1,0 +1,26 @@
+# La bataille du jour — les écrans, le 13 décembre 2026
+
+Photographiés par `server/scripts/rendu-invasion.ts` (client construit d'abord), au téléphone en 360 × 640, à la
+densité 2 : une saison de figurants, le vote de la veille, puis la bataille de Chine — un bastion à trois fronts, le
+thème voté « Le sapin, la crèche et les marchés » (le plus long nom de front), une brèche de Ben. Les règles :
+`.claude/rules/invasion.md` (« La bataille du jour ») et `docs/produit/l-invasion.md`.
+
+| Photo | Ce qu'elle montre |
+|---|---|
+| `30-bord-vote.png` | Le tableau de bord sans bataille : la ligne de l'appel d'avant invite au vote (« Demain : 3 thèmes proposés ») |
+| `30-vote-demain.png`, `30-vote-rallie.png` | La feuille « La bataille de demain » : les propositions par voix, qui les a proposées, « Rallier », sa voix marquée |
+| `30-vote-proposer.png` | « Proposer un autre thème » : la feuille du choix de la campagne, réduite aux sujets admis |
+| `30-vote-sans-assaut.png` | Sans assaut dans la saison : le geste éteint dit « Mène un assaut pour voter » |
+| `31-bord-bataille.png` | Le jour de la bataille : « Bataille · Chine · Le sapin… · 33 / 28 », l'avatar du Général du jour ; « Demain » aux feuilles |
+| `32-fiche-bataille.png` | La fiche de son bastion : la jauge d'or sur l'emprise, « Bataille +50 % », son front en premier, les trois autres serrés — **359 px**, sans défiler |
+| `32-fiche-bataille-details.png` | Derrière le « i » : la bataille en une phrase, son Général, ce qui attend minuit |
+| `33-assaut-bataille-juste.png`, `33-fin-bataille-entiere.png` | Un assaut sur son front, puis sa fin : « 18 d'emprise tombera à minuit, +50 % si la jauge est pleine » |
+| `34-fiche-bataille-achat.png`, `34-fiche-bataille-confirmer.png` | Ses assauts du jour faits : l'achat, puis sa confirmation — 359 px |
+| `35-fronts-bataille.png` | La liste des fronts, le chemin du clavier : la bataille en tête |
+| `36-chronique-bataille.png` | Le lendemain : la bataille, son thème et son Général, puis « gagnée ! » et ceux qui y étaient |
+| `37-tutoriel-la-bataille.png` | L'image 5 du tutoriel, à la place de l'appel du Général (sa dernière image, l'animation finie) |
+| `38-fiche-a-deux-fronts.png` | Les Pays-Bas, deux fronts — leur pays et les cadeaux — : 328 px, sans trou |
+| `15-qg-360.png`, `15-qg-1366.png` | Le QG : la bataille d'ouverture à la programmation, les batailles de la saison et les propositions pour demain |
+
+Ce qui reste à faire, hors de ce chantier : la carte plein écran du dénouement à la première visite du lendemain,
+l'annonce et l'épingle de l'accueil le jour d'une bataille, la plaque (« 5 batailles gagnées sur 8 »).

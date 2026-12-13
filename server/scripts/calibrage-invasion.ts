@@ -10,7 +10,7 @@
 // s'égarent une fois sur trois — ils ne se concertent pas. Leur chance sur
 // une question est celle du calibrage des sentiers (`TAUX_DU_CALIBRAGE`,
 // décalée de leur force sur l'échelle logistique), leur force tirée parmi
-// celles de `calibrage-sentiers.ts`. Ni brèche, ni appel, ni riposte
+// celles de `calibrage-sentiers.ts`. Ni brèche ni riposte
 // délibérée : les bonus ne font que hâter ce que la carte dit ici.
 //
 // L'activité de novembre 2026 : 7 à 13 joueurs par jour en campagne
@@ -21,15 +21,30 @@
 //   npx tsx scripts/calibrage-invasion.ts [--joueurs 10] [--vivier 25] [--jours 16]
 //                                         [--saisons 40] [--emprise 250,400,500,600,1500] [--chercher]
 //                                         [--renfort 0.5]
+//                                         [--batailles] [--part 0.5] [--front 0.5] [--objectif 13,10,7,5.5,3.5]
+//                                         [--bonus 1.5]
 //
 // `--renfort` : la part de ceux qui mènent leurs trois assauts qui gagnent
 // aussi leur renfort (`ASSAUTS_DE_RENFORT`, le 12 décembre 2026). Les
 // assauts achetés n'y sont pas : personne ne sait combien en achèteront.
+//
+// `--batailles` (le 13 décembre 2026) : une bataille chaque jour dès le
+// premier, son lieu par la règle du pli (le bastion du front le plus tenu,
+// sinon le territoire qui garde le plus d'emprise). `--part` : la part des
+// assauts du jour qui la rejoignent — pris sur ceux du jour, jamais en plus ;
+// `--front` : parmi eux, la part jouée sur le front de la bataille, au mélange
+// facile à moyen, les autres sur un front de l'anneau ; `--objectif` :
+// l'objectif par tête de chaque anneau (`OBJECTIF_PAR_TETE` d'office) ;
+// `--bonus` : ce qu'une bataille gagnée multiplie (`BATAILLE` d'office). Le
+// tableau dit en plus la part des batailles gagnées.
 import {
   ANNEAUX,
   ASSAUTS_DE_RENFORT,
   ASSAUTS_PAR_JOUR,
+  BATAILLE,
   EMPRISE_PAR_ANNEAU,
+  MELANGE_DE_LA_BATAILLE,
+  OBJECTIF_PAR_TETE,
   PALIERS_DU_BUTIN,
   TERRITOIRES,
   VAISSEAU,
@@ -38,11 +53,13 @@ import {
   territoire,
   type Anneau,
   type AssautLu,
+  type BatailleLue,
   type EmpriseDesAnneaux,
   type ReponseDeLAssaut,
 } from '../../shared/invasion'
 import { TAUX_DU_CALIBRAGE, type Melange } from '../../shared/sentiers'
 import type { Niveau } from '../../shared/campagne'
+import { jourDe } from '../../shared/jour'
 
 function option(nom: string, defaut: number): number {
   const i = process.argv.indexOf(`--${nom}`)
@@ -61,6 +78,17 @@ const JOURS = option('jours', 16)
 const SAISONS = option('saisons', 40)
 /** La part de ceux qui mènent leurs trois assauts qui gagnent leur renfort ce jour-là (la conception, A1 : 0,5, « la moitié »). */
 const RENFORT = option('renfort', 0)
+/** Une bataille chaque jour (`--batailles`), la part des assauts du jour qui la rejoignent, et celle de son front parmi eux. */
+const BATAILLES = process.argv.includes('--batailles')
+const PART = option('part', 0.5)
+const BONUS = option('bonus', BATAILLE)
+const FRONT = option('front', 0.5)
+const OBJECTIF: Record<Anneau, number> = (() => {
+  const i = process.argv.indexOf('--objectif')
+  if (i < 0) return { ...OBJECTIF_PAR_TETE }
+  const lus = process.argv[i + 1].split(',').map(Number)
+  return Object.fromEntries(ANNEAUX.map((a, k) => [a, lus[k] ?? OBJECTIF_PAR_TETE[a]])) as Record<Anneau, number>
+})()
 const H = 3_600_000
 const DEBUT = Date.UTC(2026, 11, 18, 23, 0)
 
@@ -94,6 +122,8 @@ interface Issue {
   vaisseau: boolean
   /** Le jour (1 = le premier) où chaque palier du butin est tombé, ou null. */
   paliers: (number | null)[]
+  /** Les batailles livrées et gagnées (`--batailles`). */
+  batailles: { livrees: number; gagnees: number }
 }
 
 function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
@@ -101,6 +131,10 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
   const saison = { debut: DEBUT, fin: DEBUT + JOURS * 24 * H, emprise }
   const forces = Array.from({ length: VIVIER }, () => FORCES[Math.floor(r() * FORCES.length)])
   const assauts: AssautLu[] = []
+  // Une bataille chaque jour, son thème sans importance ici : seul son mélange compte, et son lieu, que le pli fixe.
+  const batailles: BatailleLue[] = BATAILLES
+    ? Array.from({ length: JOURS }, (_, j) => ({ jour: jourDe(DEBUT + j * 24 * H + 12 * H), sujet: `theme-${j}`, general: null, voix: 1, objectif: OBJECTIF, bonus: BONUS, territoire: null }))
+    : []
   let n = 0
   for (let jour = 0; jour < JOURS; jour++) {
     // Qui vient ce jour-là, et combien d'assauts chacun mène : un, deux, ou les trois.
@@ -115,15 +149,20 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
     file.sort(() => r() - 0.5)
     file.forEach((p, k) => {
       const t = DEBUT + jour * 24 * H + 8 * H + k * (14 * H) / Math.max(1, file.length)
-      const etat = etatDeLaSaison(saison, assauts, [], t)
-      const fronts = [...etat.territoires.values()].filter(e => e.auFront && !e.libere)
+      const etat = etatDeLaSaison(saison, assauts, t, batailles)
+      const lieu = etat.bataille?.territoire ?? null
+      // Ceux qui ne rejoignent pas la bataille vont ailleurs, comme sans elle ; ceux qui la rejoignent jouent son front ou
+      // un front de l'anneau. Sans `--batailles`, le hasard se tire comme avant elles : la saison se rejoue au tirage près.
+      const rejoint = !!lieu && r() < PART
+      const fronts = [...etat.territoires.values()].filter(e => e.auFront && !e.libere && (rejoint || e.cle !== lieu))
       if (fronts.length === 0) return
       const qui = `j${p}`
       const escouade = fronts.find(e => e.escouade && !e.escouade.reussis.includes(qui))
       const moinsTenu = [...fronts].sort((a, b) => a.emprise / a.max - b.emprise / b.max)[0]
-      const cible = r() < 1 / 3 ? fronts[Math.floor(r() * fronts.length)] : (escouade ?? moinsTenu)
+      const cible = rejoint ? etat.territoires.get(lieu)! : r() < 1 / 3 ? fronts[Math.floor(r() * fronts.length)] : (escouade ?? moinsTenu)
       const x = territoire(cible.cle)!
-      const reponses: ReponseDeLAssaut[] = questionsDe(regleDeLAnneau(x.anneau).melange, r).map((niveau, i) => ({
+      const melange = rejoint && r() < FRONT ? MELANGE_DE_LA_BATAILLE : regleDeLAnneau(x.anneau).melange
+      const reponses: ReponseDeLAssaut[] = questionsDe(melange, r).map((niveau, i) => ({
         le: t + i * 20_000,
         juste: r() < sigmoide(logit(TAUX_DU_CALIBRAGE[niveau]) + forces[p]),
         niveau,
@@ -131,7 +170,8 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
       assauts.push({ id: `a${n++}`, qui, territoire: x.cle, front: x.fronts[0], debut: t, reponses, breche: false, fin: reponses[reponses.length - 1].le })
     })
   }
-  const fin = etatDeLaSaison(saison, assauts, [], saison.fin)
+  const fin = etatDeLaSaison(saison, assauts, saison.fin, batailles)
+  const livrees = fin.batailles.filter(b => b.issue === 'gagnee' || b.issue === 'tenue')
   return {
     liberes: fin.liberes,
     vaisseau: fin.vaisseauTombe,
@@ -139,6 +179,7 @@ function uneSaison(emprise: EmpriseDesAnneaux, graine: number): Issue {
       const b = fin.butin.find(x => x.objet === p.objet)
       return b ? Math.floor((b.le - DEBUT) / (24 * H)) + 1 : null
     }),
+    batailles: { livrees: livrees.length, gagnees: livrees.filter(b => b.issue === 'gagnee').length },
   }
 }
 
@@ -158,8 +199,14 @@ function dire(emprise: Record<Anneau, number>) {
   const libs = issues.map(i => i.liberes)
   console.log(
     `\nEmprise ${ANNEAUX.map(a => emprise[a]).join(' / ')} — ${JOUEURS_PAR_JOUR} joueurs par jour parmi ${VIVIER}, ${JOURS} jours, ${SAISONS} saisons` +
-      (RENFORT > 0 ? `, renfort pour ${Math.round(RENFORT * 100)} % de ceux qui mènent leurs trois` : ''),
+      (RENFORT > 0 ? `, renfort pour ${Math.round(RENFORT * 100)} % de ceux qui mènent leurs trois` : '') +
+      (BATAILLES ? `, une bataille par jour : ${Math.round(PART * 100)} % des assauts la rejoignent, ${Math.round(FRONT * 100)} % d'entre eux sur son front, objectif ${ANNEAUX.map(a => OBJECTIF[a]).join(' / ')} par tête, ×${BONUS} gagnée` : ''),
   )
+  if (BATAILLES) {
+    const livrees = issues.reduce((n, i) => n + i.batailles.livrees, 0)
+    const gagnees = issues.reduce((n, i) => n + i.batailles.gagnees, 0)
+    console.log(`  batailles gagnées : ${livrees ? Math.round((100 * gagnees) / livrees) : 0} % (${gagnees} sur ${livrees})`)
+  }
   console.log(`  territoires libérés : médiane ${mediane(libs)}, de ${Math.min(...libs)} à ${Math.max(...libs)} sur ${TERRITOIRES.length - 1}`)
   PALIERS_DU_BUTIN.forEach((p, k) => {
     const jours = issues.map(i => i.paliers[k]).filter((j): j is number => j !== null)

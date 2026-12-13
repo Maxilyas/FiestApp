@@ -1280,6 +1280,8 @@ export class CampagneStore {
   private choixGardes = new WeakMap<readonly QuestionDeLaBase[], ChoixDeLaCampagne>()
   /** Combien chaque sujet compte de questions, par liste de jouables (`sujetsComptes`). */
   private comptesDesSujets = new WeakMap<readonly QuestionDeLaBase[], ReadonlyMap<string, number>>()
+  /** Combien chaque sujet compte de questions à chaque marche, par liste de jouables et par mesure (`marchesDesSujets`). */
+  private marchesGardees = new WeakMap<readonly QuestionDeLaBase[], { mesure: ReadonlyMap<string, MesureDUneQuestion>; marches: Promise<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> }>()
   /** Les jouables de chaque sujet, par liste de jouables (`duSujet`). */
   private listesDesSujets = new WeakMap<readonly QuestionDeLaBase[], Map<string, readonly QuestionDeLaBase[]>>()
   /** Les jouables de chaque catégorie, par liste de jouables (`deLaCategorie`). */
@@ -2463,6 +2465,38 @@ export class CampagneStore {
       this.comptesDesSujets.set(jouables, (compte = neuf))
     }
     return compte
+  }
+
+  /**
+   * Combien chaque sujet compte de jouables à chaque marche, à la mesure du
+   * jour : la bataille de l'Invasion n'admet au vote que les sujets qui
+   * tiennent son mélange (`tientUneBataille`), et le tirage de ses assauts lit
+   * la marche par la même mesure. Une fois par liste et par mesure — une fois
+   * par jour au plus —, en tranches : vingt-cinq mille questions d'une traite
+   * gèleraient la boucle (règle `campagne.md`), et partagée avec qui l'attend.
+   */
+  async marchesDesSujets(): Promise<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> {
+    const [jouables, mesure] = await Promise.all([this.jouables(), this.mesures()])
+    const gardee = this.marchesGardees.get(jouables)
+    if (gardee && gardee.mesure === mesure) return gardee.marches
+    const marches = enTranches(
+      (function* (questions: readonly QuestionDeLaBase[]): CalculEnTranches<ReadonlyMap<string, Readonly<Record<Niveau, number>>>> {
+        const parSujet = new Map<string, Record<Niveau, number>>()
+        for (let i = 0; i < questions.length; i++) {
+          if (i > 0 && i % QUESTIONS_D_UNE_TRANCHE === 0) yield
+          const q = questions[i]
+          const niveau = niveauDeQuestion(q.meta.difficulte, mesure.get(q.id))
+          for (const s of sujetsDeLaQuestion(q)) {
+            const n = parSujet.get(s) ?? { facile: 0, moyen: 0, difficile: 0, expert: 0 }
+            n[niveau] += 1
+            parSujet.set(s, n)
+          }
+        }
+        return parSujet
+      })(jouables),
+    )
+    this.marchesGardees.set(jouables, { mesure, marches })
+    return marches
   }
 
   /**

@@ -178,37 +178,46 @@ function SceneDesForces() {
 }
 
 /**
- * 5. Le Général : qui tient les douze maîtres des sentiers — ses douze couronnes en anneau autour de lui — appelle
- * chaque soir deux pays pour le lendemain, qui s'allument « +50 % » (`APPEL`, `APPELS_PAR_JOUR`).
+ * 5. La bataille du jour (le 13 décembre 2026, à la place de l'appel du Général) : la veille, trois voix sur un thème,
+ * qui s'allume ; le lendemain, trois résistants convergent sur l'ennemi le plus fort du front — deux épées —, la jauge
+ * se remplit, et « +50 % » tombe d'un coup à minuit. Des figurants inventés, comme aux forces.
  */
-function SceneDuGeneral() {
-  const appeles = ['allemagne', 'italie']
-  const general = { left: '22%', top: '58%' }
+const VENUS: readonly { figurant: string; dx: number; dy: number }[] = [
+  { figurant: '🦊', dx: -16, dy: 14 },
+  { figurant: '🐼', dx: 0, dy: 18 },
+  { figurant: '🦉', dx: 16, dy: 14 },
+]
+function SceneDeLaBataille() {
+  const lieu = territoire('grece')!
   return (
-    <div className="tuto-scene tuto-scene-general" style={fondDeLaCarte()}>
-      <svg className="tuto-routes tuto-appels" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {appeles.map(c => {
-          const t = territoire(c)
-          return t ? <line key={c} x1={22} y1={58} x2={t.x} y2={t.y} vectorEffect="non-scaling-stroke" /> : null
-        })}
-      </svg>
-      <span className="tuto-general" style={general}>
-        {/* Ses douze maîtres, une couronne chacun, comme au bout de chaque sentier. */}
-        {Array.from({ length: 12 }, (_, k) => (
-          <i key={k} style={{ '--a': `${k * 30}deg`, animationDelay: `${0.2 + k * 0.06}s` } as CSSProperties}>
-            <Icon name="crown" />
-          </i>
-        ))}
-        <b>🦁</b>
-        <span className="tuto-general-appel">
-          <Icon name="megaphone" />
+    <div className="tuto-scene tuto-scene-bataille" style={fondDeLaCarte()}>
+      {/* Le thème voté à gauche du lieu, le coup à droite : posés sur lui, ils le cachaient (le rendu du 13 décembre 2026). */}
+      <span className="tuto-bataille-theme" style={{ left: `${lieu.x - 30}%`, top: `${lieu.y - 4}%` }}>
+        <Icon name="gamepad" />
+        <span className="tuto-bataille-voix">
+          {VENUS.map((v, k) => (
+            <i key={v.figurant} style={{ animationDelay: `${0.2 + k * 0.18}s` }} />
+          ))}
         </span>
       </span>
-      {appeles.map((c, k) => (
-        <span key={c} className="tuto-appele" style={{ ...ici(c), animationDelay: `${1.5 + k * 0.25}s` }}>
-          +50 %
+      <span className="tuto-noeud tuto-bataille-lieu" style={ici('grece')}>
+        <Icon name="swords" />
+      </span>
+      {VENUS.map((v, k) => (
+        <span
+          key={v.figurant}
+          className="tuto-bataille-venu"
+          style={{ left: `${lieu.x + v.dx}%`, top: `${lieu.y + v.dy}%`, '--dx': `${-v.dx * 2}cqw`, animationDelay: `${0.9 + k * 0.12}s` } as CSSProperties}
+        >
+          {v.figurant}
         </span>
       ))}
+      <span className="tuto-bataille-jauge" style={{ left: `${lieu.x}%`, top: `${lieu.y + 30}%` }}>
+        <i />
+      </span>
+      <b className="tuto-bataille-coup" style={{ left: `${lieu.x + 22}%`, top: `${lieu.y - 20}%` }}>
+        +50 %
+      </b>
     </div>
   )
 }
@@ -244,15 +253,16 @@ interface CarteDuTuto {
 
 /**
  * Les six images : une phrase chacune, et une ligne sous elle. La quatrième dit les assauts comptés et la
- * coordination, la cinquième le Général, depuis le 7 décembre 2026 (« dire ici que les assauts sont limités par
- * personne et qu'il faut se coordonner […] et s'il y a aussi des choses à savoir par rapport à un Général »).
+ * coordination, depuis le 7 décembre 2026 (« dire ici que les assauts sont limités par personne et qu'il faut se
+ * coordonner […] et s'il y a aussi des choses à savoir par rapport à un Général ») ; la cinquième disait l'appel du
+ * Général, la bataille du jour l'a remplacée le 13 décembre 2026.
  */
 export const CARTES_DU_TUTO: readonly CarteDuTuto[] = [
   { titre: 'Les Amnésiens ont envahi la Terre', sous: 'Ils dévorent le savoir du monde, pays après pays.', scene: SceneDeLInvasion },
   { titre: 'Choisis un pays au front', sous: 'Juste à côté d’un pays déjà libre.', scene: SceneDuFront },
   { titre: 'Chaque bonne réponse les repousse', sous: 'Plus la question est dure, plus elle frappe fort.', scene: SceneDeLaReponse },
   { titre: 'Tous ensemble, on reprend la Terre', sous: 'Trois assauts par jour chacun : coordonnez-vous, chacun sur ses thèmes forts.', scene: SceneDesForces },
-  { titre: 'Suivez l’appel du Général', sous: 'Qui tient les 12 maîtres des sentiers désigne chaque soir 2 pays : +50 % le lendemain.', scene: SceneDuGeneral },
+  { titre: 'Chaque jour, une bataille', sous: 'La veille, votez son thème. À minuit, jauge pleine : tout tombe à +50 %.', scene: SceneDeLaBataille },
   { titre: 'Mène 5 assauts : le butin est à toi', sous: 'Quatre surprises, débloquées ensemble.', scene: SceneDuButin },
 ]
 

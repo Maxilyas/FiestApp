@@ -6,18 +6,22 @@ import { ChampNombre } from './ChampNombre'
 import { showToast } from '../state'
 import { espacesFines } from '../format'
 import { formatNumber } from '../../../shared/typographie'
+import { sujetParCle } from '../../../shared/sujets'
 import { jourAvant, jourEnToutesLettres } from '../../../shared/jour'
 import {
   ANNEAUX,
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
+  BASE,
   JOURS_D_UNE_SAISON_MAX,
   NOM_DE_L_ANNEAU,
   PRIX_D_UN_ASSAUT,
   TERRITOIRES,
   VAISSEAU,
   territoire,
+  voisinsDe,
   type Anneau,
+  type BatailleAuQg,
   type PageDeLInvasionAuQg,
   type SaisonAuQg,
 } from '../../../shared/invasion'
@@ -39,7 +43,22 @@ function depuis(s: SaisonAuQg | null, page: PageDeLInvasionAuQg | null) {
     enCours: s?.etat === 'en-cours',
     // Lancée à l'instant plutôt qu'à minuit : pour l'essayer, en préproduction, sans attendre demain.
     maintenant: false,
+    // La bataille d'ouverture : son thème (vide : pas de bataille le premier jour) et, s'il le veut, un voisin de la France.
+    ouverture: s?.ouverture?.sujet ?? '',
+    ouvertureLieu: s?.ouverture?.territoire ?? '',
+    // Commencée, elle est jouée : elle ne bouge plus.
+    commencee: s?.etat === 'en-cours',
   }
+}
+
+const nomDuSujet = (cle: string) => sujetParCle(cle)?.nom ?? cle
+const ISSUE: Record<BatailleAuQg['issue'], string> = { 'en-cours': 'en cours', gagnee: 'gagnée', tenue: 'tenue par les Amnésiens', 'sans-lieu': 'sans lieu, aucun front' }
+
+/** Une bataille de la saison en une ligne : son jour, son thème, son Général et ses voix, son lieu, sa jauge, son issue. */
+function ligneDeBataille(b: BatailleAuQg): string {
+  const qui = b.general ? `Général ${b.general}, ${b.voix} voix` : b.voix > 0 ? `${b.voix} voix` : 'l’ouverture'
+  const ou = b.territoire ? territoire(b.territoire)?.court ?? b.territoire : '—'
+  return `${jourEnToutesLettres(b.jour, true)} · ${nomDuSujet(b.sujet)} (${qui}) · ${ou} · ${b.justes}/${b.objectif}, ${b.resistants} résistant${b.resistants > 1 ? 's' : ''} · ${ISSUE[b.issue]}`
 }
 
 const ETAT: Record<SaisonAuQg['etat'], string> = { 'a-venir': 'À venir', 'en-cours': 'En cours', close: 'Close' }
@@ -100,6 +119,7 @@ export function QgInvasion() {
         jour: form.jour,
         jours: form.jours,
         emprise: form.emprise,
+        ...(!form.commencee && { ouverture: form.ouverture ? { sujet: form.ouverture, territoire: form.ouvertureLieu || null } : null }),
         ...(deSuite && { maintenant: true }),
       })
       setPage(p)
@@ -250,6 +270,45 @@ export function QgInvasion() {
           ))}
         </div>
 
+        <label className="label" htmlFor="invasion-ouverture">
+          La bataille d’ouverture
+        </label>
+        <p className="muted small">
+          {espacesFines(
+            'Le premier jour, personne n’a pu voter la veille : son thème se choisit ici. Laissée vide, pas de bataille ce jour-là. Ensuite, chaque jour, les résistants votent celle du lendemain, et un thème ne sert qu’une fois par saison.',
+          )}
+        </p>
+        <select
+          id="invasion-ouverture"
+          className="input"
+          value={form.ouverture}
+          disabled={form.commencee}
+          onChange={e => setForm(f => ({ ...f, ouverture: e.target.value }))}
+        >
+          <option value="">Pas de bataille le premier jour</option>
+          {page.sujetsDeBataille.map(c => (
+            <option key={c} value={c}>
+              {nomDuSujet(c)}
+            </option>
+          ))}
+        </select>
+        {form.ouverture && (
+          <select
+            className="input"
+            aria-label="Le lieu de la bataille d’ouverture"
+            value={form.ouvertureLieu}
+            disabled={form.commencee}
+            onChange={e => setForm(f => ({ ...f, ouvertureLieu: e.target.value }))}
+          >
+            <option value="">Le lieu fixé à minuit, comme les autres</option>
+            {voisinsDe(BASE.cle).map(c => (
+              <option key={c} value={c}>
+                {territoire(c)?.nom ?? c}
+              </option>
+            ))}
+          </select>
+        )}
+
         <div className="admin-gestes maintenance-gestes">
           <button type="button" className="salon-geste admin-geste-oui" aria-disabled={!prete || occupe !== null || undefined} onClick={() => void programmer()}>
             <Icon name="shield" />
@@ -277,6 +336,28 @@ export function QgInvasion() {
                       <span className="small">
                         {espacesFines(
                           `${s.liberes} territoire${s.liberes > 1 ? 's' : ''} libéré${s.liberes > 1 ? 's' : ''} sur ${TERRES} · ${formatNumber(s.resistants)} résistant${s.resistants > 1 ? 's' : ''} · ${formatNumber(s.assauts)} assaut${s.assauts > 1 ? 's' : ''}${loin ? ` · ${loin}` : ''}`,
+                        )}
+                      </span>
+                    )}
+                    {s.etat === 'a-venir' && s.ouverture && (
+                      <span className="small">{espacesFines(`Bataille d’ouverture : ${nomDuSujet(s.ouverture.sujet)}${s.ouverture.territoire ? `, ${territoire(s.ouverture.territoire)?.nom ?? s.ouverture.territoire}` : ''}`)}</span>
+                    )}
+                    {s.batailles.length > 0 && (
+                      <details className="inv-qg-batailles">
+                        <summary className="small">{`Les batailles · ${s.batailles.filter(b => b.issue === 'gagnee').length} gagnée${s.batailles.filter(b => b.issue === 'gagnee').length > 1 ? 's' : ''} sur ${s.batailles.filter(b => b.issue === 'gagnee' || b.issue === 'tenue').length}`}</summary>
+                        <ul className="small">
+                          {s.batailles.map(b => (
+                            <li key={b.jour}>{espacesFines(ligneDeBataille(b))}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {s.demain && (
+                      <span className="small muted">
+                        {espacesFines(
+                          s.demain.propositions.length === 0
+                            ? `Demain (${jourEnToutesLettres(s.demain.jour, true)}) : aucun thème proposé`
+                            : `Demain (${jourEnToutesLettres(s.demain.jour, true)}) : ${s.demain.propositions.map(p => `${nomDuSujet(p.sujet)} ${p.voix}`).join(' · ')}`,
                         )}
                       </span>
                     )}

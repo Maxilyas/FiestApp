@@ -21,6 +21,7 @@ import { Shape } from '../components/Shape'
 import { Feuille, Sortie, SousLePouce } from '../components/Pieces'
 import { Onglets } from '../components/Onglets'
 import { Avatar, AvatarEnLigne } from '../components/Avatar'
+import { FeuilleDuChoix } from '../components/ChoixDuTheme'
 import { Ecrin } from '../components/Plaque'
 import { PodiumDuClassement, surLePodium } from '../components/PodiumDuClassement'
 import { Rank } from '../components/Rank'
@@ -47,18 +48,17 @@ import { PAGE_DE_L_INVASION } from '../../../shared/depart'
 import { rareEnCampagne, reactionDuSolo } from '../../../shared/niche'
 import { partsDeLXp } from '../../../shared/gains'
 import { difficulteDuMelange } from '../../../shared/sentiers'
-import { sujetParCle } from '../../../shared/sujets'
+import { sujetParCle, type Sujet } from '../../../shared/sujets'
 import { jourAvant, jourDe, jourEnToutesLettres, minutesDeParis } from '../../../shared/jour'
 import { NOM_NIVEAU, QUESTION_A_LA_MARCHE, type CorrectionDeCampagne, type Niveau, type QuestionDeCampagne } from '../../../shared/campagne'
 import type { QuestionSignalee } from '../../../shared/signalement'
 import {
-  APPEL,
-  APPELS_PAR_JOUR,
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
   BASE,
   BRECHE,
   CATEGORIES_DE_HEROS,
+  RESISTANTS_D_UNE_BATAILLE,
   DEGATS,
   ESCOUADE,
   NOM_DE_L_ANNEAU,
@@ -73,6 +73,8 @@ import {
   territoire,
   voisinsDe,
   type AssautVu,
+  type BatailleDeDemain,
+  type BatailleVue,
   type CategorieDeHeros,
   type EvenementVu,
   type HerosDeLaSaison,
@@ -91,13 +93,13 @@ import {
  * clavier et du lecteur d'écran —, la chronique, les héros, la saison (son
  * butin, ses derniers exploits, sa plaque une fois close).
  */
-type Volet = 'fronts' | 'chronique' | 'heros' | 'saison'
+type Volet = 'fronts' | 'chronique' | 'heros' | 'saison' | 'demain'
 
 /** La chronique et les héros ont leur adresse, celle de leur onglet d'avant : un lien les ouvre. */
 const ADRESSES_DES_VOLETS: Partial<Record<Volet, string>> = { chronique: '#chronique', heros: '#heros' }
 const voletDe = (hash: string): Volet | null => (hash === '#chronique' ? 'chronique' : hash === '#heros' ? 'heros' : null)
 
-const TITRES_DES_VOLETS: Record<Volet, string> = { fronts: 'Les fronts', chronique: 'La chronique', heros: 'Les héros', saison: 'La saison' }
+const TITRES_DES_VOLETS: Record<Volet, string> = { fronts: 'Les fronts', chronique: 'La chronique', heros: 'Les héros', saison: 'La saison', demain: 'La bataille de demain' }
 
 /** Hors de ses jours, l'Invasion n'existe pas : ni la prochaine saison, ni celle d'il y a un mois. */
 function HorsDeSesJours() {
@@ -159,6 +161,20 @@ const pourcent = (t: Pick<TerritoireVu, 'emprise' | 'max'>) => Math.round((100 *
 /** Les territoires au front. */
 const frontsDe = (vue: VueDeLInvasion) => vue.territoires.filter(t => t.auFront && !t.libere)
 
+/** La bataille du jour, si elle se livre sur ce territoire. */
+const batailleSur = (vue: VueDeLInvasion | null, cle: string): BatailleVue | null => (vue?.ouverte && vue.bataille?.territoire === cle ? vue.bataille : null)
+
+/**
+ * « La bataille de Grèce », « d'Irlande », « du Royaume-Uni », « des Pays-Bas » : comme on dit la bataille d'Angleterre —
+ * chaque nom de la carte commence par son article, que « de » remplace devant un nom féminin ou élidé.
+ */
+function laBatailleDe(cle: string): string {
+  const nom = nomDe(cle)
+  if (nom.startsWith('La ')) return `La bataille de ${nom.slice(3)}`
+  if (nom.startsWith('L’')) return `La bataille d’${nom.slice(2)}`
+  return `La bataille ${deDans(nom)}`
+}
+
 /**
  * Ce que vaut une bonne réponse sur ce front, telle que la page la dit
  * (« −4 d'emprise · moyenne : 2, brèche ×2 ») : sa marche, et le plus fort
@@ -166,16 +182,18 @@ const frontsDe = (vue: VueDeLInvasion) => vue.territoires.filter(t => t.auFront 
  * de l'assaut se disent à sa fin, où le serveur les a comptés
  * (`DetailDUnAssaut`). Sur un bastion, elle attend son escouade.
  */
-function valeurDUneJuste(niveau: Niveau, t: TerritoireVu | null, front: string): { valeur: number; texte: string; enAttente: boolean } {
+function valeurDUneJuste(niveau: Niveau, t: TerritoireVu | null, front: string, bataille = false): { valeur: number; texte: string; enAttente: boolean; minuit: boolean } {
   const base = DEGATS[niveau]
   const breche = !!t?.breches.some(b => b.front === front)
-  const bonus = breche ? BRECHE : t?.appele ? APPEL : 1
-  const pourquoi = breche ? 'brèche ×2' : t?.appele ? 'appel du Général +50 %' : null
+  const bonus = breche ? BRECHE : 1
+  const pourquoi = breche ? 'brèche ×2' : null
   const marche = `${NOM_NIVEAU[niveau].toLowerCase()} : ${base}`
   return {
     valeur: base * bonus,
     texte: pourquoi ? `${marche}, ${pourquoi}` : marche,
-    enAttente: !!t && !!territoire(t.cle)?.bastion,
+    // Le jour de la bataille, sur son territoire, tout attend minuit — même sur un bastion : la bataille y tient lieu d'escouade.
+    enAttente: bataille || (!!t && !!territoire(t.cle)?.bastion),
+    minuit: bataille,
   }
 }
 
@@ -191,7 +209,7 @@ function phraseDuTirGroupe(n: number): string {
 
 // ── La page de l'Invasion ─────────────────────────────────────────────────
 
-/** Une entrée d'historique posée par une fiche, une feuille ou l'appel : le retour du téléphone ramène à la carte. */
+/** Une entrée d'historique posée par une fiche ou une feuille : le retour du téléphone ramène à la carte. */
 const OUVERT_ICI = 'fiestappInvasionOuverte'
 
 /** Ce qui est ouvert sur la carte : la fiche d'un territoire, ou une feuille. */
@@ -199,7 +217,6 @@ type Panneau = { e: 'territoire'; cle: string } | { e: 'feuille'; quoi: Volet } 
 
 type Ecran =
   | { e: 'carte' }
-  | { e: 'appel' }
   | {
       e: 'assaut'
       assaut: AssautVu
@@ -294,10 +311,10 @@ export function PageDeLInvasion() {
         if (m.trois && !renfortVu.current) void relire()
       })
       .catch(() => {})
-    // Le retour du téléphone, d'une fiche, d'une feuille ou de l'appel : la carte. Un assaut, lui, reste à l'écran —
-    // « ← Partir » le laisse.
+    // Le retour du téléphone, d'une fiche ou d'une feuille : la carte. Un assaut, lui, reste à l'écran — « ← Partir »
+    // le laisse.
     const suivre = () => {
-      setEcranBrut(e => (e.e === 'appel' || e.e === 'fin' ? { e: 'carte' } : e))
+      setEcranBrut(e => (e.e === 'fin' ? { e: 'carte' } : e))
       const v = voletDe(window.location.hash)
       setPanneauBrut(v ? { e: 'feuille', quoi: v } : null)
     }
@@ -314,11 +331,6 @@ export function PageDeLInvasion() {
   const depiler = () => {
     if ((history.state as Record<string, unknown> | null)?.[OUVERT_ICI] === true) history.back()
     else if (window.location.hash) history.replaceState(history.state, '', PAGE_DE_L_INVASION)
-  }
-  const ouvrir = (e: Extract<Ecran, { e: 'appel' }>) => {
-    empiler()
-    setErreur('')
-    setEcran(e)
   }
   /** La fiche d'un territoire, sur la carte : elle y vole, le territoire au-dessus de la fiche (`CarteEnGrand`). */
   const ouvrirLeTerritoire = (cle: string) => {
@@ -392,7 +404,7 @@ export function PageDeLInvasion() {
     setErreur('')
     try {
       const r = await api.campagne.invasion.repondre(ecran.assaut.id, ecran.question.index, choix)
-      const gain = r.juste ? valeurDUneJuste(ecran.question.niveau, ecran.territoire, ecran.assaut.front) : null
+      const gain = r.juste ? valeurDUneJuste(ecran.question.niveau, ecran.territoire, ecran.assaut.front, !!batailleSur(vue, ecran.assaut.territoire)) : null
       setEcranBrut({
         ...ecran,
         reponse: r,
@@ -509,24 +521,6 @@ export function PageDeLInvasion() {
     )
   }
 
-  if (ecran.e === 'appel') {
-    const appeler = async (territoires: string[]) => {
-      if (busy) return
-      setBusy(true)
-      setErreur('')
-      try {
-        setVue(await api.campagne.invasion.appeler(territoires))
-        versLaCarte()
-        showToast({ kind: 'info', message: `Ton appel est posé : demain, +50 % sur ${enUneListe(territoires.map(c => dansUnePhrase(nomDe(c))))}` })
-      } catch (e) {
-        setErreur(motifDe(e))
-      } finally {
-        setBusy(false)
-      }
-    }
-    return <EcranDeLAppel vue={vue} busy={busy} erreur={erreur} onRetour={versLaCarte} onAppeler={t => void appeler(t)} />
-  }
-
   return (
     <>
       <CarteEnGrand
@@ -539,7 +533,7 @@ export function PageDeLInvasion() {
         onVolet={ouvrirLeVolet}
         onFermer={fermer}
         onLancer={(cle, front, achat) => void lancer(cle, front, achat)}
-        onAppel={() => ouvrir({ e: 'appel' })}
+        onRelire={() => void relire()}
         onTuto={() => setTuto(true)}
       />
       {tuto && <TutorielDeLInvasion onFini={finirLeTuto} />}
@@ -592,7 +586,7 @@ function CarteEnGrand({
   onVolet,
   onFermer,
   onLancer,
-  onAppel,
+  onRelire,
   onTuto,
 }: {
   vue: VueDeLInvasion
@@ -604,7 +598,7 @@ function CarteEnGrand({
   onVolet: (quoi: Volet) => void
   onFermer: () => void
   onLancer: (cle: string, front: string, achat?: boolean) => void
-  onAppel: () => void
+  onRelire: () => void
   onTuto: () => void
 }) {
   const fronts = frontsDe(vue)
@@ -677,12 +671,14 @@ function CarteEnGrand({
         {choisi ? (
           <FicheDuTerritoire key={choisi} vue={vue} cle={choisi} busy={busy} erreur={erreur} onFermer={onFermer} onLancer={onLancer} />
         ) : (
-          <TableauDeBord vue={vue} fronts={fronts.length} erreur={erreur} onFront={versUnFront} onReprendre={() => vue.enCours && onLancer(vue.enCours.territoire, vue.enCours.front)} onVolet={onVolet} onAppel={onAppel} />
+          <TableauDeBord vue={vue} fronts={fronts.length} erreur={erreur} onFront={versUnFront} onReprendre={() => vue.enCours && onLancer(vue.enCours.territoire, vue.enCours.front)} onVolet={onVolet} onTerritoire={onTerritoire} />
         )}
       </div>
       </div>
-      {/* Hors de la carte, qui écrit en clair sur sa nuit : une feuille prend les couleurs du thème, comme partout. */}
-      {panneau?.e === 'feuille' && (
+      {/* Hors de la carte, qui écrit en clair sur sa nuit : une feuille prend les couleurs du thème, comme partout. La bataille
+          de demain a la sienne, qui cède la place à la feuille du choix quand on propose un thème : jamais deux voiles. */}
+      {panneau?.e === 'feuille' && panneau.quoi === 'demain' && <FeuilleDeLaBataille onFermer={onFermer} onVote={onRelire} />}
+      {panneau?.e === 'feuille' && panneau.quoi !== 'demain' && (
         <Feuille titre={TITRES_DES_VOLETS[panneau.quoi]} onFermer={onFermer} className="inv-feuille">
           {panneau.quoi === 'chronique' ? (
             <ChroniqueDeLInvasion />
@@ -699,10 +695,10 @@ function CarteEnGrand({
   )
 }
 
-/** L'ordre où « Choisir un territoire » passe les fronts : l'assaut en route, l'appel du Général, une brèche, une escouade, puis le plus entamé. */
+/** L'ordre où « Choisir un territoire » passe les fronts : l'assaut en route, la bataille du jour, une brèche, une escouade, puis le plus entamé. */
 function rangDuFront(vue: VueDeLInvasion, t: TerritoireVu): number {
   if (vue.enCours?.territoire === t.cle) return -4
-  if (t.appele) return -3 + pourcent(t) / 1000
+  if (batailleSur(vue, t.cle)) return -3
   if (t.breches.length) return -2 + pourcent(t) / 1000
   if (t.escouade) return -1 + pourcent(t) / 1000
   return pourcent(t) / 100
@@ -710,9 +706,11 @@ function rangDuFront(vue: VueDeLInvasion, t: TerritoireVu): number {
 
 /**
  * Le tableau de bord du bas de la carte, sans fiche ouverte : ses assauts du
- * jour et le butin du serveur en une ligne, l'appel du Général s'il y en a
- * un, le geste du moment — reprendre l'assaut laissé, choisir un front, ou,
- * la saison close, sa plaque —, et les feuilles.
+ * jour et le butin du serveur en une ligne ; la bataille du jour — ou, sans
+ * elle, le vote de demain — sur la ligne qu'avait l'appel du Général ; le
+ * geste du moment — reprendre l'assaut laissé, choisir un front, ou, la
+ * saison close, sa plaque — ; et les feuilles, le vote de demain parmi elles
+ * le jour d'une bataille, à la place qu'avait « Appel ».
  */
 function TableauDeBord({
   vue,
@@ -721,7 +719,7 @@ function TableauDeBord({
   onFront,
   onReprendre,
   onVolet,
-  onAppel,
+  onTerritoire,
 }: {
   vue: VueDeLInvasion
   fronts: number
@@ -729,12 +727,13 @@ function TableauDeBord({
   onFront: () => void
   onReprendre: () => void
   onVolet: (quoi: Volet) => void
-  onAppel: () => void
+  onTerritoire: (cle: string) => void
 }) {
   const enCours = vue.enCours?.question ? vue.enCours : null
   const { faits, parJour, renfort } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
-  const appeles = vue.territoires.filter(t => t.appele && !t.libere)
+  const bataille = vue.ouverte ? vue.bataille : null
+  const demain = vue.ouverte ? vue.demain : null
   return (
     <section className="inv-bord" aria-label="Le tableau de bord">
       <div className="inv-bord-ligne">
@@ -763,12 +762,15 @@ function TableauDeBord({
           <Icon name="chevron-right" />
         </button>
       </div>
-      {appeles.length > 0 && (
-        <p className="inv-bord-appel">
-          <Icon name="megaphone" />
-          <span>{`${appelDuGeneral(generauxDe(appeles))} · +50 % : ${enUneListe(appeles.map(t => territoire(t.cle)?.court ?? t.cle))}`}</span>
-        </p>
-      )}
+      {bataille ? (
+        <LigneDeLaBataille b={bataille} onOuvrir={() => onTerritoire(bataille.territoire)} />
+      ) : demain ? (
+        <button type="button" className="inv-bord-bataille" onClick={() => onVolet('demain')}>
+          <Icon name="swords" />
+          <span className="inv-bord-bataille-texte">{phraseDuVote(demain.propositions)}</span>
+          <Icon name="chevron-right" />
+        </button>
+      ) : null}
       {erreur && (
         <p className="error" role="alert">
           {erreur}
@@ -807,14 +809,160 @@ function TableauDeBord({
           <Icon name="medal" />
           Héros
         </button>
-        {vue.general && vue.ouverte && (
-          <button type="button" onClick={onAppel}>
-            <Icon name="megaphone" />
-            {vue.appelsDeDemain.length >= APPELS_PAR_JOUR ? 'Appel posé' : 'Appel'}
+        {/* Le jour d'une bataille, sa ligne la dit : le vote de demain passe ici, où était « Appel ». */}
+        {bataille && demain && (
+          <button type="button" onClick={() => onVolet('demain')}>
+            <Icon name="swords" />
+            {demain.propositions > 0 ? `Demain · ${demain.propositions}` : 'Demain'}
           </button>
         )}
       </nav>
     </section>
+  )
+}
+
+/** « Propose le thème de demain », ou combien en sont proposés : l'entrée du vote, sur le tableau de bord. */
+const phraseDuVote = (propositions: number) =>
+  propositions === 0 ? 'Propose le thème de demain' : `Demain : ${propositions} thème${propositions > 1 ? 's' : ''} proposé${propositions > 1 ? 's' : ''}`
+
+const nomDuSujet = (cle: string) => sujetParCle(cle)?.nom ?? cle
+
+/**
+ * La bataille du jour, sur la ligne du tableau de bord qu'avait l'appel du
+ * Général : son Général et l'avatar qu'il porte — l'ouverture, choisie au QG,
+ * n'en a pas : deux épées —, son lieu, son thème, sa jauge. Touchée, la carte
+ * vole au territoire et ouvre sa fiche.
+ */
+function LigneDeLaBataille({ b, onOuvrir }: { b: BatailleVue; onOuvrir: () => void }) {
+  const pleine = b.justes >= b.objectif
+  return (
+    <button type="button" className={'inv-bord-bataille' + (pleine ? ' pleine' : '')} onClick={onOuvrir}>
+      {b.general ? <AvatarEnLigne de={b.general} /> : <Icon name="swords" />}
+      <span className="inv-bord-bataille-texte">
+        {/* L'espace du bout est insécable : en fin d'un élément de boîte souple, une espace ordinaire disparaît. */}
+        <span className="inv-bord-bataille-lieu">{`Bataille · ${territoire(b.territoire)?.court ?? b.territoire} ·\u00a0`}</span>
+        <span className="inv-bord-bataille-sujet">{nomDuSujet(b.sujet)}</span>
+      </span>
+      <b className="inv-bord-bataille-jauge">
+        {`${b.justes} / ${b.objectif}`}
+        <span className="sr-only">{` bonnes réponses${b.general ? `, Général du jour : ${b.general.prenom}` : ''}`}</span>
+      </b>
+    </button>
+  )
+}
+
+/**
+ * La feuille « La bataille de demain » : les propositions par nombre de voix,
+ * chacune avec l'avatar de qui l'a proposée, « Rallier », la sienne marquée ;
+ * « Proposer un thème », la feuille du choix réduite aux sujets que le serveur
+ * admet. Lue à son ouverture ; sa voix posée, la carte se relit. Qui n'a pas
+ * encore mené d'assaut lit le geste éteint qui lui dit quoi faire.
+ */
+function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVote: () => void }) {
+  const [lu, setLu] = useState<BatailleDeDemain | null>(null)
+  const [refus, setRefus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [choisir, setChoisir] = useState(false)
+  useEffect(() => {
+    let vivant = true
+    api.campagne.invasion.bataille().then(
+      x => vivant && setLu(x),
+      e => vivant && setRefus(motifDe(e)),
+    )
+    return () => {
+      vivant = false
+    }
+  }, [])
+  const voter = async (sujet: string) => {
+    if (busy) return
+    setBusy(true)
+    setRefus('')
+    try {
+      setLu(await api.campagne.invasion.voter(sujet))
+      onVote()
+    } catch (e) {
+      setRefus(motifDe(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (choisir && lu) {
+    const admis = lu.admis.flatMap(c => sujetParCle(c) ?? []) as Sujet[]
+    return (
+      <FeuilleDuChoix
+        categoriesJouables={[]}
+        sujets={admis}
+        categories={[]}
+        sujet={null}
+        seulementLesSujets={{ titre: 'Le thème de demain', geste: 'Proposer' }}
+        onChoisir={(_, sujet) => sujet && void voter(sujet)}
+        onFermer={() => setChoisir(false)}
+      />
+    )
+  }
+  const peut = !!lu?.peutVoter
+  return (
+    <Feuille
+      titre={TITRES_DES_VOLETS.demain}
+      onFermer={onFermer}
+      className="inv-feuille"
+      pied={
+        lu && (
+          // Sans voix, le geste éteint dit quoi faire — sans l'or d'un geste qui part, comme « Il te manque… » sur la fiche.
+          <button
+            type="button"
+            className={'btn btn-block' + (peut ? ' btn-primary' : '')}
+            aria-disabled={!peut || busy || lu.admis.length === 0 || undefined}
+            onClick={() => peut && !busy && lu.admis.length > 0 && setChoisir(true)}
+          >
+            <Icon name={peut ? 'plus' : 'swords'} />
+            {peut ? (lu.sienne ? 'Proposer un autre thème' : 'Proposer un thème') : 'Mène un assaut pour voter'}
+          </button>
+        )
+      }
+    >
+      <div className="inv-demain">
+        <p className="small muted">
+          {`Chacun a une voix, jusqu’à minuit. Le thème le plus rallié devient le front de la bataille ${lu ? `du ${jourEnToutesLettres(lu.jour)}` : 'de demain'} ; son lieu se fixe à minuit, sur l’ennemi le plus fort du front. Jauge pleine : tout y tombe à +50 % d’un coup.`}
+        </p>
+        {refus && (
+          <p className="error" role="alert">
+            {refus}
+          </p>
+        )}
+        {!lu ? (
+          !refus && <p className="muted inv-attente">Chargement…</p>
+        ) : lu.propositions.length === 0 ? (
+          <p className="card small">Aucun thème proposé pour l’instant : le premier sera peut-être le tien.</p>
+        ) : (
+          <ol className="inv-propositions">
+            {lu.propositions.map(p => (
+              <li key={p.sujet} className={p.sienne ? 'inv-moi' : undefined}>
+                <span className="inv-proposition-icone" aria-hidden="true">
+                  <Icon name={iconeDuFront(p.sujet)} />
+                </span>
+                <span className="inv-proposition-corps">
+                  <b>{nomDuSujet(p.sujet)}</b>
+                  <span className="small muted">
+                    <AvatarEnLigne de={p.par} /> {`${p.par.prenom} · ${p.voix} voix`}
+                  </span>
+                </span>
+                {p.sienne ? (
+                  <span className="inv-pastille or">
+                    <Icon name="check" />
+                    Ta voix
+                  </span>
+                ) : peut ? (
+                  <button type="button" className="btn btn-small" aria-disabled={busy || undefined} onClick={() => void voter(p.sujet)}>
+                    Rallier
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </Feuille>
   )
 }
 
@@ -825,7 +973,7 @@ function LesFronts({ vue, onOuvrir }: { vue: VueDeLInvasion; onOuvrir: (cle: str
     <section className="inv-fronts" aria-label="Les territoires au front">
       {fronts.length === 0 && <p className="muted">Aucun front ouvert en ce moment.</p>}
       {fronts.map(t => (
-        <LigneDeFront key={t.cle} t={t} onOuvrir={() => onOuvrir(t.cle)} />
+        <LigneDeFront key={t.cle} t={t} bataille={batailleSur(vue, t.cle)} onOuvrir={() => onOuvrir(t.cle)} />
       ))}
     </section>
   )
@@ -1025,15 +1173,6 @@ function TableauDHonneur({ t, moi, titre, dansUneCarte = false }: { t: Territoir
   )
 }
 
-/** Ce que dit un appel du Général : son nom, ou ceux des Généraux s'ils sont deux (« Appel du Général Ben »). */
-function appelDuGeneral(generaux: readonly ResistantVu[]): string {
-  if (generaux.length === 0) return 'Appel du Général'
-  return `${generaux.length > 1 ? 'Appel des Généraux' : 'Appel du Général'} ${enUneListe(generaux.map(g => g.prenom))}`
-}
-
-/** Les Généraux d'appels, une fois chacun. */
-const generauxDe = (appeles: readonly TerritoireVu[]): ResistantVu[] => [...new Map(appeles.flatMap(t => (t.appelePar ? [[t.appelePar.id, t.appelePar] as const] : []))).values()]
-
 // ── La chronique ──────────────────────────────────────────────────────────
 
 
@@ -1057,8 +1196,7 @@ function useLecture<T>(lire: () => Promise<T>): { lu: T | null; refus: string } 
 
 /**
  * La chronique de la saison (`ChroniqueDeLaSaison`) : ses derniers faits
- * d'armes — qui a libéré quoi, les brèches, les escouades, les appels du
- * Général, le coup du jour, le vaisseau-mère, le butin —, sa propre ligne
+ * d'armes — qui a libéré quoi, les brèches, les escouades, le coup du jour, le vaisseau-mère, le butin —, sa propre ligne
  * sur l'or pâle ; puis toute la saison dans une feuille, jour par jour.
  */
 function ChroniqueDeLInvasion() {
@@ -1106,7 +1244,7 @@ const NOM_DE_L_OBJET_EN_TETE: Record<ObjetDuButin, string> = { fond: 'Le fond', 
 
 /** Un fait d'armes en une ligne : qui, ce qu'il a fait, où — et quand, hors de la feuille qui range déjà par jour. */
 function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu; moi: string; maintenant: number; sansQuand?: boolean }) {
-  const quis: ResistantVu[] = e.sorte === 'escouade' ? e.quis : 'qui' in e ? [e.qui] : []
+  const quis: ResistantVu[] = e.sorte === 'escouade' || e.sorte === 'bataille-gagnee' ? e.quis : e.sorte === 'bataille' ? (e.general ? [e.general] : []) : 'qui' in e ? [e.qui] : []
   const sien = quis.some(q => q.id === moi)
   let icone: IconName
   let texte: ReactNode
@@ -1140,16 +1278,6 @@ function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu;
         </>
       )
       break
-    case 'appel':
-      icone = 'megaphone'
-      texte = (
-        <>
-          {'Le Général '}
-          <b>{e.qui.prenom}</b>
-          {` appelle sur ${dansUnePhrase(nomDe(e.territoire))} pour le ${jourEnToutesLettres(e.jour)}`}
-        </>
-      )
-      break
     case 'coup-du-jour':
       icone = 'star'
       texte = (
@@ -1159,6 +1287,29 @@ function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu;
           {` a repris ${e.repris} d’emprise sur ${dansUnePhrase(nomDe(e.territoire))}`}
         </>
       )
+      break
+    case 'bataille':
+      icone = 'swords'
+      texte = (
+        <>
+          {`${laBatailleDe(e.territoire)} · ${nomDuSujet(e.sujet)}`}
+          {e.general && (
+            <>
+              {' · le Général du jour : '}
+              <b>{e.general.prenom}</b>
+            </>
+          )}
+        </>
+      )
+      break
+    case 'bataille-gagnee':
+      icone = 'swords'
+      texte = <b>{`${laBatailleDe(e.territoire)} : gagnée ! Tout est tombé à +50 %`}</b>
+      break
+    case 'bataille-tenue':
+      // Jamais « la bataille de Léa est perdue » : ce sont les Amnésiens qui ont tenu.
+      icone = 'shield'
+      texte = `Les Amnésiens ont tenu ${dansUnePhrase(nomDe(e.territoire))}`
       break
     case 'vaisseau-ouvert':
       icone = 'sparkles'
@@ -1588,11 +1739,12 @@ function SesAssauts({ vue }: { vue: VueDeLInvasion }) {
 }
 
 /** Un front en ligne, sa figure devant : la liste nomme ce que la carte montre. */
-function LigneDeFront({ t, onOuvrir }: { t: TerritoireVu; onOuvrir: () => void }) {
+function LigneDeFront({ t, bataille, onOuvrir }: { t: TerritoireVu; bataille: BatailleVue | null; onOuvrir: () => void }) {
   const x = territoire(t.cle)!
   const signes = [`Anneau ${x.anneau}`, difficulteDuMelange(regleDeLAnneau(x.anneau).melange)]
-  if (x.bastion) signes.push(t.escouade ? `escouade ${t.escouade.reussis.length} sur ${ESCOUADE.resistants}` : 'bastion')
-  if (t.appele) signes.push('appel +50 %')
+  // La bataille d'abord : c'est là qu'on se retrouve aujourd'hui — la liste est le chemin du clavier et du lecteur d'écran.
+  if (bataille) signes.unshift(`Bataille +50 % · ${bataille.justes} sur ${bataille.objectif}`)
+  if (x.bastion && !bataille) signes.push(t.escouade ? `escouade ${t.escouade.reussis.length} sur ${ESCOUADE.resistants}` : 'bastion')
   if (t.breches.length > 0) signes.push('brèche ×2')
   if (t.resistantsDuJour > 0) signes.push(`${t.resistantsDuJour} aujourd’hui`)
   return (
@@ -1730,8 +1882,12 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   const enCours = vue.enCours?.question ? vue.enCours : null
   const ici = enCours?.territoire === cle ? enCours : null
   const ailleurs = enCours && !ici ? enCours : null
-  // L'assaut laissé ici reprend son front ; sinon celui d'une brèche ouverte, qui double tout. Il survit aux détails.
-  const [front, setFront] = useState(() => ici?.front ?? t.breches[0]?.front ?? x.fronts[0])
+  // La bataille du jour, si elle se livre ici : son front se pose en premier, choisi d'office ; les autres se serrent.
+  const bataille = batailleSur(vue, cle)
+  const autres = bataille ? x.fronts.filter(f => f !== bataille.sujet) : x.fronts
+  // L'assaut laissé ici reprend son front ; sinon le front de la bataille, ou celui d'une brèche ouverte, qui double tout.
+  // Il survit aux détails.
+  const [front, setFront] = useState(() => ici?.front ?? bataille?.sujet ?? t.breches[0]?.front ?? x.fronts[0])
   const { faits, parJour, prix, solde } = vue.assautsDuJour
   const reste = Math.max(0, parJour - faits)
   const empeche = !vue.ouverte
@@ -1759,6 +1915,8 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </span>
         <span className="inv-jauge inv-jauge-grande" aria-hidden="true">
           <i style={{ width: `${pourcent(t)}%` }} />
+          {/* La jauge de la bataille, d'or, sur la barre d'emprise : ce qui tombera à minuit si elle se remplit. */}
+          {bataille && <i className="inv-jauge-bataille" style={{ width: `${Math.min(100, Math.round((100 * bataille.justes) / Math.max(1, bataille.objectif)))}%` }} />}
         </span>
         <b className="inv-fiche-pct">
           {`${pourcent(t)} %`}
@@ -1766,34 +1924,54 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </b>
       </div>
       <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
-      <fieldset className="inv-choix">
+      <fieldset className={'inv-choix' + (bataille ? ' inv-choix-bataille' : '')}>
         <legend className="label">Choisis ton front</legend>
-        {x.fronts.map(f => {
-          const b = t.breches.find(y => y.front === f)
-          const verrouille = !!ici && ici.front !== f
-          return (
-            <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '')}>
-              <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
-              <span className="inv-choix-icone" aria-hidden="true">
-                <Icon name={iconeDuFront(f)} />
-              </span>
-              <b className="inv-choix-nom">{nomDuFront(f)}</b>
-              {ici?.front === f && (
-                <span className="inv-pastille or">
-                  <Icon name="play" />
-                  En cours
+        {(() => {
+          const unFront = (f: string, serre: boolean) => {
+            const b = t.breches.find(y => y.front === f)
+            const verrouille = !!ici && ici.front !== f
+            const deBataille = bataille?.sujet === f
+            return (
+              <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '') + (serre ? ' serre' : '') + (serre && (b || ici?.front === f) ? ' marque' : '') + (deBataille ? ' de-bataille' : '')}>
+                <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
+                <span className="inv-choix-icone" aria-hidden="true">
+                  <Icon name={iconeDuFront(f)} />
                 </span>
-              )}
-              {b && (
-                <span className="inv-pastille or">
-                  {b.par && <AvatarEnLigne de={b.par} />}
-                  {'×2'}
-                  <span className="sr-only">{`, brèche${b.par ? ` de ${b.par.prenom}` : ''} ${jusquaLHeure(b.jusqua, vue.maintenant)}`}</span>
-                </span>
-              )}
-            </label>
+                {/* Serré, le front d'un pays se dit court : « Chine », pas « La Chine » coupé en « L… ». */}
+                <b className="inv-choix-nom">{serre && f === x.cle ? x.court : nomDuFront(f)}</b>
+                {deBataille && (
+                  <span className="inv-pastille or">
+                    <Icon name="swords" />
+                    {'+50 %'}
+                    <span className="sr-only">, le front de la bataille du jour, facile à moyen</span>
+                  </span>
+                )}
+                {ici?.front === f && (
+                  <span className="inv-pastille or">
+                    <Icon name="play" />
+                    {serre ? <span className="sr-only">En cours</span> : 'En cours'}
+                  </span>
+                )}
+                {b && (
+                  <span className="inv-pastille or">
+                    {b.par && !serre && <AvatarEnLigne de={b.par} />}
+                    {'×2'}
+                    <span className="sr-only">{`, brèche${b.par ? ` de ${b.par.prenom}` : ''} ${jusquaLHeure(b.jusqua, vue.maintenant)}`}</span>
+                  </span>
+                )}
+              </label>
+            )
+          }
+          // Le jour de la bataille, son front en grand, les autres serrés sur une rangée : la fiche tient sans défiler.
+          return bataille ? (
+            <>
+              {unFront(bataille.sujet, false)}
+              <div className="inv-choix-serres">{autres.map(f => unFront(f, true))}</div>
+            </>
+          ) : (
+            x.fronts.map(f => unFront(f, false))
           )
-        })}
+        })()}
       </fieldset>
       {erreur && (
         <p className="error" role="alert">
@@ -1856,8 +2034,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
 const enConfettis = (n: number) => `🎊 ${formatNumber(n)}`
 
 /**
- * Ce qui porte un front, en pastilles qu'on lit d'un coup d'œil : l'appel du
- * Général (+50 %), le tir groupé du jour (combien y sont passés, sur trois,
+ * Ce qui porte un front, en pastilles qu'on lit d'un coup d'œil : le tir groupé du jour (combien y sont passés, sur trois,
  * puis +25 %), l'escouade d'un bastion. Chacune se dit en entier à l'oreille,
  * et se touche : elle ouvre les détails, où sa phrase l'explique.
  */
@@ -1865,15 +2042,15 @@ function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: Te
   const x = territoire(t.cle)!
   const groupe = t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE
   const e = t.escouade
+  const bataille = batailleSur(vue, t.cle)
   return (
     <ul className="inv-pastilles">
-      {t.appele && (
+      {bataille && (
         <li>
           <button type="button" className="inv-pastille or" onClick={onInfos}>
-            <Icon name="megaphone" />
-            {t.appelePar && <AvatarEnLigne de={t.appelePar} />}
-            {'+50 %'}
-            <span className="sr-only">{`, ${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} aujourd’hui`}</span>
+            <Icon name="swords" />
+            {`Bataille +50 % · ${bataille.justes}/${bataille.objectif}`}
+            <span className="sr-only">{`, ${bataille.justes} bonnes réponses sur ${bataille.objectif} : tout ce qui tombe ici attend minuit`}</span>
           </button>
         </li>
       )}
@@ -1885,7 +2062,8 @@ function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: Te
           <span className="sr-only">{`, ${phraseDuTirGroupe(t.resistantsDuJour)}`}</span>
         </button>
       </li>
-      {x.bastion && (
+      {/* Le jour de la bataille, elle tient lieu d'escouade : la pastille de l'escouade se tait. */}
+      {x.bastion && !bataille && (
         <li>
           <button type="button" className="inv-pastille inv-pastille-escouade" onClick={onInfos}>
             <Icon name="shield" />
@@ -1902,13 +2080,14 @@ function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: Te
 
 /**
  * Le « i » d'un territoire : tout ce que la fiche tait, une ligne et son
- * icône chacun — qui le tient et son emprise exacte, l'appel, le tir groupé,
+ * icône chacun — qui le tient et son emprise exacte, le tir groupé,
  * les brèches, l'assaut et ce que vaut une bonne réponse, la riposte, ce que
  * sa libération ouvre, l'escouade d'un bastion, qui le repousse. Ici, la
  * fiche peut défiler : on est venu lire.
  */
 function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: TerritoireVu; onRetour: () => void }) {
   const x = territoire(t.cle)!
+  const bataille = batailleSur(vue, t.cle)
   const difficulte = difficulteDuMelange(regleDeLAnneau(x.anneau).melange)
   const ouvre = voisinsDe(t.cle).filter(v => {
     const w = vue.territoires.find(y => y.cle === v)
@@ -1918,10 +2097,12 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
     <>
       <JaugeDEmprise t={t} titre={x.cle === VAISSEAU ? 'Le vaisseau-mère' : x.bastion ? 'Un Colosse le tient' : 'Les Amnésiens le tiennent'} />
       <ul className="inv-infos">
-        {t.appele && (
+        {bataille && (
           <li className="or">
-            <Icon name="megaphone" />
-            <span>{`${appelDuGeneral(t.appelePar ? [t.appelePar] : [])} : +50 % aujourd’hui ici.`}</span>
+            <Icon name="swords" />
+            <span>
+              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : ''}. Tout ce qui tombe ici aujourd’hui attend minuit ; ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} résistants, et tout tombe d’un coup à +50 %. Sinon, tout tombe tel quel : rien ne se perd.`}
+            </span>
           </li>
         )}
         <li className={t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE ? 'or' : undefined}>
@@ -1954,7 +2135,7 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
           </li>
         )}
       </ul>
-      {x.bastion && <EscouadeVue t={t} maintenant={vue.maintenant} />}
+      {x.bastion && !bataille && <EscouadeVue t={t} maintenant={vue.maintenant} />}
       <TableauDHonneur t={t} moi={vue.moi} titre="Ils le repoussent" />
       <button type="button" className="btn btn-block" onClick={onRetour}>
         <Icon name="swords" />
@@ -2085,7 +2266,9 @@ function EcranDeLAssaut({
                 <>
                   <span className="big">{gain.enAttente ? `🎊 ${emprise(gain.valeur)}` : `🎊 −${emprise(gain.valeur)}`}</span>
                   <p>
-                    {gain.enAttente ? `Juste ! ${emprise(gain.valeur)} d’emprise attendent l’escouade (${gain.texte})` : `Juste ! −${emprise(gain.valeur)} d’emprise (${gain.texte})`}
+                    {gain.enAttente
+                      ? `Juste ! ${emprise(gain.valeur)} d’emprise attendent ${gain.minuit ? 'minuit et la bataille' : 'l’escouade'} (${gain.texte})`
+                      : `Juste ! −${emprise(gain.valeur)} d’emprise (${gain.texte})`}
                     {r.xp > 0 ? ` · +${r.xp} XP` : ''}
                   </p>
                   <GerbeDeJuste />
@@ -2166,7 +2349,9 @@ function FinDeLAssaut({
   const s = a.justes > 1 ? 's' : ''
   const perdu = d ? Math.round(d.base + d.bonus + d.reussi + d.tirGroupe - d.enAttente - d.tombe) : 0
   // Le plus fort bonus du front, nommé : ils ne s'additionnent pas.
-  const nomDuBonus = fin.avant?.breches.some(b => b.front === a.front) ? 'La brèche ×2' : fin.avant?.appele ? 'L’appel du Général +50 %' : 'L’escouade complète ×1,5'
+  const nomDuBonus = fin.avant?.breches.some(b => b.front === a.front) ? 'La brèche ×2' : 'L’escouade complète ×1,5'
+  // Mené sur le lieu de la bataille du jour : tout ce qu'il a repris tombera à minuit, +50 % si la jauge est pleine.
+  const bataille = batailleSur(vue, a.territoire)
   return (
     <div className="player-shell campagne inv-page">
       <header className="fin-tete inv-fin-tete">
@@ -2177,10 +2362,18 @@ function FinDeLAssaut({
       </header>
       {d && (
         <section className="card inv-detail" aria-label="Ce que l’assaut a repris">
-          <div className="inv-detail-total">
-            <b>{`−${emprise(Math.round(d.tombe))}`}</b>
-            <span>d’emprise reprise aux Amnésiens</span>
-          </div>
+          {/* Tout ce qu'il a repris attend — minuit, ou l'escouade — : « −0 » ne dirait rien de ce qu'il a fait. */}
+          {d.tombe < 0.5 && d.enAttente > 0 ? (
+            <div className="inv-detail-total">
+              <b>{emprise(Math.round(d.enAttente))}</b>
+              <span>{bataille ? 'd’emprise tombera à minuit, +50 % si la jauge est pleine' : 'd’emprise attend l’escouade'}</span>
+            </div>
+          ) : (
+            <div className="inv-detail-total">
+              <b>{`−${emprise(Math.round(d.tombe))}`}</b>
+              <span>d’emprise reprise aux Amnésiens</span>
+            </div>
+          )}
           {apres && <JaugeDEmprise t={apres} avant={fin.avant} titre="Emprise" />}
           <dl className="inv-postes">
             <dt>{`${a.justes} bonne${s} réponse${s}`}</dt>
@@ -2205,7 +2398,7 @@ function FinDeLAssaut({
             )}
             {d.enAttente > 0 && (
               <>
-                <dt>En attente de l’escouade</dt>
+                <dt>{bataille ? 'Tombera à minuit · +50 % si la jauge est pleine' : 'En attente de l’escouade'}</dt>
                 <dd>{emprise(Math.round(d.enAttente))}</dd>
               </>
             )}
@@ -2217,6 +2410,12 @@ function FinDeLAssaut({
               </>
             )}
           </dl>
+          {bataille && d.enAttente > 0 && (
+            <p className="small inv-detail-bataille">
+              <Icon name="swords" />
+              {` ${laBatailleDe(a.territoire)} · ${bataille.justes} bonnes réponses sur ${bataille.objectif}`}
+            </p>
+          )}
           {apres && !libereIci && <p className="small muted">{phraseDuTirGroupe(apres.resistantsDuJour)}</p>}
         </section>
       )}
@@ -2260,92 +2459,6 @@ function FinDeLAssaut({
         <button type="button" className="btn btn-ghost btn-block" onClick={onCorrection}>
           Mes réponses
         </button>
-      )}
-    </div>
-  )
-}
-
-// ── L'appel du Général ────────────────────────────────────────────────────
-
-/**
- * Le Général — il tient les douze maîtres — appelle deux territoires pour le
- * lendemain : tout le monde y fera +50 %. Un front que personne ne touche se
- * signale avant sa riposte.
- */
-function EcranDeLAppel({
-  vue,
-  busy,
-  erreur,
-  onRetour,
-  onAppeler,
-}: {
-  vue: VueDeLInvasion
-  busy: boolean
-  erreur: string
-  onRetour: () => void
-  onAppeler: (territoires: string[]) => void
-}) {
-  const deja = vue.appelsDeDemain
-  const restants = Math.max(0, APPELS_PAR_JOUR - deja.length)
-  const [choisis, setChoisis] = useState<string[]>([])
-  const candidats = frontsDe(vue).filter(t => !deja.includes(t.cle))
-  const basculer = (cle: string) =>
-    setChoisis(c => (c.includes(cle) ? c.filter(y => y !== cle) : c.length < restants ? [...c, cle] : [...c.slice(1), cle]))
-  const signe = (t: TerritoireVu): string => {
-    if (t.escouade) return `escouade ${t.escouade.reussis.length} sur ${ESCOUADE.resistants}`
-    if (t.resistantsDuJour > 0) return `${t.resistantsDuJour} résistant${t.resistantsDuJour > 1 ? 's' : ''} aujourd’hui`
-    if (t.toucheLe === null) return 'personne encore'
-    const heures = Math.floor((vue.maintenant - t.toucheLe) / 3_600_000)
-    return heures >= 24 ? `personne depuis ${heures} h` : 'touché hier'
-  }
-  return (
-    <div className="player-shell campagne inv-page">
-      <Sortie vers="La carte" href={PAGE_DE_L_INVASION} onClick={onRetour} />
-      <header className="inv-tete">
-        <span className="label">Le Général · les douze maîtres</span>
-        <h1>L’appel de demain</h1>
-        <p className="muted">
-          {restants > 0
-            ? `Choisis ${restants > 1 ? 'deux territoires' : 'un territoire'} : demain, tout le monde y fera +50 % de dégâts.`
-            : 'Les deux appels de demain sont posés : demain, tout le monde y fera +50 % de dégâts.'}
-        </p>
-      </header>
-      {deja.length > 0 && <p className="card small">{`Déjà appelés pour demain : ${enUneListe(deja.map(c => dansUnePhrase(nomDe(c))))}.`}</p>}
-      {restants > 0 && (
-        <div className="inv-fronts" role="group" aria-label="Les territoires au front">
-          {candidats.map(t => (
-            <button key={t.cle} type="button" className="inv-ligne" aria-pressed={choisis.includes(t.cle)} onClick={() => basculer(t.cle)}>
-              <span className="inv-coche" aria-hidden="true">
-                {choisis.includes(t.cle) && <Icon name="check" />}
-              </span>
-              <span className="inv-ligne-corps">
-                <b>{nomDe(t.cle)}</b>
-                <span className="inv-ligne-signes">{signe(t)}</span>
-              </span>
-              <span className="inv-ligne-pct">{`${pourcent(t)} %`}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="small muted">Un front que personne n’attaque ni aujourd’hui ni demain regagne 5 % d’emprise la nuit d’après. Un territoire libéré ne se perd jamais.</p>
-      {erreur && (
-        <p className="error" role="alert">
-          {erreur}
-        </p>
-      )}
-      {restants > 0 && (
-        <SousLePouce>
-          <button
-            type="button"
-            className="btn btn-primary btn-big btn-block"
-            aria-disabled={busy || choisis.length === 0 || undefined}
-            onClick={() => choisis.length > 0 && !busy && onAppeler(choisis)}
-          >
-            <Icon name="megaphone" />
-            {/* Ses territoires se lisent cochés au-dessus : « l'Amérique du Sud et la Russie » ne tiendrait pas dans un gros bouton. */}
-            {choisis.length === 0 ? 'Choisis où appeler' : 'Lancer l’appel'}
-          </button>
-        </SousLePouce>
       )}
     </div>
   )
