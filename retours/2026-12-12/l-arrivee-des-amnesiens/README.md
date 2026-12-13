@@ -77,4 +77,14 @@ Le 12 décembre 2026, une semaine avant la saison 1 (du 19 décembre au 3 janvie
 - Décidé : elle se joue sur l'accueil, à la première ouverture pendant la
   saison, passable d'un toucher.
 - Le son, coupé par défaut : des voix de synthèse et une musique pour la
-  vidéo à partager.
+  vidéo à partager — elle est tournée sans son (ci-dessous).
+
+## La vidéo à partager
+
+Le 13 décembre 2026 : `server/scripts/film-de-l-arrivee.ts` filme la vraie
+animation de l’accueil, image par image — elle est une fonction du temps,
+chaque image se pose à son instant exact —, et `ffmpeg` la monte : 39,5 s,
+1080 × 1920, trente images par seconde, un MP4 (H.264) de 13 Mo, sans son,
+« Passer » non filmé, la dernière image tenue deux secondes et demie. La
+figurante est Léa 🦊. Le fichier n’est pas gardé dans le dépôt : le script
+le refait (`export/invasion/l-arrivee-des-amnesiens.mp4`).
