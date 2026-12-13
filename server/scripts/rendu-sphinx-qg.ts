@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
 import { laPieceDe } from '../test/passeur'
 import { ProfileStore } from '../src/auth/profiles'
-import { enigmesDuSphinx, type Enigme } from '../src/core/sphinx'
+import { ORDRE_DU_SPHINX, enigmesDuSphinx, type Enigme } from '../src/core/sphinx'
 
 const Database = createRequire(import.meta.url)('better-sqlite3')
 const ici = path.dirname(fileURLToPath(import.meta.url))
@@ -208,6 +208,89 @@ for (const ecran of ECRANS) {
     await page.evaluate('window.scrollTo(0, 0)')
     await photo(page, ecran, 'le-rail')
   }
+  await ctx.close()
+}
+
+// ── Les trois énigmes (le 13 décembre 2026, « Fais le QG de la manche ») ───
+//
+// Deux manches inventées, écrites en base après les photos d'avant — la réponse du n° 32 lue — : la première résolue,
+// le Divin du moment, sept membres et ce que l'album en a rattrapé ; la seconde en cours depuis hier, une énigme en jeu,
+// une trouvée, une qui attend son premier membre. Les mêmes trois pièces de la maquette — les seules que ces photos
+// montrent — servent aux deux : la page compte chaque manche à part.
+{
+  const d = db()
+  try {
+    const hier = jourDe(AUJOURDHUI - JOUR_MS)
+    const ilYA = (jours: number) => AUJOURDHUI - jours * JOUR_MS
+    d.prepare(`INSERT INTO sphinx_manches (rang, ouverte, ouverte_le, close_le, issue, divin, mot) VALUES (1, ?, ?, ?, 'resolue', ?, 0)`).run(jourDe(ilYA(9)), ilYA(9), ilYA(6), ORDRE_DU_SPHINX[0])
+    d.prepare(`INSERT INTO sphinx_manches (rang, ouverte, ouverte_le) VALUES (2, ?, ?)`).run(hier, ilYA(1))
+    const enigme = d.prepare(`INSERT INTO sphinx_manche_enigmes (id, manche, place, generation, enigme, recue, recue_le, close_le, issue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    enigme.run(100, 1, 0, 0, '211', jourDe(ilYA(9)), ilYA(9), ilYA(7), 'resolue')
+    enigme.run(110, 1, 1, 0, '146', jourDe(ilYA(9)), ilYA(9), ilYA(6), 'resolue')
+    enigme.run(120, 1, 2, 0, '32', jourDe(ilYA(8)), ilYA(8), ilYA(6), 'resolue')
+    enigme.run(200, 2, 0, 0, '146', hier, ilYA(1), null, null)
+    enigme.run(210, 2, 1, 0, '32', hier, ilYA(1), AUJOURDHUI - 3_600_000, 'resolue')
+    enigme.run(220, 2, 2, 0, '211', null, null, null, null)
+    const ligne = d.prepare(`INSERT INTO profile_sphinx (profile_id, jour, enigme, divin, etat, essais, reponses, proposee_le, close_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const tente = (n: number) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ texte: `essai ${i}`, lue: `essai ${i}`, verdict: 'faux', le: ilYA(1) })))
+    const membres: [number, string, string, string, number][] = [
+      // manche, part (son identifiant), joueur, état, réponses fausses
+      [1, '100', 'lea', 'resolue', 1],
+      [1, '100', 'tom', 'resolue', 2],
+      [1, '110', 'sofia', 'resolue', 0],
+      [1, '110', 'hugo', 'resolue', 3],
+      [1, '110', 'marc', 'resolue', 1],
+      [1, '120', 'ines', 'resolue', 0],
+      [1, '120', 'paul', 'resolue', 2],
+      [2, '200', 'lea', 'proposee', 2],
+      [2, '200', 'zoe', 'proposee', 1],
+      [2, '200', 'yanis', 'proposee', 0],
+      [2, '210', 'tom', 'resolue', 1],
+      [2, '210', 'sofia', 'resolue', 0],
+    ]
+    const pieceDeLaPart = new Map([['100', '211'], ['110', '146'], ['120', '32'], ['200', '146'], ['210', '32']])
+    for (const [rang, id, login, etat, fausses] of membres) {
+      const close = etat === 'resolue' ? ilYA(rang === 1 ? 6 : 0) : null
+      ligne.run(idDe(login), `part:${rang}:${id}`, pieceDeLaPart.get(id)!, ORDRE_DU_SPHINX[0], etat, fausses, tente(fausses), ilYA(rang === 1 ? 9 : 1), close)
+      ligne.run(idDe(login), `manche:${rang}`, '', ORDRE_DU_SPHINX[0], rang === 1 ? 'resolue' : 'proposee', 0, '[]', ilYA(rang === 1 ? 9 : 1), rang === 1 ? ilYA(6) : null)
+    }
+    // Ce que l'album a rattrapé de la première : Nina en a trouvé deux et perdu une.
+    ligne.run(idDe('nina'), 'rattrapage:1:0', '211', ORDRE_DU_SPHINX[0], 'resolue', 1, '[]', ilYA(3), ilYA(3))
+    ligne.run(idDe('nina'), 'rattrapage:1:1', '146', ORDRE_DU_SPHINX[0], 'perdue', 3, '[]', ilYA(3), ilYA(3))
+    ligne.run(idDe('nina'), 'rattrapage:1:2', '32', ORDRE_DU_SPHINX[0], 'resolue', 1, '[]', ilYA(3), ilYA(3))
+  } finally {
+    d.close()
+  }
+}
+
+for (const ecran of ECRANS) {
+  const ctx = await navigateur.newContext({
+    viewport: { width: ecran.w, height: ecran.h },
+    deviceScaleFactor: ecran.telephone ? 2 : 1,
+    isMobile: ecran.telephone,
+    hasTouch: ecran.telephone,
+  })
+  const [cle, valeur] = adminAvecProfil.split('=')
+  await ctx.addCookies([{ name: cle, value: valeur, url: banc.url }])
+  const page = await ctx.newPage()
+  page.on('pageerror', (e: Error) => ratees.push(`erreur dans la page : ${e.message}`))
+  await page.goto(`${banc.url}/admin#sphinx`)
+  await page.waitForSelector('#sphinx-manche', { timeout: 30000 })
+  await page.waitForTimeout(600)
+  await page.locator('#sphinx-manche').scrollIntoViewIfNeeded()
+  await photo(page, ecran, 'la-manche')
+  await page.locator('.qg-carte:has(#sphinx-manche) table').scrollIntoViewIfNeeded()
+  await photo(page, ecran, 'ses-enigmes')
+  // Le titre en haut de l'écran, sous la barre collée : `scrollIntoViewIfNeeded` le croyait déjà en vue au téléphone.
+  await page.locator('#sphinx-manches').evaluate((h: any) => h.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await photo(page, ecran, 'les-manches')
+  // L'énigme en jeu : ses vers, et sa réponse qui attend sa fin.
+  const enJeu = page.locator('.qg-carte:has(#sphinx-manche) .qg-jouee', { hasText: 'n° 146' }).first()
+  if (ecran.telephone) await enJeu.tap()
+  else await enJeu.click()
+  await page.waitForSelector('.qg-sphinx-vers', { timeout: 30000 })
+  if (await page.locator('.qg-sphinx-voir').count()) ratees.push(`${ecran.nom} : « Voir la réponse » sur une énigme en jeu`)
+  await photo(page, ecran, 'en-jeu')
   await ctx.close()
 }
 

@@ -150,6 +150,7 @@ import {
   type Changement,
   type EnigmeLue,
   type EtatDeLaManche,
+  type LignesDesManchesAuQg,
   type MancheLue,
   type PartDUnMembre,
   type TentativeLue,
@@ -950,32 +951,35 @@ const LECTURE_DES_MANCHES_RESOLUES = `SELECT rang, divin, mot FROM sphinx_manche
 const nulOuNombre = (x: unknown): number | null => (x === null || x === undefined ? null : Number(x))
 const nulOuTexte = (x: unknown): string | null => (x === null || x === undefined ? null : String(x))
 
+/** Une ligne de `sphinx_manches`. */
+const mancheLue = (r: Row): MancheLue => ({
+  rang: Number(r.rang),
+  ouverte: String(r.ouverte),
+  ouverteLe: Number(r.ouverte_le),
+  closeLe: nulOuNombre(r.close_le),
+  issue: r.issue === 'resolue' || r.issue === 'abandonnee' ? r.issue : null,
+  divin: nulOuTexte(r.divin),
+  mot: nulOuNombre(r.mot),
+})
+
+/** Une ligne de `sphinx_manche_enigmes`. */
+const enigmeDeLaMancheLue = (e: Row): EnigmeLue => ({
+  id: Number(e.id),
+  manche: Number(e.manche),
+  place: Number(e.place),
+  generation: Number(e.generation),
+  enigme: String(e.enigme),
+  recue: nulOuTexte(e.recue),
+  recueLe: nulOuNombre(e.recue_le),
+  closeLe: nulOuNombre(e.close_le),
+  issue: e.issue === 'resolue' || e.issue === 'changee' ? e.issue : null,
+  par: nulOuTexte(e.par),
+})
+
 /** La manche du moment telle que la base la garde, sans les pièces posées (`posees` vide : le Sphinx les tient à part). */
 function etatDeLaMancheLu(derniere: readonly Row[], enigmes: readonly Row[], lignes: readonly Row[], resolues: readonly Row[]): EtatDeLaManche {
-  const r = derniere[0]
-  const manche: MancheLue | null = r
-    ? {
-        rang: Number(r.rang),
-        ouverte: String(r.ouverte),
-        ouverteLe: Number(r.ouverte_le),
-        closeLe: nulOuNombre(r.close_le),
-        issue: r.issue === 'resolue' || r.issue === 'abandonnee' ? r.issue : null,
-        divin: nulOuTexte(r.divin),
-        mot: nulOuNombre(r.mot),
-      }
-    : null
-  const lues: EnigmeLue[] = enigmes.map(e => ({
-    id: Number(e.id),
-    manche: Number(e.manche),
-    place: Number(e.place),
-    generation: Number(e.generation),
-    enigme: String(e.enigme),
-    recue: nulOuTexte(e.recue),
-    recueLe: nulOuNombre(e.recue_le),
-    closeLe: nulOuNombre(e.close_le),
-    issue: e.issue === 'resolue' || e.issue === 'changee' ? e.issue : null,
-    par: nulOuTexte(e.par),
-  }))
+  const manche: MancheLue | null = derniere[0] ? mancheLue(derniere[0]) : null
+  const lues: EnigmeLue[] = enigmes.map(enigmeDeLaMancheLue)
   const parts: PartDUnMembre[] = lignes.map(l => {
     const jour = String(l.jour)
     let reponses: unknown = []
@@ -3608,8 +3612,12 @@ export class ProfileStore {
    * derniers jours, jour par jour ; le premier instant où chaque mot de chaque
    * Divin a été trouvé — la date d'une phrase reconstituée ; les profils
    * visités aujourd'hui — des habitués, sûrement — ; et les lignes du profil
-   * de l'administrateur, pour dire ce qu'il a déjà vu. Des comptes, et des
-   * identifiants qui ne quittent pas le serveur : aucune réponse n'y est,
+   * de l'administrateur, pour dire ce qu'il a déjà vu. Depuis le 13 décembre
+   * 2026, les trois énigmes du même lot : chaque manche, ses énigmes — une
+   * dizaine de lignes par manche —, et les lignes de leurs membres comptées par
+   * la base, jour par jour et état par état (`LignesDesManchesAuQg` : les parts,
+   * les lignes de la manche, les énigmes rattrapées dans l'album). Des comptes,
+   * et des identifiants qui ne quittent pas le serveur : aucune réponse n'y est,
    * aucune ligne d'un autre profil ne se décode. Les lignes `vue` ne sont pas
    * des visites.
    */
@@ -3619,8 +3627,11 @@ export class ProfileStore {
     premiersMots: { divin: string; mot: number; le: number }[]
     visitesDuJour: string[]
     siennes: LigneDuSphinx[]
+    manches: MancheLue[]
+    enigmesDesManches: EnigmeLue[]
+    lignesDesManches: LignesDesManchesAuQg[]
   }> {
-    const [parEnigme, parJour, premiers, duJour, siennes] = await this.client.batch(
+    const [parEnigme, parJour, premiers, duJour, siennes, manches, enigmes, lignes] = await this.client.batch(
       [
         // Les visites seules : ni une énigme comptée pour vue, ni une phrase lue ou annoncée (`LIGNES_A_PART_DU_SPHINX`), ni
         // les trois énigmes (`HORS_DES_VISITES`).
@@ -3630,6 +3641,17 @@ export class ProfileStore {
         'SELECT divin, mot, MIN(COALESCE(close_le, proposee_le)) AS le FROM profile_sphinx WHERE mot IS NOT NULL GROUP BY divin, mot',
         { sql: `SELECT profile_id FROM profile_sphinx WHERE jour = ? AND ${HORS_DES_VISITES}`, args: [aujourdhui] },
         profileId ? lectureDuSphinx(profileId) : 'SELECT 1 WHERE 0',
+        'SELECT rang, ouverte, ouverte_le, close_le, issue, divin, mot FROM sphinx_manches ORDER BY rang DESC',
+        'SELECT id, manche, place, generation, enigme, recue, recue_le, close_le, issue, par FROM sphinx_manche_enigmes ORDER BY manche, place, generation',
+        // Par l'index de leur jour (`idx_profile_sphinx_jour`), de `manche:` à `rattrapage;` — les parts au milieu —, comptées
+        // par la base : jamais une ligne par membre. Une colonne de réponses illisible compte zéro tentative plutôt que de
+        // faire tomber la page.
+        `SELECT jour, etat, COUNT(*) AS n, SUM(essais) AS essais,
+                SUM(CASE WHEN json_valid(reponses) THEN json_array_length(reponses) ELSE 0 END) AS tentatives
+           FROM profile_sphinx
+          WHERE jour >= 'manche:' AND jour < 'rattrapage;'
+            AND (jour < 'manche;' OR (jour >= 'part:' AND jour < 'part;') OR jour >= 'rattrapage:')
+          GROUP BY jour, etat`,
       ],
       'read',
     )
@@ -3639,6 +3661,15 @@ export class ProfileStore {
       premiersMots: premiers.rows.map(r => ({ divin: String(r.divin), mot: Number(r.mot), le: Number(r.le) })),
       visitesDuJour: duJour.rows.map(r => String(r.profile_id)),
       siennes: profileId ? lignesDuSphinxLues(siennes.rows) : [],
+      manches: manches.rows.map(mancheLue),
+      enigmesDesManches: enigmes.rows.map(enigmeDeLaMancheLue),
+      lignesDesManches: lignes.rows.map(r => ({
+        jour: String(r.jour),
+        etat: String(r.etat),
+        n: Number(r.n),
+        essais: Number(r.essais ?? 0),
+        tentatives: Number(r.tentatives ?? 0),
+      })),
     }
   }
 

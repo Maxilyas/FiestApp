@@ -20,6 +20,7 @@ import {
   jourDeLaManche,
   jourDuRattrapage,
   manchesManquees,
+  manchesPourLeQg,
   membresDe,
   motDeLaManche,
   ouvrirLaManche,
@@ -2582,13 +2583,23 @@ export class Sphinx {
       if (!parEnigme.has(l.enigme)) parEnigme.set(l.enigme, new Map())
       parEnigme.get(l.enigme)!.set(l.etat, l.n)
     }
+    // Les trois énigmes : les manches, et ce qui s'y joue en ce moment — sa réponse ne se lit pas ici.
+    const manches =
+      lu.manches.length > 0 || this.troisEnigmes
+        ? manchesPourLeQg(lu.manches, lu.enigmesDesManches, lu.lignesDesManches, n => this.enigme(n), cle => leDivin(cle)?.nom ?? '', aujourdhui)
+        : undefined
+    const enJeu = new Set((manches ?? []).flatMap(m => m.enigmes.filter(e => e.etat === 'en-jeu' || e.etat === 'attend').map(e => e.numero)))
+    const parManche = new Map(lu.enigmesDesManches.map(e => [e.enigme, e.manche]))
     const siennes = new Map<string, 'vue' | 'en-cours'>()
     // Celle qui l'attend, de quelque jour qu'elle date : une énigme attend sa fin.
     const enCours = visiteEnCours(lu.siennes, aujourdhui)
     for (const l of lu.siennes) {
       // Une phrase lue ou annoncée n'est pas une énigme ; une énigme comptée pour vue, si.
       if (l.etat === 'lue' || l.etat === 'annoncee') continue
-      if (!siennes.has(l.enigme)) siennes.set(l.enigme, 'vue')
+      // Sa part d'une énigme encore en jeu, ou une énigme qu'il rattrape dans son album : il y répond encore.
+      const ouverte = l.etat === 'proposee' && ((l.jour.startsWith('part:') && enJeu.has(l.enigme)) || l.jour.startsWith('rattrapage:'))
+      if (ouverte) siennes.set(l.enigme, 'en-cours')
+      else if (!siennes.has(l.enigme)) siennes.set(l.enigme, 'vue')
     }
     if (enCours && !estClose(enCours)) siennes.set(enCours.enigme, 'en-cours')
     const habitues = new Set([...(this.habitues.jour === aujourdhui ? this.habitues.ids : []), ...lu.visitesDuJour])
@@ -2618,8 +2629,11 @@ export class Sphinx {
           perdues: issues.get('perdue') ?? 0,
           chat: issues.get('abandonnee') ?? 0,
           aToi: siennes.get(e.numero) ?? null,
+          ...(parManche.has(e.numero) && { manche: parManche.get(e.numero) }),
+          ...(enJeu.has(e.numero) && { enJeu: true as const }),
         }
       }),
+      ...(manches && { manches }),
       profil: profileId !== null,
     }
   }
@@ -2629,8 +2643,11 @@ export class Sphinx {
    * celles que le profil de l'administrateur a vues — le Sphinx ne la lui
    * proposera jamais (`choisirLEnigme`). Sans profil, rien où la ranger : elle
    * ne part pas. Celle que le Sphinx lui pose en ce moment, de quelque jour
-   * qu'elle date, ne se lit pas ici — il y répondrait en la sachant. Une
-   * écriture à la fois par profil, comme ses gestes.
+   * qu'elle date, ne se lit pas ici — il y répondrait en la sachant —, ni une
+   * énigme qui se joue dans la manche (il pourrait la recevoir demain, ses
+   * places s'ouvrant chaque jour ; lue de la base, pas de la mémoire d'une
+   * minute), ni une qu'il rattrape dans son album. Une écriture à la fois par
+   * profil, comme ses gestes.
    */
   reponseAuQg(numero: string, profileId: string | null): Promise<ReponseDuSphinxAuQg | RefusDuSphinx> {
     const e = this.enigme(numero)
@@ -2644,8 +2661,14 @@ export class Sphinx {
     }
     const refus: RefusDuSphinx = { refus: 409, error: 'Le Sphinx te la pose en ce moment : réponds-lui, ou donne ta langue au chat, avant de lire sa réponse ici.' }
     return this.unALaFois(profileId, async () => {
-      const avant = await this.deps.profiles.visitesDuSphinx(profileId)
+      const [avant, etat] = await Promise.all([this.deps.profiles.visitesDuSphinx(profileId), this.deps.profiles.mancheDuSphinx()])
       if (laPose(avant)) return refus
+      if (etat.manche?.closeLe === null && etat.enigmes.some(x => x.enigme === numero && x.issue === null)) {
+        return { refus: 409, error: 'Elle se joue en ce moment dans une manche : sa réponse se lira ici une fois l’énigme close.' }
+      }
+      if (avant.some(l => l.jour.startsWith('rattrapage:') && l.etat === 'proposee' && l.enigme === numero)) {
+        return { refus: 409, error: 'Tu la rattrapes dans ton album : finis-la, ou vois le mot tout de suite, avant de lire sa réponse ici.' }
+      }
       const { lignes } = await this.deps.profiles.compterUneEnigmePourVue(profileId, numero, this.deps.maintenant())
       // Posée entre-temps par sa ligne des missions, d'un autre onglet : elle reste à lui, sans sa réponse.
       if (laPose(lignes)) return refus

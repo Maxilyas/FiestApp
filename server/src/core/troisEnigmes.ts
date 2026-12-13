@@ -16,6 +16,7 @@ import type { Difficulte, Enigme } from './sphinx'
 import { jourAvant, jourDe } from '../../../shared/jour'
 import { minuitDe } from '../../../shared/qg'
 import { ENIGMES_PAR_MANCHE, ESSAIS_PAR_HABITUE, JOURS_D_UNE_ENIGME } from '../../../shared/sphinx'
+import type { EnigmeDUneMancheAuQg, EtatDUneEnigmeDeManche, MancheAuQg } from '../../../shared/qgSphinx'
 
 /**
  * Les trois énigmes, allumées en ligne le 13 décembre 2026, leurs écrans et l'album faits (le choix du propriétaire :
@@ -427,6 +428,90 @@ export const dejaTentee = (parts: readonly PartDUnMembre[], id: number, lue: str
   membresDe(parts, id)
     .flatMap(p => p.tentatives)
     .find(t => t.lue === lue)
+
+// ── Au QG ───────────────────────────────────────────────────────────────────
+
+/**
+ * Les lignes des trois énigmes, comptées par la base pour le QG : un jour (`part:…`, `manche:…`, `rattrapage:…`), un
+ * état, combien de lignes, leurs réponses fausses et tout ce qu'elles ont tenté. Jamais une ligne par profil.
+ */
+export interface LignesDesManchesAuQg {
+  jour: string
+  etat: string
+  n: number
+  essais: number
+  tentatives: number
+}
+
+/**
+ * Les manches telles que le QG les montre (`PageDuSphinxAuQg.manches`), la plus récente d'abord : place par place,
+ * ce que chaque énigme est devenue et ses comptes — combien de membres, d'essais, de jours ; de la manche, ses membres,
+ * son Divin si elle a soufflé un mot — jamais le mot (invariant 21) —, et ce que l'album en a rattrapé. Rien d'un
+ * joueur : des comptes faits par la base. Une pièce que la réserve ne connaît plus se tait.
+ */
+export function manchesPourLeQg(
+  manches: readonly MancheLue[],
+  enigmes: readonly EnigmeLue[],
+  lignes: readonly LignesDesManchesAuQg[],
+  pieceDe: (numero: string) => Pick<Enigme, 'sorte' | 'difficulte'> | undefined,
+  nomDuDivin: (cle: string) => string,
+  aujourdhui: string,
+): MancheAuQg[] {
+  const parJour = new Map<string, { n: number; essais: number; tentatives: number; parEtat: Map<string, number> }>()
+  for (const l of lignes) {
+    const c = parJour.get(l.jour) ?? { n: 0, essais: 0, tentatives: 0, parEtat: new Map<string, number>() }
+    c.n += l.n
+    c.essais += l.essais
+    c.tentatives += l.tentatives
+    c.parEtat.set(l.etat, (c.parEtat.get(l.etat) ?? 0) + l.n)
+    parJour.set(l.jour, c)
+  }
+  return [...manches]
+    .sort((a, b) => b.rang - a.rang)
+    .map((m): MancheAuQg => {
+      const siennes = enigmes.filter(e => e.manche === m.rang).sort((a, b) => a.place - b.place || a.generation - b.generation)
+      const close = m.closeLe !== null
+      const decrites = siennes.flatMap((e): EnigmeDUneMancheAuQg[] => {
+        const piece = pieceDe(e.enigme)
+        if (!piece) return []
+        const c = parJour.get(jourDeLaPart(m.rang, e.id))
+        // Une énigme sans issue, la manche close : elle s'est arrêtée là — l'autre place a clos la manche sans mot.
+        const etat: EtatDUneEnigmeDeManche = e.issue ?? (close ? 'close' : e.recue === null ? 'attend' : 'en-jeu')
+        const echeance = echeanceDe(e)
+        return [
+          {
+            numero: e.enigme,
+            place: e.place + 1,
+            remplacement: e.generation,
+            sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
+            difficulte: piece.difficulte,
+            etat,
+            membres: c?.n ?? 0,
+            ...((etat === 'en-jeu' || etat === 'attend') && { places: placesOuvertes(debutDeLaPlace(siennes, e.place), m.ouverte, aujourdhui) }),
+            ...(etat === 'en-jeu' && echeance !== null && { joursRestants: Math.max(1, ecartDeJours(aujourdhui, jourDe(echeance))) }),
+            essais: c?.essais ?? 0,
+            tentatives: c?.tentatives ?? 0,
+          },
+        ]
+      })
+      const rattrapees = { trouvees: 0, perdues: 0 }
+      for (const [jour, c] of parJour) {
+        if (!jour.startsWith(`rattrapage:${m.rang}:`)) continue
+        rattrapees.trouvees += c.parEtat.get('resolue') ?? 0
+        rattrapees.perdues += c.parEtat.get('perdue') ?? 0
+      }
+      return {
+        rang: m.rang,
+        ouverte: m.ouverte,
+        close: m.closeLe,
+        issue: m.issue,
+        divin: m.issue === 'resolue' && m.divin ? { key: m.divin, nom: nomDuDivin(m.divin) } : null,
+        membres: parJour.get(jourDeLaManche(m.rang))?.n ?? 0,
+        enigmes: decrites,
+        rattrapees,
+      }
+    })
+}
 
 /** Les tentatives lues d'une colonne : un objet par réponse, tout autre chose se tait. */
 export function lireLesTentatives(brut: unknown): TentativeLue[] {

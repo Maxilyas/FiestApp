@@ -438,7 +438,7 @@ Les trois énigmes du Sphinx (le plan du 13 décembre 2026, `server/src/core/tro
 - **Colonnes clés** : `rang` (la clé, de 1 en 1), `ouverte` (le jour de Paris de son ouverture), `ouverte_le`, `close_le`, `issue` (`resolue`, ou `abandonnee` : la deuxième remplaçante d'une place pas trouvée), `divin` et `mot` (le mot soufflé à tous ses membres : son Divin et sa place dans la légende).
 - **Espace** : non.
 - **Écrite par** : `ProfileStore.poserLaMancheDuSphinx` — ouverte par la première lecture d'un habitué le lendemain de la fin de la précédente (`ON CONFLICT(rang) DO NOTHING` : deux serveurs ouvrent la même), close sans mot par la lecture qui s'aperçoit de la fin (à l'instant de la fin, jamais à celui de la lecture) — ; `resoudreLaMancheDuSphinx`, une fois, par la troisième bonne réponse (`WHERE close_le IS NULL`, ses trois énigmes résolues). Allumée en ligne depuis le 13 décembre 2026 (`TROIS_ENIGMES_EN_LIGNE`).
-- **Lue par** : `ProfileStore.mancheDuSphinx` (la dernière, ses énigmes et les parts de ses membres, d'un lot, puis tenue en mémoire par `Sphinx`, relue au plus toutes les minutes) ; `poseesDuSphinx` (avec `sphinx_manche_enigmes`, les pièces déjà posées — seulement pour en choisir, au plus toutes les dix minutes).
+- **Lue par** : `ProfileStore.mancheDuSphinx` (la dernière, ses énigmes et les parts de ses membres, d'un lot, puis tenue en mémoire par `Sphinx`, relue au plus toutes les minutes) ; `poseesDuSphinx` (avec `sphinx_manche_enigmes`, les pièces déjà posées — seulement pour en choisir, au plus toutes les dix minutes) ; `lecturesDuSphinxAuQg` (toutes, dans le lot de la page du Sphinx au QG — son mot reste au serveur).
 - **Effacée par** : jamais.
 
 ### `sphinx_manche_enigmes`
@@ -448,7 +448,7 @@ Les énigmes d'une manche, une ligne par pièce posée, remplaçantes comprises.
 - **Colonnes clés** : `id` (la clé : sa manche × 100 + sa place × 10 + sa génération, `idDeLEnigme` — deux serveurs écrivent le même), `manche` (index `idx_sphinx_manche_enigmes_manche`), `place` (de 0 à 2), `generation` (0, puis 1 et 2 pour ses remplaçantes), `enigme` (le numéro de sa pièce dans la réserve), `recue` et `recue_le` (le jour de Paris et l'instant où son premier membre l'a reçue — d'une remplaçante, où elle a pris la place : ses trois jours en partent), `close_le`, `issue` (`resolue`, ou `changee` : trois jours sans réponse, ou ses membres à court d'essais), `par` (le profil qui l'a dite au Sphinx : le serveur seul le lit, aucune page ne le reçoit).
 - **Espace** : non.
 - **Écrite par** : `ProfileStore.poserLaMancheDuSphinx` (les trois d'une manche neuve ; `recue` au premier membre ; changée, et sa remplaçante, si celle qu'elle remplace l'est à cet instant), `resoudreLaMancheDuSphinx` (`WHERE issue IS NULL`).
-- **Lue par** : `ProfileStore.mancheDuSphinx`, `poseesDuSphinx`.
+- **Lue par** : `ProfileStore.mancheDuSphinx`, `poseesDuSphinx`, `lecturesDuSphinxAuQg` (toutes, pour la page du Sphinx au QG).
 - **Effacée par** : jamais.
 
 ### `puits_profils`

@@ -17586,6 +17586,8 @@ button.qg-route:hover .qg-route-chemin { text-decoration: underline; }
 .qg-sphinx-jauge .qg-part-piste { width: 120px; height: 8px; }
 .qg-sphinx-reconstituees > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 8px 0; }
 .qg-sphinx-a-toi { margin-left: 8px; vertical-align: 1px; }
+/* Une manche, dans la table des manches : son numéro, puis ses jours et son issue — qu'un téléphone ne lit qu'ici. */
+.qg-sphinx-manche-tete { display: flex; flex-direction: column; gap: 3px; }
 /* Une énigme ouverte : ses vers, un par ligne, puis ses chiffres, puis le geste — ou la réponse qu'il a rendue. */
 .qg-sphinx-vers { display: grid; gap: 2px; margin: 12px 0 16px; padding: 10px 14px; border-left: 3px solid var(--edge-strong); font: italic 1.05rem/1.45 var(--serif); color: var(--ink); }
 .qg-sphinx-chiffres { margin-bottom: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -213,8 +213,13 @@ comme côté écrans, et le trait de l'album.
   énigmes ») : `TROIS_ENIGMES_EN_LIGNE` passe à vrai ; une visite seul à
   seul encore ouverte finit sous ses règles, puis vient la manche. La
   préproduction les reçoit à la fusion, la production à sa mise en ligne.
-- **À faire** : le QG de la manche — la page du Sphinx au QG ne compte
-  encore que les visites.
+- **Le QG** (le 13 décembre 2026, « Fais le QG de la manche ») : sur la page
+  du Sphinx, la manche du moment place par place — ses membres sur ses
+  places du jour, ses jours, ses réponses fausses — et toutes les manches —
+  leur issue, leur Divin, ce que l'album en a rattrapé —, des comptes faits
+  par la base, du même lot que la page ; jamais qui, ni une réponse, ni le
+  mot soufflé. « Voir la réponse » se refuse pour une énigme encore en jeu.
+  Photographié (`rendu-sphinx-qg.ts`).
 
 ## Les questions tranchées
 
