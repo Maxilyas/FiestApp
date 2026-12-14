@@ -1971,12 +1971,15 @@ export const BORNES_DU_REGLAGE = { min: 0.5, max: 1.5 } as const
 /**
  * La reprise par jour d'une saison qui tient sa mesure : dix joueurs par jour, la moitié des assidus à leur renfort,
  * une bataille par jour — la médiane lue au matin du quatrième jour par `calibrage-invasion.ts --reglage 4 --lire` (le
- * 13 décembre 2026 : 432, de 373 à 556 sur vingt saisons ; 329 à sept joueurs, 209 à cinq, 96 à trois). À ce rythme,
+ * 13 décembre 2026 : 432, de 373 à 556 sur vingt saisons ; 329 à sept joueurs, 209 à cinq, 96 à trois). Remesurée le
+ * 14 décembre 2026 avec la charge et l'emprise relevée de 45 %, quarante saisons, la charge menée sept fois sur dix :
+ * 625, de 424 à 913 — l'écart d'une saison à l'autre s'est élargi (−32 % à +46 %), plus que `MARGE_DU_REGLAGE` : la
+ * participation aux charges pèse sur le rythme. À ce rythme,
  * le compagnon tombe vers le jour 13 : le réglage ramène une saison à lui, pas à une projection en ligne droite — les
  * anneaux du compagnon encore réglables au troisième jour sont peu nombreux, et une ligne droite, poussée par eux, y
  * proposait d'alourdir de moitié des saisons qui allaient bien.
  */
-export const REPRISE_DE_REFERENCE_PAR_JOUR = 432
+export const REPRISE_DE_REFERENCE_PAR_JOUR = 625
 /**
  * Sous cet écart au rythme de référence, rien n'est proposé : d'une saison à l'autre, à dix joueurs, la reprise lue au
  * quatrième jour va de −14 % à +29 % — un réglage plus fin réglerait le hasard, pas la saison.

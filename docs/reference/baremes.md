@@ -870,14 +870,14 @@ Tout le serveur repousse ensemble une invasion sur une carte du monde, une saiso
 | `FAMILLES_DE_LA_SURPRISE` | thèmes, univers, époques, fils rouges | `shared/invasion.ts` | Où se tire la surprise : ni un pays — un autre pays sur un pays —, ni une fête ; ni le front fixe d'un territoire de la carte (sa réserve est déjà comptée pour ses territoires), ni un écarté (`ECARTES_DE_LA_SURPRISE` : Friends et Game of Thrones, neuf expertes pour les douze de l'anneau de l'Inde) — 51 candidats le 13 décembre 2026, 52 avec la salsa, entrée au catalogue le même jour : de quoi ne rien redire en seize jours (48 tirages) | Une famille de plus, ou un sujet ajouté au catalogue, rebat le mélange de la saison en cours. Un choix de produit, à dire |
 | Le seuil d'un candidat de la surprise | quatre fois le mélange de chacun des anneaux 1, 3 et 4 | `server/test/invasion-regles.test.ts` | Ce qu'un candidat doit tenir sur la base livrée : le mélange de l'anneau de chacun des trois territoires, quatre fois — comme le fut la bataille du jour jusqu'à la charge | Celui qui ne tient pas va dans les écartés, avec sa raison : le seuil ne baisse pas. La difficulté d'un assaut sur la surprise reste celle de l'anneau (`regleDeLAnneau`) : ni `EMPRISE_PAR_ANNEAU`, ni les mélanges, ni le pli ne bougent, et le calibrage n'a pas à être refait — un front de plus ne donne pas un assaut de plus |
 | `JOUR_DU_REGLAGE` | 3 | `shared/invasion.ts` | Le jour où le QG commence à proposer un réglage (`lectureDeLaSaison`) ; avant, il lit la saison sans rien proposer — « trop tôt pour juger » | Plus tôt, deux jours de jeu ne disent presque rien. Mieux vaut le quatrième jour : les mesures ci-dessous appliquent le réglage au matin du quatrième. Un choix de produit, à dire |
-| `REPRISE_DE_REFERENCE_PAR_JOUR` | 432 | `shared/invasion.ts` | La reprise par jour d'une saison qui tient sa mesure — dix joueurs par jour, la moitié des assidus à leur renfort, une bataille par jour —, la médiane lue au matin du quatrième jour (`calibrage-invasion.ts --reglage 4 --lire`, le 13 décembre 2026 : 432, de 373 à 556 ; 539 à treize joueurs, 329 à sept, 209 à cinq, 96 à trois, 709 à vingt). Le réglage ramène une saison à ce rythme, à proportion | Une ligne droite vers le jour 14, essayée d'abord, proposait d'alourdir de moitié une saison sur deux qui allait bien (le compagnon de 98 à 90 %, le vaisseau de 30 à 20 %) : au troisième jour, peu d'anneaux du compagnon restent réglables, et le moindre écart y pesait de tout son poids. À remesurer si l'emprise d'office, le renfort ou la bataille changent |
+| `REPRISE_DE_REFERENCE_PAR_JOUR` | 625 | `shared/invasion.ts` | La reprise par jour d'une saison qui tient sa mesure — dix joueurs par jour, la moitié des assidus à leur renfort, une bataille par jour et sa charge menée sept fois sur dix —, la médiane lue au matin du quatrième jour (`calibrage-invasion.ts --reglage 4 --lire`, le 14 décembre 2026, quarante saisons, à l'emprise relevée pour la charge : 625, de 424 à 913 — l'écart d'une saison à l'autre, −32 % à +46 %, dépasse désormais `MARGE_DU_REGLAGE`. Le 13 décembre, avant la charge : 432, de 373 à 556 ; 539 à treize joueurs, 329 à sept, 209 à cinq, 96 à trois, 709 à vingt). Le réglage ramène une saison à ce rythme, à proportion | Une ligne droite vers le jour 14, essayée d'abord, proposait d'alourdir de moitié une saison sur deux qui allait bien (le compagnon de 98 à 90 %, le vaisseau de 30 à 20 %) : au troisième jour, peu d'anneaux du compagnon restent réglables, et le moindre écart y pesait de tout son poids. À remesurer si l'emprise d'office, le renfort ou la bataille changent |
 | `MARGE_DU_REGLAGE` | 0,25 | `shared/invasion.ts` | Sous cet écart au rythme de référence, rien n'est proposé : à dix joueurs, d'une saison à l'autre, la reprise lue au quatrième matin va de −14 % à +29 % | Plus étroite, le QG réglerait le hasard d'une saison, pas son nombre de joueurs ; ±10 %, la marge d'abord envisagée, proposait un réglage à la moitié des saisons normales. Un choix de produit, à dire |
 | `BORNES_DU_REGLAGE`, `PAS_DU_REGLAGE` | 0,5 à 1,5, au pas de 0,05 | `shared/invasion.ts` | Le facteur proposé pour les anneaux que le front n'a pas atteints, **compté de leur emprise d'office** (`EMPRISE_PAR_ANNEAU`), et son arrondi (« × 0,85 ») ; l'emprise proposée s'arrondit à la dizaine. Le réglage vise une emprise : appliqué, il ne se propose plus (« déjà réglé »), et il ne va jamais à rebours — une carte qui traîne n'alourdit rien, une carte qui file n'allège rien | Au troisième jour, l'anneau 2 est presque toujours atteint : seul l'anneau 3 porte le réglage pour le compagnon, et tout écart hors de la marge touche une borne. Élargir les bornes rendrait le levier moins court et l'anneau 3 méconnaissable. Un choix de produit, à dire |
 | `JOURS_APRES_LA_SAISON` | 3 | `shared/invasion.ts` | Les jours où l'onglet de l'Invasion reste après la fin d'une saison — la carte figée, sa plaque (`saisonEnVue`). Avant sa première minute, une saison programmée ne se montre jamais : c'est une surprise | Relu à chaque lecture : l'onglet paraît ou s'en va d'un coup pour tous. Un choix de produit (« laisser même 3 jours c'est bien pour la fin d'une saison », le propriétaire, le 6 décembre 2026) |
 
 ### Le réglage du troisième jour
 
-Le 13 décembre 2026, `calibrage-invasion.ts --renfort 0.5 --batailles --joueurs N --reglage 4` : le réglage que le QG proposerait au matin du quatrième jour, appliqué comme l'administrateur le confirmerait, quarante saisons par ligne (dix à vingt joueurs par jour, le calcul y étant plus long). `EMPRISE_PAR_ANNEAU` ne bouge pas : c'est la saison en cours qui se règle.
+Mesuré le 13 décembre 2026, avant la charge — la bataille se jouait en assauts, à l'emprise d'avant (220, 352, 440, 528 ; 1 320) : à refaire avec elle. `calibrage-invasion.ts --renfort 0.5 --batailles --joueurs N --reglage 4` : le réglage que le QG proposerait au matin du quatrième jour, appliqué comme l'administrateur le confirmerait, quarante saisons par ligne (dix à vingt joueurs par jour, le calcul y étant plus long). `EMPRISE_PAR_ANNEAU` ne bouge pas : c'est la saison en cours qui se règle.
 
 | Joueurs par jour | Sans réglage : thème · compagnon · vaisseau | Avec le réglage du quatrième jour | Réglages proposés |
 |---|---|---|---|
@@ -903,6 +903,28 @@ Le 14 décembre 2026, la bataille du jour devient la charge (le choix du propri�
 | `EMPRISE_PAR_ANNEAU` | 220, 352, 440, 528 ; 1 320 | 320, 510, 640, 770 ; 1 910 (× 1,45) | 71 % | jour 10, 100 % → jour 13, 93 % | 100 % → 33 % |
 
 L'objectif, à l'emprise d'avant : 7 par tête, 82 % gagnées ; 8, 71 % ; 9, 52 % ; 10, 40 %. L'emprise, l'objectif à 8 : × 1,4, le compagnon au jour 13 (95 %) et le vaisseau 53 % ; × 1,45, 13 (93 %) et 33 % ; × 1,5, 14 (93 %) et 23 % ; × 1,6, 14 (90 %) et 8 % ; × 1,8, 16 (58 %) et 3 %. À × 1,45, la charge menée quatre fois sur dix : 14 % des batailles gagnées, le compagnon au jour 15 (65 %), le vaisseau jamais.
+
+Ce que la saison devient, à l'emprise et à l'objectif d'office, selon les joueurs par jour et la part qui mène sa charge (le jour du palier, médiane ; la part des saisons qui l'atteignent) :
+
+| Joueurs par jour | Charge menée | Batailles gagnées | Fond (7) | Thème (13) | Compagnon (19) | Vaisseau |
+|---|---|---|---|---|---|---|
+| 3 | 4 fois sur 10 | 6 % | j 16, 3 % | — | — | 0 % |
+| 3 | 7 fois sur 10 | 32 % | j 13, 30 % | — | — | 0 % |
+| 3 | toujours | 96 % | j 13, 95 % | — | — | 0 % |
+| 5 | 4 fois sur 10 | 19 % | j 12 | — | — | 0 % |
+| 5 | 7 fois sur 10 | 64 % | j 9 | j 15, 33 % | — | 0 % |
+| 5 | toujours | 99 % | j 8 | j 14, 85 % | j 16, 5 % | 0 % |
+| 7 | 4 fois sur 10 | 18 % | j 8 | j 15, 88 % | j 16, 3 % | 0 % |
+| 7 | 7 fois sur 10 | 66 % | j 7 | j 13 | j 15, 8 % | 0 % |
+| 7 | toujours | 100 % | j 6 | j 11 | j 15, 68 % | 0 % |
+| 10 | 4 fois sur 10 | 14 % | j 6 | j 11 | j 16, 68 % | 0 % |
+| 10 | 7 fois sur 10 | 71 % | j 5 | j 9 | j 13, 93 % | 33 % |
+| 10 | toujours | 100 % | j 5 | j 8 | j 11, 100 % | 85 % |
+| 20 | 4 fois sur 10 | 10 % | j 3 | j 6 | j 8 | 100 % |
+| 20 | 7 fois sur 10 | 77 % | j 3 | j 5 | j 8 | 100 % |
+| 20 | toujours | 100 % | j 3 | j 5 | j 8 | 100 % |
+
+Sans « % », le palier tombe dans toutes les saisons. Ce qu'il dit : la saison est **très sensible à la part qui mène sa charge** — à dix joueurs, le vaisseau tombe de 0 à 85 % des saisons selon qu'on la mène quatre fois sur dix ou toujours —, plus qu'au bonus d'avant. Le réglage du troisième jour la rattrape sur les anneaux pas encore atteints ; à vingt, tout tombe avant le jour 9, quoi qu'il arrive.
 
 Jusqu'au 14 décembre 2026, la bataille se jouait en assauts sur un front facile à moyen, tout ce qui tombait sur son lieu attendait minuit, et `BATAILLE` est passé de +50 % à ×2 le 13 sur ses mesures (le vaisseau 30 % des saisons, 73 % des batailles gagnées, la moitié des assauts du jour la rejoignant) ; ce marché-là n'existe plus.
 

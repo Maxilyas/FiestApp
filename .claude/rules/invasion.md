@@ -431,9 +431,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   `JOUR_DU_REGLAGE`, un facteur pour les anneaux que le front n'a pas
   atteints (les seuls que `programmer` laisse changer). **Il se règle sur un
   rythme de référence, pas sur une ligne droite** : le rythme lu rapporté à
-  `REPRISE_DE_REFERENCE_PAR_JOUR` (432, la médiane d'une saison qui tient sa
-  mesure au quatrième matin) ; dans `MARGE_DU_REGLAGE` (±25 %, le bruit d'une
-  saison à l'autre à dix joueurs : −14 % à +29 %), rien. Projeté en ligne
+  `REPRISE_DE_REFERENCE_PAR_JOUR` (625 depuis la charge, 432 avant — la
+  médiane d'une saison qui tient sa mesure au quatrième matin) ; dans `MARGE_DU_REGLAGE` (±25 %, le bruit d'une
+  saison à l'autre à dix joueurs : −14 % à +29 % avant la charge, −32 % à +46 % depuis — la marge n'a pas bougé, à revoir), rien. Projeté en ligne
   droite vers le jour 14, il proposait d'alourdir de moitié une saison sur
   deux qui allait bien (le compagnon 98 % → 90 %, le vaisseau 30 % → 20 %).
   **Le levier est court** : au troisième jour, l'anneau 2 est presque
