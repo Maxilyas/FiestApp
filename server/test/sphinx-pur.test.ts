@@ -50,6 +50,8 @@ import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, es
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
 import {
   avancer,
+  avecUneDifficile,
+  CHANCE_D_UNE_DIFFICILE,
   choisirLesEnigmesDeLaManche,
   choisirUneRemplacante,
   dejaTentee,
@@ -64,6 +66,7 @@ import {
   motDeLaManche,
   placesOuvertes,
   seRepondEnManche,
+  tirageDeLaDifficile,
   tirageDu,
   tirerLesPlaces,
   uneMancheNeuvePeutSOuvrir,
@@ -867,6 +870,44 @@ test('la remplaçante : plus facile si possible, jamais vue, jamais une qui se r
   assert.equal(remplacer('facile', ['f']), 'm', 'sinon une autre')
   assert.equal(remplacer('moyenne', [], [piece('v', 'difficile', 'alpha')]), 'm', 'pas celle qui a la réponse d’une voisine')
   assert.equal(remplacer('facile', ['f', 'm', 'd']), null, 'plus rien : la manche se clôt')
+})
+
+test('une difficile de temps en temps : une chance sur six, à la place de la moyenne, jamais deux manches de suite — à court de difficiles, le mélange de toujours', () => {
+  // Le choix du propriétaire du 14 décembre 2026 : « Je trouve dommage de ne pas utiliser aussi les difficiles mais je
+  // veux que ça soit rarement ».
+  assert.equal(CHANCE_D_UNE_DIFFICILE, 1 / 6)
+  assert.equal(avecUneDifficile([], 0.1), true, 'la toute première manche peut en avoir une')
+  assert.equal(avecUneDifficile(['facile', 'facile', 'moyenne'], 0.1), true)
+  assert.equal(avecUneDifficile(['facile', 'facile', 'moyenne'], 0.2), false, 'au-delà d’une chance sur six')
+  assert.equal(avecUneDifficile(['facile', 'difficile', 'moyenne'], 0), false, 'la précédente en avait une : jamais deux de suite')
+  const reserve = [
+    piece('f1', 'facile', 'alpha'),
+    piece('f2', 'facile', 'beta', 'charade'),
+    piece('f3', 'facile', 'zeta'),
+    piece('m1', 'moyenne', 'gamma'),
+    piece('m2', 'moyenne', 'eta', 'charade'),
+    piece('d1', 'difficile', 'delta'),
+    piece('d2', 'difficile', 'epsilon', 'charade'),
+  ]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(`difficile|${i}`), true)!
+    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['difficile', 'facile', 'facile'], 'la difficile prend la place de la moyenne')
+  }
+  // Plus une difficile à poser : le mélange de toujours, pas trois faciles.
+  const sansDifficile = choisirLesEnigmesDeLaManche(reserve, new Set(['d1', 'd2']), hasardDe('sans'), true)!
+  assert.deepEqual(sansDifficile.map(e => e.difficulte).sort(), ['facile', 'facile', 'moyenne'])
+  // Sur la graine de son rang, deux serveurs tirent pareil ; sur six mille manches, à peu près une sur sept — une chance
+  // sur six, moins les lendemains d'une difficile —, jamais deux de suite.
+  assert.equal(tirageDeLaDifficile(12), tirageDeLaDifficile(12))
+  let precedente = false
+  let avec = 0
+  for (let rang = 1; rang <= 6000; rang++) {
+    const celleCi = avecUneDifficile(precedente ? ['difficile'] : ['moyenne'], tirageDeLaDifficile(rang))
+    assert.ok(!(celleCi && precedente), `manches ${rang - 1} et ${rang}`)
+    if (celleCi) avec++
+    precedente = celleCi
+  }
+  assert.ok(avec / 6000 > 0.12 && avec / 6000 < 0.165, `${avec} manches sur 6000`)
 })
 
 test('une réponse déjà dite ne revient pas : une pièce qui répond comme une déjà posée ne se pose plus, en manche ni en remplaçante', () => {

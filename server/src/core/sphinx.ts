@@ -8,6 +8,7 @@ import { legendeDe } from './divins'
 import {
   TROIS_ENIGMES_EN_LIGNE,
   avancer,
+  avecUneDifficile,
   changeeLe,
   choisirLesEnigmesDeLaManche,
   choisirUneRemplacante,
@@ -27,6 +28,7 @@ import {
   ouvrirLaManche,
   placesOuvertes,
   resoluesDe,
+  tirageDeLaDifficile,
   tirageDu,
   tirerLesPlaces,
   uneMancheNeuvePeutSOuvrir,
@@ -945,6 +947,11 @@ export interface DepsDuSphinx {
    * (`ordreDuTirageDuSphinx`) ; en ligne, sa graine (la manche, la nuit, le profil) — deux serveurs tirent pareil.
    */
   ordreDuTirage?: (profileId: string) => number
+  /**
+   * Le tirage de la difficile d'une manche neuve, dans [0, 1[ (`avecUneDifficile`) : les tests le fixent
+   * (`tirageDeLaDifficileDuSphinx`) ; en ligne, la graine de son rang (`tirageDeLaDifficile`).
+   */
+  tirageDeLaDifficile?: (rang: number) => number
   /** La réserve : les tests en posent une à eux (`enigmesDuSphinx`). */
   enigmes?: readonly Enigme[]
   /**
@@ -1527,7 +1534,11 @@ export class Sphinx {
       const avecPosees = this.avecLesPosees(etat)
       if (!avecPosees) return null
       const rang = (etat.manche?.rang ?? 0) + 1
-      const pieces = choisirLesEnigmesDeLaManche(this.enigmes, avecPosees.posees, hasardDe(`manche|${rang}`))
+      // De temps en temps, une difficile à la place de la moyenne — jamais deux manches de suite : la précédente, dont
+      // l'état porte encore les énigmes, se lit à ses pièces de départ.
+      const precedente = etat.enigmes.filter(e => e.generation === 0).map(e => this.enigme(e.enigme)?.difficulte ?? 'moyenne')
+      const difficile = avecUneDifficile(precedente, this.deps.tirageDeLaDifficile?.(rang) ?? tirageDeLaDifficile(rang))
+      const pieces = choisirLesEnigmesDeLaManche(this.enigmes, avecPosees.posees, hasardDe(`manche|${rang}`), difficile)
       if (pieces) {
         apres = ouvrirLaManche(avecPosees, rang, aujourdhui, maintenant, pieces)
         aOuvrir = { rang, ouverte: aujourdhui, quand: maintenant, enigmes: apres.enigmes.map(e => ({ id: e.id, place: e.place, enigme: e.enigme })) }
@@ -1664,6 +1675,7 @@ export class Sphinx {
           sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
           vers: piece.vers,
           ...(e.generation > 0 && { remplacement: e.generation }),
+          ...(piece.difficulte === 'difficile' && { redoutable: true as const }),
           ...(e.issue === null && !close && echeance !== null && { echeance, joursRestants: Math.max(1, ecartDeJours(aujourdhui, jourDe(echeance))) }),
           membres: membres.flatMap(p => habitue(p.profileId) ?? []),
           places: placesOuvertes(debutDeLaPlace(etat.enigmes, e.place), m.ouverte, aujourdhui),

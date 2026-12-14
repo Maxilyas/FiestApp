@@ -173,6 +173,12 @@ const DIT = {
   laTienne: (rang: string, avec: string) =>
     avec ? `Toi, tu as la *${rang}*… avec ${avec}.` : `Toi, tu as la *${rang}*. Personne d’autre ne l’a encore : quelqu’un te rejoindra.`,
   tuRejoins: (avec: string, tentee: boolean) => `Aujourd’hui, tu rejoins ${avec}.${tentee ? ' Regarde ce qu’ils ont tenté.' : ''}`,
+  // De temps en temps, une difficile à la place de la moyenne (le choix du propriétaire du 14 décembre 2026), et il
+  // l'annonce : sa difficulté, rien de sa réponse.
+  redoutable: (rang: string, sienne: boolean) =>
+    sienne
+      ? 'Et la tienne est *redoutable* : je n’en pose qu’une de temps en temps. Prenez vos trois jours, et parlez-vous.'
+      : `Cette fois, la *${rang}* est *redoutable* : je n’en pose qu’une de temps en temps.`,
   tonEnigme: 'Ton énigme t’attend.',
   trouvee: (binome: boolean, solution: string) => `${binome ? 'Ton binôme a trouvé votre énigme' : 'Votre énigme est trouvée'} ! C’était ${solution}.`,
   changee: (solution: string) => `Personne n’a trouvé la vôtre à temps. C’était ${solution}.`,
@@ -650,13 +656,14 @@ export function TableauDeLaManche({ manche, montre = true, onOuvrir }: { manche:
           <li key={e.id}>
             <button
               type="button"
-              className={'sx-carte' + (e.sienne ? ' sx-sienne' : '') + (e.etat === 'resolue' ? ' sx-resolue' : '')}
+              className={'sx-carte' + (e.redoutable ? ' sx-redoutable' : '') + (e.sienne ? ' sx-sienne' : '') + (e.etat === 'resolue' ? ' sx-resolue' : '')}
               onClick={() => onOuvrir?.(e.id)}
             >
               <span className="sx-carte-tete">
                 <span className="sx-carte-rang">
                   {e.sienne ? 'Ton énigme' : `Énigme ${e.place}`}
                   {e.remplacement ? ' · nouvelle' : ''}
+                  {e.redoutable && <span className="sx-carte-redoutable"> · redoutable</span>}
                 </span>
                 {etatDeLaCarte(e) && <span className="sx-carte-etat">{etatDeLaCarte(e)}</span>}
               </span>
@@ -744,7 +751,10 @@ export function ParcheminDeLaManche({
       <section className="sx-parchemin sx-montre" aria-label={enigme.sienne ? `Ta ${sorte}` : `L’${sorte} ${enigme.place}`}>
         <div className="sx-parchemin-tete">
           {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
-          <p className="sx-sourcil">{`${enigme.sienne ? (enigme.sorte === 'charade' ? 'Ta charade' : 'Ton énigme') : `Énigme ${enigme.place}`}${enigme.numero ? ` · n° ${enigme.numero}` : ''}`}</p>
+          <p className="sx-sourcil">
+            {`${enigme.sienne ? (enigme.sorte === 'charade' ? 'Ta charade' : 'Ton énigme') : `Énigme ${enigme.place}`}${enigme.numero ? ` · n° ${enigme.numero}` : ''}`}
+            {enigme.redoutable && <span className="sx-carte-redoutable"> · redoutable</span>}
+          </p>
           {enigme.sienne && ouverte && <EssaisDuSphinx total={ESSAIS_PAR_HABITUE} restants={enigme.essaisRestants ?? 0} />}
         </div>
         {autres.length > 0 && (
@@ -2189,6 +2199,12 @@ function SceneDuSphinx({
    * La manche, données en main : la règle la première fois, sinon une réplique courte ; les nouvelles ; puis sa propre
    * énigme — tout de suite si elle est neuve, sinon le tableau et le choix de l'ouvrir.
    */
+  /** Une redoutable encore ouverte dans la manche : il la nomme en donnant les énigmes — la sienne, ou son rang. */
+  const direLaRedoutable = async (moi: number, m: MancheDuSphinx, sienne: EnigmeDeLaManche | undefined) => {
+    const r = m.enigmes.find(e => e.redoutable && e.etat === 'ouverte')
+    if (r) await dire(moi, DIT.redoutable(RANGS_DE_LA_MANCHE[r.place - 1] ?? '', r.id === sienne?.id))
+  }
+
   const laManche = async (moi: number) => {
     const m = mancheVue.current
     const annonces = donnees?.annonces ?? []
@@ -2213,6 +2229,7 @@ function SceneDuSphinx({
       montrerLeTableau()
       await dire(moi, DIT.troisEnigmes)
       if (sienne) await dire(moi, DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', avecQui(sienne)))
+      await direLaRedoutable(moi, m, sienne)
       await dire(moi, DIT.troisJours)
       // Il s'apaise : la règle est dite.
       setScene(s => ({ ...s, colere: false }))
@@ -2222,6 +2239,7 @@ function SceneDuSphinx({
       await dire(moi, DIT.nouvelle(prenom))
       const avec = avecQui(sienne)
       await dire(moi, avec ? DIT.tuRejoins(avec, sienne.tentatives.length > 0) : DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', ''))
+      await direLaRedoutable(moi, m, sienne)
     }
     const vole = await direLesNouvelles(moi, annonces)
     // Tout est dit : le serveur l'apprend, la règle et ces nouvelles ne reviendront plus. Fermée avant, tout revient.

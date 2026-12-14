@@ -836,6 +836,15 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `server/src/core/troisEnigmes.ts`, `server/test/sphinx-pur.test.ts`, `server/test/sphinx-accueil.test.ts`*
 
+### Une difficile de temps en temps, et le Sphinx l'annonce
+**Contexte** : le 14 décembre 2026, la manche passée à deux faciles et une moyenne (la décision « Deux faciles et une moyenne par manche »), le propriétaire : « Ça serait possible que juste de temps en temps il y ait une difficile ? Je trouve dommage de ne pas utiliser aussi les difficiles mais je veux que ça soit rarement ». Quatre façons lui ont été proposées — une chance sur quatre, sur six ou sur dix à chaque manche, ou toutes les cinq manches —, annoncée ou en silence. Il a choisi une sur six, et l'annonce ; il demandait si la difficile prendrait la place d'une facile, « si tu penses que c'est trop dur alors on peut faire la moyenne devient difficile ».
+
+**Décision** : **à l'ouverture d'une manche, une chance sur six qu'une difficile prenne la place de la moyenne** (`CHANCE_D_UNE_DIFFICILE`, `MELANGE_AVEC_UNE_DIFFICILE`) — la moyenne plutôt qu'une facile : une facile, une moyenne et une difficile, c'était le mélange qu'il trouvait trop dur la veille. Le tirage se fait sur la graine du rang de la manche (`tirageDeLaDifficile`) : deux serveurs tirent pareil. **Jamais deux manches de suite** : une manche dont la précédente posait une difficile à son ouverture ne tire pas (`avecUneDifficile`) — d'où une manche sur sept à peu près ; écartée, la règle « toutes les cinq manches », que les joueurs auraient vite devinée. Plus une difficile à poser, le mélange de toujours. **Il l'annonce** : sa carte et son énigme se disent « redoutable », à la braise de sa colère, et le Sphinx la nomme en donnant les énigmes — « Cette fois, la troisième est redoutable : je n'en pose qu'une de temps en temps », ou « Et la tienne est redoutable… » —, sa difficulté, rien de sa réponse. Pas trouvée en trois jours, elle est changée comme les autres, pour une plus facile.
+
+**Conséquence** : la manche n° 1, ouverte avec l'ancien mélange, en pose une : la n° 2 n'en tirera pas. Les difficiles reviennent en jeu, une vingtaine jamais posées, de quoi tenir des années à ce rythme. Toute difficile d'une manche se dit redoutable, qu'elle vienne du tirage ou d'une réserve à court.
+
+*Fichiers : `server/src/core/troisEnigmes.ts`, `server/src/core/sphinx.ts`, `shared/sphinx.ts`, `client/src/components/Sphinx.tsx`, `client/src/components/sphinx.css`, `server/test/sphinx-pur.test.ts`, `server/test/sphinx-accueil.test.ts`, `server/test/sphinx-ecran.test.ts`, `server/scripts/rendu-sphinx.ts`*
+
 ### Les devinettes de Rolland, et une réponse déjà dite ne revient pas
 **Contexte** : le 14 décembre 2026, la manche passée à deux faciles et une moyenne, il restait 64 faciles jamais posées dans le livre de 1858. Le propriétaire avait choisi d'y ajouter des devinettes plus simples, en un lot de contenu à part : les *Devinettes ou énigmes populaires de la France* d'Eugène Rolland (1877), de tradition orale, que le puits lit déjà. Il ne les lit pas : il joue aussi.
 

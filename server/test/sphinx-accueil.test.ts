@@ -172,7 +172,9 @@ test('seul un habitué est visité, une fois par jour, la même après un rechar
     const enigme = enigmeDe(v.enigme)
     assert.equal(enigme.difficulte, 'facile', 'sa première visite : une facile')
     assert.deepEqual(v.enigme.vers, enigme.vers)
-    assert.match(v.enigme.source.recueil, /1858/)
+    // Son livre à elle : le recueil de 1858, ou les devinettes de Rolland (1877), que la pièce tirée sur le profil, neuf à
+    // chaque banc, peut être l'une ou l'autre.
+    assert.match(v.enigme.source.recueil, enigme.numero.startsWith('R') ? /^Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, .*1877$/ : /1858$/)
     // Ni son numéro, ni sa page, ni le lien du fac-similé tant qu'elle est ouverte : avec le recueil, ils menaient au
     // livre, et le livre a sa clé — un morceau d'énigme partagé suffisait à la retrouver entière, réponse comprise.
     assert.deepEqual([v.enigme.numero, v.enigme.source.page, v.enigme.source.facSimile], [undefined, undefined, undefined])
@@ -1240,6 +1242,46 @@ test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa
 
 // Deux serveurs d'une mise en ligne tirent la même nuit sur la même mémoire : le premier qui la pose a tiré, et la base
 // recompte chaque place — jamais deux tirages, jamais une place de trop, jamais un suspendu.
+test('une difficile de temps en temps : tirée, elle prend la place de la moyenne, sa carte se dit redoutable à tous — et jamais deux manches de suite', () =>
+  troisEnigmes(
+    midi(25),
+    async (banc, horloge, ordre) => {
+      await ouvrir(banc, await connexionAnimateur(banc.url))
+      const c = await habitues(banc, [
+        ['lea', 'Léa'],
+        ['tom', 'Tom'],
+        ['ines', 'Inès'],
+        ['max', 'Max'],
+        ['zoe', 'Zoé'],
+        ['paul', 'Paul'],
+      ])
+      await uneNuit(banc, horloge, ordre, c, Object.keys(c), midi(26))
+      const m = (await leSphinx(banc, c.lea)).manche
+      // Le tirage le plus bas : la difficile à la place de la moyenne (le choix du propriétaire du 14 décembre 2026).
+      assert.deepEqual(m.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), ['difficile', 'facile', 'facile'])
+      // Sa carte le dit, à ses membres comme aux autres — sa difficulté, rien de sa réponse.
+      for (const qui of ['lea', 'tom', 'ines']) {
+        const vue = (await leSphinx(banc, c[qui])).manche
+        for (const e of vue.enigmes) assert.equal(e.redoutable === true, enigmeDe(e).difficulte === 'difficile', `${qui}, énigme ${e.place}`)
+      }
+      // Ils passent tous, inscrits à la nuit ; la manche se résout, une minute entre chaque réponse.
+      for (const qui of Object.keys(c)) await missions(banc, c[qui])
+      for (const qui of ['lea', 'tom', 'ines']) {
+        horloge.t += 60_000
+        const sienne = laSienne((await leSphinx(banc, c[qui])).manche)
+        assert.equal((await geste(banc, c[qui], { geste: 'repondre', enigme: sienne.id, reponse: enigmeDe(sienne).acceptees[0] })).corps.verdict, 'juste', qui)
+      }
+      // Le lendemain, la manche neuve tire au plus bas encore : la précédente avait sa difficile, celle-ci n'en a pas.
+      horloge.t = midi(27)
+      await missions(banc, c.tom)
+      const deuxieme = (await leSphinx(banc, c.lea)).manche
+      assert.equal(deuxieme.rang, 2)
+      assert.deepEqual(deuxieme.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), ['facile', 'facile', 'moyenne'], 'jamais deux de suite')
+      assert.ok(deuxieme.enigmes.every((e: any) => !('redoutable' in e)))
+    },
+    { tirageDeLaDifficileDuSphinx: () => 0 },
+  ))
+
 test('le tirage du soir s’écrit une fois : l’autre serveur qui tire la même nuit n’écrit rien ; chaque place se recompte, un suspendu n’en prend pas', () =>
   troisEnigmes(midi(25), async banc => {
     await ouvrir(banc, await connexionAnimateur(banc.url))

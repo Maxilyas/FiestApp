@@ -235,6 +235,12 @@ comme côté écrans, et le trait de l'album.
   et les devinettes de Rolland (1877) deviennent un lot de contenu, des
   devinettes plus simples. La décision : « Deux faciles et une moyenne par
   manche » (`docs/architecture/decisions.md`).
+- **Une difficile de temps en temps** (le 14 décembre 2026, « je veux que ça
+  soit rarement », puis « 1/6 » et « Il l'annonce ») : à l'ouverture d'une
+  manche, une chance sur six qu'une difficile prenne la place de la moyenne,
+  jamais deux manches de suite ; sa carte se dit « redoutable », et le Sphinx
+  la nomme en donnant les énigmes. La décision : « Une difficile de temps en
+  temps, et le Sphinx l'annonce ».
 - **Les devinettes de Rolland** (le 14 décembre 2026) : le livre de 1877 relu
   dans le texte de son fac-similé (l'Internet Archive), 163 candidates
   extraites, 71 gardées au tri, résolues à l'aveugle par quatre joueurs

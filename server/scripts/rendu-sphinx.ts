@@ -1303,7 +1303,17 @@ try {
       // Au fil des répliques : dès que ses vers passent le bord du cadre, le dernier dit doit y rester.
       const fin = Date.now() + 120_000
       let suivis = 0
+      // Sa troisième pièce, difficile, se dit redoutable (le choix du propriétaire du 14 décembre 2026, « Il l'annonce ») :
+      // le Sphinx la nomme en donnant les énigmes, sa carte marquée sur le tableau.
+      let annoncee = false
       while (Date.now() < fin && !(await page.locator('.sx-de-la-manche.sx-montre #sx-reponse-manche').count())) {
+        const dit = (await page.locator('.sx-boite.sx-attend').count()) ? await page.locator('.sx-boite [aria-live]').textContent() : ''
+        if (tour === 0 && !annoncee && /redoutable/.test(dit ?? '')) {
+          annoncee = true
+          await photo(page, cas, 'la-redoutable-annoncee', ecran)
+          const marquees = await page.locator('.sx-manche.sx-montre .sx-carte.sx-redoutable .sx-carte-redoutable').count()
+          if (marquees !== 1) ratees.push(`${cas} : ${marquees} carte(s) marquée(s) redoutable sur le tableau, une attendue`)
+        }
         if (await page.locator('.sx-boite.sx-attend').count()) await toucherLaBoite(page)
         // Revenue par l'épingle : « Mon énigme », le premier choix.
         else if (await page.locator('.sx-choix button').count()) await page.locator('.sx-choix button').first().tap()
@@ -1313,6 +1323,7 @@ try {
         }
         await page.waitForTimeout(300)
       }
+      if (tour === 0 && !annoncee) ratees.push(`${cas} : le Sphinx ne nomme pas la redoutable en donnant les énigmes`)
       // Le suivi glisse en douceur : un vers pris en route n'est pas une faute, trois de suite si.
       if (suivis > 3) ratees.push(`${cas} ${ecran.join('×')} : le vers qui paraît sort du cadre (${suivis} relevés)`)
       await page.waitForSelector('.sx-de-la-manche.sx-montre #sx-reponse-manche', { timeout: 30000 })
