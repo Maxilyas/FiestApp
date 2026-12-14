@@ -8,10 +8,12 @@
 // qu'elle complète et la Russie libérée, la carte d'après, la chronique et les
 // héros, le renfort et l'assaut acheté (les pions du jour, l'achat sur la
 // fiche, sa confirmation, le solde court) ; puis la bataille du jour (le
-// 13 décembre 2026) : le vote de la veille et sa feuille, le tableau de bord
-// le jour de la bataille, la fiche de son bastion — trois fronts et la
-// bataille, une brèche, le plus long nom de front, l'achat —, la fin d'un
-// assaut qui attend minuit, la liste des fronts, la chronique du lendemain ;
+// 13 décembre 2026) et sa charge (le 14) : le vote de la veille et sa feuille,
+// le tableau de bord le jour de la bataille — la pastille de la charge à mener,
+// « Mener la charge » une fois les assauts faits, « Reprendre la charge » —, la
+// fiche de son bastion — la charge à mener, puis menée, trois fronts serrés,
+// une brèche, l'achat —, la charge, ses vies et sa fin, la liste des fronts,
+// la chronique du lendemain, la charge d'hier qui ne se reprend pas ;
 // l'épingle de l'accueil et son point d'or, le QG, la plaque de la saison close. À
 // chaque photo, ce qui élargit la page et de combien elle défile. Le client
 // construit d'abord
@@ -27,7 +29,7 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/ba
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import { BRANCHES } from '../../shared/branches'
-import { CANDIDATS_DE_LA_SURPRISE, type AssautVu, type ReponseDAssautALaCarte } from '../../shared/invasion'
+import { CANDIDATS_DE_LA_SURPRISE, OBJECTIF_PAR_TETE, type AssautVu, type ReponseDAssautALaCarte } from '../../shared/invasion'
 import { RANG_DES_TROIS } from '../../shared/missions'
 
 const sortie = path.resolve(process.argv[2] ?? '../export/invasion')
@@ -55,19 +57,20 @@ const a = (n: number, h: number) => Date.UTC(2026, 11, 18, 23, 0) + (n - 1) * 24
 
 /**
  * Quarante questions par pays des premiers anneaux, étiquetées comme la base livrée ; soixante pour la Chine, de moyennes
- * à expertes — un anneau 4 ; et soixante-six pour trois thèmes de bataille (deux faciles pour une moyenne : vingt-deux
- * moyennes, de quoi tenir quatre fois son mélange) — « Le sapin, la crèche et les marchés », le plus long nom de front.
- * Ceux-là hors de la Géographie : les assauts de la veille y mesurent la famille des 3, qui passeraient faciles.
+ * à expertes — un anneau 4 ; et soixante-douze pour quatre thèmes de bataille (vingt-quatre faciles, vingt-quatre
+ * moyennes, douze difficiles, douze expertes : de quoi tenir l'échelle de la charge et la réserve d'une bataille) — « Le
+ * sapin, la crèche et les marchés », le plus long nom de front. Ceux-là hors de la Géographie : les assauts de la veille
+ * y mesurent la famille des 3, qui passeraient faciles.
  */
 function baseDeLInvasion(): BaseDeLaCampagne {
   const sujets: [string, number, (i: number) => number][] = [
     ...['irlande', 'royaume-uni', 'espagne', 'pays-bas', 'italie', 'pays-nordiques', 'russie', 'portugal', 'grece', 'allemagne'].map((cle): [string, number, (i: number) => number] => [cle, 40, i => [1, 2, 3][i % 3]]),
     ['chine', 60, i => [3, 4, 5][i % 3]],
-    ['noel-decors', 66, i => [1, 2, 3][i % 3]],
-    ['asterix', 66, i => [1, 2, 3][i % 3]],
-    ['harry-potter', 66, i => [1, 2, 3][i % 3]],
+    ['noel-decors', 72, i => [1, 1, 3, 3, 4, 5][i % 6]],
+    ['asterix', 72, i => [1, 1, 3, 3, 4, 5][i % 6]],
+    ['harry-potter', 72, i => [1, 1, 3, 3, 4, 5][i % 6]],
     // Celui de la bataille tirée au sort du deuxième jour, que personne n'a votée.
-    ['disney', 66, i => [1, 2, 3][i % 3]],
+    ['disney', 72, i => [1, 1, 3, 3, 4, 5][i % 6]],
   ]
   const horsDeLaGeographie = new Set(['noel-decors', 'asterix', 'harry-potter', 'disney'])
   const questions = sujets.flatMap(([cle, combien, difficulte], p) =>
@@ -131,9 +134,21 @@ function idDe(login: string): string {
 
 /** Un assaut joué par ses routes jusqu'au bout, juste partout sauf aux questions de `fautes`. */
 async function assaut(cookie: string, territoire: string, front: string, fautes: number[] = []): Promise<ReponseDAssautALaCarte> {
-  let a = await poster<AssautVu>('/api/campagne/invasion/assaut', { territoire, front }, cookie)
+  return jusquAuBout(cookie, await poster<AssautVu>('/api/campagne/invasion/assaut', { territoire, front }, cookie), fautes)
+}
+
+/**
+ * Une charge (le 14 décembre 2026), jouée par ses routes : juste partout sauf aux questions de `fautes` — la troisième la
+ * finit —, ou laissée après `laissee` réponses.
+ */
+async function charge(cookie: string, territoire: string, fautes: number[] = [], laissee = Infinity): Promise<ReponseDAssautALaCarte | null> {
+  return jusquAuBout(cookie, await poster<AssautVu>('/api/campagne/invasion/charge', { territoire }, cookie), fautes, laissee)
+}
+
+async function jusquAuBout(cookie: string, depart: AssautVu, fautes: number[], laissee = Infinity): Promise<ReponseDAssautALaCarte> {
+  let a = depart
   let derniere: ReponseDAssautALaCarte | null = null
-  while (!a.finie) {
+  for (let n = 0; !a.finie && n < laissee; n++) {
     const q = a.question!
     const juste = q.reponses.findIndex(r => r.startsWith('Bonne'))
     const choix = fautes.includes(q.index) ? (juste + 1) % q.reponses.length : juste
@@ -282,6 +297,24 @@ try {
     if (m.fiche > hauteurMax + 0.5) throw new Error(`la fiche fait ${Math.round(m.fiche)} px (${quand}) : l’achat ne la rallonge pas au-delà de ${hauteurMax}`)
   }
 
+  /** Le geste sous le pouce de la fiche, tel qu'on le lit : « Mener la charge », « Lancer l'assaut », l'achat. */
+  const gesteDeLaFiche = async (p: any): Promise<string> => String((await p.locator('.inv-fiche .sous-le-pouce .btn').last().textContent()) ?? '').trim()
+  const attendreLeGeste = async (p: any, attendu: string, quand: string) => {
+    const lu = await gesteDeLaFiche(p)
+    if (!lu.includes(attendu)) throw new Error(`la fiche, ${quand} : attendu « ${attendu} », lu « ${lu} »`)
+  }
+  /** Un figurant sur sa carte, dans un contexte à lui : le tutoriel passé, le dénouement d'hier refermé. */
+  const carteDe = async (cookie: string) => {
+    const c = await contexte(cookie)
+    await ouvrirLInvasion(c.page)
+    for (const geste of ['.inv-tuto-passer', '.inv-denouement .inv-tuto-suivant']) {
+      if (await c.page.$(geste)) await c.page.click(geste)
+      await c.page.waitForTimeout(300)
+    }
+    await c.page.waitForSelector('.inv-bord')
+    return c
+  }
+
   /**
    * La ligne des assauts du tableau de bord tient sur une ligne, à côté du compte des territoires : avec le losange du
    * renfort et les assauts achetés, « Assauts faits · à minuit » et « 4 /25 libérés » passaient sur deux.
@@ -404,7 +437,7 @@ try {
   {
     const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     const saison = String((db.prepare('SELECT id FROM invasion_saisons').get() as { id: string }).id)
-    db.prepare("INSERT INTO invasion_batailles (saison, jour, sujet, general, voix, objectif, bonus, territoire, fige_le) VALUES (?, '2026-12-20', 'disney', NULL, 0, ?, 2, 'allemagne', ?)").run(saison, JSON.stringify({ 1: 13, 2: 10, 3: 7, 4: 5.5, 5: 3.5 }), a(2, 0))
+    db.prepare("INSERT INTO invasion_batailles (saison, jour, sujet, general, voix, objectif, bonus, territoire, fige_le) VALUES (?, '2026-12-20', 'disney', NULL, 0, ?, 2, 'allemagne', ?)").run(saison, JSON.stringify(OBJECTIF_PAR_TETE), a(2, 0))
     db.close()
     await banc.redemarrer()
   }
@@ -592,10 +625,13 @@ try {
     await page.waitForSelector('.inv-repere')
   }
   // L’Allemagne, ses trois fronts au plus long nom : « La Seconde Guerre mondiale », « Le sapin, la crèche et les marchés ».
+  // La bataille du jour s'y livre, tirée au sort : sa charge en grand, choisie d'office, « Mener la charge ».
   await page.click('.inv-repere[data-cle="allemagne"]')
   await page.waitForSelector('.inv-choix')
   await page.waitForTimeout(1300)
-  await mesurerLaFiche(page, 'l’Allemagne')
+  await attendreLeGeste(page, 'Mener la charge', 'l’Allemagne, la charge à mener')
+  await photo(page, '50-fiche-charge-a-mener')
+  await mesurerLaFiche(page, 'l’Allemagne, la charge à mener', 380)
   await page.click('.inv-fiche-fermer')
   await page.click('.inv-bord-volets button >> text=Fronts')
   await page.waitForSelector('.carte-feuille .inv-ligne')
@@ -745,6 +781,13 @@ try {
   await page.click('.inv-repere[data-cle="allemagne"]')
   await page.waitForSelector('.inv-choix')
   await page.waitForTimeout(1300)
+  // Ses assauts faits, la charge reste : la fiche la propose, gratuite — jamais l'achat à sa place.
+  await attendreLeGeste(page, 'Mener la charge', 'l’Allemagne, ses assauts faits, sa charge à mener')
+  await photo(page, '50-fiche-charge-sans-assaut')
+  await mesurerLaFiche(page, 'l’Allemagne, ses assauts faits, sa charge à mener', 380)
+  // Un front d'assaut touché, le geste devient l'achat.
+  await page.locator('.inv-choix-serres .inv-choix-front').first().click()
+  await attendreLeGeste(page, 'Un assaut de plus', 'l’Allemagne, un front d’assaut choisi')
   await photo(page, '18-fiche-achat')
   // PR #526 : la fiche tient à 380 px en 360 × 640 — l'achat la garde à sa hauteur.
   await mesurerLaFiche(page, 'l’Allemagne, l’assaut à acheter', 380)
@@ -776,6 +819,7 @@ try {
   await pageDeNina.click('.inv-repere[data-cle="allemagne"]')
   await pageDeNina.waitForSelector('.inv-choix')
   await pageDeNina.waitForTimeout(1300)
+  await pageDeNina.locator('.inv-choix-serres .inv-choix-front').first().click()
   await photo(pageDeNina, '18-fiche-manque')
   await mesurerLaFiche(pageDeNina, 'l’Allemagne, sans de quoi l’acheter', 380)
 
@@ -849,10 +893,10 @@ try {
   }
 
   // Le lendemain : la bataille du jour se fixe à minuit sur l'ennemi le plus fort du front — la Chine, un bastion, la
-  // Russie tombée la veille. Des figurants s'y battent, Ben y ouvre une brèche.
+  // Russie tombée la veille. Depuis le 14 décembre 2026, seules les charges la font : deux figurants y mènent la leur,
+  // sans faute ; d'autres y mènent des assauts ordinaires, qui tombent tout de suite — Ben y ouvre une brèche.
   horloge.t = a(3, 9)
-  // La jauge pleine à deux résistants n'est pas gagnée : la ligne le dit (« encore un résistant ») et ne passe pas en or.
-  for (const i of [7, 8]) for (let k = 0; k < 2; k++) await assaut(figurants[i], 'chine', 'noel-decors')
+  for (const i of [7, 8]) await charge(figurants[i], 'chine')
   await ouvrirLInvasion(page)
   // La bataille d'hier, tirée au sort, se raconte d'abord : tenue, personne n'y est venu, « Tirée au sort : personne
   // n'avait voté » à la place du Général.
@@ -862,11 +906,24 @@ try {
   await photo(page, '39-denouement-tiree')
   await page.click('.inv-denouement .inv-tuto-suivant')
   await page.waitForSelector('.inv-bord-bataille')
-  await page.waitForTimeout(2800)
-  if (!(await page.textContent('.inv-bord-bataille-jauge'))?.includes('encore un résistant')) throw new Error('la jauge pleine à deux résistants devait dire « encore un résistant »')
-  if (await page.$('.inv-bord-bataille.pleine')) throw new Error('la jauge pleine à deux résistants ne doit pas passer en or')
-  await photo(page, '31-bord-bataille-un-de-moins')
-  for (const [i, front] of [[7, 'noel-decors'], [8, 'chine'], [9, 'noel-decors']] as const) await assaut(figurants[i], 'chine', front, [8, 9])
+  // La jauge pleine à deux charges n'est pas gagnée : la ligne le dit (« encore un résistant ») et ne passe pas en or. À
+  // huit par tête, deux charges ne remplissent pas la jauge de la saison d'essai : la réponse du serveur retouchée.
+  {
+    const retoucher = async (route: any) => {
+      const reponse = await route.fetch()
+      const vraie = await reponse.json()
+      await route.fulfill({ response: reponse, json: { ...vraie, bataille: { ...vraie.bataille, justes: vraie.bataille.objectif + 4, resistants: 2 } } })
+    }
+    await page.route('**/api/campagne/invasion', retoucher)
+    await ouvrirLInvasion(page)
+    await page.waitForSelector('.inv-bord-bataille')
+    await page.waitForTimeout(2800)
+    if (!(await page.textContent('.inv-bord-bataille-jauge'))?.includes('encore un résistant')) throw new Error('la jauge pleine à deux résistants devait dire « encore un résistant »')
+    if (await page.$('.inv-bord-bataille.pleine')) throw new Error('la jauge pleine à deux résistants ne doit pas passer en or')
+    await photo(page, '31-bord-bataille-un-de-moins')
+    await page.unroute('**/api/campagne/invasion', retoucher)
+  }
+  for (const i of [7, 9]) await assaut(figurants[i], 'chine', 'chine', [8, 9])
   await assaut(ben, 'chine', 'chine', [9])
   // L'accueil l'annonce à la place de l'affiche, tant qu'un assaut l'attend : « Bataille aujourd'hui : la Chine ».
   await page.goto(`${banc.url}/`)
@@ -877,40 +934,103 @@ try {
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(2800)
+  // Sa charge reste à mener : la pastille d'or du vote sur la ligne de la bataille.
+  if (!(await page.$('.inv-bord-bataille .inv-pastille-de-la-charge'))) throw new Error('la ligne de la bataille doit porter la pastille de la charge qui reste à mener')
   await photo(page, '31-bord-bataille')
   await mesurerLaCarte(page, 'le jour de la bataille')
-  // Toucher la ligne de la bataille vole à son territoire et ouvre sa fiche.
+  // Toucher la ligne de la bataille vole à son territoire et ouvre sa fiche : la charge en grand, choisie d'office.
   await page.click('.inv-bord-bataille')
   await page.waitForSelector('.inv-choix-bataille')
   await page.waitForTimeout(1300)
+  await attendreLeGeste(page, 'Mener la charge', 'la Chine, la charge à mener')
   await photo(page, '32-fiche-bataille')
-  await mesurerLaFiche(page, 'la Chine, la bataille sur un bastion à trois fronts, une brèche, le plus long nom de front', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge à mener sur un bastion à trois fronts, une brèche, le plus long nom de front', 380)
   await page.click('.inv-fiche-i')
   await page.waitForSelector('.inv-fiche .inv-infos')
   await photo(page, '32-fiche-bataille-details')
   await page.click('.inv-fiche-i')
-  // Son assaut, sur le front de la bataille choisi d'office : tout ce qu'il reprend tombera à minuit.
+  // Sa charge : trois vies, « question 7 » sans « sur 24 », la marche de la question ; la troisième erreur la finit.
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await page.waitForSelector('.epreuve .ans-btn')
-  await jouer([2], { 0: '33-assaut-bataille-juste' })
+  {
+    const fautes = [2, 9, 15]
+    for (let i = 0; i < 24; i++) {
+      await page.waitForSelector('.epreuve .ans-btn')
+      const tete = String((await page.textContent('.quiz-topbar')) ?? '')
+      if (!(await page.$('.quiz-topbar .vies'))) throw new Error('la charge doit montrer ses trois vies')
+      if (!tete.includes(`question\u00a0${i + 1}`) || tete.includes('/') || tete.includes(' sur ')) throw new Error(`la tête de la charge : « question ${i + 1} », sans total — lu « ${tete} »`)
+      if (i === 0) await photo(page, '33-charge-question-1')
+      if (i === 6) await photo(page, '33-charge-question-7')
+      const textes: string[] = await page.$$eval('.ans-btn .ans-text', (els: any[]) => els.map(e => String(e.textContent ?? '')))
+      const bonne = textes.findIndex(t => t.startsWith('Bonne'))
+      await page.locator('.ans-btn').nth(fautes.includes(i) ? (bonne + 1) % textes.length : bonne).click()
+      await page.waitForSelector('.result-banner')
+      if (i === 15) await photo(page, '33-charge-troisieme-erreur')
+      const suite = page.locator('.sous-le-pouce .btn-primary')
+      const texte = await suite.textContent()
+      await suite.click()
+      if (texte?.includes('elle a fait')) break
+    }
+  }
   await page.waitForSelector('.inv-detail')
   await photo(page, '33-fin-bataille')
   await photo(page, '33-fin-bataille-entiere', true)
+  {
+    // Sa fin : ce qui tombera à minuit, la jauge et ce qui manque ; sous le pouce, la carte — une charge ne se relance pas.
+    const total = String((await page.textContent('.inv-detail-total')) ?? '')
+    if (!total.includes('tombera à minuit')) throw new Error(`la fin de la charge doit dire ce qui tombera à minuit — lu « ${total} »`)
+    const pouce = String((await page.locator('.sous-le-pouce .btn').first().textContent()) ?? '')
+    if (!pouce.includes('Retour à la carte') || (await page.$('text=Relancer'))) throw new Error(`la fin de la charge : « Retour à la carte » sous le pouce, jamais « Relancer » — lu « ${pouce} »`)
+  }
   await page.click('.btn >> text=Retour à la carte')
   await page.waitForSelector('.inv-repere')
-  // Ses deux autres assauts du jour, ailleurs : plus rien de gratuit, la fiche de la bataille propose l'achat.
-  for (let i = 0; i < 2; i++) await assaut(lea, 'espagne', 'espagne', [...Array(10).keys()])
+  // Menée, son front le dit et ne se choisit plus : un front d'assaut l'est d'office.
+  await page.click('.inv-bord-bataille')
+  await page.waitForSelector('.inv-choix-bataille')
+  await page.waitForTimeout(1300)
+  {
+    const front = page.locator('.inv-choix-front.de-bataille')
+    const dit = String((await front.textContent()) ?? '')
+    if (!dit.includes('Ta charge : 13 bonnes réponses') || !(await front.getAttribute('class'))?.includes('verrouille')) throw new Error(`la charge menée, son front le dit et ne se choisit plus — lu « ${dit} »`)
+  }
+  await attendreLeGeste(page, 'Lancer l’assaut', 'la Chine, la charge menée')
+  await photo(page, '34-fiche-charge-menee')
+  await mesurerLaFiche(page, 'la Chine, la charge menée', 380)
+  await page.click('.inv-fiche-fermer')
+  // Inès laisse sa charge en route : le gros bouton la reprend jusqu'à minuit.
+  await charge(figurants[0], 'chine', [], 2)
+  const ines = await carteDe(figurants[0])
+  if (!(await ines.page.textContent('.inv-bord .sous-le-pouce .btn'))?.includes('Reprendre la charge')) throw new Error('la charge laissée se reprend avant minuit')
+  await photo(ines.page, '38-bord-reprendre-la-charge')
+  // Malik, ses assauts du jour faits, sa charge reste : le gros bouton la propose, et vole à son lieu — gratuite, jamais
+  // l'achat à sa place.
+  for (let k = 0; k < 3; k++) await assaut(figurants[1], 'espagne', 'espagne', [...Array(10).keys()])
+  {
+    const malik = await carteDe(figurants[1])
+    if (!(await malik.page.textContent('.inv-bord .sous-le-pouce .btn'))?.includes('Mener la charge')) throw new Error('ses assauts faits, le gros bouton doit proposer la charge')
+    await photo(malik.page, '37-bord-mener-la-charge')
+    await malik.page.click('.inv-bord .sous-le-pouce .btn')
+    await malik.page.waitForSelector('.inv-choix-bataille')
+    await malik.page.waitForTimeout(1300)
+    await attendreLeGeste(malik.page, 'Mener la charge', 'Malik, ses assauts faits')
+    await mesurerLaFiche(malik.page, 'la Chine, ses assauts faits, la charge à mener', 380)
+    await malik.ctx.close()
+  }
+  // Ses deux autres assauts du jour, ailleurs — la charge n'en était pas un — : plus rien de gratuit, la fiche de la
+  // bataille, sa charge menée, propose l'achat.
+  for (let i = 0; i < 3; i++) await assaut(lea, 'espagne', 'espagne', [...Array(10).keys()])
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-repere')
   await page.click('.inv-bord-bataille')
   await page.waitForSelector('.inv-choix-bataille')
   await page.waitForTimeout(1300)
+  await attendreLeGeste(page, 'Un assaut de plus', 'la Chine, la charge menée et les assauts faits')
   await photo(page, '34-fiche-bataille-achat')
-  await mesurerLaFiche(page, 'la Chine, la bataille et l’assaut à acheter', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge menée et l’assaut à acheter', 380)
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await page.waitForSelector('.inv-achat')
   await photo(page, '34-fiche-bataille-confirmer')
-  await mesurerLaFiche(page, 'la Chine, la bataille et l’achat à confirmer', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge menée et l’achat à confirmer', 380)
   await page.click('.inv-achat .btn:not(.btn-primary)')
   await page.click('.inv-fiche-fermer')
   // La liste des fronts, le chemin du clavier : la bataille d'abord.
@@ -937,6 +1057,16 @@ try {
   await page.waitForSelector('.inv-repere')
   await page.waitForTimeout(800)
   if (await page.$('.inv-denouement')) throw new Error('le dénouement vu revient à la visite suivante')
+  // Passé minuit, la charge d'Inès est finie : plus rien à reprendre — ni le gros bouton, ni la fiche.
+  {
+    await ouvrirLInvasion(ines.page)
+    for (const geste of ['.inv-denouement .inv-tuto-suivant']) if (await ines.page.$(geste)) await ines.page.click(geste)
+    await ines.page.waitForSelector('.inv-bord')
+    await ines.page.waitForTimeout(800)
+    if ((await ines.page.textContent('.inv-bord'))?.includes('Reprendre')) throw new Error('la charge d’hier ne se reprend pas : « Reprendre » sur le tableau de bord')
+    await photo(ines.page, '38-lendemain-sans-reprise')
+    await ines.ctx.close()
+  }
   // Au pire : dix présents aux prénoms longs, « et 14 autres », un Général, un titre sur deux lignes — gagnée, puis tenue,
   // que la saison d'essai ne joue pas —, en 360 × 640 et en 320 × 568, où la carte se coupait en haut et en bas, le Général
   // du jour sous le bouton (le 13 décembre 2026). La vraie page, la réponse du serveur retouchée en route : aucune saison
