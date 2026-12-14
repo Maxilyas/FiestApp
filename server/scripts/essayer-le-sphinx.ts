@@ -45,8 +45,8 @@ const piece = (numero: string, sorte: Enigme['sorte'], difficulte: Enigme['diffi
 })
 
 /**
- * Neuf pièces inventées, de quoi tenir deux manches et quelques remplaçantes — une facile, une moyenne, une difficile
- * chacune, si la réserve le permet.
+ * Neuf pièces inventées, de quoi tenir deux manches et quelques remplaçantes — deux faciles et une moyenne chacune
+ * (`MELANGE_D_UNE_MANCHE`), si la réserve le permet.
  */
 const PIECES_DU_BAC_A_SABLE: Enigme[] = [
   piece('9001', 'enigme', 'moyenne', ['Je te suis pas à pas sans jamais te toucher,', 'Plus grande le matin, je rapetisse à midi,', 'Le soir je m’allonge, et la nuit je m’enfuis.', 'Éteins la lumière : tu ne me verras plus.'], 'L’ombre', ['le reflet', 'la silhouette']),

@@ -50,6 +50,8 @@ import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, es
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
 import {
   avancer,
+  avecUneDifficile,
+  CHANCE_D_UNE_DIFFICILE,
   choisirLesEnigmesDeLaManche,
   choisirUneRemplacante,
   dejaTentee,
@@ -60,9 +62,11 @@ import {
   jourDuRattrapage,
   lireLesTentatives,
   manchesManquees,
+  MELANGE_D_UNE_MANCHE,
   motDeLaManche,
   placesOuvertes,
   seRepondEnManche,
+  tirageDeLaDifficile,
   tirageDu,
   tirerLesPlaces,
   uneMancheNeuvePeutSOuvrir,
@@ -116,25 +120,41 @@ test('le Sphinx juge sur les réponses acceptées, et une réponse proche brûle
   }
 })
 
-test('la réserve : deux cent deux pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
-  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier.
+test('la réserve : deux cent cinquante-quatre pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier ; puis
+  // cinquante-deux devinettes de Rolland (1877) le 14 décembre, des faciles et des moyennes.
   const toutes = enigmesDuSphinx().filter(e => e.sorte !== 'probleme')
-  assert.equal(toutes.length, 202)
-  assert.equal(new Set(toutes.map(e => e.numero)).size, 202, 'un numéro chacune')
+  assert.equal(toutes.length, 254)
+  assert.equal(new Set(toutes.map(e => e.numero)).size, 254, 'un numéro chacune')
   assert.deepEqual(
     { enigme: toutes.filter(e => e.sorte === 'enigme').length, charade: toutes.filter(e => e.sorte === 'charade').length },
-    { enigme: 126, charade: 76 },
+    { enigme: 178, charade: 76 },
   )
   for (const e of toutes) {
     assert.ok(e.vers.length > 0 && e.solution && e.acceptees.length > 0, e.numero)
     assert.ok(['facile', 'moyenne', 'difficile'].includes(e.difficulte), e.numero)
-    assert.match(e.facSimile, /^https:\/\/fr\.wikisource\.org\/wiki\/Page:.*\.djvu\/\d+$/, e.numero)
     assert.ok(e.page, e.numero)
-    // La solution du livre est toujours une réponse juste.
-    assert.equal(jugerLaReponse(e, e.solution), 'juste', `n° ${e.numero} : « ${e.solution} »`)
-    // Une réponse qui brûle ne coûte pas d'essai ; acceptée aussi (« jour », au n° 286), elle est juste : la relecture
+    // Une réponse ne s'écrit jamais dans un message d'épreuve : le propriétaire joue aussi. Le numéro suffit.
+    assert.equal(jugerLaReponse(e, e.solution), 'juste', `n° ${e.numero} : sa solution`)
+    // Une réponse qui brûle ne coûte pas d'essai ; acceptée aussi (au n° 286), elle est juste : la relecture
     // l'a jugée bonne, le doute profite au joueur.
-    for (const p of e.presque) assert.equal(jugerLaReponse(e, p), e.acceptees.includes(p) ? 'juste' : 'brulant', `n° ${e.numero} : « ${p} »`)
+    e.presque.forEach((p, i) => assert.equal(jugerLaReponse(e, p), e.acceptees.includes(p) ? 'juste' : 'brulant', `n° ${e.numero} : sa presque n° ${i + 1}`))
+  }
+  // Deux livres, chacun son fac-similé : le recueil de 1858 sur Wikisource, les devinettes de Rolland sur l'Internet
+  // Archive — chaque pièce de Rolland dit son livre (`recueil`), les autres prennent celui de la réserve.
+  const deRolland = toutes.filter(e => e.numero.startsWith('R'))
+  assert.equal(deRolland.length, 52)
+  for (const e of deRolland) {
+    assert.match(e.numero, /^R\d+[a-z]?$/)
+    assert.match(e.recueil ?? '', /^Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877$/, e.numero)
+    assert.match(e.facSimile, /^https:\/\/archive\.org\/details\/devinettesoueni00parigoog\/page\/n\d+\/mode\/1up$/, e.numero)
+    assert.equal(e.sorte, 'enigme', e.numero)
+    // Résolues à l'aveugle comme celles de 1858 : seules les faciles et les moyennes sont entrées.
+    assert.notEqual(e.difficulte, 'difficile', e.numero)
+  }
+  for (const e of toutes.filter(x => !x.numero.startsWith('R'))) {
+    assert.equal(e.recueil, undefined, e.numero)
+    assert.match(e.facSimile, /^https:\/\/fr\.wikisource\.org\/wiki\/Page:.*\.djvu\/\d+$/, e.numero)
   }
   for (const n of ENIGMES_DEJA_VUES_DU_PROPRIETAIRE) assert.ok(toutes.some(e => e.numero === n), `n° ${n}`)
   // Le test à l'aveugle reste dans `retours/` : ni les réponses des joueurs simulés, ni le verdict de la relecture.
@@ -796,35 +816,45 @@ test('les trois énigmes : trois jours jusqu’à minuit (Paris) ; deux places l
   assert.deepEqual([placesOuvertes(null, '2026-09-26', '2026-09-26'), placesOuvertes(null, '2026-09-26', '2026-09-27')], [2, 3])
 })
 
-test('une manche neuve : une facile, une moyenne, une difficile, jamais vues, jamais un problème, jamais deux qui se répondent — mêlées sur leur graine', () => {
+test('une manche neuve : deux faciles et une moyenne, jamais vues, jamais un problème, jamais deux qui se répondent — mêlées sur leur graine ; à court, les plus faciles qui restent', () => {
+  // Le choix du propriétaire du 14 décembre 2026 : une facile, une moyenne, une difficile jusque-là — il fallait les trois
+  // pour le mot, et les joueurs ne trouvaient que 45 % des moyennes.
+  assert.deepEqual(MELANGE_D_UNE_MANCHE, ['facile', 'facile', 'moyenne'])
   const reserve = [
     piece('f1', 'facile', 'alpha'),
     piece('f2', 'facile', 'beta', 'charade'),
+    piece('f3', 'facile', 'zeta'),
     piece('m1', 'moyenne', 'gamma'),
+    piece('m2', 'moyenne', 'eta', 'charade'),
     piece('d1', 'difficile', 'delta'),
     piece('d2', 'difficile', 'epsilon', 'charade'),
     PASSEUR,
   ]
   for (let i = 0; i < 40; i++) {
     const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(['f1']), hasardDe(`manche|${i}`))!
-    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['difficile', 'facile', 'moyenne'])
+    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['facile', 'facile', 'moyenne'])
     assert.ok(!choisies.some(e => e.numero === 'f1'), 'déjà vue de quelqu’un')
     assert.ok(choisies.every(seRepondEnManche), 'des devinettes et des charades seulement')
   }
-  // Deux serveurs, la même graine : les mêmes, dans le même ordre ; d'une graine à l'autre, la facile change de place.
+  // Deux serveurs, la même graine : les mêmes, dans le même ordre ; d'une graine à l'autre, la moyenne change de place.
   const numeros = (graine: string) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(graine))!.map(e => e.numero)
   assert.deepEqual(numeros('manche|7'), numeros('manche|7'))
   const premieres = new Set(Array.from({ length: 30 }, (_, i) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(`m|${i}`))![0].difficulte))
-  assert.ok(premieres.size >= 2, 'la première arrivée n’a pas toujours la facile')
-  // Une difficulté qui manque se remplace par une autre ; deux qui se répondent ne vont jamais ensemble.
-  const sansDifficile = [piece('a', 'facile', 'un'), piece('b', 'moyenne', 'deux'), piece('c', 'facile', 'un'), piece('d', 'moyenne', 'trois')]
+  assert.ok(premieres.size >= 2, 'la première arrivée n’a pas toujours une facile')
+  // À court de faciles : une moyenne à sa place, avant une difficile ; à court des deux, une difficile.
+  const uneFacile = choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2']), hasardDe('u'))!
+  assert.deepEqual(uneFacile.map(e => e.difficulte).sort(), ['facile', 'moyenne', 'moyenne'])
+  const sansMoyenne = choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'm1', 'm2']), hasardDe('v'))!
+  assert.deepEqual(sansMoyenne.map(e => e.difficulte).sort(), ['difficile', 'difficile', 'facile'])
+  // Deux qui se répondent ne vont jamais ensemble.
+  const jumelles = [piece('a', 'facile', 'un'), piece('b', 'moyenne', 'deux'), piece('c', 'facile', 'un'), piece('d', 'moyenne', 'trois')]
   for (let i = 0; i < 40; i++) {
-    const choisies = choisirLesEnigmesDeLaManche(sansDifficile, new Set(), hasardDe(`s|${i}`))!
+    const choisies = choisirLesEnigmesDeLaManche(jumelles, new Set(), hasardDe(`s|${i}`))!
     assert.equal(choisies.length, 3)
     assert.ok(!(choisies.some(e => e.numero === 'a') && choisies.some(e => e.numero === 'c')), 'la même réponse : jamais ensemble')
   }
   // Moins de trois à poser : pas de manche.
-  assert.equal(choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'm1', 'd1']), hasardDe('x')), null)
+  assert.equal(choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'f3', 'm1', 'm2', 'd1']), hasardDe('x')), null)
   assert.ok(enigmesDuSphinx().filter(seRepondEnManche).length >= 80, 'la réserve livrée : de quoi tenir des semaines')
 })
 
@@ -840,6 +870,69 @@ test('la remplaçante : plus facile si possible, jamais vue, jamais une qui se r
   assert.equal(remplacer('facile', ['f']), 'm', 'sinon une autre')
   assert.equal(remplacer('moyenne', [], [piece('v', 'difficile', 'alpha')]), 'm', 'pas celle qui a la réponse d’une voisine')
   assert.equal(remplacer('facile', ['f', 'm', 'd']), null, 'plus rien : la manche se clôt')
+})
+
+test('une difficile de temps en temps : une chance sur six, à la place de la moyenne, jamais deux manches de suite — à court de difficiles, le mélange de toujours', () => {
+  // Le choix du propriétaire du 14 décembre 2026 : « Je trouve dommage de ne pas utiliser aussi les difficiles mais je
+  // veux que ça soit rarement ».
+  assert.equal(CHANCE_D_UNE_DIFFICILE, 1 / 6)
+  assert.equal(avecUneDifficile([], 0.1), true, 'la toute première manche peut en avoir une')
+  assert.equal(avecUneDifficile(['facile', 'facile', 'moyenne'], 0.1), true)
+  assert.equal(avecUneDifficile(['facile', 'facile', 'moyenne'], 0.2), false, 'au-delà d’une chance sur six')
+  assert.equal(avecUneDifficile(['facile', 'difficile', 'moyenne'], 0), false, 'la précédente en avait une : jamais deux de suite')
+  const reserve = [
+    piece('f1', 'facile', 'alpha'),
+    piece('f2', 'facile', 'beta', 'charade'),
+    piece('f3', 'facile', 'zeta'),
+    piece('m1', 'moyenne', 'gamma'),
+    piece('m2', 'moyenne', 'eta', 'charade'),
+    piece('d1', 'difficile', 'delta'),
+    piece('d2', 'difficile', 'epsilon', 'charade'),
+  ]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(`difficile|${i}`), true)!
+    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['difficile', 'facile', 'facile'], 'la difficile prend la place de la moyenne')
+  }
+  // Plus une difficile à poser : le mélange de toujours, pas trois faciles.
+  const sansDifficile = choisirLesEnigmesDeLaManche(reserve, new Set(['d1', 'd2']), hasardDe('sans'), true)!
+  assert.deepEqual(sansDifficile.map(e => e.difficulte).sort(), ['facile', 'facile', 'moyenne'])
+  // Sur la graine de son rang, deux serveurs tirent pareil ; sur six mille manches, à peu près une sur sept — une chance
+  // sur six, moins les lendemains d'une difficile —, jamais deux de suite.
+  assert.equal(tirageDeLaDifficile(12), tirageDeLaDifficile(12))
+  let precedente = false
+  let avec = 0
+  for (let rang = 1; rang <= 6000; rang++) {
+    const celleCi = avecUneDifficile(precedente ? ['difficile'] : ['moyenne'], tirageDeLaDifficile(rang))
+    assert.ok(!(celleCi && precedente), `manches ${rang - 1} et ${rang}`)
+    if (celleCi) avec++
+    precedente = celleCi
+  }
+  assert.ok(avec / 6000 > 0.12 && avec / 6000 < 0.165, `${avec} manches sur 6000`)
+})
+
+test('une réponse déjà dite ne revient pas : une pièce qui répond comme une déjà posée ne se pose plus, en manche ni en remplaçante', () => {
+  // Deux livres dans la réserve depuis le 14 décembre 2026 (1858 et Rolland, 1877) : vingt de leurs pièces se répondent.
+  // Qui a lu la réponse de l'une — membre d'une manche, visite seul à seul, album — aurait celle de l'autre.
+  const reserve = [
+    piece('f1', 'facile', 'alpha'),
+    piece('R1', 'facile', 'alpha'),
+    piece('f2', 'facile', 'beta'),
+    piece('f3', 'facile', 'zeta'),
+    piece('m1', 'moyenne', 'gamma'),
+    piece('Rm', 'moyenne', 'eta'),
+  ]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(['f1']), hasardDe(`dite|${i}`))!
+    assert.ok(!choisies.some(e => e.numero === 'R1'), 'sa réponse a été dite avec f1')
+  }
+  // Une acceptée en commun suffit, comme entre deux pièces d'une même manche.
+  const soeur = { ...piece('Rs', 'facile', 'autre'), acceptees: ['autre', 'gamma'] }
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche([...reserve, soeur], new Set(['m1']), hasardDe(`soeur|${i}`))!
+    assert.ok(!choisies.some(e => e.numero === 'Rs'), 'une acceptée en commun avec m1')
+  }
+  // La remplaçante de même : une facile neuve, mais dont la réponse est dite, cède la place à la moyenne.
+  assert.equal(choisirUneRemplacante([piece('R1', 'facile', 'alpha'), piece('m', 'moyenne', 'beta'), piece('f1', 'facile', 'alpha')], new Set(['f1']), 'moyenne', [], hasardDe('r'))?.numero, 'm')
 })
 
 test('le temps passe : changée à minuit au bout de trois jours, ou dès que tous ses membres ont épuisé leurs essais — la remplaçante aux mêmes membres, leurs essais neufs', () => {

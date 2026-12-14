@@ -71,12 +71,18 @@ export function deLui(nom: string): string {
   return `${lie.slice(0, lie.length - nom.trim().length)}*${nom.trim()}*`
 }
 
-/** Le recueil d'où vient l'énigme, en trois morceaux : son titre, son auteur, son année — sinon tel quel. */
+/**
+ * Le recueil d'où vient l'énigme, en trois morceaux : son titre, son auteur, son année — sinon tel quel. « Publié par »
+ * le recueil de 1858, « recueillies par » les devinettes populaires de Rolland (1877).
+ */
 function laSource(recueil: string): { titre: string; auteur: string | null; annee: string | null } {
-  const m = /^(.*?), publié par ([^(,]+?)\s*(?:\(|,)/.exec(recueil)
+  const m = /^(.*?), (?:publié|recueillies) par ([^(,]+?)\s*(?:\(|,)/.exec(recueil)
   const annee = /(1[5-9]\d\d)(?!.*\d{4})/.exec(recueil)?.[1] ?? null
   return m ? { titre: m[1], auteur: m[2].trim(), annee } : { titre: recueil, auteur: null, annee }
 }
+
+/** Le site du fac-similé, nommé : Wikisource pour le recueil de 1858, l'Internet Archive pour les devinettes de Rolland. */
+const leSite = (lien: string) => (/archive\.org/.test(lien) ? 'Internet Archive' : 'Wikisource')
 
 /** Les répliques du Sphinx, telles que la maquette validée les dit — le prénom du joueur à la place de Léa. */
 const DIT = {
@@ -105,7 +111,9 @@ const DIT = {
   // Une énigme attend sa fin, de jour en jour (le choix du propriétaire du 25 novembre 2026) : il ne promet plus d'heure.
   plusTard: 'Comme tu voudras. Je reste là : touche-moi quand tu voudras l’entendre.',
   plusTardEnigme: (sorte: SorteDePiece) => `Prends ton temps. Mon ${laPiece(sorte)} t’attendra, et tes essais aussi.`,
-  ecoute: 'Celle-ci a été écrite en *1858*. Écoute bien…',
+  // L'année de son livre : 1858, le recueil de la maquette ; une devinette populaire « se disait » (Rolland, 1877).
+  ecoute: (annee: string | null, populaire: boolean) =>
+    annee ? (populaire ? `Celle-ci se disait déjà en *${annee}*. Écoute bien…` : `Celle-ci a été écrite en *${annee}*. Écoute bien…`) : 'Écoute bien…',
   // Une visite sur cinq, un problème (le souhait du propriétaire du 25 novembre 2026, sur les « Can you solve this
   // riddle? » de TED-Ed) : une petite histoire, une réponse fermée, puis la solution pas à pas — sans indice.
   ecouteProbleme: 'Cette fois, un *problème*. Lis bien… et prends ton temps.',
@@ -165,6 +173,12 @@ const DIT = {
   laTienne: (rang: string, avec: string) =>
     avec ? `Toi, tu as la *${rang}*… avec ${avec}.` : `Toi, tu as la *${rang}*. Personne d’autre ne l’a encore : quelqu’un te rejoindra.`,
   tuRejoins: (avec: string, tentee: boolean) => `Aujourd’hui, tu rejoins ${avec}.${tentee ? ' Regarde ce qu’ils ont tenté.' : ''}`,
+  // De temps en temps, une difficile à la place de la moyenne (le choix du propriétaire du 14 décembre 2026), et il
+  // l'annonce : sa difficulté, rien de sa réponse.
+  redoutable: (rang: string, sienne: boolean) =>
+    sienne
+      ? 'Et la tienne est *redoutable* : je n’en pose qu’une de temps en temps. Prenez vos trois jours, et parlez-vous.'
+      : `Cette fois, la *${rang}* est *redoutable* : je n’en pose qu’une de temps en temps.`,
   tonEnigme: 'Ton énigme t’attend.',
   trouvee: (binome: boolean, solution: string) => `${binome ? 'Ton binôme a trouvé votre énigme' : 'Votre énigme est trouvée'} ! C’était ${solution}.`,
   changee: (solution: string) => `Personne n’a trouvé la vôtre à temps. C’était ${solution}.`,
@@ -561,7 +575,7 @@ export function ParcheminDeLEnigme({
           <>
             , via{' '}
             <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-              Wikisource
+              {leSite(enigme.source.facSimile)}
             </a>
           </>
         )}
@@ -642,13 +656,14 @@ export function TableauDeLaManche({ manche, montre = true, onOuvrir }: { manche:
           <li key={e.id}>
             <button
               type="button"
-              className={'sx-carte' + (e.sienne ? ' sx-sienne' : '') + (e.etat === 'resolue' ? ' sx-resolue' : '')}
+              className={'sx-carte' + (e.redoutable ? ' sx-redoutable' : '') + (e.sienne ? ' sx-sienne' : '') + (e.etat === 'resolue' ? ' sx-resolue' : '')}
               onClick={() => onOuvrir?.(e.id)}
             >
               <span className="sx-carte-tete">
                 <span className="sx-carte-rang">
                   {e.sienne ? 'Ton énigme' : `Énigme ${e.place}`}
                   {e.remplacement ? ' · nouvelle' : ''}
+                  {e.redoutable && <span className="sx-carte-redoutable"> · redoutable</span>}
                 </span>
                 {etatDeLaCarte(e) && <span className="sx-carte-etat">{etatDeLaCarte(e)}</span>}
               </span>
@@ -736,7 +751,10 @@ export function ParcheminDeLaManche({
       <section className="sx-parchemin sx-montre" aria-label={enigme.sienne ? `Ta ${sorte}` : `L’${sorte} ${enigme.place}`}>
         <div className="sx-parchemin-tete">
           {/* Son numéro ne vient qu'avec sa solution (le serveur le tait avant) : avec le recueil, il menait à la clé du livre. */}
-          <p className="sx-sourcil">{`${enigme.sienne ? (enigme.sorte === 'charade' ? 'Ta charade' : 'Ton énigme') : `Énigme ${enigme.place}`}${enigme.numero ? ` · n° ${enigme.numero}` : ''}`}</p>
+          <p className="sx-sourcil">
+            {`${enigme.sienne ? (enigme.sorte === 'charade' ? 'Ta charade' : 'Ton énigme') : `Énigme ${enigme.place}`}${enigme.numero ? ` · n° ${enigme.numero}` : ''}`}
+            {enigme.redoutable && <span className="sx-carte-redoutable"> · redoutable</span>}
+          </p>
           {enigme.sienne && ouverte && <EssaisDuSphinx total={ESSAIS_PAR_HABITUE} restants={enigme.essaisRestants ?? 0} />}
         </div>
         {autres.length > 0 && (
@@ -761,7 +779,7 @@ export function ParcheminDeLaManche({
             <>
               , via{' '}
               <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-                Wikisource
+                {leSite(enigme.source.facSimile)}
               </a>
             </>
           )}
@@ -1597,7 +1615,11 @@ function SceneDuSphinx({
         r(i)
       }
     })
-    const ecrite = ecrire(moi, !probleme ? DIT.ecoute : v.enigme.redoutable ? DIT.ecouteRedoutable : DIT.ecouteProbleme).catch(() => {})
+    const livre = !probleme ? laSource(v.enigme.source.recueil) : null
+    const ecrite = ecrire(
+      moi,
+      livre ? DIT.ecoute(livre.annee, /recueillies par/.test(v.enigme.source.recueil)) : v.enigme.redoutable ? DIT.ecouteRedoutable : DIT.ecouteProbleme,
+    ).catch(() => {})
     const morceaux = probleme ? probleme.recit.length : v.enigme.vers.length
     for (let i = 1; i <= morceaux; i++) {
       await attendre(moi, calme ? 0 : probleme ? 1100 : 650)
@@ -2177,6 +2199,12 @@ function SceneDuSphinx({
    * La manche, données en main : la règle la première fois, sinon une réplique courte ; les nouvelles ; puis sa propre
    * énigme — tout de suite si elle est neuve, sinon le tableau et le choix de l'ouvrir.
    */
+  /** Une redoutable encore ouverte dans la manche : il la nomme en donnant les énigmes — la sienne, ou son rang. */
+  const direLaRedoutable = async (moi: number, m: MancheDuSphinx, sienne: EnigmeDeLaManche | undefined) => {
+    const r = m.enigmes.find(e => e.redoutable && e.etat === 'ouverte')
+    if (r) await dire(moi, DIT.redoutable(RANGS_DE_LA_MANCHE[r.place - 1] ?? '', r.id === sienne?.id))
+  }
+
   const laManche = async (moi: number) => {
     const m = mancheVue.current
     const annonces = donnees?.annonces ?? []
@@ -2201,6 +2229,7 @@ function SceneDuSphinx({
       montrerLeTableau()
       await dire(moi, DIT.troisEnigmes)
       if (sienne) await dire(moi, DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', avecQui(sienne)))
+      await direLaRedoutable(moi, m, sienne)
       await dire(moi, DIT.troisJours)
       // Il s'apaise : la règle est dite.
       setScene(s => ({ ...s, colere: false }))
@@ -2210,6 +2239,7 @@ function SceneDuSphinx({
       await dire(moi, DIT.nouvelle(prenom))
       const avec = avecQui(sienne)
       await dire(moi, avec ? DIT.tuRejoins(avec, sienne.tentatives.length > 0) : DIT.laTienne(RANGS_DE_LA_MANCHE[sienne.place - 1] ?? 'sienne', ''))
+      await direLaRedoutable(moi, m, sienne)
     }
     const vole = await direLesNouvelles(moi, annonces)
     // Tout est dit : le serveur l'apprend, la règle et ces nouvelles ne reviendront plus. Fermée avant, tout revient.

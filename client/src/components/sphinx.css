@@ -577,7 +577,10 @@
   background: rgba(243, 236, 226, 0.04);
   font: 0.875rem/1.3 var(--sx-texte);
 }
+.sx-carte.sx-redoutable { border-color: rgba(224, 96, 63, 0.55); }
 .sx-carte.sx-sienne { background: rgba(var(--sx-or-rgb), 0.12); border-color: rgba(var(--sx-or-rgb), 0.6); }
+/* Une redoutable : la braise de la colère, sur la carte et sur son énigme — l'or d'une carte à lui garde son cadre. */
+.sx-carte-redoutable { color: #e8775a; }
 .sx-carte-tete { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .sx-carte-rang { font: 500 0.8125rem/1.3 var(--sx-pixel); letter-spacing: 0.04em; color: var(--sx-or); }
 .sx-carte-etat { font-size: 0.8125rem; color: var(--sx-muted); }

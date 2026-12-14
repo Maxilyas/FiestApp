@@ -229,6 +229,29 @@ comme côté écrans, et le trait de l'album.
   tiré découvre son énigme à sa visite suivante ; une manche s'ouvre au
   tirage. La décision : « Le tirage du soir » (`docs/architecture/decisions.md`).
 
+- **Deux faciles et une moyenne** (le 14 décembre 2026, « Je ne suis pas sûr
+  que l'on soit très fort ») : le mélange d'une manche neuve change
+  (`MELANGE_D_UNE_MANCHE`) — les joueurs ne trouvaient que 45 % des moyennes —,
+  et les devinettes de Rolland (1877) deviennent un lot de contenu, des
+  devinettes plus simples. La décision : « Deux faciles et une moyenne par
+  manche » (`docs/architecture/decisions.md`).
+- **Une difficile de temps en temps** (le 14 décembre 2026, « je veux que ça
+  soit rarement », puis « 1/6 » et « Il l'annonce ») : à l'ouverture d'une
+  manche, une chance sur six qu'une difficile prenne la place de la moyenne,
+  jamais deux manches de suite ; sa carte se dit « redoutable », et le Sphinx
+  la nomme en donnant les énigmes. La décision : « Une difficile de temps en
+  temps, et le Sphinx l'annonce ».
+- **Les devinettes de Rolland** (le 14 décembre 2026) : le livre de 1877 relu
+  dans le texte de son fac-similé (l'Internet Archive), 163 candidates
+  extraites, 71 gardées au tri, résolues à l'aveugle par quatre joueurs
+  simulés et jugées : **52 retenues** (39 faciles, 13 moyennes), 19
+  écartées. La réserve passe de 202 à 254 pièces. Vingt répondent comme une
+  pièce de 1858 : une pièce dont la réponse a été dite ne se pose plus
+  (`libresDe`). Vingt sont aussi au puits, redites acceptées. Les feuilles,
+  les réponses des joueurs et le jugement restent hors du dépôt. La
+  décision : « Les devinettes de Rolland, et une réponse déjà dite ne revient
+  pas ».
+
 ## Les questions tranchées
 
 Toutes, le 12 et le 13 décembre 2026 : énigme confiée à l'arrivée ; une seule

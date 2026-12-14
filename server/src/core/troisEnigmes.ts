@@ -14,6 +14,7 @@
 
 import type { Difficulte, Enigme } from './sphinx'
 import { jourAvant, jourDe } from '../../../shared/jour'
+import { hasardDe } from '../../../shared/missions'
 import { minuitDe } from '../../../shared/qg'
 import { ENIGMES_PAR_MANCHE, ESSAIS_PAR_HABITUE, JOURS_D_UNE_ENIGME } from '../../../shared/sphinx'
 import type { EnigmeDUneMancheAuQg, EtatDUneEnigmeDeManche, MancheAuQg } from '../../../shared/qgSphinx'
@@ -234,27 +235,83 @@ export function seRessemblent(a: Enigme, b: Enigme): boolean {
 
 const ORDRE: readonly Difficulte[] = ['facile', 'moyenne', 'difficile']
 
+/**
+ * Les pièces qui peuvent encore se poser : des devinettes et des charades que personne n'a vues, ni dont la réponse a
+ * été dite par une pièce vue — la réserve tient deux livres depuis le 14 décembre 2026 (1858 et les devinettes de
+ * Rolland, 1877), et une vingtaine de leurs pièces se répondent : qui a lu la réponse de l'une aurait celle de l'autre.
+ */
+function libresDe(reserve: readonly Enigme[], posees: ReadonlySet<string>): Enigme[] {
+  const dites = reserve.filter(e => posees.has(e.numero))
+  return reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero) && !dites.some(d => seRessemblent(d, e)))
+}
+
+/**
+ * Les difficultés d'une manche neuve, place par place : deux faciles et une moyenne (le choix du propriétaire du
+ * 14 décembre 2026, « Je ne suis pas sûr que l'on soit très fort » — il fallait trouver les trois pour le mot, et les
+ * joueurs ne trouvaient que 45 % des moyennes, 74 % des faciles). Une facile, une moyenne, une difficile jusque-là. Une
+ * difficile ne sort plus que si la réserve manque des autres. Ne vaut que pour les manches à venir.
+ */
+export const MELANGE_D_UNE_MANCHE: readonly Difficulte[] = ['facile', 'facile', 'moyenne']
+
+/**
+ * Une chance sur six qu'une manche neuve pose une difficile à la place de sa moyenne — jamais deux manches de suite
+ * (le choix du propriétaire du 14 décembre 2026 : « Je trouve dommage de ne pas utiliser aussi les difficiles mais je
+ * veux que ça soit rarement »). La moyenne plutôt qu'une facile : une facile, une moyenne et une difficile, c'était le
+ * mélange qu'il trouvait trop dur. Les lendemains d'une difficile ne tirant pas, une manche sur sept à peu près.
+ */
+export const CHANCE_D_UNE_DIFFICILE = 1 / 6
+
+/** Le mélange d'une manche qui a tiré sa difficile. */
+export const MELANGE_AVEC_UNE_DIFFICILE: readonly Difficulte[] = ['facile', 'facile', 'difficile']
+
+/** Le tirage de la difficile d'une manche, dans [0, 1[, sur la graine de son rang : deux serveurs tirent pareil. */
+export const tirageDeLaDifficile = (rang: number): number => hasardDe(`manche|${rang}|difficile`)()
+
+/**
+ * La manche neuve pose-t-elle une difficile ? Sur son tirage, une chance sur six (`CHANCE_D_UNE_DIFFICILE`) — et jamais
+ * si la précédente en posait une à son ouverture (`precedente` : les difficultés de ses pièces de départ, sans leurs
+ * remplaçantes), que le tirage ou la réserve à court l'ait voulue.
+ */
+export function avecUneDifficile(precedente: readonly Difficulte[], tirage: number): boolean {
+  return !precedente.includes('difficile') && tirage < CHANCE_D_UNE_DIFFICILE
+}
+
 /** Une pièce au hasard dans une liste, ou null. */
 const uneDe = <T>(liste: readonly T[], hasard: () => number): T | null => (liste.length === 0 ? null : liste[Math.floor(hasard() * liste.length)])
 
 /**
- * Les pièces d'une manche neuve : parmi les devinettes et les charades que personne n'a vues, une facile, une moyenne,
- * une difficile si la réserve le permet — à défaut, d'autres —, jamais deux qui se donnent leur réponse, puis
- * mêlées : la première arrivée n'a pas toujours la facile. Moins de trois : null, pas de manche.
+ * Les pièces d'une manche neuve : parmi les devinettes et les charades encore libres (`libresDe`), celles du mélange
+ * (`MELANGE_D_UNE_MANCHE`, ou `MELANGE_AVEC_UNE_DIFFICILE` quand elle a tiré sa difficile) si la réserve le permet — à défaut, d'autres, les plus faciles d'abord —, jamais deux qui
+ * se donnent leur réponse, puis mêlées : la première arrivée n'a pas toujours la même. Moins de trois : null, pas de
+ * manche.
  */
-export function choisirLesEnigmesDeLaManche(reserve: readonly Enigme[], posees: ReadonlySet<string>, hasard: () => number): Enigme[] | null {
-  const libres = reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero))
+export function choisirLesEnigmesDeLaManche(
+  reserve: readonly Enigme[],
+  posees: ReadonlySet<string>,
+  hasard: () => number,
+  difficile = false,
+): Enigme[] | null {
+  const libres = libresDe(reserve, posees)
   const choisies: Enigme[] = []
   const permises = () => libres.filter(e => !choisies.includes(e) && !choisies.some(c => seRessemblent(c, e)))
-  for (const d of ORDRE) {
+  // Sa difficile tirée (`avecUneDifficile`) prend la place de la moyenne ; plus une difficile à poser, le mélange de
+  // toujours — pas trois faciles.
+  const melange = difficile && libres.some(e => e.difficulte === 'difficile') ? MELANGE_AVEC_UNE_DIFFICILE : MELANGE_D_UNE_MANCHE
+  for (const d of melange) {
     const e = uneDe(
       permises().filter(x => x.difficulte === d),
       hasard,
     )
     if (e) choisies.push(e)
   }
+  // À défaut, les plus faciles qui restent : une difficile ne vient qu'à court de faciles et de moyennes.
   while (choisies.length < ENIGMES_PAR_MANCHE) {
-    const e = uneDe(permises(), hasard)
+    const restantes = permises()
+    const d = ORDRE.find(x => restantes.some(e => e.difficulte === x))
+    const e = uneDe(
+      restantes.filter(x => x.difficulte === d),
+      hasard,
+    )
     if (!e) return null
     choisies.push(e)
   }
@@ -268,8 +325,8 @@ export function choisirLesEnigmesDeLaManche(reserve: readonly Enigme[], posees: 
 
 /**
  * La remplaçante d'une énigme que personne n'a trouvée : plus facile si possible — une marche plus bas, sinon deux —,
- * sinon de la même difficulté, sinon une autre ; jamais une vue de quiconque, ni une qui se répondrait avec les autres
- * énigmes de la manche. Plus aucune : null — la manche se clôt sans mot.
+ * sinon de la même difficulté, sinon une autre ; jamais une vue de quiconque ni une dont la réponse est dite
+ * (`libresDe`), ni une qui se répondrait avec les autres énigmes de la manche. Plus aucune : null — la manche se clôt sans mot.
  */
 export function choisirUneRemplacante(
   reserve: readonly Enigme[],
@@ -278,7 +335,7 @@ export function choisirUneRemplacante(
   voisines: readonly Enigme[],
   hasard: () => number,
 ): Enigme | null {
-  const libres = reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero) && !voisines.some(v => seRessemblent(v, e)))
+  const libres = libresDe(reserve, posees).filter(e => !voisines.some(v => seRessemblent(v, e)))
   const rang = ORDRE.indexOf(difficulte)
   const preferees = [...ORDRE.slice(0, rang).reverse(), difficulte, ...ORDRE.slice(rang + 1)]
   for (const d of preferees) {

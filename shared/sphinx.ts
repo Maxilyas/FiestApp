@@ -324,6 +324,11 @@ export interface EnigmeDeLaManche {
   vers: string[]
   /** Elle en remplace une que personne n'a trouvée : la première (1), ou la deuxième (2). */
   remplacement?: number
+  /**
+   * Une difficile : de temps en temps, une manche en pose une à la place de sa moyenne, et le Sphinx l'annonce (le choix
+   * du propriétaire du 14 décembre 2026). Sa difficulté, rien de sa réponse.
+   */
+  redoutable?: true
   /** Ouverte et reçue : l'instant où le Sphinx la changera, faute de réponse. */
   echeance?: number
   /**

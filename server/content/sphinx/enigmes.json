@@ -6227,6 +6227,1152 @@
       "fac_simile": "https://fr.wikisource.org/wiki/Page:Hilaire_Le_Gai_(Gratet-Duplessis)_Un_million_d%E2%80%99%C3%A9nigmes,_charades_et_logogriphes.djvu/482",
       "note": "Wikisource a corrigé le titre (l’imprimé : « Énigme »). Le cens : un impôt d’autrefois, que les deux derniers vers rendent inutile.",
       "cle": "En-cens"
+    },
+    {
+      "numero": "R10",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Tantôt claire, tantôt obscure,",
+        "Deux jours n’est de même nature."
+      ],
+      "solution": "La lune",
+      "acceptees": [
+        "lune"
+      ],
+      "presque": [
+        "soleil",
+        "nuit"
+      ],
+      "page": "4",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n27/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« Tantost » modernisé en « Tantôt »"
+    },
+    {
+      "numero": "R20",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui vit sans corps, qui entend sans oreille, qui parle sans bouche et que l’air seul fait naître ?"
+      ],
+      "solution": "L’écho",
+      "acceptees": [
+        "echo"
+      ],
+      "presque": [
+        "voix",
+        "son"
+      ],
+      "page": "9",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n32/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« Tair » lu pour « l’air »"
+    },
+    {
+      "numero": "R26a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui devient plus grand à mesure qu’on en ôte ?"
+      ],
+      "solution": "Le trou",
+      "acceptees": [
+        "trou",
+        "fosse",
+        "fosse un trou",
+        "creux"
+      ],
+      "presque": [
+        "puits",
+        "vide"
+      ],
+      "page": "13",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n36/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 26. « 6te » lu « ôte »"
+    },
+    {
+      "numero": "R29",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui va de Paris à Lyon sans bouger et sans faire un pas ?"
+      ],
+      "solution": "La route",
+      "acceptees": [
+        "route",
+        "grande route",
+        "chemin",
+        "rue"
+      ],
+      "presque": [
+        "train",
+        "lettre"
+      ],
+      "page": "14",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n37/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R35",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Six pieds, quatre oreilles,",
+        "Deux bouches, deux fronts,",
+        "Quelle bête est-ce donc ?"
+      ],
+      "solution": "Un homme à cheval",
+      "acceptees": [
+        "homme a cheval",
+        "cavalier",
+        "cavaliere",
+        "cavalier sur son cheval",
+        "cavalier a cheval"
+      ],
+      "presque": [
+        "centaure",
+        "cheval"
+      ],
+      "page": "15",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n38/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R50",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Quel oiseau est-ce qui donne du lait et qui vole dans l’air ?"
+      ],
+      "solution": "La chauve-souris",
+      "acceptees": [
+        "chauve souris",
+        "chauvesouris"
+      ],
+      "presque": [
+        "hibou",
+        "chouette"
+      ],
+      "page": "28",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n51/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« oysel » en « oiseau », « sy » en « et », « donne lait » en « donne du lait » (numéro déduit)"
+    },
+    {
+      "numero": "R51",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est celui qui a un chapeau rouge et n’est point cardinal, a barbe et n’est point homme, a des éperons et n’est point chevalier, sonne et se lève de grand matin et n’est point sacristain ?"
+      ],
+      "solution": "Le coq",
+      "acceptees": [
+        "coq"
+      ],
+      "presque": [
+        "poule",
+        "dindon"
+      ],
+      "page": "28",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n51/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "orthographe modernisée (celuy, espérons, secretain) ; numéro 51 déduit"
+    },
+    {
+      "numero": "R61",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qu’on jette blanc et qui retombe jaune ?"
+      ],
+      "solution": "L’œuf",
+      "acceptees": [
+        "oeuf",
+        "oeufs"
+      ],
+      "presque": [
+        "omelette",
+        "poule"
+      ],
+      "page": "33",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n56/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R66",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui a une petite robe blanche",
+        "Sans couture ni manche ?"
+      ],
+      "solution": "L’œuf",
+      "acceptees": [
+        "oeuf",
+        "oeufs"
+      ],
+      "presque": [
+        "oignon",
+        "perle"
+      ],
+      "page": "36",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n59/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« à » en « a », « P » en « ? »"
+    },
+    {
+      "numero": "R70",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui est noir et blanc,",
+        "Qui sautille à travers champs",
+        "Et qui ressemble à monsieur le curé",
+        "Quand il est en train de chanter ?"
+      ],
+      "solution": "La pie",
+      "acceptees": [
+        "pie"
+      ],
+      "presque": [
+        "corbeau",
+        "corneille"
+      ],
+      "page": "38",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n61/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« curé^ » en « curé »"
+    },
+    {
+      "numero": "R73",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui s’écorche soi-même, n’en meurt pas pour cela et chemine sans avoir de pied ?"
+      ],
+      "solution": "Le serpent",
+      "acceptees": [
+        "serpent",
+        "couleuvre",
+        "vipere",
+        "reptile"
+      ],
+      "presque": [
+        "lezard",
+        "chenille"
+      ],
+      "page": "39",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n62/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "modernisé « s’escorche soy mesme, n’en meurt pour cela, sans avoir pied » : « s’écorche soi-même », « pas » et « de » ajoutés"
+    },
+    {
+      "numero": "R75",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui peut se promener sans quitter sa maison ?"
+      ],
+      "solution": "L’escargot",
+      "acceptees": [
+        "escargot",
+        "limacon",
+        "colimacon",
+        "tortue"
+      ],
+      "presque": [
+        "limace",
+        "bernard l ermite"
+      ],
+      "page": "40",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n63/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R81a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui va de chambre en chambre",
+        "Et qui pique madame à la jambe ?"
+      ],
+      "solution": "La puce",
+      "acceptees": [
+        "puce",
+        "moustique"
+      ],
+      "presque": [
+        "punaise",
+        "mouche"
+      ],
+      "page": "42",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n65/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 81."
+    },
+    {
+      "numero": "R102",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je suis mère de mille enfants.",
+        "Je porte une couronne en naissant,",
+        "Ceux qui veulent savoir mon sort,",
+        "Il faut m’ouvrir après ma mort."
+      ],
+      "solution": "La grenade",
+      "acceptees": [
+        "grenade",
+        "pavot",
+        "tete de pavot"
+      ],
+      "presque": [
+        "figue",
+        "citrouille"
+      ],
+      "page": "49",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n72/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R107a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Vert comme pré,",
+        "Blanc comme neige,",
+        "Amer comme fiel,",
+        "Doux comme miel."
+      ],
+      "solution": "La noix",
+      "acceptees": [
+        "noix",
+        "cerneau",
+        "amande"
+      ],
+      "presque": [
+        "noisette",
+        "chataigne"
+      ],
+      "page": "50",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n73/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 107. « tf) » = a)"
+    },
+    {
+      "numero": "R113a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui a trente-six habits sans couture ?"
+      ],
+      "solution": "L’oignon",
+      "acceptees": [
+        "oignon",
+        "ognon",
+        "chou"
+      ],
+      "presque": [
+        "ail",
+        "echalote"
+      ],
+      "page": "56",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n79/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 113."
+    },
+    {
+      "numero": "R115e",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Vert comme pré, blanc comme neige et barbu comme un homme."
+      ],
+      "solution": "Le poireau",
+      "acceptees": [
+        "poireau",
+        "porreau"
+      ],
+      "presque": [
+        "ble",
+        "celeri"
+      ],
+      "page": "57",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n80/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante e du n° 115. variante « comme un capucin » omise"
+    },
+    {
+      "numero": "R123b",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Trente-deux demoiselles assises sur un tabouret rouge, dites leur nom ?"
+      ],
+      "solution": "Les dents",
+      "acceptees": [
+        "dents",
+        "dent",
+        "dentition"
+      ],
+      "presque": [
+        "gencives",
+        "langue"
+      ],
+      "page": "59",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n82/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante b du n° 123."
+    },
+    {
+      "numero": "R123d",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Une dame rouge est enfermée dans une chambre, on lui ouvre souvent la porte, mais elle ne peut sortir."
+      ],
+      "solution": "La langue",
+      "acceptees": [
+        "langue"
+      ],
+      "presque": [
+        "bouche",
+        "dents"
+      ],
+      "page": "60",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n83/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante d du n° 123."
+    },
+    {
+      "numero": "R149a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui va et vient et qui reste toujours dans son coin ?"
+      ],
+      "solution": "La porte",
+      "acceptees": [
+        "porte",
+        "balai"
+      ],
+      "presque": [
+        "pendule",
+        "fenetre"
+      ],
+      "page": "72",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n95/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 149."
+    },
+    {
+      "numero": "R165",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui n’a ni os ni arête,",
+        "Qui porte du feu sur sa tête ?"
+      ],
+      "solution": "La chandelle",
+      "acceptees": [
+        "chandelle",
+        "bougie",
+        "cierge",
+        "allumette"
+      ],
+      "presque": [
+        "lampe",
+        "lanterne"
+      ],
+      "page": "80",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n103/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R169",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui vous tend les bras en entrant ?"
+      ],
+      "solution": "Le fauteuil",
+      "acceptees": [
+        "fauteuil",
+        "portemanteau",
+        "porte manteau"
+      ],
+      "presque": [
+        "canape",
+        "chaise"
+      ],
+      "page": "81",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n104/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "apostrophe de note de bas de page retirée"
+    },
+    {
+      "numero": "R170",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Quelle est la bienfaitrice au service de laquelle on tourne le dos ?"
+      ],
+      "solution": "La chaise",
+      "acceptees": [
+        "chaise",
+        "siege",
+        "banc"
+      ],
+      "presque": [
+        "fauteuil",
+        "cheminee"
+      ],
+      "page": "82",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n105/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "appel de note retiré"
+    },
+    {
+      "numero": "R171",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Vide le jour, plein la nuit."
+      ],
+      "solution": "Le lit",
+      "acceptees": [
+        "lit"
+      ],
+      "presque": [
+        "berceau",
+        "chambre"
+      ],
+      "page": "82",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n105/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R182a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui est gros comme un aileron de poule et qui a plus de cent trous sur le dos ?"
+      ],
+      "solution": "Le dé à coudre",
+      "acceptees": [
+        "de a coudre",
+        "de"
+      ],
+      "presque": [
+        "passoire",
+        "ecumoire"
+      ],
+      "page": "85",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n108/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 182."
+    },
+    {
+      "numero": "R190",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Je vous ai vu où jamais vous ne fûtes,",
+        "Où vous ne serez jamais, et où vous ne pouvez être."
+      ],
+      "solution": "Le miroir",
+      "acceptees": [
+        "miroir",
+        "glace",
+        "reflet",
+        "reve"
+      ],
+      "presque": [
+        "portrait",
+        "photographie"
+      ],
+      "page": "89",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n112/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "modernisé « veu », « ay », « fustes », « estre », « mirouër » ; modernisé : Je vous ai vu où jamais vous ne fûtes / et n’y serez, et si n’y pouvez être."
+    },
+    {
+      "numero": "R196",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est la chose la plus juste et qui égale toutes choses ?"
+      ],
+      "solution": "La balance",
+      "acceptees": [
+        "balance",
+        "mort"
+      ],
+      "presque": [
+        "justice",
+        "niveau"
+      ],
+      "page": "91",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n114/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R199b",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Trou sans fond,",
+        "Meuble rond,",
+        "Prêt au mariage."
+      ],
+      "solution": "L’alliance",
+      "acceptees": [
+        "alliance",
+        "anneau",
+        "bague",
+        "anneau nuptial"
+      ],
+      "presque": [
+        "bracelet",
+        "couronne"
+      ],
+      "page": "92",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n115/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante b du n° 199."
+    },
+    {
+      "numero": "R211",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui montre les dents au bois ?"
+      ],
+      "solution": "La scie",
+      "acceptees": [
+        "scie"
+      ],
+      "presque": [
+        "hache",
+        "rabot"
+      ],
+      "page": "94",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n117/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R223",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui rit en descendant et pleure en remontant ?"
+      ],
+      "solution": "Le seau du puits",
+      "acceptees": [
+        "seau",
+        "seau du puits",
+        "seau d eau"
+      ],
+      "presque": [
+        "puits",
+        "poulie"
+      ],
+      "page": "98",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n121/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R247a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui me nomme me rompt."
+      ],
+      "solution": "Le silence",
+      "acceptees": [
+        "silence"
+      ],
+      "presque": [
+        "secret",
+        "calme"
+      ],
+      "page": "104",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n127/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 247."
+    },
+    {
+      "numero": "R249a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qu’est-ce qui vous appartient et dont les autres se servent plus souvent que vous ?"
+      ],
+      "solution": "Ton nom",
+      "acceptees": [
+        "nom",
+        "ton nom",
+        "votre nom",
+        "prenom",
+        "son nom",
+        "mon nom"
+      ],
+      "presque": [
+        "adresse",
+        "voix"
+      ],
+      "page": "105",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n128/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 249."
+    },
+    {
+      "numero": "R250a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "La semence est noire",
+        "La terre est blanche",
+        "Celui qui sème pense."
+      ],
+      "solution": "L’écriture",
+      "acceptees": [
+        "ecriture",
+        "ecrire",
+        "ecrivain",
+        "ecrit",
+        "celui qui ecrit"
+      ],
+      "presque": [
+        "encre",
+        "plume",
+        "papier"
+      ],
+      "page": "105",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n128/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 250."
+    },
+    {
+      "numero": "R251",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est le messager muet ?"
+      ],
+      "solution": "La lettre",
+      "acceptees": [
+        "lettre",
+        "courrier",
+        "missive",
+        "epitre"
+      ],
+      "presque": [
+        "facteur",
+        "telegramme"
+      ],
+      "page": "107",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n130/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R255",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Où est-ce qu’il y a des pays sans habitants, des villes sans maisons et des rivières sans eau ?"
+      ],
+      "solution": "Une carte de géographie",
+      "acceptees": [
+        "carte",
+        "carte de geographie",
+        "carte geographique",
+        "sur une carte",
+        "atlas",
+        "globe",
+        "mappemonde"
+      ],
+      "presque": [
+        "livre",
+        "tableau"
+      ],
+      "page": "108",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n131/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R268",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Une maison sans feu ni cheminée",
+        "Qui fait bien vivre les curés."
+      ],
+      "solution": "L’église",
+      "acceptees": [
+        "eglise",
+        "chapelle"
+      ],
+      "presque": [
+        "presbytere",
+        "cathedrale"
+      ],
+      "page": "114",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n137/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R274a",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Qui est-ce qui est haut monté,",
+        "Qui appelle le monde de tout côté ?"
+      ],
+      "solution": "La cloche",
+      "acceptees": [
+        "cloche",
+        "cloches",
+        "clocher"
+      ],
+      "presque": [
+        "coq",
+        "girouette"
+      ],
+      "page": "117",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n140/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 274."
+    },
+    {
+      "numero": "R279c",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Celui qui le fait, c’est pour le vendre ; celui qui l’achète ne s’en sert pas ; celui qui s’en sert ne le voit pas."
+      ],
+      "solution": "Le cercueil",
+      "acceptees": [
+        "cercueil",
+        "biere"
+      ],
+      "presque": [
+        "tombe",
+        "linceul"
+      ],
+      "page": "120",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n143/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante c du n° 279."
+    },
+    {
+      "numero": "R285",
+      "sorte": "enigme",
+      "difficulte": "facile",
+      "vers": [
+        "Mon père et ma mère ont un enfant",
+        "Qui n’est ni mon frère ni ma sœur."
+      ],
+      "solution": "Moi-même",
+      "acceptees": [
+        "moi meme",
+        "moi",
+        "soi meme"
+      ],
+      "presque": [
+        "cousin",
+        "demi frere"
+      ],
+      "page": "122",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n145/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« ie mesmes » (réponse) en « moi-même » ; modernisé : Mon père et ma mère ont un enfant / et si n’est mon frère ne ma sœur."
+    },
+    {
+      "numero": "R12",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Madame, avec son grand manteau,",
+        "Couvre tout, excepté l’eau."
+      ],
+      "solution": "La neige",
+      "acceptees": [
+        "neige"
+      ],
+      "presque": [
+        "givre",
+        "brouillard"
+      ],
+      "page": "6",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n29/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R14",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qui est la plus large eau du monde et la moins profonde ?"
+      ],
+      "solution": "La rosée",
+      "acceptees": [
+        "rosee",
+        "rosee du matin"
+      ],
+      "presque": [
+        "brouillard",
+        "pluie"
+      ],
+      "page": "6",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n29/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "numéro lu « 14- » ; « C’est la rosée » ramené à « La rosée » ; modernisé : Qui est la plus large eau du monde et la moins parfonde ?"
+    },
+    {
+      "numero": "R23b",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qui est-ce qui porterait bien cent bottes de paille et ne porterait pas un gravier ?"
+      ],
+      "solution": "La rivière",
+      "acceptees": [
+        "riviere",
+        "eau",
+        "fleuve",
+        "ruisseau",
+        "cours d eau"
+      ],
+      "presque": [
+        "pont",
+        "mer"
+      ],
+      "page": "10",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n33/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante b du n° 23. point final remplacé par « ? » ; « à) » = « a) » (numéro 23 déduit de la suite)"
+    },
+    {
+      "numero": "R91",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Il y a un arbre derrière la maison qui porte des pommes hiver comme été."
+      ],
+      "solution": "Le sapin",
+      "acceptees": [
+        "sapin",
+        "pin",
+        "epicea"
+      ],
+      "presque": [
+        "pommier",
+        "houx"
+      ],
+      "page": "45",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n68/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R97a",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Petit, l’on me met dans la terre, grand, l’on me coupe les pieds, je passe par l’eau et par le feu, et malgré toutes ces souffrances je satisfais mon bourreau."
+      ],
+      "solution": "Le blé",
+      "acceptees": [
+        "ble",
+        "froment",
+        "grain de ble",
+        "orge",
+        "seigle",
+        "cereale"
+      ],
+      "presque": [
+        "chanvre",
+        "pain"
+      ],
+      "page": "47",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n70/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 97. « Pon » en « l’on », « Peau » en « l’eau »"
+    },
+    {
+      "numero": "R100",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Rouge comme feu et feu n’est pas, noir comme pot et pot n’est pas."
+      ],
+      "solution": "La mûre",
+      "acceptees": [
+        "mure",
+        "mures"
+      ],
+      "presque": [
+        "braise",
+        "cerise"
+      ],
+      "page": "48",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n71/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877"
+    },
+    {
+      "numero": "R104a",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qui est-ce qui est rouge et assis sur un fauteuil vert ?"
+      ],
+      "solution": "La fraise",
+      "acceptees": [
+        "fraise",
+        "fraises",
+        "framboise"
+      ],
+      "presque": [
+        "cerise",
+        "tomate"
+      ],
+      "page": "50",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n73/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 104."
+    },
+    {
+      "numero": "R111a",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Blanc dedans, velu au milieu et tanné par dehors."
+      ],
+      "solution": "La châtaigne",
+      "acceptees": [
+        "chataigne",
+        "marron"
+      ],
+      "presque": [
+        "noix de coco",
+        "noisette"
+      ],
+      "page": "55",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n78/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante a du n° 111. modernisé « chastaigne »"
+    },
+    {
+      "numero": "R114",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qui est-ce qui est blanc en dedans, rouge dessus et qui a une queue verte ?"
+      ],
+      "solution": "Le radis",
+      "acceptees": [
+        "radis"
+      ],
+      "presque": [
+        "betterave",
+        "fraise"
+      ],
+      "page": "56",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n79/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« P » en « ? »"
+    },
+    {
+      "numero": "R117",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Quelle est la plante que les aveugles connaissent ?"
+      ],
+      "solution": "L’ortie",
+      "acceptees": [
+        "ortie",
+        "orties"
+      ],
+      "presque": [
+        "chardon",
+        "ronce"
+      ],
+      "page": "58",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n81/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« P » en « ? »"
+    },
+    {
+      "numero": "R177",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qui est-ce qui fait le tour de la chambre et revient toujours dans son petit coin ?"
+      ],
+      "solution": "Le balai",
+      "acceptees": [
+        "balai"
+      ],
+      "presque": [
+        "chat",
+        "aspirateur"
+      ],
+      "page": "84",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n107/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "« tou- jours » recollé"
+    },
+    {
+      "numero": "R184b",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Qu’est-ce qu’on jette par-dessus un mur, dont on tient le bout ?"
+      ],
+      "solution": "La pelote de fil",
+      "acceptees": [
+        "pelote",
+        "pelote de fil",
+        "pelote de laine",
+        "peloton",
+        "fil",
+        "corde",
+        "ficelle"
+      ],
+      "presque": [
+        "balle",
+        "echelle"
+      ],
+      "page": "86",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n109/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante b du n° 184. « i » lu « ? »"
+    },
+    {
+      "numero": "R231b",
+      "sorte": "enigme",
+      "difficulte": "moyenne",
+      "vers": [
+        "Quelle est la chose qui plus elle est chaude, plus elle est fraîche ?"
+      ],
+      "solution": "Le pain",
+      "acceptees": [
+        "pain",
+        "pain chaud",
+        "baguette",
+        "miche"
+      ],
+      "presque": [
+        "brioche",
+        "soupe"
+      ],
+      "page": "100",
+      "fac_simile": "https://archive.org/details/devinettesoueni00parigoog/page/n123/mode/1up",
+      "recueil": "Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877",
+      "note": "Variante b du n° 231."
     }
   ]
 }

@@ -423,7 +423,9 @@ test('dans l’album, un trait se touche pour y inscrire un mot, un mot appris s
 test('un problème redoutable, le Sphinx le dit en l’ouvrant', () => {
   const source = lire('client/src/components/Sphinx.tsx')
   assert.match(source, /ecouteRedoutable: 'Cette fois, un problème \*redoutable\*\. Prends des jours s’il le faut : il t’attendra\.'/)
-  assert.match(source, /ecrire\(moi, !probleme \? DIT\.ecoute : v\.enigme\.redoutable \? DIT\.ecouteRedoutable : DIT\.ecouteProbleme\)/)
+  // Une pièce en vers dit l'année de son livre (`livre`, null pour un problème) ; un problème, redoutable ou non.
+  assert.match(source, /const livre = !probleme \? laSource\(v\.enigme\.source\.recueil\) : null/)
+  assert.match(source, /livre \? DIT\.ecoute\([^\n]*\) : v\.enigme\.redoutable \? DIT\.ecouteRedoutable : DIT\.ecouteProbleme/)
 })
 
 // Un mot neuf par jour en moyenne, la même chance pour chaque énigme résolue, à toute heure (le choix du propriétaire du
@@ -543,7 +545,7 @@ test('la phrase retrouvée reste sur l’accueil jusqu’à ce qu’il la touche
 test('la phrase inventée remplace la légende que lit le Sphinx, au banc seulement — jamais en ligne', async () => {
   // En ligne, `index.ts` ne pose ni la phrase inventée, ni la réserve, ni le tirage des tests.
   const enLigne = lire('server/src/index.ts')
-  for (const option of ['phraseInventeeDuSphinx', 'enigmesDuSphinx', 'tirageDuSphinx']) assert.doesNotMatch(enLigne, new RegExp(option), option)
+  for (const option of ['phraseInventeeDuSphinx', 'enigmesDuSphinx', 'tirageDuSphinx', 'tirageDeLaDifficileDuSphinx']) assert.doesNotMatch(enLigne, new RegExp(option), option)
   const horloge = { t: Date.UTC(2026, 8, 26, 10, 0) }
   const banc = await demarrer({ horlogeDuJour: () => horloge.t, tirageDuSphinx: () => 0, phraseInventeeDuSphinx: INVENTEE })
   try {
@@ -705,6 +707,36 @@ test('les trois énigmes : le tableau dit le compte, la sienne et « toi », les
   assert.match(blancs(await rendu('components/Sphinx.tsx', 'TableauDeLaManche', { manche: { ...manche, enigmes: [enigmeDeLaManche({ sienne: true, joursRestants: 1 })] } })), /Dernier jour/)
 })
 
+// De temps en temps, une difficile à la place de la moyenne, et le Sphinx l'annonce (le choix du propriétaire du
+// 14 décembre 2026, « Il l'annonce ») : sur sa carte, sur son énigme, et de vive voix en donnant les énigmes.
+test('les trois énigmes : une redoutable se dit sur sa carte et sur son énigme, et le Sphinx la nomme en donnant les énigmes', async () => {
+  const manche = {
+    rang: 7,
+    etat: 'ouverte',
+    resolues: 0,
+    divin: { key: 'dv:osiris', nom: 'Osiris' },
+    enigmes: [
+      enigmeDeLaManche({ sienne: true, joursRestants: 3 }),
+      enigmeDeLaManche({ id: 110, place: 2, membres: [membre('ines', 'Inès')], redoutable: true }),
+      enigmeDeLaManche({ id: 120, place: 3, membres: [] }),
+    ],
+  }
+  const html = blancs(await rendu('components/Sphinx.tsx', 'TableauDeLaManche', { manche }))
+  assert.equal(html.match(/sx-redoutable/g)?.length, 1, 'une carte, la sienne')
+  assert.match(html, /class="sx-carte sx-redoutable"[\s\S]*?Énigme 2<span class="sx-carte-redoutable"> · redoutable<\/span>/)
+  const sienne = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ sienne: true, essaisRestants: 3, redoutable: true }), champ: true }))
+  assert.match(sienne, /class="sx-sourcil">Ton énigme<span class="sx-carte-redoutable"> · redoutable<\/span>/)
+  const source = lire('client/src/components/Sphinx.tsx')
+  const scenario = source.slice(source.indexOf('const direLaRedoutable = async'), source.indexOf('// Le scénario : joué une fois'))
+  // Une redoutable encore ouverte, nommée par son rang — « la tienne » si c'est la sienne.
+  assert.match(scenario, /m\.enigmes\.find\(e => e\.redoutable && e\.etat === 'ouverte'\)/)
+  assert.match(scenario, /DIT\.redoutable\(RANGS_DE_LA_MANCHE\[r\.place - 1\] \?\? '', r\.id === sienne\?\.id\)/)
+  // À la règle comme à la nouvelle énigme : dite chaque fois qu'il donne les énigmes.
+  assert.match(scenario, /DIT\.laTienne[^\n]*\n\s*await direLaRedoutable\(moi, m, sienne\)\n\s*await dire\(moi, DIT\.troisJours\)/)
+  assert.match(scenario, /DIT\.tuRejoins[^\n]*\n\s*await direLaRedoutable\(moi, m, sienne\)/)
+  assert.match(source, /redoutable: \(rang: string, sienne: boolean\) =>/)
+})
+
 test('les trois énigmes : la sienne a son champ et « Plus tard », jamais la langue au chat ; celle d’un autre se lit sans champ ; close, sa réponse', async () => {
   const sienne = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ sienne: true, essaisRestants: 2 }), champ: true }))
   assert.match(sienne, /Ton énigme/)
@@ -732,6 +764,27 @@ test('les trois énigmes : la sienne a son champ et « Plus tard », jamais la l
   assert.match(close, /n° 999/)
   assert.match(close, /Wikisource/)
   assert.ok(!close.includes('sx-reponse-manche'), 'close, plus de champ')
+  // Une devinette de Rolland (le 14 décembre 2026) dit son livre à elle, et son fac-similé vit sur l'Internet Archive.
+  const deRolland = blancs(
+    await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', {
+      enigme: enigmeDeLaManche({
+        sienne: true,
+        etat: 'resolue',
+        solution: 'La lune',
+        numero: 'R999',
+        source: {
+          recueil: 'Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877',
+          facSimile: 'https://archive.org/details/devinettesoueni00parigoog/page/n40/mode/1up',
+        },
+      }),
+    }),
+  )
+  assert.match(deRolland, /<i>Devinettes ou énigmes populaires de la France<\/i>, Eugène Rolland, 1877/)
+  assert.match(deRolland, />Internet Archive</)
+  assert.doesNotMatch(deRolland, /Wikisource/)
+  // Une devinette populaire « se disait » : Rolland l'a recueillie, il ne l'a pas écrite.
+  const source = lire('client/src/components/Sphinx.tsx')
+  assert.match(source, /DIT\.ecoute\(livre\.annee, \/recueillies par\/\.test\(v\.enigme\.source\.recueil\)\)/)
 })
 
 // La première fois, en colère, et l'on ne passe pas (le choix du propriétaire du 13 décembre 2026 : « il faut que ça ne

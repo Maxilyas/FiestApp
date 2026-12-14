@@ -170,6 +170,11 @@ export interface QuizServerOptions {
    * `ordreDuTirage`) : les tests le fixent ; en ligne, une graine par manche, nuit et profil.
    */
   ordreDuTirageDuSphinx?: (profileId: string) => number
+  /**
+   * Le tirage de la difficile d'une manche neuve des trois énigmes, dans [0, 1[ (`core/sphinx.ts`,
+   * `tirageDeLaDifficile`) : les tests le fixent ; en ligne, la graine du rang de la manche.
+   */
+  tirageDeLaDifficileDuSphinx?: (rang: number) => number
   /** La réserve des énigmes du Sphinx : les tests en posent une à eux ; en ligne, `server/content/sphinx/enigmes.json`. */
   enigmesDuSphinx?: readonly Enigme[]
   /**
@@ -676,6 +681,7 @@ export async function createQuizServer(opts: QuizServerOptions) {
     maintenant: maintenantDuJour,
     ...(opts.tirageDuSphinx && { tirage: opts.tirageDuSphinx }),
     ...(opts.ordreDuTirageDuSphinx && { ordreDuTirage: opts.ordreDuTirageDuSphinx }),
+    ...(opts.tirageDeLaDifficileDuSphinx && { tirageDeLaDifficile: opts.tirageDeLaDifficileDuSphinx }),
     ...(opts.enigmesDuSphinx && { enigmes: opts.enigmesDuSphinx }),
     ...(opts.phraseInventeeDuSphinx && { phraseInventee: opts.phraseInventeeDuSphinx }),
     ...(opts.troisEnigmes !== undefined && { troisEnigmes: opts.troisEnigmes }),
