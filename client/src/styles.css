@@ -11892,10 +11892,10 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
 /* La pastille d'or du vote qui reste à poser (`PastilleDuVote`), sur le coin de l'icône — du bouton des feuilles, ou
    de la ligne du vote un jour sans bataille : le point de l'épingle de l'accueil. Elle bat trois fois puis se tient :
    un battement sans fin, sur une carte qu'on regarde longtemps, lasserait. */
-.inv-bord-vote { position: relative; }
-.inv-pastille-du-vote { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--inv-or); box-shadow: 0 0 0 2px rgb(10, 18, 40); pointer-events: none; animation: inv-pastille-bat 1.6s ease-out 0.6s 3; }
+.inv-bord-vote, .inv-bord-bataille { position: relative; }
+.inv-pastille-du-vote, .inv-pastille-de-la-charge { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--inv-or); box-shadow: 0 0 0 2px rgb(10, 18, 40); pointer-events: none; animation: inv-pastille-bat 1.6s ease-out 0.6s 3; }
 .inv-bord-volets .inv-pastille-du-vote { top: 2px; left: calc(50% + 5px); }
-.inv-bord-bataille .inv-pastille-du-vote { top: calc(50% - 13px); left: 12px; }
+.inv-bord-bataille .inv-pastille-du-vote, .inv-bord-bataille .inv-pastille-de-la-charge { top: calc(50% - 13px); left: 12px; }
 @keyframes inv-pastille-bat {
   from { box-shadow: 0 0 0 2px rgb(10, 18, 40), 0 0 0 2px rgba(233, 196, 106, 0.7); }
   to { box-shadow: 0 0 0 2px rgb(10, 18, 40), 0 0 0 9px rgba(233, 196, 106, 0); }
@@ -12424,6 +12424,9 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-choix-front.choisi .inv-choix-icone { background: var(--accent); color: var(--on-accent); }
 .inv-choix-nom { flex: 1; min-width: 0; font-size: 0.95rem; line-height: 1.2; }
 .inv-choix-front .inv-pastille { flex: none; }
+/* La charge, en bref sous le nom de son front (le 14 décembre 2026) : gratuite, une fois — puis ce qu'elle a fait. Sur
+   une ligne, coupée au bout : le front garde ses 46 px. */
+.inv-choix-charge { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; font-weight: 600; opacity: 0.8; }
 /* Le jour de la bataille, son front en grand, en premier, et les autres serrés sur une rangée — trois au plus sur un
    bastion : la fiche tient sans défiler en 360 × 640 (`mesurerLaFiche`). Leur nom se coupe au bout. */
 .inv-choix-serres { display: flex; gap: 6px; min-width: 0; }
