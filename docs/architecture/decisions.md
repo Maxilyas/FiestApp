@@ -827,6 +827,15 @@ Le détail : [les récompenses](../produit/les-recompenses.md).
 
 *Fichiers : `server/src/core/troisEnigmes.ts`, `server/src/core/sphinx.ts`, `server/src/auth/profiles.ts`, `server/src/core/missions.ts`, `shared/sphinx.ts`, `server/test/sphinx-accueil.test.ts`, `server/test/sphinx-pur.test.ts`*
 
+### Deux faciles et une moyenne par manche
+**Contexte** : le 14 décembre 2026, au lendemain de l'ouverture des trois énigmes, le propriétaire : « Est-ce que c'est possible d'ajouter plus d'énigmes faciles ? […] Je ne suis pas sûr que l'on soit très fort ». Une manche posait une facile, une moyenne et une difficile, et il fallait les trois pour le mot. Leur difficulté avait été mesurée par des joueurs simulés — facile quand l'ordinaire et le fort trouvent, moyenne quand seul le fort trouve —, et les visites seul à seul de la production disaient ce qu'en font les vrais joueurs : 28 faciles trouvées sur 38, 5 moyennes sur 11.
+
+**Décision** : **deux faciles et une moyenne** par manche neuve (`MELANGE_D_UNE_MANCHE`) ; à court, les plus faciles qui restent — une difficile ne sort plus qu'à défaut des autres. La remplaçante d'une énigme pas trouvée reste plus facile si possible. Une manche ouverte garde ses énigmes. Avec, un lot de contenu à part : des devinettes plus simples, les *Devinettes populaires de la France* d'Eugène Rolland (1877), extraites, résolues à l'aveugle et jugées comme les autres.
+
+**Conséquence** : il restait 64 faciles jamais posées, de quoi tenir une trentaine de manches à deux par manche — d'où les devinettes de Rolland. Les difficiles ne servent plus guère.
+
+*Fichiers : `server/src/core/troisEnigmes.ts`, `server/test/sphinx-pur.test.ts`, `server/test/sphinx-accueil.test.ts`*
+
 ### Le tirage du soir : les places des trois énigmes tirées au sort chaque nuit
 **Contexte** : le 13 décembre 2026, les trois énigmes allumées, le propriétaire : « On peut pas faire ça aléatoirement ? Pour qui sait qui reçoit l'énigme ? ». Les places allaient aux premiers habitués qui ouvraient leur accueil, à tour de rôle : deux par énigme le premier jour, et qui se levait tôt les prenait — l'avantage du lève-tôt, qu'il avait déjà refusé pour le mot neuf le 26 novembre (« ça tombe toujours sur celui qui se lève le plus tôt »). Trois façons lui ont été proposées : un tirage à chaque passage, un tirage du soir, un tirage à heure fixe ; il a choisi « Tirage du soir ».
 

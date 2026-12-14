@@ -1026,8 +1026,8 @@ test('les trois énigmes : trois pour tous, tirées au sort la nuit parmi les ha
     assert.equal(sienne.echeance, Date.UTC(2026, 8, 28, 22), 'trois jours, jusqu’à minuit de Paris')
     assert.equal(sienne.joursRestants, 3, 'comptés au serveur, aujourd’hui compris')
     assert.ok(m.enigmes.every((e: any) => e.vers.length > 0), 'toutes se lisent')
-    // Une facile, une moyenne, une difficile, des devinettes et des charades seulement.
-    assert.deepEqual(m.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), [...RANGS].sort())
+    // Deux faciles et une moyenne (le choix du propriétaire du 14 décembre 2026), des devinettes et des charades seulement.
+    assert.deepEqual(m.enigmes.map((e: any) => enigmeDe(e).difficulte).sort(), ['facile', 'facile', 'moyenne'])
     // Rien de leur réponse : ni solution, ni clé, ni numéro, ni lien, ni réponses acceptées.
     const texte = JSON.stringify(premiere)
     for (const champ of ['numero', 'solution', 'cle', 'facSimile', 'acceptees', 'presque', 'par', 'mot', 'annonces']) assert.ok(!texte.includes(`"${champ}"`), `« ${champ} » avant la fin`)

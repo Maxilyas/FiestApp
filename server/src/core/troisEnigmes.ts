@@ -234,27 +234,42 @@ export function seRessemblent(a: Enigme, b: Enigme): boolean {
 
 const ORDRE: readonly Difficulte[] = ['facile', 'moyenne', 'difficile']
 
+/**
+ * Les difficultés d'une manche neuve, place par place : deux faciles et une moyenne (le choix du propriétaire du
+ * 14 décembre 2026, « Je ne suis pas sûr que l'on soit très fort » — il fallait trouver les trois pour le mot, et les
+ * joueurs ne trouvaient que 45 % des moyennes, 74 % des faciles). Une facile, une moyenne, une difficile jusque-là. Une
+ * difficile ne sort plus que si la réserve manque des autres. Ne vaut que pour les manches à venir.
+ */
+export const MELANGE_D_UNE_MANCHE: readonly Difficulte[] = ['facile', 'facile', 'moyenne']
+
 /** Une pièce au hasard dans une liste, ou null. */
 const uneDe = <T>(liste: readonly T[], hasard: () => number): T | null => (liste.length === 0 ? null : liste[Math.floor(hasard() * liste.length)])
 
 /**
- * Les pièces d'une manche neuve : parmi les devinettes et les charades que personne n'a vues, une facile, une moyenne,
- * une difficile si la réserve le permet — à défaut, d'autres —, jamais deux qui se donnent leur réponse, puis
- * mêlées : la première arrivée n'a pas toujours la facile. Moins de trois : null, pas de manche.
+ * Les pièces d'une manche neuve : parmi les devinettes et les charades que personne n'a vues, celles du mélange
+ * (`MELANGE_D_UNE_MANCHE`) si la réserve le permet — à défaut, d'autres, les plus faciles d'abord —, jamais deux qui
+ * se donnent leur réponse, puis mêlées : la première arrivée n'a pas toujours la même. Moins de trois : null, pas de
+ * manche.
  */
 export function choisirLesEnigmesDeLaManche(reserve: readonly Enigme[], posees: ReadonlySet<string>, hasard: () => number): Enigme[] | null {
   const libres = reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero))
   const choisies: Enigme[] = []
   const permises = () => libres.filter(e => !choisies.includes(e) && !choisies.some(c => seRessemblent(c, e)))
-  for (const d of ORDRE) {
+  for (const d of MELANGE_D_UNE_MANCHE) {
     const e = uneDe(
       permises().filter(x => x.difficulte === d),
       hasard,
     )
     if (e) choisies.push(e)
   }
+  // À défaut, les plus faciles qui restent : une difficile ne vient qu'à court de faciles et de moyennes.
   while (choisies.length < ENIGMES_PAR_MANCHE) {
-    const e = uneDe(permises(), hasard)
+    const restantes = permises()
+    const d = ORDRE.find(x => restantes.some(e => e.difficulte === x))
+    const e = uneDe(
+      restantes.filter(x => x.difficulte === d),
+      hasard,
+    )
     if (!e) return null
     choisies.push(e)
   }

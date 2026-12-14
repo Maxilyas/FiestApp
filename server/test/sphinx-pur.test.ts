@@ -60,6 +60,7 @@ import {
   jourDuRattrapage,
   lireLesTentatives,
   manchesManquees,
+  MELANGE_D_UNE_MANCHE,
   motDeLaManche,
   placesOuvertes,
   seRepondEnManche,
@@ -796,35 +797,45 @@ test('les trois énigmes : trois jours jusqu’à minuit (Paris) ; deux places l
   assert.deepEqual([placesOuvertes(null, '2026-09-26', '2026-09-26'), placesOuvertes(null, '2026-09-26', '2026-09-27')], [2, 3])
 })
 
-test('une manche neuve : une facile, une moyenne, une difficile, jamais vues, jamais un problème, jamais deux qui se répondent — mêlées sur leur graine', () => {
+test('une manche neuve : deux faciles et une moyenne, jamais vues, jamais un problème, jamais deux qui se répondent — mêlées sur leur graine ; à court, les plus faciles qui restent', () => {
+  // Le choix du propriétaire du 14 décembre 2026 : une facile, une moyenne, une difficile jusque-là — il fallait les trois
+  // pour le mot, et les joueurs ne trouvaient que 45 % des moyennes.
+  assert.deepEqual(MELANGE_D_UNE_MANCHE, ['facile', 'facile', 'moyenne'])
   const reserve = [
     piece('f1', 'facile', 'alpha'),
     piece('f2', 'facile', 'beta', 'charade'),
+    piece('f3', 'facile', 'zeta'),
     piece('m1', 'moyenne', 'gamma'),
+    piece('m2', 'moyenne', 'eta', 'charade'),
     piece('d1', 'difficile', 'delta'),
     piece('d2', 'difficile', 'epsilon', 'charade'),
     PASSEUR,
   ]
   for (let i = 0; i < 40; i++) {
     const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(['f1']), hasardDe(`manche|${i}`))!
-    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['difficile', 'facile', 'moyenne'])
+    assert.deepEqual(choisies.map(e => e.difficulte).sort(), ['facile', 'facile', 'moyenne'])
     assert.ok(!choisies.some(e => e.numero === 'f1'), 'déjà vue de quelqu’un')
     assert.ok(choisies.every(seRepondEnManche), 'des devinettes et des charades seulement')
   }
-  // Deux serveurs, la même graine : les mêmes, dans le même ordre ; d'une graine à l'autre, la facile change de place.
+  // Deux serveurs, la même graine : les mêmes, dans le même ordre ; d'une graine à l'autre, la moyenne change de place.
   const numeros = (graine: string) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(graine))!.map(e => e.numero)
   assert.deepEqual(numeros('manche|7'), numeros('manche|7'))
   const premieres = new Set(Array.from({ length: 30 }, (_, i) => choisirLesEnigmesDeLaManche(reserve, new Set(), hasardDe(`m|${i}`))![0].difficulte))
-  assert.ok(premieres.size >= 2, 'la première arrivée n’a pas toujours la facile')
-  // Une difficulté qui manque se remplace par une autre ; deux qui se répondent ne vont jamais ensemble.
-  const sansDifficile = [piece('a', 'facile', 'un'), piece('b', 'moyenne', 'deux'), piece('c', 'facile', 'un'), piece('d', 'moyenne', 'trois')]
+  assert.ok(premieres.size >= 2, 'la première arrivée n’a pas toujours une facile')
+  // À court de faciles : une moyenne à sa place, avant une difficile ; à court des deux, une difficile.
+  const uneFacile = choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2']), hasardDe('u'))!
+  assert.deepEqual(uneFacile.map(e => e.difficulte).sort(), ['facile', 'moyenne', 'moyenne'])
+  const sansMoyenne = choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'm1', 'm2']), hasardDe('v'))!
+  assert.deepEqual(sansMoyenne.map(e => e.difficulte).sort(), ['difficile', 'difficile', 'facile'])
+  // Deux qui se répondent ne vont jamais ensemble.
+  const jumelles = [piece('a', 'facile', 'un'), piece('b', 'moyenne', 'deux'), piece('c', 'facile', 'un'), piece('d', 'moyenne', 'trois')]
   for (let i = 0; i < 40; i++) {
-    const choisies = choisirLesEnigmesDeLaManche(sansDifficile, new Set(), hasardDe(`s|${i}`))!
+    const choisies = choisirLesEnigmesDeLaManche(jumelles, new Set(), hasardDe(`s|${i}`))!
     assert.equal(choisies.length, 3)
     assert.ok(!(choisies.some(e => e.numero === 'a') && choisies.some(e => e.numero === 'c')), 'la même réponse : jamais ensemble')
   }
   // Moins de trois à poser : pas de manche.
-  assert.equal(choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'm1', 'd1']), hasardDe('x')), null)
+  assert.equal(choisirLesEnigmesDeLaManche(reserve, new Set(['f1', 'f2', 'f3', 'm1', 'm2', 'd1']), hasardDe('x')), null)
   assert.ok(enigmesDuSphinx().filter(seRepondEnManche).length >= 80, 'la réserve livrée : de quoi tenir des semaines')
 })
 

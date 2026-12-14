@@ -229,6 +229,13 @@ comme côté écrans, et le trait de l'album.
   tiré découvre son énigme à sa visite suivante ; une manche s'ouvre au
   tirage. La décision : « Le tirage du soir » (`docs/architecture/decisions.md`).
 
+- **Deux faciles et une moyenne** (le 14 décembre 2026, « Je ne suis pas sûr
+  que l'on soit très fort ») : le mélange d'une manche neuve change
+  (`MELANGE_D_UNE_MANCHE`) — les joueurs ne trouvaient que 45 % des moyennes —,
+  et les devinettes de Rolland (1877) deviennent un lot de contenu, des
+  devinettes plus simples. La décision : « Deux faciles et une moyenne par
+  manche » (`docs/architecture/decisions.md`).
+
 ## Les questions tranchées
 
 Toutes, le 12 et le 13 décembre 2026 : énigme confiée à l'arrivée ; une seule
