@@ -29,6 +29,7 @@ import {
   ASSAUTS_DE_RENFORT,
   ASSAUTS_PAR_JOUR,
   OBJECTIF_PAR_TETE,
+  EMPRISE_PAR_ANNEAU,
   PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
   CANDIDATS_DE_LA_SURPRISE,
@@ -984,7 +985,8 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     assert.equal(lendemain.charge?.etat, 'a-mener', 'la bataille du jour attend sa charge du jour')
     assert.match((await repondre(nina, laissee, true)).corps.error!, /Ta charge a pris fin à minuit/)
     const hier = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].batailles.find(b => b.jour === '2026-12-19')!
-    assert.deepEqual([hier.justes, hier.issue], [5 + 24 + 3, 'tenue'])
+    // Trois charges, trente-deux bonnes réponses pour trois têtes à huit (`OBJECTIF_PAR_TETE`) : gagnée.
+    assert.deepEqual([hier.justes, hier.resistants, hier.issue], [5 + 24 + 3, 3, 'gagnee'])
     const assaut = await lancer(nina)
     assert.equal(assaut.status, 200, JSON.stringify(assaut.corps))
     assert.equal(assaut.corps.charge, undefined)
@@ -1080,7 +1082,7 @@ test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée,
     const { derniere: deHugo } = await jouer(banc, hugo, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, hugo)).corps)
     assert.ok(deHugo.territoire!.emprise < avantHugo, 'l’assaut ordinaire est tombé tout de suite')
     assert.equal(deHugo.detail?.enAttente, 0)
-    // Trois charges sans faute : soixante-douze bonnes réponses pour trente-neuf.
+    // Trois charges sans faute : soixante-douze bonnes réponses, la jauge de trois têtes pleine.
     for (const cookie of [premiere, seconde, lea]) await jouer(banc, cookie, (await poster<AssautVu>(banc, '/api/campagne/invasion/charge', { territoire: 'italie' }, cookie)).corps)
     const pendant = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
     assert.equal(pendant.hier, null, 'le jour même, rien à raconter')
@@ -1097,7 +1099,7 @@ test('le lendemain d’une bataille, la carte raconte son dénouement : gagnée,
       issue: 'gagnee',
       bonus: 2,
       justes: 72,
-      objectif: 39,
+      objectif: 3 * OBJECTIF_PAR_TETE[1],
       general: null,
       autres: 0,
     })
@@ -1301,7 +1303,7 @@ test('le QG lit la saison en cours et propose son réglage : rien avant le trois
     const troisieme = (await saison()).lecture!
     assert.equal(troisieme.proposition?.facteur, 0.5)
     assert.ok(!troisieme.proposition!.anneaux.includes(1), 'l’anneau 1, atteint, ne se règle plus')
-    assert.equal((await saison()).emprise[3], 440, 'proposé, pas appliqué')
+    assert.equal((await saison()).emprise[3], EMPRISE_PAR_ANNEAU[3], 'proposé, pas appliqué')
     // Confirmé par « Régler » : l'emprise proposée est celle de la saison, et le QG ne la propose plus — il proposait
     // de nouveau la moitié tant que le front n'avait pas atteint l'anneau.
     const s = await saison()

@@ -258,8 +258,16 @@ export const ASSAUT_REUSSI = 5
  * (la conception, A1, et `calibrage-invasion.ts --renfort`). Les assauts
  * achetés n'y sont pas comptés : personne ne sait d'avance combien en
  * achèteront — le QG règle encore le vaisseau sur ce qui arrive.
+ * Relevée de 45 % le 14 décembre 2026, arrondie à la dizaine (220 / 352 / 440 / 528 / 1 320 avant),
+ * pour la charge — à confirmer par le propriétaire : chacun en mène une par
+ * jour en plus de ses assauts, douze bonnes réponses et demie en moyenne,
+ * jusqu'aux expertes, en double la bataille gagnée. À l'emprise d'avant, dix
+ * joueurs par jour qui la mènent sept fois sur dix faisaient tomber le
+ * compagnon vers le jour 10 et le vaisseau toutes les saisons ; à celle-ci,
+ * le compagnon vers le jour 13 (93 % des saisons), le vaisseau 33 %
+ * (`calibrage-invasion.ts --renfort 0.5 --batailles`).
  */
-export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 220, 2: 352, 3: 440, 4: 528, 5: 1320 }
+export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 320, 2: 510, 3: 640, 4: 770, 5: 1910 }
 export type EmpriseDesAnneaux = Readonly<Partial<Record<Anneau, number>>>
 
 export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => reglee?.[x.anneau] ?? EMPRISE_PAR_ANNEAU[x.anneau]
@@ -348,15 +356,17 @@ export const BATAILLE = 2
  * L'objectif d'une bataille, en bonnes réponses par tête, selon l'anneau de
  * son territoire : multiplié par les résistants venus la veille, trois têtes
  * au moins (`TETES_D_UNE_BATAILLE`). Figé avec la bataille à minuit : un
- * réglage de plus tard ne rejoue pas une bataille passée. Mesuré le
- * 13 décembre 2026 (`calibrage-invasion.ts --batailles`, dix joueurs par
- * jour, la moitié des assidus à leur renfort, la moitié de ceux qui la
- * rejoignent sur son front) : gagnée 26 % des jours quand 30 % des assauts
- * la rejoignent, 71 % à la moitié, 92 % à 70 %. Les valeurs de la conception
- * (9, 7, 5, 4, 2,5) la faisaient gagner 92 % des jours à la moitié : son
- * front facile à moyen remplit la jauge plus vite.
+ * réglage de plus tard ne rejoue pas une bataille passée. Depuis la charge
+ * (le 14 décembre 2026), le même à chaque anneau : l'échelle de la charge ne
+ * dépend pas de l'anneau, une charge y répond aussi loin à l'Irlande qu'au
+ * vaisseau — 12,7 bonnes réponses en moyenne. Mesuré ce jour-là
+ * (`calibrage-invasion.ts --batailles`, dix joueurs par jour, renfort à la
+ * moitié) : à huit, gagnée 71 % des jours quand chacun mène sa charge sept
+ * fois sur dix, la cible ; 82 % à sept, 52 % à neuf, 40 % à dix. Avant la
+ * charge, 13, 10, 7, 5,5 et 3,5 : le front de la bataille, facile à moyen,
+ * se jouait en assauts de dix questions.
  */
-export const OBJECTIF_PAR_TETE: Readonly<Record<Anneau, number>> = { 1: 13, 2: 10, 3: 7, 4: 5.5, 5: 3.5 }
+export const OBJECTIF_PAR_TETE: Readonly<Record<Anneau, number>> = { 1: 8, 2: 8, 3: 8, 4: 8, 5: 8 }
 
 /** Une bataille compte au moins trois têtes : à un ou deux venus la veille, l'objectif ne tombe pas à rien. */
 export const TETES_D_UNE_BATAILLE = 3
