@@ -105,7 +105,7 @@ export interface ReponseDuJournal {
    * qu'elle est quand la réponse se lit, la brèche et la fin qu'il a — la dernière réponse d'un assaut se lit toujours
    * après sa fin, écrite dans le même lot. Null hors de l'Invasion.
    */
-  invasion: { saison: string; territoire: string; front: string; breche: boolean; fin: number | null } | null
+  invasion: { saison: string; territoire: string; front: string; breche: boolean; fin: number | null; charge: boolean } | null
 }
 
 /**
@@ -141,7 +141,7 @@ const LECTURE_DU_JOURNAL = `SELECT COUNT(*) AS lues, MAX(n) AS jusqua,
                             THEN json_extract(s.questions, '$[' || r.position || '].carnet', '$[' || r.position || '].categorie', '$[' || r.position || '].niveau', '$[' || r.position || '].cabinet.montre')
                        END AS detail,
                        CASE WHEN s.mode = 'sentier' THEN json_array(s.palier, s.branche, s.rejeu) END AS epreuve,
-                       CASE WHEN s.mode = 'invasion' THEN json_array(s.saison, s.territoire, s.sujet, s.breche, s.finie_le) END AS invasion,
+                       CASE WHEN s.mode = 'invasion' THEN json_array(s.saison, s.territoire, s.sujet, s.breche, s.finie_le, s.palier) END AS invasion,
                        CASE WHEN r.juste = 0 AND r.choix >= 0 AND json_valid(s.questions)
                             THEN json_extract(s.questions, '$[' || r.position || '].reponses[' || r.choix || ']')
                        END AS choisie
@@ -232,7 +232,8 @@ const nombreOuNull = (v: unknown): number | null => (v === null || v === undefin
 /** Ce qu'une réponse d'assaut dit de son assaut ; null hors de l'Invasion, ou illisible. */
 function lireLAssaut(brut: unknown): ReponseDuJournal['invasion'] {
   if (!Array.isArray(brut) || typeof brut[0] !== 'string' || typeof brut[1] !== 'string' || typeof brut[2] !== 'string') return null
-  return { saison: brut[0], territoire: brut[1], front: brut[2], breche: Number(brut[3]) === 1, fin: nombreOuNull(brut[4]) }
+  // Une charge est l'anneau 0 (le 14 décembre 2026) : lu avec la série, le pli sait qu'elle fait la bataille.
+  return { saison: brut[0], territoire: brut[1], front: brut[2], breche: Number(brut[3]) === 1, fin: nombreOuNull(brut[4]), charge: brut[5] !== null && brut[5] !== undefined && Number(brut[5]) === 0 }
 }
 
 /** La ligne que rend `lectureDuJournal`, décodée. */
@@ -591,7 +592,7 @@ export class JournalDesReponses {
       if (!saison) this.assauts.set(r.invasion.saison, (saison = new Map()))
       let a = saison.get(r.serie)
       if (!a) {
-        a = { id: r.serie, qui: r.qui, territoire: r.invasion.territoire, front: r.invasion.front, debut: r.commencee ?? r.le, reponses: [], breche: false, fin: null }
+        a = { id: r.serie, qui: r.qui, territoire: r.invasion.territoire, front: r.invasion.front, debut: r.commencee ?? r.le, reponses: [], breche: false, fin: null, ...(r.invasion.charge && { charge: true as const }) }
         saison.set(r.serie, a)
       }
       a.reponses.push({ le: r.le, juste: r.juste, niveau: niveauLu(r.niveau) })

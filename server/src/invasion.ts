@@ -95,6 +95,17 @@ export function mountInvasion(app: Express, deps: InvasionDeps) {
     }),
   )
 
+  // `{ territoire }` : la charge du jour, sur le lieu de la bataille, ou celle laissée en route avant minuit. Hors du
+  // quota, une par jour ; ses réponses passent par la route d'un assaut.
+  app.post(
+    '/api/campagne/invasion/charge',
+    petit,
+    wrap(async (req, res) => {
+      const profil = await profilDe(req, res)
+      if (profil) res.json(await deps.invasion.commencerLaCharge(profil.id, req.body?.territoire))
+    }),
+  )
+
   app.post(
     '/api/campagne/invasion/assaut/:id/reponse',
     petit,

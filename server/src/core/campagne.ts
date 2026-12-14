@@ -285,8 +285,8 @@ import {
   type ReponseDuSujet,
   type SentierDeSujet,
 } from '../../../shared/sentiersDeSujets'
-import { territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
-import { JOURS_DU_QG, jourDeLInstant, joursDesMinuits, minuitsDeParis } from '../../../shared/qg'
+import { ECHELLE_DE_LA_CHARGE, QUESTIONS_D_UNE_CHARGE, VIES_D_UNE_CHARGE, territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
+import { JOURS_DU_QG, jourDeLInstant, joursDesMinuits, minuitDe, minuitsDeParis } from '../../../shared/qg'
 import { DUELS_EN_ATTENTE_MONTRES, LIGNES_DU_CLASSEMENT_AU_QG, joueursParLigue, type JoueurDuDuel, type SuiviDesDuels } from '../../../shared/qgDuels'
 import { carteDeLaBaseEnTranches, questionsDeLaCampagneEnTranches, type BaseDeLaCampagneAuQg, type QuestionAuQg } from '../../../shared/qgContenu'
 import { etoilesDansLeTemps, liguesDansLeTemps, type EpreuveValidee, type Mouvement } from '../../../shared/qgEconomie'
@@ -537,6 +537,8 @@ interface Serie {
   territoire?: string | null
   /** Réussi par un maître du sentier de la catégorie de son front : il ouvre une brèche à sa fin. Écrit une fois, à sa fin. */
   breche?: boolean
+  /** Son départ (`commencee_le`) : une charge de l'Invasion d'avant minuit est finie (`chargeFinie`). */
+  commenceeLe?: number
 }
 
 /**
@@ -559,6 +561,28 @@ export interface DemandeDAssaut {
    */
   achat?: InStatement
 }
+
+/**
+ * Une charge à mener (le 14 décembre 2026), telle que le magasin de
+ * l'Invasion l'a jugée ouverte : la bataille du jour, son lieu et son thème ;
+ * et le minuit de Paris d'où se compte la seule charge du jour.
+ */
+export interface DemandeDeCharge {
+  saison: string
+  territoire: string
+  front: string
+  depuisMinuit: number
+}
+
+/** Une charge de l'Invasion : une série de l'Invasion à l'anneau 0, qu'aucun territoire n'a. */
+const estUneCharge = (e: Pick<Serie, 'mode' | 'palier'>): boolean => e.mode === 'invasion' && e.palier === 0
+
+/**
+ * Une charge commencée avant ce minuit-ci est finie (le 14 décembre 2026) : elle était celle de la bataille d'hier, que
+ * minuit a dénouée — elle ne se reprend pas, et ne retient aucun assaut. Sans son départ (une série d'avant la colonne
+ * lue), finie.
+ */
+const chargeFinie = (e: Pick<Serie, 'mode' | 'palier' | 'commenceeLe'>, depuisMinuit: number): boolean => estUneCharge(e) && (e.commenceeLe ?? 0) < depuisMinuit
 
 /**
  * L'adversaire d'une rencontre, tel qu'elle le garde : sa série, son profil,
@@ -774,6 +798,13 @@ const SERIES = "mode = 'serie'"
  * du profil seul, celui d'un joueur sans rencontre relisait toutes ses
  * parties, celles du Cabinet comprises.
  */
+/**
+ * Ses assauts commencés depuis minuit, hors charge — le quota ne la compte pas —, et sa charge du jour : ses bonnes
+ * réponses, NULL s'il ne l'a pas menée. Une charge est l'anneau 0 (`estUneCharge`) ; un assaut garde le sien, 1 à 5.
+ */
+const DU_JOUR_ET_SA_CHARGE =
+  "SELECT COALESCE(SUM(palier <> 0), 0) AS n, MAX(CASE WHEN palier = 0 THEN justes END) AS charge FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?"
+
 const LA_PLUS_RECENTE = 'ORDER BY +commencee_le DESC LIMIT 1'
 
 /**
@@ -7614,52 +7645,74 @@ export class CampagneStore {
     return r.rows[0] ? versSerie(r.rows[0]) : null
   }
 
-  /** L'assaut qu'il a laissé en route dans cette saison, à reprendre ; null sinon. */
-  async assautEnCours(profileId: string, saison: string): Promise<AssautVu | null> {
+  /**
+   * L'assaut qu'il a laissé en route dans cette saison, à reprendre ; null sinon — ni la charge d'hier, finie à minuit
+   * (`chargeFinie`).
+   */
+  async assautEnCours(profileId: string, saison: string, depuisMinuit: number): Promise<AssautVu | null> {
     const ouvert = await this.lAssautOuvert(profileId)
-    return ouvert && ouvert.saison === saison ? vueDAssaut(ouvert) : null
+    return ouvert && ouvert.saison === saison && !chargeFinie(ouvert, depuisMinuit) ? vueDAssaut(ouvert) : null
   }
 
-  /** L'assaut laissé en route dans la saison, et ceux commencés depuis minuit — la page de l'Invasion, d'un aller-retour. */
-  async sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<{ enCours: AssautVu | null; duJour: number }> {
+  /**
+   * L'assaut laissé en route dans la saison, ceux commencés depuis minuit — hors charge, hors quota — et sa charge du
+   * jour (ses bonnes réponses, null s'il ne l'a pas menée) : la page de l'Invasion, d'un aller-retour.
+   */
+  async sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<{ enCours: AssautVu | null; duJour: number; charge: number | null }> {
     const [ouvert, compte] = await this.client.batch(
       [
         { sql: `SELECT * FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND finie_le IS NULL ${LA_PLUS_RECENTE}`, args: [profileId] },
-        { sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?", args: [profileId, depuisMinuit] },
+        { sql: DU_JOUR_ET_SA_CHARGE, args: [profileId, depuisMinuit] },
       ],
       'read',
     )
     const e = ouvert.rows[0] ? versSerie(ouvert.rows[0]) : null
-    return { enCours: e && e.saison === saison ? vueDAssaut(e) : null, duJour: Number(compte.rows[0]?.n ?? 0) }
+    const charge = compte.rows[0]?.charge
+    return {
+      enCours: e && e.saison === saison && !chargeFinie(e, depuisMinuit) ? vueDAssaut(e) : null,
+      duJour: Number(compte.rows[0]?.n ?? 0),
+      charge: charge === null || charge === undefined ? null : Number(charge),
+    }
+  }
+
+  /**
+   * L'assaut ou la charge laissés en route, tels qu'un départ les trouve : celui d'une saison close se referme — ce
+   * qu'il a fait reste —, la charge d'hier aussi, finie à minuit ; sinon, il attend.
+   */
+  private async ouvertAuDepart(profileId: string, saison: string, depuisMinuit: number): Promise<Serie | null> {
+    const ouvert = await this.lAssautOuvert(profileId)
+    if (!ouvert) return null
+    if (ouvert.saison === saison && !chargeFinie(ouvert, depuisMinuit)) return ouvert
+    await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [this.maintenant(), ouvert.id] })
+    this.enCours.delete(profileId)
+    return null
+  }
+
+  /** Le refus d'un départ quand un autre attend : l'assaut, ou la charge, à finir d'abord. */
+  private dejaEnRoute(ouvert: Serie): Error {
+    const la = territoireDeLInvasion(ouvert.territoire)
+    return estUneCharge(ouvert) ? new Error('Ta charge t’attend : finis-la d’abord') : new Error(`Un assaut t’attend${la ? ` sur ${la.court}` : ''} : finis-le d’abord`)
   }
 
   /**
    * Un assaut, sur un front que le magasin de l'Invasion vient de juger
    * ouvert. Celui qu'il a laissé sur ce front reprend tel quel ; un autre
    * laissé dans la saison l'attend — chaque bonne réponse compte, rien ne
-   * s'abandonne. Trois par jour de Paris (`ASSAUTS_PAR_JOUR`), comptés sous
-   * son verrou : deux touchers ne font pas un quatrième.
+   * s'abandonne —, sa charge du jour aussi. Trois par jour de Paris
+   * (`ASSAUTS_PAR_JOUR`), comptés sous son verrou : deux touchers ne font pas
+   * un quatrième. La charge n'y compte pas (le 14 décembre 2026).
    */
   commencerUnAssaut(profileId: string, demande: DemandeDAssaut): Promise<AssautVu> {
     return this.avecVerrou(profileId, async () => {
-      const ouvert = await this.lAssautOuvert(profileId)
-      if (ouvert && ouvert.saison === demande.saison) {
-        if (ouvert.territoire === demande.territoire && ouvert.sujet === demande.front) {
+      const ouvert = await this.ouvertAuDepart(profileId, demande.saison, demande.depuisMinuit)
+      if (ouvert) {
+        if (!estUneCharge(ouvert) && ouvert.territoire === demande.territoire && ouvert.sujet === demande.front) {
           this.garderEnCours(ouvert)
           return vueDAssaut(ouvert)
         }
-        const la = territoireDeLInvasion(ouvert.territoire)
-        throw new Error(`Un assaut t’attend${la ? ` sur ${la.court}` : ''} : finis-le d’abord`)
+        throw this.dejaEnRoute(ouvert)
       }
-      // Laissé dans une saison close : il se referme, ce qu'il a fait reste.
-      if (ouvert) {
-        await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [this.maintenant(), ouvert.id] })
-        this.enCours.delete(profileId)
-      }
-      const duJour = await this.client.execute({
-        sql: "SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ? AND mode = 'invasion' AND commencee_le >= ?",
-        args: [profileId, demande.depuisMinuit],
-      })
+      const duJour = await this.client.execute({ sql: DU_JOUR_ET_SA_CHARGE, args: [profileId, demande.depuisMinuit] })
       const faits = Number(duJour.rows[0]?.n ?? 0)
       if (faits >= demande.parJour) throw new Error('Tes assauts du jour sont faits : ils reviennent à minuit')
       // Un assaut ne s'achète que s'il n'en reste aucun à lancer sans payer : compté ici, sous le verrou, deux touchers
@@ -7668,6 +7721,7 @@ export class CampagneStore {
       const [jouables, mesure, vues] = await Promise.all([this.jouablesDuSujet(demande.front), this.mesures(), this.vuesPar(profileId)])
       const tirees = await enTranches(tirerUneEpreuveEnTranches(jouables, demande.regle, vues, mesure, this.maintenant()))
       const questions = tirees.map(x => versQuestionDeSerie(x.question, x.niveau))
+      const maintenant = this.maintenant()
       const e: Serie = {
         id: randomUUID(),
         profileId,
@@ -7687,11 +7741,12 @@ export class CampagneStore {
         saison: demande.saison,
         territoire: demande.territoire,
         breche: false,
+        commenceeLe: maintenant,
       }
       const depart: InStatement = {
         sql: `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, palier, seuil, rejeu, issue, sujet, saison, territoire)
               VALUES (?, ?, ?, 0, 0, 0, ?, NULL, 'invasion', ?, ?, 0, NULL, ?, ?, ?)`,
-        args: [e.id, profileId, JSON.stringify(questions), this.maintenant(), demande.regle.n, demande.regle.seuil, demande.front, demande.saison, demande.territoire],
+        args: [e.id, profileId, JSON.stringify(questions), maintenant, demande.regle.n, demande.regle.seuil, demande.front, demande.saison, demande.territoire],
       }
       // Acheté, il part avec son achat, d'un seul lot : un lot tombé n'écrit ni l'un ni l'autre.
       if (demande.achat) await this.client.batch([demande.achat, depart], 'write')
@@ -7702,11 +7757,81 @@ export class CampagneStore {
   }
 
   /**
+   * La charge du jour (le 14 décembre 2026) : une seule par jour de Paris, sur
+   * le lieu et le thème de la bataille, hors du quota — gratuite, même ses
+   * assauts faits, même sans en avoir mené un seul. Sa série monte l'échelle
+   * (`ECHELLE_DE_LA_CHARGE` : six faciles, six moyennes, six difficiles, six
+   * expertes), trois vies, sans seuil ni brèche. Laissée, elle se reprend
+   * jusqu'à minuit ; passé minuit, elle est finie (`chargeFinie`).
+   */
+  commencerUneCharge(profileId: string, demande: DemandeDeCharge): Promise<AssautVu> {
+    return this.avecVerrou(profileId, async () => {
+      const ouvert = await this.ouvertAuDepart(profileId, demande.saison, demande.depuisMinuit)
+      if (ouvert) {
+        if (estUneCharge(ouvert)) {
+          this.garderEnCours(ouvert)
+          return vueDAssaut(ouvert)
+        }
+        throw this.dejaEnRoute(ouvert)
+      }
+      const duJour = await this.client.execute({ sql: DU_JOUR_ET_SA_CHARGE, args: [profileId, demande.depuisMinuit] })
+      const menee = duJour.rows[0]?.charge
+      if (menee !== null && menee !== undefined) throw new Error('Ta charge du jour est menée : reviens demain')
+      const [jouables, mesure, vues] = await Promise.all([this.jouablesDuSujet(demande.front), this.mesures(), this.vuesPar(profileId)])
+      const echelle: RegleDuPalier = {
+        n: 0,
+        melange: Object.fromEntries(ECHELLE_DE_LA_CHARGE.map(m => [m.niveau, m.questions])),
+        seuil: 0,
+        avatar: null,
+        maitre: false,
+        sansVraiFaux: false,
+        touteLaCategorie: false,
+      }
+      const tirees = await enTranches(tirerUneEpreuveEnTranches(jouables, echelle, vues, mesure, this.maintenant()))
+      // Le tirage bat ses places : la charge les remet dans l'ordre de l'échelle, marche par marche — une marche
+      // empruntée à la plus dure se range à la sienne.
+      const rangDe = (n: Niveau) => ECHELLE_DE_LA_CHARGE.findIndex(m => m.niveau === n)
+      const questions = [...tirees].sort((a, b) => rangDe(a.niveau) - rangDe(b.niveau)).map(x => versQuestionDeSerie(x.question, x.niveau))
+      const maintenant = this.maintenant()
+      const e: Serie = {
+        id: randomUUID(),
+        profileId,
+        questions,
+        index: 0,
+        vies: VIES_D_UNE_CHARGE,
+        justes: 0,
+        finieLe: null,
+        mode: 'invasion',
+        branche: null,
+        palier: 0,
+        seuil: null,
+        rejeu: false,
+        issue: null,
+        categories: null,
+        sujet: demande.front,
+        saison: demande.saison,
+        territoire: demande.territoire,
+        breche: false,
+        commenceeLe: maintenant,
+      }
+      await this.client.execute({
+        sql: `INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, palier, seuil, rejeu, issue, sujet, saison, territoire)
+              VALUES (?, ?, ?, 0, ?, 0, ?, NULL, 'invasion', 0, NULL, 0, NULL, ?, ?, ?)`,
+        args: [e.id, profileId, JSON.stringify(questions), VIES_D_UNE_CHARGE, maintenant, demande.front, demande.saison, demande.territoire],
+      })
+      this.garderEnCours(e)
+      return vueDAssaut(e)
+    })
+  }
+
+  /**
    * Une réponse d'assaut : juste ou non, la bonne et l'anecdote, comme dans
    * la série. L'assaut va toujours à sa dixième question — chaque bonne
    * réponse retire de l'emprise —, réussi dès la septième. Fini et réussi
    * par un maître du sentier de la catégorie de son front, il ouvre une
-   * brèche, écrite avec sa fin. Une bonne réponse paie comme en série.
+   * brèche, écrite avec sa fin. Une bonne réponse paie comme en série. Une
+   * charge, elle, finit à sa troisième erreur ou au bout de l'échelle, sans
+   * seuil ni brèche ; passé minuit, elle est finie et ne répond plus.
    */
   repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut> {
     return this.avecVerrou(profileId, async () => {
@@ -7715,25 +7840,33 @@ export class CampagneStore {
       // Le voisin n'en sait pas plus (invariant 3) : l'assaut d'un autre est introuvable.
       if (!e || e.mode !== 'invasion' || !e.sujet || !e.territoire) throw new Error('Cet assaut est introuvable')
       if (e.finieLe !== null) throw new Error('Cet assaut est fini')
+      const maintenant = this.maintenant()
+      const charge = estUneCharge(e)
+      if (chargeFinie(e, minuitDe(maintenant))) {
+        // Minuit a dénoué sa bataille : elle se referme là, ce qu'elle a fait reste.
+        await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [maintenant, e.id] })
+        this.enCours.delete(profileId)
+        throw new Error('Ta charge a pris fin à minuit, avec sa bataille')
+      }
       if (index !== e.index) throw new Error('Cette question est passée : l’assaut a continué sans elle')
       const q = e.questions[e.index]
       const c = typeof choix === 'number' && Number.isInteger(choix) && choix >= 0 && choix < q.reponses.length ? choix : null
       const juste = c === q.bonne
       const justes = e.justes + (juste ? 1 : 0)
       const position = e.index + 1
+      const vies = charge ? e.vies - (juste ? 0 : 1) : e.vies
       const seuil = e.seuil ?? e.questions.length
-      const finie = position >= e.questions.length
-      const issue: IssueDEpreuve | null = justes >= seuil ? 'validee' : finie ? 'ratee' : null
-      const breche = finie && issue === 'validee' && (await this.estMaitreDuFront(profileId, e.sujet))
-      const maintenant = this.maintenant()
+      const finie = charge ? vies <= 0 || position >= e.questions.length : position >= e.questions.length
+      const issue: IssueDEpreuve | null = charge ? null : justes >= seuil ? 'validee' : finie ? 'ratee' : null
+      const breche = !charge && finie && issue === 'validee' && (await this.estMaitreDuFront(profileId, e.sujet))
       const lot: InStatement[] = [
         {
           sql: 'INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, compagnon) VALUES (?, ?, ?, ?, ?, ?, ?)',
           args: [e.id, e.index, q.id, c, juste ? 1 : 0, maintenant, this.compagnonDeLaNiche(profileId)],
         },
         {
-          sql: 'UPDATE campagne_series SET position = ?, justes = ?, issue = ?, finie_le = ?, breche = ? WHERE id = ?',
-          args: [position, justes, issue, finie ? maintenant : null, breche ? 1 : 0, e.id],
+          sql: 'UPDATE campagne_series SET position = ?, justes = ?, vies = ?, issue = ?, finie_le = ?, breche = ? WHERE id = ?',
+          args: [position, justes, vies, issue, finie ? maintenant : null, breche ? 1 : 0, e.id],
         },
       ]
       const experience = juste ? this.lecturesDeLExperience(profileId) : null
@@ -7746,7 +7879,7 @@ export class CampagneStore {
         this.enCours.delete(profileId)
         throw err
       }
-      const apres: Serie = { ...e, index: position, justes, issue, finieLe: finie ? maintenant : null, breche }
+      const apres: Serie = { ...e, index: position, justes, vies, issue, finieLe: finie ? maintenant : null, breche }
       if (finie) this.enCours.delete(profileId)
       else this.garderEnCours(apres)
       const xp = experience ? await this.crediter(profileId, res.slice(-2), experience) : 0
@@ -9678,6 +9811,7 @@ function versSerie(r: Record<string, unknown>): Serie {
     saison: typeof r.saison === 'string' ? r.saison : null,
     territoire: typeof r.territoire === 'string' ? r.territoire : null,
     breche: Number(r.breche ?? 0) === 1,
+    ...(r.commencee_le !== null && r.commencee_le !== undefined && { commenceeLe: Number(r.commencee_le) }),
   }
 }
 
@@ -10312,20 +10446,23 @@ function vueDEpreuveDeSujet(e: Serie): EpreuveDeSujet {
 /** Un assaut tel que sa page le reprend : jamais la bonne réponse de la question en cours (invariant 1). */
 function vueDAssaut(e: Serie): AssautVu {
   const finie = e.finieLe !== null
-  const seuil = e.seuil ?? e.questions.length
+  // Une charge n'a ni seuil ni anneau à elle : celui de son lieu, et ses vies (le 14 décembre 2026).
+  const charge = estUneCharge(e)
+  const seuil = charge ? 0 : (e.seuil ?? e.questions.length)
   return {
     id: e.id,
     saison: e.saison ?? '',
     territoire: e.territoire ?? '',
     front: e.sujet ?? '',
-    anneau: (e.palier ?? 1) as Anneau,
+    anneau: (charge ? (territoireDeLInvasion(e.territoire)?.anneau ?? 1) : (e.palier ?? 1)) as Anneau,
     seuil,
     justes: e.justes,
     fausses: e.index - e.justes,
     total: e.questions.length,
-    reussi: e.justes >= seuil,
+    reussi: !charge && e.justes >= seuil,
     finie,
     ...(!finie && e.questions[e.index] && { question: questionMontree(e.questions[e.index], e.index) }),
+    ...(charge && { charge: { vies: Math.max(0, e.vies) } }),
   }
 }
 

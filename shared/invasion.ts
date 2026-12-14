@@ -1367,6 +1367,21 @@ export interface AssautVu {
   reussi: boolean
   finie: boolean
   question?: QuestionDeCampagne
+  /**
+   * Une charge (le 14 décembre 2026) : ses vies qui restent. Ni seuil ni brèche — `seuil` vaut 0, `reussi` est faux —,
+   * et `total` est l'échelle entière (`QUESTIONS_D_UNE_CHARGE`) : elle va aussi loin qu'elle peut, la page ne dit pas
+   * « sur 24 ».
+   */
+  charge?: { vies: number }
+}
+
+/**
+ * Sa charge du jour, le jour d'une bataille : à mener, en route (l'assaut en cours la porte), ou menée — ses bonnes
+ * réponses, que le front de la fiche dit une fois menée.
+ */
+export interface ChargeDuJour {
+  etat: 'a-mener' | 'en-cours' | 'menee'
+  justes: number
 }
 
 /** Ce que dit une réponse d'assaut : la bonne, l'anecdote, l'expérience, et la suite. */
@@ -1511,6 +1526,8 @@ export interface VueDeLInvasion {
   enCours: AssautVu | null
   /** La bataille du jour, tant qu'elle se livre ; null sans bataille aujourd'hui. */
   bataille: BatailleVue | null
+  /** Sa charge du jour, tant que la bataille se livre et la saison tourne ; null sinon. */
+  charge: ChargeDuJour | null
   /**
    * La bataille d'hier, dénouée à minuit : la carte la raconte à la première visite du jour (`DenouementVu`) ; null
    * sans bataille hier, ou sans lieu.
@@ -1811,8 +1828,9 @@ export const JOURS_D_UNE_SAISON_MAX = 60
 // ── Ce que le serveur et la page en tirent ────────────────────────────────
 
 /** Les assauts qu'il a commencés ce jour de Paris : trois au plus sans renfort ni achat (`assautsPermis`). */
-export const assautsDuJour = (assauts: readonly Pick<AssautLu, 'qui' | 'debut'>[], qui: string, jour: string): number =>
-  assauts.filter(a => a.qui === qui && jourDe(a.debut) === jour).length
+export const assautsDuJour = (assauts: readonly Pick<AssautLu, 'qui' | 'debut' | 'charge'>[], qui: string, jour: string): number =>
+  // Une charge est hors du quota (le 14 décembre 2026) : elle ne compte pas parmi les assauts du jour.
+  assauts.filter(a => a.qui === qui && !a.charge && jourDe(a.debut) === jour).length
 
 /** A-t-il aidé : assez d'assauts dans la saison pour recevoir le butin atteint. */
 export const aAide = (etat: Pick<EtatDeLaSaison, 'assautsDe'>, qui: string): boolean => (etat.assautsDe.get(qui) ?? 0) >= ASSAUTS_POUR_AVOIR_AIDE
