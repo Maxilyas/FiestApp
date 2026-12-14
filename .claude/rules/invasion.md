@@ -654,6 +654,34 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   agrandi —, elle commence en haut et défile (`safe center`, et
   `touch-action: pan-y` sur la carte : le voile retient le doigt). La feuille du vote ouvre la feuille du choix de la campagne
   réduite aux sujets admis, à sa place — jamais deux voiles.
+- **Le vote de demain se signale, sans rien imposer** (le souhait du
+  propriétaire, le 14 décembre 2026 : « aider les utilisateurs à voir cela
+  sans que ça soit obligé de le faire » ; parmi cinq propositions, ces deux-là
+  — une bulle, un bandeau en haut de la carte et l'annonce de l'accueil
+  écartés : la tête de la carte n'a plus de place, un texte permanent ne se
+  lit plus au bout de deux jours). **À qui il reste à voter** (`resteAVoter`
+  : une voix, pas encore posée), le bouton des feuilles dit « Voter » au
+  lieu de « Demain » ; **tant que sa feuille n'a pas été ouverte**
+  (`voteASignaler`), une pastille d'or sur le coin de son icône
+  (`PastilleDuVote`, le point de l'épingle de l'accueil, trois battements
+  puis fixe ; la ligne du vote d'un jour sans bataille la porte aussi), et à
+  la fin d'un assaut, sous le résultat et avant les gains, une ligne à
+  toucher — « Choisir le thème de demain » (`.inv-fin-vote`) — qui rend la
+  carte avec la feuille du vote dessus (`versLeVote` : l'entrée
+  d'historique de l'assaut devient celle de la feuille, jamais deux). **La
+  feuille ouverte une fois, voté ou non, le signal se tait jusqu'au vote du
+  lendemain** : retenu sur le téléphone (`invasion:vote-vu`, la clé
+  `saison|jour` de `cleDuVote`, sous try/catch), comme le dénouement —
+  personne n'est relancé toute la journée. **Qui n'a pas de voix ne voit
+  rien** : ni « Voter », ni pastille (invariant 8) — et **sa feuille
+  ouverte sans voix n'éteint rien** (`voteVuApresLaFeuille`) : lue par
+  curiosité avant son premier assaut (« Mène un assaut pour voter »), elle
+  aurait privé la fin de cet assaut-là du geste, au moment même où il gagne
+  sa voix. Rien ne bloque, rien ne
+  sort de la page. Plus bas dans la fin d'un assaut, personne ne le verrait
+  sans défiler : `rendu-invasion.ts` sort en erreur s'il passe sous le
+  bouton du pouce en 360 × 640, si la pastille reste après la feuille ou
+  le vote, ou si elle paraît à qui n'a pas mené d'assaut.
 - **Mesurée, elle n'est pas neutre** (`calibrage-invasion.ts --batailles`,
   le 13 décembre 2026, dix joueurs par jour, la moitié des assidus à leur
   renfort, quarante saisons). Sans bataille, le vaisseau tombe 25 % des

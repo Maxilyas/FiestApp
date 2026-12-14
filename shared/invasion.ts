@@ -1531,6 +1531,34 @@ export interface VoteDeDemain {
   peutVoter: boolean
 }
 
+/**
+ * Lui reste-t-il à voter : il a une voix, et ne l'a pas posée. Le bouton du vote se dit alors « Voter » ; à qui n'a pas
+ * encore de voix, il reste « Demain » — jamais un geste qu'il n'a pas (invariant 8).
+ */
+export const resteAVoter = (demain: Pick<VoteDeDemain, 'sienne' | 'peutVoter'> | null): boolean => !!demain && demain.peutVoter && demain.sienne === null
+
+/** Le vote d'un jour (`saison|jour`) : ce que le téléphone retient d'une feuille du vote déjà ouverte. */
+export const cleDuVote = (saison: string, jour: string): string => `${saison}|${jour}`
+
+/**
+ * Le vote de demain se signale-t-il encore — la pastille d'or sur son bouton, le geste à la fin d'un assaut (le souhait
+ * du propriétaire, le 14 décembre 2026 : « aider les utilisateurs à voir cela sans que ça soit obligé de le faire ») :
+ * à qui il reste à voter, tant qu'il n'a pas ouvert la feuille de ce vote-là. Ouverte une fois, le signal se tait
+ * jusqu'au vote du lendemain : qui ne veut pas voter n'est pas relancé toute la journée.
+ */
+export function voteASignaler(demain: Pick<VoteDeDemain, 'jour' | 'sienne' | 'peutVoter'> | null, saison: string, vu: string | null): boolean {
+  return !!demain && resteAVoter(demain) && cleDuVote(saison, demain.jour) !== vu
+}
+
+/**
+ * Ce que le téléphone retient quand la feuille du vote s'ouvre : ce vote-là, s'il avait une voix à y poser — voté ou
+ * non, son signal se tait. Ouverte sans voix (« Mène un assaut pour voter »), elle n'éteint rien : c'est la fin de son
+ * premier assaut qui doit lui proposer le thème de demain, et la feuille lue par curiosité le matin l'en privait.
+ */
+export function voteVuApresLaFeuille(demain: Pick<VoteDeDemain, 'jour' | 'sienne' | 'peutVoter'> | null, saison: string, vu: string | null): string | null {
+  return demain && resteAVoter(demain) ? cleDuVote(saison, demain.jour) : vu
+}
+
 /** Une proposition pour demain : le sujet, ses voix, qui l'a proposé — la plus ancienne voix encore posée dessus. */
 export interface PropositionDeBataille {
   sujet: string
