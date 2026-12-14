@@ -439,7 +439,10 @@ export class InvasionStore {
     const lu = this.quotasLus.get(profileId)
     const permis = lu?.jour === jour ? assautsPermis(lu.renfort, lu.achetes) : ASSAUTS_PAR_JOUR
     // La charge d'hier laissée en route est finie à minuit (le 14 décembre 2026) : elle n'attend plus personne.
-    return siens.some(a => a.fin === null && !(a.charge && jourDe(a.debut) !== jour)) || assautsDuJour(siens, profileId, jour) < permis
+    if (siens.some(a => a.fin === null && !(a.charge && jourDe(a.debut) !== jour)) || assautsDuJour(siens, profileId, jour) < permis) return true
+    // Sa charge du jour, gratuite, l'attend aussi : une bataille figée aujourd'hui, et aucune charge de lui au journal ce
+    // jour-là. Une charge commencée sans réponse n'y est pas encore — elle est en route, et le point dit vrai.
+    return this.bataillesDe(saison).has(jour) && !siens.some(a => a.charge && jourDe(a.debut) === jour)
   }
 
   /** Son quota du jour : le tampon de ses missions et ses assauts achetés depuis minuit — trois, sans magasin des achats. */

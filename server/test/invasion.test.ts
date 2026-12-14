@@ -943,6 +943,12 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     // Léa : ses trois assauts du jour faits, le quatrième refusé — la charge, elle, part, gratuite.
     for (let k = 0; k < ASSAUTS_PAR_JOUR; k++) await jouer(banc, lea, (await lancer(lea)).corps)
     assert.match((await lancer(lea)).corps.error!, /Tes assauts du jour sont faits/)
+    // Le point d'or de l'accueil reste allumé : sa charge, gratuite, l'attend encore.
+    const point = async (cookie: string) => {
+      await vue(cookie)
+      return (await lire<{ profile: ProfilDAccueil }>(banc, '/api/joueur/moi?accueil', cookie)).corps.profile.invasion?.point
+    }
+    assert.equal(await point(lea), true, 'ses assauts faits, la charge l’attend')
     const sienne = await charger(lea)
     assert.equal(sienne.status, 200, JSON.stringify(sienne.corps))
     // La troisième erreur la finit, où qu'elle soit : à la huitième question, cinq bonnes réponses.
@@ -952,6 +958,7 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     assert.deepEqual(deLea.charge, { etat: 'menee', justes: 5 })
     assert.equal(deLea.assautsDuJour.faits, ASSAUTS_PAR_JOUR, 'la charge n’a pas compté parmi ses assauts')
     assert.match((await charger(lea)).corps.error!, /Ta charge du jour est menée : reviens demain/)
+    assert.equal(await point(lea), false, 'ses assauts et sa charge menés, le point s’éteint')
 
     // Ben, maître : sa charge d'abord, sans faute jusqu'au bout de l'échelle — vingt-quatre questions, trois vies, aucune
     // brèche —, puis ses trois assauts du jour, intacts.

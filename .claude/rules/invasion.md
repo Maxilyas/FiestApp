@@ -166,7 +166,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   `profil.md`). Le point se tire du journal en mémoire (`pointDeMemoire` :
   un assaut laissé en route, ou moins de `assautsPermis` commencés
   aujourd'hui — le renfort compté s'il a été lu par une carte ce jour-là ;
-  jamais la charge d'hier laissée en route, finie à minuit) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
+  jamais la charge d'hier laissée en route, finie à minuit ; et sa charge du
+  jour, tant qu'une bataille est figée aujourd'hui et qu'aucune charge de
+  lui n'est au journal ce jour-là) ; tant qu'aucune carte n'a lu le journal depuis le démarrage,
   il s'allume — la page dira le reste. Son annonce (`BandeauDeLInvasion`)
   prend la place de l'affiche d'une nouveauté — le Grand Prix passe devant
   —, tant que la saison tourne et qu'il n'a pas vu le tutoriel ; puis, le
