@@ -176,8 +176,16 @@ try {
    * sort quand personne n'a voté la veille (le 13 décembre 2026), il y en a une presque chaque jour.
    */
   const ouvrirLeVote = async (p: any) => {
-    if (await p.$('.inv-bord-bataille .inv-bord-bataille-jauge')) await p.click('.inv-bord-volets button >> text=Demain')
+    if (await p.$('.inv-bord-bataille .inv-bord-bataille-jauge')) await p.click('.inv-bord-volets .inv-bord-vote')
     else await p.click('.inv-bord-bataille')
+  }
+
+  // Le bouton du vote parmi les feuilles, un jour de bataille : son libellé, et sa pastille d'or (le 14 décembre 2026).
+  const boutonDuVote = async (p: any): Promise<{ texte: string; pastille: boolean }> =>
+    p.$eval('.inv-bord-volets .inv-bord-vote', (e: any) => ({ texte: String(e.textContent ?? ''), pastille: !!e.querySelector('.inv-pastille-du-vote') }))
+  const attendreDuVote = async (p: any, qui: string, libelle: string, pastille: boolean) => {
+    const b = await boutonDuVote(p)
+    if (!b.texte.startsWith(libelle) || b.pastille !== pastille) throw new Error(`le bouton du vote, ${qui} : attendu « ${libelle} » ${pastille ? 'avec' : 'sans'} pastille, lu « ${b.texte} » ${b.pastille ? 'avec' : 'sans'}`)
   }
 
   const ouvrirLInvasion = async (p: any, onglet = '') => {
@@ -375,6 +383,19 @@ try {
     db.close()
   }
   await assaut(ben, 'pays-bas', 'pays-bas', [2, 5, 8])
+
+  // Le premier jour, sans bataille d'ouverture : la ligne du tableau de bord porte le vote, et sa pastille d'or pour
+  // qui a mené un assaut et n'a pas voté (le 14 décembre 2026).
+  {
+    const { page: pageDuJour1, ctx } = await contexte(figurants[12])
+    await ouvrirLInvasion(pageDuJour1)
+    await pageDuJour1.click('.inv-tuto-passer')
+    await pageDuJour1.waitForSelector('.inv-bord-bataille.inv-bord-vote')
+    await pageDuJour1.waitForTimeout(1300)
+    if (!(await pageDuJour1.$('.inv-bord-bataille.inv-bord-vote .inv-pastille-du-vote'))) throw new Error('la ligne du vote, un jour sans bataille, doit porter la pastille de qui n’a pas voté')
+    await photo(pageDuJour1, '43-ligne-du-vote')
+    await ctx.close()
+  }
 
   // Personne n'a voté pour le lendemain : sa bataille sera tirée au sort (le 13 décembre 2026). Tirée ici, elle se
   // poserait sur le bastion du front, la Russie, et y tairait l'escouade que les écrans du lendemain photographient :
@@ -621,10 +642,25 @@ try {
   await page.waitForSelector('.inv-detail')
   await photo(page, '10-fin-de-l-assaut')
   await photo(page, '10-fin-de-l-assaut-entiere', true)
+  // Son premier assaut lui donne sa voix : la fin lui propose le thème de demain, sous le résultat — visible sans
+  // défiler, au-dessus du bouton sous le pouce. Touché, la carte revient avec la feuille du vote dessus ; refermée, la
+  // carte — et le signal ne revient pas pour ce vote-là.
+  {
+    const geste = await page.$('.inv-fin-vote')
+    if (!geste) throw new Error('la fin du premier assaut doit proposer le thème de demain')
+    const [boite, pouce] = [await geste.boundingBox(), await page.locator('.sous-le-pouce').first().boundingBox()]
+    if (!boite || !pouce || boite.y + boite.height > pouce.y + 1) throw new Error(`le geste du vote passe sous le bouton du pouce : ${JSON.stringify([boite, pouce])}`)
+    await geste.click()
+    await page.waitForSelector('.carte-feuille >> text=La bataille de demain')
+    await page.waitForTimeout(500)
+    await photo(page, '43-fin-vers-le-vote')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.inv-repere')
+    if (await page.$('.carte-feuille')) throw new Error('la feuille du vote refermée, la carte seule')
+    if (await page.$('.inv-pastille-du-vote')) throw new Error('la feuille du vote ouverte une fois, son signal se tait')
+  }
 
   // La Russie : son assaut complète l'escouade, tout tombe d'un coup — libérée.
-  await page.click('.btn >> text=Retour à la carte')
-  await page.waitForSelector('.inv-repere')
   await page.click('.inv-bord-volets button >> text=Fronts')
   await page.click('.carte-feuille .inv-ligne >> text=La Russie')
   await page.waitForSelector('.inv-fiche .inv-pastille-escouade')
@@ -754,6 +790,15 @@ try {
   await ouvrirLInvasion(page)
   await page.waitForSelector('.inv-bord-bataille')
   await page.waitForTimeout(1300)
+  // Il lui reste à voter, le bouton le dit (« Voter ») ; mais elle a ouvert la feuille de ce vote-là à la fin de son
+  // assaut, ce matin : la pastille se tait, d'une page à l'autre. Sur un autre téléphone — sa mémoire effacée —, elle
+  // s'allume.
+  await attendreDuVote(page, 'Léa, sa feuille déjà ouverte ce jour-là', 'Voter', false)
+  await page.evaluate(() => (globalThis as any).localStorage.removeItem('invasion:vote-vu'))
+  await ouvrirLInvasion(page)
+  await page.waitForSelector('.inv-bord-bataille')
+  await page.waitForTimeout(1300)
+  await attendreDuVote(page, 'Léa, sur un autre téléphone', 'Voter', true)
   await photo(page, '30-bord-vote')
   await ouvrirLeVote(page)
   await page.waitForSelector('.inv-propositions li')
@@ -769,12 +814,35 @@ try {
   await photo(page, '30-vote-proposer')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
+  // Sa voix posée : le bouton redevient « Demain », sans pastille.
+  await page.waitForSelector('.inv-bord-volets .inv-bord-vote')
+  await attendreDuVote(page, 'Léa, sa voix posée', 'Demain', false)
+  await photo(page, '43-bord-vote-pose')
+  {
+    // Nina a mené ses assauts et n'a pas voté : la pastille. Elle ouvre la feuille et la referme sans voter : le bouton
+    // dit toujours « Voter », la pastille s'est tue — et le reste à la page suivante, retenue sur le téléphone.
+    await ouvrirLInvasion(pageDeNina)
+    await pageDeNina.waitForSelector('.inv-bord-volets .inv-bord-vote')
+    await attendreDuVote(pageDeNina, 'Nina, avant sa feuille', 'Voter', true)
+    await ouvrirLeVote(pageDeNina)
+    await pageDeNina.waitForSelector('.inv-propositions li')
+    await pageDeNina.keyboard.press('Escape')
+    await pageDeNina.waitForSelector('.inv-bord-volets .inv-bord-vote')
+    await attendreDuVote(pageDeNina, 'Nina, sa feuille refermée sans voter', 'Voter', false)
+    await ouvrirLInvasion(pageDeNina)
+    await pageDeNina.waitForSelector('.inv-bord-volets .inv-bord-vote')
+    await attendreDuVote(pageDeNina, 'Nina, à la page suivante', 'Voter', false)
+    await photo(pageDeNina, '43-bord-vote-vu')
+  }
   {
     // Qui n'a pas mené d'assaut lit le geste éteint qui lui dit quoi faire.
     const novice = await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐧')
     const { page: pageDeZoe } = await contexte(novice)
     await ouvrirLInvasion(pageDeZoe)
     await pageDeZoe.click('.inv-tuto-passer')
+    // Sans voix, rien ne s'allume : « Demain », jamais un geste qu'elle n'a pas.
+    await pageDeZoe.waitForSelector('.inv-bord-volets .inv-bord-vote')
+    await attendreDuVote(pageDeZoe, 'Zoé, sans assaut', 'Demain', false)
     await ouvrirLeVote(pageDeZoe)
     await pageDeZoe.waitForSelector('.inv-propositions li')
     await photo(pageDeZoe, '30-vote-sans-assaut')

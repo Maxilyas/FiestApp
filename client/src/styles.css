@@ -11889,6 +11889,17 @@ body.avec-niche .inv-hud-tete { padding-right: var(--niche-place, 60px); }
 .inv-bord-volets { display: flex; gap: 4px; }
 .inv-bord-volets button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 4px 2px; border: 0; border-radius: var(--radius-sm); background: none; color: #c9bfae; font: inherit; font-size: var(--t-label); font-weight: 600; cursor: pointer; }
 .inv-bord-volets .icon { width: 18px; height: 18px; color: #fbe7b5; }
+/* La pastille d'or du vote qui reste à poser (`PastilleDuVote`), sur le coin de l'icône — du bouton des feuilles, ou
+   de la ligne du vote un jour sans bataille : le point de l'épingle de l'accueil. Elle bat trois fois puis se tient :
+   un battement sans fin, sur une carte qu'on regarde longtemps, lasserait. */
+.inv-bord-vote { position: relative; }
+.inv-pastille-du-vote { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--inv-or); box-shadow: 0 0 0 2px rgb(10, 18, 40); pointer-events: none; animation: inv-pastille-bat 1.6s ease-out 0.6s 3; }
+.inv-bord-volets .inv-pastille-du-vote { top: 2px; left: calc(50% + 5px); }
+.inv-bord-bataille .inv-pastille-du-vote { top: calc(50% - 13px); left: 12px; }
+@keyframes inv-pastille-bat {
+  from { box-shadow: 0 0 0 2px rgb(10, 18, 40), 0 0 0 2px rgba(233, 196, 106, 0.7); }
+  to { box-shadow: 0 0 0 2px rgb(10, 18, 40), 0 0 0 9px rgba(233, 196, 106, 0); }
+}
 /* La bataille du jour, ou le vote de demain, sur la ligne qu'avait l'appel du Général : une ligne, son thème coupé au
    bout plutôt que la jauge — « Le sapin, la crèche et les marchés » ne tient pas à côté du lieu en 360 de large. 44 px
    sous le doigt. */
@@ -11969,6 +11980,13 @@ button.inv-pastille::after { content: ''; position: absolute; inset: -9px -3px; 
 .inv-proposition-corps { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .inv-proposition-corps .small { display: inline-flex; align-items: center; gap: 4px; }
 .inv-propositions .inv-pastille, .inv-propositions .btn { flex: none; }
+/* À la fin d'un assaut, le vote de demain qui reste à poser : une ligne à toucher sous le résultat, 44 px sous le
+   doigt — le bouton plein reste celui d'en bas, la suite de l'assaut. */
+.inv-fin-vote { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px 8px 14px; border: 1px solid rgba(var(--accent-rgb), 0.45); border-radius: var(--radius); background: var(--surface); color: var(--accent-text); font: inherit; text-align: left; cursor: pointer; }
+.inv-fin-vote > .icon { flex: none; width: 18px; height: 18px; }
+.inv-fin-vote span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.inv-fin-vote b { font-size: 0.95rem; }
+.inv-fin-vote small { font-size: var(--t-label); font-weight: 400; color: var(--muted); }
 .inv-detail-bataille { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent-text); }
 .inv-detail-bataille .icon { flex: none; width: 16px; height: 16px; }
 /* Les feuilles de la carte : la chronique, les héros, les fronts, la saison. */

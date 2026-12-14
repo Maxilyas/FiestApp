@@ -75,9 +75,12 @@ import {
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
   regleDeLAnneau,
+  resteAVoter,
   territoire,
   tombeAuBonus,
   voisinsDe,
+  voteASignaler,
+  voteVuApresLaFeuille,
   type AssautVu,
   type BatailleDeDemain,
   type BatailleVue,
@@ -326,6 +329,10 @@ export function PageDeLInvasion() {
     setHierVu(cleDuDenouement)
     retenirLeDenouement(cleDuDenouement)
   }
+  // Le vote de demain qui reste à poser se signale — la pastille d'or de son bouton, le geste à la fin d'un assaut —
+  // tant que sa feuille n'a pas été ouverte : retenue sur ce téléphone, comme le dénouement. Rien ne bloque.
+  const [voteVu, setVoteVu] = useState(voteDejaVu)
+  const voteSignale = !!vue?.saison && vue.ouverte && voteASignaler(vue.demain, vue.saison.id, voteVu)
   // Préchargée avec la page (`donneesDeDepart`) : c'est ici, à l'ouverture, qu'elle se reprend.
   const relire = () =>
     api.campagne.invasion.etat().then(setVue, e => {
@@ -372,6 +379,24 @@ export function PageDeLInvasion() {
   const ouvrirLeVolet = (quoi: Volet) => {
     empiler(ADRESSES_DES_VOLETS[quoi] ?? '')
     setPanneauBrut({ e: 'feuille', quoi })
+    // La feuille du vote ouverte, son signal se tait jusqu'au vote du lendemain — voté ou non ; ouverte sans voix, elle
+    // n'éteint rien (`voteVuApresLaFeuille`).
+    if (quoi === 'demain' && vue?.saison && vue.ouverte) {
+      const cle = voteVuApresLaFeuille(vue.demain, vue.saison.id, voteVu)
+      if (cle && cle !== voteVu) {
+        setVoteVu(cle)
+        retenirLeVote(cle)
+      }
+    }
+  }
+  /**
+   * De la fin d'un assaut à la feuille du vote : la carte dessous, la feuille dessus. L'entrée d'historique de l'assaut
+   * devient celle de la feuille (`empiler` n'en pousse jamais deux) : le retour du téléphone la referme sur la carte.
+   */
+  const versLeVote = () => {
+    setErreur('')
+    ouvrirLeVolet('demain')
+    setEcran({ e: 'carte' })
   }
   const fermer = () => {
     depiler()
@@ -530,6 +555,7 @@ export function PageDeLInvasion() {
         onCorrection={() => void voirCorrection()}
         onRelancer={() => void lancer(ecran.reponse.assaut.territoire, ecran.reponse.assaut.front)}
         onCarte={versLaCarte}
+        onVoter={voteSignale ? versLeVote : null}
       />
     )
   }
@@ -561,6 +587,7 @@ export function PageDeLInvasion() {
         pilote={pilote}
         busy={busy}
         erreur={erreur}
+        voteSignale={voteSignale}
         onTerritoire={ouvrirLeTerritoire}
         onVolet={ouvrirLeVolet}
         onFermer={fermer}
@@ -572,6 +599,25 @@ export function PageDeLInvasion() {
       {!tuto && hierAMontrer && vue.hier && <DenouementDeLaBataille d={vue.hier} onFini={finirLeDenouement} />}
     </>
   )
+}
+
+const CLE_DU_VOTE_VU = 'invasion:vote-vu'
+
+/** Le vote dont ce téléphone a déjà ouvert la feuille (`cleDuVote`) ; sans stockage, aucun — le signal revient à la page suivante. */
+function voteDejaVu(): string | null {
+  try {
+    return localStorage.getItem(CLE_DU_VOTE_VU)
+  } catch {
+    return null
+  }
+}
+
+function retenirLeVote(cle: string): void {
+  try {
+    localStorage.setItem(CLE_DU_VOTE_VU, cle)
+  } catch {
+    // Cookies bloqués : la page le retient seule, le temps de sa visite.
+  }
 }
 
 const CLE_DU_DENOUEMENT_VU = 'invasion:denouement-vu'
@@ -708,6 +754,7 @@ function CarteEnGrand({
   pilote,
   busy,
   erreur,
+  voteSignale,
   onTerritoire,
   onVolet,
   onFermer,
@@ -720,6 +767,7 @@ function CarteEnGrand({
   pilote: RefObject<PiloteDuMonde | null>
   busy: boolean
   erreur: string
+  voteSignale: boolean
   onTerritoire: (cle: string) => void
   onVolet: (quoi: Volet) => void
   onFermer: () => void
@@ -797,7 +845,7 @@ function CarteEnGrand({
         {choisi ? (
           <FicheDuTerritoire key={choisi} vue={vue} cle={choisi} busy={busy} erreur={erreur} onFermer={onFermer} onLancer={onLancer} />
         ) : (
-          <TableauDeBord vue={vue} fronts={fronts.length} erreur={erreur} onFront={versUnFront} onReprendre={() => vue.enCours && onLancer(vue.enCours.territoire, vue.enCours.front)} onVolet={onVolet} onTerritoire={onTerritoire} />
+          <TableauDeBord vue={vue} fronts={fronts.length} erreur={erreur} voteSignale={voteSignale} onFront={versUnFront} onReprendre={() => vue.enCours && onLancer(vue.enCours.territoire, vue.enCours.front)} onVolet={onVolet} onTerritoire={onTerritoire} />
         )}
       </div>
       </div>
@@ -842,6 +890,7 @@ function TableauDeBord({
   vue,
   fronts,
   erreur,
+  voteSignale,
   onFront,
   onReprendre,
   onVolet,
@@ -850,6 +899,7 @@ function TableauDeBord({
   vue: VueDeLInvasion
   fronts: number
   erreur: string
+  voteSignale: boolean
   onFront: () => void
   onReprendre: () => void
   onVolet: (quoi: Volet) => void
@@ -891,9 +941,10 @@ function TableauDeBord({
       {bataille ? (
         <LigneDeLaBataille b={bataille} onOuvrir={() => onTerritoire(bataille.territoire)} />
       ) : demain ? (
-        <button type="button" className="inv-bord-bataille" onClick={() => onVolet('demain')}>
+        <button type="button" className="inv-bord-bataille inv-bord-vote" onClick={() => onVolet('demain')}>
           <Icon name="swords" />
           <span className="inv-bord-bataille-texte">{phraseDuVote(demain.propositions)}</span>
+          {voteSignale && <PastilleDuVote />}
           <Icon name="chevron-right" />
         </button>
       ) : null}
@@ -936,14 +987,30 @@ function TableauDeBord({
           Héros
         </button>
         {/* Le jour d'une bataille, sa ligne la dit : le vote de demain passe ici, où était « Appel ». */}
+        {/* Tant qu'il lui reste à voter, le bouton dit le geste (« Voter ») ; sa pastille d'or, elle, se tait dès la
+            feuille ouverte une fois (`voteASignaler`) — rien d'obligatoire, personne n'est relancé toute la journée. */}
         {bataille && demain && (
-          <button type="button" onClick={() => onVolet('demain')}>
+          <button type="button" className="inv-bord-vote" onClick={() => onVolet('demain')}>
             <Icon name="swords" />
-            {demain.propositions > 0 ? `Demain · ${demain.propositions}` : 'Demain'}
+            {`${resteAVoter(demain) ? 'Voter' : 'Demain'}${demain.propositions > 0 ? ` · ${demain.propositions}` : ''}`}
+            {voteSignale && <PastilleDuVote />}
           </button>
         )}
       </nav>
     </section>
+  )
+}
+
+/**
+ * La pastille d'or du vote qui reste à poser : le point de l'épingle de l'accueil — « il te reste quelque chose à
+ * faire » —, sur le coin de l'icône du bouton. Le lecteur d'écran l'entend à la suite du libellé.
+ */
+function PastilleDuVote() {
+  return (
+    <>
+      <i className="inv-pastille-du-vote" aria-hidden="true" />
+      <span className="sr-only"> : ton vote n’est pas posé</span>
+    </>
   )
 }
 
@@ -2498,6 +2565,7 @@ function FinDeLAssaut({
   onCorrection,
   onRelancer,
   onCarte,
+  onVoter,
 }: {
   fin: Extract<Ecran, { e: 'fin' }>
   vue: VueDeLInvasion | null
@@ -2506,6 +2574,8 @@ function FinDeLAssaut({
   onCorrection: () => void
   onRelancer: () => void
   onCarte: () => void
+  /** Le vote de demain qui reste à poser (`voteASignaler`) : mène à sa feuille ; null, rien à signaler. */
+  onVoter: (() => void) | null
 }) {
   const r = fin.reponse
   const a = r.assaut
@@ -2619,6 +2689,19 @@ function FinDeLAssaut({
           {ouverts.length > 0 && <p>{`${ouverts.length > 1 ? 'De nouveaux fronts s’ouvrent' : 'Un nouveau front s’ouvre'} : ${enUneListe(ouverts.map(v => dansUnePhrase(nomDe(v))))}.`}</p>}
           {vue && <TableauDHonneur t={apres} moi={vue.moi} titre="Son tableau d’honneur" dansUneCarte />}
         </section>
+      )}
+      {/* Le bon moment pour le vote de demain : il vient de jouer, et c'est son premier assaut qui lui donne sa voix.
+          Sous le résultat, avant les gains — plus bas, personne ne le verrait sans défiler. Un geste de plus, jamais
+          une étape : le bouton sous le pouce reste la suite. */}
+      {onVoter && (
+        <button type="button" className="inv-fin-vote" onClick={onVoter}>
+          <Icon name="swords" />
+          <span>
+            <b>Choisir le thème de demain</b>
+            <small>Le plus rallié fait la bataille, et son Général</small>
+          </span>
+          <Icon name="chevron-right" />
+        </button>
       )}
       {/* L'écran de gains de tous les modes : une bonne réponse paie comme en série, rien de plus. */}
       <CeQueTuGagnes parts={partsDeLXp([{ nom: 'tes bonnes réponses', xp: fin.xp }])} confettis={fin.justesIci} niveau={niveau} />

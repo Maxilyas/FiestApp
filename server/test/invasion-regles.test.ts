@@ -34,6 +34,10 @@ import {
   ANNEAUX,
   type Anneau,
   sujetTireAuSort,
+  resteAVoter,
+  voteASignaler,
+  voteVuApresLaFeuille,
+  cleDuVote,
   candidatsAuTirage,
   HORS_DU_TIRAGE,
   estTireeAuSort,
@@ -888,6 +892,40 @@ test('la bataille tirée au sort : semée par la saison et le jour, reconnue san
   const etat = etatDeLaSaison(saison(), [], a(3, 9), [bataille(1, undefined, { general: null, voix: 0 }), bataille(3, undefined, { general: null, voix: 0, sujet: 'disney' })])
   assert.deepEqual(etat.batailles.map(b => [b.jour, b.tiree]), [[jourDe(a(1, 12)), false], [jourDe(a(3, 12)), true]])
   assert.deepEqual(etat.evenements.filter(e => e.sorte === 'bataille').map(e => e.sorte === 'bataille' && e.tiree === true), [false, true])
+})
+
+test('le vote de demain se signale à qui peut voter et ne l’a pas fait, jusqu’à sa feuille ouverte — jamais à qui n’a pas de voix', () => {
+  const saison = 'noel-2026'
+  const demain = { jour: '2026-12-21', propositions: 2, voix: 3, sienne: null as string | null, peutVoter: true }
+  // Il a une voix, ne l'a pas posée : le bouton dit « Voter », et la pastille d'or s'allume.
+  assert.equal(resteAVoter(demain), true)
+  assert.equal(voteASignaler(demain, saison, null), true)
+  // Sa feuille ouverte une fois — voté ou non —, le signal se tait pour ce vote-là : personne n'est relancé toute la
+  // journée. Il lui reste à voter, le bouton le dit toujours.
+  assert.equal(voteASignaler(demain, saison, cleDuVote(saison, '2026-12-21')), false)
+  assert.equal(resteAVoter(demain), true)
+  // Le lendemain, un autre vote : le signal revient. Une autre saison, de même.
+  assert.equal(voteASignaler({ ...demain, jour: '2026-12-22' }, saison, cleDuVote(saison, '2026-12-21')), true)
+  assert.equal(voteASignaler(demain, 'ete-2027', cleDuVote(saison, '2026-12-21')), true)
+  // Sa voix posée : plus rien à signaler, le bouton redevient « Demain ».
+  assert.equal(resteAVoter({ ...demain, sienne: 'disney' }), false)
+  assert.equal(voteASignaler({ ...demain, sienne: 'disney' }, saison, null), false)
+  // Sans voix — aucun assaut mené dans la saison —, rien ne s'allume : jamais un geste qu'il n'a pas (invariant 8).
+  assert.equal(resteAVoter({ ...demain, peutVoter: false }), false)
+  assert.equal(voteASignaler({ ...demain, peutVoter: false }, saison, null), false)
+  // Plus de vote — la dernière nuit, la saison close : rien.
+  assert.equal(resteAVoter(null), false)
+  assert.equal(voteASignaler(null, saison, null), false)
+  // Ce que le téléphone retient à l'ouverture de la feuille : ce vote-là, s'il avait une voix à y poser.
+  assert.equal(voteVuApresLaFeuille(demain, saison, null), cleDuVote(saison, '2026-12-21'))
+  // Ouverte sans voix, par curiosité, avant son premier assaut : rien n'est retenu — cet assaut mené, le signal
+  // s'allume, et sa fin lui propose le thème de demain. Retenue, la feuille du matin l'en privait.
+  const sansVoix = voteVuApresLaFeuille({ ...demain, peutVoter: false }, saison, null)
+  assert.equal(sansVoix, null)
+  assert.equal(voteASignaler(demain, saison, sansVoix), true)
+  // Déjà votée, ou plus de vote : ce qui était retenu le reste.
+  assert.equal(voteVuApresLaFeuille({ ...demain, sienne: 'disney' }, saison, 'noel-2026|2026-12-20'), 'noel-2026|2026-12-20')
+  assert.equal(voteVuApresLaFeuille(null, saison, 'noel-2026|2026-12-20'), 'noel-2026|2026-12-20')
 })
 
 test('le réglage du troisième jour : trop tôt, dans la marge, alléger quand la carte traîne, alourdir quand elle file, rien quand plus rien ne se règle', () => {
