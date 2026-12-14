@@ -365,15 +365,29 @@ export const TETES_D_UNE_BATAILLE = 3
 export const RESISTANTS_D_UNE_BATAILLE = 3
 
 /**
- * Le front de la bataille se joue facile à moyen, quel que soit l'anneau —
- * la règle de l'anneau 1 : un débutant n'est pas exclu d'une bataille en
- * Chine. Ses dégâts restent ceux des marches (`DEGATS`) : il frappe moins
- * fort qu'un front d'anneau lointain, les experts gardent les leurs.
+ * La charge (le choix du propriétaire, le 14 décembre 2026 : « le front est jouable une unique fois et ne compte pas
+ * comme un assaut, et ce n'est pas un nombre fixe de réponses mais comme les séries, où le principe est d'aller le plus
+ * loin possible pour infliger le plus de dégâts. On a aussi 3 vies. ») : une série dont la difficulté monte, marche par
+ * marche, quel que soit l'anneau. Faciles et moyennes sans plafond, un très bon joueur répondait à soixante-dix
+ * questions et faisait onze fois plus qu'un faible ; la difficulté qui monte arrête la série d'elle-même vers vingt
+ * questions, et l'écart retombe à quatre (les mesures du coordinateur, aux taux du calibrage).
  */
-export const MELANGE_DE_LA_BATAILLE: Readonly<Melange> = { facile: 5, moyen: 5 }
+export const ECHELLE_DE_LA_CHARGE: readonly { niveau: Niveau; questions: number }[] = [
+  { niveau: 'facile', questions: 6 },
+  { niveau: 'moyen', questions: 6 },
+  { niveau: 'difficile', questions: 6 },
+  { niveau: 'expert', questions: 6 },
+]
+/** Vingt-quatre questions au plus : l'échelle entière. */
+export const QUESTIONS_D_UNE_CHARGE = ECHELLE_DE_LA_CHARGE.reduce((n, m) => n + m.questions, 0)
+/** La troisième erreur termine la charge, comme une série de la campagne. */
+export const VIES_D_UNE_CHARGE = 3
 
-/** Un sujet n'est admis au vote que si la base tient quatre fois le mélange de la bataille : vingt faciles, vingt moyennes. */
-export const FOIS_LE_MELANGE_D_UNE_BATAILLE = 4
+/**
+ * Ce que la base doit tenir d'un sujet pour qu'il soit le thème d'une bataille : deux charges à chaque marche, une
+ * seule aux expertes — douze faciles, douze moyennes, douze difficiles, six expertes.
+ */
+export const RESERVE_D_UNE_BATAILLE: Readonly<Record<Niveau, number>> = { facile: 12, moyen: 12, difficile: 12, expert: 6 }
 
 /**
  * Un bonus tel que la page l'écrit : 1,5 → « +50 % », 2 → « ×2 », 2,5 → « ×2,5 ». Toutes les phrases de la bataille
@@ -427,17 +441,17 @@ export function frontsDeLaFiche(fronts: readonly string[], bataille: string | nu
 }
 
 /**
- * Les fronts qu'un territoire offre ce jour-là : les siens, puis celui de la bataille s'il s'y livre et n'en est pas
- * déjà un. Une brèche dure vingt-quatre heures, plus que le front de la bataille qui l'a vue s'ouvrir : la vue ne dit
- * que celles des fronts offerts (`territoiresVus`), sans quoi la fiche choisissait d'office un front qu'elle ne montrait
- * pas, et « Lancer l'assaut » se le voyait refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
+ * Les fronts qu'un territoire offre aux assauts ce jour-là : les siens, puis la surprise du jour. Le jour d'une bataille
+ * sur ce territoire, son thème n'est plus un front d'assaut (le 14 décembre 2026) : il ne se joue qu'en charge, une
+ * fois — même s'il est aussi un front du territoire, il n'y paraît qu'une fois, en charge. Une brèche dure vingt-quatre
+ * heures, plus que le front qui l'a vue s'ouvrir : la vue ne dit que celles des fronts offerts (`territoiresVus`),
+ * sans quoi la fiche choisissait d'office un front qu'elle ne montrait pas, et « Lancer l'assaut » se le voyait
+ * refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
  */
 export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null, surprise: string | null = null): string[] {
   const fronts = [...(territoire(cle)?.fronts ?? [])]
-  // La surprise du jour (`surpriseDuJour`) en troisième ; le jour d'une bataille sur le même thème, une fois.
   if (surprise && !fronts.includes(surprise)) fronts.push(surprise)
-  if (bataille && bataille.territoire === cle && !fronts.includes(bataille.sujet)) fronts.push(bataille.sujet)
-  return fronts
+  return bataille && bataille.territoire === cle ? fronts.filter(f => f !== bataille.sujet) : fronts
 }
 
 // ── Le thème surprise du jour ─────────────────────────────────────────────
@@ -576,14 +590,28 @@ export function estTireeAuSort(b: { jour: string; general: string | null; voix: 
   return b.general === null && b.voix === 0 && b.jour !== jourDe(debutDeLaSaison)
 }
 
-/** La règle d'un assaut sur le front de la bataille : celle de son anneau, au mélange de la bataille. */
-export function regleDeLaBataille(anneau: Anneau): RegleDuPalier {
-  return { ...regleDeLAnneau(anneau), melange: MELANGE_DE_LA_BATAILLE, sansVraiFaux: false }
-}
-
-/** La base en tient-elle assez, marche par marche, pour qu'il soit le thème d'une bataille. */
+/** La base en tient-elle assez, marche par marche, pour qu'il soit le thème d'une bataille (`RESERVE_D_UNE_BATAILLE`). */
 export const tientUneBataille = (marches: Partial<Readonly<Record<Niveau, number>>>): boolean =>
-  (Object.entries(MELANGE_DE_LA_BATAILLE) as [Niveau, number][]).every(([niveau, k]) => (marches[niveau] ?? 0) >= FOIS_LE_MELANGE_D_UNE_BATAILLE * k)
+  (Object.entries(RESERVE_D_UNE_BATAILLE) as [Niveau, number][]).every(([niveau, k]) => (marches[niveau] ?? 0) >= k)
+
+/**
+ * Où en est une charge, de ses réponses : la marche de la prochaine question, les vies qui restent, et si elle est
+ * finie — à la troisième erreur, ou au bout de l'échelle. Une fonction pure, que le serveur et le calibrage lisent.
+ */
+export function etatDeLaCharge(reponses: readonly boolean[]): { vies: number; finie: boolean; prochaine: Niveau | null } {
+  const vies = VIES_D_UNE_CHARGE - reponses.filter(j => !j).length
+  const finie = vies <= 0 || reponses.length >= QUESTIONS_D_UNE_CHARGE
+  let k = reponses.length
+  let prochaine: Niveau | null = null
+  for (const m of ECHELLE_DE_LA_CHARGE) {
+    if (k < m.questions) {
+      prochaine = m.niveau
+      break
+    }
+    k -= m.questions
+  }
+  return { vies: Math.max(0, vies), finie, prochaine: finie ? null : prochaine }
+}
 
 /**
  * Les voix d'un jour départagées : le sujet le plus rallié, puis celui dont la
@@ -679,6 +707,11 @@ export interface AssautLu {
   breche: boolean
   /** Sa fin, quand elle est venue. */
   fin: number | null
+  /**
+   * Une charge, pas un assaut (la bataille du jour depuis le 14 décembre 2026) : sa série monte de marche en marche,
+   * trois vies, hors quota, une par jour ; seules les charges font la bataille. Absent : un assaut.
+   */
+  charge?: true
 }
 
 export interface SaisonLue {
@@ -942,7 +975,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   for (const b of lesBatailles) bataillesDuJour.set(b.jour, b)
   const joursDeBataille = [...bataillesDuJour.keys()].sort()
   const menees: BatailleMenee[] = []
-  let enBataille: { menee: BatailleMenee; contributions: Contribution[] } | null = null
+  let enBataille: EnBataille | null = null
   const venusLe = new Map<string, Set<string>>()
 
   const detail = (id: string): DetailMutable => {
@@ -1068,13 +1101,8 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const x = territoire(lieu)!
     const tetes = Math.max(TETES_D_UNE_BATAILLE, venusLe.get(jourAvant(jour))?.size ?? 0)
     menee.objectif = Math.ceil(tetes * (b.objectif[x.anneau] ?? OBJECTIF_PAR_TETE[x.anneau]))
-    const contributions: Contribution[] = []
-    const e = etats.get(lieu)!
-    if (e.escouade) {
-      contributions.push(...e.escouade.contributions)
-      e.escouade = null
-    }
-    enBataille = { menee, contributions }
+    // Seules les charges la font (le 14 décembre 2026) : un bastion garde son escouade, que la bataille n'absorbe plus.
+    enBataille = { menee, contributions: [], chargeurs: [] }
     evenements.push({ sorte: 'bataille', le, jour, territoire: lieu, sujet: b.sujet, general: b.general, ...(tiree && { tiree: true as const }) })
   }
 
@@ -1087,7 +1115,8 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     enBataille = null
     const m = s.menee
     const lieu = m.territoire!
-    m.resistants = [...(etats.get(lieu)!.jours.get(m.jour)?.resistants ?? [])]
+    // Ceux qui y étaient sont ceux qui ont mené leur charge : un assaut ordinaire sur son lieu ne compte pas.
+    m.resistants = [...s.chargeurs]
     const gagnee = m.justes >= m.objectif && m.resistants.length >= RESISTANTS_D_UNE_BATAILLE
     m.issue = gagnee ? 'gagnee' : 'tenue'
     m.enAttente = 0
@@ -1169,23 +1198,38 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       plus(brechesDe, a.qui)
     }
 
-    if (!r.juste || !auFront(a.territoire)) continue
+    // La charge de la bataille du jour, sur son lieu et son thème : celui qui la mène en est, même sans une bonne réponse.
+    const b = enBataille as EnBataille | null
+    const deLaBataille = !!a.charge && !!b && b.menee.territoire === a.territoire && b.menee.sujet === a.front && b.menee.jour === jour
+    if (deLaBataille && !b!.chargeurs.includes(a.qui)) b!.chargeurs.push(a.qui)
+
+    if (!r.juste) continue
+    // La jauge compte chaque bonne réponse d'une charge, même si son lieu est tombé entre-temps sous les assauts
+    // ordinaires — qui y tombent tout de suite, désormais : chacun a fait sa part, ce qui déborde se perd à minuit.
+    if (deLaBataille) b!.menee.justes += 1
+    if (!auFront(a.territoire)) continue
     const justes = (justesDe.get(a.id) ?? 0) + 1
     justesDe.set(a.id, justes)
     const base = DEGATS[r.niveau]
-    const fort = bonusDuFront(a, r.le, breches)
-    const c: Contribution = { assaut: a.id, qui: a.qui, territoire: a.territoire, jour, base, bonus: base * (fort - 1), reussi: justes === SEUIL_D_UN_ASSAUT ? ASSAUT_REUSSI : 0 }
+    // Une charge n'a ni brèche ni prime de réussite : ses bonnes réponses, au barème, et le ×2 de la bataille gagnée.
+    const fort = a.charge ? 1 : bonusDuFront(a, r.le, breches)
+    const c: Contribution = { assaut: a.id, qui: a.qui, territoire: a.territoire, jour, base, bonus: base * (fort - 1), reussi: !a.charge && justes === SEUIL_D_UN_ASSAUT ? ASSAUT_REUSSI : 0 }
     const d = detail(a.id)
     d.base += c.base
     d.bonus += c.bonus
     d.reussi += c.reussi
 
-    // Le jour de la bataille, sur son territoire, tout attend minuit, quel que soit le front ; la jauge compte la réponse.
-    const b = enBataille as { menee: BatailleMenee; contributions: Contribution[] } | null
-    if (b && b.menee.territoire === a.territoire) {
-      b.contributions.push(c)
-      b.menee.justes += 1
+    // Seules les charges font la bataille (le 14 décembre 2026) : ce qu'elles reprennent attend minuit, la jauge compte
+    // leurs bonnes réponses. Un assaut ordinaire sur son lieu tombe tout de suite, comme tout autre jour — c'est ce qui
+    // retire l'aimant : le ×2 n'est plus qu'à la charge.
+    if (deLaBataille) {
+      b!.contributions.push(c)
       d.enAttente += valeurDe(c)
+      continue
+    }
+    // Une charge hors de sa bataille — passé minuit, elle est finie ; un pli qui la lirait autrement — tombe tel quel.
+    if (a.charge) {
+      tomber(c, r.le)
       continue
     }
 
@@ -1206,9 +1250,9 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   echoir(fin)
   // La saison finie, la bataille de son dernier jour se dénoue à sa fin — à minuit, ou à l'instant où le QG l'arrête.
   if (maintenant >= saison.fin) denouer(saison.fin)
-  const enCours = enBataille as { menee: BatailleMenee; contributions: Contribution[] } | null
+  const enCours = enBataille as EnBataille | null
   if (enCours) {
-    enCours.menee.resistants = [...(etats.get(enCours.menee.territoire!)!.jours.get(enCours.menee.jour)?.resistants ?? [])]
+    enCours.menee.resistants = [...enCours.chargeurs]
     enCours.menee.enAttente = enCours.contributions.reduce((n, c) => n + valeurDe(c), 0)
   }
 
@@ -2031,4 +2075,11 @@ export function jourDeLaSaison(saison: Pick<SaisonLue, 'debut' | 'fin'>, mainten
     if (jourAvant(j, -1) <= aujourdhui) jour += 1
   }
   return { jour, sur }
+}
+
+/** La bataille qui se livre, dans le pli : ce qu'elle garde jusqu'à minuit, et qui y a mené sa charge, dans l'ordre. */
+interface EnBataille {
+  menee: BatailleMenee
+  contributions: Contribution[]
+  chargeurs: string[]
 }

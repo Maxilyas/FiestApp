@@ -29,7 +29,6 @@ import {
   estTireeAuSort,
   PRESENTS_MONTRES,
   issueDuVote,
-  regleDeLaBataille,
   tientUneBataille,
   voisinsDe,
   type BatailleAuQg,
@@ -1118,19 +1117,17 @@ export class InvasionStore {
     if (typeof front !== 'string') throw new Error('Ce front n’est pas sur ce territoire')
     const [etat, enCours] = await Promise.all([this.etatDe(s, maintenant), this.deps.campagne.assautEnCours(profileId, s.id)])
     const e = etat.territoires.get(x.cle)!
-    // Le front de la bataille, ce jour-là sur son territoire seulement : au mélange de la bataille, même s'il est déjà
-    // l'un des siens — il n'y apparaît qu'une fois, en front de bataille.
-    const deBataille = etat.bataille?.territoire === x.cle && etat.bataille.sujet === front
     // L'assaut laissé sur ce front se reprend, même si le territoire est tombé depuis, la bataille finie ou la surprise
     // d'hier partie à minuit : ce qu'il reste à répondre paie encore.
     const reprise = enCours?.territoire === x.cle && enCours.front === front
-    // Les fronts du jour : les siens, la surprise du jour à l'horloge du serveur (invariant 6), la bataille.
+    // Les fronts du jour : les siens, la surprise du jour à l'horloge du serveur (invariant 6) — le thème de la bataille,
+    // sur son lieu, ne se joue qu'en charge (`commencerLaCharge`).
     if (!frontsOfferts(x.cle, etat.bataille, this.surpriseDe(s, maintenant, x.cle)).includes(front) && !reprise) throw new Error('Ce front n’est pas sur ce territoire')
     if (!reprise) {
       if (e.libere) throw new Error(`${x.nom} est déjà libre : choisis un autre territoire`)
       if (!e.auFront) throw new Error(x.cle === VAISSEAU ? 'Le vaisseau-mère s’ouvre quand vingt territoires sont libres' : `${x.nom} n’est pas encore au front : libère d’abord un de ses voisins`)
     }
-    const demande = { saison: s.id, territoire: x.cle, front, regle: deBataille ? regleDeLaBataille(x.anneau) : regleDeLAnneau(x.anneau), depuisMinuit: minuitDe(maintenant) }
+    const demande = { saison: s.id, territoire: x.cle, front, regle: regleDeLAnneau(x.anneau), depuisMinuit: minuitDe(maintenant) }
     if (achat !== true) {
       const { renfort, achetes } = await this.quotaDe(profileId, maintenant)
       return this.deps.campagne.commencerUnAssaut(profileId, { ...demande, parJour: assautsPermis(renfort, achetes) })

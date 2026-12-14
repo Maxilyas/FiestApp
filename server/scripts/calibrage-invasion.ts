@@ -44,7 +44,6 @@ import {
   ASSAUTS_PAR_JOUR,
   BATAILLE,
   EMPRISE_PAR_ANNEAU,
-  MELANGE_DE_LA_BATAILLE,
   OBJECTIF_PAR_TETE,
   PALIERS_DU_BUTIN,
   TERRITOIRES,
@@ -191,7 +190,7 @@ function uneSaison(emprise: Record<Anneau, number>, graine: number): Issue {
       const moinsTenu = [...fronts].sort((a, b) => a.emprise / a.max - b.emprise / b.max)[0]
       const cible = rejoint ? etat.territoires.get(lieu)! : r() < 1 / 3 ? fronts[Math.floor(r() * fronts.length)] : (escouade ?? moinsTenu)
       const x = territoire(cible.cle)!
-      const melange = rejoint && r() < FRONT ? MELANGE_DE_LA_BATAILLE : regleDeLAnneau(x.anneau).melange
+      const melange = regleDeLAnneau(x.anneau).melange
       const reponses: ReponseDeLAssaut[] = questionsDe(melange, r).map((niveau, i) => ({
         le: t + i * 20_000,
         juste: r() < sigmoide(logit(TAUX_DU_CALIBRAGE[niveau]) + forces[p]),
