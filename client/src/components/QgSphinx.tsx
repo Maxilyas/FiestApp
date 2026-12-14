@@ -424,7 +424,7 @@ function LAudience({ page }: { page: PageDuSphinxAuQg }) {
 type CleDuTri = 'numero' | 'sorte' | 'difficulte' | 'vues' | 'resolues' | 'perdues' | 'chat' | 'reussite'
 
 const COLONNES: { cle: CleDuTri; nom: string; titre: string; nombre?: boolean; detail?: boolean }[] = [
-  { cle: 'numero', nom: 'N°', titre: 'Son numéro dans le recueil de 1858' },
+  { cle: 'numero', nom: 'N°', titre: 'Son numéro dans son recueil (« R » : les devinettes de Rolland, 1877)' },
   { cle: 'sorte', nom: 'Sorte', titre: 'Énigme ou charade', detail: true },
   { cle: 'difficulte', nom: 'Difficulté', titre: 'Mesurée à l’aveugle', detail: true },
   { cle: 'vues', nom: 'Vues', titre: 'Les visites qui l’ont posée, de tout temps', nombre: true },
@@ -434,8 +434,20 @@ const COLONNES: { cle: CleDuTri; nom: string; titre: string; nombre?: boolean; d
   { cle: 'reussite', nom: 'Réussite', titre: 'Ses résolues sur ses visites closes', nombre: true },
 ]
 
+/**
+ * Le rang d'un numéro, pour trier : les pièces du recueil de 1858 (« 211 »), puis les devinettes de Rolland
+ * (« R112b », le 14 décembre 2026), puis les problèmes (« p12 ») — chacune à son nombre, sa variante après. `Number`
+ * seul rendait NaN aux deux dernières, et le tri ne savait plus où les mettre.
+ */
+function rangDuNumero(numero: string): number {
+  const m = /^([Rp]?)(\d+)([a-z]?)$/.exec(numero)
+  if (!m) return Number.MAX_SAFE_INTEGER
+  const famille = m[1] === '' ? 0 : m[1] === 'R' ? 1 : 2
+  return famille * 1_000_000 + Number(m[2]) * 100 + (m[3] ? m[3].charCodeAt(0) - 96 : 0)
+}
+
 function valeurDuTri(e: EnigmeAuQg, cle: CleDuTri): number | string {
-  if (cle === 'numero') return Number(e.numero)
+  if (cle === 'numero') return rangDuNumero(e.numero)
   if (cle === 'sorte') return e.sorte
   if (cle === 'difficulte') return RANG_DE_LA_DIFFICULTE[e.difficulte]
   if (cle === 'reussite') {
@@ -451,9 +463,9 @@ function comparer(a: EnigmeAuQg, b: EnigmeAuQg, cle: CleDuTri, sens: 'monte' | '
   const y = valeurDuTri(b, cle)
   const videX = typeof x === 'number' && Number.isNaN(x)
   const videY = typeof y === 'number' && Number.isNaN(y)
-  if (videX || videY) return videX === videY ? Number(a.numero) - Number(b.numero) : videX ? 1 : -1
+  if (videX || videY) return videX === videY ? rangDuNumero(a.numero) - rangDuNumero(b.numero) : videX ? 1 : -1
   const c = typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number)
-  return (sens === 'monte' ? c : -c) || Number(a.numero) - Number(b.numero)
+  return (sens === 'monte' ? c : -c) || rangDuNumero(a.numero) - rangDuNumero(b.numero)
 }
 
 /** Sa réussite écrite : « 3 sur 5 » sous vingt closes, en pour cent au-delà ; un tiret sans visite close. */

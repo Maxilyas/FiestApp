@@ -117,25 +117,41 @@ test('le Sphinx juge sur les réponses acceptées, et une réponse proche brûle
   }
 })
 
-test('la réserve : deux cent deux pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
-  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier.
+test('la réserve : deux cent cinquante-quatre pièces en vers, sans les traces du test à l’aveugle, chacune sa source', () => {
+  // Quatre-vingt-six le 24 novembre 2026, puis cent seize de plus le 13 décembre, le livre de 1858 relu en entier ; puis
+  // cinquante-deux devinettes de Rolland (1877) le 14 décembre, des faciles et des moyennes.
   const toutes = enigmesDuSphinx().filter(e => e.sorte !== 'probleme')
-  assert.equal(toutes.length, 202)
-  assert.equal(new Set(toutes.map(e => e.numero)).size, 202, 'un numéro chacune')
+  assert.equal(toutes.length, 254)
+  assert.equal(new Set(toutes.map(e => e.numero)).size, 254, 'un numéro chacune')
   assert.deepEqual(
     { enigme: toutes.filter(e => e.sorte === 'enigme').length, charade: toutes.filter(e => e.sorte === 'charade').length },
-    { enigme: 126, charade: 76 },
+    { enigme: 178, charade: 76 },
   )
   for (const e of toutes) {
     assert.ok(e.vers.length > 0 && e.solution && e.acceptees.length > 0, e.numero)
     assert.ok(['facile', 'moyenne', 'difficile'].includes(e.difficulte), e.numero)
-    assert.match(e.facSimile, /^https:\/\/fr\.wikisource\.org\/wiki\/Page:.*\.djvu\/\d+$/, e.numero)
     assert.ok(e.page, e.numero)
-    // La solution du livre est toujours une réponse juste.
-    assert.equal(jugerLaReponse(e, e.solution), 'juste', `n° ${e.numero} : « ${e.solution} »`)
-    // Une réponse qui brûle ne coûte pas d'essai ; acceptée aussi (« jour », au n° 286), elle est juste : la relecture
+    // Une réponse ne s'écrit jamais dans un message d'épreuve : le propriétaire joue aussi. Le numéro suffit.
+    assert.equal(jugerLaReponse(e, e.solution), 'juste', `n° ${e.numero} : sa solution`)
+    // Une réponse qui brûle ne coûte pas d'essai ; acceptée aussi (au n° 286), elle est juste : la relecture
     // l'a jugée bonne, le doute profite au joueur.
-    for (const p of e.presque) assert.equal(jugerLaReponse(e, p), e.acceptees.includes(p) ? 'juste' : 'brulant', `n° ${e.numero} : « ${p} »`)
+    e.presque.forEach((p, i) => assert.equal(jugerLaReponse(e, p), e.acceptees.includes(p) ? 'juste' : 'brulant', `n° ${e.numero} : sa presque n° ${i + 1}`))
+  }
+  // Deux livres, chacun son fac-similé : le recueil de 1858 sur Wikisource, les devinettes de Rolland sur l'Internet
+  // Archive — chaque pièce de Rolland dit son livre (`recueil`), les autres prennent celui de la réserve.
+  const deRolland = toutes.filter(e => e.numero.startsWith('R'))
+  assert.equal(deRolland.length, 52)
+  for (const e of deRolland) {
+    assert.match(e.numero, /^R\d+[a-z]?$/)
+    assert.match(e.recueil ?? '', /^Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877$/, e.numero)
+    assert.match(e.facSimile, /^https:\/\/archive\.org\/details\/devinettesoueni00parigoog\/page\/n\d+\/mode\/1up$/, e.numero)
+    assert.equal(e.sorte, 'enigme', e.numero)
+    // Résolues à l'aveugle comme celles de 1858 : seules les faciles et les moyennes sont entrées.
+    assert.notEqual(e.difficulte, 'difficile', e.numero)
+  }
+  for (const e of toutes.filter(x => !x.numero.startsWith('R'))) {
+    assert.equal(e.recueil, undefined, e.numero)
+    assert.match(e.facSimile, /^https:\/\/fr\.wikisource\.org\/wiki\/Page:.*\.djvu\/\d+$/, e.numero)
   }
   for (const n of ENIGMES_DEJA_VUES_DU_PROPRIETAIRE) assert.ok(toutes.some(e => e.numero === n), `n° ${n}`)
   // Le test à l'aveugle reste dans `retours/` : ni les réponses des joueurs simulés, ni le verdict de la relecture.
@@ -851,6 +867,31 @@ test('la remplaçante : plus facile si possible, jamais vue, jamais une qui se r
   assert.equal(remplacer('facile', ['f']), 'm', 'sinon une autre')
   assert.equal(remplacer('moyenne', [], [piece('v', 'difficile', 'alpha')]), 'm', 'pas celle qui a la réponse d’une voisine')
   assert.equal(remplacer('facile', ['f', 'm', 'd']), null, 'plus rien : la manche se clôt')
+})
+
+test('une réponse déjà dite ne revient pas : une pièce qui répond comme une déjà posée ne se pose plus, en manche ni en remplaçante', () => {
+  // Deux livres dans la réserve depuis le 14 décembre 2026 (1858 et Rolland, 1877) : vingt de leurs pièces se répondent.
+  // Qui a lu la réponse de l'une — membre d'une manche, visite seul à seul, album — aurait celle de l'autre.
+  const reserve = [
+    piece('f1', 'facile', 'alpha'),
+    piece('R1', 'facile', 'alpha'),
+    piece('f2', 'facile', 'beta'),
+    piece('f3', 'facile', 'zeta'),
+    piece('m1', 'moyenne', 'gamma'),
+    piece('Rm', 'moyenne', 'eta'),
+  ]
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche(reserve, new Set(['f1']), hasardDe(`dite|${i}`))!
+    assert.ok(!choisies.some(e => e.numero === 'R1'), 'sa réponse a été dite avec f1')
+  }
+  // Une acceptée en commun suffit, comme entre deux pièces d'une même manche.
+  const soeur = { ...piece('Rs', 'facile', 'autre'), acceptees: ['autre', 'gamma'] }
+  for (let i = 0; i < 40; i++) {
+    const choisies = choisirLesEnigmesDeLaManche([...reserve, soeur], new Set(['m1']), hasardDe(`soeur|${i}`))!
+    assert.ok(!choisies.some(e => e.numero === 'Rs'), 'une acceptée en commun avec m1')
+  }
+  // La remplaçante de même : une facile neuve, mais dont la réponse est dite, cède la place à la moyenne.
+  assert.equal(choisirUneRemplacante([piece('R1', 'facile', 'alpha'), piece('m', 'moyenne', 'beta'), piece('f1', 'facile', 'alpha')], new Set(['f1']), 'moyenne', [], hasardDe('r'))?.numero, 'm')
 })
 
 test('le temps passe : changée à minuit au bout de trois jours, ou dès que tous ses membres ont épuisé leurs essais — la remplaçante aux mêmes membres, leurs essais neufs', () => {

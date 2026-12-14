@@ -71,12 +71,18 @@ export function deLui(nom: string): string {
   return `${lie.slice(0, lie.length - nom.trim().length)}*${nom.trim()}*`
 }
 
-/** Le recueil d'où vient l'énigme, en trois morceaux : son titre, son auteur, son année — sinon tel quel. */
+/**
+ * Le recueil d'où vient l'énigme, en trois morceaux : son titre, son auteur, son année — sinon tel quel. « Publié par »
+ * le recueil de 1858, « recueillies par » les devinettes populaires de Rolland (1877).
+ */
 function laSource(recueil: string): { titre: string; auteur: string | null; annee: string | null } {
-  const m = /^(.*?), publié par ([^(,]+?)\s*(?:\(|,)/.exec(recueil)
+  const m = /^(.*?), (?:publié|recueillies) par ([^(,]+?)\s*(?:\(|,)/.exec(recueil)
   const annee = /(1[5-9]\d\d)(?!.*\d{4})/.exec(recueil)?.[1] ?? null
   return m ? { titre: m[1], auteur: m[2].trim(), annee } : { titre: recueil, auteur: null, annee }
 }
+
+/** Le site du fac-similé, nommé : Wikisource pour le recueil de 1858, l'Internet Archive pour les devinettes de Rolland. */
+const leSite = (lien: string) => (/archive\.org/.test(lien) ? 'Internet Archive' : 'Wikisource')
 
 /** Les répliques du Sphinx, telles que la maquette validée les dit — le prénom du joueur à la place de Léa. */
 const DIT = {
@@ -105,7 +111,9 @@ const DIT = {
   // Une énigme attend sa fin, de jour en jour (le choix du propriétaire du 25 novembre 2026) : il ne promet plus d'heure.
   plusTard: 'Comme tu voudras. Je reste là : touche-moi quand tu voudras l’entendre.',
   plusTardEnigme: (sorte: SorteDePiece) => `Prends ton temps. Mon ${laPiece(sorte)} t’attendra, et tes essais aussi.`,
-  ecoute: 'Celle-ci a été écrite en *1858*. Écoute bien…',
+  // L'année de son livre : 1858, le recueil de la maquette ; une devinette populaire « se disait » (Rolland, 1877).
+  ecoute: (annee: string | null, populaire: boolean) =>
+    annee ? (populaire ? `Celle-ci se disait déjà en *${annee}*. Écoute bien…` : `Celle-ci a été écrite en *${annee}*. Écoute bien…`) : 'Écoute bien…',
   // Une visite sur cinq, un problème (le souhait du propriétaire du 25 novembre 2026, sur les « Can you solve this
   // riddle? » de TED-Ed) : une petite histoire, une réponse fermée, puis la solution pas à pas — sans indice.
   ecouteProbleme: 'Cette fois, un *problème*. Lis bien… et prends ton temps.',
@@ -561,7 +569,7 @@ export function ParcheminDeLEnigme({
           <>
             , via{' '}
             <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-              Wikisource
+              {leSite(enigme.source.facSimile)}
             </a>
           </>
         )}
@@ -761,7 +769,7 @@ export function ParcheminDeLaManche({
             <>
               , via{' '}
               <a href={enigme.source.facSimile} target="_blank" rel="noopener noreferrer">
-                Wikisource
+                {leSite(enigme.source.facSimile)}
               </a>
             </>
           )}
@@ -1597,7 +1605,11 @@ function SceneDuSphinx({
         r(i)
       }
     })
-    const ecrite = ecrire(moi, !probleme ? DIT.ecoute : v.enigme.redoutable ? DIT.ecouteRedoutable : DIT.ecouteProbleme).catch(() => {})
+    const livre = !probleme ? laSource(v.enigme.source.recueil) : null
+    const ecrite = ecrire(
+      moi,
+      livre ? DIT.ecoute(livre.annee, /recueillies par/.test(v.enigme.source.recueil)) : v.enigme.redoutable ? DIT.ecouteRedoutable : DIT.ecouteProbleme,
+    ).catch(() => {})
     const morceaux = probleme ? probleme.recit.length : v.enigme.vers.length
     for (let i = 1; i <= morceaux; i++) {
       await attendre(moi, calme ? 0 : probleme ? 1100 : 650)

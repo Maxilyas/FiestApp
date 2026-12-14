@@ -235,6 +235,16 @@ export function seRessemblent(a: Enigme, b: Enigme): boolean {
 const ORDRE: readonly Difficulte[] = ['facile', 'moyenne', 'difficile']
 
 /**
+ * Les pièces qui peuvent encore se poser : des devinettes et des charades que personne n'a vues, ni dont la réponse a
+ * été dite par une pièce vue — la réserve tient deux livres depuis le 14 décembre 2026 (1858 et les devinettes de
+ * Rolland, 1877), et une vingtaine de leurs pièces se répondent : qui a lu la réponse de l'une aurait celle de l'autre.
+ */
+function libresDe(reserve: readonly Enigme[], posees: ReadonlySet<string>): Enigme[] {
+  const dites = reserve.filter(e => posees.has(e.numero))
+  return reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero) && !dites.some(d => seRessemblent(d, e)))
+}
+
+/**
  * Les difficultés d'une manche neuve, place par place : deux faciles et une moyenne (le choix du propriétaire du
  * 14 décembre 2026, « Je ne suis pas sûr que l'on soit très fort » — il fallait trouver les trois pour le mot, et les
  * joueurs ne trouvaient que 45 % des moyennes, 74 % des faciles). Une facile, une moyenne, une difficile jusque-là. Une
@@ -246,13 +256,13 @@ export const MELANGE_D_UNE_MANCHE: readonly Difficulte[] = ['facile', 'facile', 
 const uneDe = <T>(liste: readonly T[], hasard: () => number): T | null => (liste.length === 0 ? null : liste[Math.floor(hasard() * liste.length)])
 
 /**
- * Les pièces d'une manche neuve : parmi les devinettes et les charades que personne n'a vues, celles du mélange
+ * Les pièces d'une manche neuve : parmi les devinettes et les charades encore libres (`libresDe`), celles du mélange
  * (`MELANGE_D_UNE_MANCHE`) si la réserve le permet — à défaut, d'autres, les plus faciles d'abord —, jamais deux qui
  * se donnent leur réponse, puis mêlées : la première arrivée n'a pas toujours la même. Moins de trois : null, pas de
  * manche.
  */
 export function choisirLesEnigmesDeLaManche(reserve: readonly Enigme[], posees: ReadonlySet<string>, hasard: () => number): Enigme[] | null {
-  const libres = reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero))
+  const libres = libresDe(reserve, posees)
   const choisies: Enigme[] = []
   const permises = () => libres.filter(e => !choisies.includes(e) && !choisies.some(c => seRessemblent(c, e)))
   for (const d of MELANGE_D_UNE_MANCHE) {
@@ -283,8 +293,8 @@ export function choisirLesEnigmesDeLaManche(reserve: readonly Enigme[], posees: 
 
 /**
  * La remplaçante d'une énigme que personne n'a trouvée : plus facile si possible — une marche plus bas, sinon deux —,
- * sinon de la même difficulté, sinon une autre ; jamais une vue de quiconque, ni une qui se répondrait avec les autres
- * énigmes de la manche. Plus aucune : null — la manche se clôt sans mot.
+ * sinon de la même difficulté, sinon une autre ; jamais une vue de quiconque ni une dont la réponse est dite
+ * (`libresDe`), ni une qui se répondrait avec les autres énigmes de la manche. Plus aucune : null — la manche se clôt sans mot.
  */
 export function choisirUneRemplacante(
   reserve: readonly Enigme[],
@@ -293,7 +303,7 @@ export function choisirUneRemplacante(
   voisines: readonly Enigme[],
   hasard: () => number,
 ): Enigme | null {
-  const libres = reserve.filter(e => seRepondEnManche(e) && !posees.has(e.numero) && !voisines.some(v => seRessemblent(v, e)))
+  const libres = libresDe(reserve, posees).filter(e => !voisines.some(v => seRessemblent(v, e)))
   const rang = ORDRE.indexOf(difficulte)
   const preferees = [...ORDRE.slice(0, rang).reverse(), difficulte, ...ORDRE.slice(rang + 1)]
   for (const d of preferees) {

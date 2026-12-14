@@ -230,9 +230,14 @@ export interface Enigme {
   acceptees: string[]
   /** Les réponses qui brûlent : elles ne coûtent pas d'essai. */
   presque: string[]
-  /** La page du livre, et celle du fac-similé sur Wikisource. */
+  /** La page du livre, et celle de son fac-similé (Wikisource, archive.org). */
   page: string
   facSimile: string
+  /**
+   * Son livre, quand ce n'est pas celui de la réserve (le recueil de 1858) : les devinettes populaires de Rolland (1877),
+   * ajoutées le 14 décembre 2026 pour des énigmes plus simples. La page dit toujours d'où vient ce qu'elle pose.
+   */
+  recueil?: string
   /** Un problème : son récit, sa question, sa réponse et sa solution. */
   probleme?: ProblemeDeLaReserve
 }
@@ -272,6 +277,7 @@ function laReserve(): { recueil: string; enigmes: Enigme[] } {
           presque: textes(x.presque),
           page: texte(x.page),
           facSimile: texte(x.fac_simile),
+          ...(texte(x.recueil) && { recueil: texte(x.recueil) }),
         },
       ]
     })
@@ -282,6 +288,9 @@ function laReserve(): { recueil: string; enigmes: Enigme[] } {
   }
   return reserveLue
 }
+
+/** Le livre d'une pièce en vers : le sien, sinon celui de la réserve. */
+const recueilDe = (piece: Enigme): string => piece.recueil ?? laReserve().recueil
 
 /**
  * Les problèmes de la réserve (`problemes.json`, à côté des énigmes, serveur
@@ -1591,7 +1600,7 @@ export class Sphinx {
       numero: piece.numero,
       solution: piece.solution,
       ...(piece.cle && { cle: piece.cle }),
-      source: { recueil: laReserve().recueil, ...(piece.page && { page: piece.page }), ...(piece.facSimile && { facSimile: piece.facSimile }) },
+      source: { recueil: recueilDe(piece), ...(piece.page && { page: piece.page }), ...(piece.facSimile && { facSimile: piece.facSimile }) },
     }
   }
 
@@ -1662,7 +1671,7 @@ export class Sphinx {
           ...(sienne && sienne.ecouteeLe === null && e.issue === null && !close && { neuve: true as const }),
           ...(sienne && { essaisRestants: Math.max(0, ESSAIS_PAR_HABITUE - sienne.essais) }),
           tentatives,
-          source: devoilee ? devoilee.source : { recueil: laReserve().recueil },
+          source: devoilee ? devoilee.source : { recueil: recueilDe(piece) },
           ...(devoilee && { numero: devoilee.numero, solution: devoilee.solution, ...(devoilee.cle && { cle: devoilee.cle }) }),
         },
       ]
@@ -1893,7 +1902,7 @@ export class Sphinx {
           sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
           vers: piece.vers,
           essaisRestants: Math.max(0, ESSAIS_DU_SPHINX - (l?.essais ?? 0)),
-          source: devoilee ? devoilee.source : { recueil: laReserve().recueil },
+          source: devoilee ? devoilee.source : { recueil: recueilDe(piece) },
           ...(devoilee && { numero: devoilee.numero, solution: devoilee.solution, ...(devoilee.cle && { cle: devoilee.cle }) }),
         },
       ]
@@ -2183,7 +2192,7 @@ export class Sphinx {
       vers: e.vers,
       // Un problème dit sa source à lui — un livre du domaine public, raconté avec nos mots —, pas le recueil de 1858.
       source: {
-        recueil: p ? p.source.texte : laReserve().recueil,
+        recueil: p ? p.source.texte : recueilDe(e),
         ...(close && !p && e.page && { page: e.page }),
         ...(close && lien && { facSimile: lien }),
       },

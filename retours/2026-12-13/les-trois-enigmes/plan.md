@@ -235,6 +235,16 @@ comme côté écrans, et le trait de l'album.
   et les devinettes de Rolland (1877) deviennent un lot de contenu, des
   devinettes plus simples. La décision : « Deux faciles et une moyenne par
   manche » (`docs/architecture/decisions.md`).
+- **Les devinettes de Rolland** (le 14 décembre 2026) : le livre de 1877 relu
+  dans le texte de son fac-similé (l'Internet Archive), 163 candidates
+  extraites, 71 gardées au tri, résolues à l'aveugle par quatre joueurs
+  simulés et jugées : **52 retenues** (39 faciles, 13 moyennes), 19
+  écartées. La réserve passe de 202 à 254 pièces. Vingt répondent comme une
+  pièce de 1858 : une pièce dont la réponse a été dite ne se pose plus
+  (`libresDe`). Vingt sont aussi au puits, redites acceptées. Les feuilles,
+  les réponses des joueurs et le jugement restent hors du dépôt. La
+  décision : « Les devinettes de Rolland, et une réponse déjà dite ne revient
+  pas ».
 
 ## Les questions tranchées
 

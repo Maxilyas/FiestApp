@@ -423,7 +423,9 @@ test('dans l’album, un trait se touche pour y inscrire un mot, un mot appris s
 test('un problème redoutable, le Sphinx le dit en l’ouvrant', () => {
   const source = lire('client/src/components/Sphinx.tsx')
   assert.match(source, /ecouteRedoutable: 'Cette fois, un problème \*redoutable\*\. Prends des jours s’il le faut : il t’attendra\.'/)
-  assert.match(source, /ecrire\(moi, !probleme \? DIT\.ecoute : v\.enigme\.redoutable \? DIT\.ecouteRedoutable : DIT\.ecouteProbleme\)/)
+  // Une pièce en vers dit l'année de son livre (`livre`, null pour un problème) ; un problème, redoutable ou non.
+  assert.match(source, /const livre = !probleme \? laSource\(v\.enigme\.source\.recueil\) : null/)
+  assert.match(source, /livre \? DIT\.ecoute\([^\n]*\) : v\.enigme\.redoutable \? DIT\.ecouteRedoutable : DIT\.ecouteProbleme/)
 })
 
 // Un mot neuf par jour en moyenne, la même chance pour chaque énigme résolue, à toute heure (le choix du propriétaire du
@@ -732,6 +734,27 @@ test('les trois énigmes : la sienne a son champ et « Plus tard », jamais la l
   assert.match(close, /n° 999/)
   assert.match(close, /Wikisource/)
   assert.ok(!close.includes('sx-reponse-manche'), 'close, plus de champ')
+  // Une devinette de Rolland (le 14 décembre 2026) dit son livre à elle, et son fac-similé vit sur l'Internet Archive.
+  const deRolland = blancs(
+    await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', {
+      enigme: enigmeDeLaManche({
+        sienne: true,
+        etat: 'resolue',
+        solution: 'La lune',
+        numero: 'R999',
+        source: {
+          recueil: 'Devinettes ou énigmes populaires de la France, recueillies par Eugène Rolland, Paris, Vieweg, 1877',
+          facSimile: 'https://archive.org/details/devinettesoueni00parigoog/page/n40/mode/1up',
+        },
+      }),
+    }),
+  )
+  assert.match(deRolland, /<i>Devinettes ou énigmes populaires de la France<\/i>, Eugène Rolland, 1877/)
+  assert.match(deRolland, />Internet Archive</)
+  assert.doesNotMatch(deRolland, /Wikisource/)
+  // Une devinette populaire « se disait » : Rolland l'a recueillie, il ne l'a pas écrite.
+  const source = lire('client/src/components/Sphinx.tsx')
+  assert.match(source, /DIT\.ecoute\(livre\.annee, \/recueillies par\/\.test\(v\.enigme\.source\.recueil\)\)/)
 })
 
 // La première fois, en colère, et l'on ne passe pas (le choix du propriétaire du 13 décembre 2026 : « il faut que ça ne
