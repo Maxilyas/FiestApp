@@ -179,9 +179,9 @@ function SceneDesForces() {
 
 /**
  * 5. La bataille du jour (le 13 décembre 2026, à la place de l'appel du Général) : la veille, trois voix sur un thème,
- * qui s'allume ; le lendemain, trois résistants convergent sur l'ennemi le plus fort du front — deux épées —, la jauge
- * se remplit, et le bonus de la bataille (« ×2 », `bonusDit`) tombe d'un coup à minuit. Des figurants inventés, comme
- * aux forces.
+ * qui s'allume ; le lendemain, trois résistants mènent leur charge sur l'ennemi le plus fort du front — deux épées —
+ * (le 14 décembre 2026 : seules les charges font la bataille), la jauge se remplit, et le bonus de la bataille (« ×2 »,
+ * `bonusDit`) tombe d'un coup à minuit. Des figurants inventés, comme aux forces.
  */
 const VENUS: readonly { figurant: string; dx: number; dy: number }[] = [
   { figurant: '🦊', dx: -16, dy: 14 },
@@ -263,7 +263,7 @@ export const CARTES_DU_TUTO: readonly CarteDuTuto[] = [
   { titre: 'Choisis un pays au front', sous: 'Juste à côté d’un pays déjà libre.', scene: SceneDuFront },
   { titre: 'Chaque bonne réponse les repousse', sous: 'Plus la question est dure, plus elle frappe fort.', scene: SceneDeLaReponse },
   { titre: 'Tous ensemble, on reprend la Terre', sous: 'Trois assauts par jour chacun : coordonnez-vous, chacun sur ses thèmes forts.', scene: SceneDesForces },
-  { titre: 'Chaque jour, une bataille', sous: `La veille, votez son thème. À minuit, jauge pleine : tout tombe ${tombeAuBonus(BATAILLE)}.`, scene: SceneDeLaBataille },
+  { titre: 'Chaque jour, une bataille', sous: `La veille, votez son thème ; le jour venu, menez votre charge. Jauge pleine, tout tombe ${tombeAuBonus(BATAILLE)} à minuit.`, scene: SceneDeLaBataille },
   { titre: 'Mène 5 assauts : le butin est à toi', sous: 'Quatre surprises, débloquées ensemble.', scene: SceneDuButin },
 ]
 

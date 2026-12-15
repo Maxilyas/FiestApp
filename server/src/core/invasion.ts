@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Client, InStatement } from '@libsql/client'
 import type { PorteDeLaCampagne } from './porteDeLaCampagne'
-import type { DemandeDAssaut } from './campagne'
+import type { DemandeDAssaut, DemandeDeCharge } from './campagne'
 import { jourAvant, jourDe, jourValide } from '../../../shared/jour'
 import { minuitDe } from '../../../shared/qg'
 import { nomsAffiches } from '../../../shared/homonymes'
@@ -29,7 +29,6 @@ import {
   estTireeAuSort,
   PRESENTS_MONTRES,
   issueDuVote,
-  regleDeLaBataille,
   tientUneBataille,
   voisinsDe,
   type BatailleAuQg,
@@ -93,11 +92,24 @@ import {
 export interface CampagneDeLInvasion {
   commencerUnAssaut(profileId: string, demande: DemandeDAssaut): Promise<AssautVu>
   repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut>
-  assautEnCours(profileId: string, saison: string): Promise<AssautVu | null>
-  /** L'assaut qu'il a laissé en route dans la saison, et ceux qu'il a commencés depuis minuit : d'un aller-retour. */
-  sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<{ enCours: AssautVu | null; duJour: number }>
+  /** La charge du jour (le 14 décembre 2026) : une par jour, hors quota, sur le lieu et le thème de la bataille. */
+  commencerUneCharge(profileId: string, demande: DemandeDeCharge): Promise<AssautVu>
+  /** L'assaut laissé en route dans la saison — jamais la charge d'hier, finie à minuit. */
+  assautEnCours(profileId: string, saison: string, depuisMinuit: number): Promise<AssautVu | null>
+  /**
+   * L'assaut qu'il a laissé en route dans la saison, ceux qu'il a commencés depuis minuit hors charge, et les bonnes
+   * réponses de sa charge du jour (null : pas menée) : d'un aller-retour.
+   */
+  sesAssauts(profileId: string, saison: string, depuisMinuit: number): Promise<SesAssauts>
   /** Combien chaque sujet a de questions à chaque marche : le vote d'une bataille n'admet que ceux qui tiennent son mélange. */
   marchesDesSujets(): Promise<ReadonlyMap<string, Readonly<Partial<Record<Niveau, number>>>>>
+}
+
+/** Ses assauts tels que la campagne les lit d'un aller-retour (`CampagneDeLInvasion.sesAssauts`). */
+export interface SesAssauts {
+  enCours: AssautVu | null
+  duJour: number
+  charge: number | null
 }
 
 /** Une voix pour la bataille d'un jour : le profil, son sujet, et l'instant où elle s'y est posée. */
@@ -426,7 +438,11 @@ export class InvasionStore {
     // Un assaut qu'il faudrait acheter ne l'allume pas : le point dit qu'un assaut l'attend, pas qu'il peut payer.
     const lu = this.quotasLus.get(profileId)
     const permis = lu?.jour === jour ? assautsPermis(lu.renfort, lu.achetes) : ASSAUTS_PAR_JOUR
-    return siens.some(a => a.fin === null) || assautsDuJour(siens, profileId, jour) < permis
+    // La charge d'hier laissée en route est finie à minuit (le 14 décembre 2026) : elle n'attend plus personne.
+    if (siens.some(a => a.fin === null && !(a.charge && jourDe(a.debut) !== jour)) || assautsDuJour(siens, profileId, jour) < permis) return true
+    // Sa charge du jour, gratuite, l'attend aussi : une bataille figée aujourd'hui, et aucune charge de lui au journal ce
+    // jour-là. Une charge commencée sans réponse n'y est pas encore — elle est en route, et le point dit vrai.
+    return this.bataillesDe(saison).has(jour) && !siens.some(a => a.charge && jourDe(a.debut) === jour)
   }
 
   /** Son quota du jour : le tampon de ses missions et ses assauts achetés depuis minuit — trois, sans magasin des achats. */
@@ -650,8 +666,9 @@ export class InvasionStore {
   }
 
   /** A-t-il une voix : un assaut commencé dans la saison — celui du journal, celui d'aujourd'hui, celui en route. */
-  private aUneVoix(etat: EtatDeLaSaison, assauts: { enCours: AssautVu | null; duJour: number } | null, profileId: string): boolean {
-    return (etat.assautsDe.get(profileId) ?? 0) > 0 || !!assauts?.enCours || (assauts?.duJour ?? 0) > 0
+  private aUneVoix(etat: EtatDeLaSaison, assauts: SesAssauts | null, profileId: string): boolean {
+    // Une charge est un assaut pour la voix (le 14 décembre 2026) : menée aujourd'hui, même sans une réponse encore lue.
+    return (etat.assautsDe.get(profileId) ?? 0) > 0 || !!assauts?.enCours || (assauts?.duJour ?? 0) > 0 || (assauts?.charge ?? null) !== null
   }
 
   /** Les propositions d'un jour, dans l'ordre où le vote se départage : les voix, puis la plus ancienne. */
@@ -737,7 +754,7 @@ export class InvasionStore {
     // admis, qui l'écarte, dirait sinon. Relu sous le verrou plus bas.
     if (this.sujetsJoues(s.id).has(sujet)) throw new Error('Ce thème a déjà eu sa bataille cette saison : choisis-en un autre')
     const peutVoter = this.aUneVoix(etat, assauts, profileId)
-    if (!peutVoter) throw new Error('Mène un assaut pour voter')
+    if (!peutVoter) throw new Error('Mène ta charge ou un assaut pour voter')
     if (!admis.includes(sujet)) throw new Error('Ce thème n’a pas assez de questions pour une bataille : choisis-en un autre')
     const maintenant = await this.sousLeVerrouDesBatailles(async () => {
       const maintenant = this.maintenant()
@@ -769,7 +786,7 @@ export class InvasionStore {
   }
 
   /** Le vote de demain en bref, pour le tableau de bord. */
-  private voteDeDemain(s: SaisonRec, etat: EtatDeLaSaison, assauts: { enCours: AssautVu | null; duJour: number } | null, profileId: string, maintenant: number): VoteDeDemain | null {
+  private voteDeDemain(s: SaisonRec, etat: EtatDeLaSaison, assauts: SesAssauts | null, profileId: string, maintenant: number): VoteDeDemain | null {
     const jour = this.jourVote(s, maintenant)
     if (!jour) return null
     const propositions = this.propositions(s.id, jour)
@@ -796,7 +813,7 @@ export class InvasionStore {
       ouverte ? this.quotaDe(profileId, maintenant) : { renfort: false, achetes: 0 },
     ])
     if (!s || !assauts) return { ...VUE_SANS_SAISON, maintenant, moi: profileId, plaque: null }
-    const { enCours, duJour: faits } = assauts
+    const { enCours, duJour: faits, charge: chargeMenee } = assauts
     const parJour = assautsPermis(quota.renfort, quota.achetes)
     // Plus rien à lancer sans payer, et pas d'assaut en route : la fiche ne propose que l'achat, et dit ce qui manque.
     const solde = ouverte && this.deps.achats && faits >= parJour && !enCours?.question ? await this.deps.achats.soldeDe(profileId, jourDe(maintenant)).catch(() => undefined) : undefined
@@ -824,6 +841,15 @@ export class InvasionStore {
       assautsDuJour: { faits, parJour, renfort: quota.renfort, achetes: quota.achetes, prix: PRIX_D_UN_ASSAUT, ...(solde !== undefined && { solde }) },
       enCours,
       bataille: this.batailleVue(etat, carte.vu),
+      // Sa charge du jour, la bataille livrée et la saison ouverte : à mener, en route, ou menée (ses bonnes réponses).
+      charge:
+        ouverte && etat.bataille?.territoire
+          ? enCours?.charge
+            ? { etat: 'en-cours', justes: enCours.justes }
+            : chargeMenee !== null
+              ? { etat: 'menee', justes: chargeMenee }
+              : { etat: 'a-mener', justes: 0 }
+          : null,
       hier: hier && {
         jour: hier.jour,
         territoire: hier.territoire!,
@@ -837,6 +863,7 @@ export class InvasionStore {
         tiree: hier.tiree,
         presents: presents.map(carte.vu),
         autres: hier.resistants.length - presents.length,
+        ...(hier.tombeSur !== undefined && { tombeSur: hier.tombeSur }),
       },
       demain: this.voteDeDemain(s, etat, assauts, profileId, maintenant),
       plaque: !ouverte && close?.id === s.id && close.plaque ? await this.plaqueVue(close.plaque, etat, profileId) : null,
@@ -1116,21 +1143,20 @@ export class InvasionStore {
     const x = territoire(cle)
     if (!x) throw new Error('Ce territoire n’existe pas')
     if (typeof front !== 'string') throw new Error('Ce front n’est pas sur ce territoire')
-    const [etat, enCours] = await Promise.all([this.etatDe(s, maintenant), this.deps.campagne.assautEnCours(profileId, s.id)])
+    const [etat, enCours] = await Promise.all([this.etatDe(s, maintenant), this.deps.campagne.assautEnCours(profileId, s.id, minuitDe(maintenant))])
     const e = etat.territoires.get(x.cle)!
-    // Le front de la bataille, ce jour-là sur son territoire seulement : au mélange de la bataille, même s'il est déjà
-    // l'un des siens — il n'y apparaît qu'une fois, en front de bataille.
-    const deBataille = etat.bataille?.territoire === x.cle && etat.bataille.sujet === front
     // L'assaut laissé sur ce front se reprend, même si le territoire est tombé depuis, la bataille finie ou la surprise
     // d'hier partie à minuit : ce qu'il reste à répondre paie encore.
-    const reprise = enCours?.territoire === x.cle && enCours.front === front
-    // Les fronts du jour : les siens, la surprise du jour à l'horloge du serveur (invariant 6), la bataille.
+    // Une charge laissée ne se reprend pas en assaut : elle a son geste (`commencerLaCharge`).
+    const reprise = !enCours?.charge && enCours?.territoire === x.cle && enCours.front === front
+    // Les fronts du jour : les siens, la surprise du jour à l'horloge du serveur (invariant 6) — le thème de la bataille,
+    // sur son lieu, ne se joue qu'en charge (`commencerLaCharge`).
     if (!frontsOfferts(x.cle, etat.bataille, this.surpriseDe(s, maintenant, x.cle)).includes(front) && !reprise) throw new Error('Ce front n’est pas sur ce territoire')
     if (!reprise) {
       if (e.libere) throw new Error(`${x.nom} est déjà libre : choisis un autre territoire`)
       if (!e.auFront) throw new Error(x.cle === VAISSEAU ? 'Le vaisseau-mère s’ouvre quand vingt territoires sont libres' : `${x.nom} n’est pas encore au front : libère d’abord un de ses voisins`)
     }
-    const demande = { saison: s.id, territoire: x.cle, front, regle: deBataille ? regleDeLaBataille(x.anneau) : regleDeLAnneau(x.anneau), depuisMinuit: minuitDe(maintenant) }
+    const demande = { saison: s.id, territoire: x.cle, front, regle: regleDeLAnneau(x.anneau), depuisMinuit: minuitDe(maintenant) }
     if (achat !== true) {
       const { renfort, achetes } = await this.quotaDe(profileId, maintenant)
       return this.deps.campagne.commencerUnAssaut(profileId, { ...demande, parJour: assautsPermis(renfort, achetes) })
@@ -1143,6 +1169,25 @@ export class InvasionStore {
       const { renfort, achetes } = await this.quotaDe(profileId, maintenant)
       return this.deps.campagne.commencerUnAssaut(profileId, { ...demande, parJour: assautsPermis(renfort, achetes) + 1, achat: ecriture })
     })
+  }
+
+  /**
+   * La charge du jour (le 14 décembre 2026) : la saison tourne, une bataille
+   * se livre, et sur ce territoire — son thème est celui de la bataille, quel
+   * qu'il soit. Hors du quota : ni le renfort ni l'achat ne s'y lisent. Une
+   * par jour, la reprise et l'assaut en route, la campagne les juge sous son
+   * verrou (`commencerUneCharge`).
+   */
+  async commencerLaCharge(profileId: string, cle: unknown): Promise<AssautVu> {
+    const maintenant = this.maintenant()
+    const s = this.enCours(maintenant)
+    if (!s) throw this.refusHorsSaison(maintenant, 'reviens à l’ouverture de la saison')
+    const x = territoire(cle)
+    if (!x) throw new Error('Ce territoire n’existe pas')
+    const b = (await this.etatDe(s, maintenant)).bataille
+    if (!b?.territoire) throw new Error('Aucune bataille aujourd’hui : vote pour celle de demain')
+    if (b.territoire !== x.cle) throw new Error('La bataille du jour se livre ailleurs : touche son lieu sur la carte')
+    return this.deps.campagne.commencerUneCharge(profileId, { saison: s.id, territoire: x.cle, front: b.sujet, depuisMinuit: minuitDe(maintenant) })
   }
 
   /**
@@ -1362,6 +1407,7 @@ const VUE_SANS_SAISON: Omit<VueDeLInvasion, 'maintenant' | 'moi' | 'plaque'> = {
   assautsDuJour: { faits: 0, parJour: ASSAUTS_PAR_JOUR, renfort: false, achetes: 0, prix: PRIX_D_UN_ASSAUT },
   enCours: null,
   bataille: null,
+  charge: null,
   demain: null,
 }
 
