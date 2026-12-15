@@ -734,7 +734,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   personne n'est relancé toute la journée. **Qui n'a pas de voix ne voit
   rien** : ni « Voter », ni pastille (invariant 8) — et **sa feuille
   ouverte sans voix n'éteint rien** (`voteVuApresLaFeuille`) : lue par
-  curiosité avant son premier assaut (« Mène un assaut pour voter »), elle
+  curiosité avant son premier assaut (« Mène ta charge ou un assaut pour voter »), elle
   aurait privé la fin de cet assaut-là du geste, au moment même où il gagne
   sa voix. Rien ne bloque, rien ne
   sort de la page. Plus bas dans la fin d'un assaut, personne ne le verrait

@@ -847,7 +847,7 @@ test('la bataille du jour : la voix de la veille, figée à minuit, sa charge su
     assert.equal(pourNina.jour, '2026-12-20')
     assert.ok(pourNina.admis.includes('asterix') && pourNina.admis.includes('disney'))
     assert.ok(!pourNina.admis.includes('harry-potter') && !pourNina.admis.includes('pokemon'))
-    assert.match((await voter(nina, 'asterix')).corps.error!, /Mène un assaut pour voter/)
+    assert.match((await voter(nina, 'asterix')).corps.error!, /Mène ta charge ou un assaut pour voter/)
     for (const cookie of [nina, ben]) await jouer(banc, cookie, (await lancer(cookie, 'irlande', 'irlande')).corps, [...Array(10).keys()])
     assert.match((await voter(nina, 'harry-potter')).corps.error!, /déjà eu sa bataille/)
     assert.match((await voter(nina, 'pokemon')).corps.error!, /pas assez de questions/)

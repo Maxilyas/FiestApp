@@ -754,7 +754,7 @@ export class InvasionStore {
     // admis, qui l'écarte, dirait sinon. Relu sous le verrou plus bas.
     if (this.sujetsJoues(s.id).has(sujet)) throw new Error('Ce thème a déjà eu sa bataille cette saison : choisis-en un autre')
     const peutVoter = this.aUneVoix(etat, assauts, profileId)
-    if (!peutVoter) throw new Error('Mène un assaut pour voter')
+    if (!peutVoter) throw new Error('Mène ta charge ou un assaut pour voter')
     if (!admis.includes(sujet)) throw new Error('Ce thème n’a pas assez de questions pour une bataille : choisis-en un autre')
     const maintenant = await this.sousLeVerrouDesBatailles(async () => {
       const maintenant = this.maintenant()

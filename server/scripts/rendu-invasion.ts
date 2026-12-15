@@ -879,7 +879,7 @@ try {
     await photo(pageDeNina, '43-bord-vote-vu')
   }
   {
-    // Qui n'a pas mené d'assaut lit le geste éteint qui lui dit quoi faire.
+    // Qui n'a mené ni assaut ni charge lit le geste éteint qui lui dit quoi faire.
     const novice = await inscrireProfil(banc.url, 'zoe', 'Zoé', '🐧')
     const { page: pageDeZoe } = await contexte(novice)
     await ouvrirLInvasion(pageDeZoe)
@@ -890,6 +890,8 @@ try {
     await ouvrirLeVote(pageDeZoe)
     await pageDeZoe.waitForSelector('.inv-propositions li')
     await photo(pageDeZoe, '30-vote-sans-assaut')
+    // Une charge donne aussi la voix : le geste éteint le dit (le 15 décembre 2026).
+    if (!(await pageDeZoe.textContent('.carte-feuille'))?.includes('Mène ta charge ou un assaut pour voter')) throw new Error('le geste éteint du vote doit dire « Mène ta charge ou un assaut pour voter »')
   }
 
   // Le lendemain : la bataille du jour se fixe à minuit sur l'ennemi le plus fort du front — la Chine, un bastion, la

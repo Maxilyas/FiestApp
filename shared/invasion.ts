@@ -1641,7 +1641,7 @@ export function voteASignaler(demain: Pick<VoteDeDemain, 'jour' | 'sienne' | 'pe
 
 /**
  * Ce que le téléphone retient quand la feuille du vote s'ouvre : ce vote-là, s'il avait une voix à y poser — voté ou
- * non, son signal se tait. Ouverte sans voix (« Mène un assaut pour voter »), elle n'éteint rien : c'est la fin de son
+ * non, son signal se tait. Ouverte sans voix (« Mène ta charge ou un assaut pour voter »), elle n'éteint rien : c'est la fin de son
  * premier assaut qui doit lui proposer le thème de demain, et la feuille lue par curiosité le matin l'en privait.
  */
 export function voteVuApresLaFeuille(demain: Pick<VoteDeDemain, 'jour' | 'sienne' | 'peutVoter'> | null, saison: string, vu: string | null): string | null {

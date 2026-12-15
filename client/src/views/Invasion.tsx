@@ -1173,7 +1173,7 @@ function FeuilleDeLaBataille({ onFermer, onVote }: { onFermer: () => void; onVot
             onClick={() => peut && !busy && lu.admis.length > 0 && setChoisir(true)}
           >
             <Icon name={peut ? 'plus' : 'swords'} />
-            {peut ? (lu.sienne ? 'Proposer un autre thème' : 'Proposer un thème') : 'Mène un assaut pour voter'}
+            {peut ? (lu.sienne ? 'Proposer un autre thème' : 'Proposer un thème') : 'Mène ta charge ou un assaut pour voter'}
           </button>
         )
       }
