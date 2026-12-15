@@ -11,7 +11,7 @@
 // soirée le dit, au téléphone comme à la salle. Chaque test échouait avant.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import {
   ADMIN,
   attendre,
@@ -94,36 +94,36 @@ test('un légendaire éclaté porte sa version rare, dessinée : c’est elle qu
   assert.ok(!divin.includes('av-eclat') && !divin.includes('av-holo') && !divin.includes('lg-cercle'))
 })
 
-test('la gemme de l’Éclat ne se pose plus qu’en liste, sur un médaillon peint — un emoji a son halo, un compagnon son ciel rare', async () => {
+test('aucun avatar éclaté ne porte de gemme, même dans une liste : son dessin dit l’Éclat — un emoji son halo, un médaillon sa peinture rare, un compagnon son ciel', async () => {
   // Collés au cercle d'un légendaire, les quatre points n'y faisaient plus que
-  // des poussières ; la gemme qui les a remplacés, toujours là sur un emoji et
-  // un compagnon, n'était « pas très jolie » (le propriétaire, le 3 novembre
-  // 2026). Partout, le dessin dit l'Éclat : la peinture rare d'un légendaire,
-  // le ciel rare d'un portrait ou d'un compagnon, les couleurs et le halo d'un
-  // emoji. En liste seulement, où la peinture d'un médaillon ne se lit plus, la
-  // gemme se pose à son coin.
-  const CSS = readFileSync(new URL('../../client/src/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-  const lues = [...CSS.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({ selecteurs: m[1].split(',').map(s => s.trim()), corps: m[2] }))
-  const regles = (selecteur: string) => lues.filter(r => r.selecteurs.includes(selecteur)).map(r => r.corps).join('\n')
-  // Elle est toujours celle de la boutique, fixe ; elle ne paraît que là où une règle l'allume.
-  const gemme = regles('.av-eclat::after')
-  assert.match(gemme, /display:\s*none/)
-  assert.match(gemme, /mask:\s*url\("data:image\/svg\+xml,/)
-  assert.match(gemme, /var\(--gemme-1/)
-  assert.doesNotMatch(gemme, /radial-gradient|animation/, 'ni points, ni scintillement')
-  // Ce qui l'allume est une liste, sur un médaillon peint — un légendaire, un portrait, un compagnon (`.av-portrait`) :
-  // jamais un emoji, jamais hors d'une liste.
-  const allumees = lues.flatMap(r => (/display:\s*block/.test(r.corps) ? r.selecteurs.filter(s => /\.av-eclat[^\s]*::after$/.test(s)) : []))
-  assert.ok(allumees.length >= 4, `les listes l’allument (${allumees.length})`)
-  for (const s of allumees) {
-    assert.match(s, /\.lb-avatar|\.player-chip/, `${s} la poserait hors d'une liste`)
-    assert.match(s, /\.av-legendaire|\.av-portrait/, `${s} la poserait sur un emoji`)
-    assert.doesNotMatch(s, /:not\(:has\(\.cp\)\)/, `${s} l'ôterait à un compagnon`)
+  // des poussières ; la gemme qui les a remplacés, sur un emoji et un
+  // compagnon, n'était « pas très jolie » (le propriétaire, le 3 novembre
+  // 2026). Elle était restée au coin des médaillons peints des listes, où leur
+  // peinture rare ne se lit plus — jusqu'au podium du quiz du jour, qui montre
+  // ses avatars comme une ligne : « Je pensais que l'on avait retiré cela ? »,
+  // puis « Retirer partout » (le propriétaire, le 15 décembre 2026). Partout,
+  // le dessin dit l'Éclat : la peinture rare d'un légendaire, le ciel rare d'un
+  // portrait ou d'un compagnon, les couleurs et le halo d'un emoji.
+  const dossier = new URL('../../client/src/', import.meta.url)
+  const feuilles = ['styles.css', ...readdirSync(new URL('themes/', dossier)).filter(f => f.endsWith('.css')).map(f => `themes/${f}`)]
+  const lues = feuilles.flatMap(f =>
+    [...readFileSync(new URL(f, dossier), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({
+      feuille: f,
+      selecteurs: m[1].split(',').map(s => s.trim()),
+      corps: m[2],
+    })),
+  )
+  // Rien ne pose quoi que ce soit au coin d'un avatar éclaté : ni gemme, ni point, ni étoile — dans aucune feuille.
+  for (const r of lues) {
+    for (const s of r.selecteurs) assert.doesNotMatch(s, /\.av-eclat[^\s]*::(after|before)/, `${r.feuille} : ${s} poserait quelque chose au coin d'un avatar éclaté`)
   }
-  for (const liste of ['.av.lb-avatar:not(.av-sujet)', '.player-chip ']) {
-    for (const medaillon of ['.av-legendaire.av-eclat::after', '.av-portrait.av-eclat::after']) {
-      assert.match(regles(liste + medaillon), /display:\s*block/, liste + medaillon)
-    }
+  // Son dessin reste là où l'Éclat est l'objet montré : le barème des collectionneurs, le calque « Version » de la loge.
+  const regles = (selecteur: string) => lues.filter(r => r.selecteurs.includes(selecteur)).map(r => r.corps).join('\n')
+  for (const objet of ['.cl-gemme-eclat', '.loge-gemme-eclat']) {
+    const gemme = regles(objet)
+    assert.match(gemme, /mask:\s*url\("data:image\/svg\+xml,/, objet)
+    assert.match(gemme, /var\(--gemme-1/, objet)
+    assert.doesNotMatch(gemme, /radial-gradient|animation/, `${objet} : ni points, ni scintillement`)
   }
   // Un emoji : ses couleurs basculent, et un halo d'or net — en `em`, d'une liste à la carte —, que seul garde un
   // emoji presque sans couleur, le 🐼 ou le ⚽, dont les teintes ne tournent pas.

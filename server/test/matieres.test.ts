@@ -356,11 +356,12 @@ test('un portrait taillé : tout son tableau dans sa matière', async () => {
   assert.doesNotMatch(await rendu('components/Portrait', 'Portrait', { cle: 'br:cerf', eclat: true }), /_matiere/)
 })
 
-test('la gemme de l’Éclat remplace les quatre points, et prend la couleur de sa matière', () => {
+test('la gemme de l’Éclat prend la couleur de sa matière', () => {
   // Les points faisaient des poussières (le 3 novembre 2026) : une gemme,
-  // celle de la boutique, au coin — sur un emoji et un compagnon partout, sur
-  // un médaillon peint dans une liste seulement (`medaillons-peints.test.ts`).
-  const gemme = regles('.av-eclat::after')
+  // celle de la boutique — au coin d'un avatar jusqu'au 15 décembre 2026
+  // (`eclat.test.ts`), et toujours au calque « Version » de la loge et au
+  // barème des collectionneurs, aux couleurs de sa matière (`.av-matiere-*`).
+  const gemme = regles('.loge-gemme-eclat')
   assert.match(gemme, /mask:\s*url\("data:image\/svg\+xml,/)
   assert.match(gemme, /var\(--gemme-1/)
   assert.doesNotMatch(gemme, /radial-gradient/, 'plus de points')

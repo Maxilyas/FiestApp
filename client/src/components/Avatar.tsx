@@ -54,11 +54,10 @@ interface Props {
  * devient son cercle — pas un halo de plus autour du sien. Si l'Éclat est
  * tombé sur ce légendaire-là, il porte sa version rare — ou la matière que
  * d'autres Éclats y ont taillée (`shared/matieres.ts`), sur un emoji comme sur
- * un médaillon. La gemme de l'Éclat ne se pose plus qu'au coin d'un médaillon
- * peint, dans une liste, où sa peinture rare ne se lit plus (`styles.css`) :
- * sur un emoji, qui change de couleurs et prend un halo, et sur un compagnon,
- * qui change de ciel, elle n'était « pas très jolie » (le propriétaire, le
- * 3 novembre 2026).
+ * un médaillon. Aucune gemme au coin : son dessin dit l'Éclat, même dans une
+ * liste. Sur un emoji et un compagnon, elle n'était « pas très jolie » (le
+ * propriétaire, le 3 novembre 2026) ; restée au coin des médaillons peints
+ * des listes, elle est partie partout le 15 décembre 2026 (`styles.css`).
  *
  * Un Divin prend la place de l'emoji lui aussi, avec sa propre lumière — et
  * s'habille à sa façon (le 22 novembre 2026, la maquette

@@ -1059,7 +1059,7 @@ function LigneEnLegendaires({ piece: p, divin }: { piece: PieceEnLegendaires; di
   )
 }
 
-/** Les quatre matières qu'un Éclat taille, chacune sa gemme à ses couleurs, comme au coin d'un avatar. */
+/** Les quatre matières qu'un Éclat taille, chacune sa gemme à ses couleurs, comme au calque « Version » de la loge. */
 function Matieres() {
   return (
     <span className="cl-bareme-matieres">
