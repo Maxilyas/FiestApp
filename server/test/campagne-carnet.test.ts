@@ -14,7 +14,7 @@ import Database from 'better-sqlite3'
 import { baseDEssai, connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from './banc'
 import { CATEGORIES } from '../../shared/categories'
 import { DUREE_D_UN_DUEL_MS, VIES, xpDeLaBonneReponse } from '../../shared/campagne'
-import { INTERVALLES_DE_REVISION, QUESTIONS_PAR_REVISION, TOUT_LE_CARNET, partVisee, suiteDeLaRevision, suiviDeLaQuestion } from '../../shared/revision'
+import { INTERVALLES_DE_REVISION, QUESTIONS_PAR_REVISION, TOUT_LE_CARNET, partVisee, passeAvantEnRevision, suiteDeLaRevision, suiviDeLaQuestion } from '../../shared/revision'
 import { rubriqueDe, sujetsDe } from '../../shared/sujets'
 import { ProfileStore } from '../src/auth/profiles'
 import { BaseDeLaCampagne } from '../src/core/baseCampagne'
@@ -91,6 +91,18 @@ test('un rendez-vous se lit au jour de Paris — le lendemain, trois jours, une 
   assert.deepEqual(suiteDeLaRevision(1, true), { etape: 2, dans: 7 })
   assert.deepEqual(suiteDeLaRevision(2, true), { etape: 3, apprise: true })
   assert.deepEqual(suiteDeLaRevision(2, false), { etape: 0, dans: 1 })
+  // L'ordre d'une révision : les plus près d'être apprises d'abord, puis, à étape égale, les plus en retard.
+  const dues = [
+    { nom: 'ratée il y a dix jours', etape: 0, revientLe: '2026-10-01' },
+    { nom: 'à son deuxième, du jour', etape: 1, revientLe: '2026-10-11' },
+    { nom: 'à son troisième, du jour', etape: 2, revientLe: '2026-10-11' },
+    { nom: 'ratée hier', etape: 0, revientLe: '2026-10-10' },
+    { nom: 'à son deuxième, en retard', etape: 1, revientLe: '2026-10-08' },
+  ]
+  assert.deepEqual(
+    [...dues].sort(passeAvantEnRevision).map(d => d.nom),
+    ['à son troisième, du jour', 'à son deuxième, en retard', 'à son deuxième, du jour', 'ratée il y a dix jours', 'ratée hier'],
+  )
 })
 
 test('ce qu’il a raté revient le lendemain, sans vies ; une bonne réponse paie comme en série, et trois rendez-vous font un fait appris', async () => {
@@ -396,6 +408,41 @@ test('dix questions au plus par révision, les plus en retard d’abord ; la dif
     assert.equal(signalee.rapports[0].ou, 'revision')
     const fiche = (await lire(banc, lea, '/api/joueur/moi')).corps.profile.fiche
     assert.deepEqual([fiche.qcm, fiche.justes], [12, 0], 'ses douze QCM de série, pas celui qu’il revoit, réponse lue la veille')
+  } finally {
+    await banc.close()
+  }
+})
+
+test('une question qui a retrouvé un rendez-vous passe devant tout ce qui attend son premier, même plus ancien', async () => {
+  // Le retour d'un joueur du 15 décembre 2026 : « j'en ai tellement, c'est quasi impossible qu'elle revienne dans le
+  // temps imparti pour qu'elle passe en apprise ». Rangées au seul retard, celles qui avaient retrouvé leur premier
+  // rendez-vous repassaient derrière tout ce que le carnet tenait de plus ancien, et n'en sortaient plus.
+  const horloge = { t: DEBUT }
+  const banc = await demarrer({ horlogeDuJour: () => horloge.t, baseDeLaCampagne: BASE })
+  try {
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa')
+    // Quatre séries ratées d'emblée : douze questions au carnet.
+    for (let s = 0; s < 4; s++) {
+      const serie = (await poster(banc, lea, '/api/campagne/serie')).corps
+      for (const i of [0, 1, 2]) await repondre(banc, lea, serie.id, i, false)
+    }
+    // Le lendemain, il en retrouve deux — elles reviendront dans trois jours — et rate les huit autres : demain.
+    horloge.t = DEBUT + JOUR
+    const premiere = (await poster(banc, lea, '/api/campagne/revision')).corps
+    assert.equal(premiere.total, QUESTIONS_PAR_REVISION)
+    for (let i = 0; i < QUESTIONS_PAR_REVISION; i++) await repondre(banc, lea, premiere.id, i, i < 2)
+    const enBonneVoie = questions(banc, premiere.id).slice(0, 2).map(q => q.id)
+    // Trois jours après, douze à revoir : leur deuxième rendez-vous est le plus récent des douze, il passe d'abord.
+    horloge.t = DEBUT + 4 * JOUR
+    assert.equal((await compte(banc, lea)).aRevoir, 12)
+    const rev = (await poster(banc, lea, '/api/campagne/revision')).corps
+    const tirees = questions(banc, rev.id)
+    assert.deepEqual(
+      enBonneVoie.map(id => tirees.find(q => q.id === id)?.etape),
+      [1, 1],
+      'les deux qui ont retrouvé leur premier rendez-vous sont de la révision, à leur deuxième',
+    )
+    assert.equal(tirees.filter(q => q.etape === 0).length, QUESTIONS_PAR_REVISION - 2, 'les huit autres places aux plus en retard')
   } finally {
     await banc.close()
   }

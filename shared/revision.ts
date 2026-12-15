@@ -25,6 +25,28 @@ export const INTERVALLES_DE_REVISION: readonly number[] = [1, 3, 7]
 export const QUESTIONS_PAR_REVISION = 10
 
 /**
+ * L'ordre d'une révision parmi les questions dont le rendez-vous est arrivé :
+ * les plus près d'être apprises d'abord — deux rendez-vous retrouvés, puis
+ * un, puis aucun —, et à étape égale les plus en retard.
+ *
+ * Rangées au seul retard, celles qui venaient de retrouver un rendez-vous
+ * repassaient derrière tout ce que le carnet tenait de plus ancien : chez qui
+ * rate plus qu'il ne révise, l'arriéré ne se vide jamais, et elles n'en
+ * sortaient qu'au bout de semaines — le retour d'un joueur du 15 décembre
+ * 2026, « j'en ai tellement, c'est quasi impossible qu'elle revienne dans le
+ * temps imparti pour qu'elle passe en apprise ». Simulé sur soixante jours,
+ * quinze questions ratées par jour et une révision : de sa première réussite
+ * à apprise, 37 jours au lieu des dix promis (3 + 7), et huit fois moins
+ * d'apprises. Les plus avancées d'abord, elles tiennent leurs rendez-vous, et
+ * leur file se règle d'elle-même : elles ne naissent que des réussites des
+ * révisions d'avant. Rien ne se perd pour les autres — un rendez-vous passé
+ * compte quand même (`apresUnPassage`) —, elles attendent.
+ */
+export function passeAvantEnRevision(a: { etape: number; revientLe: string }, b: { etape: number; revientLe: string }): number {
+  return b.etape - a.etape || a.revientLe.localeCompare(b.revientLe)
+}
+
+/**
  * Où en est une question ratée : à revoir — ses rendez-vous réussis, et le
  * jour du prochain —, ou apprise, et quand.
  */

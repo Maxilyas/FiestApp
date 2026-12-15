@@ -304,6 +304,7 @@ import {
 import {
   INTERVALLES_DE_REVISION,
   QUESTIONS_PAR_REVISION,
+  passeAvantEnRevision,
   suiteDeLaRevision,
   suiviDeLaQuestion,
   type EnAvance,
@@ -4141,8 +4142,9 @@ export class CampagneStore {
   }
 
   /**
-   * Une révision : les questions dont le rendez-vous est arrivé, les plus en
-   * retard d'abord, dix au plus (`QUESTIONS_PAR_REVISION`). Celle qu'il a
+   * Une révision : les questions dont le rendez-vous est arrivé, les plus
+   * près d'être apprises d'abord, puis les plus en retard
+   * (`passeAvantEnRevision`), dix au plus (`QUESTIONS_PAR_REVISION`). Celle qu'il a
    * laissée en route se reprend — sauf à la recommencer (`recommencer`),
    * comme une série : elle se referme là, et ses réponses restent au carnet,
    * qui se relit dans le journal. Tout le carnet (`tout`) : puis celles qui
@@ -4185,10 +4187,10 @@ export class CampagneStore {
         else if (s.revientLe <= aujourdhui) dues.push({ q, etape: s.etape, revientLe: s.revientLe })
         else enRoute.push({ q, etape: s.etape, revientLe: s.revientLe })
       }
-      // Battues avant d'être rangées : à rendez-vous égal, ni l'ordre de la
-      // base ni celui des séries ne décide ; puis dans le désordre, pour que
-      // les catégories se mêlent.
-      const tirees: { q: QuestionDeLaBase; etape: number; enAvance?: EnAvance }[] = melanger(dues).sort((a, b) => a.revientLe.localeCompare(b.revientLe))
+      // Battues avant d'être rangées : à étape et rendez-vous égaux, ni l'ordre
+      // de la base ni celui des séries ne décide ; puis dans le désordre, pour
+      // que les catégories se mêlent.
+      const tirees: { q: QuestionDeLaBase; etape: number; enAvance?: EnAvance }[] = melanger(dues).sort(passeAvantEnRevision)
       if (tout) {
         for (const d of melanger(enRoute).sort((a, b) => a.revientLe.localeCompare(b.revientLe))) tirees.push({ ...d, enAvance: { revientLe: d.revientLe } })
         for (const a of melanger(apprises).sort((x, y) => x.le.localeCompare(y.le))) tirees.push({ q: a.q, etape: INTERVALLES_DE_REVISION.length, enAvance: { apprise: true } })

@@ -1581,6 +1581,8 @@ Le détail : [la campagne](../produit/la-campagne.md).
 
 *Fichiers : `shared/revision.ts`, `server/src/core/campagne.ts`*
 
+*Mise à jour du 15 décembre 2026 : une révision pose d'abord les questions qui ont déjà retrouvé un rendez-vous, les plus près d'être apprises en tête, puis les plus en retard (`passeAvantEnRevision`). Rangées au seul retard, elles repassaient derrière tout l'arriéré : chez un joueur qui rate plus qu'il ne révise, une question mettait plus d'un mois à devenir apprise au lieu de dix jours (« j'en ai tellement, c'est quasi impossible qu'elle revienne dans le temps imparti pour qu'elle passe en apprise »). Les rendez-vous ne changent pas, et une question en retard n'y perd rien.*
+
 ### Le défi se tire quand le premier joueur le relève, et se clôt à la première demande
 **Contexte** : le serveur peut dormir la nuit, et rien n'y tourne à heure fixe. Le défi doit pourtant être la même série pour tous, du lundi au dimanche.
 

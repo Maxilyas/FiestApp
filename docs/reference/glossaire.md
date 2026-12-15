@@ -463,7 +463,7 @@ FiestApp nomme les choses comme l'application les montre : une **soirée**, la *
 | Retirer un ami | Le seul blocage : ses duels et ses défis ne parviennent plus, sans qu'il le sache | `aRetire` |
 | Retrait | La sortie définitive d'une question de la campagne, pour tous | `campagne_retraits` |
 | Réveil | Le démarrage d'un service endormi, sur un disque effacé ; la page « Le serveur » le distingue d'une mise en ligne, d'une relance et d'un redémarrage après un arrêt net | `sorteDuDemarrage` |
-| Révision | Une partie sans vies de dix questions au plus, tirées du carnet, les plus en retard d'abord | `commencerRevision` |
+| Révision | Une partie sans vies de dix questions au plus, tirées du carnet, les plus près d'être apprises d'abord, puis les plus en retard | `commencerRevision`, `passeAvantEnRevision` |
 | Routine du matin | La routine Claude Code qui remplit chaque matin la réserve du quiz du jour et la base de la campagne, et réveille la production au passage | `RESERVE_TOKEN` |
 | Rubrique | Un sous-thème seul, choisi sous sa catégorie (« Sport », puis « Football ») : une partie le joue comme un sujet, sans parcours, dès cent questions. Un sujet qui ne lit qu'un sous-thème en tient la rubrique : « Les jeux vidéo », à la place de « Jeux vidéo » | `RUBRIQUES`, `rubriquesDeLaCategorie` (`shared/sujets.ts`) |
 
