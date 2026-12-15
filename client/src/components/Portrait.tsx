@@ -26,9 +26,9 @@ import { MATRICE_DE_LA_LUMIERE, enMatiere, tablesDeLaMatiere, type Matiere } fro
  *   par-dessus l'un comme l'autre ;
  * - **éclaté**, il passe sous le ciel rare de sa branche : le personnage
  *   garde ses couleurs — faire tourner les teintes comme celles d'un emoji
- *   rendait les visages verts —, c'est tout ce qui l'entoure qui change ;
- *   dans une liste, où ce ciel ne se lit plus, la gemme de l'Éclat le dit
- *   (`.av-eclat`) ;
+ *   rendait les visages verts —, c'est tout ce qui l'entoure qui change,
+ *   dans une liste aussi : aucune gemme au coin ne le redit (le
+ *   15 décembre 2026, `styles.css`) ;
  * - **taillé** dans une matière (`shared/matieres.ts`), tout son tableau y
  *   passe, le personnage compris — sa lumière devient la porcelaine, le
  *   jade… : une matière est une figurine, d'une seule pierre ;

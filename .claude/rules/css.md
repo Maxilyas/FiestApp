@@ -336,7 +336,8 @@ paths:
   fait un même à plat** : la perspective qui fait pencher un légendaire sous
   le doigt (`.lg-carte`) ne se pose plus que là où il se prend en main
   (`.lg-touche-libre`). **Et ce qui passe devant un calque en devient un** :
-  la gemme de l'Éclat, les bulles des Abysses, devant le médaillon. Les puces
+  les bulles des Abysses, devant le médaillon — la gemme de l'Éclat aussi,
+  partie de tous les avatars le 15 décembre 2026 (règle `medaillons.md`). Les puces
   de la salle d'attente gardent encore le leur (`.player-chip`, `pop … both`)
   — et son `opacity: 1`, qui écrase l'estompe d'une puce hors ligne
   (`.player-chip.offline` ne s'est jamais vue) : les corriger change ce que
@@ -382,7 +383,8 @@ paths:
   téléphone ne se lit que sur lui. D'où les essais (`?sans=…`,
   `poserLEssai`, `main.tsx`, `docs/reference/adresses.md`) : un lien ôte une
   pièce des avatars d'une liste le temps d'une page — `sonde`, le point
-  lui-même, `lumiere`, `bordure`, `medaillon`, `gemme`, `motif` —, et son
+  lui-même, `lumiere`, `bordure`, `medaillon`, `motif` (`gemme`, parti avec
+  la gemme de l'Éclat le 15 décembre 2026) —, et son
   joueur dit ce qui change. Ce qui le tient : le point se peint (jamais
   `display: none` ni opacité nulle là où il sert — l'écran commun seul
   l'ôte, un PC que la panne ne concerne pas) ; il est dans le calque de

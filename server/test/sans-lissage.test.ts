@@ -101,8 +101,9 @@ test('un essai ôte une pièce des avatars d’une liste, le temps d’une page,
   const essais = REGLES.filter(r => r.selecteurs.some(s => s.includes('[data-sans~=')))
   // Un sélecteur à `:is(a, b)` porte une virgule : la règle entière, pas ses morceaux.
   const pieces = essais.flatMap(r => [...r.selecteurs.join(', ').matchAll(/\[data-sans~='([a-z]+)'\]/g)].map(m => m[1])).sort()
-  assert.deepEqual(pieces, ['bordure', 'gemme', 'lumiere', 'medaillon', 'motif', 'sonde'])
-  // Un essai passe devant toute règle : la gemme d'un médaillon de liste se montre par une règle aussi forte, écrite après.
+  // `gemme` est parti avec la gemme de l'Éclat, que plus aucun avatar ne porte (le 15 décembre 2026, `eclat.test.ts`).
+  assert.deepEqual(pieces, ['bordure', 'lumiere', 'medaillon', 'motif', 'sonde'])
+  // Un essai passe devant toute règle, d'où qu'elle vienne, aussi forte ou plus loin dans la feuille.
   for (const r of essais) assert.match(r.corps, /^\s*display:\s*none !important;\s*$/, r.selecteurs.join(', '))
   // La page ne le pose que de son adresse, des mots simples, sous try/catch — et ne l'écrit nulle part.
   const entree = source('main.tsx')

@@ -225,8 +225,9 @@ if (App !== HostApp) ecouterLInstallation()
 /**
  * Un essai sur le téléphone d'un joueur : `?sans=lumiere` ôte, le temps de
  * cette page, une pièce des avatars d'une liste (`:root[data-sans~='…']`,
- * `styles.css`) — `lumiere`, `bordure`, `medaillon`, `gemme`, `motif`, et
- * `sonde`, le point sans lissage d'un avatar dessiné. Une panne de carte
+ * `styles.css`) — `lumiere`, `bordure`, `medaillon`, `motif`, et `sonde`, le
+ * point sans lissage d'un avatar dessiné (`gemme`, partie avec la gemme de
+ * l'Éclat le 15 décembre 2026, ne fait plus rien). Une panne de carte
  * graphique ne se rejoue pas ici : le classement en friture d'un téléphone
  * Android a pris quatre retours, dont trois corrections à côté (du 9 au
  * 14 novembre 2026) ; un lien à ouvrir, et son joueur dit ce qui change.

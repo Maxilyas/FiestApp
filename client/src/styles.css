@@ -4386,13 +4386,13 @@ h3 > .icon {
    `main.tsx`) : ôter une pièce des avatars d'une liste, le temps d'une page,
    pour voir laquelle change ce qu'il voit — une panne de sa carte graphique
    ne se rejoue sur aucune machine d'ici. Rien n'est écrit, rien ne se garde.
-   `!important` : un essai passe devant toute règle, d'où qu'elle vienne — la
-   gemme d'un médaillon de liste se montre par une règle aussi forte, plus bas. */
+   `!important` : un essai passe devant toute règle, d'où qu'elle vienne. La
+   gemme de l'Éclat avait le sien (`gemme`), parti avec elle le 15 décembre
+   2026. */
 :root[data-sans~='sonde'] .av-sans-lissage { display: none !important; }
 :root[data-sans~='lumiere'] :is(.lb-avatar, .player-chip) .lu { display: none !important; }
 :root[data-sans~='bordure'] :is(.lb-avatar, .player-chip) .bo { display: none !important; }
 :root[data-sans~='medaillon'] :is(.lb-avatar, .player-chip) :is(.lg, .pt, .dv, .sc) { display: none !important; }
-:root[data-sans~='gemme'] :is(.lb-avatar, .player-chip .av).av-eclat::after { display: none !important; }
 :root[data-sans~='motif'] .ecrin.plaque::before { display: none !important; }
 
 /* Dans une phrase (`AvatarEnLigne`) — les vainqueurs du défi, le bilan,
@@ -4475,33 +4475,24 @@ h3 > .icon {
 .av-matiere .av-emoji { filter: none; }
 .av-emoji-matiere { display: block; width: 1.16em; height: 1.16em; overflow: visible; }
 
-/* Sa gemme, au coin : celle de la boutique (`GemmeDEclat`, `Objets.tsx`), aux
-   couleurs de sa matière (`--gemme-1` à `3` ; d'office, celles de sa version
-   rare). Elle a pris la place de quatre points qui scintillaient autour —
-   collés au cercle d'un médaillon, ils ne faisaient plus que des poussières
-   (le retour du propriétaire du 3 novembre 2026) —, eux-mêmes venus après
-   l'étoile ✧, qu'on prenait pour celle de Prisme ✦. Fixe : un seul Éclat dans
-   la salle d'attente recalculait le style soixante fois par seconde. Elle ne
-   se pose plus qu'en liste, sur un médaillon peint (plus bas) : partout
-   ailleurs, son dessin dit l'Éclat — la peinture rare d'un légendaire, le
-   ciel rare d'un portrait ou d'un compagnon, les couleurs et le halo d'un
-   emoji —, et sur un emoji ou un compagnon, toujours là, elle n'était « pas
-   très jolie » (le propriétaire, le même jour). Ses facettes et son contour
-   par-dessus le dégradé, sa silhouette en masque. */
-.av-eclat::after {
-  content: '';
-  display: none;
-  position: absolute;
-  right: -0.14em;
-  bottom: -0.06em;
-  width: 0.42em;
-  height: 0.42em;
-  z-index: 2;
-  pointer-events: none;
-}
-/* Son dessin — que le barème des collectionneurs montre aussi, seul (`.cl-gemme-eclat`), et le calque « Version » de la
-   loge (`.loge-gemme-eclat`) : une seule gemme de l'Éclat. */
-.av-eclat::after,
+/* Un avatar éclaté ne porte aucune gemme : son dessin dit l'Éclat — la
+   peinture rare d'un légendaire, le ciel rare d'un portrait ou d'un compagnon,
+   les couleurs et le halo d'un emoji. Elle a été posée au coin de chacun (la
+   gemme de la boutique, `GemmeDEclat`, à la place de quatre points qui
+   scintillaient — collés au cercle d'un médaillon, des poussières), puis
+   retirée des emojis et des compagnons, « pas très jolie » (le propriétaire,
+   le 3 novembre 2026), puis des médaillons peints des listes, où elle restait
+   le seul signe d'un Éclat sans gerbe ni débord — jusqu'au podium du quiz du
+   jour, qui montre ses avatars comme une ligne : « Je pensais que l'on avait
+   retiré cela ? », puis « Retirer partout » (le propriétaire, le 15 décembre
+   2026 ; `eclat.test.ts`). Dans une liste, un médaillon éclaté ne se
+   distingue donc plus que par sa peinture : c'est voulu.
+
+   Son dessin reste celui de l'Éclat là où il est l'objet montré : le barème
+   des collectionneurs (`.cl-gemme-eclat`) et le calque « Version » de la loge
+   (`.loge-gemme-eclat`), aux couleurs de sa matière (`--gemme-1` à `3`,
+   `.av-matiere-*` ; d'office, celles de sa version rare). Ses facettes et son
+   contour par-dessus le dégradé, sa silhouette en masque. */
 .cl-gemme-eclat,
 .loge-gemme-eclat {
   background:
@@ -6836,18 +6827,6 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
   display: none;
 }
 
-/* Sans gerbe ni débord, un médaillon éclaté ne se reconnaît plus qu'à sa
-   peinture rare, son ciel rare — que seul distingue qui connaît l'autre : sa
-   gemme se pose à son coin, aux couleurs de sa matière. Un légendaire, un
-   portrait, un compagnon (`.av-portrait` aussi) ; un emoji, non : ses
-   couleurs et son halo se lisent même à cette taille. */
-.av.lb-avatar:not(.av-sujet).av-legendaire.av-eclat::after,
-.av.lb-avatar:not(.av-sujet).av-portrait.av-eclat::after,
-.player-chip .av-legendaire.av-eclat::after,
-.player-chip .av-portrait.av-eclat::after {
-  display: block;
-}
-
 /* Dans une liste, un portrait peint tient dans son disque : ce qui en sort
    — la lance et les ailes d'Athéna, le trident de Poséidon —, son aura et
    ses étoiles faisaient à 26 px une tache d'or plus large que lui, qui
@@ -7761,8 +7740,9 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
 }
 /* La case coupe ce qui la dépasse : les calques qui tournent sont des
    carrés, et leurs coins — transparents — en sortaient, si bien que la
-   carte défilait en largeur au gré de leur rotation. Carrée : un cercle
-   rognerait la gemme de l'Éclat, posée près d'un coin du leur. */
+   carte défilait en largeur au gré de leur rotation. Carrée, pour la gemme
+   de l'Éclat, posée près d'un coin du leur — que plus aucun avatar ne porte
+   depuis le 15 décembre 2026. */
 .carte-loupe-bouton {
   flex: none;
   display: grid;
@@ -19735,7 +19715,7 @@ button.annonce-phrase-ligne { cursor: pointer; }
 .cl-bareme-divin .cl-bareme-valeur { color: #f6dd94; }
 .cl-bareme-divin .cl-pierre-divin { width: 17px; height: 17px; border-radius: 4px; box-shadow: 0 0 10px rgba(201, 182, 255, 0.65); }
 
-/* La gemme de l'Éclat, seule ou aux couleurs de chaque matière (son dessin est celui du coin d'un avatar, plus haut). */
+/* La gemme de l'Éclat, seule ou aux couleurs de chaque matière (son dessin, avec celui de la loge, plus haut). */
 .cl-gemme-eclat { display: block; flex: none; width: 24px; height: 24px; }
 .cl-bareme-matieres { display: grid; grid-template-columns: repeat(2, 12px); gap: 2px; }
 .cl-bareme-matieres .cl-gemme-eclat { width: 12px; height: 12px; }
