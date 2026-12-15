@@ -877,21 +877,21 @@ Tout le serveur repousse ensemble une invasion sur une carte du monde, une saiso
 
 ### Le réglage du troisième jour
 
-Mesuré le 14 décembre 2026, avec la charge, à l'emprise et à l'objectif d'office : `calibrage-invasion.ts --renfort 0.5 --batailles --joueurs N --part P --reglage 4`, le réglage que le QG proposerait au matin du quatrième jour, appliqué comme l'administrateur le confirmerait, quarante saisons par ligne. `EMPRISE_PAR_ANNEAU` ne bouge pas : c'est la saison en cours qui se règle. `MARGE_DU_REGLAGE` reste à 0,25. Les valeurs « sans réglage » sont celles du tableau de [la charge](#la-charge) ; elles précèdent la règle du lieu libéré dans la journée (le 15 décembre 2026), qui fait tomber un peu plus : à dix joueurs et 0,7, le vaisseau de 33 à 45 % des saisons.
+Mesuré le 15 décembre 2026, avec la charge et la règle du lieu libéré dans la journée, à l'emprise et à l'objectif d'office : `calibrage-invasion.ts --renfort 0.5 --batailles --joueurs N --part P --reglage 4`, le réglage que le QG proposerait au matin du quatrième jour, appliqué comme l'administrateur le confirmerait, quarante saisons par ligne. `EMPRISE_PAR_ANNEAU` ne bouge pas : c'est la saison en cours qui se règle. `MARGE_DU_REGLAGE` reste à 0,25. Les valeurs « sans réglage » sont celles du tableau de [la charge](#la-charge).
 
 | Joueurs par jour | Charge menée | Sans réglage : thème · compagnon · vaisseau | Avec le réglage du quatrième jour | Réglages proposés |
 |---|---|---|---|---|
-| 5 | 4 fois sur 10 | 0 % · 0 % · 0 % | 10 % · 0 % · 0 % | 36 sur 40, × 0,5 |
-| 5 | 7 fois sur 10 | 33 % · 0 % · 0 % | 65 % · 0 % · 0 % | 31 sur 40, × 0,5 |
-| 5 | toujours | 85 % · 5 % · 0 % | 95 % · 23 % · 0 % | 28 sur 40, × 0,5 |
-| 7 | 4 fois sur 10 | 88 % · 3 % · 0 % | 93 % · 5 % · 0 % | 29 sur 40, × 0,5 |
-| 7 | 7 fois sur 10 | 100 % · 8 % · 0 % | 100 % · 25 % · 0 % | 17 sur 40, × 0,5 |
-| 7 | toujours | 100 % · 68 % · 0 % | 100 % · 68 % · 5 % | 3 sur 40, × 0,5 |
-| 10 | 4 fois sur 10 | 100 % · 68 % · 0 % | 100 % · 75 % · 0 % | 5 sur 40, × 0,5 |
-| 10 | 7 fois sur 10 | 100 % · 93 % · 33 % | 100 % · 98 % · 30 % | 3 sur 40, × 0,5 ou × 1,5 |
-| 10 | toujours | 100 % · 100 % · 85 % | 100 % · 100 % · 83 % | 1 sur 40, × 1,5 |
+| 5 | 4 fois sur 10 | 0 % · 0 % · 0 % | 13 % · 0 % · 0 % | 36 sur 40, × 0,5 |
+| 5 | 7 fois sur 10 | 40 % · 0 % · 0 % | 70 % · 0 % · 0 % | 31 sur 40, × 0,5 |
+| 5 | toujours | 83 % · 3 % · 0 % | 100 % · 25 % · 0 % | 28 sur 40, × 0,5 |
+| 7 | 4 fois sur 10 | 90 % · 3 % · 0 % | 95 % · 5 % · 0 % | 29 sur 40, × 0,5 |
+| 7 | 7 fois sur 10 | 100 % · 18 % · 0 % | 100 % · 33 % · 0 % | 15 sur 40, × 0,5 |
+| 7 | toujours | 100 % · 75 % · 0 % | 100 % · 75 % · 5 % | 3 sur 40, × 0,5 |
+| 10 | 4 fois sur 10 | 100 % · 78 % · 0 % | 100 % · 80 % · 3 % | 4 sur 40, × 0,5 ou × 1,5 |
+| 10 | 7 fois sur 10 | 100 % · 95 % · 45 % | 100 % · 95 % · 40 % | 5 sur 40, × 1,5 le plus souvent |
+| 10 | toujours | 100 % · 100 % · 90 % | 100 % · 100 % · 83 % | 8 sur 40, × 1,5 |
 
-Ce qu'il dit, franchement : le réglage aide une saison lente comme avant la charge (sept joueurs qui la mènent sept fois sur dix : le compagnon de 8 à 25 % des saisons ; cinq : le thème de 33 à 65 %), et une saison normale n'en est pas gâtée — à dix joueurs et 0,7, trois réglages proposés sur quarante saisons. Il ne freine pas une saison où tout le monde mène sa charge : le rythme lu au quatrième matin, 721, reste dans la marge de 625, et le vaisseau y tombe 83 % des saisons ; pour celle-là, c'est à l'administrateur d'alourdir à la main dans « Régler » s'il veut garder le vaisseau rare. Il ne sauve pas non plus une saison très lente — à cinq joueurs, le compagnon reste presque hors d'atteinte : les anneaux 1 et 2, déjà atteints, ne se règlent plus. La projection des paliers que le QG affiche est une ligne droite : une indication, jamais une promesse.
+Ce qu'il dit, franchement : le réglage aide une saison lente comme avant la charge (sept joueurs qui la mènent sept fois sur dix : le compagnon de 18 à 33 % des saisons ; cinq : le thème de 40 à 70 %), et une saison normale n'en est pas gâtée — à dix joueurs et 0,7, cinq réglages proposés sur quarante saisons, presque tous pour alourdir. Il freine à peine une saison où tout le monde mène sa charge : le rythme lu au quatrième matin, 778, reste le plus souvent dans la marge de 625, huit saisons sur quarante seulement s'alourdissent, et le vaisseau y tombe encore 83 % des saisons ; pour celle-là, c'est à l'administrateur d'alourdir à la main dans « Régler » s'il veut garder le vaisseau rare. Il ne sauve pas non plus une saison très lente — à cinq joueurs, le compagnon reste presque hors d'atteinte : les anneaux 1 et 2, déjà atteints, ne se règlent plus. La projection des paliers que le QG affiche est une ligne droite : une indication, jamais une promesse. Avec la règle du lieu libéré, la reprise lue au quatrième matin d'une saison à dix joueurs et 0,7 est passée de 625 à 691 (de 451 à 974) : `REPRISE_DE_REFERENCE_PAR_JOUR` reste à 625 — la saison de référence s'en trouve un peu plus souvent alourdie, ce qui la ramène vers sa cible.
 
 Appliqué à chaque visite (`--reglage 4 --chaque-matin`, un administrateur qui confirmerait chaque matin à partir du quatrième) : les mêmes saisons, aucune réglée deux fois sur quarante, à trois, cinq, sept et dix joueurs — le réglage vise une emprise comptée de l'emprise d'office, pas un facteur de celle du jour. Compté de l'emprise du jour, il se proposait de nouveau après chaque « Régler » tant que le front n'avait pas atteint l'anneau : 440, 220, 110, 60 en quatre visites.
 
@@ -904,31 +904,32 @@ Le 14 décembre 2026, la bataille du jour devient la charge (le choix du propri�
 | Constante | Avant | Après | Batailles gagnées | Compagnon | Vaisseau |
 |---|---|---|---|---|---|
 | `OBJECTIF_PAR_TETE` | 13, 10, 7, 5,5 ; 3,5 | 8 à chaque anneau | 83 % → 71 % | — | — |
-| `EMPRISE_PAR_ANNEAU` | 220, 352, 440, 528 ; 1 320 | 320, 510, 640, 770 ; 1 910 (× 1,45) | 71 % | jour 10, 100 % → jour 13, 93 % | 100 % → 33 % |
+| `EMPRISE_PAR_ANNEAU` | 220, 352, 440, 528 ; 1 320 | 320, 510, 640, 770 ; 1 910 (× 1,45) | 71 % | jour 10, 100 % → jour 13, 95 % | 100 % → 45 % |
 
-L'objectif, à l'emprise d'avant : 7 par tête, 82 % gagnées ; 8, 71 % ; 9, 52 % ; 10, 40 %. L'emprise, l'objectif à 8 : × 1,4, le compagnon au jour 13 (95 %) et le vaisseau 53 % ; × 1,45, 13 (93 %) et 33 % ; × 1,5, 14 (93 %) et 23 % ; × 1,6, 14 (90 %) et 8 % ; × 1,8, 16 (58 %) et 3 %. À × 1,45, la charge menée quatre fois sur dix : 14 % des batailles gagnées, le compagnon au jour 15 (65 %), le vaisseau jamais.
+L'objectif, à l'emprise d'avant : 7 par tête, 82 % gagnées ; 8, 71 % ; 9, 52 % ; 10, 40 %. L'emprise s'est choisie le 14 décembre, l'objectif à 8, avant la règle du lieu libéré dans la journée : × 1,4, le compagnon au jour 13 (95 %) et le vaisseau 53 % ; × 1,45, 13 (93 %) et 33 % ; × 1,5, 14 (93 %) et 23 % ; × 1,6, 14 (90 %) et 8 % ; × 1,8, 16 (58 %) et 3 %. **Le 15 décembre, le lieu libéré dans la journée ne perd plus son coup** (il tombe sur l'ennemi le plus fort du front) : la saison va un peu plus vite, et le code qui part mesure, à × 1,45, le compagnon au jour 13 (95 %) et le vaisseau 45 % — le tableau ci-dessous. L'autre emprise mesurée ce jour-là, × 1,6 (350, 560, 700, 840 ; 2 110), à dix joueurs : la charge menée sept fois sur dix, le compagnon au jour 13 (90 %) et le vaisseau 28 % ; 85 fois sur 100, 13 (98 %) et 53 % ; toujours, 12 (100 %) et 78 % — contre 45, 80 et 90 % à × 1,45 ; à sept joueurs, le compagnon 15 % des saisons à 0,7 et 45 % toujours, contre 18 et 75 %. **× 1,45 est gardé, à confirmer par le propriétaire** : plus lourde, l'emprise rend le vaisseau plus rare à dix joueurs, et le compagnon presque hors d'atteinte à sept.
 
 Ce que la saison devient, à l'emprise et à l'objectif d'office, selon les joueurs par jour et la part qui mène sa charge (le jour du palier, médiane ; la part des saisons qui l'atteignent) :
 
 | Joueurs par jour | Charge menée | Batailles gagnées | Fond (7) | Thème (13) | Compagnon (19) | Vaisseau |
 |---|---|---|---|---|---|---|
 | 3 | 4 fois sur 10 | 6 % | j 16, 3 % | — | — | 0 % |
-| 3 | 7 fois sur 10 | 32 % | j 13, 30 % | — | — | 0 % |
+| 3 | 7 fois sur 10 | 32 % | j 14, 38 % | — | — | 0 % |
 | 3 | toujours | 96 % | j 13, 95 % | — | — | 0 % |
 | 5 | 4 fois sur 10 | 19 % | j 12 | — | — | 0 % |
-| 5 | 7 fois sur 10 | 64 % | j 9 | j 15, 33 % | — | 0 % |
-| 5 | toujours | 99 % | j 8 | j 14, 85 % | j 16, 5 % | 0 % |
-| 7 | 4 fois sur 10 | 18 % | j 8 | j 15, 88 % | j 16, 3 % | 0 % |
-| 7 | 7 fois sur 10 | 66 % | j 7 | j 13 | j 15, 8 % | 0 % |
-| 7 | toujours | 100 % | j 6 | j 11 | j 15, 68 % | 0 % |
-| 10 | 4 fois sur 10 | 14 % | j 6 | j 11 | j 16, 68 % | 0 % |
-| 10 | 7 fois sur 10 | 71 % | j 5 | j 9 | j 13, 93 % | 33 % |
-| 10 | toujours | 100 % | j 5 | j 8 | j 11, 100 % | 85 % |
-| 20 | 4 fois sur 10 | 10 % | j 3 | j 6 | j 8 | 100 % |
-| 20 | 7 fois sur 10 | 77 % | j 3 | j 5 | j 8 | 100 % |
-| 20 | toujours | 100 % | j 3 | j 5 | j 8 | 100 % |
+| 5 | 7 fois sur 10 | 64 % | j 9 | j 15, 40 % | — | 0 % |
+| 5 | toujours | 99 % | j 8 | j 14, 83 % | j 16, 3 % | 0 % |
+| 7 | 4 fois sur 10 | 18 % | j 8 | j 15, 90 % | j 16, 3 % | 0 % |
+| 7 | 7 fois sur 10 | 66 % | j 7 | j 13 | j 15, 18 % | 0 % |
+| 7 | toujours | 100 % | j 6 | j 11 | j 15, 75 % | 0 % |
+| 10 | 4 fois sur 10 | 14 % | j 6 | j 11 | j 15, 78 % | 0 % |
+| 10 | 7 fois sur 10 | 71 % | j 5 | j 8 | j 13, 95 % | 45 % |
+| 10 | 85 fois sur 100 | 94 % | j 5 | j 8 | j 11 | 80 % |
+| 10 | toujours | 100 % | j 5 | j 8 | j 11 | 90 % |
+| 20 | 4 fois sur 10 | 10 % | j 3 | j 5 | j 8 | 100 % |
+| 20 | 7 fois sur 10 | 74 % | j 3 | j 5 | j 7 | 100 % |
+| 20 | toujours | 100 % | j 3 | j 5 | j 7 | 100 % |
 
-Sans « % », le palier tombe dans toutes les saisons. Ce qu'il dit : la saison est **très sensible à la part qui mène sa charge** — à dix joueurs, le vaisseau tombe de 0 à 85 % des saisons selon qu'on la mène quatre fois sur dix ou toujours —, plus qu'au bonus d'avant. Le réglage du troisième jour la rattrape sur les anneaux pas encore atteints ; à vingt, tout tombe avant le jour 9, quoi qu'il arrive.
+Mesuré le 15 décembre 2026 sur le code qui part, quarante saisons par ligne (douze à vingt joueurs). Sans « % », le palier tombe dans toutes les saisons. Ce qu'il dit : la saison est **très sensible à la part qui mène sa charge** — à dix joueurs, le vaisseau tombe de 0 à 90 % des saisons selon qu'on la mène quatre fois sur dix ou toujours —, plus qu'au bonus d'avant. Le réglage du troisième jour la rattrape sur les anneaux pas encore atteints ; à vingt, tout tombe avant le jour 9, quoi qu'il arrive.
 
 Jusqu'au 14 décembre 2026, la bataille se jouait en assauts sur un front facile à moyen, tout ce qui tombait sur son lieu attendait minuit, et `BATAILLE` est passé de +50 % à ×2 le 13 sur ses mesures (le vaisseau 30 % des saisons, 73 % des batailles gagnées, la moitié des assauts du jour la rejoignant) ; ce marché-là n'existe plus.
 

@@ -265,7 +265,10 @@ export const ASSAUT_REUSSI = 5
  * joueurs par jour qui la mènent sept fois sur dix faisaient tomber le
  * compagnon vers le jour 10 et le vaisseau toutes les saisons ; à celle-ci,
  * le compagnon vers le jour 13 (93 % des saisons), le vaisseau 33 %
- * (`calibrage-invasion.ts --renfort 0.5 --batailles`).
+ * (`calibrage-invasion.ts --renfort 0.5 --batailles`) — puis 95 % et 45 % le
+ * lendemain, quand le lieu libéré dans la journée a cessé de perdre son coup ;
+ * à 85 charges sur 100, 80 %, et 90 % si tous la mènent. Plus lourde
+ * (× 1,6), elle rendait le compagnon presque hors d'atteinte à sept joueurs.
  */
 export const EMPRISE_PAR_ANNEAU: Readonly<Record<Anneau, number>> = { 1: 320, 2: 510, 3: 640, 4: 770, 5: 1910 }
 export type EmpriseDesAnneaux = Readonly<Partial<Record<Anneau, number>>>
@@ -1991,7 +1994,7 @@ export const BORNES_DU_REGLAGE = { min: 0.5, max: 1.5 } as const
  * une bataille par jour — la médiane lue au matin du quatrième jour par `calibrage-invasion.ts --reglage 4 --lire` (le
  * 13 décembre 2026 : 432, de 373 à 556 sur vingt saisons ; 329 à sept joueurs, 209 à cinq, 96 à trois). Remesurée le
  * 14 décembre 2026 avec la charge et l'emprise relevée de 45 %, quarante saisons, la charge menée sept fois sur dix :
- * 625, de 424 à 913 — l'écart d'une saison à l'autre s'est élargi (−32 % à +46 %), plus que `MARGE_DU_REGLAGE` : la
+ * 625, de 424 à 913 (691 le lendemain, le lieu libéré dans la journée gardant son coup : laissée à 625) — l'écart d'une saison à l'autre s'est élargi (−32 % à +46 %), plus que `MARGE_DU_REGLAGE` : la
  * participation aux charges pèse sur le rythme. À ce rythme,
  * le compagnon tombe vers le jour 13 : le réglage ramène une saison à lui, pas à une projection en ligne droite — les
  * anneaux du compagnon encore réglables au troisième jour sont peu nombreux, et une ligne droite, poussée par eux, y

@@ -433,7 +433,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   rythme de référence, pas sur une ligne droite** : le rythme lu rapporté à
   `REPRISE_DE_REFERENCE_PAR_JOUR` (625 depuis la charge, 432 avant — la
   médiane d'une saison qui tient sa mesure au quatrième matin) ; dans `MARGE_DU_REGLAGE` (±25 %, le bruit d'une
-  saison à l'autre à dix joueurs : −14 % à +29 % avant la charge, −32 % à +46 % depuis — gardée : remesuré le 14 décembre 2026, trois réglages proposés sur quarante saisons à dix joueurs et 0,7, sans les gâter), rien. **Il ne freine pas une saison où tout le monde mène sa charge** : son rythme au quatrième matin, 721, reste dans la marge, et le vaisseau y tombe 83 % des saisons — à l'administrateur d'alourdir à la main s'il veut le garder rare. Projeté en ligne
+  saison à l'autre à dix joueurs : −14 % à +29 % avant la charge, −32 % à +46 % depuis — gardée : remesuré le 15 décembre 2026 sur le code qui part, cinq réglages proposés sur quarante saisons à dix joueurs et 0,7, presque tous pour alourdir, sans les gâter), rien. **Il freine à peine une saison où tout le monde mène sa charge** : son rythme au quatrième matin, 778, reste le plus souvent dans la marge — huit saisons alourdies sur quarante —, et le vaisseau y tombe encore 83 % des saisons — à l'administrateur d'alourdir à la main s'il veut le garder rare. Projeté en ligne
   droite vers le jour 14, il proposait d'alourdir de moitié une saison sur
   deux qui allait bien (le compagnon 98 % → 90 %, le vaisseau 30 % → 20 %).
   **Le levier est court** : au troisième jour, l'anneau 2 est presque
@@ -752,7 +752,11 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   a été relevée de 45 %** (320, 510, 640, 770 ; 1 910) — à confirmer par le
   propriétaire — : les charges s'ajoutent aux assauts, et à l'emprise
   d'avant le compagnon tombait vers le jour 10 et le vaisseau toutes les
-  saisons ; à celle-ci, le compagnon vers le jour 13 (93 %), le vaisseau
-  33 %. Le tableau par nombre de joueurs et par part :
+  saisons ; à celle-ci, le compagnon vers le jour 13 (95 %), le vaisseau
+  45 % — 33 % avant que le lieu libéré dans la journée ne garde son coup
+  (le 15 décembre) ; 80 % à 85 charges sur 100, 90 % si tous la mènent.
+  × 1,6 mesuré aussi (le vaisseau 28, 53 et 78 %), écarté : à sept joueurs
+  le compagnon y tombe de 75 à 45 % des saisons. Le tableau par nombre de
+  joueurs et par part :
   `docs/reference/baremes.md`, « La charge ». `REPRISE_DE_REFERENCE_PAR_JOUR`
   se remesure avec elle (`--reglage 4 --lire`).
