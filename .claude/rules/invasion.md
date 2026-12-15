@@ -749,8 +749,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   charge fait 12,7 bonnes réponses en 15,6 questions. **`OBJECTIF_PAR_TETE`
   vaut 8 à chaque anneau** (l'échelle ne dépend pas de l'anneau) : à dix
   joueurs, 71 % des batailles gagnées à 0,7, 14 % à 0,4. **`EMPRISE_PAR_ANNEAU`
-  a été relevée de 45 %** (320, 510, 640, 770 ; 1 910) — à confirmer par le
-  propriétaire — : les charges s'ajoutent aux assauts, et à l'emprise
+  a été relevée de 45 %** (320, 510, 640, 770 ; 1 910) — confirmée par le propriétaire le 15 décembre 2026
+  (« 45 % », plutôt que × 1,6) — : les charges s'ajoutent aux assauts, et à l'emprise
   d'avant le compagnon tombait vers le jour 10 et le vaisseau toutes les
   saisons ; à celle-ci, le compagnon vers le jour 13 (95 %), le vaisseau
   45 % — 33 % avant que le lieu libéré dans la journée ne garde son coup

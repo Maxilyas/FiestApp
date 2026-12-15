@@ -259,7 +259,7 @@ export const ASSAUT_REUSSI = 5
  * achetés n'y sont pas comptés : personne ne sait d'avance combien en
  * achèteront — le QG règle encore le vaisseau sur ce qui arrive.
  * Relevée de 45 % le 14 décembre 2026, arrondie à la dizaine (220 / 352 / 440 / 528 / 1 320 avant),
- * pour la charge — à confirmer par le propriétaire : chacun en mène une par
+ * pour la charge — confirmée par le propriétaire le 15 décembre 2026 (« 45 % », plutôt que × 1,6) : chacun en mène une par
  * jour en plus de ses assauts, douze bonnes réponses et demie en moyenne,
  * jusqu'aux expertes, en double la bataille gagnée. À l'emprise d'avant, dix
  * joueurs par jour qui la mènent sept fois sur dix faisaient tomber le
