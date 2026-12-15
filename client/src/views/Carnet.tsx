@@ -347,7 +347,9 @@ export function PageDuCarnet({
                 {`Réviser · ${questions(Math.min(part.aRevoir, QUESTIONS_PAR_REVISION))}`}
               </button>
               {ligne}
-              {part.aRevoir > QUESTIONS_PAR_REVISION && <p className="muted small centre">{`${QUESTIONS_PAR_REVISION} à la fois, les plus en retard d’abord.`}</p>}
+              {/* L'ordre de `passeAvantEnRevision`, sur une ligne même à 130 % en 360 px : « celles déjà retrouvées
+                  d'abord, puis les plus en retard » passait sur deux, et poussait « Ce que j'ai appris » de 18 px. */}
+              {part.aRevoir > QUESTIONS_PAR_REVISION && <p className="muted small centre">{`${QUESTIONS_PAR_REVISION} à la fois, celles en bonne voie d’abord.`}</p>}
             </>
           ) : (
             <>
