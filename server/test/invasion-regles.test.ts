@@ -758,6 +758,65 @@ test('la bataille du dernier jour se dénoue à la fin de la saison', () => {
   assert.equal(emprise(arretee, 'irlande'), 250 - 3 * 2 * 1.25)
 })
 
+test('le lieu libéré dans la journée : la bataille continue, et à minuit le coup tombe sur l’ennemi le plus fort du front', () => {
+  // La veille, trois résistants : l'objectif, trois têtes à trois bonnes réponses.
+  const veille = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'espagne', a(1, 10 + i), fausses(1)))
+  // Le matin, cinq assauts ordinaires d'expertes libèrent l'Irlande, le lieu de la bataille, avant midi.
+  const matin = ['hugo', 'ines', 'theo', 'zoe', 'max'].map((qui, i) => assaut(qui, 'irlande', a(2, 8 + i), justes(10, 'expert'), { front: 'irlande' }))
+  const b = [bataille(2, { 1: 3 })]
+  const libere = etatDeLaSaison(saison(), [...veille, ...matin], a(2, 13), b)
+  assert.equal(libere.bataille?.territoire, 'irlande')
+  assert.ok(libere.territoires.get('irlande')!.libere, 'le lieu de la bataille est tombé à midi')
+  // L'après-midi, les charges comptent encore : la jauge, et ce qu'elles reprennent attend minuit.
+  const gagnante = ['lea', 'nina', 'paul'].map((qui, i) => charge(qui, 'irlande', a(2, 14 + i), justes(3)))
+  const pendant = etatDeLaSaison(saison(), [...veille, ...matin, ...gagnante], a(2, 23), b)
+  assert.deepEqual([pendant.bataille?.justes, pendant.bataille?.resistants], [9, ['lea', 'nina', 'paul']])
+  assert.equal(pendant.parAssaut.get(gagnante[0].id)!.enAttente, 3)
+  // À minuit, gagnée : le coup tombe en double, le tir groupé du jour par-dessus, sur l'ennemi le plus fort du front —
+  // la règle même du lieu, sans ouverture —, et les parts de chacun vont là-bas.
+  const apres = etatDeLaSaison(saison(), [...veille, ...matin, ...gagnante], a(3, 1), b)
+  const menee = apres.batailles[0]
+  assert.equal(menee.issue, 'gagnee')
+  assert.equal(menee.territoire, 'irlande', 'la bataille garde son lieu')
+  const cible = menee.tombeSur!
+  assert.ok(cible && cible !== 'irlande', `le coup est tombé sur ${cible}`)
+  const avant = pendant.territoires.get(cible)!
+  assert.ok([...pendant.territoires.values()].filter(e => e.auFront && !e.libere).every(e => e.emprise <= avant.emprise), 'l’ennemi le plus fort du front')
+  assert.equal(menee.tombe, 3 * (3 * 2 * 1.25))
+  assert.deepEqual(apres.parAssaut.get(gagnante[0].id), { base: 3, bonus: 3, reussi: 0, tirGroupe: 1.5, enAttente: 0, tombe: 7.5 })
+  assert.equal(apres.reprisSur.get(cible)?.get('lea'), 7.5)
+  const fait = apres.evenements.find(e => e.sorte === 'bataille-gagnee')
+  assert.deepEqual(fait && fait.sorte === 'bataille-gagnee' && [fait.territoire, fait.tombeSur], ['irlande', cible])
+  // Tenue, deux charges seulement : tout tombe tel quel, sur la même cible.
+  const tenue = etatDeLaSaison(saison(), [...veille, ...matin, ...gagnante.slice(0, 2)], a(3, 1), b)
+  assert.deepEqual([tenue.batailles[0].issue, tenue.batailles[0].tombeSur, tenue.batailles[0].tombe], ['tenue', cible, 2 * 3 * 1.25])
+  // Une bataille dont le lieu tient le soir : rien de neuf, pas de `tombeSur`.
+  const ordinaire = etatDeLaSaison(saison(), [...veille, ...gagnante], a(3, 1), b)
+  assert.equal('tombeSur' in ordinaire.batailles[0], false)
+})
+
+test('le lieu libéré et plus aucun front : le coup de la bataille se perd, sans rien casser', () => {
+  // Toute la carte à une d'emprise : le jour de la bataille, on libère tout ce qui est au front, jusqu'au vaisseau.
+  const s = saison({ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 })
+  const b = [bataille(2, { 1: 3 })]
+  const assauts: AssautLu[] = []
+  let t = a(2, 8)
+  for (let tour = 0; tour < 40; tour++) {
+    const fronts = [...etatDeLaSaison(s, assauts, t, b).territoires.values()].filter(e => e.auFront && !e.libere)
+    if (fronts.length === 0) break
+    // Un bastion ne cède qu'à son escouade : trois résistants qui y réussissent leur assaut.
+    for (const e of fronts) for (const qui of territoire(e.cle)!.bastion ? ['hugo', 'ines', 'theo'] : ['hugo']) assauts.push(assaut(qui, e.cle, (t += MINUTE * 12), reussi(), { front: territoire(e.cle)!.fronts[0] }))
+  }
+  const libre = etatDeLaSaison(s, assauts, t + HEURE, b)
+  assert.equal([...libre.territoires.values()].filter(e => !e.libere).length, 0, 'plus aucun front')
+  const charges = ['lea', 'nina', 'paul'].map((qui, i) => charge(qui, 'irlande', t + (i + 1) * HEURE, justes(3)))
+  const apres = etatDeLaSaison(s, [...assauts, ...charges], a(3, 1), b)
+  const menee = apres.batailles[0]
+  assert.deepEqual([menee.territoire, menee.justes, menee.issue, menee.tombeSur, menee.tombe], ['irlande', 9, 'gagnee', null, 0])
+  assert.equal(apres.parAssaut.get(charges[0].id)!.enAttente, 0)
+  assert.equal(apres.parAssaut.get(charges[0].id)!.tombe, 0)
+})
+
 test('la charge d’hier ne fait pas la bataille d’aujourd’hui, ni une charge sur un autre thème ou un autre lieu', () => {
   const veille = ['lea', 'nina', 'paul'].map((qui, i) => assaut(qui, 'espagne', a(1, 10 + i), fausses(1)))
   const b = [bataille(2, { 1: 3 }), bataille(3, { 1: 3 })]

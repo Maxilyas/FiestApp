@@ -700,6 +700,10 @@ function DenouementDeLaBataille({ d, onFini }: { d: DenouementVu; onFini: () => 
             {d.tombe >= 0.5 && <span className="sr-only">{`, ${emprise(Math.round(d.tombe))} d’emprise reprise d’un coup`}</span>}
             .
           </p>
+          {/* Son lieu tombé dans la journée : le coup est allé à l'ennemi le plus fort du front — une ligne, seulement alors. */}
+          {d.tombeSur !== undefined && (
+            <p className="small">{d.tombeSur ? `Le coup est tombé sur ${dansUnePhrase(nomDe(d.tombeSur))}.` : 'Plus aucun front : le coup s’est perdu.'}</p>
+          )}
           {d.presents.length > 0 && (
             <ul className="inv-denouement-presents" aria-label="Ceux qui ont mené leur charge">
               {d.presents.map(r => (
@@ -1568,12 +1572,12 @@ function FaitDArmes({ e, moi, maintenant, sansQuand = false }: { e: EvenementVu;
     case 'bataille-gagnee':
       icone = 'swords'
       // Ceux qu'elle nomme sont ceux qui ont mené leur charge (le 14 décembre 2026) : ce sont elles qui sont tombées.
-      texte = <b>{`${laBatailleDe(e.territoire)} : gagnée ! Leurs charges sont tombées ${tombeAuBonus(e.bonus)}`}</b>
+      texte = <b>{`${laBatailleDe(e.territoire)} : gagnée ! Leurs charges sont tombées ${tombeAuBonus(e.bonus)}${e.tombeSur ? ` sur ${dansUnePhrase(nomDe(e.tombeSur))}` : ''}`}</b>
       break
     case 'bataille-tenue':
       // Jamais « la bataille de Léa est perdue » : ce sont les Amnésiens qui ont tenu.
       icone = 'shield'
-      texte = `Les Amnésiens ont tenu ${dansUnePhrase(nomDe(e.territoire))}`
+      texte = `Les Amnésiens ont tenu ${dansUnePhrase(nomDe(e.territoire))}${e.tombeSur ? ` · le coup est tombé sur ${dansUnePhrase(nomDe(e.tombeSur))}` : ''}`
       break
     case 'vaisseau-ouvert':
       icone = 'sparkles'
@@ -2112,7 +2116,7 @@ function FicheDuTerritoire(props: PropsDeLaFiche) {
         {!x || !t ? (
           <p className="small muted">La base des résistants : d’ici partent tous les assauts. Les Amnésiens ne l’ont jamais prise.</p>
         ) : t.libere ? (
-          <TerritoireLibre vue={props.vue} t={t} />
+          <TerritoireLibre vue={props.vue} t={t} busy={props.busy} erreur={props.erreur} onLancer={props.onLancer} />
         ) : (
           <CorpsDuTerritoire {...props} infos={infos} onInfos={setInfos} />
         )}
@@ -2121,10 +2125,33 @@ function FicheDuTerritoire(props: PropsDeLaFiche) {
   )
 }
 
-/** Un territoire libre : le dernier coup, et qui l'a repris. */
-function TerritoireLibre({ vue, t }: { vue: VueDeLInvasion; t: TerritoireVu }) {
+/**
+ * Un territoire libre : le dernier coup, et qui l'a repris. Le lieu de la bataille libéré dans la journée (le 15 décembre
+ * 2026) offre encore la charge, tant qu'elle reste à mener ou à reprendre : la bataille continue jusqu'à minuit, et son
+ * coup tombera sur l'ennemi le plus fort du front — une ligne et le bouton, rien d'autre de neuf.
+ */
+function TerritoireLibre({ vue, t, busy, erreur, onLancer }: { vue: VueDeLInvasion; t: TerritoireVu; busy: boolean; erreur: string; onLancer: PropsDeLaFiche['onLancer'] }) {
+  const bataille = batailleSur(vue, t.cle)
+  const enRoute = vue.enCours?.question && vue.enCours.charge && vue.enCours.territoire === t.cle
+  const charge = bataille && (enRoute || vue.charge?.etat === 'a-mener') ? bataille : null
   return (
     <section className="inv-libere">
+      {charge && (
+        <>
+          <p className="small">La bataille continue jusqu’à minuit : son coup tombera sur le front le plus tenu.</p>
+          {erreur && (
+            <p className="error" role="alert">
+              {erreur}
+            </p>
+          )}
+          <SousLePouce>
+            <button type="button" className="btn btn-primary btn-big btn-block" aria-disabled={busy || undefined} onClick={() => !busy && onLancer(t.cle, charge.sujet)}>
+              <Icon name={enRoute ? 'play' : 'swords'} />
+              {enRoute ? 'Reprendre la charge' : 'Mener la charge'}
+            </button>
+          </SousLePouce>
+        </>
+      )}
       <p className="small">
         {'Le dernier coup est venu de '}
         {t.libere?.dernier ? (

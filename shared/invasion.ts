@@ -843,8 +843,8 @@ export type EvenementDeLaSaison =
   /** La bataille du jour, à minuit : son lieu, son thème et son Général (null : l'ouverture, ou un profil parti). */
   | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: string | null; tiree?: true }
   /** Gagnée, à minuit : ceux qui y étaient. Perdue, « Les Amnésiens ont tenu » — jamais le nom de qui l'a proposée. */
-  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[]; bonus: number }
-  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: readonly string[]; bonus: number; tombeSur?: string | null }
+  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string; tombeSur?: string | null }
 
 /** Une bataille de la saison, telle que le pli l'a menée : son lieu, sa jauge, son issue. */
 export interface BatailleMenee {
@@ -867,6 +867,12 @@ export interface BatailleMenee {
   tombe: number
   bonus: number
   issue: 'en-cours' | 'gagnee' | 'tenue' | 'sans-lieu'
+  /**
+   * Où le coup est tombé à minuit quand ce n'est pas son lieu (le 15 décembre 2026) : le lieu libéré dans la journée par
+   * les assauts ordinaires, le coup va à l'ennemi le plus fort du front à cet instant ; null : plus aucun front, le coup
+   * s'est perdu. Absent : sur son lieu, ou pas encore dénouée.
+   */
+  tombeSur?: string | null
 }
 
 export interface EtatDeLaSaison {
@@ -1039,16 +1045,18 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
 
   // Ce qui tombe : le tir groupé du jour de la réponse s'y ajoute s'il est
   // déjà là ; sinon on le note, il s'ajoutera quand le troisième viendra.
-  const tomber = (c: Contribution, le: number, enPlus = 0) => {
-    const e = etats.get(c.territoire)!
+  // `sur` : où le coup tombe, quand ce n'est pas là où il a été porté — une charge dont le lieu est tombé dans la
+  // journée (`denouer`). Le tir groupé reste celui du jour où il a été porté.
+  const tomber = (c: Contribution, le: number, enPlus = 0, sur = c.territoire) => {
+    const e = etats.get(sur)!
     if (e.libere) return
     const d = detail(c.assaut)
-    const jour = jourDu(e, c.jour)
+    const jour = jourDu(etats.get(c.territoire)!, c.jour)
     const valeur = valeurDe(c) + enPlus
     d.bonus += enPlus
     const groupe = jour.groupe ? valeur * (TIR_GROUPE - 1) : 0
     d.tirGroupe += groupe
-    if (!jour.groupe) jour.tombeAvant.set(c.assaut, (jour.tombeAvant.get(c.assaut) ?? 0) + valeur)
+    if (!jour.groupe && sur === c.territoire) jour.tombeAvant.set(c.assaut, (jour.tombeAvant.get(c.assaut) ?? 0) + valeur)
     retirer(e, c.assaut, c.qui, valeur + groupe, le)
   }
 
@@ -1089,7 +1097,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   // Le lieu d'une bataille, à minuit : celui de l'ouverture, s'il est au front ; sinon un bastion du front — le plus
   // tenu —, sinon le territoire du front qui garde le plus d'emprise. À égalité, l'ordre de la carte. Le vaisseau-mère,
   // ouvert, est un bastion : les batailles de la fin s'y livrent.
-  const lieuDeLaBataille = (b: BatailleLue): string | null => {
+  const lieuDeLaBataille = (b: Pick<BatailleLue, 'territoire'>): string | null => {
     if (b.territoire && auFront(b.territoire)) return b.territoire
     const fronts = TERRITOIRES.filter(x => auFront(x.cle))
     const bastions = fronts.filter(x => x.bastion)
@@ -1130,15 +1138,22 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     const gagnee = m.justes >= m.objectif && m.resistants.length >= RESISTANTS_D_UNE_BATAILLE
     m.issue = gagnee ? 'gagnee' : 'tenue'
     m.enAttente = 0
-    const avant = etats.get(lieu)!.emprise
-    evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants, bonus: m.bonus } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet })
+    // Le lieu libéré dans la journée par les assauts ordinaires (le 15 décembre 2026) : le coup tombe sur l'ennemi le
+    // plus fort du front à cet instant — la règle même du lieu, sans ouverture ; plus aucun front, il se perd. Les parts
+    // de chacun vont où il tombe (`retirer`) ; la bataille garde son lieu.
+    const cible = etats.get(lieu)!.libere ? lieuDeLaBataille({ territoire: null }) : lieu
+    if (cible !== lieu) m.tombeSur = cible
+    const ailleurs = cible !== lieu ? { tombeSur: cible } : {}
+    evenements.push(gagnee ? { sorte: 'bataille-gagnee', le, jour: m.jour, territoire: lieu, sujet: m.sujet, quis: m.resistants, bonus: m.bonus, ...ailleurs } : { sorte: 'bataille-tenue', le, jour: m.jour, territoire: lieu, sujet: m.sujet, ...ailleurs })
+    const avant = cible ? etats.get(cible)!.emprise : 0
     for (const c of s.contributions) {
       detail(c.assaut).enAttente -= valeurDe(c)
+      if (!cible) continue
       const fort = 1 + c.bonus / c.base
-      tomber(c, le, gagnee ? c.base * Math.max(0, m.bonus - fort) : 0)
+      tomber(c, le, gagnee ? c.base * Math.max(0, m.bonus - fort) : 0, cible)
     }
     // Lu sur l'emprise elle-même : ce qui déborde d'un territoire tombé d'un coup ne compte pas.
-    m.tombe = avant - etats.get(lieu)!.emprise
+    m.tombe = cible ? avant - etats.get(cible)!.emprise : 0
   }
 
   // Le prochain minuit où une bataille se dénoue ou s'ouvre : les escouades n'échoient pas par-dessus — sans quoi une
@@ -1214,10 +1229,11 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
     if (deLaBataille && !b!.chargeurs.includes(a.qui)) b!.chargeurs.push(a.qui)
 
     if (!r.juste) continue
-    // La jauge compte chaque bonne réponse d'une charge, même si son lieu est tombé entre-temps sous les assauts
-    // ordinaires — qui y tombent tout de suite, désormais : chacun a fait sa part, ce qui déborde se perd à minuit.
+    // La bataille continue jusqu'à minuit même si son lieu est tombé dans la journée sous les assauts ordinaires — qui
+    // y tombent tout de suite, désormais : la jauge compte chaque bonne réponse d'une charge, et ce qu'elle reprend
+    // attend minuit, qui le fera tomber sur l'ennemi le plus fort du front (`denouer`).
     if (deLaBataille) b!.menee.justes += 1
-    if (!auFront(a.territoire)) continue
+    if (!deLaBataille && !auFront(a.territoire)) continue
     const justes = (justesDe.get(a.id) ?? 0) + 1
     justesDe.set(a.id, justes)
     const base = DEGATS[r.niveau]
@@ -1585,6 +1601,8 @@ export interface DenouementVu {
   tiree: boolean
   presents: ResistantVu[]
   autres: number
+  /** Son lieu tombé dans la journée : où le coup est tombé à minuit (`BatailleMenee.tombeSur`) ; null, il s'est perdu. */
+  tombeSur?: string | null
 }
 
 /** Ceux qui étaient à la bataille, nommés sur la carte du dénouement ; les autres se comptent. */
@@ -1667,8 +1685,8 @@ export type EvenementVu =
   | { sorte: 'vaisseau-ouvert'; le: number }
   | { sorte: 'butin'; le: number; objet: ObjetDuButin }
   | { sorte: 'bataille'; le: number; jour: string; territoire: string; sujet: string; general: ResistantVu | null; tiree?: true }
-  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[]; bonus: number }
-  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string }
+  | { sorte: 'bataille-gagnee'; le: number; jour: string; territoire: string; sujet: string; quis: ResistantVu[]; bonus: number; tombeSur?: string | null }
+  | { sorte: 'bataille-tenue'; le: number; jour: string; territoire: string; sujet: string; tombeSur?: string | null }
 
 /** La chronique de la saison en vue (`GET /api/campagne/invasion/chronique`) : ses faits d'armes, du plus récent au plus ancien. */
 export interface ChroniqueDeLaSaison {

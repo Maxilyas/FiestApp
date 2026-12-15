@@ -863,6 +863,7 @@ export class InvasionStore {
         tiree: hier.tiree,
         presents: presents.map(carte.vu),
         autres: hier.resistants.length - presents.length,
+        ...(hier.tombeSur !== undefined && { tombeSur: hier.tombeSur }),
       },
       demain: this.voteDeDemain(s, etat, assauts, profileId, maintenant),
       plaque: !ouverte && close?.id === s.id && close.plaque ? await this.plaqueVue(close.plaque, etat, profileId) : null,

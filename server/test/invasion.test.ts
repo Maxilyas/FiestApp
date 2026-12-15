@@ -1009,6 +1009,40 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
   }
 })
 
+// Le lieu de la bataille libéré dans la journée (le 15 décembre 2026) : depuis la charge, les assauts ordinaires y tombent
+// tout de suite, et il peut tomber avant minuit. La bataille continue : la charge reste offerte et acceptée, la jauge
+// compte, et le coup tombera à minuit sur l'ennemi le plus fort du front.
+test('le lieu de la bataille libéré dans la journée : la charge reste à mener, acceptée, et sa jauge compte', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const hugo = await inscrireProfil(banc.url, 'hugo', 'Hugo', '🐻')
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 20 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
+    horloge.t = a(1, 9)
+    const vue = async (cookie: string) => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', cookie)).corps
+    // Hugo libère l'Italie de ses assauts ordinaires.
+    for (let k = 0; k < 3 && !territoireDe(await vue(hugo), 'italie').libere; k++) await jouer(banc, hugo, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'italie' }, hugo)).corps)
+    const apresLui = await vue(lea)
+    assert.ok(territoireDe(apresLui, 'italie').libere, 'l’Italie est libre avant midi')
+    assert.equal(apresLui.bataille?.territoire, 'italie', 'la bataille garde son lieu')
+    assert.deepEqual(apresLui.charge, { etat: 'a-mener', justes: 0 })
+    // Sa charge part quand même, et sa jauge compte.
+    const depart = await poster<AssautVu & { error?: string }>(banc, '/api/campagne/invasion/charge', { territoire: 'italie' }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    await jouer(banc, lea, depart.corps, [0, 1, 2])
+    const menee = await vue(lea)
+    assert.deepEqual(menee.charge, { etat: 'menee', justes: 0 })
+    const seconde = await poster<AssautVu & { error?: string }>(banc, '/api/campagne/invasion/charge', { territoire: 'italie' }, hugo)
+    assert.equal(seconde.status, 200, JSON.stringify(seconde.corps))
+    await jouer(banc, hugo, seconde.corps, [6, 7, 8])
+    assert.equal((await vue(hugo)).bataille?.justes, 6)
+  } finally {
+    await banc.close()
+  }
+})
+
 // La carte gardée ne traverse jamais un minuit de Paris (la relecture du 13 décembre 2026) : gardée trente secondes, la
 // bataille d'hier restait en cours le lendemain sans bataille, son front accepté, son dénouement tu.
 test('la carte gardée ne traverse pas minuit : la bataille d’hier se dénoue, son front se refuse aussitôt', async () => {

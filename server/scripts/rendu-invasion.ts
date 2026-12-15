@@ -1014,6 +1014,24 @@ try {
     await malik.page.waitForTimeout(1300)
     await attendreLeGeste(malik.page, 'Mener la charge', 'Malik, ses assauts faits')
     await mesurerLaFiche(malik.page, 'la Chine, ses assauts faits, la charge à mener', 380)
+    // Le lieu tombé dans la journée sous les assauts ordinaires (le 15 décembre 2026) : sa fiche de territoire libre offre
+    // encore la charge. Aucune saison d'essai ne libère la Chine ce jour-là : la réponse du serveur retouchée.
+    const retoucher = async (route: any) => {
+      const reponse = await route.fetch()
+      const vraie = await reponse.json()
+      const territoires = vraie.territoires.map((t: any) => (t.cle === 'chine' ? { ...t, emprise: 0, libere: { le: vraie.maintenant - 3_600_000, dernier: null, par: 4 } } : t))
+      await route.fulfill({ response: reponse, json: { ...vraie, territoires } })
+    }
+    await malik.page.route('**/api/campagne/invasion', retoucher)
+    await ouvrirLInvasion(malik.page)
+    await malik.page.waitForSelector('.inv-bord-bataille')
+    await malik.page.click('.inv-bord-bataille')
+    await malik.page.waitForSelector('.inv-fiche .inv-libere')
+    await malik.page.waitForTimeout(1300)
+    const libre = String((await malik.page.textContent('.inv-fiche .inv-libere')) ?? '')
+    if (!libre.includes('Mener la charge') || !libre.includes('front le plus tenu')) throw new Error(`le lieu libéré dans la journée doit offrir la charge — lu « ${libre} »`)
+    await photo(malik.page, '51-lieu-libre-charge')
+    await malik.page.unroute('**/api/campagne/invasion', retoucher)
     await malik.ctx.close()
   }
   // Ses deux autres assauts du jour, ailleurs — la charge n'en était pas un — : plus rien de gratuit, la fiche de la

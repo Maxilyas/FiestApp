@@ -21,10 +21,11 @@ Seuls les écrans de la bataille et de la charge sont gardés ici ; le script ph
 | `38-bord-reprendre-la-charge.png` | La charge laissée en route : « Reprendre la charge », jusqu'à minuit |
 | `38-lendemain-sans-reprise.png` | Le lendemain : la charge d'hier est finie, plus rien à reprendre |
 | `35-fronts-bataille.png`, `36-chronique-bataille.png`, `39-denouement-gagnee.png` | La liste des fronts, la chronique et le dénouement : ceux qui y étaient sont ceux qui ont chargé |
+| `51-lieu-libre-charge.png` | Le lieu de la bataille libéré dans la journée (le 15 décembre 2026) : sa fiche de territoire libre offre encore la charge, le coup tombera sur le front le plus tenu (la réponse du serveur retouchée) |
 | `02-tuto-5.png` | L'image 5 du tutoriel : « La veille, votez son thème ; le jour venu, menez votre charge » |
 | `30-vote-demain.png`, `40-accueil-bataille.png` | La feuille du vote et l'annonce de l'accueil |
 
 Le script sort en erreur si la fiche défile ou dépasse 380 px, si l'achat est proposé à la place d'une charge
 gratuite, si « Reprendre » paraît pour la charge d'hier, si la tête de la charge porte un total ou perd ses vies, si sa
-fin propose « Relancer », et si la ligne de la bataille perd le point d'or de la charge qui reste ; les gardes du signal
+fin propose « Relancer », si la fiche du lieu libéré n'offre plus la charge, et si la ligne de la bataille perd le point d'or de la charge qui reste ; les gardes du signal
 du vote passent toujours — le point de la charge a sa classe à lui (`.inv-pastille-de-la-charge`).

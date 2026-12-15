@@ -570,8 +570,17 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   vaisseau ouvert est un bastion. Ce jour-là, **seules les charges font la
   bataille** (`EnBataille`, `chargeurs`) : une charge (`AssautLu.charge`) sur
   son lieu et son thème, ce jour-là, attend minuit, et la jauge compte ses
-  bonnes réponses — même si le lieu est tombé entre-temps sous les assauts
-  ordinaires : ce qui déborde se perd à minuit ; ceux qui y étaient
+  bonnes réponses. **Le lieu tombé dans la journée** sous les assauts
+  ordinaires (le 15 décembre 2026 — avant la charge, tout y attendait, il ne
+  tombait jamais en journée) : la bataille continue jusqu'à minuit — la
+  charge reste offerte, acceptée et comptée (`deLaBataille` passe avant
+  `auFront`), la fiche du territoire libre la propose (`TerritoireLibre`) —,
+  et à minuit le coup tombe sur l'ennemi le plus fort du front à cet
+  instant, la règle même du lieu sans ouverture (`lieuDeLaBataille({
+  territoire: null })`), ses parts là-bas (`tomber(…, sur)`, le tir groupé
+  du jour où il a été porté) ; plus aucun front, il se perd. La bataille
+  garde son lieu ; `BatailleMenee.tombeSur` dit où il est tombé (null :
+  perdu), et le dénouement et la chronique le disent en une ligne ; ceux qui y étaient
   (`resistants`) sont ceux qui ont mené leur charge, même sans une bonne
   réponse. **Un assaut ordinaire sur son lieu est ordinaire** : il tombe tout
   de suite, ne compte pas à la jauge, ne prend pas le ×2 ; sur un bastion,
