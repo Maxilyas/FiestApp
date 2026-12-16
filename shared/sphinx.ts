@@ -33,7 +33,7 @@ export const VISITE_CLOSE: readonly EtatDeLaVisite[] = ['resolue', 'perdue', 'ab
  * surgit qu'une fois par visite, ensuite il s'épingle (le retour du
  * propriétaire du 24 novembre 2026).
  */
-export const GESTES_DU_SPHINX = ['surgir', 'ecouter', 'plus-tard', 'repondre', 'chat'] as const
+export const GESTES_DU_SPHINX = ['surgir', 'ecouter', 'plus-tard', 'repondre', 'chat', 'voir'] as const
 export type GesteDuSphinx = (typeof GESTES_DU_SPHINX)[number]
 
 /**
@@ -346,6 +346,14 @@ export interface EnigmeDeLaManche {
   neuve?: true
   /** Sienne : ses essais qui restent. */
   essaisRestants?: number
+  /**
+   * Sienne, trouvée par un autre membre : sa réponse ne lui est pas dite — il la cherche lui-même, avec les essais qui
+   * lui restent, ou la voit quand il veut (`voir`), sans limite (le choix du propriétaire du 16 décembre 2026). À la page
+   * qui le dit (`chercher`) ; une page d'avant reçoit la réponse comme avant.
+   */
+  aChercher?: true
+  /** Sienne, trouvée par un autre membre, puis par lui à son tour. */
+  aSonTour?: true
   /** Ce que ses membres ont tenté, la plus récente d'abord. */
   tentatives: TentativeDuSphinx[]
   /** Le livre d'où elle vient ; sa page et son lien seulement avec sa solution. */
@@ -393,7 +401,11 @@ export interface PieceDevoilee {
  * énigme changée faute de réponse — sa réponse, et la nouvelle —, la manche finie, et le mot qu'elle lui souffle.
  */
 export type AnnonceDeLaManche =
-  | { sorte: 'trouvee'; manche: number; enigme: number; piece: PieceDevoilee; resolues: number }
+  /**
+   * Son énigme trouvée par un autre membre : sa réponse (`piece`) ; ou, à une page qui sait la lui faire chercher,
+   * `aChercher` et rien de sa réponse — `avantToi` s'il ne l'avait jamais vue (le Sphinx ne la lui avait pas montrée).
+   */
+  | { sorte: 'trouvee'; manche: number; enigme: number; piece?: PieceDevoilee; resolues: number; aChercher?: true; avantToi?: true }
   | { sorte: 'changee'; manche: number; ancienne: PieceDevoilee; nouvelle?: number }
   | { sorte: 'fin'; manche: number; issue: 'resolue' | 'abandonnee'; mot?: { index: number; texte: string; divin: { key: string; nom: string } } }
 
@@ -408,6 +420,12 @@ export interface VerdictDeLaManche {
   parUnAutre?: true
   /** Son mot était le dernier qui manquait à tous : avec lui, la phrase est retrouvée. */
   retrouvee?: true
+  /** Juste, sur une énigme qu'un autre membre avait trouvée : il l'a trouvée à son tour — rien de plus ne se gagne. */
+  aSonTour?: true
+  /** Une énigme cherchée d'une manche close, dans l'album : telle qu'elle est après le geste, sa réponse une fois finie. */
+  cherchee?: EnigmeAChercher
+  /** Après un geste de l'album : ses énigmes encore à chercher des manches closes. */
+  aChercher?: EnigmeAChercher[]
   /** La manche du moment, s'il en est : écouter la fin d'une manche d'avant se fait aussi sans elle. */
   manche?: MancheDuSphinx
   /** Ce qu'il reste à lui dire. */
@@ -443,6 +461,19 @@ export interface EnigmeARattraper {
   numero?: string
   solution?: string
   cle?: string
+}
+
+/**
+ * Une énigme d'une manche close qu'un autre membre a trouvée et qu'il cherche encore (le choix du propriétaire du
+ * 16 décembre 2026, « sans limite ») : l'album la garde, sous la phrase du Divin dont sa manche a soufflé le mot.
+ * `ouverte` tant qu'il la cherche ; `resolue`, trouvée à son tour ; `perdue`, ses essais finis ou sa réponse demandée.
+ */
+export interface EnigmeAChercher extends EnigmeARattraper {
+  manche: number
+  /** Ce que le geste redit (`enigme`). */
+  id: number
+  /** Le Divin sous la phrase duquel l'album la range : celui dont sa manche a soufflé le mot, sinon celui du moment. */
+  divin: { key: string; nom: string }
 }
 
 /** Les trois énigmes d'une manche qu'il rattrape, telles qu'il les a laissées. */
@@ -499,6 +530,8 @@ export interface SphinxOuvert {
   annonces?: AnnonceDeLaManche[]
   /** Les manches résolues dont il n'a pas le mot, de la plus ancienne à la dernière : l'album les rattrape. */
   rattrapages?: RattrapageDuSphinx[]
+  /** Ses énigmes à chercher des manches closes — trouvées par un autre membre — : l'album les garde, sans limite. */
+  aChercher?: EnigmeAChercher[]
   /** La phrase du Divin du moment ; null quand tous les Divins sont dévoilés — leur phrase reconstituée, ou descendus. */
   phrase: PhraseDuSphinx | null
   /**

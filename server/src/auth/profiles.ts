@@ -141,7 +141,7 @@ import {
 } from '../../../shared/matieres'
 import { lireLesVus, type VusDeLaLoge } from '../../../shared/piecesDeLaLoge'
 import { gainsDesMissions, lireLaMission, RANG_DES_TROIS, type Mission } from '../../../shared/missions'
-import { ENIGMES_PAR_MANCHE, type EtatDeLaVisite } from '../../../shared/sphinx'
+import { ENIGMES_PAR_MANCHE, ESSAIS_PAR_HABITUE, type EtatDeLaVisite } from '../../../shared/sphinx'
 import {
   jourDeLaManche,
   jourDeLaPart,
@@ -953,6 +953,39 @@ const LECTURE_DES_MANCHES_RESOLUES = `SELECT rang, divin, mot FROM sphinx_manche
 
 /** Le jour des inscrits du dernier tirage du soir : une ligne par la clé, lue avec la manche du moment, dans son lot. */
 const LECTURE_DU_DERNIER_TIRAGE = `SELECT MAX(jour) AS jour FROM sphinx_tirages`
+
+/** Une énigme qu'un autre membre a trouvée et qu'il cherche encore, dans une manche close : l'album la garde. */
+export interface EnigmeAChercherLue {
+  id: number
+  manche: number
+  place: number
+  enigme: string
+  essais: number
+  /** Le Divin dont sa manche a soufflé le mot ; null, une manche close sans mot. */
+  divin: string | null
+}
+
+/**
+ * Ses énigmes à chercher dans les manches closes (le choix du propriétaire du 16 décembre 2026, « sans limite ») :
+ * trouvées par un autre membre, sa part encore telle que la bonne réponse l'a laissée, un essai au moins
+ * (`saPartApresUnAutre`). Ses parts par la clé de la table (`part:` à `part;`), leur énigme par la sienne — son
+ * identifiant est au bout du jour, `part:12:1201`. Tant que la manche est ouverte, c'est son tableau qui les montre.
+ */
+function lectureDesEnigmesAChercher(profileId: string): InStatement {
+  return {
+    sql: `SELECT e.id, e.manche, e.place, e.enigme, s.essais, m.divin
+            FROM profile_sphinx s
+            JOIN sphinx_manche_enigmes e ON e.id = CAST(substr(s.jour, instr(substr(s.jour, 6), ':') + 6) AS INTEGER)
+            JOIN sphinx_manches m ON m.rang = e.manche
+           WHERE s.profile_id = ? AND s.jour >= 'part:' AND s.jour < 'part;'
+             AND s.etat = 'resolue' AND s.essais < ? AND e.issue = 'resolue' AND e.par <> ? AND m.close_le IS NOT NULL
+           ORDER BY e.manche, e.place`,
+    args: [profileId, ESSAIS_PAR_HABITUE, profileId],
+  }
+}
+
+const enigmesAChercherLues = (rows: readonly Row[]): EnigmeAChercherLue[] =>
+  rows.map(r => ({ id: Number(r.id), manche: Number(r.manche), place: Number(r.place), enigme: String(r.enigme), essais: Number(r.essais ?? 0), divin: nulOuTexte(r.divin) }))
 
 const nulOuNombre = (x: unknown): number | null => (x === null || x === undefined ? null : Number(x))
 const nulOuTexte = (x: unknown): string | null => (x === null || x === undefined ? null : String(x))
@@ -3148,9 +3181,16 @@ export class ProfileStore {
   // et la campagne.
 
   /** Ce que la visite du Sphinx lit de son profil, d'un lot : ses visites, et ses soirées depuis un instant (ses jours joués). */
-  async lecturesDuSphinx(profileId: string, debut: number): Promise<{ lignes: LigneDuSphinx[]; soirees: LuPourLesMissions['soirees'] }> {
-    const [visites, soirees] = await this.client.batch([lectureDuSphinx(profileId), lectureDesSoireesDepuis(profileId, debut)], 'read')
-    return { lignes: lignesDuSphinxLues(visites.rows), soirees: soireesLues(soirees.rows) }
+  async lecturesDuSphinx(
+    profileId: string,
+    debut: number,
+  ): Promise<{ lignes: LigneDuSphinx[]; soirees: LuPourLesMissions['soirees']; aChercher: EnigmeAChercherLue[] }> {
+    // Ses énigmes à chercher des manches closes, dans le même lot : pas un aller-retour de plus pour l'album.
+    const [visites, soirees, aChercher] = await this.client.batch(
+      [lectureDuSphinx(profileId), lectureDesSoireesDepuis(profileId, debut), lectureDesEnigmesAChercher(profileId)],
+      'read',
+    )
+    return { lignes: lignesDuSphinxLues(visites.rows), soirees: soireesLues(soirees.rows), aChercher: enigmesAChercherLues(aChercher.rows) }
   }
 
   /** Ses visites seules : un geste n'a pas besoin de ses jours joués. */
@@ -3467,6 +3507,65 @@ export class ProfileStore {
       args: [apres.essais, JSON.stringify(apres.tentatives), profileId, jourDeLaPart(part.rang, part.id), avant.essais, avant.tentatives, part.id],
     })
     return res.rowsAffected > 0
+  }
+
+  /**
+   * Sa part d'une énigme de manche, telle que la base la garde, avec l'énigme et sa manche : ce qu'une réponse après
+   * coup ou « Voir la réponse » lit avant d'écrire — une manche close, l'album, comme celle du moment. Un lot.
+   */
+  async saPartDUneEnigmeDuSphinx(
+    profileId: string,
+    id: number,
+  ): Promise<{ enigme: EnigmeLue | null; manche: MancheLue | null; part: { etat: string; essais: number; tentatives: TentativeLue[] } | null }> {
+    const rang = Math.floor(id / 100)
+    const [e, m, s] = await this.client.batch(
+      [
+        { sql: 'SELECT id, manche, place, generation, enigme, recue, recue_le, close_le, issue, par FROM sphinx_manche_enigmes WHERE id = ?', args: [id] },
+        { sql: 'SELECT rang, ouverte, ouverte_le, close_le, issue, divin, mot FROM sphinx_manches WHERE rang = ?', args: [rang] },
+        { sql: 'SELECT etat, essais, reponses FROM profile_sphinx WHERE profile_id = ? AND jour = ?', args: [profileId, jourDeLaPart(rang, id)] },
+      ],
+      'read',
+    )
+    const enigme = e.rows[0] ? enigmeDeLaMancheLue(e.rows[0]) : null
+    const ligne = s.rows[0]
+    let reponses: unknown = []
+    try {
+      reponses = JSON.parse(String(ligne?.reponses ?? '[]'))
+    } catch {
+      // Illisibles, ses tentatives se taisent, comme dans la manche du moment.
+    }
+    return {
+      enigme: enigme && enigme.manche === rang ? enigme : null,
+      manche: m.rows[0] ? mancheLue(m.rows[0]) : null,
+      part: ligne ? { etat: String(ligne.etat), essais: Number(ligne.essais ?? 0), tentatives: lireLesTentatives(reponses) } : null,
+    }
+  }
+
+  /**
+   * Ce qu'une réponse après coup, ou « Voir la réponse », fait de sa part d'une énigme qu'un autre membre a trouvée (le
+   * choix du propriétaire du 16 décembre 2026) — si elle est encore telle qu'il l'a lue, et l'énigme trouvée par un
+   * autre : deux gestes croisés n'en font jamais un troisième. Ni `ecoutee_le`, ni rien de la manche : elle compte déjà.
+   * Rend s'il a écrit, et ses énigmes encore à chercher des manches closes, du même lot.
+   */
+  async chercherApresUnAutreDuSphinx(
+    profileId: string,
+    part: { rang: number; id: number },
+    avant: { etat: string; essais: number; tentatives: number },
+    apres: { etat: string; essais: number; tentatives: readonly TentativeLue[] },
+  ): Promise<{ ecrit: boolean; aChercher: EnigmeAChercherLue[] }> {
+    const [res, aChercher] = await this.client.batch(
+      [
+        {
+          sql: `UPDATE profile_sphinx SET etat = ?, essais = ?, reponses = ?
+                 WHERE profile_id = ? AND jour = ? AND etat = ? AND essais = ? AND json_array_length(reponses) = ?
+                   AND EXISTS (SELECT 1 FROM sphinx_manche_enigmes WHERE id = ? AND issue = 'resolue' AND par <> ?)`,
+          args: [apres.etat, apres.essais, JSON.stringify(apres.tentatives), profileId, jourDeLaPart(part.rang, part.id), avant.etat, avant.essais, avant.tentatives, part.id, profileId],
+        },
+        lectureDesEnigmesAChercher(profileId),
+      ],
+      'write',
+    )
+    return { ecrit: res.rowsAffected > 0, aChercher: enigmesAChercherLues(aChercher.rows) }
   }
 
   /**

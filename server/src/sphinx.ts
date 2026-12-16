@@ -56,7 +56,9 @@ export function mountSphinx(app: Express, deps: DepsDesRoutesDuSphinx) {
       const profil = await profilDe(req, res)
       if (!profil) return
       const fermee = sphinxFermePour(deps, req)
-      res.json(fermee ? { fermee } : await deps.sphinx.lire(profil.id))
+      // `?chercher` : la page sait faire chercher une énigme qu'un autre membre a trouvée (le 16 décembre 2026) ; une page
+      // d'avant, qui ne le dit pas, reçoit sa réponse comme avant.
+      res.json(fermee ? { fermee } : await deps.sphinx.lire(profil.id, req.query.chercher !== undefined))
     }),
   )
 

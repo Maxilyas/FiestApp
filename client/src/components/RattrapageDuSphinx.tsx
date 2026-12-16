@@ -4,7 +4,15 @@ import { Icon } from './Icon'
 import { Feuille } from './Pieces'
 import { IMAGES } from './legendaires-peints'
 import { duNom, espacesFines } from '../format'
-import { ESSAIS_DU_SPHINX, type EnigmeARattraper, type RattrapageDuSphinx, type VerdictDuRattrapage, type VueDuRattrapage } from '../../../shared/sphinx'
+import {
+  ESSAIS_DU_SPHINX,
+  type EnigmeAChercher,
+  type EnigmeARattraper,
+  type RattrapageDuSphinx,
+  type VerdictDeLaManche,
+  type VerdictDuRattrapage,
+  type VueDuRattrapage,
+} from '../../../shared/sphinx'
 
 // Le rattrapage, dans l'album (le choix du propriétaire du 13 décembre 2026 :
 // « un truc subtil, qui se trouve par exemple dans la collection et en
@@ -64,23 +72,31 @@ const PHRASE_DU_VERDICT: Record<NonNullable<VerdictDuRattrapage['verdict']>, str
 
 const essais = (n: number) => (n > 1 ? `Encore ${n} essais` : n === 1 ? 'Encore un essai' : 'Plus d’essai')
 
-/** Une énigme d'une manche manquée : ses vers, puis son champ, ou sa réponse une fois close. Sans état : la feuille le tient. */
+/**
+ * Une énigme d'une manche manquée — ou à chercher, qu'un autre a trouvée : ses vers, puis son champ, ou sa réponse une
+ * fois close. Sans état : la feuille le tient. `onVoir`, « Voir la réponse » sous son champ (une énigme à chercher).
+ */
 export function EnigmeDuRattrapage({
   e,
   reponse,
   onReponse,
   onRepondre,
+  onVoir,
   dit,
   enCours,
+  cle = String(e.place),
 }: {
   e: EnigmeARattraper
   reponse: string
   onReponse: (texte: string) => void
   onRepondre: () => void
+  onVoir?: () => void
   dit?: string
   enCours: boolean
+  /** Ce qui la nomme dans la page : sa place, ou — deux manches pouvant donner la même — son identifiant. */
+  cle?: string
 }) {
-  const id = `rattrapage-enigme-${e.place}`
+  const id = `rattrapage-enigme-${cle}`
   const envoyer = (ev: FormEvent) => {
     ev.preventDefault()
     if (reponse.trim() && !enCours) onRepondre()
@@ -127,7 +143,118 @@ export function EnigmeDuRattrapage({
         {dit && <b>{dit} </b>}
         {e.etat === 'ouverte' && <span className="muted">{essais(e.essaisRestants)}</span>}
       </p>
+      {e.etat === 'ouverte' && onVoir && (
+        <button type="button" className="link-btn rattrapage-voir" disabled={enCours} onClick={onVoir}>
+          Voir la réponse
+        </button>
+      )}
     </section>
+  )
+}
+
+// ── Les énigmes à chercher ─────────────────────────────────────────────────
+//
+// Le choix du propriétaire du 16 décembre 2026 : « quelqu'un qui résout une
+// énigme laisse la personne avec elle sans avoir pu réfléchir ». Une énigme
+// qu'un autre membre a trouvée ne lui dit plus sa réponse : il la cherche, sans
+// limite — sur le tableau tant que la manche est ouverte, ici ensuite, sous la
+// phrase du Divin dont sa manche a soufflé le mot, à côté du rattrapage.
+
+/** Ce que dit la ligne : son énigme qui l'attend, et pourquoi — une ligne chacun, comme celle du rattrapage. */
+export function ceQueDitLAChercher(n: number): { attend: string; pourquoi: string; dit: string } {
+  return n > 1
+    ? { attend: `${n} énigmes t’attendent`, pourquoi: 'trouvées par d’autres, à toi de les chercher', dit: `${n} de tes énigmes du Sphinx, trouvées par d’autres membres, t’attendent : les chercher` }
+    : { attend: 'Ton énigme t’attend', pourquoi: 'trouvée par un autre, à toi de la chercher', dit: 'Ton énigme du Sphinx, trouvée par un autre membre, t’attend : la chercher' }
+}
+
+/** La ligne sous la phrase : le médaillon, deux mots, un chevron. Rien à chercher : rien. */
+export function AChercherDeLaPhrase({ enigmes, onOuvrir }: { enigmes: readonly EnigmeAChercher[]; onOuvrir: () => void }) {
+  if (enigmes.length === 0) return null
+  const dit = ceQueDitLAChercher(enigmes.length)
+  return (
+    <button type="button" className="rattrapage-ligne a-chercher-ligne" aria-haspopup="dialog" aria-label={dit.dit} onClick={onOuvrir}>
+      {MEDAILLON && <img className="rattrapage-medaillon" src={MEDAILLON} alt="" decoding="async" draggable={false} />}
+      <span className="rattrapage-texte">
+        <span>{espacesFines(dit.attend)}</span>
+        <b>{espacesFines(dit.pourquoi)}</b>
+      </span>
+      <Icon name="chevron-right" />
+    </button>
+  )
+}
+
+/** Ce que le Sphinx dit d'une réponse à une énigme qu'un autre a trouvée, sous son champ. */
+const PHRASE_A_SON_TOUR: Record<NonNullable<VerdictDeLaManche['verdict']>, string> = {
+  juste: 'Juste ! Trouvée, toi aussi.',
+  faux: 'Ce n’est pas ça.',
+  brulant: 'Tu brûles… Celle-là ne coûte rien.',
+}
+
+/**
+ * La feuille de ses énigmes à chercher, telles qu'il les a ouvertes : chacune son champ et « Voir la réponse » ; la
+ * réponse vient sous ses vers une fois trouvée, perdue ou demandée — elle reste dans la feuille, et l'album la retire de
+ * sa ligne (`onVerdict`). Jamais de focus d'office : le clavier cacherait les vers.
+ */
+export function FeuilleAChercher({
+  enigmes: auDepart,
+  onFermer,
+  onVerdict,
+}: {
+  enigmes: readonly EnigmeAChercher[]
+  onFermer: () => void
+  onVerdict: (aChercher: EnigmeAChercher[]) => void
+}) {
+  const [enigmes, setEnigmes] = useState<EnigmeAChercher[]>(() => [...auDepart])
+  const [erreur, setErreur] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const [reponses, setReponses] = useState<Record<number, string>>({})
+  const [dits, setDits] = useState<Record<number, string>>({})
+  const geste = (id: number, quoi: 'repondre' | 'voir') => {
+    setErreur('')
+    setEnCours(true)
+    api.joueur
+      .gesteDeLaManche(quoi, id, quoi === 'repondre' ? (reponses[id] ?? '') : undefined)
+      .then(v => {
+        const apres = v.cherchee
+        if (apres) setEnigmes(es => es.map(e => (e.id === id ? apres : e)))
+        if (v.aChercher) onVerdict(v.aChercher)
+        const dit = v.verdict ? (v.dejaDite ? 'Tu l’as déjà dit : celle-là ne coûte rien.' : PHRASE_A_SON_TOUR[v.verdict]) : ''
+        setDits(d => ({ ...d, [id]: dit }))
+        if (v.verdict === 'faux' || v.verdict === 'juste') setReponses(r => ({ ...r, [id]: '' }))
+      })
+      .catch(e => setErreur(motifDe(e)))
+      .finally(() => setEnCours(false))
+  }
+  return (
+    <Feuille titre={enigmes.length > 1 ? 'Tes énigmes à chercher' : 'Ton énigme à chercher'} onFermer={onFermer} className="feuille-rattrapage">
+      {erreur && (
+        <p className="error small" role="alert">
+          {erreur}
+        </p>
+      )}
+      <p className="muted small a-chercher-intro">
+        {espacesFines(
+          enigmes.length > 1
+            ? 'D’autres membres les ont trouvées avant toi : à toi de les chercher, à ton rythme — ou de voir leur réponse.'
+            : 'Un autre membre l’a trouvée avant toi : à toi de la chercher, à ton rythme — ou de voir sa réponse.',
+        )}
+      </p>
+      <div className="rattrapage-enigmes">
+        {enigmes.map(e => (
+          <EnigmeDuRattrapage
+            key={e.id}
+            cle={String(e.id)}
+            e={e}
+            reponse={reponses[e.id] ?? ''}
+            onReponse={t => setReponses(r => ({ ...r, [e.id]: t }))}
+            onRepondre={() => geste(e.id, 'repondre')}
+            onVoir={() => geste(e.id, 'voir')}
+            dit={dits[e.id]}
+            enCours={enCours}
+          />
+        ))}
+      </div>
+    </Feuille>
   )
 }
 

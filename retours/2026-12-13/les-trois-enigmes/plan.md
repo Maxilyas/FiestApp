@@ -235,6 +235,12 @@ comme côté écrans, et le trait de l'album.
   et les devinettes de Rolland (1877) deviennent un lot de contenu, des
   devinettes plus simples. La décision : « Deux faciles et une moyenne par
   manche » (`docs/architecture/decisions.md`).
+- **Trouvée par un autre, on la cherche soi-même** (le 16 décembre 2026, « quelqu'un
+  qui résout une énigme laisse la personne avec elle sans avoir pu
+  réfléchir », puis « Sans limite » et « Ce qu'il lui reste ») : la bonne
+  réponse d'un membre compte pour la manche, sa réponse attend les autres —
+  la chercher avec leurs essais, ou la voir, sur le tableau puis dans
+  l'album. La décision : « Trouvée par un autre, on la cherche soi-même ».
 - **Une difficile de temps en temps** (le 14 décembre 2026, « je veux que ça
   soit rarement », puis « 1/6 » et « Il l'annonce ») : à l'ouverture d'une
   manche, une chance sur six qu'une difficile prenne la place de la moyenne,

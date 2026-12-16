@@ -1,15 +1,26 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { SERVEUR } from '../racine'
-import { LIGNES_A_PART_DU_SPHINX, estDesTroisEnigmes, type DescenteDUnDivin, type LigneDuSphinx, type PoseDeLaManche, type ProfileStore, type TrouveurDuSphinx } from '../auth/profiles'
+import {
+  LIGNES_A_PART_DU_SPHINX,
+  estDesTroisEnigmes,
+  type DescenteDUnDivin,
+  type EnigmeAChercherLue,
+  type LigneDuSphinx,
+  type PoseDeLaManche,
+  type ProfileStore,
+  type TrouveurDuSphinx,
+} from '../auth/profiles'
 import type { CampagneStore } from './campagne'
 import type { JourStore } from './jour'
 import { legendeDe } from './divins'
 import {
+  APRES_UN_AUTRE,
   TROIS_ENIGMES_EN_LIGNE,
   avancer,
   avecUneDifficile,
   changeeLe,
+  chercherApresUnAutre,
   choisirLesEnigmesDeLaManche,
   choisirUneRemplacante,
   courantes,
@@ -19,6 +30,7 @@ import {
   echeanceDe,
   estEnCours,
   jourDeLaManche,
+  jourDeLaPart,
   jourDuCandidat,
   jourDuRattrapage,
   manchesManquees,
@@ -28,6 +40,7 @@ import {
   ouvrirLaManche,
   placesOuvertes,
   resoluesDe,
+  saPartApresUnAutre,
   tirageDeLaDifficile,
   tirageDu,
   tirerLesPlaces,
@@ -54,6 +67,7 @@ import {
   ESSAIS_PAR_HABITUE,
   GESTES_DU_RATTRAPAGE,
   type AnnonceDeLaManche,
+  type EnigmeAChercher,
   type EnigmeARattraper,
   type EnigmeDeLaManche,
   type GesteDuRattrapage,
@@ -908,6 +922,8 @@ export interface DepsDuSphinx {
     ProfileStore,
     | 'lecturesDuSphinx'
     | 'visitesDuSphinx'
+    | 'saPartDUneEnigmeDuSphinx'
+    | 'chercherApresUnAutreDuSphinx'
     | 'poserUneVisiteDuSphinx'
     | 'ecrireUnGesteDuSphinx'
     | 'motsDuSphinx'
@@ -990,6 +1006,9 @@ export interface RefusDuSphinx {
   refus: 400 | 404 | 409 | 429
   error: string
 }
+
+/** Ce qu'un geste sur la manche dit de lui-même, avant la manche, les annonces et la phrase que le verdict y ajoute. */
+type VerdictBrut = Pick<VerdictDeLaManche, 'verdict' | 'dejaDite' | 'parUnAutre' | 'retrouvee' | 'aSonTour'>
 
 /** Le premier instant d'un jour de Paris : midi en temps universel tombe toujours dans le même jour de Paris. */
 function minuitDuJour(jour: string): number {
@@ -1630,7 +1649,7 @@ export class Sphinx {
    * ses réponses acceptées. Les fiches de tous d'un aller-retour au plus (`byIds`), nommées par `nomsAffiches`
    * (invariant 17).
    */
-  private async vueDeLaManche(profileId: string, amis: ReadonlySet<string>, lignes: readonly LigneDuSphinx[]): Promise<MancheDuSphinx | undefined> {
+  private async vueDeLaManche(profileId: string, amis: ReadonlySet<string>, lignes: readonly LigneDuSphinx[], chercher = false): Promise<MancheDuSphinx | undefined> {
     const etat = this.manche?.etat
     const m = etat?.manche
     if (!etat || !m || !etat.parts.some(p => p.profileId === profileId)) return undefined
@@ -1657,8 +1676,11 @@ export class Sphinx {
       const membres = membresDe(etat.parts, e.id).sort((a, b) => Number(amis.has(b.profileId)) - Number(amis.has(a.profileId)) || a.recueLe - b.recueLe)
       const sienne = membres.find(p => p.profileId === profileId)
       const etatDeLEnigme = e.issue ?? 'ouverte'
+      // Trouvée par un autre membre, à la page qui sait la lui faire chercher (`chercher`) : sa réponse attend qu'il la
+      // trouve à son tour, ou la demande (le choix du propriétaire du 16 décembre 2026). Une page d'avant la reçoit.
+      const apres = chercher && sienne ? saPartApresUnAutre(e, profileId, lignes.find(l => l.jour === jourDeLaPart(e.manche, e.id))) : null
       // Sa réponse à ses membres, close : trouvée, changée, ou la manche finie sans elle.
-      const devoilee = sienne && (e.issue !== null || close) ? this.devoiler(piece) : null
+      const devoilee = sienne && (e.issue !== null || close) && apres !== 'a-chercher' ? this.devoiler(piece) : null
       const echeance = echeanceDe(e)
       const tentatives: TentativeDuSphinx[] = membres
         .flatMap(p => {
@@ -1682,6 +1704,8 @@ export class Sphinx {
           ...(sienne && { sienne: true as const }),
           ...(sienne && sienne.ecouteeLe === null && e.issue === null && !close && { neuve: true as const }),
           ...(sienne && { essaisRestants: Math.max(0, ESSAIS_PAR_HABITUE - sienne.essais) }),
+          ...(apres === 'a-chercher' && { aChercher: true as const }),
+          ...(apres === 'trouvee' && { aSonTour: true as const }),
           tentatives,
           source: devoilee ? devoilee.source : { recueil: recueilDe(piece) },
           ...(devoilee && { numero: devoilee.numero, solution: devoilee.solution, ...(devoilee.cle && { cle: devoilee.cle }) }),
@@ -1704,7 +1728,7 @@ export class Sphinx {
   }
 
   /** Ce que le Sphinx a à lui dire, tel que la page le reçoit : les réponses des énigmes closes, ses mots. */
-  private annoncesDe(profileId: string, lignes: readonly LigneDuSphinx[]): AnnonceDeLaManche[] {
+  private annoncesDe(profileId: string, lignes: readonly LigneDuSphinx[], chercher = false): AnnonceDeLaManche[] {
     const etat = this.manche?.etat
     if (!etat) return []
     return this.nouvelles(profileId, etat, lignes).flatMap((n): AnnonceDeLaManche[] => {
@@ -1715,7 +1739,15 @@ export class Sphinx {
       }
       const piece = this.enigme(n.enigme.enigme)
       if (!piece) return []
-      if (n.sorte === 'trouvee') return [{ sorte: 'trouvee', manche: n.enigme.manche, enigme: n.enigme.id, piece: this.devoiler(piece), resolues: resoluesDe(etat) }]
+      if (n.sorte === 'trouvee') {
+        const base = { sorte: 'trouvee' as const, manche: n.enigme.manche, enigme: n.enigme.id, resolues: resoluesDe(etat) }
+        // À chercher : rien de sa réponse — et s'il ne l'avait jamais entendue, le Sphinx le lui dit (`avantToi`).
+        if (chercher && saPartApresUnAutre(n.enigme, profileId, lignes.find(l => l.jour === jourDeLaPart(n.enigme.manche, n.enigme.id))) === 'a-chercher') {
+          const part = etat.parts.find(p => p.profileId === profileId && p.enigme === n.enigme.id)
+          return [{ ...base, aChercher: true, ...(part?.ecouteeLe === null && { avantToi: true as const }) }]
+        }
+        return [{ ...base, piece: this.devoiler(piece) }]
+      }
       const suivante = etat.enigmes.find(x => x.place === n.enigme.place && x.generation === n.enigme.generation + 1)
       return [{ sorte: 'changee', manche: n.enigme.manche, ancienne: this.devoiler(piece), ...(suivante && { nouvelle: suivante.id }) }]
     })
@@ -1730,13 +1762,16 @@ export class Sphinx {
    * écriture de la manche à la fois (`#manche`), derrière la sienne : deux bonnes réponses au même instant n'en closent
    * qu'une, et la troisième énigme ne se résout qu'une fois.
    */
-  private gesteDeLaManche(profileId: string, corps: { geste: GesteDuSphinx; enigme: number; reponse?: string }): Promise<VerdictDeLaManche | RefusDuSphinx> {
+  private gesteDeLaManche(profileId: string, corps: { geste: GesteDuSphinx; enigme: number; reponse?: string; chercher: boolean }): Promise<VerdictDeLaManche | RefusDuSphinx> {
     return this.unALaFois(profileId, () =>
       this.unALaFois('#manche', async (): Promise<VerdictDeLaManche | RefusDuSphinx> => {
         await this.pret()
         const maintenant = this.deps.maintenant()
-        const fin = (verdict: Pick<VerdictDeLaManche, 'verdict' | 'dejaDite' | 'parUnAutre' | 'retrouvee'>) => this.verdictDeLaManche(profileId, corps.geste, verdict)
+        const fin = (verdict: VerdictBrut, enPlus: Pick<VerdictDeLaManche, 'cherchee' | 'aChercher'> = {}) =>
+          this.verdictDeLaManche(profileId, corps.geste, verdict, corps.chercher, enPlus)
         if (corps.geste === 'chat') return { refus: 400, error: 'Cette énigme est à vous : le Sphinx la change de lui-même au bout de trois jours.' }
+        // Voir la réponse d'une énigme qu'un autre membre a trouvée — de la manche du moment, ou d'une close, dans l'album.
+        if (corps.geste === 'voir') return this.chercherApres(profileId, corps, maintenant, fin)
         if (corps.geste === 'surgir') return fin({})
         if (corps.geste !== 'repondre') {
           await this.deps.profiles.entendreLaMancheDuSphinx(profileId, maintenant)
@@ -1750,9 +1785,13 @@ export class Sphinx {
         if (dues.aChanger || dues.aAbandonner) await this.ecrireLaPose(profileId, dues)
         const etat = this.manche!.etat
         const e = etat.enigmes.find(x => x.id === corps.enigme)
+        // Une énigme d'une manche close, qu'un autre membre a trouvée : il la cherche encore, dans l'album.
+        if (!e && corps.chercher) return this.chercherApres(profileId, corps, maintenant, fin)
         if (!e) return { refus: 409, error: 'Cette énigme n’est plus celle du Sphinx : recharge la page.' }
         const sienne = etat.parts.find(p => p.profileId === profileId && p.enigme === e.id)
         if (!sienne) return { refus: 409, error: 'Ce n’est pas ton énigme : seuls ses membres y répondent. Tu peux les aider.' }
+        // Trouvée par un autre : sa réponse à lui ne compte plus pour la manche — il la cherche pour lui, à la page qui le sait.
+        if (e.issue === 'resolue' && corps.chercher) return this.chercherApres(profileId, corps, maintenant, fin)
         if (e.issue === 'resolue') return { refus: 409, error: 'Cette énigme est déjà trouvée : recharge la page.' }
         if (etat.manche?.closeLe !== null || !estEnCours(e, etat.parts, maintenant)) return { refus: 409, error: 'Le Sphinx a changé cette énigme : recharge la page.' }
         if (sienne.essais >= ESSAIS_PAR_HABITUE) return { refus: 409, error: 'Tu as donné tes trois réponses : les autres membres peuvent encore la trouver.' }
@@ -1783,6 +1822,102 @@ export class Sphinx {
         return fin({ verdict })
       }),
     )
+  }
+
+  /**
+   * Une énigme qu'un autre membre a trouvée (le choix du propriétaire du 16 décembre 2026) : sa réponse après coup, ou
+   * « Voir la réponse ». Sa part se lit de la base avec l'énigme et sa manche — celle du moment comme une close, que
+   * l'album garde —, et ne s'écrit que si elle est encore telle qu'il l'a lue. Juste, il l'a trouvée à son tour ;
+   * fausse, un essai de moins, la troisième la perd ; une réponse qui brûle, ou déjà tentée par lui ou par un autre
+   * membre, ne coûte rien. Rien de la manche ne bouge : elle compte déjà. Une énigme déjà vue se redemande sans refus.
+   */
+  private async chercherApres(
+    profileId: string,
+    corps: { geste: GesteDuSphinx; enigme: number; reponse?: string },
+    maintenant: number,
+    fin: (verdict: VerdictBrut, enPlus?: Pick<VerdictDeLaManche, 'cherchee' | 'aChercher'>) => Promise<VerdictDeLaManche>,
+  ): Promise<VerdictDeLaManche | RefusDuSphinx> {
+    const lu = await this.deps.profiles.saPartDUneEnigmeDuSphinx(profileId, corps.enigme)
+    const { enigme: e, part } = lu
+    if (!e) return { refus: 409, error: 'Cette énigme n’est plus celle du Sphinx : recharge la page.' }
+    if (!part) return { refus: 409, error: 'Ce n’est pas ton énigme : seuls ses membres y répondent. Tu peux les aider.' }
+    const piece = this.enigme(e.enigme)
+    if (!piece) return { refus: 404, error: 'Cette énigme n’est plus dans le livre du Sphinx : recharge la page.' }
+    const close = lu.manche !== null && lu.manche.closeLe !== null
+    const divin = lu.manche?.divin ?? null
+    const ou = saPartApresUnAutre(e, profileId, part)
+    if (ou !== 'a-chercher') {
+      // Déjà vue, trouvée ou perdue : la redemander ne coûte rien, sa réponse se dit.
+      if (corps.geste === 'voir' && ou !== null) return fin({}, close ? { cherchee: this.enigmeCherchee(e, piece, part.essais, ou, divin) } : {})
+      return { refus: 409, error: 'Cette énigme est déjà trouvée : recharge la page.' }
+    }
+    let verdict: 'juste' | 'faux' | 'brulant' | undefined
+    let apres: { etat: string; essais: number; tentatives: TentativeLue[] }
+    if (corps.geste === 'voir') apres = { etat: APRES_UN_AUTRE.vue, essais: part.essais, tentatives: part.tentatives }
+    else {
+      const lue = lireLaReponse(piece, corps.reponse ?? '')
+      if ('refus' in lue) return { refus: 400, error: lue.refus }
+      verdict = jugerLaReponse(piece, lue.lue)
+      if (verdict !== 'juste') {
+        // Déjà tentée — par lui, ou par un autre membre de la manche du moment : redite, elle ne coûte rien.
+        const gardee = this.manche?.etat
+        const courante = gardee && gardee.manche?.rang === e.manche ? gardee.parts : []
+        const deja = dejaTentee(courante, e.id, lue.lue) ?? part.tentatives.find((t: TentativeLue) => t.lue === lue.lue)
+        if (deja) return fin({ verdict: deja.verdict, dejaDite: true })
+      }
+      const tentative: TentativeLue | undefined =
+        verdict === 'juste' ? undefined : { texte: tronquer(corps.reponse ?? '', REPONSE_MAX).trim(), lue: lue.lue, verdict, le: maintenant }
+      apres = chercherApresUnAutre(part, verdict, tentative)
+    }
+    const { ecrit, aChercher } = await this.deps.profiles.chercherApresUnAutreDuSphinx(
+      profileId,
+      { rang: e.manche, id: e.id },
+      { etat: part.etat, essais: part.essais, tentatives: part.tentatives.length },
+      apres,
+    )
+    if (!ecrit) return { refus: 409, error: 'Le Sphinx a déjà entendu ce geste : recharge la page.' }
+    this.retoucher(p => (p.profileId === profileId && p.enigme === e.id ? { ...p, essais: apres.essais, tentatives: apres.tentatives } : p))
+    const ouApres = saPartApresUnAutre(e, profileId, apres) ?? 'perdue'
+    return fin(
+      { ...(verdict && { verdict }), ...(verdict === 'juste' && { aSonTour: true as const }) },
+      close ? { cherchee: this.enigmeCherchee(e, piece, apres.essais, ouApres, divin), aChercher: this.enigmesAChercher(aChercher) } : {},
+    )
+  }
+
+  /**
+   * Une énigme à chercher d'une manche close, telle que l'album la montre : sa réponse une fois finie — trouvée à son
+   * tour, perdue ou vue —, rangée sous le Divin dont sa manche a soufflé le mot, sinon celui du moment.
+   */
+  private enigmeCherchee(
+    e: Pick<EnigmeLue, 'id' | 'manche' | 'place'>,
+    piece: Enigme,
+    essais: number,
+    ou: 'a-chercher' | 'trouvee' | 'perdue' | 'vue',
+    divin: string | null,
+  ): EnigmeAChercher {
+    const etat = ou === 'a-chercher' ? 'ouverte' : ou === 'trouvee' ? 'resolue' : 'perdue'
+    const devoilee = etat === 'ouverte' ? null : this.devoiler(piece)
+    const sousLui = divin || this.moment() || ''
+    return {
+      manche: e.manche,
+      id: e.id,
+      place: e.place + 1,
+      etat,
+      sorte: piece.sorte === 'charade' ? 'charade' : 'enigme',
+      vers: piece.vers,
+      essaisRestants: Math.max(0, ESSAIS_PAR_HABITUE - essais),
+      divin: { key: sousLui, nom: leDivin(sousLui)?.nom ?? '' },
+      source: devoilee ? devoilee.source : { recueil: recueilDe(piece) },
+      ...(devoilee && { numero: devoilee.numero, solution: devoilee.solution, ...(devoilee.cle && { cle: devoilee.cle }) }),
+    }
+  }
+
+  /** Ses énigmes à chercher des manches closes, lues de la base (`lectureDesEnigmesAChercher`) : une pièce partie se tait. */
+  private enigmesAChercher(lues: readonly EnigmeAChercherLue[]): EnigmeAChercher[] {
+    return lues.flatMap(l => {
+      const piece = this.enigme(l.enigme)
+      return piece ? [this.enigmeCherchee(l, piece, l.essais, 'a-chercher', l.divin)] : []
+    })
   }
 
   // ── Le rattrapage, dans l'album ──────────────────────────────────────────
@@ -1947,7 +2082,7 @@ export class Sphinx {
     e: EnigmeLue,
     sienne: PartDUnMembre,
     maintenant: number,
-    fin: (v: Pick<VerdictDeLaManche, 'verdict' | 'parUnAutre' | 'retrouvee'>) => Promise<VerdictDeLaManche>,
+    fin: (v: VerdictBrut) => Promise<VerdictDeLaManche>,
   ): Promise<VerdictDeLaManche> {
     const etat = this.manche!.etat
     const derniere = courantes(etat.enigmes).every(x => x.id === e.id || x.issue === 'resolue')
@@ -1998,14 +2133,16 @@ export class Sphinx {
   private async verdictDeLaManche(
     profileId: string,
     geste: GesteDuSphinx,
-    verdict: Pick<VerdictDeLaManche, 'verdict' | 'dejaDite' | 'parUnAutre' | 'retrouvee'>,
+    verdict: VerdictBrut,
+    chercher = false,
+    enPlus: Pick<VerdictDeLaManche, 'cherchee' | 'aChercher'> = {},
   ): Promise<VerdictDeLaManche> {
     const [lignes, amis] = await Promise.all([this.deps.profiles.visitesDuSphinx(profileId), this.deps.campagne.amisDe(profileId).catch((): string[] => [])])
-    const manche = await this.vueDeLaManche(profileId, new Set(amis), lignes)
+    const manche = await this.vueDeLaManche(profileId, new Set(amis), lignes, chercher)
     const porte = new Set(this.deps.profiles.divinsOf(profileId))
     const cle = manche?.divin.key || this.moment()
     const phrase = cle ? this.phraseDe(cle, lignes, porte) : null
-    return { accuse: true, geste, ...verdict, ...(manche && { manche }), annonces: this.annoncesDe(profileId, lignes), phrase }
+    return { accuse: true, geste, ...verdict, ...(manche && { manche }), annonces: this.annoncesDe(profileId, lignes, chercher), phrase, ...enPlus }
   }
 
   /**
@@ -2014,7 +2151,7 @@ export class Sphinx {
    * du moment telle qu'il la voit, et les phrases reconstituées. Pour tout
    * profil, habitué ou non : l'album la montre à chacun.
    */
-  lire(profileId: string): Promise<SphinxOuvert> {
+  lire(profileId: string, chercher = false): Promise<SphinxOuvert> {
     return this.unALaFois(profileId, async () => {
       const { profiles, jour, campagne } = this.deps
       const aujourdhui = jourDe(this.deps.maintenant())
@@ -2022,7 +2159,7 @@ export class Sphinx {
       const debut = minuitDuJour(depuis)
       // Ses amis, de front avec le reste — ils passent en tête de ceux à qui demander. Une lecture qui tombe ne coûte que
       // leur ordre : la liste reste.
-      const [{ lignes, soirees }, { coffresDuMois: _, ...duJour }, deCampagne, amis] = await Promise.all([
+      const [{ lignes, soirees, aChercher: aChercherLues }, { coffresDuMois: _, ...duJour }, deCampagne, amis] = await Promise.all([
         profiles.lecturesDuSphinx(profileId, debut),
         jour.activiteDepuis(profileId, depuis),
         campagne.activiteDepuis(profileId, debut),
@@ -2037,9 +2174,11 @@ export class Sphinx {
       // Chaque phrase dit à qui demander ses mots, en aperçu : la page du Sphinx, que l'album lit — un verdict ne le redit pas.
       const [[phrase, ...reconstituees], manche] = await Promise.all([
         this.avecQui([vue.phrase, ...vue.reconstituees], profileId, new Set(amis)),
-        this.troisEnigmes ? this.vueDeLaManche(profileId, new Set(amis), siennes) : undefined,
+        this.troisEnigmes ? this.vueDeLaManche(profileId, new Set(amis), siennes, chercher) : undefined,
       ])
-      const annonces = this.troisEnigmes ? this.annoncesDe(profileId, siennes) : []
+      const annonces = this.troisEnigmes ? this.annoncesDe(profileId, siennes, chercher) : []
+      // Ses énigmes à chercher des manches closes, à la page qui sait les lui faire chercher : l'album les garde.
+      const aChercher = this.troisEnigmes && chercher ? this.enigmesAChercher(aChercherLues) : []
       const rattrapages = this.troisEnigmes ? this.rattrapagesDe(siennes, new Set(this.deps.profiles.divinsOf(profileId))) : []
       return {
         habitue: estHabitue(jours),
@@ -2049,6 +2188,7 @@ export class Sphinx {
         ...(manche && { manche }),
         ...(annonces.length > 0 && { annonces }),
         ...(rattrapages.length > 0 && { rattrapages }),
+        ...(aChercher.length > 0 && { aChercher }),
         phrase,
         reconstituees: reconstituees.flatMap(r => r ?? []),
       }
@@ -2237,14 +2377,18 @@ export class Sphinx {
    * range sous lui.
    */
   geste(profileId: string, brut: unknown): Promise<VerdictDuSphinx | VerdictDeLaManche | RefusDuSphinx> {
-    const corps = (brut ?? {}) as { geste?: unknown; reponse?: unknown; enigme?: unknown }
+    const corps = (brut ?? {}) as { geste?: unknown; reponse?: unknown; enigme?: unknown; chercher?: unknown }
     if (!(GESTES_DU_SPHINX as readonly unknown[]).includes(corps.geste)) {
       return Promise.resolve({ refus: 400, error: 'Le Sphinx ne comprend pas ce geste : recharge la page.' })
     }
     const geste = corps.geste as GesteDuSphinx
     const reponse = typeof corps.reponse === 'string' ? tronquer(corps.reponse, REPONSE_MAX) : undefined
-    // Un geste sur la manche dit laquelle de ses énigmes (son identifiant) : une page d'avant, qui ne le dit pas, joue sa visite.
-    if (this.troisEnigmes && Number.isInteger(corps.enigme)) return this.gesteDeLaManche(profileId, { geste, enigme: corps.enigme as number, reponse })
+    // Un geste sur la manche dit laquelle de ses énigmes (son identifiant) : une page d'avant, qui ne le dit pas, joue sa
+    // visite. Une page qui sait faire chercher une énigme trouvée par un autre le dit (`chercher`) ; une d'avant, non.
+    if (this.troisEnigmes && Number.isInteger(corps.enigme)) {
+      return this.gesteDeLaManche(profileId, { geste, enigme: corps.enigme as number, reponse, chercher: corps.chercher === true })
+    }
+    if (geste === 'voir') return Promise.resolve({ refus: 400, error: 'Le Sphinx ne comprend pas ce geste : recharge la page.' })
     return this.unALaFois(profileId, async (): Promise<VerdictDuSphinx | RefusDuSphinx> => {
       const maintenant = this.deps.maintenant()
       const aujourdhui = jourDe(maintenant)
