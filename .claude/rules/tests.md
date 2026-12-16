@@ -77,6 +77,14 @@ paths:
   trace désormais jusqu'à huit Filets promis (soixante cartes au plus), ce
   qui la rend aussi plus sévère : une seule promesse tombait par hasard dans
   les catégories permises une fois sur six.
+- **Ce qui a tourné se relève en route, pas à la réponse** : la sonde des
+  gels oublie une tâche finie depuis plus de cinq secondes
+  (`FINIES_GARDEES_MS`, `core/gels.ts`), et sur la CI, plus lente, le
+  premier départ d'une série durait davantage — « campagne · ce qu'il a
+  vu », fini dès son début, n'y était plus quand l'épreuve relisait ce qui
+  avait tourné (la tranche 3/4, le 16 décembre 2026). `pendantLe`
+  (`gels-nommes.test.ts`) relève toutes les 50 ms pendant le geste ; une
+  mémoire de la sonde ramenée à 200 ms rejoue l'échec d'avant.
 - **Un script qui écrit ne sort pas par `process.exit()`** : vers un tuyau,
   ce qu'il venait d'écrire n'était pas toujours parti — sous la charge, la
   liste de `tests.mjs --liste` s'arrêtait une fois sur trois au milieu, code
