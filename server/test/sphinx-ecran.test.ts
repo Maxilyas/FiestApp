@@ -829,3 +829,46 @@ test('le rattrapage : une ligne discrète sous la phrase, jamais sur un trait ; 
   assert.match(perdue, /La réponse : « La lune »[\s\S]*La-lune[\s\S]*Plus d’essai : voici sa réponse\./)
   assert.ok(!perdue.includes('<input'), 'close, plus de champ')
 })
+
+// Le choix du propriétaire du 16 décembre 2026 : « quelqu'un qui résout une énigme laisse la personne avec elle sans
+// avoir pu réfléchir ». Trouvée par un autre, sa réponse ne se dit plus d'office : la chercher, ou la voir.
+test('trouvée par un autre : « À chercher » sur sa carte, son champ et « Voir la réponse » sous ses vers, le choix du Sphinx — et l’album qui la garde', async () => {
+  const aChercher = enigmeDeLaManche({ sienne: true, etat: 'resolue', aChercher: true, essaisRestants: 2 })
+  const manche = { rang: 4, etat: 'ouverte', resolues: 1, divin: { key: 'dv:osiris', nom: 'Osiris' }, enigmes: [aChercher] }
+  const tableau = blancs(await rendu('components/Sphinx.tsx', 'TableauDeLaManche', { manche }))
+  assert.match(tableau, /class="sx-carte sx-sienne sx-a-chercher"[\s\S]*Ton énigme[\s\S]*À chercher/)
+  assert.ok(!tableau.includes('Résolue'), 'pas encore pour lui')
+  const parchemin = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: aChercher, champ: true, onVoir: () => {} }))
+  assert.match(parchemin, /Ton binôme l’a trouvée\. À toi de la chercher\./)
+  assert.match(parchemin, /id="sx-reponse-manche"/)
+  assert.match(parchemin, /class="sx-plus-tard"[^>]*>Plus tard<\/button><button type="button" class="sx-voir">Voir la réponse<\/button>/)
+  assert.ok(!parchemin.includes('C’était'), 'rien de sa réponse')
+  assert.ok(!/autofocus/i.test(parchemin), 'le clavier ne monte pas de lui-même')
+  // Trouvée à son tour : sa réponse, dite autrement.
+  const aSonTour = blancs(await rendu('components/Sphinx.tsx', 'ParcheminDeLaManche', { enigme: enigmeDeLaManche({ sienne: true, etat: 'resolue', aSonTour: true, solution: 'La lune' }) }))
+  assert.match(aSonTour, /Trouvée, toi aussi : « La lune »/)
+  // Le Sphinx : l'annonce sans sa réponse offre le choix — et ce qu'il a choisi de chercher se joue après les nouvelles.
+  const source = lire('client/src/components/Sphinx.tsx')
+  const nouvelles = source.slice(source.indexOf('const direLesNouvelles = async'), source.indexOf('/** La manche dite, rien de plus à jouer'))
+  assert.match(nouvelles, /if \(a\.piece\) await dire\(moi, DIT\.trouvee\([\s\S]*DIT\.trouveeAChercher\(binome, !!a\.avantToi\)[\s\S]*\['chercher', 'La chercher moi-même'\],\s*\['voir', 'Voir la réponse'\]/)
+  const scenario = source.slice(source.indexOf('const laManche = async'), source.indexOf('// Le scénario : joué une fois'))
+  assert.match(scenario, /if \(ensuite !== null\) return jouerSaManche\(moi, ensuite\)/)
+  assert.match(scenario, /\['oui', 'La chercher'\],\s*\['voir', 'Voir la réponse'\],\s*\['non', 'Plus tard'\]/, 'revenu par l’épingle')
+  // La page le dit au serveur, à chaque lecture et chaque geste : une page d'avant, qui ne le dit pas, reçoit la réponse.
+  const lApi = lire('client/src/api.ts')
+  assert.match(lApi, /sphinx: \(\) => req<LeSphinx>\('\/api\/joueur\/sphinx\?chercher'\)/)
+  assert.match(lApi, /\{ geste, enigme, chercher: true \} : \{ geste, enigme, reponse, chercher: true \}/)
+
+  // L'album : la ligne sous la phrase, puis la feuille — son champ et « Voir la réponse ».
+  const deLaManche3 = { manche: 3, id: 312, place: 2, etat: 'ouverte', sorte: 'enigme', vers: ['Je passe sans bruit,'], essaisRestants: 3, divin: { key: 'dv:osiris', nom: 'Osiris' }, source: { recueil: 'Un livre (X), 1858' } }
+  const ligne = blancs(await rendu('components/RattrapageDuSphinx.tsx', 'AChercherDeLaPhrase', { enigmes: [deLaManche3], onOuvrir: () => {} }))
+  assert.match(ligne, /class="rattrapage-ligne a-chercher-ligne" aria-haspopup="dialog"/)
+  assert.match(ligne, /Ton énigme t’attend[\s\S]*trouvée par un autre, à toi de la chercher/)
+  assert.equal(await rendu('components/RattrapageDuSphinx.tsx', 'AChercherDeLaPhrase', { enigmes: [], onOuvrir: () => {} }), '', 'rien à chercher : rien')
+  const feuille = blancs(await rendu('components/RattrapageDuSphinx.tsx', 'FeuilleAChercher', { enigmes: [deLaManche3, { ...deLaManche3, manche: 4, id: 412 }], onFermer: () => {}, onVerdict: () => {} }))
+  assert.match(feuille, /Tes énigmes à chercher/)
+  assert.equal(feuille.match(/Voir la réponse/g)?.length, 2)
+  assert.ok(feuille.includes('id="rattrapage-enigme-312"') && feuille.includes('id="rattrapage-enigme-412"'), 'deux manches, deux énigmes à la même place')
+  const album = lire('client/src/components/AlbumDesAvatars.tsx')
+  assert.ok(album.indexOf('<AChercherDeLaPhrase') > album.indexOf('<CompteDeLaPhrase phrase={phrase} />'), 'sous le compte, à côté du rattrapage')
+})

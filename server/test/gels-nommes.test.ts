@@ -27,11 +27,26 @@ const patienter = (ms: number) => new Promise(r => setTimeout(r, ms))
 /** Ce qui a tourné depuis cet instant, chaque nom une fois. */
 const depuis = (debut: number) => ceQuiTournait(debut, performance.now()).map(c => c.quoi)
 
-/** Ce qui a tourné pendant ce geste, de son départ à sa réponse. */
+/**
+ * Ce qui a tourné pendant ce geste, de son départ à sa réponse — relevé en route, pas seulement à la fin : la sonde
+ * oublie ce qui a fini depuis plus de cinq secondes (`FINIES_GARDEES_MS`, `core/gels.ts`), et sur la CI, plus lente, le
+ * premier départ d'une série durait davantage — « ce qu'il a vu », fini dès son début, n'y était plus à sa réponse (le
+ * 16 décembre 2026, la tranche 3/4).
+ */
 async function pendantLe<T>(geste: () => Promise<T>): Promise<{ r: T; noms: string[] }> {
   const debut = performance.now()
-  const r = await geste()
-  return { r, noms: depuis(debut) }
+  const vus = new Set<string>()
+  const relever = () => {
+    for (const nom of depuis(debut)) vus.add(nom)
+  }
+  const enRoute = setInterval(relever, 50)
+  try {
+    const r = await geste()
+    relever()
+    return { r, noms: [...vus] }
+  } finally {
+    clearInterval(enRoute)
+  }
 }
 
 /** Plus rien sous ce nom à cet instant : il s'est tu avec sa fin. */

@@ -29,7 +29,7 @@ import { estScellable, legendaire } from '../../../shared/legendaires'
 import { divin, type DivinDeTous } from '../../../shared/divins'
 import { compagnonDe, formeDeCompagnon, nomDeLaForme } from '../../../shared/compagnons'
 import { aLEclat, brilleChez, eclatChez, type PublicProfileDetail } from '../../../shared/profil'
-import type { ApercuDeQuiADesMots, PhraseDuSphinx, RattrapageDuSphinx, SphinxOuvert, VerdictDuRattrapage } from '../../../shared/sphinx'
+import type { ApercuDeQuiADesMots, EnigmeAChercher, PhraseDuSphinx, RattrapageDuSphinx, SphinxOuvert, VerdictDuRattrapage } from '../../../shared/sphinx'
 import { api, motifDe } from '../api'
 import { lirePourLAlbum, type PourLAlbum } from '../sphinx'
 import {
@@ -41,7 +41,7 @@ import {
   type IssueDUneInscription,
 } from './PhraseDuDivin'
 import { FeuilleDeQuiADesMots, QuiADesMotsDeLaPhrase } from './QuiADesMots'
-import { FeuilleDuRattrapage, RattrapageDeLaPhrase } from './RattrapageDuSphinx'
+import { AChercherDeLaPhrase, FeuilleAChercher, FeuilleDuRattrapage, RattrapageDeLaPhrase } from './RattrapageDuSphinx'
 import { confirmDialog } from './Dialog'
 import { aLaDemande, useALaDemande } from '../aLaDemande'
 
@@ -254,6 +254,8 @@ const LeSphinxDeLAlbum = createContext<{
   ouvrirQui: (cle: string) => void
   /** Un mot trouvé par les trois énigmes, qu'il n'a pas encore : la feuille qui le rattrape. */
   ouvrirLeRattrapage: (cle: string) => void
+  /** Ses énigmes à chercher d'une manche close, trouvées par d'autres, rangées sous cette phrase : leur feuille. */
+  ouvrirAChercher?: (cle: string) => void
 } | null>(null)
 
 /**
@@ -309,6 +311,8 @@ function SaPhrase({
 }) {
   // Le trait qu'il a touché pour y inscrire un mot qu'on lui a dit ; juste, le champ s'en va et le mot se retourne.
   const [choisie, setChoisie] = useState<number | null>(null)
+  // Ses énigmes à chercher, du contexte : l'appel de la fiche reste celui de toujours (`grille-avatars.test.ts`).
+  const ouvrirAChercher = useContext(LeSphinxDeLAlbum)?.ouvrirAChercher
   // Le mot qu'il vient d'inscrire se retourne, comme un mot gagné ; sinon celui que la visite vient de lui souffler.
   const tourne = inscrit?.cle === cle ? inscrit.place : retourne
   /** Sa phrase, ses traits à toucher s'il en reste, le champ du trait touché, et à qui demander. */
@@ -334,6 +338,7 @@ function SaPhrase({
         {ouvrirLeRattrapage && (
           <RattrapageDeLaPhrase rattrapages={(sphinx.rattrapages ?? []).filter(r => r.divin.key === cle)} onOuvrir={() => ouvrirLeRattrapage(cle)} />
         )}
+        {ouvrirAChercher && <AChercherDeLaPhrase enigmes={(sphinx.aChercher ?? []).filter(e => e.divin.key === cle)} onOuvrir={() => ouvrirAChercher(cle)} />}
         {ouvrirQui && <QuiADesMotsDeLaPhrase phrase={phrase} onOuvrir={() => ouvrirQui(cle)} />}
       </>
     )
@@ -786,6 +791,13 @@ export function AlbumDesAvatars({
     setSphinx(s => (s ? { ...s, phrase: s.phrase && remplace(s.phrase), reconstituees: s.reconstituees.map(remplace), rattrapages: v.rattrapages } : s))
     if (v.mot) setInscrit({ cle, place: v.mot.index })
   }
+  // Ses énigmes à chercher sous une phrase (le choix du propriétaire du 16 décembre 2026) : la feuille les tient telles
+  // qu'il les a ouvertes — trouvée, une énigme quitte la ligne, pas la feuille qui le lui dit.
+  const [aChercher, setAChercher] = useState<EnigmeAChercher[] | null>(null)
+  const ouvrirAChercher = (cle: string) => {
+    const siennes = (sphinx?.aChercher ?? []).filter(e => e.divin.key === cle)
+    if (siennes.length > 0) setAChercher(siennes)
+  }
   // Venu de la visite : la fiche du Divin s'ouvre, le mot qu'il vient de gagner s'y retourne.
   const [venuDuSphinx] = useState(() => (page === 'divin' ? lirePourLAlbum() : null))
   useEffect(() => {
@@ -840,12 +852,15 @@ export function AlbumDesAvatars({
       </p>
       {/* Ce que le Sphinx dit des Divins, et ceux qui sont descendus, jusqu'à leurs fiches. */}
       {rattrapage && <FeuilleDuRattrapage rattrapage={rattrapage} onFermer={() => setRattrapage(null)} onVerdict={apresLeRattrapage} />}
+      {aChercher && (
+        <FeuilleAChercher enigmes={aChercher} onFermer={() => setAChercher(null)} onVerdict={reste => setSphinx(s => (s ? { ...s, aChercher: reste } : s))} />
+      )}
       {phraseDeQui && quiOuvert && (
         <FeuilleDeQuiADesMots phrase={phraseDeQui} onFermer={() => setQuiOuvert(null)} onOuvrirLaCarte={ouvrirLaCarte} onLue={apercu => apercuLu(quiOuvert, apercu)} />
       )}
       {carte}
       <LesDivinsDeTous.Provider value={deTous ? { deTous, lire: lireLaLegende, refus: refusDeLaLegende } : null}>
-      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirQui: setQuiOuvert, ouvrirLeRattrapage } : null}>
+      <LeSphinxDeLAlbum.Provider value={sphinx ? { sphinx, venu: venuDuSphinx, devoiler, finir, devoilee, refus: refusDuSphinx, inscrire, inscrit, ouvrirQui: setQuiOuvert, ouvrirLeRattrapage, ouvrirAChercher } : null}>
         <div
           className={'album-avatars' + (choisie.rarete === 'divin' ? ' album-divins' : '')}
           role="tabpanel"

@@ -1184,6 +1184,112 @@ test('les trois énigmes : ce que ses membres ont tenté se lit, une réponse d�
     assert.ok(suivante.enigmes.every((e: any) => !avant.has(enigmeDe(e).numero)), 'une énigme posée ne revient jamais')
   }))
 
+// Le choix du propriétaire du 16 décembre 2026 : « quelqu'un qui résout une énigme laisse la personne avec elle sans
+// avoir pu réfléchir ». À la page qui le sait (`?chercher`, `chercher: true`), la réponse d'une énigme trouvée par un
+// autre membre ne se dit plus d'office : il la cherche, avec ses essais qui restent, ou la voit — sans limite, l'album
+// gardant celles d'une manche close. L'épreuve d'avant joue la page d'avant, qui la reçoit comme avant.
+test('les trois énigmes : trouvée par un autre, sa réponse attend — chercher à son tour, ou la voir ; d’une manche close, l’album la garde', () =>
+  troisEnigmes(midi(25), async (banc, horloge, ordre) => {
+    await ouvrir(banc, await connexionAnimateur(banc.url))
+    const c = await habitues(banc, [
+      ['lea', 'Léa'],
+      ['tom', 'Tom'],
+      ['ines', 'Inès'],
+      ['max', 'Max'],
+      ['zoe', 'Zoé'],
+      ['paul', 'Paul'],
+    ])
+    await uneNuit(banc, horloge, ordre, c, Object.keys(c), midi(26))
+    const cherche = async (qui: string) => {
+      const r = await lire(banc, c[qui], '/api/joueur/sphinx?chercher')
+      assert.equal(r.status, 200, r.corps.error)
+      return r.corps
+    }
+    const parLa = (qui: string, corps: object) => geste(banc, c[qui], { ...corps, chercher: true })
+    for (const qui of Object.keys(c)) await missions(banc, c[qui])
+    const sienneDe = async (qui: string) => laSienne((await cherche(qui)).manche)
+    const [p1, p2, p3] = [await sienneDe('lea'), await sienneDe('tom'), await sienneDe('ines')]
+    const [e1, e2, e3] = [enigmeDe(p1), enigmeDe(p2), enigmeDe(p3)]
+    assert.deepEqual([(await sienneDe('max')).id, (await sienneDe('zoe')).id, (await sienneDe('paul')).id], [p1.id, p2.id, p3.id])
+
+    // Léa trouve la leur au matin, quand Max ne l'a pas encore vue.
+    horloge.t += 60_000
+    assert.equal((await parLa('lea', { geste: 'repondre', enigme: p1.id, reponse: e1.acceptees[0] })).corps.verdict, 'juste')
+    horloge.t += 60_000
+    const chezMax = await cherche('max')
+    const laSienneChezMax = chezMax.manche.enigmes.find((e: any) => e.id === p1.id)
+    assert.deepEqual([laSienneChezMax.etat, laSienneChezMax.aChercher, laSienneChezMax.essaisRestants], ['resolue', true, 3])
+    // Rien de sa réponse : ni solution, ni numéro, ni lien, ni l'annonce qui la disait.
+    const texte = JSON.stringify(chezMax)
+    for (const champ of ['solution', 'numero', 'facSimile', 'piece']) assert.ok(!texte.includes(`"${champ}"`), `« ${champ} » chez Max`)
+    assert.ok(!texte.toLowerCase().includes(`"${e1.solution.toLowerCase()}"`), 'sa solution chez Max')
+    assert.deepEqual(
+      chezMax.annonces.map((a: any) => [a.sorte, a.enigme, a.aChercher, a.avantToi]),
+      [['trouvee', p1.id, true, true]],
+      'il ne l’avait jamais vue',
+    )
+    // La page d'avant, sans le dire, la reçoit comme avant.
+    assert.ok((await leSphinx(banc, c.max)).annonces[0].piece.solution === e1.solution, 'une page d’avant')
+    // Léa, qui l'a trouvée, la lit comme avant.
+    assert.ok((await cherche('lea')).manche.enigmes.find((e: any) => e.id === p1.id).solution === e1.solution)
+
+    // Max la cherche : une fausse coûte un essai, redite rien, la bonne la lui donne — rien de la manche ne bouge.
+    horloge.t += 60_000
+    const faux = await parLa('max', { geste: 'repondre', enigme: p1.id, reponse: 'zzz un' })
+    assert.deepEqual([faux.status, faux.corps.verdict, faux.corps.manche.enigmes.find((e: any) => e.id === p1.id).essaisRestants], [200, 'faux', 2])
+    assert.ok(!JSON.stringify(faux.corps).includes('"solution"'), 'pas encore')
+    assert.deepEqual([(await parLa('max', { geste: 'repondre', enigme: p1.id, reponse: 'zzz un' })).corps.dejaDite], [true])
+    const aSonTour = await parLa('max', { geste: 'repondre', enigme: p1.id, reponse: e1.acceptees[0] })
+    const apres = aSonTour.corps.manche.enigmes.find((e: any) => e.id === p1.id)
+    assert.deepEqual([aSonTour.corps.verdict, aSonTour.corps.aSonTour, apres.aSonTour, 'aChercher' in apres, apres.solution === e1.solution], ['juste', true, true, false, true])
+    assert.deepEqual([aSonTour.corps.manche.resolues, aSonTour.corps.manche.mot], [1, undefined], 'la manche n’a rien gagné de plus')
+    assert.equal((await parLa('max', { geste: 'repondre', enigme: p1.id, reponse: e1.acceptees[0] })).status, 409, 'trouvée, elle ne se répond plus')
+    // Sans le dire, une réponse à une énigme trouvée reste refusée, comme avant.
+    assert.equal((await geste(banc, c.max, { geste: 'repondre', enigme: p1.id, reponse: 'zzz deux' })).status, 409)
+
+    // Zoé trouve la leur ; Tom préfère la voir — une fois, puis sans refus.
+    horloge.t += 60_000
+    await parLa('zoe', { geste: 'repondre', enigme: p2.id, reponse: e2.acceptees[0] })
+    const vue = await parLa('tom', { geste: 'voir', enigme: p2.id })
+    const deTom = vue.corps.manche.enigmes.find((e: any) => e.id === p2.id)
+    assert.deepEqual([vue.status, deTom.solution === e2.solution, 'aChercher' in deTom, deTom.essaisRestants], [200, true, false, 3])
+    assert.equal((await parLa('tom', { geste: 'voir', enigme: p2.id })).status, 200, 'redemandée, sans refus')
+    // Pas la sienne, pas de geste ; ni « voir » une visite.
+    assert.equal((await parLa('lea', { geste: 'voir', enigme: p3.id })).status, 409)
+    assert.equal((await geste(banc, c.lea, { geste: 'voir' })).status, 400)
+
+    // Paul trouve la troisième : la manche se clôt, le mot à tous — Inès n'a pas cherché la sienne.
+    horloge.t += 60_000
+    assert.equal((await parLa('paul', { geste: 'repondre', enigme: p3.id, reponse: e3.acceptees[0] })).corps.manche.etat, 'resolue')
+    const chezInes = await cherche('ines')
+    assert.equal(chezInes.manche.enigmes.find((e: any) => e.id === p3.id).aChercher, true, 'sur le tableau, la manche close')
+    const divin = chezInes.manche.divin.key
+    assert.deepEqual(
+      chezInes.aChercher.map((x: any) => [x.manche, x.id, x.place, x.etat, x.essaisRestants, x.divin.key, 'solution' in x]),
+      [[1, p3.id, p3.place, 'ouverte', 3, divin, false]],
+      'dans l’album, sous la phrase du Divin de sa manche',
+    )
+    assert.equal((await cherche('paul')).aChercher, undefined, 'celui qui l’a trouvée n’a rien à chercher')
+    assert.equal((await cherche('max')).aChercher, undefined, 'trouvée à son tour')
+
+    // Le lendemain, une manche neuve : la sienne reste à chercher dans l'album, et seulement là.
+    horloge.t = midi(27)
+    await missions(banc, c.tom)
+    const lendemain = await cherche('ines')
+    assert.ok(!lendemain.manche || lendemain.manche.rang === 2)
+    assert.deepEqual(lendemain.aChercher.map((x: any) => x.id), [p3.id])
+    const premiere = await parLa('ines', { geste: 'repondre', enigme: p3.id, reponse: 'zzz un' })
+    assert.deepEqual([premiere.corps.verdict, premiere.corps.cherchee.etat, premiere.corps.cherchee.essaisRestants, 'solution' in premiere.corps.cherchee], ['faux', 'ouverte', 2, false])
+    const trouvee = await parLa('ines', { geste: 'repondre', enigme: p3.id, reponse: e3.acceptees[0] })
+    assert.deepEqual(
+      [trouvee.corps.verdict, trouvee.corps.aSonTour, trouvee.corps.cherchee.etat, trouvee.corps.cherchee.solution === e3.solution, trouvee.corps.aChercher],
+      ['juste', true, 'resolue', true, []],
+    )
+    // Relue de la base, au redémarrage : plus rien à chercher.
+    await banc.redemarrer()
+    assert.equal((await cherche('ines')).aChercher, undefined)
+  }))
+
 test('les trois énigmes : trois jours sans réponse, le Sphinx la change — sa réponse à ses membres, une plus facile aux mêmes — ; à court d’essais, tout de suite ; la deuxième remplaçante ratée clôt la manche sans mot', () =>
   troisEnigmes(midi(25), async (banc, horloge, ordre) => {
     await ouvrir(banc, await connexionAnimateur(banc.url))

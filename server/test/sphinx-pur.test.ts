@@ -49,10 +49,12 @@ import { AUCUNE_ACTIVITE, type ActiviteDuJour } from '../../shared/missions'
 import { ESSAIS_DU_SPHINX, JOURS_DE_L_HABITUE, VISAGES_DE_L_APERCU, apercuDe, essaisDe, pourToiDAbord, visagesDe } from '../../shared/sphinx'
 import { PASSEUR, PASSEUR_A_CHOISIR } from './passeur'
 import {
+  APRES_UN_AUTRE,
   avancer,
   avecUneDifficile,
   CHANCE_D_UNE_DIFFICILE,
   choisirLesEnigmesDeLaManche,
+  chercherApresUnAutre,
   choisirUneRemplacante,
   dejaTentee,
   ecartDeJours,
@@ -65,6 +67,7 @@ import {
   MELANGE_D_UNE_MANCHE,
   motDeLaManche,
   placesOuvertes,
+  saPartApresUnAutre,
   seRepondEnManche,
   tirageDeLaDifficile,
   tirageDu,
@@ -1052,6 +1055,34 @@ test('l’album rattrape les manches dont il n’a pas le mot — jamais un mot 
   )
   assert.deepEqual(manchesManquees(resolues, () => true), [], 'il les a tous')
   assert.equal(jourDuRattrapage(12, 0), 'rattrapage:12:0')
+})
+
+test('trouvée par un autre membre, elle reste à chercher pour lui — ses essais qui restent —, jusqu’à la trouver, les épuiser ou voir la réponse', () => {
+  // Le choix du propriétaire du 16 décembre 2026 : « quelqu'un qui résout une énigme laisse la personne avec elle sans
+  // avoir pu réfléchir ». Trouvée par Max, l'énigme de Léa ne lui donne plus sa réponse d'office.
+  const trouveeParMax = { issue: 'resolue' as const, par: 'max' }
+  const part = (etat: string, essais = 0) => ({ etat, essais })
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part('resolue')), 'a-chercher')
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part('resolue', 2)), 'a-chercher', 'un essai lui reste')
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part('resolue', 3)), 'perdue', 'ses trois essais donnés avant : elle a cherché')
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part(APRES_UN_AUTRE.trouvee, 1)), 'trouvee')
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part(APRES_UN_AUTRE.perdue, 3)), 'perdue')
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', part(APRES_UN_AUTRE.vue)), 'vue')
+  // Rien à chercher : celui qui l'a trouvée, une énigme ouverte ou changée faute de réponse, une part qu'il n'a pas.
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'max', part('resolue')), null)
+  assert.equal(saPartApresUnAutre({ issue: null, par: null }, 'lea', part('proposee')), null)
+  assert.equal(saPartApresUnAutre({ issue: 'changee', par: null }, 'lea', part('changee')), null)
+  assert.equal(saPartApresUnAutre(trouveeParMax, 'lea', undefined), null)
+  // Ses réponses après coup : juste, elle l'a trouvée à son tour ; fausse, un essai de moins, et la troisième la perd ;
+  // qui brûle, rien ne coûte. Ses tentatives se gardent, comme avant.
+  const t = (texte: string, verdict: 'faux' | 'brulant') => ({ texte, lue: texte, verdict, le: 1 })
+  assert.deepEqual(chercherApresUnAutre({ essais: 1, tentatives: [] }, 'juste'), { etat: APRES_UN_AUTRE.trouvee, essais: 2, tentatives: [] })
+  assert.deepEqual(chercherApresUnAutre({ essais: 0, tentatives: [] }, 'faux', t('alpha', 'faux')), { etat: 'resolue', essais: 1, tentatives: [t('alpha', 'faux')] })
+  assert.deepEqual(chercherApresUnAutre({ essais: 2, tentatives: [] }, 'faux', t('beta', 'faux')), { etat: APRES_UN_AUTRE.perdue, essais: 3, tentatives: [t('beta', 'faux')] })
+  assert.deepEqual(chercherApresUnAutre({ essais: 2, tentatives: [] }, 'brulant', t('gamma', 'brulant')), { etat: 'resolue', essais: 2, tentatives: [t('gamma', 'brulant')] })
+  // Trois états qui ne sont pas des visites, ni des lignes à part : une part reste une part.
+  assert.equal(new Set(Object.values(APRES_UN_AUTRE)).size, 3)
+  for (const etat of Object.values(APRES_UN_AUTRE)) assert.ok(!['resolue', 'perdue', 'vue', 'proposee'].includes(etat), etat)
 })
 
 test('une manche neuve le lendemain de la fin de la précédente ; le mot de tous, un que personne n’a ; une réponse déjà tentée sur la même énigme ; les tentatives se lisent avec méfiance', () => {

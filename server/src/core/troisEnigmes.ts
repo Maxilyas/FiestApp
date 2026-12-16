@@ -521,6 +521,60 @@ export const dejaTentee = (parts: readonly PartDUnMembre[], id: number, lue: str
     .flatMap(p => p.tentatives)
     .find(t => t.lue === lue)
 
+// ── Trouvée par un autre : la chercher soi-même ─────────────────────────────
+//
+// Le choix du propriétaire du 16 décembre 2026 : « quelqu'un qui résout une
+// énigme laisse la personne avec elle sans avoir pu réfléchir. Encore plus
+// accentué si c'était le matin et que l'autre n'a pas vu l'énigme. » Trouvée
+// par un membre, l'énigme compte pour la manche — le mot vient quand les trois
+// le sont — ; aux autres membres, sa réponse ne se dit plus d'office : ils la
+// cherchent eux-mêmes, avec les essais qui leur restent, ou voient la réponse
+// quand ils veulent — sans limite : le tableau tant que la manche est ouverte,
+// l'album ensuite. Rien ne s'y gagne de plus.
+
+/**
+ * Ce que sa part d'une énigme trouvée par un autre devient (`profile_sphinx.etat`) : il l'a trouvée à son tour, il a
+ * donné ses trois réponses, ou il a demandé la réponse. Jusque-là, elle reste `resolue`, comme celle de tous ses
+ * membres à la bonne réponse (`resoudreLaMancheDuSphinx`). Des noms à eux : ni une visite, ni une ligne à part.
+ */
+export const APRES_UN_AUTRE = { trouvee: 'trouvee-apres', perdue: 'perdue-apres', vue: 'reponse-vue' } as const
+
+/**
+ * Où il en est d'une énigme qu'un autre membre a trouvée : à chercher — sa part encore telle que la bonne réponse l'a
+ * laissée, un essai au moins —, trouvée à son tour, perdue — ses essais finis, avant ou après —, vue. Null, rien à
+ * chercher : il l'a trouvée lui-même, elle est ouverte ou changée, ou ce n'est pas la sienne — sa réponse suit la règle
+ * de toujours.
+ */
+export function saPartApresUnAutre(
+  e: Pick<EnigmeLue, 'issue' | 'par'>,
+  profileId: string,
+  ligne: { etat: string; essais: number } | undefined,
+): 'a-chercher' | 'trouvee' | 'perdue' | 'vue' | null {
+  if (e.issue !== 'resolue' || !e.par || e.par === profileId || !ligne) return null
+  if (ligne.etat === APRES_UN_AUTRE.trouvee) return 'trouvee'
+  if (ligne.etat === APRES_UN_AUTRE.vue) return 'vue'
+  if (ligne.etat === APRES_UN_AUTRE.perdue) return 'perdue'
+  if (ligne.etat !== 'resolue') return null
+  return ligne.essais >= ESSAIS_PAR_HABITUE ? 'perdue' : 'a-chercher'
+}
+
+/**
+ * Sa réponse à une énigme qu'un autre a trouvée : juste, il l'a trouvée à son tour ; fausse, un essai de moins — la
+ * dernière la perd, et sa réponse se dit — ; qui brûle, rien ne coûte. Ses tentatives se gardent, lues de tous ses
+ * membres comme avant.
+ */
+export function chercherApresUnAutre(
+  part: { essais: number; tentatives: readonly TentativeLue[] },
+  verdict: 'juste' | 'faux' | 'brulant',
+  tentative?: TentativeLue,
+): { etat: string; essais: number; tentatives: TentativeLue[] } {
+  if (verdict === 'juste') return { etat: APRES_UN_AUTRE.trouvee, essais: part.essais + 1, tentatives: [...part.tentatives] }
+  const tentatives = tentative ? [...part.tentatives, tentative] : [...part.tentatives]
+  if (verdict === 'brulant') return { etat: 'resolue', essais: part.essais, tentatives }
+  const essais = part.essais + 1
+  return { etat: essais >= ESSAIS_PAR_HABITUE ? APRES_UN_AUTRE.perdue : 'resolue', essais, tentatives }
+}
+
 // ── Au QG ───────────────────────────────────────────────────────────────────
 
 /**

@@ -1102,7 +1102,18 @@ try {
       await accueil(page)
       await page.waitForSelector('.sx-boite.sx-boite-la', { timeout: 30000 })
       await replique(page, cas, 'manon-trouvee', PETIT)
+      // Sa réponse ne lui est plus dite d'office (le choix du propriétaire du 16 décembre 2026) : la chercher elle-même,
+      // ou la voir. Elle la cherche — après le compte.
+      await choisir(page, cas, 'manon-le-choix', PETIT, 0)
       await replique(page, cas, 'manon-le-compte', PETIT)
+      await page.waitForSelector('.sx-de-la-manche.sx-montre #sx-reponse-manche', { timeout: 30000 })
+      await page.waitForTimeout(1800)
+      await photo(page, cas, 'manon-la-cherche', PETIT)
+      if (!(await page.locator('.sx-de-la-manche.sx-montre .sx-voir').count())) ratees.push(`${cas} : pas de « Voir la réponse » sur l’énigme qu’elle cherche`)
+      if (await page.locator('.sx-de-la-manche.sx-montre .sx-solution-manche').count()) ratees.push(`${cas} : sa réponse se dit avant qu’elle la demande`)
+      // Plus tard : elle y reviendra — l'album la gardera, la manche close.
+      await page.locator('.sx-de-la-manche.sx-montre .sx-plus-tard').tap()
+      await page.waitForTimeout(800)
       await ctx.close()
     }
     // Julie et Théo trouvent les leurs — la troisième clôt la manche, et souffle le même mot à tous.
@@ -1129,6 +1140,15 @@ try {
       await page.locator('.album-phrase').scrollIntoViewIfNeeded()
       await page.waitForTimeout(1600)
       await photo(page, cas, 'manon-l-album', PETIT)
+      // Son énigme, qu'elle n'a pas fini de chercher, l'attend sous la phrase : touchée, sa feuille.
+      if (!(await page.locator('.a-chercher-ligne').count())) ratees.push(`${cas} : l’album ne garde pas l’énigme que Manon cherche`)
+      else {
+        await page.locator('.a-chercher-ligne').tap()
+        await page.waitForSelector('.feuille-rattrapage .rattrapage-enigme', { timeout: 15000 })
+        await page.waitForTimeout(700)
+        await photo(page, cas, 'manon-a-chercher-dans-l-album', PETIT)
+        if (await page.locator('.feuille-rattrapage .rattrapage-reponse').count()) ratees.push(`${cas} : l’album dit sa réponse avant qu’elle la demande`)
+      }
       await ctx.close()
     }
 

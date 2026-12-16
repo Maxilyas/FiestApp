@@ -14816,6 +14816,8 @@ a.soiree-nom:hover { color: var(--accent-text-hover); text-decoration: underline
 .rattrapage-reponse { margin: 0; font-weight: 600; }
 .rattrapage-dit { min-height: 1.3em; margin: 0; }
 .rattrapage-voir { align-self: center; min-height: 44px; }
+/* Ses énigmes à chercher (le 16 décembre 2026) : la ligne et la feuille du rattrapage, et deux mots pour dire pourquoi. */
+.a-chercher-intro { margin: 0 0 12px; }
 .rattrapage-mot { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 12px; text-align: center; }
 .rattrapage-mot p { margin: 0; }
 .rattrapage-le-mot { font: 600 1.75rem/1.2 var(--serif); color: var(--argent-text); }

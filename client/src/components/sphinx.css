@@ -139,6 +139,9 @@
 .sx-avec-menu .sx-haut { bottom: calc(var(--sx-bas) + var(--sx-boite-h) + max(var(--sx-sphinx-h) + 22px, var(--sx-menu-h, 0px) + 22px)); }
 /* L'énigme, en haut : le clavier du téléphone monte par le bas. */
 .sx-en-enigme .sx-haut { top: calc(40px + var(--sx-haut)); bottom: calc(var(--sx-bas) + var(--sx-boite-h) + 74px); }
+/* Un menu sur une énigme montrée — « La chercher moi-même » ou « Voir la réponse », trouvée par un autre (le 16 décembre
+   2026) : le cadre remonte au-dessus de lui et défile ; à 74 px, ce qu'ils ont tenté passait de 23 px sous le menu. */
+.sx-en-enigme.sx-avec-menu .sx-haut { bottom: calc(var(--sx-bas) + var(--sx-boite-h) + max(74px, var(--sx-menu-h, 0px) + 22px)); }
 .sx-en-enigme .sx-haut > .sx-parchemin { margin-top: 0; }
 
 /* Un seul à la fois : ce qui n'est pas montré ne prend aucune place — caché seulement, l'énigme, plus haute que le
@@ -493,6 +496,7 @@
    sous l'autre là où la ligne n'a plus la place — le texte agrandi —, chacune sa cible de 44 px. */
 .sx-parchemin .sx-issues { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; margin-top: 4px; }
 .sx-parchemin .sx-plus-tard,
+.sx-parchemin .sx-voir,
 .sx-parchemin .sx-chat { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--sx-muted); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── Un problème : une petite histoire, une question, une réponse fermée ───── */
@@ -585,6 +589,8 @@
 .sx-carte-rang { font: 500 0.8125rem/1.3 var(--sx-pixel); letter-spacing: 0.04em; color: var(--sx-or); }
 .sx-carte-etat { font-size: 0.8125rem; color: var(--sx-muted); }
 .sx-resolue .sx-carte-etat { color: #8fd18a; font-weight: 600; }
+/* Trouvée par un autre, il la cherche encore (le 16 décembre 2026) : à lui de jouer, à l'or clair. */
+.sx-a-chercher .sx-carte-etat { color: var(--sx-or-clair); font-weight: 600; }
 .sx-membres { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .sx-membre { white-space: nowrap; }
 .sx-personne { color: var(--sx-muted); font-style: italic; }
@@ -593,6 +599,7 @@
 .sx-avec { margin: -6px 0 10px; font-size: 0.8125rem; color: var(--sx-muted); }
 .sx-solution-manche { margin: 12px 0 0; font: 700 1.0625rem/1.3 var(--sx-titre); color: var(--sx-or-clair); }
 .sx-seuls { margin: 0 0 2px; font-size: 0.8125rem; color: var(--sx-muted); }
+.sx-a-chercher-dit { margin: 0 0 4px; font-size: 0.8125rem; color: var(--sx-or-clair); }
 .sx-retour {
   display: block;
   min-height: 44px;

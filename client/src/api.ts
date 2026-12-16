@@ -513,7 +513,8 @@ export const api = {
      * les phrases que tous ont reconstituées — sa page fermée pour lui, `{ fermee }` et rien d'autre. Demandé par la visite
      * quand elle s'ouvre, et par l'album quand sa page des Divins s'ouvre.
      */
-    sphinx: () => req<LeSphinx>('/api/joueur/sphinx'),
+    // `?chercher` : cette page sait faire chercher une énigme qu'un autre membre a trouvée (le 16 décembre 2026).
+    sphinx: () => req<LeSphinx>('/api/joueur/sphinx?chercher'),
     /**
      * Un geste sur la visite du jour — l'écouter, la remettre à plus tard, répondre, donner sa langue au chat — et son
      * verdict. Pas de reprise au réveil : une réponse rejouée coûterait un essai de plus ; le geste se refait d'un toucher.
@@ -525,7 +526,10 @@ export const api = {
      * qu'il avait à apprendre —, la remettre à plus tard, ou y répondre. Pas de reprise au réveil, comme une visite.
      */
     gesteDeLaManche: (geste: GesteDuSphinx, enigme: number, reponse?: string) =>
-      req<VerdictDeLaManche>('/api/joueur/sphinx', { method: 'POST', body: JSON.stringify(reponse === undefined ? { geste, enigme } : { geste, enigme, reponse }) }),
+      req<VerdictDeLaManche>('/api/joueur/sphinx', {
+        method: 'POST',
+        body: JSON.stringify(reponse === undefined ? { geste, enigme, chercher: true } : { geste, enigme, reponse, chercher: true }),
+      }),
     /** « La phrase est retrouvée : la lire » : la phrase entière d'un Divin que tous ont retrouvée, à lui pour de bon. */
     lirePhraseDuSphinx: (divin: string) => req<PhraseLueDuSphinx>('/api/joueur/sphinx/phrase', { method: 'POST', body: JSON.stringify({ divin }) }),
     /** « La finir avec le Sphinx » : ses prochains mots viendront de cette phrase retrouvée ; `null`, du Divin du moment. */
