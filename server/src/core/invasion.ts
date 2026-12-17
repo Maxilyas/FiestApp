@@ -93,7 +93,8 @@ import {
 /** Ce que l'Invasion demande à la campagne : ses assauts. */
 export interface CampagneDeLInvasion {
   commencerUnAssaut(profileId: string, demande: DemandeDAssaut): Promise<AssautVu>
-  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut>
+  /** `finDeLaSaison` : passé elle, l'assaut s'arrête là et sa réponse se refuse. */
+  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown, finDeLaSaison?: (saison: string) => number | null): Promise<ReponseDAssaut>
   /** La charge du jour (le 14 décembre 2026) : une par jour, hors quota, sur le lieu et le thème de la bataille. */
   commencerUneCharge(profileId: string, demande: DemandeDeCharge): Promise<AssautVu>
   /** L'assaut laissé en route dans la saison — jamais la charge d'hier, finie à minuit. */
@@ -891,7 +892,10 @@ export class InvasionStore {
     const solde = ouverte && this.deps.achats && faits >= parJour && !enCours?.question ? await this.deps.achats.soldeDe(profileId, jourDe(maintenant)).catch(() => undefined) : undefined
     // Close, la carte se fige à sa dernière minute (`etatDe` s'arrête à sa fin), et sa plaque est la sienne.
     const etat = await this.etatDe(s, maintenant)
-    if (ouverte) this.distribuer(s, etat)
+    // Le butin, à chaque lecture de la carte tant que la saison se montre — close comprise (le 17 décembre 2026) : la
+    // plaque ne le donnait qu'une fois, et une distribution déjà en route à cet instant, ou un rangement tombé, le
+    // perdaient pour qui avait aidé dans les dernières minutes. Ce qui est rangé ne se range pas deux fois (`donnes`).
+    this.distribuer(s, etat)
     // La carte, la bataille du jour et celle d'hier se nomment ensemble : un homonyme porte la même marque partout
     // (invariant 17).
     const hier = etat.batailles.find(b => b.territoire && (b.issue === 'gagnee' || b.issue === 'tenue') && jourAvant(b.jour, -1) === jourDe(maintenant)) ?? null
@@ -1272,7 +1276,12 @@ export class InvasionStore {
    * baisse pendant l'assaut. À sa fin, ce qu'il a repris, poste par poste.
    */
   async repondre(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssautALaCarte> {
-    const reponse = await this.deps.campagne.repondreALAssaut(profileId, id, index, choix)
+    // Sa saison finie — à son minuit, ou arrêtée au QG —, l'assaut en route s'arrête là : la carte, figée à la fin, ne
+    // compterait plus sa réponse (le 17 décembre 2026). Une saison retirée n'a jamais commencé : rien à borner.
+    const reponse = await this.deps.campagne.repondreALAssaut(profileId, id, index, choix, saison => {
+      const s = this.saisons.get(saison)
+      return s && s.retireLe === null ? s.fin : null
+    })
     const s = this.saisons.get(reponse.assaut.saison)
     if (!s) return reponse
     const maintenant = this.maintenant()

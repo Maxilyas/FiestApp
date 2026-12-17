@@ -70,7 +70,7 @@ Rien de plus dans la collection (« Je ne veux pas rajouter de drapeaux ou chose
 
 ## La fin de saison
 
-La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, ses batailles du jour (« 5 batailles gagnées sur 8 », celles qui ont eu un lieu), qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de chaque façon d'aider (« et 9 autres ex æquo »), le merci à tous ceux qui ont mené un assaut, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis la page et son épingle s'en vont jusqu'à la saison suivante.
+La plaque de la saison : jusqu'où le serveur a repoussé les Amnésiens, ses batailles du jour (« 5 batailles gagnées sur 8 », celles qui ont eu un lieu), qui a ouvert le vaisseau-mère et qui l'a abattu, les trois premiers de chaque façon d'aider (« et 9 autres ex æquo »), le merci à tous ceux qui ont mené un assaut, la carte telle qu'elle est restée, ce que chacun a reçu — trois jours durant, puis la page et son épingle s'en vont jusqu'à la saison suivante. Un assaut en route à la fin s'arrête là : ce qu'il a repris reste, sa réponse d'après se refuse en le disant. Le butin se donne encore à chaque ouverture de la carte ces trois jours-là, à qui l'a mérité dans les dernières minutes (le 17 décembre 2026).
 
 ## Les héros
 

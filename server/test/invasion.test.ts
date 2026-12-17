@@ -33,8 +33,11 @@ import {
   PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
   CANDIDATS_DE_LA_SURPRISE,
+  TERRITOIRES,
+  etatDeLaSaison,
   rangementDeLInvasion,
   surpriseDuJour,
+  type AssautLu,
   type AssautVu,
   type BatailleDeDemain,
   type ChroniqueDeLaSaison,
@@ -1468,6 +1471,114 @@ test('un profil supprimé ne fait pas reculer la carte : ses coups restent, sans
     // Un redémarrage relit ce qui est gardé : la carte ne recule pas davantage.
     await banc.redemarrer()
     await verifier('après un redémarrage')
+  } finally {
+    await banc.close()
+  }
+})
+
+// Le butin à la clôture (le 17 décembre 2026) : la saison close, il ne se donnait plus qu'une fois — à la plaque, à la
+// première lecture d'après sa fin. Une distribution déjà en route à cet instant, ou un rangement tombé, et rien ne le
+// redonnait : qui avait mené son cinquième assaut dans les dernières minutes pouvait ne jamais le recevoir. Il se
+// redonne à chaque lecture de la carte tant que la saison se montre, comme pendant qu'elle tourne.
+test('le butin se donne encore la saison close : un rangement tombé à la plaque se reprend à la lecture suivante', async () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'invasion-butin-'))
+  const client = createClient({ url: `file:${path.join(dossier, 'base.db')}` })
+  const horloge = { t: VEILLE }
+  const assauts: AssautLu[] = []
+  const journal = { versionDesAssauts: 0, assautsDeLaSaison: () => assauts }
+  const ranges: string[] = []
+  let panne = true
+  const store = new InvasionStore({
+    porte: { client, maintenant: () => ++horloge.t, lireAvecLeJournal: async () => ({ lus: [], journal }) } as never,
+    campagne: { sesAssauts: async () => ({ enCours: null, duJour: 0, charge: null }), marchesDesSujets: async () => new Map() } as never,
+    resistants: async ids => new Map(ids.map(id => [id, { prenom: id, avatar: '🦊' }])),
+    butin: {
+      ranger: async (qui, _sous, cles) => {
+        if (panne) throw new Error('la base se tait')
+        ranges.push(...cles.map(c => `${qui}|${c}`))
+        return [...cles]
+      },
+      deja: (qui, cle) => ranges.includes(`${qui}|${cle}`),
+    },
+  })
+  try {
+    await store.init()
+    // Un jour, l'emprise à un partout : chaque bonne réponse libère un territoire.
+    await store.programmer({ jour: '2026-12-19', jours: 1, emprise: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } })
+    const saison = (await store.pageDuQg()).saisons[0]
+    // Léa en libère sept, un assaut chacun : elle a aidé, et le premier palier du butin tombe.
+    for (let i = 0; i < 7; i++) {
+      const le = a(1, 10) + i * 60_000
+      const etat = etatDeLaSaison({ debut: saison.debut, fin: saison.fin, emprise: saison.emprise }, assauts, le)
+      const x = TERRITOIRES.find(t => !t.bastion && etat.territoires.get(t.cle)!.auFront)!
+      assauts.push({ id: `a${i}`, qui: 'lea', territoire: x.cle, front: x.fronts[0], debut: le, reponses: [{ le: le + 1000, juste: true, niveau: 'facile' }], breche: false, fin: le + 1000 })
+      journal.versionDesAssauts++
+    }
+    // Personne n'a lu la carte pendant la saison. Close, sa première lecture écrit la plaque et donne le butin — la base
+    // se tait : rien n'est rangé.
+    horloge.t = a(2, 9)
+    const close = await store.vueDuJoueur('lea')
+    assert.equal(close.ouverte, false)
+    assert.notEqual(close.butin.find(b => b.objet === 'fond')?.le ?? null, null, 'le palier est tombé')
+    await store.butinRange()
+    assert.deepEqual(ranges, [])
+    // La base revenue, la lecture suivante le donne, une fois.
+    panne = false
+    await store.vueDuJoueur('lea')
+    await store.butinRange()
+    assert.deepEqual(ranges, [`lea|${CLES_DU_BUTIN.fond}`])
+    await store.vueDuJoueur('lea')
+    await store.butinRange()
+    assert.deepEqual(ranges, [`lea|${CLES_DU_BUTIN.fond}`], 'pas deux fois')
+  } finally {
+    client.close()
+    rmSync(dossier, { recursive: true, force: true })
+  }
+})
+
+// Un assaut en route à la fin de la saison (le 17 décembre 2026) : ses réponses passaient encore, payées et dites
+// « −3 d'emprise », quand la carte, figée à la fin, n'en comptait plus une. Passé la fin, il s'arrête là, comme une
+// charge à minuit : ce qu'il a repris reste, la réponse se refuse en le disant, et rien ne s'écrit.
+test('un assaut en route à la fin de la saison s’arrête là : sa réponse d’après se refuse, ce qu’il a repris reste', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const vue = async () => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 30 } }, admin)).status, 200)
+    // Le dernier soir, à 23 h 58 : deux réponses justes.
+    horloge.t = a(16, 23) + 58 * 60_000
+    const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    let assaut = depart.corps
+    const repondre = (q: NonNullable<AssautVu['question']>) =>
+      poster<ReponseDAssautALaCarte & { error?: string }>(banc, `/api/campagne/invasion/assaut/${assaut.id}/reponse`, { index: q.index, choix: q.reponses.findIndex(r => r.startsWith('Bonne')) }, lea)
+    for (let i = 0; i < 2; i++) {
+      const r = await repondre(assaut.question!)
+      assert.equal(r.status, 200, JSON.stringify(r.corps))
+      assaut = r.corps.assaut
+    }
+    const avant = territoireDe(await vue(), 'irlande').emprise
+    assert.ok(avant < 30, 'ses deux réponses ont repris')
+    // Minuit passe : la saison est finie, sa réponse d'après se refuse, et l'assaut s'arrête là.
+    horloge.t = a(17, 0) + 60_000
+    const apres = await repondre(assaut.question!)
+    assert.equal(apres.status, 400)
+    assert.match(apres.corps.error!, /saison est finie/)
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    try {
+      const serie = db.prepare('SELECT position, finie_le FROM campagne_series WHERE id = ?').get(assaut.id) as { position: number; finie_le: number | null }
+      assert.equal(serie.position, 2, 'rien d’écrit')
+      assert.notEqual(serie.finie_le, null, 'il s’arrête là')
+      assert.equal((db.prepare('SELECT COUNT(*) AS n FROM campagne_reponses WHERE serie_id = ?').get(assaut.id) as { n: number }).n, 2)
+    } finally {
+      db.close()
+    }
+    const close = await vue()
+    assert.equal(close.ouverte, false)
+    assert.equal(close.enCours, null)
+    assert.equal(territoireDe(close, 'irlande').emprise, avant, 'ce qu’il a repris reste')
   } finally {
     await banc.close()
   }
