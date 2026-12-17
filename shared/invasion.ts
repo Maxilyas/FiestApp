@@ -699,6 +699,14 @@ export const CLES_DU_BUTIN: Readonly<Record<ObjetDuButin, string>> = {
 /** Ce sous quoi le butin d'une saison se range, à chacun : `#invasion:<saison>`. */
 export const rangementDeLInvasion = (saison: string) => `#invasion:${saison}`
 
+/**
+ * Le nom des coups d'un profil supprimé (le 17 décembre 2026) : ses assauts restent au pli sous un nom tiré au hasard à
+ * sa suppression — sans quoi la carte reculait —, jamais sous son identifiant. Aucun profil ne le porte : il se dit
+ * « Un résistant », et rien ne se range chez lui.
+ */
+export const PREFIXE_D_UN_PARTI = 'parti:'
+export const estUnParti = (qui: string): boolean => qui.startsWith(PREFIXE_D_UN_PARTI)
+
 // ── Ce que la dérivation lit ──────────────────────────────────────────────
 
 export interface ReponseDeLAssaut {
@@ -1162,14 +1170,30 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   // Le prochain minuit où une bataille se dénoue ou s'ouvre : les escouades n'échoient pas par-dessus — sans quoi une
   // escouade échue juste après minuit tomberait avant que la bataille ne la prenne. Sans bataille, jamais : le pli
   // garde l'ordre d'avant elles.
+  // Il se garde tant que ce qui le décide ne bouge pas — la bataille qui se livre, sinon le jour en cours : relu à
+  // chaque réponse, il refaisait chaque fois sa recherche du minuit de Paris (`debutDuJour`, une trentaine de lectures du
+  // jour) — avec `passerLesNuits`, le tiers du pli d'une saison à dix joueurs, refait à chaque réponse d'assaut (mesuré
+  // le 17 décembre 2026).
+  let minuitGarde: { de: string; le: number } | null = null
   const prochainMinuitDeBataille = (): number => {
-    if (enBataille) return debutDuJour(jourAvant(enBataille.menee.jour, -1))
-    const suivant = joursDeBataille.find(j => j > jourEnCours)
-    return suivant ? debutDuJour(suivant) : Infinity
+    const de = enBataille ? `bataille|${enBataille.menee.jour}` : `jour|${jourEnCours}`
+    if (minuitGarde?.de === de) return minuitGarde.le
+    let le = Infinity
+    if (enBataille) le = debutDuJour(jourAvant(enBataille.menee.jour, -1))
+    else {
+      const suivant = joursDeBataille.find(j => j > jourEnCours)
+      if (suivant) le = debutDuJour(suivant)
+    }
+    minuitGarde = { de, le }
+    return le
   }
 
   let jourEnCours = jourDe(saison.debut)
+  // Le premier instant du lendemain du jour en cours : une réponse d'avant ne passe aucune nuit, et n'a rien à relire
+  // du calendrier — `jourDe(jusqua) > jourEnCours` vaut `jusqua >= debutDuLendemain`, les jours de Paris se suivant.
+  let debutDuLendemain = debutDuJour(jourAvant(jourEnCours, -1))
   const passerLesNuits = (jusqua: number) => {
+    if (jusqua < debutDuLendemain) return
     const cible = jourDe(jusqua)
     while (jourEnCours < cible) {
       const lendemain = jourAvant(jourEnCours, -1)
@@ -1182,6 +1206,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       jourEnCours = lendemain
       if (minuit !== null) ouvrirLaBataille(jourEnCours, minuit)
     }
+    debutDuLendemain = debutDuJour(jourAvant(jourEnCours, -1))
   }
   // La bataille du premier jour, l'ouverture, s'ouvre avec la saison.
   ouvrirLaBataille(jourEnCours, saison.debut)
@@ -1355,6 +1380,13 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   }
 }
 
+/**
+ * Le minuit de Paris qui suit `instant` : la page de l'Invasion s'y relit d'elle-même (le 17 décembre 2026) — la
+ * bataille s'y dénoue, une autre s'y ouvre, les assauts reviennent, la surprise change. Restée ouverte d'un jour à
+ * l'autre, elle montrait au matin la carte de la veille, et chaque geste se faisait refuser.
+ */
+export const minuitApres = (instant: number): number => debutDuJour(jourAvant(jourDe(instant), -1))
+
 /** Le premier instant d'un jour de Paris : son minuit, cherché comme `minuitDe` (`shared/qg.ts`, que la page n'a pas à charger ici). */
 function debutDuJour(jour: string): number {
   const [a, m, j] = jour.split('-').map(Number)
@@ -1430,6 +1462,20 @@ export interface ReponseDAssaut {
 export interface ReponseDAssautALaCarte extends ReponseDAssaut {
   territoire?: TerritoireVu
   detail?: DetailDUnAssaut
+}
+
+/**
+ * Où en est l'assaut à l'écran quand sa réponse est refusée ou perdue en route (le 17 décembre 2026) : le serveur a pu
+ * l'écrire sans que son accusé revienne — la 4G, le réveil de l'hébergeur —, et chaque nouveau toucher recevait « Cette
+ * question est passée », sans autre sortie que « ← Partir ». La page relit la carte, et son assaut en route
+ * (`VueDeLInvasion.enCours`) dit la suite : la question d'après, s'il a avancé ; la même, si la réponse n'est pas
+ * partie — on la redonne ; rien, s'il n'est plus en route — allé au bout, ou une charge que minuit a finie.
+ */
+export type RecalageDeLAssaut = { e: 'suivante'; assaut: AssautVu } | { e: 'meme' } | { e: 'fini' }
+
+export function recalageDeLAssaut(id: string, index: number, enCours: AssautVu | null): RecalageDeLAssaut {
+  if (!enCours || enCours.id !== id || enCours.finie || !enCours.question) return { e: 'fini' }
+  return enCours.question.index > index ? { e: 'suivante', assaut: enCours } : { e: 'meme' }
 }
 
 // ── La carte, telle que la page la reçoit ─────────────────────────────────

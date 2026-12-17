@@ -45,7 +45,37 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   instant se départagent par un identifiant tiré au hasard** : une épreuve
   ou un rendu qui fige son horloge voit le dernier coup sur un territoire
   aller à l'un puis à l'autre — leur horloge avance d'une milliseconde à
-  chaque lecture (`horlogeDuJour: () => ++horloge.t`).
+  chaque lecture (`horlogeDuJour: () => ++horloge.t`). **Le pli se refait
+  d'un seul tenant à chaque réponse d'assaut de n'importe qui**
+  (`etatDe` : la carte gardée tombe dès que le journal bouge) : en fin de
+  saison, à dix joueurs, 8 000 réponses, 12,5 ms sur un vrai cœur — 36 ms
+  jusqu'au 17 décembre 2026, quand chaque réponse refaisait la recherche du
+  minuit de Paris (`prochainMinuitDeBataille`, `passerLesNuits` : gardés
+  depuis, `minuitGarde`, `debutDuLendemain`), le tiers du pli — et dix fois
+  plus au dixième de cœur de l'hébergeur, en pleines soirées de Noël. Ce
+  qui se fait par réponse dans la boucle du pli se garde d'une réponse à
+  l'autre ; une retouche se vérifie au bit près contre le pli d'avant sur
+  des saisons au hasard (l'épreuve de `pliDAvantLesBatailles`, ou une
+  empreinte du résultat avant et après).
+- **Un profil supprimé ne fait pas reculer la carte** (le 17 décembre 2026) :
+  ses assauts partaient avec sa campagne, et le pli rejouait la saison sans
+  eux — un territoire qu'il avait achevé redevenait envahi, et les coups des
+  autres portés au-delà, sur un front qui n'existait plus, ne comptaient
+  plus : une saison simulée à six joueurs passait de neuf territoires
+  libérés à aucun quand le plus assidu s'en allait. `InvasionStore.oublierProfil`,
+  appelé avant la campagne (`supprimerProfil`, `server.ts`), les garde
+  d'abord, sans son identifiant (`invasion_partis`) : un nom tiré au hasard
+  (`PREFIXE_D_UN_PARTI`, `estUnParti`), **le même pour tous ses assauts** —
+  une escouade, un tir groupé, l'objectif d'une bataille comptent des
+  résistants différents : un nom par assaut changerait le pli. Le pli les
+  relit avec le journal (`assautsDuPli` : un assaut que le journal tient
+  encore passe par lui — une suppression tombée en route ne compte rien
+  deux fois). Ses coups se disent « Un résistant » 👤 (`resistantsDe` ne lit
+  aucune fiche pour eux), il ne prend la place de personne aux héros, au
+  tableau d'honneur ni à la plaque — comme un masqué, pour tous
+  (`masquePour`) —, et le butin ne se range jamais chez lui
+  (`distribuer`). Une porte neuve qui range quelque chose chez chaque
+  résistant de la saison écarte `estUnParti`.
 - **L'emprise d'une saison s'écrit entière à sa programmation**, chaque
   anneau compris : gardée par écart au code, un calibrage de
   `EMPRISE_PAR_ANNEAU` aurait changé une saison déjà en cours.
@@ -153,6 +183,26 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   héros ont leur adresse (`#chronique`, `#heros`, `ADRESSES_DES_VOLETS`), et
   ce qu'on ouvre sur la carte — une fiche, une feuille — pousse une
   seule entrée d'historique (`empiler`), que le geste retour referme.
+- **La page se relit d'elle-même** (le 17 décembre 2026) : elle ne se
+  relisait qu'à l'ouverture et après un geste, et restée ouverte d'un jour à
+  l'autre — un téléphone rallumé le matin —, elle montrait la bataille
+  d'hier à mener, ses assauts faits, la surprise d'hier, chaque geste
+  refusé ; rendue par le retour du navigateur depuis son cache, après
+  « Renfort aux missions », elle taisait le renfort gagné. Elle se relit,
+  missions comprises, au retour sur elle (`visibilitychange`, `pageshow`
+  persistée — pas plus d'une fois en quinze secondes,
+  `RELUE_AU_PLUS_TOUTES_LES_MS`), et au minuit de Paris qui suit **l'heure
+  que le serveur lui a dite** (`minuitApres(vue.maintenant)`, invariant 6),
+  quelques secondes après et un peu au hasard (`APRES_MINUIT_MS` : la
+  première lecture d'après minuit fige la bataille). **Une réponse refusée
+  ou perdue en route se recale** : écrite au serveur sans que son accusé
+  revienne, chaque nouveau toucher recevait « Cette question est passée »,
+  sans autre sortie que « ← Partir ». La page relit la carte, et son assaut
+  en route dit la suite (`recalageDeLAssaut`) : la question d'après, la
+  même — l'erreur se dit —, ou plus rien à jouer, la carte et « Ton assaut
+  est allé au bout » ; « ← Partir » dit de même une charge que minuit a
+  finie, au lieu de « Ta charge t'attend jusqu'à minuit »
+  (`invasion-regles.test.ts` relit la page).
 - **L'épingle de l'accueil ne lui prend pas une ligne** (`EpingleDeLInvasion`,
   à droite du titre « Seul », `AccueilDesRoles.epingleSeul`) : 44 × 44, son
   haut remonte de l'écart de la section (`--accueil-ecart`), et le titre
@@ -529,9 +579,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   (l'objectif par tête de chaque anneau, le bonus) : un réglage plus tard ne
   rejoue pas une bataille passée. Un profil supprimé emporte ses voix des
   jours pas encore figés et vide `general` d'une figée (comme l'auteur d'une
-  question du public) — son thème et ses voix restent ; mais ses assauts
-  partent avec sa campagne, et le pli rejoue : la jauge d'une bataille
-  passée peut baisser, son issue changer (`oublierProfil`).
+  question du public) — son thème et ses voix restent, et ses assauts,
+  gardés sans son nom (`invasion_partis`, plus haut), en gardent la jauge et
+  l'issue (`oublierProfil`).
   **La carte gardée ne traverse jamais minuit** (`etatDe` : même jour de
   Paris, et jamais au-delà de la fin) : gardée trente secondes de part et
   d'autre, la bataille d'hier restait « en cours », son front accepté, son

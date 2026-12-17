@@ -1402,3 +1402,73 @@ test('le vote : un à la fois, l’heure relue avant d’écrire — passé minu
     rmSync(dossier, { recursive: true, force: true })
   }
 })
+
+// Un profil supprimé ne fait pas reculer la carte (le 17 décembre 2026) : ses assauts partaient avec sa campagne, et le
+// pli rejouait la saison sans eux — un territoire qu'il avait achevé redevenait envahi, et les coups des autres portés
+// au-delà, sur un front qui n'existait plus, ne comptaient plus. Une saison simulée à six joueurs passait de neuf
+// territoires libérés à aucun quand le plus assidu s'en allait. Ses coups restent, sans son nom : « Un résistant ».
+test('un profil supprimé ne fait pas reculer la carte : ses coups restent, sans son nom, même après un redémarrage', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
+    const vue = async (cookie: string) => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', cookie)).corps
+    assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 30 } }, admin)).status, 200)
+    horloge.t = a(1, 10)
+
+    // Léa entame l'Irlande, Nina l'achève.
+    const sien = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
+    const { base } = await jouer(banc, lea, sien.corps, [4])
+    const celui = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)
+    await jouer(banc, nina, celui.corps)
+    const avant = await vue(lea)
+    const irlande = territoireDe(avant, 'irlande')
+    assert.equal(irlande.libere?.dernier?.prenom, 'Nina')
+    const idDeNina = irlande.libere!.dernier!.id
+    assert.equal(avant.liberes, 1)
+    assert.equal(territoireDe(avant, 'canada').auFront, true)
+
+    // Nina supprimée : l'Irlande reste libre, le Canada au front, et sa part reste au tableau d'honneur, sans son nom.
+    assert.equal((await poster(banc, `/api/admin/profils/${idDeNina}`, undefined, admin, 'DELETE')).status, 200)
+    const verifier = async (quand: string) => {
+      const apres = await vue(lea)
+      const libre = territoireDe(apres, 'irlande')
+      assert.equal(libre.emprise, 0, quand)
+      assert.equal(apres.liberes, 1, quand)
+      assert.equal(territoireDe(apres, 'canada').auFront, true, quand)
+      assert.equal(libre.libere?.dernier?.prenom, 'Un résistant', quand)
+      assert.equal(libre.libere?.par, 2, quand)
+      // Comme un masqué : il ne prend la place de personne au tableau d'honneur, et compte parmi ceux qui y ont aidé.
+      assert.deepEqual(
+        libre.honneurs.map(h => ({ qui: h.resistant.prenom, repris: h.repris, rang: h.rang })),
+        [{ qui: 'Léa', repris: base + ASSAUT_REUSSI, rang: 1 }],
+        quand,
+      )
+      assert.equal(libre.contributeurs, 2, quand)
+      assert.equal(apres.sesAssauts, 1, quand)
+      // Aux héros de même : le Libérateur sans lui, le Bélier à Léa seule.
+      const heros = (await lire<HerosDeLaSaison>(banc, '/api/campagne/invasion/heros', lea)).corps
+      assert.deepEqual(heros.categories.find(c => c.cle === 'liberateur')!.tous, [], quand)
+      assert.deepEqual(heros.categories.find(c => c.cle === 'belier')!.tous.map(l => l.resistant.prenom), ['Léa'], quand)
+      assert.equal(heros.resistants, 2, quand)
+    }
+    await verifier('juste après la suppression')
+    // Rien de Nina ne reste en base : ses coups sont gardés sous un nom tiré au hasard, sans son identifiant.
+    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    try {
+      const gardes = db.prepare('SELECT * FROM invasion_partis').all() as Record<string, unknown>[]
+      assert.equal(gardes.length, 1, 'son assaut, gardé')
+      assert.ok(!JSON.stringify(gardes).includes(idDeNina), 'sans son identifiant')
+      assert.equal((db.prepare("SELECT COUNT(*) AS n FROM campagne_series WHERE profile_id = ?").get(idDeNina) as { n: number }).n, 0, 'sa campagne est partie')
+    } finally {
+      db.close()
+    }
+    // Un redémarrage relit ce qui est gardé : la carte ne recule pas davantage.
+    await banc.redemarrer()
+    await verifier('après un redémarrage')
+  } finally {
+    await banc.close()
+  }
+})
