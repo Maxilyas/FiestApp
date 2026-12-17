@@ -76,6 +76,8 @@ import {
   bonusDit,
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
+  minuitApres,
+  recalageDeLAssaut,
   regleDeLAnneau,
   resteAVoter,
   territoire,
@@ -283,6 +285,17 @@ type Ecran =
       correction: CorrectionDeCampagne[] | null
     }
 
+/** Le retour sur la page ne la relit pas plus souvent : passer d'une application à l'autre et revenir ne coûte rien. */
+const RELUE_AU_PLUS_TOUTES_LES_MS = 15_000
+/**
+ * La relecture de minuit attend ce délai, puis jusqu'à autant au hasard : la première lecture d'après minuit fige la
+ * bataille du jour au serveur, et tous les téléphones ouverts n'ont pas à y arriver dans la même seconde.
+ */
+const APRES_MINUIT_MS = 5_000
+
+/** Ce que dit la carte d'un assaut qui n'est plus en route quand la page le croyait encore. */
+const DIT_DE_LA_FIN = { charge: 'Ta charge est finie : la carte est à jour', assaut: 'Ton assaut est allé au bout : la carte est à jour' } as const
+
 /**
  * La page de l'Invasion (`/invasion`, `InvasionApp.tsx`) — **dans ses jours
  * seulement** (`saisonEnVue` : de l'ouverture de sa saison à trois jours
@@ -346,22 +359,37 @@ export function PageDeLInvasion() {
   // tant que sa feuille n'a pas été ouverte : retenue sur ce téléphone, comme le dénouement. Rien ne bloque.
   const [voteVu, setVoteVu] = useState(voteDejaVu)
   const voteSignale = !!vue?.saison && vue.ouverte && voteASignaler(vue.demain, vue.saison.id, voteVu)
-  // Préchargée avec la page (`donneesDeDepart`) : c'est ici, à l'ouverture, qu'elle se reprend.
-  const relire = () =>
-    api.campagne.invasion.etat().then(setVue, e => {
-      setRefus(motifDe(e))
-    })
+  // Préchargée avec la page (`donneesDeDepart`) : c'est ici, à l'ouverture, qu'elle se reprend. Elle rend la vue lue, ou
+  // rien si la lecture tombe.
+  const lueLe = useRef(-Infinity)
+  const relire = (): Promise<VueDeLInvasion | null> => {
+    lueLe.current = performance.now()
+    return api.campagne.invasion.etat().then(
+      v => {
+        setVue(v)
+        return v
+      },
+      e => {
+        setRefus(motifDe(e))
+        return null
+      },
+    )
+  }
   const renfortVu = useRef(false)
   renfortVu.current = !!vue?.assautsDuJour.renfort
   useEffect(() => {
-    void relire()
-    // Le renfort tient au tampon de ses trois missions, qui ne s'écrit qu'à une lecture des missions : relues ici, elles
-    // le posent, et la carte se relit s'il vient d'être gagné — sinon « j'ai fini mes missions, où est mon renfort ? ».
-    void relireLesMissions()
-      .then(m => {
-        if (m.trois && !renfortVu.current) void relire()
-      })
-      .catch(() => {})
+    // La carte, et les missions avec elle : le renfort tient au tampon de ses trois missions, qui ne s'écrit qu'à une
+    // lecture des missions — relues ici, elles le posent, et la carte se relit s'il vient d'être gagné ; sinon « j'ai
+    // fini mes missions, où est mon renfort ? ».
+    const reprendre = () => {
+      void relire()
+      void relireLesMissions()
+        .then(m => {
+          if (m.trois && !renfortVu.current) void relire()
+        })
+        .catch(() => {})
+    }
+    reprendre()
     // Le retour du téléphone, d'une fiche ou d'une feuille : la carte. Un assaut, lui, reste à l'écran — « ← Partir »
     // le laisse.
     const suivre = () => {
@@ -369,9 +397,43 @@ export function PageDeLInvasion() {
       const v = voletDe(window.location.hash)
       setPanneauBrut(v ? { e: 'feuille', quoi: v } : null)
     }
+    // Le retour sur la page la relit (le 17 décembre 2026) : le téléphone rallumé le lendemain, l'onglet repris, la page
+    // rendue par le retour du navigateur depuis son cache — « Renfort aux missions » mène à l'accueil, et le retour la
+    // rendait telle quelle, sans le renfort que ses missions venaient de gagner. Elle ne se relisait qu'à l'ouverture et
+    // après un geste : restée ouverte d'un jour à l'autre, elle montrait au matin la bataille d'hier à mener, ses
+    // assauts faits, la surprise d'hier, et chaque geste se faisait refuser. Pas plus d'une fois en quinze secondes :
+    // passer d'une application à l'autre ne la relit pas à chaque fois.
+    const auRetour = () => {
+      if (document.visibilityState === 'visible' && performance.now() - lueLe.current > RELUE_AU_PLUS_TOUTES_LES_MS) reprendre()
+    }
+    const rendue = (e: PageTransitionEvent) => {
+      if (e.persisted) reprendre()
+    }
     window.addEventListener('popstate', suivre)
-    return () => window.removeEventListener('popstate', suivre)
+    document.addEventListener('visibilitychange', auRetour)
+    window.addEventListener('pageshow', rendue)
+    return () => {
+      window.removeEventListener('popstate', suivre)
+      document.removeEventListener('visibilitychange', auRetour)
+      window.removeEventListener('pageshow', rendue)
+    }
   }, [])
+  // Et à minuit, la carte se relit d'elle-même, la page sous les yeux : la bataille d'hier dénouée, celle du jour, les
+  // assauts revenus. L'échéance se compte de l'heure du serveur que la vue porte (`vue.maintenant`, invariant 6),
+  // jamais de celle du téléphone ; chaque téléphone la passe d'un peu, au hasard, pour ne pas tous relire au même instant.
+  const maintenantLu = vue?.maintenant
+  useEffect(() => {
+    if (maintenantLu === undefined) return
+    const dans = minuitApres(maintenantLu) - maintenantLu
+    if (!(dans > 0)) return
+    const minuteur = window.setTimeout(
+      () => {
+        if (document.visibilityState === 'visible') void relire()
+      },
+      dans + APRES_MINUIT_MS + Math.floor(Math.random() * APRES_MINUIT_MS),
+    )
+    return () => window.clearTimeout(minuteur)
+  }, [maintenantLu])
 
   /** Une entrée de plus : le retour du téléphone ramène à la carte, pas à l'accueil — une seule, quoi qu'on ouvre ensuite. */
   const empiler = (hash = '') => {
@@ -494,7 +556,23 @@ export function PageDeLInvasion() {
         justesIci: ecran.justesIci + (r.juste ? 1 : 0),
       })
     } catch (e) {
-      setErreur(motifDe(e))
+      // Refusée ou perdue en route (le 17 décembre 2026) : le serveur a pu l'écrire sans que son accusé revienne — la
+      // 4G, le réveil de l'hébergeur —, et chaque nouveau toucher recevait « Cette question est passée », sans autre
+      // sortie que « ← Partir » ; une charge que minuit avait finie, « Cet assaut est fini ». La carte relue dit où en
+      // est l'assaut (`recalageDeLAssaut`) : la question d'après, la même — l'erreur se dit, on la redonne —, ou plus
+      // rien à jouer. La révélation de la réponse partie, elle, est perdue.
+      const motif = motifDe(e)
+      const { id, charge } = ecran.assaut
+      const v = await relire()
+      const recalage = v ? recalageDeLAssaut(id, ecran.question.index, v.enCours) : ({ e: 'meme' } as const)
+      if (recalage.e === 'suivante') {
+        setEcranBrut(x => (x.e === 'assaut' && x.assaut.id === id ? { ...x, assaut: recalage.assaut, question: recalage.assaut.question!, reponse: null, choix: null, gain: null } : x))
+        showToast({ kind: 'info', message: 'Ta réponse était bien partie : voici la question suivante' })
+      } else if (recalage.e === 'fini') {
+        setEcranBrut(x => (x.e === 'assaut' && x.assaut.id === id ? { e: 'carte' } : x))
+        window.scrollTo(0, 0)
+        showToast({ kind: 'info', message: charge ? DIT_DE_LA_FIN.charge : DIT_DE_LA_FIN.assaut })
+      } else setErreur(motif)
     } finally {
       setBusy(false)
     }
@@ -537,9 +615,14 @@ export function PageDeLInvasion() {
           onRepondre={i => void repondre(i)}
           onSuivante={suivante}
           onPartir={() => {
+            const { id, charge } = ecran.assaut
             setEcran({ e: 'carte' })
-            void relire()
-            showToast({ kind: 'info', message: ecran.assaut.charge ? 'Ta charge t’attend jusqu’à minuit : reprends-la depuis la carte' : 'Ton assaut t’attend : reprends-le depuis la carte' })
+            // Ce qu'en dit le toast se lit sur la carte relue : une charge que minuit a finie ne l'attend plus — il disait
+            // « Ta charge t'attend jusqu'à minuit » à 0 h 05. Sans réponse du serveur, il attend, comme avant.
+            void relire().then(v => {
+              if (v && v.enCours?.id !== id) return showToast({ kind: 'info', message: charge ? DIT_DE_LA_FIN.charge : DIT_DE_LA_FIN.assaut })
+              showToast({ kind: 'info', message: charge ? 'Ta charge t’attend jusqu’à minuit : reprends-la depuis la carte' : 'Ton assaut t’attend : reprends-le depuis la carte' })
+            })
           }}
           onSignaler={() => {
             if (!r) return

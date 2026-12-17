@@ -17,7 +17,11 @@ import { CLE_DU_SIGNAL, THEMES, enBoutique, themeGagne, themesMontres } from '..
 import { etapesDeLaPiste } from '../../shared/pistes'
 import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
 import { pliDAvantLesBatailles } from './pliDAvantLesBatailles'
+import { readFileSync } from 'node:fs'
 import {
+  minuitApres,
+  recalageDeLAssaut,
+  type AssautVu,
   BATAILLE,
   ECHELLE_DE_LA_CHARGE,
   QUESTIONS_D_UNE_CHARGE,
@@ -1160,4 +1164,35 @@ test('le réglage du troisième jour vise une emprise : appliqué, il ne se prop
   let emprise: Record<Anneau, number> = { ...EMPRISE_PAR_ANNEAU }
   for (let visite = 0; visite < 5; visite++) emprise = lire(emprise, 0.2).proposition?.emprise ?? emprise
   for (const n of [3, 4, 5] as const) assert.equal(emprise[n], Math.round((EMPRISE_PAR_ANNEAU[n] * BORNES_DU_REGLAGE.min) / 10) * 10, `l’anneau ${n} après cinq visites`)
+})
+
+// La page restée ouverte (le 17 décembre 2026) : elle ne se relisait qu'à l'ouverture et après un geste, et montrait au
+// matin la bataille d'hier à mener et ses assauts faits. Elle se relit au minuit de Paris qui suit l'heure que le
+// serveur lui a dite — jamais celle du téléphone —, et au retour sur elle.
+test('la page se relit au minuit de Paris qui suit l’heure du serveur — le Nouvel An compris —, et au retour sur elle', () => {
+  assert.equal(minuitApres(a(1, 10)), a(2, 0))
+  assert.equal(minuitApres(a(2, 0)), a(3, 0), 'à minuit pile, le suivant')
+  assert.equal(minuitApres(a(2, 0) - 1), a(2, 0), 'une milliseconde avant, celui-là')
+  // Le réveillon : le 31 décembre est le jour 13 de la saison, le 1er janvier le 14.
+  assert.equal(jourDe(a(13, 23, 59)), '2026-12-31')
+  assert.equal(minuitApres(a(13, 23, 59)), a(14, 0))
+  assert.equal(jourDe(minuitApres(a(13, 23, 59))), '2027-01-01')
+  const page = readFileSync(new URL('../../client/src/views/Invasion.tsx', import.meta.url), 'utf8')
+  for (const lu of ['visibilitychange', 'pageshow', 'minuitApres(maintenantLu)']) assert.ok(page.includes(lu), `la page lit ${lu}`)
+  assert.ok(!/minuitApres\(Date\.now\(\)\)/.test(page), 'jamais à l’heure du téléphone (invariant 6)')
+})
+
+// Une réponse refusée ou perdue en route (le 17 décembre 2026) : écrite au serveur sans que son accusé revienne, chaque
+// nouveau toucher recevait « Cette question est passée », sans autre sortie que « ← Partir ». La carte relue dit où en
+// est l'assaut à l'écran.
+test('une réponse perdue en route : la carte relue dit la question d’après, la même, ou qu’il n’y a plus rien à jouer', () => {
+  const vu = (id: string, index: number | null, finie = false): AssautVu =>
+    ({ id, saison: 's', territoire: 'irlande', front: 'irlande', anneau: 1, seuil: 7, justes: 0, fausses: 0, total: 10, reussi: false, finie, ...(index !== null && { question: { index } }) }) as AssautVu
+  assert.deepEqual(recalageDeLAssaut('a1', 3, vu('a1', 4)), { e: 'suivante', assaut: vu('a1', 4) }, 'la réponse était partie : la suivante')
+  assert.deepEqual(recalageDeLAssaut('a1', 3, vu('a1', 3)), { e: 'meme' }, 'elle n’était pas partie : on la redonne')
+  assert.deepEqual(recalageDeLAssaut('a1', 9, null), { e: 'fini' }, 'la dernière était partie : plus rien en route')
+  assert.deepEqual(recalageDeLAssaut('a1', 5, vu('a2', 0)), { e: 'fini' }, 'un autre en route : celui-ci n’y est plus')
+  assert.deepEqual(recalageDeLAssaut('a1', 5, vu('a1', null, true)), { e: 'fini' }, 'fini')
+  const page = readFileSync(new URL('../../client/src/views/Invasion.tsx', import.meta.url), 'utf8')
+  assert.ok(page.includes('recalageDeLAssaut(id, ecran.question.index, v.enCours)'), 'la page s’en sert quand une réponse tombe')
 })

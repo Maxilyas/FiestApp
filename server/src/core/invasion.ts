@@ -86,6 +86,8 @@ import {
   type SaisonAuQg,
   type TerritoireVu,
   type VueDeLInvasion,
+  PREFIXE_D_UN_PARTI,
+  estUnParti,
 } from '../../../shared/invasion'
 
 /** Ce que l'Invasion demande à la campagne : ses assauts. */
@@ -220,6 +222,11 @@ export class InvasionStore {
   private tutoriels = new Set<string>()
   /** Les arrivées des Amnésiens vues, `<saison>|<profil>` : lues au réveil comme les tutoriels, autant de lignes au plus. */
   private arrivees = new Set<string>()
+  /**
+   * Les assauts des profils supprimés, par saison puis par identifiant (`invasion_partis`) : leurs coups restent sur la
+   * carte, sous un nom tiré au hasard (`estUnParti`). Lus au réveil — quelques dizaines par profil parti.
+   */
+  private partis = new Map<string, Map<string, AssautLu>>()
   /** Le journal des réponses tel que la dernière carte l'a lu : le point d'or de l'accueil s'y lit sans aller-retour. */
   private journalLu: { assautsDeLaSaison(saison: string): readonly AssautLu[] } | null = null
   /**
@@ -299,16 +306,30 @@ export class InvasionStore {
            fige_le    INTEGER NOT NULL,
            PRIMARY KEY (saison, jour)
          )`,
+        // Les assauts d'un profil supprimé (le 17 décembre 2026), gardés pour le pli : partis avec sa campagne, ils
+        // faisaient reculer la carte — un territoire qu'il avait achevé redevenait envahi, et les coups portés au-delà
+        // par les autres, sur un front qui n'existait plus, ne comptaient plus. Sans son identifiant : `qui` est un nom
+        // tiré au hasard à sa suppression, le même pour tous ses assauts — une escouade, un tir groupé et l'objectif d'une
+        // bataille comptent des résistants différents.
+        `CREATE TABLE IF NOT EXISTS invasion_partis (
+           saison     TEXT NOT NULL,
+           assaut     TEXT NOT NULL,
+           qui        TEXT NOT NULL,
+           donnees    TEXT NOT NULL,
+           parti_le   INTEGER NOT NULL,
+           PRIMARY KEY (saison, assaut)
+         )`,
       ],
       'write',
     )
-    const [saisons, tutoriels, arrivees, voix, batailles] = await this.client.batch(
+    const [saisons, tutoriels, arrivees, voix, batailles, partis] = await this.client.batch(
       [
         'SELECT * FROM invasion_saisons',
         'SELECT saison, profile_id FROM invasion_tutoriels',
         'SELECT saison, profile_id FROM invasion_arrivees',
         'SELECT * FROM invasion_voix',
         'SELECT * FROM invasion_batailles',
+        'SELECT saison, assaut, qui, donnees FROM invasion_partis',
       ],
       'read',
     )
@@ -319,6 +340,30 @@ export class InvasionStore {
     for (const r of voix.rows) this.voixDe(String(r.saison)).push({ jour: String(r.jour), qui: String(r.profile_id), sujet: String(r.sujet), pose: Number(r.pose_le) })
     this.batailles = new Map()
     for (const r of batailles.rows) this.garderLaBataille(String(r.saison), batailleDe(r))
+    this.partis = new Map()
+    for (const r of partis.rows) {
+      const a = assautParti(String(r.assaut), String(r.qui), r.donnees)
+      if (a) this.partisDe(String(r.saison)).set(a.id, a)
+    }
+  }
+
+  private partisDe(saison: string): Map<string, AssautLu> {
+    let p = this.partis.get(saison)
+    if (!p) this.partis.set(saison, (p = new Map()))
+    return p
+  }
+
+  /**
+   * Les assauts d'une saison tels que le pli les relit : ceux du journal, puis ceux des profils partis. Un assaut que le
+   * journal tient encore passe par lui — une suppression tombée après avoir gardé ses assauts, avant que sa campagne ne
+   * parte, laisse le profil et ses assauts en place : ils ne comptent pas deux fois.
+   */
+  private assautsDuPli(journal: { assautsDeLaSaison(saison: string): readonly AssautLu[] }, saison: string): readonly AssautLu[] {
+    const lus = journal.assautsDeLaSaison(saison)
+    const partis = this.partis.get(saison)
+    if (!partis || partis.size === 0) return lus
+    const ids = new Set(lus.map(a => a.id))
+    return [...lus, ...[...partis.values()].filter(a => !ids.has(a.id))]
   }
 
   private voixDe(saison: string): VoixRec[] {
@@ -339,15 +384,37 @@ export class InvasionStore {
   }
 
   /**
-   * Un profil supprimé : ses tutoriels et ses arrivées vus s'en vont, ses voix aussi ; ses assauts, parties de la
-   * campagne, partent avec elle — et le pli rejoue la saison sans eux : une bataille passée peut y changer de jauge ou
-   * d'issue, comme une libération. Ce qui ne bouge pas : une bataille figée garde son thème et son compte de voix ; son
-   * Général s'en efface — `general` vidé, comme l'auteur d'une question du public. Ses voix d'un jour pas encore figé
-   * ne comptent plus : le vote de ce soir-là peut changer d'issue.
+   * Un profil supprimé : ses tutoriels et ses arrivées vus s'en vont, ses voix aussi. **Ses coups restent** (le
+   * 17 décembre 2026) : ses assauts, parties de la campagne, partent avec elle — appelé avant elle (`supprimerProfil`,
+   * `server.ts`), ce magasin les garde d'abord, sans son identifiant (`invasion_partis`, un nom tiré au hasard,
+   * `PREFIXE_D_UN_PARTI`) ; sans quoi le pli rejouait la saison sans eux, et la carte reculait : un territoire qu'il
+   * avait achevé redevenait envahi, et les coups des autres portés au-delà, sur un front qui n'existait plus, ne
+   * comptaient plus — une saison simulée à six joueurs passait de neuf territoires libérés à aucun quand le plus
+   * assidu s'en allait. Ses coups se disent « Un résistant », comme ceux d'un masqué ; le butin ne se range pas chez
+   * lui. Une bataille figée garde son thème et son compte de voix ; son Général s'en efface — `general` vidé, comme
+   * l'auteur d'une question du public. Ses voix d'un jour pas encore figé ne comptent plus : le vote de ce soir-là
+   * peut changer d'issue.
    */
   async oublierProfil(profileId: string): Promise<void> {
+    // Le journal rattrapé : une réponse écrite à l'instant y est.
+    const { journal } = await this.deps.porte.lireAvecLeJournal([])
+    const qui = `${PREFIXE_D_UN_PARTI}${randomUUID()}`
+    const maintenant = this.maintenant()
+    const gardes: { saison: string; a: AssautLu }[] = []
+    for (const s of this.saisons.values()) {
+      for (const a of journal.assautsDeLaSaison(s.id)) {
+        // Recopié, ce que le pli lit et rien d'autre — tel qu'un réveil le relira : le journal refait sans lui, l'objet
+        // qu'il tenait ne bouge plus, mais rien ne le promet.
+        if (a.qui === profileId) gardes.push({ saison: s.id, a: { id: a.id, qui, ...donneesDUnParti(a), reponses: a.reponses.map(r => ({ le: r.le, juste: r.juste, niveau: r.niveau })) } })
+      }
+    }
     await this.client.batch(
       [
+        ...gardes.map(({ saison, a }) => ({
+          // Rejouée après une suppression tombée en route, elle ne garde pas deux fois le même assaut.
+          sql: 'INSERT INTO invasion_partis (saison, assaut, qui, donnees, parti_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+          args: [saison, a.id, a.qui, JSON.stringify(donneesDUnParti(a)), maintenant],
+        })),
         { sql: 'DELETE FROM invasion_tutoriels WHERE profile_id = ?', args: [profileId] },
         { sql: 'DELETE FROM invasion_arrivees WHERE profile_id = ?', args: [profileId] },
         { sql: 'DELETE FROM invasion_voix WHERE profile_id = ?', args: [profileId] },
@@ -355,6 +422,10 @@ export class InvasionStore {
       ],
       'write',
     )
+    for (const { saison, a } of gardes) {
+      const deja = this.partisDe(saison)
+      if (!deja.has(a.id)) deja.set(a.id, a)
+    }
     for (const cle of this.tutoriels) if (cle.endsWith(`|${profileId}`)) this.tutoriels.delete(cle)
     for (const cle of this.arrivees) if (cle.endsWith(`|${profileId}`)) this.arrivees.delete(cle)
     for (const [saison, liste] of this.voix) this.voix.set(saison, liste.filter(v => v.qui !== profileId))
@@ -500,7 +571,8 @@ export class InvasionStore {
     if (!butin || etat.butin.length === 0 || this.distribution) return
     const aDonner = new Map<string, ObjetDuButin[]>()
     for (const [qui, assauts] of etat.assautsDe) {
-      if (assauts < ASSAUTS_POUR_AVOIR_AIDE) continue
+      // Un profil parti n'a plus de collection où ranger quoi que ce soit.
+      if (assauts < ASSAUTS_POUR_AVOIR_AIDE || estUnParti(qui)) continue
       for (const { objet } of etat.butin) {
         const cle = `${s.id}|${qui}|${objet}`
         if (this.donnes.has(cle)) continue
@@ -574,7 +646,7 @@ export class InvasionStore {
     if (c && c.saison === s.id && c.modifieLe === s.modifieLe && c.assauts === journal.versionDesAssauts && c.batailles === this.versionDesBatailles && (c.le === instant || (instant < s.fin && instant - c.le < CARTE_GARDEE_MS && instant >= c.le && jourDe(instant) === jourDe(c.le)))) {
       return c.etat
     }
-    const etat = etatDeLaSaison({ debut: s.debut, fin: s.fin, emprise: s.emprise }, journal.assautsDeLaSaison(s.id), instant, [...this.bataillesDe(s.id).values()])
+    const etat = etatDeLaSaison({ debut: s.debut, fin: s.fin, emprise: s.emprise }, this.assautsDuPli(journal, s.id), instant, [...this.bataillesDe(s.id).values()])
     this.carte = { saison: s.id, modifieLe: s.modifieLe, assauts: journal.versionDesAssauts, batailles: this.versionDesBatailles, le: instant, etat }
     return etat
   }
@@ -924,9 +996,12 @@ export class InvasionStore {
     return surpriseDuJour({ id: s.id, debut: s.debut }, jourDe(maintenant), cle)
   }
 
-  /** Masqué pour celui qui regarde : tout autre que lui-même. */
+  /**
+   * Masqué pour celui qui regarde : tout autre que lui-même. Un profil parti l'est pour tous, comme un masqué : ses
+   * coups restent sur la carte, mais il ne prend la place de personne aux héros ni au tableau d'honneur.
+   */
   private masquePour(moi: string | null): (id: string) => boolean {
-    return id => id !== moi && !!this.deps.masque?.(id)
+    return id => id !== moi && (estUnParti(id) || !!this.deps.masque?.(id))
   }
 
   /**
@@ -939,6 +1014,8 @@ export class InvasionStore {
   private async resistantsDe(ids: ReadonlySet<string>, moi: string | null, ordre: Iterable<string> = []): Promise<(id: string) => ResistantVu> {
     const maintenant = this.maintenant()
     const aLire = [...ids].filter(id => {
+      // Un profil parti n'a pas de fiche à lire : il se dit « Un résistant ».
+      if (estUnParti(id)) return false
       const garde = this.resistantsLus.get(id)
       return !garde || maintenant - garde.le >= RESISTANTS_GARDES_MS || maintenant < garde.le
     })
@@ -1495,5 +1572,22 @@ function saisonDe(r: Record<string, unknown>): SaisonRec {
     modifieLe: Number(r.modifie_le),
     retireLe: r.retire_le === null || r.retire_le === undefined ? null : Number(r.retire_le),
     plaque,
+  }
+}
+
+/** Ce que `invasion_partis` garde d'un assaut, hors de son identifiant et de son nom, qui ont leur colonne. */
+function donneesDUnParti(a: AssautLu): Omit<AssautLu, 'id' | 'qui'> {
+  return { territoire: a.territoire, front: a.front, debut: a.debut, reponses: a.reponses, breche: a.breche, fin: a.fin, ...(a.charge && { charge: true as const }) }
+}
+
+/** Un assaut gardé d'un profil parti, tel que le pli le relit ; illisible, il se tait plutôt que d'arrêter le réveil. */
+function assautParti(id: string, qui: string, brut: unknown): AssautLu | null {
+  try {
+    const d = JSON.parse(String(brut)) as Partial<Omit<AssautLu, 'id' | 'qui'>>
+    if (typeof d.territoire !== 'string' || typeof d.front !== 'string' || typeof d.debut !== 'number' || !Array.isArray(d.reponses)) return null
+    const reponses = d.reponses.filter(r => r && typeof r.le === 'number' && typeof r.juste === 'boolean' && typeof r.niveau === 'string')
+    return { id, qui, territoire: d.territoire, front: d.front, debut: d.debut, reponses, breche: d.breche === true, fin: typeof d.fin === 'number' ? d.fin : null, ...(d.charge === true && { charge: true as const }) }
+  } catch {
+    return null
   }
 }

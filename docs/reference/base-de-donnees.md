@@ -1260,7 +1260,17 @@ Les batailles du jour, figées (le 13 décembre 2026) : à la première lecture 
 - **Espace** : non.
 - **Écrite par** : `InvasionStore.figerLesBatailles`, une fois — votée, ou tirée au sort un jour sans voix (`sujetTireAuSort` : `general` NULL, `voix` 0, reconnue sans colonne par `estTireeAuSort`) — (`ON CONFLICT DO NOTHING`, relue dans le même lot : deux lectures de front n'en écrivent qu'une, et gardent la même) ; `InvasionStore.programmer` pour l'ouverture, réécrite avec la saison tant qu'elle n'a pas commencé.
 - **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire ; le pli (`etatDeLaSaison`) en tire le lieu, la jauge et l'issue de chacune.
-- **Effacée par** : la reprogrammation d'une saison pas encore commencée (son ouverture se réécrit) ; rien d'autre : un réglage de constantes ne rejoue pas une bataille passée ; un profil supprimé y vide `general`, son thème et son compte de voix restent — mais ses assauts partent avec sa campagne, et le pli peut en changer la jauge et l'issue.
+- **Effacée par** : la reprogrammation d'une saison pas encore commencée (son ouverture se réécrit) ; rien d'autre : un réglage de constantes ne rejoue pas une bataille passée ; un profil supprimé y vide `general`, son thème et son compte de voix restent — et ses assauts, gardés sans son nom (`invasion_partis`), en gardent la jauge et l'issue.
+
+### `invasion_partis`
+
+Les assauts et les charges d'un profil supprimé (le 17 décembre 2026), gardés pour que la carte ne recule pas : partis avec sa campagne, ils faisaient rejouer la saison sans eux — un territoire qu'il avait achevé redevenait envahi, et les coups portés au-delà par les autres, sur un front qui n'existait plus, ne comptaient plus. Sans son identifiant.
+
+- **Colonnes clés** : `saison` et `assaut` (la clé : l'identifiant de la partie, que le pli range comme avant), `qui` (un nom tiré au hasard à la suppression, `parti:…` — `PREFIXE_D_UN_PARTI` —, le même pour tous ses assauts : une escouade, un tir groupé et l'objectif d'une bataille comptent des résistants différents), `donnees` (le JSON de l'assaut tel que le pli le lit : territoire, front, début, réponses — leur instant, juste ou non, leur marche —, brèche, fin, charge), `parti_le`.
+- **Espace** : non.
+- **Écrite par** : `InvasionStore.oublierProfil`, à la suppression d'un profil, avant que la campagne n'efface ses parties (`supprimerProfil`, `server.ts`) — `ON CONFLICT DO NOTHING` : une suppression rejouée ne garde rien deux fois.
+- **Lue par** : `InvasionStore`, tout entière au démarrage, puis de mémoire : le pli les relit avec le journal (`assautsDuPli` — un assaut que le journal tient encore passe par lui). Ses coups se disent « Un résistant » ; comme un masqué, il ne prend la place de personne aux héros ni au tableau d'honneur, et le butin ne se range pas chez lui.
+- **Effacée par** : rien.
 
 **La table des appels du Général est retirée au réveil** (le 13 décembre 2026). `invasion_appels` gardait les appels des Généraux — `saison`, `jour` et `territoire` (la clé), `general` (le profil qui l'avait posé), `pose_le`. L'appel parti avant la première saison, elle était vide en production ; elle ne dort pas comme les gestes de l'Expédition (`expedition_gestes`), qui n'ont pas de profil : celle-ci en portait un, et en préproduction, où les saisons s'essaient, elle aurait gardé l'identifiant d'un profil supprimé ensuite. Le premier lot du réveil de l'Invasion la retire (`DROP TABLE IF EXISTS`), comme le démarrage retire un index dont on ne veut plus — pas un aller-retour de plus.
 
