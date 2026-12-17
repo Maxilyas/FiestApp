@@ -296,7 +296,11 @@ const RELUE_AU_PLUS_TOUTES_LES_MS = 15_000
 const APRES_MINUIT_MS = 5_000
 
 /** Ce que dit la carte d'un assaut qui n'est plus en route quand la page le croyait encore. */
-const DIT_DE_LA_FIN = { charge: 'Ta charge est finie : la carte est à jour', assaut: 'Ton assaut est allé au bout : la carte est à jour' } as const
+const DIT_DE_LA_FIN = {
+  charge: 'Ta charge est finie : la carte est à jour',
+  assaut: 'Ton assaut est allé au bout : la carte est à jour',
+  saison: 'La saison est finie : ce que tu as repris reste',
+} as const
 
 /**
  * La page de l'Invasion (`/invasion`, `InvasionApp.tsx`) — **dans ses jours
@@ -573,7 +577,8 @@ export function PageDeLInvasion() {
       } else if (recalage.e === 'fini') {
         setEcranBrut(x => (x.e === 'assaut' && x.assaut.id === id ? { e: 'carte' } : x))
         window.scrollTo(0, 0)
-        showToast({ kind: 'info', message: charge ? DIT_DE_LA_FIN.charge : DIT_DE_LA_FIN.assaut })
+        // La saison finie en route, le serveur l'a arrêté là (`repondreALAssaut`, `finDeLaSaison`) : la carte le dit.
+        showToast({ kind: 'info', message: v && !v.ouverte ? DIT_DE_LA_FIN.saison : charge ? DIT_DE_LA_FIN.charge : DIT_DE_LA_FIN.assaut })
       } else setErreur(motif)
     } finally {
       setBusy(false)
@@ -624,6 +629,8 @@ export function PageDeLInvasion() {
             // Ce qu'en dit le toast se lit sur la carte relue : une charge que minuit a finie ne l'attend plus — il disait
             // « Ta charge t'attend jusqu'à minuit » à 0 h 05. Sans réponse du serveur, il attend, comme avant.
             void relire().then(v => {
+              // La saison finie, plus rien ne se reprend.
+              if (v && !v.ouverte) return showToast({ kind: 'info', message: DIT_DE_LA_FIN.saison })
               if (v && v.enCours?.id !== id) return showToast({ kind: 'info', message: charge ? DIT_DE_LA_FIN.charge : DIT_DE_LA_FIN.assaut })
               showToast({ kind: 'info', message: charge ? 'Ta charge t’attend jusqu’à minuit : reprends-la depuis la carte' : 'Ton assaut t’attend : reprends-le depuis la carte' })
             })

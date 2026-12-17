@@ -7835,7 +7835,7 @@ export class CampagneStore {
    * charge, elle, finit à sa troisième erreur ou au bout de l'échelle, sans
    * seuil ni brèche ; passé minuit, elle est finie et ne répond plus.
    */
-  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown): Promise<ReponseDAssaut> {
+  repondreALAssaut(profileId: string, id: string, index: number, choix: unknown, finDeLaSaison?: (saison: string) => number | null): Promise<ReponseDAssaut> {
     return this.avecVerrou(profileId, async () => {
       const gardee = this.enCours.get(profileId)
       const e = gardee?.id === id ? gardee : await this.serie(profileId, id)
@@ -7849,6 +7849,15 @@ export class CampagneStore {
         await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [maintenant, e.id] })
         this.enCours.delete(profileId)
         throw new Error('Ta charge a pris fin à minuit, avec sa bataille')
+      }
+      // Sa saison finie — à son minuit, ou arrêtée au QG (le 17 décembre 2026) : ses réponses passaient encore, payées et
+      // dites « −3 d'emprise », quand la carte, figée à la fin, n'en comptait plus une. Il s'arrête là, comme une charge à
+      // minuit : ce qu'il a repris reste. L'heure de la fin, c'est l'Invasion qui la sait (`InvasionStore.repondre`).
+      const fin = e.saison ? (finDeLaSaison?.(e.saison) ?? null) : null
+      if (fin !== null && maintenant >= fin) {
+        await this.client.execute({ sql: 'UPDATE campagne_series SET finie_le = ? WHERE id = ? AND finie_le IS NULL', args: [maintenant, e.id] })
+        this.enCours.delete(profileId)
+        throw new Error(charge ? 'La saison est finie : ta charge s’arrête là, ce qu’elle a repris reste' : 'La saison est finie : ton assaut s’arrête là, ce qu’il a repris reste')
       }
       if (index !== e.index) throw new Error('Cette question est passée : l’assaut a continué sans elle')
       const q = e.questions[e.index]

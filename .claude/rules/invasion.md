@@ -143,7 +143,12 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   la saison, à chaque palier atteint (`InvasionStore.distribuer`) — à la
   lecture de la carte, à la fin d'un assaut, à la plaque —, en fond, un tour
   à la fois, une fois (`donnes`, puis `ON CONFLICT DO NOTHING` en base) ;
-  jamais repris (invariant 22). Le Transfuge se donne en plus
+  jamais repris (invariant 22). **La lecture de la carte le redonne la
+  saison close aussi**, ses trois jours durant (le 17 décembre 2026) : la
+  plaque ne le donnait qu'une fois, et une distribution déjà en route à cet
+  instant, ou un rangement tombé, le perdaient pour qui avait aidé dans les
+  dernières minutes — une distribution qui trouve tout rangé ne coûte que
+  la mémoire (`invasion.test.ts` fait tomber le rangement à la plaque). Le Transfuge se donne en plus
   (`offrirUnCompagnon`) : une ligne `invasion:transfuge` rangée avant que le
   compagnon n'existe ne l'amènerait plus — cela n'a pu arriver qu'en essai.
 - **Les quatre objets se taisent à qui ne les a pas** (« Je ne veux pas
@@ -169,7 +174,15 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   `ProfilDAccueil.invasion` absent (`InvasionStore.enVuePour`). Close, elle
   se montre trois jours, la carte figée à sa fin (`etatDe` s'arrête à
   `fin`), et ses gestes disent « La saison est finie », jamais « pas
-  commencé » (`refusHorsSaison`). Hors de ses jours, `/invasion` dit « Hors
+  commencé » (`refusHorsSaison`). **Un assaut en route à la fin s'arrête
+  là** (le 17 décembre 2026) : ses réponses passaient encore, payées et
+  dites « −3 d'emprise », quand la carte figée n'en comptait plus une. Sa
+  saison finie — à son minuit, ou arrêtée au QG —, la réponse se refuse
+  (« La saison est finie : ton assaut s'arrête là ») et l'assaut se
+  referme, comme une charge à minuit : la campagne le juge sous son verrou,
+  l'heure de la fin passée par l'Invasion (`repondreALAssaut`,
+  `finDeLaSaison`) ; la page le dit à la place de « Ton assaut est allé au
+  bout » (`DIT_DE_LA_FIN.saison`). Hors de ses jours, `/invasion` dit « Hors
   saison » et ramène à l'accueil (`HorsDeSesJours`), la chronique et les
   héros répondent 404. `rendu-invasion.ts` sort en erreur si l'épingle paraît
   la veille ou passé trois jours.
