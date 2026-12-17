@@ -54,6 +54,7 @@ import { sujetParCle, type Sujet } from '../../../shared/sujets'
 import { jourAvant, jourDe, jourEnToutesLettres, minutesDeParis } from '../../../shared/jour'
 import { NOM_NIVEAU, QUESTION_A_LA_MARCHE, type CorrectionDeCampagne, type Niveau, type QuestionDeCampagne } from '../../../shared/campagne'
 import type { QuestionSignalee } from '../../../shared/signalement'
+import { gesteAccepte } from '../../../shared/console'
 import {
   ASSAUTS_PAR_JOUR,
   ASSAUTS_POUR_AVOIR_AIDE,
@@ -78,6 +79,7 @@ import {
   frontsDeLaFiche,
   minuitApres,
   recalageDeLAssaut,
+  vueApresLaFin,
   regleDeLAnneau,
   resteAVoter,
   territoire,
@@ -582,6 +584,8 @@ export function PageDeLInvasion() {
     if (ecran.e !== 'assaut' || !ecran.reponse) return
     const r = ecran.reponse
     if (r.assaut.finie || !r.assaut.question) {
+      // Fini, il n'est plus en route sur la carte qu'on tient, sans attendre qu'elle se relise (`vueApresLaFin`).
+      if (vue && r.assaut.finie) setVueBrute(vueApresLaFin(vue, r.assaut))
       setEcran({ e: 'fin', reponse: r, territoire: ecran.territoire, avant: ecran.avant, frontsAvant: ecran.frontsAvant, bataille: ecran.bataille, xp: ecran.xp, justesIci: ecran.justesIci, correction: null })
       // La carte d'après : ce qu'il a libéré, ce qui s'ouvre, ses assauts du jour.
       void relire()
@@ -2288,7 +2292,17 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   // Sans le solde, il dit ce qui manque plutôt qu'un geste éteint sans un mot.
   const aAcheter = !empeche && !ici && !ailleurs && reste === 0 && !chargeChoisie
   const manque = aAcheter && solde !== undefined ? Math.max(0, prix - solde) : 0
-  const [confirmer, setConfirmer] = useState(false)
+  const [confirmer, setConfirmerBrut] = useState(false)
+  // « Confirmer » paraît sous le doigt qui vient de toucher « Un assaut de plus » (le 17 décembre 2026) : un double
+  // toucher achetait sans confirmation — 200 confettis. Ses deux gestes ignorent la demi-seconde qui suit leur
+  // apparition (`gesteAccepte`, la garde de la console, du quiz du jour et du Cabinet) : un toucher qui y tombe visait
+  // le bouton d'avant.
+  const confirmerDepuis = useRef<number | null>(null)
+  const setConfirmer = (oui: boolean) => {
+    if (oui) confirmerDepuis.current = performance.now()
+    setConfirmerBrut(oui)
+  }
+  const confirmationTouchee = () => gesteAccepte(confirmerDepuis.current, performance.now())
   // L'achat n'a pas de ligne à lui : son prix sur le bouton dit déjà pourquoi, et une ligne de plus rallongeait la fiche
   // de 26 px (380 en 360 × 640) ; le renfort à gagner, le tableau de bord le dit.
   const raison = empeche ?? (ailleurs ? (ailleurs.charge ? 'Ta charge t’attend : finis-la d’abord' : `Ton assaut sur ${dansUnePhrase(nomDe(ailleurs.territoire))} t’attend : finis-le d’abord`) : null)
@@ -2395,7 +2409,13 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         // seul geste par cadre (`sous-le-pouce.test.ts`) —, à la place exacte du bouton qu'elle remplace ; la fiche ne
         // défile pas en 360 × 640 (`rendu-invasion.ts`).
         <div className="inv-achat">
-          <button type="button" className="btn btn-big" onClick={() => setConfirmer(false)}>
+          <button
+            type="button"
+            className="btn btn-big"
+            onClick={() => {
+              if (confirmationTouchee()) setConfirmer(false)
+            }}
+          >
             Annuler
           </button>
           <button
@@ -2403,7 +2423,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
             className="btn btn-primary btn-big"
             aria-disabled={busy || undefined}
             onClick={() => {
-              if (busy) return
+              if (busy || !confirmationTouchee()) return
               setConfirmer(false)
               onLancer(cle, front, true)
             }}
@@ -2796,6 +2816,17 @@ function FinDeLAssaut({
   const charge = !!a.charge
   const reste = vue ? Math.max(0, vue.assautsDuJour.parJour - vue.assautsDuJour.faits) : 0
   const peutRelancer = !charge && !!vue?.ouverte && reste > 0 && !!apres && !apres.libere && !vue.enCours?.question
+  // L'écran de fin prend la place de la dernière question, son bouton du pouce celle de « Voir la fin » : un double
+  // toucher y tombait sur « Relancer l'assaut », qui prend un assaut du jour (le 17 décembre 2026). Relancer ignore la
+  // demi-seconde qui suit son apparition (`gesteAccepte`) ; « Retour à la carte », qui ne coûte rien, passe tout de suite.
+  const relancerDepuis = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    relancerDepuis.current = peutRelancer ? performance.now() : null
+  }, [peutRelancer])
+  const auPouce = () => {
+    if (!peutRelancer) return onCarte()
+    if (gesteAccepte(relancerDepuis.current, performance.now())) onRelancer()
+  }
   const s = a.justes > 1 ? 's' : ''
   const perdu = d ? Math.round(d.base + d.bonus + d.reussi + d.tirGroupe - d.enAttente - d.tombe) : 0
   // Le plus fort bonus du front, nommé : ils ne s'additionnent pas. Seule une charge prend celui de la bataille — de son
@@ -2928,7 +2959,7 @@ function FinDeLAssaut({
       <MissionsAccomplies key={a.id} profil />
       {erreur && <p className="error">{erreur}</p>}
       <SousLePouce>
-        <button type="button" className="btn btn-primary btn-big btn-block" aria-disabled={busy || undefined} onClick={peutRelancer ? onRelancer : onCarte}>
+        <button type="button" className="btn btn-primary btn-big btn-block" aria-disabled={busy || undefined} onClick={auPouce}>
           <Icon name={peutRelancer ? 'swords' : 'arrow-left'} />
           {peutRelancer ? 'Relancer l’assaut' : 'Retour à la carte'}
         </button>
