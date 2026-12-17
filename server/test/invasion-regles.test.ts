@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs'
 import {
   minuitApres,
   recalageDeLAssaut,
+  vueApresLaFin,
   type AssautVu,
   BATAILLE,
   ECHELLE_DE_LA_CHARGE,
@@ -1195,4 +1196,26 @@ test('une réponse perdue en route : la carte relue dit la question d’après, 
   assert.deepEqual(recalageDeLAssaut('a1', 5, vu('a1', null, true)), { e: 'fini' }, 'fini')
   const page = readFileSync(new URL('../../client/src/views/Invasion.tsx', import.meta.url), 'utf8')
   assert.ok(page.includes('recalageDeLAssaut(id, ecran.question.index, v.enCours)'), 'la page s’en sert quand une réponse tombe')
+})
+
+// Deux boutons qui changeaient de rôle sous le doigt (le 17 décembre 2026). La fin d'un assaut disait « Retour à la
+// carte » sous le pouce tant que la carte relue ne revenait pas — elle le croyait encore en route —, puis « Relancer
+// l'assaut » à son arrivée : un toucher à cet instant prenait un assaut du jour. Et « Confirmer · 🎊 200 » paraissait
+// sous le doigt qui venait de toucher « Un assaut de plus » : un double toucher achetait sans confirmation.
+test('un assaut fini n’est plus en route sur la carte qu’on tient ; relancer et confirmer un achat ignorent la demi-seconde', () => {
+  const vu = (id: string, charge = false): AssautVu =>
+    ({ id, saison: 's', territoire: 'irlande', front: 'irlande', anneau: 1, seuil: 7, justes: 9, fausses: 1, total: 10, reussi: true, finie: true, ...(charge && { charge: { vies: 0 } }) }) as AssautVu
+  const fini = vu('a1')
+  assert.deepEqual(vueApresLaFin({ enCours: { ...fini, finie: false }, charge: null }, fini), { enCours: null, charge: null })
+  // Une charge finie est menée, ses bonnes réponses dites.
+  const menee = vu('c1', true)
+  assert.deepEqual(vueApresLaFin({ enCours: { ...menee, finie: false }, charge: { etat: 'en-cours' as const, justes: 4 } }, menee), { enCours: null, charge: { etat: 'menee', justes: 9 } })
+  // Un autre en route, la carte reste telle quelle.
+  const autre = { enCours: vu('a2'), charge: null }
+  assert.equal(vueApresLaFin(autre, fini), autre)
+  const page = readFileSync(new URL('../../client/src/views/Invasion.tsx', import.meta.url), 'utf8')
+  assert.ok(page.includes('setVueBrute(vueApresLaFin(vue, r.assaut))'), 'la fin d’un assaut le retire de la carte qu’on tient')
+  assert.ok(page.includes('gesteAccepte(relancerDepuis.current, performance.now())'), 'relancer ignore la demi-seconde')
+  const achat = page.slice(page.indexOf('<div className="inv-achat">'), page.indexOf('{`Confirmer · '))
+  assert.equal(achat.match(/confirmationTouchee\(\)/g)?.length, 2, '« Annuler » et « Confirmer » ignorent la demi-seconde')
 })

@@ -203,6 +203,20 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   est allé au bout » ; « ← Partir » dit de même une charge que minuit a
   finie, au lieu de « Ta charge t'attend jusqu'à minuit »
   (`invasion-regles.test.ts` relit la page).
+- **Un geste qui coûte ne part pas d'un toucher destiné au bouton d'avant**
+  (le 17 décembre 2026). « Confirmer · 🎊 200 » paraît sous le doigt qui
+  vient de toucher « Un assaut de plus », et la fin d'un assaut prend la
+  place de la dernière question : un double toucher achetait sans
+  confirmation, ou relançait un assaut — un du jour. « Annuler »,
+  « Confirmer » et « Relancer l'assaut » ignorent la demi-seconde qui suit
+  leur apparition (`gesteAccepte`, la garde de la console, du quiz du jour
+  et du Cabinet : `confirmationTouchee`, `relancerDepuis`) ; « Retour à la
+  carte », qui ne coûte rien, passe tout de suite — `rendu-invasion.ts` le
+  touche dès la fin parue. **Un assaut fini quitte la carte qu'on tient**
+  (`vueApresLaFin` : plus en route, une charge menée) sans attendre la carte
+  relue : sa fin disait « Retour à la carte », puis « Relancer l'assaut »
+  sous le doigt à son arrivée ; relue en vain, le tableau de bord gardait
+  « Reprendre l'assaut », qui en lançait un neuf.
 - **L'épingle de l'accueil ne lui prend pas une ligne** (`EpingleDeLInvasion`,
   à droite du titre « Seul », `AccueilDesRoles.epingleSeul`) : 44 × 44, son
   haut remonte de l'écart de la section (`--accueil-ecart`), et le titre

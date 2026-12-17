@@ -1478,6 +1478,17 @@ export function recalageDeLAssaut(id: string, index: number, enCours: AssautVu |
   return enCours.question.index > index ? { e: 'suivante', assaut: enCours } : { e: 'meme' }
 }
 
+/**
+ * La carte que la page tient, son assaut fini (le 17 décembre 2026) : il n'est plus en route — une charge finie est
+ * menée —, sans attendre la carte relue. Tant qu'elle ne revenait pas, la fin de l'assaut disait « Retour à la carte »
+ * sous le pouce, puis « Relancer l'assaut » sous le doigt à son arrivée — un toucher à cet instant lançait un assaut et
+ * en prenait un du jour ; et relue en vain, le tableau de bord gardait « Reprendre l'assaut », qui en lançait un neuf.
+ */
+export function vueApresLaFin<V extends Pick<VueDeLInvasion, 'enCours' | 'charge'>>(vue: V, fini: AssautVu): V {
+  if (vue.enCours?.id !== fini.id) return vue
+  return { ...vue, enCours: null, ...(fini.charge && vue.charge && { charge: { etat: 'menee' as const, justes: fini.justes } }) }
+}
+
 // ── La carte, telle que la page la reçoit ─────────────────────────────────
 
 /**
