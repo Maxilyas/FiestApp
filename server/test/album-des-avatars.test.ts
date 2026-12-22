@@ -18,9 +18,10 @@ import {
   pageDuProchain,
   pagesDeLAlbum,
   voiesDeLAvatar,
+  voiesDeSaCarte,
 } from '../../shared/album'
 import { compteDeLaCollection } from '../../shared/collection'
-import { LEGENDAIRES, LEGENDAIRES_DU_CABINET, estUneVoieDExpedition, voiesMontrees, LEGENDAIRE_DES_DEFIS } from '../../shared/legendaires'
+import { LEGENDAIRES, LEGENDAIRES_DU_CABINET, cleDeLaVoie, estUneVoieDExpedition, legendaire, voiesDe, voiesMontrees, voiesTenues, LEGENDAIRE_DES_DEFIS } from '../../shared/legendaires'
 import { CABINET_EN_PRODUCTION } from '../../shared/cabinet/ouverture'
 import { GARDIENS_DE_SAISON } from '../../shared/cabinet/salles'
 import { GARDIENS_DES_ACTES, GARDIENS_DE_LA_TRAVERSEE, GARDIEN_D_HALLOWEEN } from '../../shared/cabinet/traversee'
@@ -766,4 +767,66 @@ test('l’album et le Cabinet ne partent pas avec l’accueil, la soirée ni la 
   }
   // Et la collection, si : sans quoi l'épreuve ne verrait rien.
   assert.ok(importsStatiques(racine + 'client/src/components/Collection.tsx').has(racine + 'shared/album.ts'))
+})
+
+// Sur la carte d'un autre, ses légendaires n'étaient que des dessins muets, et
+// les secrets n'avaient leur nom nulle part (le propriétaire, le 22 décembre
+// 2026 : « je vois que Ben a eu 3 avatars […] que je n'avais jamais vus »).
+
+test('par où il a eu un légendaire : chaque voie qu’il tient, aucune de celles qu’il ne tient pas', () => {
+  const de = (cle: string, ...etagere: [string, number][]) => voiesTenues(legendaire(cle)!, new Map(etagere))
+  assert.deepEqual(de('lg:phenix', ['hf:phenix-du-jour', 1]), ['hf:phenix-du-jour'])
+  assert.deepEqual(de('lg:phenix', ['hf:phenix', 2], ['cabinet:phenix', 1]), ['hf:phenix', 'cabinet:phenix'], 'toutes, s’il en tient plusieurs')
+  // Trois lanternes rouges, pas deux ; et la Chimère les demande toutes les trois.
+  assert.deepEqual(de('lg:kraken', ['hf:lanterne-rouge', 2], ['cabinet:kraken', 1]), ['cabinet:kraken'])
+  assert.deepEqual(de('lg:chimere', ['hf:podium:1', 1], ['hf:champion-du-jour:1', 1]), [])
+  assert.deepEqual(de('lg:chimere', ['hf:podium:1', 1], ['hf:champion-du-jour:1', 1], ['hf:alpiniste:3', 1]), ['hf:podium+hf:champion-du-jour+hf:alpiniste'])
+  // L'Expédition se dit, que les voies montrées taisent : la carte saura qu'il l'a eu autrement.
+  assert.deepEqual(de('lg:sphinx', ['expedition:sphinx', 1]), ['expedition:sphinx'])
+  // Une voie se retrouve par son nom : aucun légendaire n'en a deux du même.
+  for (const l of LEGENDAIRES) assert.equal(new Set(voiesDe(l).map(cleDeLaVoie)).size, voiesDe(l).length, l.key)
+})
+
+test('sur sa carte, chaque légendaire dit la voie qu’il tient, la première et la seule cochée, dans les mots de l’album', () => {
+  for (const cabinet of [true, false]) {
+    for (const l of LEGENDAIRES) {
+      const mots = voiesDeLAvatar(l.key, LEA, cabinet).map(v => v.map(e => [e.titre, e.regle]))
+      const montrees = voiesMontrees(l, cabinet)
+      assert.equal(mots.length, montrees.length, `${l.key} : une phrase par voie montrée`)
+      montrees.forEach((v, i) => {
+        const lues = voiesDeSaCarte(l.key, [cleDeLaVoie(v)], cabinet)
+        assert.deepEqual(lues.map(x => x.tenue), montrees.map((_, k) => k === 0), l.key)
+        assert.deepEqual(lues[0].etapes.map(e => [e.titre, e.regle]), mots[i], `${l.key} : la voie ${cleDeLaVoie(v)}`)
+        // Ce qu'il faut, jamais où il en est : la carte d'un autre ne le sait pas.
+        for (const e of lues.flatMap(x => x.etapes)) assert.equal(e.progres, null)
+        for (const x of lues) for (const e of x.etapes) assert.equal(e.tenue, x.tenue)
+      })
+      // Gardé d'une voie qui ne se montre plus, ou d'un serveur qui ne le dit pas : toutes ses voies, aucune cochée.
+      for (const tenues of [['expedition:rien'], [], undefined]) assert.ok(voiesDeSaCarte(l.key, tenues, cabinet).every(v => !v.tenue), l.key)
+    }
+  }
+})
+
+test('sur sa carte, les secrets que l’album tait à tous s’expliquent aussi, chacun sa phrase', () => {
+  const dit = (cle: string) => {
+    const l = legendaire(cle)!
+    return voiesDeSaCarte(cle, voiesDe(l).map(cleDeLaVoie)).map(v => v.etapes.map(e => e.titre).join(' et '))
+  }
+  assert.deepEqual(dit('lg:jormungandr'), ['En cadeau : offert par l’administrateur'])
+  assert.deepEqual(dit('lg:pegase'), ['Au Grand Prix : battre le fantôme, le jour venu'])
+  // La personne fêtée n'a pas battu le fantôme : c'est elle.
+  assert.deepEqual(dit('lg:pegase-couronne'), ['Au Grand Prix : être la personne fêtée, le jour venu'])
+  assert.deepEqual(dit('lg:memoire'), ['Dans l’Invasion : faire tomber le vaisseau-mère'])
+  assert.deepEqual(dit('lg:minotaure'), ['Au puits : descendre jusqu’au palier 500'])
+  for (const l of LEGENDAIRES.filter(l => l.secret || l.puits)) assert.equal(dit(l.key).length, 1, l.key)
+})
+
+test('sur sa carte, ce qu’il porte d’autre n’a qu’une voie, qu’il tient ; un Divin et un emoji de l’inscription n’en ont pas', () => {
+  for (const a of AVATARS_DE_L_ALBUM.filter(a => a.sorte === 'portrait' || a.sorte === 'compagnon' || a.sorte === 'emoji')) {
+    const voies = voiesDeSaCarte(a.cle)
+    assert.deepEqual(voies.map(v => v.tenue), [true], a.cle)
+    assert.ok(voies[0].etapes.length > 0 && voies[0].etapes.every(e => e.tenue && !e.progres), a.cle)
+  }
+  for (const d of DIVINS) assert.deepEqual(voiesDeSaCarte(d.key, ['hf:phenix']), [], `${d.key} (invariant 21)`)
+  for (const emoji of AVATARS) assert.deepEqual(voiesDeSaCarte(emoji), [], emoji)
 })

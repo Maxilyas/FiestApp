@@ -11,6 +11,7 @@ import { additionnerCategories, ecussonsDe, plusBeauxEcussons } from '../../../s
 import { ficheDe } from '../../../shared/profil'
 import { maitresDe } from '../../../shared/sentiers'
 import { bordurePortee } from '../../../shared/duels'
+import { LEGENDAIRES, voiesTenues } from '../../../shared/legendaires'
 import { CATEGORIES } from '../../../shared/categories'
 import { BRANCHES, type Paliers } from '../../../shared/branches'
 
@@ -60,6 +61,7 @@ export async function carteDuProfil(
   const lus: Paliers = paliers
   const sentiers: Paliers = Object.fromEntries(BRANCHES.flatMap(b => ((lus[b.key] ?? 0) > 0 ? [[b.key, lus[b.key]]] : [])))
   const recompenses = profiles.recompensesOf(profil.id)
+  const legendaires = profiles.legendairesOf(profil.id)
   const titre = profiles.titrePorte(profil)
   const fond = profiles.fondPorte(profil, carriere.jour, maitresDe(paliers).length)
   // La bordure de ligue autour de son avatar, lue avec sa cote.
@@ -77,7 +79,11 @@ export async function carteDuProfil(
   const sonProfil: NonNullable<CarteDeJoueur['profil']> = {
     prenom: profil.name,
     niveau: profiles.niveauOf(profil),
-    legendaires: profiles.legendairesOf(profil.id),
+    legendaires,
+    // Par où il a eu chacun : de ses récompenses, déjà en mémoire — pas une lecture de plus.
+    ...(legendaires.length > 0 && {
+      voies: Object.fromEntries(LEGENDAIRES.filter(l => legendaires.includes(l.key)).map(l => [l.key, voiesTenues(l, recompenses)])),
+    }),
     divins: profiles.divinsOf(profil.id),
     // Ceux qu'il a choisis, s'il en a choisi ; sinon ses trois plus beaux,
     // les plus rares à décrocher. Rangée à la rareté du serveur, muette

@@ -778,6 +778,28 @@ export function conditionTenue(c: Condition, recompenses: ReadonlyMap<string, nu
 }
 
 /**
+ * Le nom d'une voie d'un légendaire : le haut fait qu'elle demande, ou ceux
+ * qu'elle demande à la fois (`hf:roi+hf:laurier`, Janus). Aucun légendaire
+ * n'a deux voies du même nom.
+ */
+export const cleDeLaVoie = (c: Condition): string =>
+  partiesDe(c)
+    .map(p => p.hautFait)
+    .join('+')
+
+/**
+ * Par où il a eu ce légendaire : le nom de chaque voie qu'il tient — toutes,
+ * s'il en tient plusieurs : rien ne dit laquelle est venue la première. Vide
+ * pour qui l'a gardé d'une règle durcie depuis (`acquis`, invariant 22).
+ * L'Expédition s'y dit aussi, que `voiesMontrees` tait.
+ */
+export function voiesTenues(l: Legendaire, recompenses: ReadonlyMap<string, number>): string[] {
+  return voiesDe(l)
+    .filter(v => conditionTenue(v, recompenses))
+    .map(cleDeLaVoie)
+}
+
+/**
  * Les légendaires que ces récompenses, tout juste tombées, viennent
  * d'ouvrir : ceux qu'il a, et qu'il n'aurait pas sans elles. Le Sphinx, au
  * centième jour ou au dixième sans-faute — mais pas une seconde fois quand

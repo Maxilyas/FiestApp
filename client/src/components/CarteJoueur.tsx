@@ -32,6 +32,7 @@ import { justesses, type Chiffre } from './Chiffres'
 import { Flamme, Icon } from './Icon'
 import { Laurier } from './Laurier'
 import { useModale } from '../modale'
+import { CommentIlLAEu, saitDire } from './CommentIlLAEu'
 import { partsDuNomAffiche } from '../../../shared/homonymes'
 import { Ecusson } from './Ecusson'
 import { Glossaire } from './Glossaire'
@@ -87,7 +88,11 @@ type Profil = NonNullable<CarteDeJoueur['profil']>
  *
  * Son avatar se touche, et son compagnon : il s'ouvre en grand, à la place de
  * ce que la carte raconte (`AvatarEnGrand`, `CompagnonEnGrand`), et un
- * nouveau toucher — ou Échap — rend la carte.
+ * nouveau toucher — ou Échap — rend la carte. Chaque avatar de sa collection
+ * aussi, au dos (`PieceEnGrand`, le 22 décembre 2026) : son nom, ce qu'il
+ * raconte, et par où ce joueur l'a eu (`CommentIlLAEu`). Rien ne nommait ces
+ * dessins qu'un `title`, que le doigt ne voit jamais, et un légendaire secret
+ * n'était nulle part ailleurs.
  *
  * La loge l'ouvre aussi, sur ce qu'on y essaie (`retouche`) : « Aperçu de ta
  * carte » au-dessus d'elle, et « Porter » au pied (`pied`).
@@ -123,25 +128,31 @@ export function CarteJoueur({
   // L'avatar ou le compagnon en grand, et la hauteur du contenu qu'il
   // remplace : il la garde, et la carte ne rapetisse pas sous le doigt —
   // centrée dans l'écran, sa croix aurait sauté.
-  const [loupe, setLoupe] = useState<{ hauteur: number; sujet: 'avatar' | 'compagnon' } | null>(null)
+  const [loupe, setLoupe] = useState<Loupe | null>(null)
   const [tour, setTour] = useState<Tour>(TOUR_DE_DEPART)
   const petitAvatar = useRef<HTMLButtonElement>(null)
   const petitCompagnon = useRef<HTMLButtonElement>(null)
   const pivot = useRef<HTMLDivElement>(null)
-  const ouvrir = (sujet: 'avatar' | 'compagnon') => () => {
+  const ouvrir = (sujet: Loupe['sujet'], piece?: string) => () => {
     const defile = boite.current?.querySelector<HTMLElement>('.carte-recto .carte-defile')
     const s = defile && getComputedStyle(defile)
-    setLoupe({ sujet, hauteur: defile && s ? defile.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) : 0 })
+    setLoupe({ sujet, piece, hauteur: defile && s ? defile.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) : 0 })
   }
   const ouvrirLaLoupe = ouvrir('avatar')
   const ouvrirLeCompagnon = ouvrir('compagnon')
   // Refermée, le focus revient à ce qui l'avait ouverte — l'avatar, le
   // compagnon : le clavier et le lecteur d'écran reprennent la carte où l'œil
-  // l'avait laissée.
+  // l'avait laissée. Un avatar de sa collection, au bout d'un dos qui se
+  // redessine en haut, y revient en défilant jusqu'à lui.
   const etaitOuverte = useRef<'avatar' | 'compagnon' | null>(null)
+  const pieceOuverte = useRef<string | null>(null)
   useEffect(() => {
     if (!loupe && etaitOuverte.current) (etaitOuverte.current === 'compagnon' ? petitCompagnon : petitAvatar).current?.focus({ preventScroll: true })
-    etaitOuverte.current = loupe?.sujet ?? null
+    if (!loupe && pieceOuverte.current) boite.current?.querySelector<HTMLElement>(`[data-piece="${pieceOuverte.current}"]`)?.focus()
+    etaitOuverte.current = loupe && loupe.sujet !== 'piece' ? loupe.sujet : null
+    pieceOuverte.current = loupe?.piece ?? null
+    // Ce qui s'ouvre se lit du haut : le recto qu'il remplace avait pu défiler.
+    if (loupe) boite.current?.querySelector('.carte-recto .carte-defile')?.scrollTo(0, 0)
   }, [loupe])
 
   useEffect(() => {
@@ -346,6 +357,7 @@ export function CarteJoueur({
                 {!carte && !erreur && <p className="muted">Chargement…</p>}
                 {carte && loupe?.sujet === 'avatar' && <AvatarEnGrand carte={carte} hauteur={loupe.hauteur} onRevenir={() => setLoupe(null)} />}
                 {carte && loupe?.sujet === 'compagnon' && compagnon && <CompagnonEnGrand compagnon={compagnon} hauteur={loupe.hauteur} onRevenir={() => setLoupe(null)} />}
+                {carte && loupe?.sujet === 'piece' && loupe.piece && <PieceEnGrand carte={carte} cle={loupe.piece} hauteur={loupe.hauteur} onRevenir={() => setLoupe(null)} />}
                 {carte && !loupe && (
                   <>
                     <header className="carte-tete">
@@ -493,22 +505,25 @@ export function CarteJoueur({
                       « comme ça la collection de légendaires est à la toute fin »). */}
                   {((avecDessins.divins && (p.divins ?? []).length > 0) || (avecDessins.legendaires && p.legendaires.length > 0)) && (
                     <div className="carte-rangee">
-                      <span className="label">Sa collection</span>
+                      <span className="carte-rangee-tete">
+                        <span className="label">Sa collection</span>
+                        <span className="carte-rangee-mot">Touche un avatar : d’où il vient</span>
+                      </span>
                       {avecDessins.divins && (p.divins ?? []).length > 0 && (
                         <div className="carte-legendaires carte-divins" aria-label="Divins">
                           {p.divins.map(cle => (
-                            <span key={cle} className="carte-legendaire" title={divin(cle)?.nom}>
+                            <button key={cle} type="button" className="carte-legendaire" data-piece={cle} aria-label={`${divin(cle)?.nom ?? 'Un Divin'}, en grand`} title={divin(cle)?.nom} onClick={ouvrir('piece', cle)}>
                               <Dessin cle={cle} />
-                            </span>
+                            </button>
                           ))}
                         </div>
                       )}
                       {avecDessins.legendaires && p.legendaires.length > 0 && (
                         <div className="carte-legendaires" aria-label="Avatars légendaires">
                           {p.legendaires.map(cle => (
-                            <span key={cle} className="carte-legendaire" title={legendaire(cle)?.nom}>
+                            <button key={cle} type="button" className="carte-legendaire" data-piece={cle} aria-label={`${legendaire(cle)?.nom ?? 'Un légendaire'} : comment ${carte.nom} l’a eu`} title={legendaire(cle)?.nom} onClick={ouvrir('piece', cle)}>
                               <Dessin cle={cle} />
-                            </span>
+                            </button>
                           ))}
                         </div>
                       )}
@@ -569,7 +584,7 @@ export function CarteJoueur({
           </button>
           {/* La face où elle s'arrête, dite à qui ne la voit pas tourner — rien avant le premier retournement. */}
           <span className="sr-only" aria-live="polite">
-            {tour.faits > 0 ? `${NOM_DE_LA_FACE[montree]}, face ${rang + 1} sur ${faces.length}` : ''}
+            {tour.faits > 0 && !loupe ? `${NOM_DE_LA_FACE[montree]}, face ${rang + 1} sur ${faces.length}` : ''}
           </span>
         </div>
         {/* Ses gestes au pied, hors de ce qui défile : « Défier » reste en vue
@@ -582,6 +597,14 @@ export function CarteJoueur({
       </div>
     </div>
   )
+}
+
+/** Ce qui s'ouvre en grand à la place de ce que la carte raconte : l'avatar qu'il porte, son compagnon, ou une pièce de sa collection. */
+interface Loupe {
+  hauteur: number
+  sujet: 'avatar' | 'compagnon' | 'piece'
+  /** La pièce touchée, au dos : la clé d'un légendaire ou d'un Divin. */
+  piece?: string
 }
 
 /** Le temps qu'une carte attend ce qu'elle montre, comme ses dessins : une requête muette ne la garde pas fermée. */
@@ -1150,29 +1173,12 @@ export function aGlisse(depart: { x: number; y: number } | null, fin: { clientX:
  * qu'il garde au moins.
  */
 export function AvatarEnGrand({ carte, hauteur, onRevenir }: { carte: CarteDeJoueur; hauteur?: number; onRevenir: () => void }) {
-  const bouton = useRef<HTMLButtonElement>(null)
-  const depart = useRef<{ x: number; y: number } | null>(null)
-  // Le focus sur l'avatar qu'on regarde : Entrée, comme le doigt, rend la carte.
-  useEffect(() => {
-    bouton.current?.focus({ preventScroll: true })
-  }, [])
+  // Comment il l'a eu, sous son nom : le légendaire, le portrait, le compagnon ou l'emoji de collection qu'il porte.
+  const cle = carte.legendaire ?? carte.avatar
+  const dit = !!carte.profil && saitDire(cle)
   return (
-    <div className="carte-loupe" style={hauteur ? { minHeight: hauteur } : undefined}>
-      <button
-        ref={bouton}
-        type="button"
-        className="carte-loupe-bouton"
-        aria-label="Revenir à la carte"
-        title="Revenir à la carte"
-        onPointerDown={e => {
-          depart.current = { x: e.clientX, y: e.clientY }
-        }}
-        onClick={e => {
-          const glisse = aGlisse(depart.current, e)
-          depart.current = null
-          if (!glisse) onRevenir()
-        }}
-      >
+    <div className={'carte-loupe' + (dit ? ' carte-loupe-dite' : '')} style={hauteur ? { minHeight: hauteur } : undefined}>
+      <BoutonDeLaLoupe onRevenir={onRevenir}>
         <Avatar
           className="carte-loupe-avatar"
           avatar={carte.avatar}
@@ -1182,8 +1188,66 @@ export function AvatarEnGrand({ carte, hauteur, onRevenir }: { carte: CarteDeJou
           bordure={carte.bordure}
           grand
         />
-      </button>
+      </BoutonDeLaLoupe>
       <LegendeDeLAvatar carte={carte} />
+      {dit && <CommentIlLAEu cle={cle} nom={carte.nom} tenues={carte.profil?.voies?.[cle]} />}
+      <p className="muted small">Touche-le pour revenir à la carte.</p>
+    </div>
+  )
+}
+
+/** Ce qu'on regarde en grand, dans sa case : le toucher rend la carte — pas un doigt qui a fait suivre le reflet. */
+function BoutonDeLaLoupe({ onRevenir, children }: { onRevenir: () => void; children: ReactNode }) {
+  const bouton = useRef<HTMLButtonElement>(null)
+  const depart = useRef<{ x: number; y: number } | null>(null)
+  // Le focus sur l'avatar qu'on regarde : Entrée, comme le doigt, rend la carte.
+  useEffect(() => {
+    bouton.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <button
+      ref={bouton}
+      type="button"
+      className="carte-loupe-bouton"
+      aria-label="Revenir à la carte"
+      title="Revenir à la carte"
+      onPointerDown={e => {
+        depart.current = { x: e.clientX, y: e.clientY }
+      }}
+      onClick={e => {
+        const glisse = aGlisse(depart.current, e)
+        depart.current = null
+        if (!glisse) onRevenir()
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * Un avatar de sa collection, touché au dos (le 22 décembre 2026) : le dessin
+ * en grand, plus petit que celui qu'il porte pour laisser lire dessous — son
+ * nom, ce qu'il raconte, par où ce joueur l'a eu, et par où l'avoir. Un Divin
+ * ne dit que son nom : ni sa légende, qui se retrouve mot à mot, ni comment
+ * il descend (invariant 21).
+ */
+export function PieceEnGrand({ carte, cle, hauteur, onRevenir }: { carte: CarteDeJoueur; cle: string; hauteur?: number; onRevenir: () => void }) {
+  const d = divin(cle)
+  const l = legendaire(cle)
+  return (
+    <div className="carte-loupe carte-loupe-piece" style={hauteur ? { minHeight: hauteur } : undefined}>
+      <BoutonDeLaLoupe onRevenir={onRevenir}>
+        <span className="carte-loupe-avatar">
+          <Dessin cle={cle} grand />
+        </span>
+      </BoutonDeLaLoupe>
+      <p className="carte-loupe-legende">
+        <span className={`detail-famille ${d ? 'anneau-texte-divin' : 'anneau-texte-legendaire'}`}>{d ? 'Divin' : 'Légendaire'}</span>
+        <b className="carte-loupe-nom">{d?.nom ?? l?.nom}</b>
+      </p>
+      {l && <p className="serif-note">{espacesFines(`« ${l.legende} »`)}</p>}
+      <CommentIlLAEu cle={cle} nom={carte.nom} tenues={carte.profil?.voies?.[cle]} toutes />
       <p className="muted small">Touche-le pour revenir à la carte.</p>
     </div>
   )

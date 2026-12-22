@@ -1,10 +1,11 @@
 import { Fragment, createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Avatar, AvatarEnLigne } from './Avatar'
-import { Icon, type IconName } from './Icon'
+import { Icon } from './Icon'
 import { Legendaire } from './Legendaire'
 import { Divin } from './Divin'
 import { ChoixDeLEclat } from './Carriere'
 import { EtapeDuChemin } from './LigneDeCollection'
+import { ICONE_DU_LIEU } from './CommentIlLAEu'
 import { Gemmes } from './Gemmes'
 import { useFiche } from './Boutique'
 import { dessinDuCompagnon, dessinDuPortrait, useDessins } from './medaillons'
@@ -92,29 +93,6 @@ const CE_QU_ELLE_RANGE: Record<RareteDAvatar, string> = {
   epique: 'Le cinquième portrait de chaque sentier, celui qui sort de son cadre, et chaque compagnon à sa troisième forme.',
   legendaire: 'Les légendaires des hauts faits, la forme ultime de chaque sentier, celle de chaque compagnon et sa métamorphose.',
   divin: 'Ils ne disent pas comment. Descendus sur quelqu’un, ils se montrent à tous.',
-}
-
-const ICONE_DU_LIEU: Record<LieuDAvatar, IconName> = {
-  soiree: 'sparkles',
-  jour: 'sun',
-  campagne: 'target',
-  sentiers: 'mountain',
-  niveau: 'star',
-  saison: 'calendar',
-  boutique: 'bag',
-  niche: 'paw',
-  eclat: 'spark',
-  expedition: 'flag',
-  // L'arche du gros bouton de l'accueil : le même lieu, la même icône.
-  cabinet: 'landmark',
-  // La rosette : le flot qu'on remporte avec lui.
-  'grand-prix': 'award',
-  // Un légendaire offert (`Legendaire.offert`) : il ne se gagne pas, il s'offre.
-  cadeau: 'heart',
-  // Le point d'interrogation du bouton du puits sur l'accueil : le même lieu, la même icône.
-  puits: 'help',
-  // Le bouclier de l'Invasion, celui de sa page au QG.
-  invasion: 'shield',
 }
 
 /** La légende des pastilles, sous la grille : un emoji dit son niveau en toutes lettres, il n'y est pas. */

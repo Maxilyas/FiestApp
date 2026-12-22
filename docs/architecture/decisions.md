@@ -1257,6 +1257,15 @@ Le détail : [le profil](../produit/le-profil.md).
 
 *Fichiers : `shared/carte.ts`, `server/src/core/carte.ts`, `server/src/auth/profiles.ts`, `client/src/components/CarteJoueur.tsx`, `client/src/styles.css`, `server/scripts/rendu-carte.ts`, `server/test/carte-savoir.test.ts`*
 
+### Un avatar touché sur la carte d'un autre dit comment il l'a eu
+**Contexte** : « Quand on regarde la carte de quelqu'un, pouvoir cliquer sur les avatars qu'ils ont eus et que ça nous dise comment ils l'ont eu ? […] Plutôt que de devoir retenir la tête de l'avatar et fouiner […] je vois que Ben a eu 3 avatars (pas des divins) que je n'avais jamais vus ! » (le propriétaire, le 22 décembre 2026). Au dos, sa collection n'était que des dessins, leur nom dans une infobulle que le téléphone n'a pas ; et les légendaires secrets — un cadeau, un Grand Prix, l'Invasion, le puits — ne sont dans l'album que de qui les a : fouiner n'aurait rien donné.
+
+**Décision** : chaque avatar de sa collection se touche et s'ouvre en grand sur la carte même, avec les mots de l'album : la voie que ce joueur tient, cochée, puis les autres. Le serveur dit laquelle (`profil.voies`), de ses récompenses déjà en mémoire. Les secrets s'y expliquent comme les autres : la carte les montrait déjà, et ils ne promettent rien à personne. Un Divin ne dit que son nom (invariant 21). L'avatar porté, touché, dit aussi le sien.
+
+**Conséquence** : une façon de gagner de plus se dit une fois, dans `voiesDeLAvatar`, et vaut pour l'album comme pour la carte. Un légendaire gardé d'une voie disparue l'avoue (« Par une voie qui n'existe plus ») plutôt que d'en montrer une autre.
+
+*Fichiers : `client/src/components/CommentIlLAEu.tsx`, `client/src/components/CarteJoueur.tsx`, `shared/album.ts`, `shared/legendaires.ts`, `shared/carte.ts`, `server/src/core/carte.ts`, `server/scripts/rendu-carte.ts`*
+
 ### Un seul album des avatars, rangé par rareté
 **Contexte** : trois lignes — le savoir, les légendaires et les Divins, les emojis de collection — rendaient les gens « confus » : on ne savait ni ce qu'un portrait valait à côté d'un légendaire, ni où chercher le suivant.
 

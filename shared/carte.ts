@@ -72,6 +72,14 @@ export interface CarteDeJoueur extends Distinctions {
     prenom: string
     niveau: number
     legendaires: string[]
+    /**
+     * Par où il a eu chacun de ses légendaires (`voiesTenues`) : le nom des
+     * voies qu'il tient, celles que la carte coche quand on touche le
+     * légendaire. Une liste vide, s'il le garde d'une voie qui n'existe plus ;
+     * rien des Divins, dont le chemin ne se dit pas (invariant 21). Absent
+     * d'un serveur d'avant.
+     */
+    voies?: Readonly<Record<string, readonly string[]>>
     /** Les Divins descendus sur lui — sans un mot de ce qui les a fait descendre. */
     divins: string[]
     /**
