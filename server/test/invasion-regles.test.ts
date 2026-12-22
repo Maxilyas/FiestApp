@@ -23,6 +23,7 @@ import {
   recalageDeLAssaut,
   vueApresLaFin,
   type AssautVu,
+  type EtatDeLaSaison,
   BATAILLE,
   ECHELLE_DE_LA_CHARGE,
   QUESTIONS_D_UNE_CHARGE,
@@ -353,6 +354,50 @@ test('une escouade échue fait tomber ses dégâts sans son bonus : une bonne r�
   assert.equal(echue.territoires.get('russie')!.escouade, null)
 })
 
+// Le 22 décembre 2026 : à la vraie carte de la saison de Noël, qui complétait l'escouade d'un 10 sur 10 lisait « −0
+// d'emprise reprise » — les coups gardés tombaient dans l'ordre, les premiers prenaient toute l'emprise —, et la
+// chronique donnait la libération à qui avait raté son assaut avant lui.
+test('une escouade qui libère : chacun sa part de ce qu’elle gardait, et le dernier coup à qui l’a complétée', () => {
+  const s = saison({ 1: 1, 2: 31 })
+  const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
+  // Léa et Nina réussissent, Hugo rate (4 sur 10), puis Paul complète : 15,5 + 15,5 + 6 + 15,5 pour 31 d'emprise.
+  const p1 = assaut('lea', 'russie', a(1, 10), reussi())
+  const p2 = assaut('nina', 'russie', a(1, 12), reussi())
+  const rate = assaut('hugo', 'russie', a(2, 9), justes(4))
+  const p3 = assaut('paul', 'russie', a(2, 20), reussi())
+  const etat = etatDeLaSaison(s, [...ouvrir, p1, p2, rate, p3], a(2, 21))
+  const russie = etat.territoires.get('russie')!
+  assert.equal(russie.emprise, 0)
+  assert.equal(russie.libere?.dernier, 'paul', 'le dernier coup est à qui l’a complétée')
+  assert.deepEqual(russie.libere?.par, ['lea', 'nina', 'hugo', 'paul'])
+  const part = 31 / (3 * 15.5 + 6)
+  const sur = etat.reprisSur.get('russie')!
+  for (const [qui, garde] of [['lea', 15.5], ['nina', 15.5], ['hugo', 6], ['paul', 15.5]] as const) assert.ok(Math.abs(sur.get(qui)! - garde * part) < 1e-9, `${qui} : ${sur.get(qui)}`)
+  assert.ok(Math.abs([...sur.values()].reduce((n, x) => n + x, 0) - 31) < 1e-9, 'tout ce qui est tombé est à quelqu’un, rien de plus')
+  assert.ok(etat.parAssaut.get(p3.id)!.tombe > 9)
+  assert.equal(etat.parts.get('paul')!.coups, 1)
+  assert.equal(etat.parts.get('hugo')!.coups, 0)
+})
+
+// Le 22 décembre 2026 aussi : le vaisseau-mère est un bastion, et ses derniers assauts attendaient une échéance que la
+// fin de la saison ne laissait pas venir.
+test('la saison finie, ce qu’une escouade ouverte gardait tombe, sans son bonus : rien ne se perd', () => {
+  const s = saison({ 1: 1, 2: 100 })
+  const ouvrir = [assaut('lea', 'royaume-uni', a(1, 8), justes(1)), assaut('lea', 'pays-nordiques', a(1, 8, 30), justes(1))]
+  const derniers = [assaut('lea', 'russie', FIN - 20 * HEURE, reussi()), assaut('nina', 'russie', FIN - 10 * HEURE, justes(4))]
+  const avant = etatDeLaSaison(s, [...ouvrir, ...derniers], FIN - 1000)
+  assert.equal(avant.territoires.get('russie')!.escouade?.enAttente, 16)
+  for (const batailles of [[], [bataille(16)]]) {
+    const close = etatDeLaSaison(s, [...ouvrir, ...derniers], FIN, batailles)
+    assert.equal(close.territoires.get('russie')!.escouade, null)
+    assert.equal(emprise(close, 'russie'), emprise(avant, 'russie') - 16)
+    assert.equal(close.parAssaut.get(derniers[0].id)!.enAttente, 0)
+  }
+  // Assez pour l'abattre : elle est libre, et la plaque le dira.
+  const juste = etatDeLaSaison(saison({ 1: 1, 2: 16 }), [...ouvrir, ...derniers], FIN)
+  assert.equal(juste.territoires.get('russie')!.libere?.le, FIN)
+})
+
 test('la riposte : un front que personne n’a touché ni la veille ni le jour même regagne 5 % à minuit ; jamais la première nuit', () => {
   const x = assaut('lea', 'irlande', a(1, 10), justes(2))
   assert.equal(emprise(etatDeLaSaison(saison(), [x], a(2, 12)), 'irlande'), 248, 'touchée la veille')
@@ -551,10 +596,27 @@ function hasard(graine: number) {
   }
 }
 
+/** La carte d'un pli, sans dire qui a repris quoi sur les bastions : ce que le partage d'une escouade ne touche pas. */
+function sansLesParts(etat: Pick<EtatDeLaSaison, 'territoires' | 'liberes' | 'vaisseauOuvert' | 'vaisseauTombe' | 'breches' | 'butin' | 'assautsDe' | 'evenements' | 'reprisSur'>) {
+  const bastion = (cle: string) => territoire(cle)!.bastion
+  return {
+    territoires: [...etat.territoires.values()].map(e => (bastion(e.cle) ? { ...e, libere: e.libere?.le ?? null } : e)),
+    liberes: etat.liberes,
+    vaisseau: [etat.vaisseauOuvert, etat.vaisseauTombe],
+    breches: etat.breches,
+    butin: etat.butin,
+    assautsDe: etat.assautsDe,
+    evenements: etat.evenements.filter(e => e.sorte !== 'coup-du-jour').map(e => (e.sorte === 'liberation' && bastion(e.territoire) ? { sorte: e.sorte, le: e.le, territoire: e.territoire } : e)),
+    // Sur un bastion, le total repris ; ailleurs, la part de chacun.
+    reprisSur: new Map([...etat.reprisSur].map(([cle, sur]) => [cle, bastion(cle) ? Math.round([...sur.values()].reduce((n, x) => n + x, 0) * 1e6) / 1e6 : sur])),
+  }
+}
+
 test('une saison sans bataille se replie à l’identique du pli d’avant les batailles', () => {
   // Des saisons au hasard, assez serrées pour tout traverser : des libérations, des bastions et leurs escouades — complètes
   // ou échues —, des brèches, des ripostes, le vaisseau ; comparées au pli d'avant, gardé mot pour mot dans le dépôt.
   const NIVEAUX: Niveau[] = ['facile', 'moyen', 'difficile', 'expert']
+  let entieres = 0
   for (const graine of [1, 2, 3, 4, 5, 6]) {
     const r = hasard(graine)
     const s = saison({ 1: 12, 2: 18, 3: 20, 4: 20, 5: 30 })
@@ -571,16 +633,25 @@ test('une saison sans bataille se replie à l’identique du pli d’avant les b
         assauts.push(assaut(`p${Math.floor(r() * 8)}`, cible, t, reponses, { front: x.fronts[Math.floor(r() * x.fronts.length)], breche: r() < 0.15 }))
       }
     }
-    for (const instant of [a(3, 12), a(6, 2), a(9, 23), FIN + JOUR]) {
+    for (const instant of [a(1, 23), a(2, 20), a(3, 12), a(6, 2), a(9, 23), FIN + JOUR]) {
       const neuf = etatDeLaSaison(s, assauts, instant)
       const avant = pliDAvantLesBatailles(s, assauts, instant)
       const { batailles, bataille: duJour, ...reste } = neuf
-      assert.deepEqual(reste, avant, `graine ${graine}, à ${new Date(instant).toISOString()}`)
+      const quand = `graine ${graine}, à ${new Date(instant).toISOString()}`
+      // Une escouade qui libère son bastion partage autrement ce qui tombe depuis le 22 décembre 2026 — chacun à
+      // proportion, le dernier coup à qui l'a complétée. Les parts seules : la carte, elle, reste la même au bit près, et
+      // tant qu'aucun bastion n'est tombé, tout l'est.
+      if (![...neuf.territoires.values()].some(e => e.libere && territoire(e.cle)!.bastion)) {
+        entieres += 1
+        assert.deepEqual(reste, avant, quand)
+      }
+      assert.deepEqual(sansLesParts(neuf), sansLesParts(avant as unknown as EtatDeLaSaison), quand)
       assert.deepEqual(batailles, [])
       assert.equal(duJour, null)
     }
     assert.ok(etatDeLaSaison(s, assauts, FIN).liberes > 3, `graine ${graine} : la saison a bougé`)
   }
+  assert.ok(entieres > 0, 'des saisons comparées en entier')
 })
 
 test('la bataille : son lieu se fixe à minuit — l’ennemi le plus fort du front, l’ordre de la carte à égalité', () => {

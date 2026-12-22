@@ -66,6 +66,7 @@ import {
   RESISTANTS_D_UNE_BATAILLE,
   DEGATS,
   ESCOUADE,
+  ESCOUADE_COMPLETE,
   NOM_DE_L_ANNEAU,
   PALIERS_DU_BUTIN,
   QUESTIONS_PAR_ASSAUT,
@@ -242,6 +243,22 @@ function phraseDuTirGroupe(n: number): string {
   return `${qui} Encore ${manque === 1 ? 'un' : manque}, et c’est le tir groupé : +25 % pour tous les assauts du jour ici.`
 }
 
+/**
+ * Ce qu'une bonne réponse a fait de l'escouade d'un bastion : complétée — tout est tombé avec elle —, ou venue après, le
+ * territoire déjà libre (le 22 décembre 2026) : la page y disait encore « 3 d'emprise attendent l'escouade ».
+ */
+function suiteDeLEscouade(avant: TerritoireVu | null, apres: TerritoireVu | null, charge: boolean): 'complete' | 'deja-libre' | null {
+  if (charge || !apres || !territoire(apres.cle)?.bastion) return null
+  if (avant?.libere) return 'deja-libre'
+  return apres.libere || !apres.escouade ? 'complete' : null
+}
+
+/** Ce qui manque à une escouade, en bref : « il manque 1 joueur à 7/10 » — « 7 sur 10 » passait sur deux lignes en 360 px. */
+const manqueALEscouade = (t: TerritoireVu): string => {
+  const n = Math.max(1, ESCOUADE.resistants - (t.escouade?.reussis.length ?? 0))
+  return `il manque ${n} joueur${n > 1 ? 's' : ''} à\u00a0${SEUIL_D_UN_ASSAUT}/${QUESTIONS_PAR_ASSAUT}`
+}
+
 // ── La page de l'Invasion ─────────────────────────────────────────────────
 
 /** Une entrée d'historique posée par une fiche ou une feuille : le retour du téléphone ramène à la carte. */
@@ -270,7 +287,7 @@ type Ecran =
        */
       bataille: BatailleVue | null
       /** Ce que vaut sa dernière bonne réponse, lu sur le territoire d'avant elle. */
-      gain: ReturnType<typeof valeurDUneJuste> | null
+      gain: (ReturnType<typeof valeurDUneJuste> & { escouade: ReturnType<typeof suiteDeLEscouade> }) | null
       repris: number
       xp: number
       justesIci: number
@@ -549,7 +566,7 @@ export function PageDeLInvasion() {
     try {
       const r = await api.campagne.invasion.repondre(ecran.assaut.id, ecran.question.index, choix)
       // Seule la charge attend minuit : un assaut ordinaire sur le lieu de la bataille tombe tout de suite (le 14 décembre 2026).
-      const gain = r.juste ? valeurDUneJuste(ecran.question.niveau, ecran.territoire, ecran.assaut.front, !!ecran.assaut.charge) : null
+      const gain = r.juste ? { ...valeurDUneJuste(ecran.question.niveau, ecran.territoire, ecran.assaut.front, !!ecran.assaut.charge), escouade: suiteDeLEscouade(ecran.territoire, r.territoire ?? null, !!ecran.assaut.charge) } : null
       setEcranBrut({
         ...ecran,
         reponse: r,
@@ -2175,7 +2192,7 @@ type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur:
  * l'œil, sa figure et son nom, l'emprise en une barre, ce qui la porte en
  * pastilles, ses deux ou trois fronts et « Lancer l'assaut » — la fiche d'avant les
  * passait sous le bouton collé, en 360 × 640. Le reste — les règles,
- * l'escouade, ce qu'elle ouvre, qui le repousse — derrière le « i ». Libre,
+ * ce qu'elle ouvre, qui le repousse — derrière le « i ». Libre,
  * qui l'a libéré et son tableau d'honneur.
  */
 function FicheDuTerritoire(props: PropsDeLaFiche) {
@@ -2322,8 +2339,11 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </span>
         <span className="inv-jauge inv-jauge-grande" aria-hidden="true">
           <i style={{ width: `${pourcent(t)}%` }} />
-          {/* La jauge de la bataille, d'or, sur la barre d'emprise : ce qui tombera à minuit si elle se remplit. */}
-          {bataille && <i className="inv-jauge-bataille" style={{ width: `${Math.min(100, Math.round((100 * bataille.justes) / Math.max(1, bataille.objectif)))}%` }} />}
+          {/* Ce que l'escouade garde, au bout de l'emprise : ce qui tombera quand elle sera complète. */}
+          {!!t.escouade && t.escouade.enAttente > 0 && <i className="inv-jauge-escouade" style={{ left: `${pourcent({ emprise: Math.max(0, t.emprise - t.escouade.enAttente), max: t.max })}%`, width: `${pourcent({ emprise: Math.min(t.emprise, t.escouade.enAttente), max: t.max })}%` }} />}
+          {/* La jauge de la bataille, d'or, sur la barre d'emprise : ce qui tombera à minuit si elle se remplit. Jamais
+              par-dessus celle de l'escouade : deux ors ne se liraient plus, et sa pastille dit déjà le compte. */}
+          {bataille && !t.escouade?.enAttente && <i className="inv-jauge-bataille" style={{ width: `${Math.min(100, Math.round((100 * bataille.justes) / Math.max(1, bataille.objectif)))}%` }} />}
         </span>
         <b className="inv-fiche-pct">
           {`${pourcent(t)} %`}
@@ -2331,6 +2351,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
         </b>
       </div>
       <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
+      {x.bastion && <LigneDeLEscouade t={t} moi={vue.moi} maintenant={vue.maintenant} onInfos={() => onInfos(true)} />}
       <fieldset className={'inv-choix' + (bataille ? ' inv-choix-bataille' : '')}>
         <legend className="label">Choisis ton front</legend>
         {(() => {
@@ -2342,7 +2363,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
             // La surprise du jour, sous son vrai nom, sa pastille « Surprise » : le dé dit qu'elle est tirée au sort.
             const deSurprise = t.surprise === f && !deBataille
             return (
-              <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '') + (serre ? ' serre' : '') + (serre && (b || ici?.front === f) ? ' marque' : '') + (deBataille ? ' de-bataille' : '')}>
+              <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '') + (serre ? ' serre' : '') + (deBataille ? ' de-bataille' : '')}>
                 <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
                 <span className="inv-choix-icone" aria-hidden="true">
                   {/* Serrée, la surprise prend le dé pour icône : une pastille de plus ne lui laissait qu'une lettre. */}
@@ -2478,13 +2499,11 @@ const enConfettis = (n: number) => `🎊 ${formatNumber(n)}`
 
 /**
  * Ce qui porte un front, en pastilles qu'on lit d'un coup d'œil : le tir groupé du jour (combien y sont passés, sur trois,
- * puis +25 %), l'escouade d'un bastion. Chacune se dit en entier à l'oreille,
- * et se touche : elle ouvre les détails, où sa phrase l'explique.
+ * puis +25 %), la bataille du jour. Chacune se dit en entier à l'oreille,
+ * et se touche : elle ouvre les détails.
  */
 function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: TerritoireVu; onInfos: () => void }) {
-  const x = territoire(t.cle)!
   const groupe = t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE
-  const e = t.escouade
   const bataille = batailleSur(vue, t.cle)
   return (
     <ul className="inv-pastilles">
@@ -2505,130 +2524,100 @@ function PastillesDuTerritoire({ vue, t, onInfos }: { vue: VueDeLInvasion; t: Te
           <span className="sr-only">{`, ${phraseDuTirGroupe(t.resistantsDuJour)}`}</span>
         </button>
       </li>
-      {/* L'escouade d'un bastion, même un jour de bataille : depuis la charge, elle s'ouvre et se complète comme un autre jour. */}
-      {x.bastion && (
-        <li>
-          <button type="button" className="inv-pastille inv-pastille-escouade" onClick={onInfos}>
-            <Icon name="shield" />
-            {e && e.reussis.map(r => <AvatarEnLigne key={r.id} de={r} />)}
-            {`${e?.reussis.length ?? 0}/${ESCOUADE.resistants}`}
-            {e && ` · ${Math.max(1, Math.ceil((e.echeance - vue.maintenant) / 3_600_000))} h`}
-            <span className="sr-only">{`, l’escouade d’un bastion : ${ESCOUADE.resistants} résistants qui réussissent leur assaut en 48 h`}</span>
-          </button>
-        </li>
-      )}
     </ul>
   )
 }
 
 /**
- * Le « i » d'un territoire : tout ce que la fiche tait, une ligne et son
- * icône chacun — qui le tient et son emprise exacte, le tir groupé,
- * les brèches, l'assaut et ce que vaut une bonne réponse, la riposte, ce que
- * sa libération ouvre, l'escouade d'un bastion, qui le repousse. Ici, la
- * fiche peut défiler : on est venu lire.
+ * L'escouade d'un bastion, sous ses pastilles : ce qui lui manque et ce qu'elle garde (le 22 décembre 2026). En pastille
+ * — deux avatars, « 2/3 · 12 h » —, le propriétaire lui-même ne savait pas comment y entrer.
+ */
+function LigneDeLEscouade({ t, moi, maintenant, onInfos }: { t: TerritoireVu; moi: string; maintenant: number; onInfos: () => void }) {
+  const e = t.escouade
+  const heures = e ? Math.max(1, Math.ceil((e.echeance - maintenant) / 3_600_000)) : 0
+  return (
+    <button type="button" className="inv-ligne-escouade" onClick={onInfos}>
+      <Icon name="shield" />
+      <span>
+        <b>{`Escouade : ${manqueALEscouade(t)}`}</b>
+        <small>
+          {e
+            ? `${e.reussis.some(r => r.id === moi) ? 'Tu y es · ' : ''}${emprise(e.enAttente)} prêts à tomber · encore ${heures} h`
+            : `À ${ESCOUADE.resistants}, tout tombe d’un coup, ${bonusDit(ESCOUADE_COMPLETE)}`}
+        </small>
+      </span>
+      {e && e.reussis.length > 0 && (
+        <span className="inv-ligne-escouade-avatars">
+          {e.reussis.map(r => (
+            <AvatarEnLigne key={r.id} de={r} />
+          ))}
+        </span>
+      )}
+    </button>
+  )
+}
+
+/** L'escouade d'un bastion en une phrase : comment y entrer, et ce qu'elle fait — à qui y est déjà, ce qu'elle attend. */
+function phraseDeLEscouade(t: TerritoireVu, moi: string, maintenant: number): string {
+  const e = t.escouade
+  const but = `tout tombe d’un coup, ${bonusDit(ESCOUADE_COMPLETE)}`
+  const sinon = e ? ` Sinon, sans bonus, dans ${Math.max(1, Math.ceil((e.echeance - maintenant) / 3_600_000))} h.` : ''
+  const la = e?.reussis ?? []
+  const manque = Math.max(1, ESCOUADE.resistants - la.length)
+  if (la.some(r => r.id === moi)) return `Tu es dans l’escouade. Encore ${manque} joueur${manque > 1 ? 's' : ''} à ${SEUIL_D_UN_ASSAUT}/${QUESTIONS_PAR_ASSAUT}, et ${but}.${sinon}`
+  const geste = `Réussis un assaut ici (${SEUIL_D_UN_ASSAUT}/${QUESTIONS_PAR_ASSAUT}) pour `
+  if (la.length === 0) return `${geste}lancer l’escouade : à ${ESCOUADE.resistants} joueurs, ${but}.${sinon}`
+  const noms = enUneListe(la.map(r => r.prenom))
+  return manque === 1 ? `${geste}compléter l’escouade de ${noms} : ${but}.${sinon}` : `${geste}rejoindre ${noms} dans l’escouade : à ${ESCOUADE.resistants}, ${but}.${sinon}`
+}
+
+/** Le plus de lignes que dit le « i » : ce qui compte ici, maintenant. */
+const LIGNES_DU_I = 3
+
+/**
+ * Le « i » d'un territoire : trois lignes au plus, ce qui compte ici et maintenant, la plus pressante d'abord, puis qui
+ * le repousse (le propriétaire, le 22 décembre 2026 : « il y a vraiment beaucoup trop de textes. Je ne suis même pas sûr
+ * que ça m'aide à comprendre »). Il disait toutes les règles d'un coup — deux cent trente-cinq mots aux États-Unis,
+ * l'escouade tout en bas. Une ligne de plus en pousse une autre dehors.
  */
 function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: TerritoireVu; onRetour: () => void }) {
   const x = territoire(t.cle)!
   const bataille = batailleSur(vue, t.cle)
-  const difficulte = difficulteDuMelange(regleDeLAnneau(x.anneau).melange)
   const ouvre = voisinsDe(t.cle).filter(v => {
     const w = vue.territoires.find(y => y.cle === v)
     return !!w && !w.libere && !w.auFront
   })
+  const breche = t.breches[0]
+  const lignes: { icone: IconName; or?: boolean; texte: string }[] = []
+  if (x.bastion) {
+    lignes.push({ icone: 'shield', or: true, texte: phraseDeLEscouade(t, vue.moi, vue.maintenant) })
+  }
+  if (bataille) {
+    const manque = ceQuiManqueALaBataille(bataille)
+    lignes.push({ icone: 'swords', or: true, texte: `Bataille : ${manque ? `${manque} avant minuit, et les charges tombent ${tombeAuBonus(bataille.bonus)}.` : `gagnée ! Les charges tombent ${tombeAuBonus(bataille.bonus)} à minuit.`}` })
+  }
+  if (breche) lignes.push({ icone: 'zap', or: true, texte: `Brèche${breche.par ? ` de ${breche.par.prenom}` : ''} : ×2 sur ${dansUnePhrase(nomDuFront(breche.front))}, ${jusquaLHeure(breche.jusqua, vue.maintenant)}.` })
+  const manqueAuTir = RESISTANTS_DU_TIR_GROUPE - t.resistantsDuJour
+  lignes.push({ icone: 'users', or: manqueAuTir <= 0, texte: manqueAuTir <= 0 ? 'Tir groupé : +25 % ici, pour tous, jusqu’à minuit.' : `Tir groupé : encore ${manqueAuTir} joueur${manqueAuTir > 1 ? 's' : ''} ici aujourd’hui, et c’est +25 % pour tous.` })
+  if (ouvre.length > 0) lignes.push({ icone: 'flag', texte: `Une fois libre, ${enUneListe(ouvre.map(v => dansUnePhrase(nomDe(v))))} ${ouvre.length > 1 ? 'passent' : 'passe'} au front.` })
+  lignes.push({ icone: 'target', texte: 'Plus la question est dure, plus elle frappe fort, même dans un assaut raté.' })
   return (
     <>
-      <JaugeDEmprise t={t} titre={x.cle === VAISSEAU ? 'Le vaisseau-mère' : x.bastion ? 'Un Colosse le tient' : 'Les Amnésiens le tiennent'} />
+      <JaugeDEmprise t={t} titre="Emprise" />
       <ul className="inv-infos">
-        {bataille && (
-          <li className="or">
-            <Icon name="swords" />
-            <span>
-              {`${laBatailleDe(t.cle)}, sur ${nomDuSujet(bataille.sujet)}${bataille.general ? ` — Général du jour : ${bataille.general.prenom}` : bataille.tiree ? ' — tirée au sort : personne n’avait voté' : ''}. Chacun y mène sa charge, une fois, gratuite : la difficulté monte, trois vies, et ce qu’elle reprend attend minuit. ${bataille.objectif} bonnes réponses (${bataille.justes} déjà) et ${RESISTANTS_D_UNE_BATAILLE} charges, et tout tombe d’un coup ${tombeAuBonus(bataille.bonus)} ; sinon, tel quel : rien ne se perd. Un assaut ordinaire y tombe tout de suite, comme un autre jour.`}
-            </span>
-          </li>
-        )}
-        {t.surprise && (
-          <li>
-            <Icon name="dice" />
-            <span>{`Surprise : ${nomDuSujet(t.surprise)}, un thème tiré au sort pour tous, qui change chaque jour à minuit.`}</span>
-          </li>
-        )}
-        <li className={t.resistantsDuJour >= RESISTANTS_DU_TIR_GROUPE ? 'or' : undefined}>
-          <Icon name="users" />
-          <span>{phraseDuTirGroupe(t.resistantsDuJour)}</span>
-        </li>
-        {t.breches.map(b => (
-          <li key={b.front} className="or">
-            <Icon name="zap" />
-            <span>{`Brèche${b.par ? ` de ${b.par.prenom}` : ''} sur ${dansUnePhrase(nomDuFront(b.front))} : ×2 ${jusquaLHeure(b.jusqua, vue.maintenant)}.`}</span>
+        {lignes.slice(0, LIGNES_DU_I).map(l => (
+          <li key={l.icone} className={l.or ? 'or' : undefined}>
+            <Icon name={l.icone} />
+            <span>{l.texte}</span>
           </li>
         ))}
-        <li>
-          <Icon name="swords" />
-          <span>{`${QUESTIONS_PAR_ASSAUT} questions par assaut, ${SEUIL_D_UN_ASSAUT} bonnes pour le réussir · anneau ${x.anneau}, ${NOM_DE_L_ANNEAU[x.anneau]} : ${difficulte}.`}</span>
-        </li>
-        <li>
-          <Icon name="target" />
-          <span>Une bonne réponse retire 1 d’emprise si elle est facile, 2 moyenne, 3 difficile, 5 experte — même dans un assaut raté.</span>
-        </li>
-        {/* La riposte ne se dit que là depuis que « Comment ça marche ? » est parti. */}
-        <li>
-          <Icon name="moon" />
-          <span>Laissé deux jours, un front en regagne 5 % la nuit.</span>
-        </li>
-        {ouvre.length > 0 && (
-          <li>
-            <Icon name="flag" />
-            <span>{`Une fois libre, ${enUneListe(ouvre.map(v => dansUnePhrase(nomDe(v))))} ${ouvre.length > 1 ? 'passent' : 'passe'} au front.`}</span>
-          </li>
-        )}
       </ul>
-      {x.bastion && <EscouadeVue t={t} maintenant={vue.maintenant} />}
       <TableauDHonneur t={t} moi={vue.moi} titre="Ils le repoussent" />
       <button type="button" className="btn btn-block" onClick={onRetour}>
         <Icon name="swords" />
         Revenir aux fronts
       </button>
     </>
-  )
-}
-
-/** L'escouade d'un bastion : ses trois places, son délai, ce qui attend de tomber. */
-function EscouadeVue({ t, maintenant }: { t: TerritoireVu; maintenant: number }) {
-  const e = t.escouade
-  if (!e) {
-    return (
-      <p className="card small inv-escouade">
-        {`Un bastion ne cède qu’à une escouade : ${ESCOUADE.resistants} résistants qui réussissent leur assaut en 48 h. La première bonne réponse la lance.`}
-      </p>
-    )
-  }
-  const heures = Math.max(1, Math.ceil((e.echeance - maintenant) / 3_600_000))
-  return (
-    <section className="card inv-escouade" aria-label="L’escouade">
-      <div className="inv-escouade-tete">
-        <b>L’escouade</b>
-        <span>{`${e.reussis.length} sur ${ESCOUADE.resistants}`}</span>
-      </div>
-      <ul className="inv-places">
-        {Array.from({ length: ESCOUADE.resistants }, (_, i) => {
-          const r = e.reussis[i]
-          return r ? (
-            <li key={i}>
-              <AvatarEnLigne de={r} /> {r.prenom}
-            </li>
-          ) : (
-            <li key={i} className="libre">
-              Une place
-            </li>
-          )
-        })}
-      </ul>
-      <p className="small muted">
-        {`Encore ${heures} h pour la compléter · ${e.enAttente} d’emprise attendent déjà. Complète, elle fait tout tomber d’un coup, ×1,5 ; pas à temps, ses dégâts tombent quand même, sans le bonus.`}
-      </p>
-    </section>
   )
 }
 
@@ -2704,7 +2693,7 @@ function EcranDeLAssaut({
             {a.reussi ? (
               <span>
                 <b>Assaut réussi !</b>
-                {restantes > 0 ? ` Chaque bonne réponse compte encore` : ''}
+                {t?.libere ? ' Le territoire est libre' : restantes > 0 ? ' Chaque bonne réponse compte encore' : ''}
               </span>
             ) : a.fausses > a.total - a.seuil ? (
               <span>Il ne se réussira plus, mais chaque bonne réponse compte</span>
@@ -2736,9 +2725,13 @@ function EcranDeLAssaut({
               <NicheALaRevelation cle={`invasion:${a.id}:${q.index}`} reaction={reactionDuSolo(r.juste, rareEnCampagne(q.niveau))} />
               {r.juste && gain ? (
                 <>
-                  <span className="big">{gain.enAttente ? `🎊 ${emprise(gain.valeur)}` : `🎊 −${emprise(gain.valeur)}`}</span>
+                  <span className="big">{gain.escouade ? '🎊' : gain.enAttente ? `🎊 ${emprise(gain.valeur)}` : `🎊 −${emprise(gain.valeur)}`}</span>
                   <p>
-                    {gain.enAttente
+                    {gain.escouade === 'complete'
+                      ? 'L’escouade est complète : tout tombe d’un coup !'
+                      : gain.escouade === 'deja-libre'
+                        ? 'Juste ! Le territoire est déjà libre'
+                      : gain.enAttente
                       ? `Juste ! ${emprise(gain.valeur)} d’emprise attendent ${gain.minuit ? 'minuit et la bataille' : 'l’escouade'} (${gain.texte})`
                       : `Juste ! −${emprise(gain.valeur)} d’emprise (${gain.texte})`}
                     {r.xp > 0 ? ` · +${r.xp} XP` : ''}
@@ -2842,7 +2835,7 @@ function FinDeLAssaut({
     ? `La bataille gagnée ${bonusDit(fin.bataille?.bonus ?? BATAILLE)}`
     : fin.avant?.breches.some(b => b.front === a.front)
       ? `La brèche ${bonusDit(BRECHE)}`
-      : 'L’escouade complète ×1,5'
+      : `L’escouade complète ${bonusDit(ESCOUADE_COMPLETE)}`
   // Une charge : tout ce qu'elle a repris tombera à minuit, au bonus si la bataille est gagnée — et la page dit ce qui
   // lui manque encore, jamais « si la jauge est pleine » quand il manque un résistant. Un assaut ordinaire sur le lieu
   // de la bataille tombe tout de suite, ou attend l'escouade de son bastion : la bataille ne le regarde pas.
@@ -2875,7 +2868,7 @@ function FinDeLAssaut({
           {d.tombe < 0.5 && d.enAttente > 0 ? (
             <div className="inv-detail-total">
               <b>{emprise(Math.round(d.enAttente))}</b>
-              <span>{bataille ? `d’emprise tombera à minuit, ${aMinuit}` : charge ? 'd’emprise tombera à minuit' : 'd’emprise attend l’escouade'}</span>
+              <span>{bataille ? `d’emprise tombera à minuit, ${aMinuit}` : charge ? 'd’emprise tombera à minuit' : `d’emprise attend l’escouade${apres ? ` : ${manqueALEscouade(apres)}` : ''}`}</span>
             </div>
           ) : (
             <div className="inv-detail-total">
@@ -2914,7 +2907,7 @@ function FinDeLAssaut({
             {/* Ce qui tombe sur un territoire déjà libre se perd : sans cette ligne, les postes ne faisaient pas le total. */}
             {perdu >= 1 && (
               <>
-                <dt>Tombé après sa libération</dt>
+                <dt>En trop : il est déjà libre</dt>
                 <dd>{`−${emprise(perdu)}`}</dd>
               </>
             )}
