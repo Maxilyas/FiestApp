@@ -1081,11 +1081,33 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       evenements.push({ sorte: 'escouade', le, territoire: e.cle, quis: [...s.reussis] })
       for (const qui of s.reussis) plus(escouadesDe, qui)
     }
-    for (const c of s.contributions) {
-      detail(c.assaut).enAttente -= valeurDe(c)
-      const fort = 1 + c.bonus / c.base
-      tomber(c, le, complete ? c.base * Math.max(0, ESCOUADE_COMPLETE - fort) : 0)
+    const enPlusDe = (c: Contribution) => (complete ? c.base * Math.max(0, ESCOUADE_COMPLETE - (1 + c.bonus / c.base)) : 0)
+    const groupeDe = (c: Contribution) => (jourDu(e, c.jour).groupe ? (valeurDe(c) + enPlusDe(c)) * (TIR_GROUPE - 1) : 0)
+    for (const c of s.contributions) detail(c.assaut).enAttente -= valeurDe(c)
+    const total = s.contributions.reduce((n, c) => n + valeurDe(c) + enPlusDe(c) + groupeDe(c), 0)
+    if (total < e.emprise) {
+      for (const c of s.contributions) tomber(c, le, enPlusDe(c))
+      return
     }
+    // Elle libère le territoire, d'ordinaire avec du surplus (le 22 décembre 2026) : tombés l'un après l'autre, les
+    // premiers coups gardés prenaient toute l'emprise, et qui l'avait complétée d'un sans-faute lisait « −0 », la
+    // libération donnée à qui avait raté son assaut. Tout tombe au même instant : chacun a sa part à proportion, et le
+    // dernier coup est le dernier porté — celui qui l'a complétée.
+    const part = e.emprise / total
+    const sur = reprisSur.get(e.cle) ?? new Map<string, number>()
+    reprisSur.set(e.cle, sur)
+    for (const c of s.contributions) {
+      const d = detail(c.assaut)
+      const [enPlus, groupe] = [enPlusDe(c), groupeDe(c)]
+      d.bonus += enPlus
+      d.tirGroupe += groupe
+      const sienne = (valeurDe(c) + enPlus + groupe) * part
+      d.tombe += sienne
+      plus(sur, c.qui, sienne)
+      if (!e.par.includes(c.qui)) e.par.push(c.qui)
+    }
+    e.emprise = 0
+    liberer(e, s.contributions[s.contributions.length - 1].qui, le)
   }
 
   // Une escouade échue fait tomber ce qu'elle gardait, sans son bonus.
@@ -1303,7 +1325,12 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
   passerLesNuits(fin)
   echoir(fin)
   // La saison finie, la bataille de son dernier jour se dénoue à sa fin — à minuit, ou à l'instant où le QG l'arrête.
-  if (maintenant >= saison.fin) denouer(saison.fin)
+  // Ce que gardent les escouades encore ouvertes tombe juste avant, sans leur bonus, comme à leur échéance (le 22 décembre
+  // 2026) : elle ne viendrait plus, et le vaisseau-mère — un bastion — ne perdait rien des assauts des deux derniers jours.
+  if (maintenant >= saison.fin) {
+    for (const e of etats.values()) fairePasser(e, saison.fin, false)
+    denouer(saison.fin)
+  }
   const enCours = enBataille as EnBataille | null
   if (enCours) {
     enCours.menee.resistants = [...enCours.chargeurs]

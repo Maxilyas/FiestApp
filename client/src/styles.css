@@ -11767,7 +11767,7 @@ details.pano-regles .pano-regles-liste { border-top: 0; padding-top: 0; }
 .inv-page { --inv-ennemi: #35a58f; }
 .inv-tete { display: flex; flex-direction: column; gap: 4px; }
 .inv-tete h1, .inv-tete p { margin: 0; }
-.inv-plaque, .inv-libere, .inv-escouade { margin: 0; }
+.inv-plaque, .inv-libere { margin: 0; }
 /* Le tutoriel à rejouer, au bout du titre : une pilule de 36 px qui se touche sur 44. */
 .inv-tete-ligne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
 .inv-revoir { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--accent-text); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
@@ -12391,6 +12391,8 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-jauge-grande { height: 8px; }
 /* La jauge de la bataille du jour, d'or, posée sur le bas de la barre d'emprise. */
 .inv-fiche-etat .inv-jauge { position: relative; }
+/* Ce que l'escouade garde : le bout de l'emprise, rayé — il tombera. */
+.inv-jauge > i.inv-jauge-escouade { position: absolute; top: 0; border-radius: 0; background: repeating-linear-gradient(115deg, var(--inv-or) 0 3px, transparent 3px 6px); }
 .inv-jauge > i.inv-jauge-bataille { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0; background: var(--inv-or); }
 .inv-plaque { display: flex; flex-direction: column; gap: 4px; }
 .inv-plaque h2 { margin: 0; }
@@ -12440,18 +12442,19 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 /* Le jour de la bataille, son front en grand, en premier, et les autres serrés sur une rangée — trois au plus sur un
    bastion : la fiche tient sans défiler en 360 × 640 (`mesurerLaFiche`). Leur nom se coupe au bout. */
 .inv-choix-serres { display: flex; gap: 6px; min-width: 0; }
-.inv-choix-front.serre { flex: 1 1 auto; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 8px 4px 4px; }
-.inv-choix-front.serre .inv-choix-icone { width: 28px; height: 28px; }
-.inv-choix-front.serre .inv-choix-nom { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; }
-.inv-choix-front.serre .inv-pastille { padding: 2px 6px; }
-/* Un front serré qui porte une marque — une brèche, l'assaut laissé — garde son nom entier : ce sont les autres qui se coupent. */
-.inv-choix-front.serre.marque { flex: none; }
-.inv-escouade { display: flex; flex-direction: column; gap: 8px; }
-.inv-escouade p { margin: 0; }
-.inv-escouade-tete { display: flex; justify-content: space-between; gap: 8px; }
-.inv-places { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.inv-places li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-text-hover); font-size: 0.85rem; }
-.inv-places li.libre { background: none; border: 1px dashed var(--edge-strong); color: var(--muted); }
+.inv-choix-front.serre { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 3px 4px; }
+.inv-choix-front.serre .inv-choix-icone { width: 22px; height: 22px; }
+/* Deux lignes, sous l'icône : sur une seule, trois fronts se lisaient « États… », « Disney e… », « Films d… » (le 22 décembre 2026). */
+.inv-choix-front.serre .inv-choix-nom { flex: none; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.75rem; line-height: 1.15; text-align: center; }
+.inv-choix-front.serre .inv-pastille { position: absolute; top: 3px; right: 3px; min-height: 20px; padding: 0 5px; font-size: 0.75rem; }
+/* Sa marque — une brèche, l'assaut laissé — dans son coin : sous le nom, elle rallongeait la fiche de 25 px. */
+/* L'escouade d'un bastion, sur sa fiche : ce qui lui manque, ce qu'elle garde, qui y est déjà. */
+.inv-ligne-escouade { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent-text-hover); font-family: inherit; text-align: left; cursor: pointer; }
+.inv-ligne-escouade > .icon { flex: none; width: 18px; height: 18px; }
+.inv-ligne-escouade > span:not(.inv-ligne-escouade-avatars) { flex: 1; min-width: 0; }
+.inv-ligne-escouade b { display: block; font-size: 0.8125rem; line-height: 1.25; }
+.inv-ligne-escouade small { display: block; font-size: 0.75rem; line-height: 1.25; font-variant-numeric: lining-nums tabular-nums; }
+.inv-ligne-escouade-avatars { flex: none; display: inline-flex; gap: 3px; }
 
 /* La fin d'un assaut : ce qu'il a repris, poste par poste. */
 .inv-detail { display: flex; flex-direction: column; gap: 12px; margin: 0; }

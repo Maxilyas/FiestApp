@@ -57,6 +57,19 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   l'autre ; une retouche se vérifie au bit près contre le pli d'avant sur
   des saisons au hasard (l'épreuve de `pliDAvantLesBatailles`, ou une
   empreinte du résultat avant et après).
+- **Une escouade qui libère son bastion partage ce qui tombe** (le 22 décembre
+  2026) : ses coups tombaient l'un après l'autre, les premiers gardés
+  prenaient toute l'emprise, et qui l'avait complétée d'un 10 sur 10 lisait
+  « −0 d'emprise reprise », la libération donnée dans la chronique à qui
+  avait raté son assaut avant lui (rejoué sur la carte de production du jour
+  4). `fairePasser` donne à chacun sa part à proportion et le dernier coup au
+  dernier porté ; tant que rien ne déborde, le pli d'avant, au bit près. La
+  carte n'en change pas, les parts si : l'épreuve du pli d'avant ne compare
+  les parts d'un bastion libéré qu'à leur total (`sansLesParts`). **La saison
+  finie, ce que gardent les escouades ouvertes tombe aussi**, sans leur bonus,
+  avant le dernier dénouement : leur échéance ne venait plus, et le
+  vaisseau-mère, un bastion, ne perdait rien des assauts de ses deux derniers
+  jours.
 - **Un profil supprimé ne fait pas reculer la carte** (le 17 décembre 2026) :
   ses assauts partaient avec sa campagne, et le pli rejouait la saison sans
   eux — un territoire qu'il avait achevé redevenait envahi, et les coups des
@@ -470,6 +483,16 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   plus à l'œil la ferait défiler : elle va derrière le « i ». Son bouton collé
   y prend `bottom: 0` — à 12 px, Chromium le comptait depuis le haut de la
   marge intérieure, et il mordait sur le troisième front.
+  **Le « i » dit trois lignes au plus** (`LIGNES_DU_I`, le 22 décembre 2026 :
+  « il y a vraiment beaucoup trop de textes ») : la plus pressante d'abord,
+  l'escouade d'un bastion en tête — une ligne de plus en pousse une autre
+  dehors. Il disait « Un assaut ordinaire y tombe tout de suite » d'une
+  bataille sur un bastion, où il attend son escouade. Celle-ci a sa ligne à
+  elle sur la fiche (`LigneDeLEscouade`), et ce qu'elle garde se voit, rayé,
+  au bout de la barre — jamais avec la jauge de la bataille : deux ors ne se
+  liraient plus. La fiche d'un bastion en prend 403 px un jour de bataille
+  (`BASTION_AU_PLUS`, 410) et 434 sans, trois fronts en grand, en 360 × 640 ;
+  les autres restent sous 380, et aucune ne défile.
   **L'ouverture cadre la France et les fronts les plus proches** jusqu'à
   l'échelle d'ouverture (`ECHELLE_D_OUVERTURE`), ce qui a été libéré depuis
   sa visite compris (`regardDuFront(true)`) : c'est là que l'avancée se
@@ -743,8 +766,8 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   jamais l'achat à sa place (`chargeChoisie`) ; menée, son front dit « Ta
   charge : 14 bonnes réponses », ne se choisit plus, et un front d'assaut
   l'est d'office (`vue.charge`, `ChargeDuJour`) —, les fronts d'assaut serrés sur une rangée
-  (`.inv-choix-serres` : un pays s'y dit court ; un front qui porte une
-  marque garde son nom, les autres se coupent) — **326 px en 360 × 640**
+  (`.inv-choix-serres` : un pays s'y dit court ; le nom sous son icône, sur
+  deux lignes — sur une seule, on lisait « États… », « Disney e… ») — **326 px en 360 × 640**
   (359 avant que les serrés ne tiennent sur une rangée sans leur article) sur
   un bastion à trois fronts, une brèche, le plus long nom de front et
   l'achat (380 sans bataille, les Pays-Bas et leur surprise compris ; 326

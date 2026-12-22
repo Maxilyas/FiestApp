@@ -43,6 +43,8 @@ function chargerPlaywright(): any {
 const { chromium } = chargerPlaywright()
 
 const H = 3_600_000
+/** La fiche d'un bastion : les 380 px des autres, et la ligne de son escouade (le 22 décembre 2026). Elle ne défile toujours pas. */
+const BASTION_AU_PLUS = 410
 /** Les tailles de téléphone où l'accueil tient sur un écran (`rendu-accueil.ts`) : l'épingle s'y mesure à chacune. */
 const TAILLES_DE_L_ACCUEIL = [
   [360, 640],
@@ -637,12 +639,12 @@ try {
   await page.waitForSelector('.carte-feuille .inv-ligne')
   await photo(page, '04-les-fronts')
   await page.click('.carte-feuille .inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-fiche .inv-pastille-escouade')
+  await page.waitForSelector('.inv-fiche .inv-ligne-escouade')
   await page.waitForTimeout(1300)
   await photo(page, '05-bastion')
   await mesurerLaFiche(page, 'la Russie, un bastion et son escouade')
   await page.click('.inv-fiche-i')
-  await page.waitForSelector('.inv-fiche .inv-escouade')
+  await page.waitForSelector('.inv-fiche .inv-infos')
   await photo(page, '05-bastion-details')
   await page.click('.inv-fiche-fermer')
 
@@ -699,7 +701,7 @@ try {
   // La Russie : son assaut complète l'escouade, tout tombe d'un coup — libérée.
   await page.click('.inv-bord-volets button >> text=Fronts')
   await page.click('.carte-feuille .inv-ligne >> text=La Russie')
-  await page.waitForSelector('.inv-fiche .inv-pastille-escouade')
+  await page.waitForSelector('.inv-fiche .inv-ligne-escouade')
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await jouer([])
   await page.waitForSelector('.inv-detail')
@@ -946,7 +948,7 @@ try {
   await page.waitForTimeout(1300)
   await attendreLeGeste(page, 'Mener la charge', 'la Chine, la charge à mener')
   await photo(page, '32-fiche-bataille')
-  await mesurerLaFiche(page, 'la Chine, la charge à mener sur un bastion à trois fronts, une brèche, le plus long nom de front', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge à mener sur un bastion à trois fronts, une brèche, le plus long nom de front', BASTION_AU_PLUS)
   await page.click('.inv-fiche-i')
   await page.waitForSelector('.inv-fiche .inv-infos')
   await photo(page, '32-fiche-bataille-details')
@@ -997,7 +999,7 @@ try {
   }
   await attendreLeGeste(page, 'Lancer l’assaut', 'la Chine, la charge menée')
   await photo(page, '34-fiche-charge-menee')
-  await mesurerLaFiche(page, 'la Chine, la charge menée', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge menée', BASTION_AU_PLUS)
   await page.click('.inv-fiche-fermer')
   // Inès laisse sa charge en route : le gros bouton la reprend jusqu'à minuit.
   await charge(figurants[0], 'chine', [], 2)
@@ -1015,7 +1017,7 @@ try {
     await malik.page.waitForSelector('.inv-choix-bataille')
     await malik.page.waitForTimeout(1300)
     await attendreLeGeste(malik.page, 'Mener la charge', 'Malik, ses assauts faits')
-    await mesurerLaFiche(malik.page, 'la Chine, ses assauts faits, la charge à mener', 380)
+    await mesurerLaFiche(malik.page, 'la Chine, ses assauts faits, la charge à mener', BASTION_AU_PLUS)
     // Le lieu tombé dans la journée sous les assauts ordinaires (le 15 décembre 2026) : sa fiche de territoire libre offre
     // encore la charge. Aucune saison d'essai ne libère la Chine ce jour-là : la réponse du serveur retouchée.
     const retoucher = async (route: any) => {
@@ -1046,11 +1048,11 @@ try {
   await page.waitForTimeout(1300)
   await attendreLeGeste(page, 'Un assaut de plus', 'la Chine, la charge menée et les assauts faits')
   await photo(page, '34-fiche-bataille-achat')
-  await mesurerLaFiche(page, 'la Chine, la charge menée et l’assaut à acheter', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge menée et l’assaut à acheter', BASTION_AU_PLUS)
   await page.click('.inv-fiche .sous-le-pouce .btn-primary')
   await page.waitForSelector('.inv-achat')
   await photo(page, '34-fiche-bataille-confirmer')
-  await mesurerLaFiche(page, 'la Chine, la charge menée et l’achat à confirmer', 380)
+  await mesurerLaFiche(page, 'la Chine, la charge menée et l’achat à confirmer', BASTION_AU_PLUS)
   await page.click('.inv-achat .btn:not(.btn-primary)')
   await page.click('.inv-fiche-fermer')
   // La liste des fronts, le chemin du clavier : la bataille d'abord.
