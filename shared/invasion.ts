@@ -278,7 +278,7 @@ export const empriseDe = (x: Territoire, reglee?: EmpriseDesAnneaux): number => 
 // ── Les bonus ─────────────────────────────────────────────────────────────
 
 /**
- * Le bonus d'un front : la brèche d'un maître, l'escouade complète. Ils ne
+ * Le bonus d'un front : la brèche d'un assaut réussi, l'escouade complète. Ils ne
  * s'additionnent pas — le plus fort compte : un front n'a pas à empiler deux
  * bonus pour rester juste. Le tir groupé, lui, s'y ajoute : il récompense
  * d'être plusieurs, pas un geste. La réussite d'un assaut, elle, ne prend pas
@@ -294,8 +294,15 @@ export const BRECHE = 2
 export const ESCOUADE_COMPLETE = 1.5
 export const TIR_GROUPE = 1.25
 
-/** La brèche dure un jour : ce qu'un maître ouvre, les autres ont le temps de s'y engouffrer. */
+/** La brèche dure un jour : ce que l'un ouvre, les autres ont le temps de s'y engouffrer. */
 export const BRECHE_MS = 24 * 3_600_000
+/**
+ * Un assaut réussi sur trois ouvre une brèche, qui que ce soit qui l'ait mené (le choix du propriétaire du 22 décembre
+ * 2026) : il fallait être maître du sentier du front, et deux joueurs sur treize en avaient ouvert trente-cinq des
+ * quarante et une. Une sur trois garde à peu près leur nombre — quarante et une pour cent trente assauts réussis —, donc
+ * l'allure de la carte. Tiré une fois, à la fin de l'assaut, et écrit avec elle : le pli ne tire rien.
+ */
+export const CHANCE_DE_BRECHE = 1 / 3
 /** Trois résistants différents sur un territoire le même jour de Paris. */
 export const RESISTANTS_DU_TIR_GROUPE = 3
 
@@ -349,7 +356,7 @@ export const VAISSEAU_A = 20
  * front facile frappe moins qu'un front lointain. À ×2, 30 %, et elle reste
  * gagnable et perdable (73 %) ; le tableau entier est à « La bataille du
  * jour » de la règle et de `docs/reference/baremes.md`. Le plus fort bonus
- * compte : la brèche d'un maître (×2) est désormais à égalité, elle ne passe
+ * compte : la brèche (×2) est désormais à égalité, elle ne passe
  * plus devant — sur la même réponse, l'une ou l'autre, jamais les deux.
  * Toutes les phrases de la page le lisent par `bonusDit`.
  */
@@ -724,7 +731,7 @@ export interface AssautLu {
   debut: number
   /** Ses réponses, dans l'ordre. */
   reponses: readonly ReponseDeLAssaut[]
-  /** Réussi par un maître du sentier de sa catégorie : il ouvre une brèche à sa fin. */
+  /** Réussi, et tiré au sort (`CHANCE_DE_BRECHE`) : il ouvre une brèche à sa fin. */
   breche: boolean
   /** Sa fin, quand elle est venue. */
   fin: number | null
@@ -1265,7 +1272,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
       }
     }
 
-    // Réussi par un maître : sa brèche s'ouvre à la fin de son assaut, quelle
+    // Réussi, et tiré au sort : sa brèche s'ouvre à la fin de son assaut, quelle
     // que soit sa dernière réponse.
     if (a.breche && a.fin !== null && p.rang === a.reponses.length - 1) {
       breches.push({ territoire: a.territoire, front: a.front, par: a.qui, depuis: a.fin, jusqua: a.fin + BRECHE_MS })
@@ -1454,6 +1461,8 @@ export interface AssautVu {
   total: number
   reussi: boolean
   finie: boolean
+  /** Fini, il a ouvert une brèche sur son front (`CHANCE_DE_BRECHE`) : sa fin le dit. */
+  breche?: true
   question?: QuestionDeCampagne
   /**
    * Une charge (le 14 décembre 2026) : ses vies qui restent. Ni seuil ni brèche — `seuil` vaut 0, `reussi` est faux —,
@@ -1760,8 +1769,8 @@ export interface BatailleDeDemain {
 // ── La chronique et les héros, à la demande ──────────────────────────────
 //
 // Deux onglets de sa page (`/invasion`), lus à leur ouverture : la carte se
-// relit après chaque assaut, et la chronique d'une saison — chaque brèche
-// d'un maître, chaque libération — la grossirait de dizaines de lignes.
+// relit après chaque assaut, et la chronique d'une saison — chaque brèche,
+// chaque libération — la grossirait de dizaines de lignes.
 
 /** Un fait d'armes de la chronique (`EvenementDeLaSaison`), ses résistants nommés. */
 export type EvenementVu =

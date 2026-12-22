@@ -12456,6 +12456,10 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 .inv-ligne-escouade small { display: block; font-size: 0.75rem; line-height: 1.25; font-variant-numeric: lining-nums tabular-nums; }
 .inv-ligne-escouade-avatars { flex: none; display: inline-flex; gap: 3px; }
 
+/* La brèche qu'un assaut réussi vient d'ouvrir, à sa fin. */
+.inv-fin-breche { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; font-size: 0.875rem; font-weight: 700; color: var(--accent-text); }
+.inv-fin-breche .icon { flex: none; width: 16px; height: 16px; }
+
 /* La fin d'un assaut : ce qu'il a repris, poste par poste. */
 .inv-detail { display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .inv-detail p { margin: 0; }

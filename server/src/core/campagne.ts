@@ -243,7 +243,6 @@ import {
   epreuveFinie,
   etoilesDe,
   issueDe,
-  maitresDe,
   melangePropre,
   memeMelange,
   refusDuMelange,
@@ -285,7 +284,7 @@ import {
   type ReponseDuSujet,
   type SentierDeSujet,
 } from '../../../shared/sentiersDeSujets'
-import { ECHELLE_DE_LA_CHARGE, QUESTIONS_D_UNE_CHARGE, VIES_D_UNE_CHARGE, territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
+import { CHANCE_DE_BRECHE, ECHELLE_DE_LA_CHARGE, QUESTIONS_D_UNE_CHARGE, VIES_D_UNE_CHARGE, territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
 import { JOURS_DU_QG, jourDeLInstant, joursDesMinuits, minuitDe, minuitsDeParis } from '../../../shared/qg'
 import { DUELS_EN_ATTENTE_MONTRES, LIGNES_DU_CLASSEMENT_AU_QG, joueursParLigue, type JoueurDuDuel, type SuiviDesDuels } from '../../../shared/qgDuels'
 import { carteDeLaBaseEnTranches, questionsDeLaCampagneEnTranches, type BaseDeLaCampagneAuQg, type QuestionAuQg } from '../../../shared/qgContenu'
@@ -536,7 +535,7 @@ interface Serie {
   /** Un assaut de l'Invasion (`shared/invasion.ts`) : sa saison et son territoire ; son front dans `sujet`, son anneau dans `palier`. */
   saison?: string | null
   territoire?: string | null
-  /** Réussi par un maître du sentier de la catégorie de son front : il ouvre une brèche à sa fin. Écrit une fois, à sa fin. */
+  /** Réussi, et tiré au sort (`tirageDeBreche`) : il ouvre une brèche à sa fin. Écrit une fois, à sa fin. */
   breche?: boolean
   /** Son départ (`commencee_le`) : une charge de l'Invasion d'avant minuit est finie (`chargeFinie`). */
   commenceeLe?: number
@@ -1071,8 +1070,6 @@ export class CampagneStore {
    * échec — écrite ou non, on ne le sait pas, et la base fait alors foi.
    */
   private enCours = new Map<string, Serie>()
-  /** La catégorie de chaque front de l'Invasion, sur la liste de jouables qui l'a donnée (`categorieDuSujet`). */
-  private readonly categoriesDesSujets = new Map<string, { jouables: readonly QuestionDeLaBase[]; categorie: string | null }>()
   /**
    * La partie que le dé ou un duel lancé a promise à chaque profil sans
    * pouvoir l'écrire (`commencerUneRencontre`, `creerUnDuel` répondent avant
@@ -1600,7 +1597,7 @@ export class CampagneStore {
       // (`chanceAuDepart`). Ce qu'elle dit au joueur ne se reconstruit pas
       // après coup : le modèle se refait, ses réponses changent sa force.
       ['chance', 'REAL'],
-      // Un assaut de l'Invasion : sa saison, son territoire, et la brèche qu'il ouvre s'il est réussi par un maître
+      // Un assaut de l'Invasion : sa saison, son territoire, et la brèche qu'il ouvre s'il est réussi et tiré au sort
       // (`shared/invasion.ts`) — le journal des réponses les lit pour refaire la carte (`LECTURE_DU_JOURNAL`).
       ['saison', 'TEXT'],
       ['territoire', 'TEXT'],
@@ -7869,7 +7866,7 @@ export class CampagneStore {
       const seuil = e.seuil ?? e.questions.length
       const finie = charge ? vies <= 0 || position >= e.questions.length : position >= e.questions.length
       const issue: IssueDEpreuve | null = charge ? null : justes >= seuil ? 'validee' : finie ? 'ratee' : null
-      const breche = !charge && finie && issue === 'validee' && (await this.estMaitreDuFront(profileId, e.sujet))
+      const breche = !charge && finie && issue === 'validee' && CampagneStore.tirageDeBreche()
       const lot: InStatement[] = [
         {
           sql: 'INSERT INTO campagne_reponses (serie_id, position, reserve_id, choix, juste, repondue_le, compagnon) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -7910,27 +7907,11 @@ export class CampagneStore {
   }
 
   /**
-   * Est-il maître du sentier de la catégorie d'un front : celle qui tient le
-   * plus de ses questions — un pays traverse les catégories, sa catégorie
-   * est celle où il pèse le plus. Lue à la fin d'un assaut réussi seulement.
+   * Le tirage de la brèche d'un assaut réussi (`CHANCE_DE_BRECHE`). Un test qui le remplace le fait taire, ou tomber,
+   * partout à la fois, comme `ProfileStore.tirageEclat`.
    */
-  private async estMaitreDuFront(profileId: string, front: string): Promise<boolean> {
-    const categorie = await this.categorieDuSujet(front)
-    if (!categorie) return false
-    return maitresDe(await this.paliersDe(profileId)).some(cle => brancheParCle(cle)?.categorie === categorie)
-  }
-
-  /** La catégorie qui tient le plus de questions d'un sujet, gardée tant que la base ne change pas. */
-  private async categorieDuSujet(cle: string): Promise<string | null> {
-    const jouables = await this.jouables()
-    const gardee = this.categoriesDesSujets.get(cle)
-    if (gardee && gardee.jouables === jouables) return gardee.categorie
-    const parCategorie = new Map<string, number>()
-    for (const q of this.duSujet(jouables, cle)) parCategorie.set(q.meta.categorie, (parCategorie.get(q.meta.categorie) ?? 0) + 1)
-    let categorie: string | null = null
-    for (const [c, n] of parCategorie) if (categorie === null || n > (parCategorie.get(categorie) ?? 0)) categorie = c
-    this.categoriesDesSujets.set(cle, { jouables, categorie })
-    return categorie
+  static tirageDeBreche(hasard: () => number = Math.random): boolean {
+    return hasard() < CHANCE_DE_BRECHE
   }
 
   /**
@@ -10472,6 +10453,7 @@ function vueDAssaut(e: Serie): AssautVu {
     total: e.questions.length,
     reussi: !charge && e.justes >= seuil,
     finie,
+    ...(finie && e.breche && { breche: true as const }),
     ...(!finie && e.questions[e.index] && { question: questionMontree(e.questions[e.index], e.index) }),
     ...(charge && { charge: { vies: Math.max(0, e.vies) } }),
   }

@@ -2,7 +2,7 @@
 // téléphone (360 × 640) sur un serveur jetable, l'horloge à la main : une
 // saison programmée au QG, jouée la veille par des figurants — trois
 // territoires libérés, une escouade de Russie à deux sur trois, la brèche
-// d'un maître —, puis le lendemain de Léa : la carte, un territoire à brèche
+// de Ben —, puis le lendemain de Léa : la carte, un territoire à brèche
 // (les Pays-Bas, deux fronts), le bastion, un territoire où le tir groupé est
 // à portée, un assaut — une bonne réponse, une fausse —, sa fin, l'escouade
 // qu'elle complète et la Russie libérée, la carte d'après, la chronique et les
@@ -26,9 +26,9 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/banc'
+import { CampagneStore } from '../src/core/campagne'
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
-import { BRANCHES } from '../../shared/branches'
 import { CANDIDATS_DE_LA_SURPRISE, OBJECTIF_PAR_TETE, type AssautVu, type ReponseDAssautALaCarte } from '../../shared/invasion'
 import { RANG_DES_TROIS } from '../../shared/missions'
 
@@ -112,6 +112,8 @@ function baseDeLInvasion(): BaseDeLaCampagne {
 }
 
 const horloge = { t: VEILLE }
+// La brèche d'un assaut réussi est un tirage : tu, il ne tombe que là où le rendu le demande.
+CampagneStore.tirageDeBreche = () => false
 // L'horloge avance d'une milliseconde à chaque lecture : figée, toutes les réponses tomberaient au même instant, et
 // la carte les départagerait par l'identifiant de leur assaut, pas par l'ordre où elles ont été données.
 const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
@@ -406,18 +408,10 @@ try {
   await assaut(figurants[13], 'russie', 'russie', [8, 9])
   // Nina entame l'Espagne.
   await assaut(nina, 'espagne', 'espagne', [1, 4, 7])
-  // Ben tient les douze maîtres des sentiers : maître de la Géographie, son assaut réussi ouvre une brèche.
-  {
-    const db = new Database(banc.quizDbUrl.replace(/^file:/, ''))
-    const id = String((db.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
-    for (const b of BRANCHES) {
-      db.prepare(
-        "INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')",
-      ).run(`maitre-${b.key}`, id, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
-    }
-    db.close()
-  }
+  // Ben ouvre une brèche : le tirage d'un assaut réussi, tu partout ailleurs, tombe pour lui.
+  CampagneStore.tirageDeBreche = () => true
   await assaut(ben, 'pays-bas', 'pays-bas', [2, 5, 8])
+  CampagneStore.tirageDeBreche = () => false
 
   // Le premier jour, sans bataille d'ouverture : la ligne du tableau de bord porte le vote, et sa pastille d'or pour
   // qui a mené un assaut et n'a pas voté (le 14 décembre 2026).
@@ -676,8 +670,12 @@ try {
       if (texte?.includes('repris')) return
     }
   }
+  // Réussi au bon tirage : sa fin dit la brèche, et le vote de demain reste au-dessus du pouce (mesuré plus bas).
+  CampagneStore.tirageDeBreche = () => true
   await jouer([1], { 0: '08-assaut-juste', 1: '09-assaut-faux' })
+  CampagneStore.tirageDeBreche = () => false
   await page.waitForSelector('.inv-detail')
+  if (!(await page.$('.inv-fin-breche'))) throw new Error('la fin d’un assaut qui ouvre une brèche doit le dire')
   await photo(page, '10-fin-de-l-assaut')
   await photo(page, '10-fin-de-l-assaut-entiere', true)
   // Son premier assaut lui donne sa voix : la fin lui propose le thème de demain, sous le résultat — visible sans
@@ -928,7 +926,9 @@ try {
     await page.unroute('**/api/campagne/invasion', retoucher)
   }
   for (const i of [7, 9]) await assaut(figurants[i], 'chine', 'chine', [8, 9])
+  CampagneStore.tirageDeBreche = () => true
   await assaut(ben, 'chine', 'chine', [9])
+  CampagneStore.tirageDeBreche = () => false
   // L'accueil l'annonce à la place de l'affiche, tant qu'un assaut l'attend : « Bataille aujourd'hui : la Chine ».
   await page.goto(`${banc.url}/`)
   await page.waitForSelector('.inv-bandeau-bataille')
