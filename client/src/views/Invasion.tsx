@@ -2830,10 +2830,11 @@ function FinDeLAssaut({
   const s = a.justes > 1 ? 's' : ''
   const perdu = d ? Math.round(d.base + d.bonus + d.reussi + d.tirGroupe - d.enAttente - d.tombe) : 0
   // Le plus fort bonus du front, nommé : ils ne s'additionnent pas. Seule une charge prend celui de la bataille — de son
-  // départ, même dénouée depuis : c'est elle qui l'a fait tomber ; un assaut, la brèche d'un maître ou son escouade.
+  // départ, même dénouée depuis : c'est elle qui l'a fait tomber ; un assaut, une brèche ou son escouade.
+  // La brèche qu'il ouvre porte sa dernière réponse : hors d'un bastion, ce n'est jamais une escouade.
   const nomDuBonus = charge
     ? `La bataille gagnée ${bonusDit(fin.bataille?.bonus ?? BATAILLE)}`
-    : fin.avant?.breches.some(b => b.front === a.front)
+    : fin.avant?.breches.some(b => b.front === a.front) || !x?.bastion || (a.breche && apres?.escouade)
       ? `La brèche ${bonusDit(BRECHE)}`
       : `L’escouade complète ${bonusDit(ESCOUADE_COMPLETE)}`
   // Une charge : tout ce qu'elle a repris tombera à minuit, au bonus si la bataille est gagnée — et la page dit ce qui
@@ -2859,6 +2860,15 @@ function FinDeLAssaut({
           <>
             <h1>{a.reussi ? 'Assaut réussi' : 'Les Amnésiens ont tenu'}</h1>
             <p className="muted small">{`${a.justes} bonne${s} réponse${s} sur ${a.total}${a.reussi ? '' : ` : il en fallait ${a.seuil} pour le réussir`}.`}</p>
+            {/* Tirée au sort à la fin d'un assaut réussi (le 22 décembre 2026) : personne ne la devine, elle se dit ici, en
+                une ligne — une carte de plus passait le vote de demain sous le pouce. Le territoire tombé avec lui, elle ne
+                sert plus à personne. */}
+            {a.breche && !apres?.libere && (
+              <p className="inv-fin-breche">
+                <Icon name="zap" />
+                {`Brèche ouverte : ${bonusDit(BRECHE)} pour tous, 24\u00a0h`}
+              </p>
+            )}
           </>
         )}
       </header>

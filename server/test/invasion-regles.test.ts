@@ -240,12 +240,12 @@ test('un assaut réussi rapporte de plus à sa septième bonne réponse', () => 
   assert.equal(etat.parAssaut.get(x.id)!.reussi, ASSAUT_REUSSI)
 })
 
-test('la brèche d’un maître : ×2 sur son front, un jour, à partir de la fin de son assaut — rien sur les autres fronts', () => {
+test('la brèche d’un assaut réussi : ×2 sur son front, un jour, à partir de la fin de son assaut — rien sur les autres fronts', () => {
   const maitre = assaut('ines', 'irlande', a(1, 9), reussi(), { front: 'halloween', breche: true })
   const apres = assaut('malik', 'irlande', a(1, 12), justes(3), { front: 'halloween' })
   const ailleurs = assaut('malik', 'irlande', a(1, 14), justes(2), { front: 'noel-chants' })
   const etat = etatDeLaSaison(saison(), [maitre, apres, ailleurs], a(1, 18))
-  // L'assaut du maître lui-même : sa brèche s'ouvre à sa fin, il n'en profite pas.
+  // L'assaut qui l'ouvre lui-même : sa brèche s'ouvre à sa fin, il n'en profite pas.
   assert.equal(etat.parAssaut.get(maitre.id)!.tombe, 7 + ASSAUT_REUSSI)
   // Après lui, sur son front : la brèche (×2).
   assert.deepEqual(etat.parAssaut.get(apres.id), { base: 3, bonus: 3, reussi: 0, tirGroupe: 0, enAttente: 0, tombe: 6 })
@@ -319,7 +319,7 @@ test('la part de chacun : ce qu’il a repris, tir groupé compris, ses coups, s
   assert.equal(etat.parts.get('ines')!.breches, 1)
   assert.equal(etat.parts.get('ben'), undefined, 'qui n’a pas joué n’a pas de part')
   // La chronique, dans l'ordre du temps : le coup du jour — l'assaut fini qui a repris le plus, celui de Léa (15, tir
-  // groupé compris, devant les 12 du maître), daté de sa fin —, la libération, la brèche.
+  // groupé compris, devant les 12 d'Inès), daté de sa fin —, la libération, la brèche.
   assert.deepEqual(
     etat.evenements.map(e => e.sorte),
     ['coup-du-jour', 'liberation', 'breche'],
@@ -769,7 +769,7 @@ test('la bataille : l’objectif compte les venus de la veille, charges comprise
 })
 
 test('la charge ne prend ni brèche ni prime de réussite ; l’assaut sous une brèche, sur le lieu de la bataille, tombe tout de suite à ×2', () => {
-  // La veille au soir, un maître ouvre une brèche sur Halloween, en Irlande — sans rien y reprendre : elle reste à 250, et
+  // La veille au soir, un assaut ouvre une brèche sur Halloween, en Irlande — sans rien y reprendre : elle reste à 250, et
   // la bataille s'y livre.
   const veille = [assaut('nina', 'espagne', a(1, 10), fausses(1)), assaut('paul', 'espagne', a(1, 11), fausses(1))]
   const maitre = assaut('ines', 'irlande', a(1, 20), fausses(10), { front: 'halloween', breche: true })

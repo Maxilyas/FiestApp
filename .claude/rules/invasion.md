@@ -26,7 +26,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 
 ## Les fichiers
 
-- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, le renfort `ASSAUTS_DE_RENFORT`, l'assaut acheté `PRIX_D_UN_ASSAUT`, le quota d'un jour `assautsPermis`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un maître (`BRECHE`), la bataille du jour gagnée (`BATAILLE`), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), la bataille du jour et sa charge (`OBJECTIF_PAR_TETE`, `TETES_D_UNE_BATAILLE`, `RESISTANTS_D_UNE_BATAILLE`, `ECHELLE_DE_LA_CHARGE`, `QUESTIONS_D_UNE_CHARGE`, `VIES_D_UNE_CHARGE`, `etatDeLaCharge`, `RESERVE_D_UNE_BATAILLE`, `tientUneBataille`, `issueDuVote`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses batailles figées — le lieu de chacune, sa jauge, son issue
+- `shared/invasion.ts` — les règles pures : la carte (`TERRITOIRES`, `ROUTES_DE_LA_CARTE`, les anneaux), un assaut (`ASSAUTS_PAR_JOUR`, le renfort `ASSAUTS_DE_RENFORT`, l'assaut acheté `PRIX_D_UN_ASSAUT`, le quota d'un jour `assautsPermis`, `QUESTIONS_PAR_ASSAUT`, `SEUIL_D_UN_ASSAUT`, `DEGATS` par niveau, `ASSAUT_REUSSI`), les bonus qui ne s'additionnent pas — le plus fort compte : la brèche d'un assaut réussi (`BRECHE`, `CHANCE_DE_BRECHE`), la bataille du jour gagnée (`BATAILLE`), l'escouade complète d'un bastion (`ESCOUADE`) — et le tir groupé du jour (`TIR_GROUPE`), la riposte de la nuit (`RIPOSTE`), le vaisseau à vingt territoires (`VAISSEAU_A`), l'emprise de chaque anneau (`EMPRISE_PAR_ANNEAU`, mesurée par `calibrage-invasion.ts`), la bataille du jour et sa charge (`OBJECTIF_PAR_TETE`, `TETES_D_UNE_BATAILLE`, `RESISTANTS_D_UNE_BATAILLE`, `ECHELLE_DE_LA_CHARGE`, `QUESTIONS_D_UNE_CHARGE`, `VIES_D_UNE_CHARGE`, `etatDeLaCharge`, `RESERVE_D_UNE_BATAILLE`, `tientUneBataille`, `issueDuVote`), le butin (`PALIERS_DU_BUTIN`, `CLES_DU_BUTIN`, `NOMS_DU_BUTIN`, `ASSAUTS_POUR_AVOIR_AIDE`) ; et le pli (`etatDeLaSaison`), qui refait toute la saison de ses assauts et de ses batailles figées — le lieu de chacune, sa jauge, son issue
 - `server/src/core/invasion.ts` — `InvasionStore` : les saisons (programmer, « Commencer maintenant », arrêter), la carte gardée tant que le journal ne bouge pas, les assauts (des séries de la campagne au mode `invasion`), la charge (`commencerLaCharge`, sa partie dans `CampagneStore.commencerUneCharge`), les voix et les batailles figées (`voter`, `batailleDeDemain`, `figerLesBatailles`, l'ouverture à la programmation), la chronique et les héros, la plaque d'une saison close, la distribution du butin ; `server/src/invasion.ts`, ses routes
 - `client/src/views/InvasionApp.tsx` · `Invasion.tsx` — sa page (`PageDeLInvasion`) posée sur la carte plein écran (`CarteEnGrand`) : sa tête (`TeteDeLaCarte`), le tableau de bord du bas (`TableauDeBord`), la fiche d'un territoire touché (`FicheDuTerritoire`, son tableau d'honneur), les feuilles — les fronts (`LesFronts`), la chronique, les héros, la saison (`LaSaison` : le butin, la plaque), la bataille de demain (`FeuilleDeLaBataille`, qui cède la place à la feuille du choix, `FeuilleDuChoix` `seulementLesSujets`) —, la ligne de la bataille du tableau de bord (`LigneDeLaBataille`), puis l'assaut, sa fin ; `client/src/components/QgInvasion.tsx`, le QG ; `server/test/pliDAvantLesBatailles.ts`, le pli d'avant les batailles, gardé mot pour mot pour l'épreuve qui les compare
 - `client/src/components/MondeDeLInvasion.tsx` · `client/src/regardSurLeMonde.ts` · `client/src/brumeDuMonde.ts` — la carte plein écran (le 10 décembre 2026) : le monde sous une transformation, les gestes, les repères à taille constante, le brouillard et la lumière ; le regard (pur : borner, zoomer autour d'un point, cadrer, l'envol, l'élan) ; le flou et la composition des deux calques (purs)
@@ -57,6 +57,18 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   l'autre ; une retouche se vérifie au bit près contre le pli d'avant sur
   des saisons au hasard (l'épreuve de `pliDAvantLesBatailles`, ou une
   empreinte du résultat avant et après).
+- **N'importe qui ouvre une brèche, une fois sur trois** (le choix du
+  propriétaire, le 22 décembre 2026 : « autoriser tout le monde à
+  potentiellement créer une brèche (aléatoirement) si quelqu'un réussit
+  l'assaut ») : il fallait être maître du sentier de la catégorie du front, et
+  deux joueurs sur treize avaient ouvert trente-cinq des quarante et une
+  brèches. `CampagneStore.tirageDeBreche`, tiré une fois à la fin d'un assaut
+  réussi — jamais une charge — et écrit avec elle : le pli n'a rien à tirer, et
+  celles d'avant restent. Sa fin le dit en une ligne (`.inv-fin-breche`) :
+  personne ne la devine, et une carte de plus passait le vote de demain sous
+  le pouce. **Un test ou un rendu qui joue des assauts tait ce tirage**, sinon
+  un assaut réussi sur trois double ce que le suivant reprend
+  (`brechesTirees`, `invasion.test.ts`).
 - **Une escouade qui libère son bastion partage ce qui tombe** (le 22 décembre
   2026) : ses coups tombaient l'un après l'autre, les premiers gardés
   prenaient toute l'emprise, et qui l'avait complétée d'un 10 sur 10 lisait
@@ -591,8 +603,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   retirée au réveil** (`DROP TABLE IF EXISTS invasion_appels`, dans le
   premier lot) : vide en production, elle portait un profil (`general`),
   et laissée dormir comme `expedition_gestes`, elle aurait gardé en
-  préproduction l'identifiant d'un profil supprimé ensuite. Les maîtres
-  gardent leur brèche (× 2). Ce qui a pris ses places : la ligne du tableau
+  préproduction l'identifiant d'un profil supprimé ensuite. Ce qui a pris ses places : la ligne du tableau
   de bord (la bataille, ou le vote de demain), le bouton des feuilles (« Demain »,
   le jour d'une bataille), la pastille de la fiche, l'anneau d'or du repère,
   l'image 5 du tutoriel.

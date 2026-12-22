@@ -2,7 +2,7 @@
 // les règles pures : `invasion-regles.test.ts`) : une saison programmée au QG,
 // jouée par ses routes, l'horloge à la main — les assauts et leurs refus, la
 // bonne réponse jamais avant la sienne (invariant 1), la carte qui bouge, un
-// territoire libéré, la brèche d’un maître, la
+// territoire libéré, la brèche d’un assaut réussi, la
 // plaque de la saison close.
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,6 +12,7 @@ import path from 'node:path'
 import Database from 'better-sqlite3'
 import { ProfileStore } from '../src/auth/profiles'
 import { createClient } from '@libsql/client'
+import { CampagneStore } from '../src/core/campagne'
 import { InvasionStore } from '../src/core/invasion'
 import { THEMES, themesMontres } from '../../shared/themes'
 import { compteDeLaCollection } from '../../shared/collection'
@@ -19,11 +20,11 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil, type Banc } from 
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
 import type { Categorie } from '../../shared/categories'
-import { BRANCHES } from '../../shared/branches'
 import { SUJETS, sujetsDe } from '../../shared/sujets'
 import { jourDe } from '../../shared/jour'
 import { RANG_DES_TROIS } from '../../shared/missions'
 import {
+  CHANCE_DE_BRECHE,
   DEGATS,
   ASSAUT_REUSSI,
   ASSAUTS_DE_RENFORT,
@@ -50,6 +51,20 @@ import {
 import type { Niveau } from '../../shared/campagne'
 import type { EtatDesSentiers } from '../../shared/sentiers'
 import type { ProfilDAccueil } from '../../shared/profil'
+
+// La brèche d'un assaut réussi est un tirage : tue partout ici, sans quoi un assaut sur trois doublerait ce que le suivant
+// reprend ; `brechesTirees` la fait tomber, le temps d'un geste.
+const tirageDuCode = CampagneStore.tirageDeBreche
+CampagneStore.tirageDeBreche = () => false
+async function brechesTirees<T>(oui: boolean, geste: () => Promise<T>): Promise<T> {
+  const avant = CampagneStore.tirageDeBreche
+  CampagneStore.tirageDeBreche = () => oui
+  try {
+    return await geste()
+  } finally {
+    CampagneStore.tirageDeBreche = avant
+  }
+}
 
 const H = 3_600_000
 // Le vendredi 18 décembre 2026 à midi, heure de Paris (UTC+1 l'hiver) : la veille de la saison de Noël.
@@ -280,22 +295,18 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.deepEqual(pourElle.honneurs.map(h => h.resistant.prenom), ['Léa', 'Nina'])
     assert.equal((await poster(banc, '/api/admin/jour/masquer', { profileId: idDeLea, masque: false }, admin)).status, 200)
 
-    // Ben tient les douze maîtres des sentiers : maître de la Géographie, il ouvre des brèches. Les douze ne font plus un
-    // Général qui appelle (le 13 décembre 2026) : la route de l'appel n'existe plus.
+    // Ben n'est maître de rien : depuis le 22 décembre 2026, un assaut réussi sur trois ouvre une brèche, qui que ce soit.
+    // La route de l'appel du Général n'existe plus (le 13 décembre 2026).
     const base1 = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     const idDeBen = String((base1.prepare('SELECT id FROM profiles WHERE login = ?').get('ben') as { id: string }).id)
-    for (const b of BRANCHES) {
-      base1
-        .prepare("INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')")
-        .run(`maitre-${b.key}`, idDeBen, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
-    }
     base1.close()
     assert.equal('general' in (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, false)
     assert.equal((await poster(banc, '/api/campagne/invasion/appel', { territoires: ['espagne'] }, ben)).status, 404)
 
-    // Maître de la Géographie, son assaut réussi ouvre une brèche sur son front.
+    // Raté, il n'ouvre rien, même au bon tirage ; réussi au mauvais, rien non plus ; réussi au bon, sa brèche, et sa fin le dit.
     const sonAssaut = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front: 'pays-bas' }, ben)
-    await jouer(banc, ben, sonAssaut.corps)
+    const finDeBen = await brechesTirees(true, () => jouer(banc, ben, sonAssaut.corps))
+    assert.equal(finDeBen.derniere.assaut.breche, true)
     const breche = territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'pays-bas')
     assert.deepEqual(breche.breches.map(b => ({ front: b.front, par: b.par?.prenom })), [{ front: 'pays-bas', par: 'Ben' }])
 
@@ -931,7 +942,6 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const nina = await inscrireProfil(banc.url, 'nina', 'Nina', '🐼')
     const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
-    faireMaitre(banc, 'ben')
     assert.equal((await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 }, ouverture: { sujet: 'asterix', territoire: 'italie' } }, admin)).status, 200)
     const vue = async (cookie: string) => (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', cookie)).corps
     const lancer = (cookie: string, territoire = 'irlande', front = 'irlande') => poster<AssautVu & { error?: string }>(banc, '/api/campagne/invasion/assaut', { territoire, front }, cookie)
@@ -963,9 +973,10 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     assert.match((await charger(lea)).corps.error!, /Ta charge du jour est menée : reviens demain/)
     assert.equal(await point(lea), false, 'ses assauts et sa charge menés, le point s’éteint')
 
-    // Ben, maître : sa charge d'abord, sans faute jusqu'au bout de l'échelle — vingt-quatre questions, trois vies, aucune
+    // Ben : sa charge d'abord, au bon tirage, sans faute jusqu'au bout de l'échelle — vingt-quatre questions, trois vies, aucune
     // brèche —, puis ses trois assauts du jour, intacts.
-    const deBen = await jouer(banc, ben, (await charger(ben)).corps)
+    const chargeDeBen = (await charger(ben)).corps
+    const deBen = await brechesTirees(true, () => jouer(banc, ben, chargeDeBen))
     assert.deepEqual([deBen.derniere.assaut.finie, deBen.derniere.assaut.justes, deBen.derniere.assaut.total, deBen.derniere.assaut.charge], [true, 24, 24, { vies: 3 }])
     const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
     try {
@@ -1191,17 +1202,36 @@ test('l’accueil annonce la bataille du jour de mémoire : son lieu tel que la 
   }
 })
 
-/** Les douze maîtres des sentiers, écrits à la main : ce profil ouvre une brèche sur tout front qu'il réussit. */
-function faireMaitre(banc: Banc, login: string) {
-  const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
-  const id = String((base.prepare('SELECT id FROM profiles WHERE login = ?').get(login) as { id: string }).id)
-  for (const b of BRANCHES) {
-    base
-      .prepare("INSERT INTO campagne_series (id, profile_id, questions, position, vies, justes, commencee_le, finie_le, mode, branche, palier, seuil, rejeu, issue) VALUES (?, ?, '[]', 16, 0, 16, ?, ?, 'sentier', ?, 13, 9, 0, 'validee')")
-      .run(`maitre-${login}-${b.key}`, id, VEILLE - 10 * 24 * H, VEILLE - 10 * 24 * H, b.key)
+test('une brèche s’ouvre un assaut réussi sur trois, au hasard : personne n’a besoin d’être maître', () => {
+  // Le vrai tirage, son hasard donné : sous un tiers, elle s'ouvre.
+  const tirage = tirageDuCode
+  assert.equal(CHANCE_DE_BRECHE, 1 / 3)
+  assert.deepEqual([0, 0.2, 0.33, 0.34, 0.9].map(x => tirage(() => x)), [true, true, true, false, false])
+})
+
+test('un assaut raté n’ouvre pas de brèche, même au bon tirage ; réussi au mauvais, pas plus', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
+    await poster(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)
+    horloge.t = a(1, 10)
+    const breches = async () => territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'irlande').breches.length
+    const lancer = async () => (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, ben)).corps
+    const rate = await lancer()
+    assert.equal((await brechesTirees(true, () => jouer(banc, ben, rate, [0, 1, 2, 3]))).derniere.assaut.breche, undefined)
+    assert.equal(await breches(), 0)
+    const reussi = await lancer()
+    assert.equal((await brechesTirees(false, () => jouer(banc, ben, reussi))).derniere.assaut.breche, undefined)
+    assert.equal(await breches(), 0)
+    const bon = await lancer()
+    assert.equal((await brechesTirees(true, () => jouer(banc, ben, bon))).derniere.assaut.breche, true)
+    assert.equal(await breches(), 1)
+  } finally {
+    await banc.close()
   }
-  base.close()
-}
+})
 
 test('la brèche d’un front parti ne se dit plus : la fiche n’en choisit jamais un qu’elle n’offre pas', async () => {
   const base = baseDeLInvasion({ surprises: true })
@@ -1211,16 +1241,16 @@ test('la brèche d’un front parti ne se dit plus : la fiche n’en choisit jam
   try {
     const admin = await connexionAnimateur(banc.url)
     const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
-    faireMaitre(banc, 'ben')
     const saison = (await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)).corps.saisons[0]
     // Le front qui part : la surprise du jour des Pays-Bas, que minuit change. Depuis la charge (le 14 décembre 2026),
     // le thème de la bataille n'est plus un front d'assaut, et ne voit plus de brèche s'ouvrir.
     const surprise = (n: number) => surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')
     const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(surprise(j)!))!
     const front = surprise(n)!
-    // Le soir de ce jour-là, Ben, maître, y réussit son assaut : une brèche de vingt-quatre heures sur ce front.
+    // Le soir de ce jour-là, Ben y réussit son assaut, au bon tirage : une brèche de vingt-quatre heures sur ce front.
     horloge.t = a(n, 20)
-    await jouer(banc, ben, (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, ben)).corps)
+    const assautDeBen = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, ben)
+    await brechesTirees(true, () => jouer(banc, ben, assautDeBen.corps))
     const paysBas = async () => territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'pays-bas')
     assert.deepEqual((await paysBas()).breches.map(b => b.front), [front], 'le jour même, la brèche est sur un front offert')
     // Le lendemain matin, la brèche court encore, mais la surprise a changé, son front avec : la vue ne la taisait pas, et
