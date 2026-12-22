@@ -859,7 +859,10 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   à ×2, le front facile, « 20 % sur son lieu » — ne valent plus). Une
   charge fait 12,7 bonnes réponses en 15,6 questions. **`OBJECTIF_PAR_TETE`
   vaut 8 à chaque anneau** (l'échelle ne dépend pas de l'anneau) : à dix
-  joueurs, 71 % des batailles gagnées à 0,7, 14 % à 0,4. **`EMPRISE_PAR_ANNEAU`
+  joueurs, 71 % des batailles gagnées à 0,7, 14 % à 0,4 — **6 depuis le
+  22 décembre 2026** (le propriétaire) : une vraie charge fait 6,6 bonnes
+  réponses, et deux batailles de suite étaient tenues ; une bataille déjà
+  figée garde le sien. **`EMPRISE_PAR_ANNEAU`
   a été relevée de 45 %** (320, 510, 640, 770 ; 1 910) — confirmée par le propriétaire le 15 décembre 2026
   (« 45 % », plutôt que × 1,6) — : les charges s'ajoutent aux assauts, et à l'emprise
   d'avant le compagnon tombait vers le jour 10 et le vaisseau toutes les

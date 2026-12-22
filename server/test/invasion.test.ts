@@ -1006,7 +1006,7 @@ test('la charge du jour : hors quota, une par jour, trois vies ou vingt-quatre q
     assert.equal(lendemain.charge?.etat, 'a-mener', 'la bataille du jour attend sa charge du jour')
     assert.match((await repondre(nina, laissee, true)).corps.error!, /Ta charge a pris fin à minuit/)
     const hier = (await lire<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', admin)).corps.saisons[0].batailles.find(b => b.jour === '2026-12-19')!
-    // Trois charges, trente-deux bonnes réponses pour trois têtes à huit (`OBJECTIF_PAR_TETE`) : gagnée.
+    // Trois charges, trente-deux bonnes réponses pour trois têtes à six (`OBJECTIF_PAR_TETE`) : gagnée.
     assert.deepEqual([hier.justes, hier.resistants, hier.issue], [5 + 24 + 3, 3, 'gagnee'])
     const assaut = await lancer(nina)
     assert.equal(assaut.status, 200, JSON.stringify(assaut.corps))
