@@ -196,3 +196,62 @@ test('son compagnon touché s’ouvre en grand, à la place de ce que la carte r
   // Ouvert, il garde la hauteur de ce qu'il remplace, et Échap rend la carte, comme l'avatar.
   assert.match(CARTE, /\{carte && loupe\?\.sujet === 'compagnon' && compagnon && <CompagnonEnGrand compagnon=\{compagnon\} hauteur=\{loupe\.hauteur\} onRevenir=\{\(\) => setLoupe\(null\)\} \/>\}/)
 })
+
+/** Une pièce de sa collection, ou l'avatar qu'il porte, en grand : ce qu'on lit, sans les balises ni le titre d'un dessin. */
+async function enGrand(composant: 'PieceEnGrand' | 'AvatarEnGrand', carte: Partial<CarteDeJoueur>, cle?: string): Promise<string> {
+  const module = await import(url('components/CarteJoueur.tsx'))
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const html = renderToStaticMarkup(React.createElement(module[composant], { carte: { nom: 'Ben', avatar: '🦊', ...carte }, cle, onRevenir: () => {} }))
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[\s\u202f\u2060]+/g, ' ')
+    .trim()
+}
+
+test('un avatar de sa collection touché dit son nom, comment ce joueur l’a eu, puis par où l’avoir', async () => {
+  // Le 22 décembre 2026 : « pouvoir cliquer sur les avatars qu'ils ont eus et que ça nous dise comment ils l'ont eu ».
+  const avec = (cle: string, voies?: Profil['voies']) => enGrand('PieceEnGrand', { profil: habituee({ legendaires: [cle], voies }) }, cle)
+  const phenix = await avec('lg:phenix', { 'lg:phenix': ['hf:phenix-du-jour'] })
+  assert.match(phenix, /^Légendaire Le Phénix « Il renaît quand on le croyait fini\. » Comment Ben l’a eu Au quiz du jour : .* Il se gagne aussi En soirée : /)
+  // Un secret, que rien d'autre ne nomme : sa voie, et aucune autre à promettre.
+  const cadeau = await avec('lg:jormungandr', { 'lg:jormungandr': ['cadeau:jormungandr'] })
+  assert.match(cadeau, /Comment Ben l’a eu En cadeau : offert par l’administrateur/)
+  assert.doesNotMatch(cadeau, /Il se gagne aussi/)
+  // Gardé d'une voie disparue : elle se dit, et celles qui restent.
+  assert.match(await avec('lg:kraken', { 'lg:kraken': ['expedition:kraken'] }), /Comment Ben l’a eu Par une voie qui n’existe plus\. Il se gagne aussi /)
+  // Un serveur d'avant ne dit pas ses voies : la carte n'invente rien de lui.
+  const muet = await avec('lg:phenix')
+  assert.match(muet, /Comment il se gagne En soirée : /)
+  assert.doesNotMatch(muet, /Ben/)
+})
+
+test('un Divin de sa collection ne dit que son nom : ni sa légende, ni comment il descend (invariant 21)', async () => {
+  assert.equal(await enGrand('PieceEnGrand', { profil: habituee({ divins: ['dv:helios'] }) }, 'dv:helios'), 'Divin Hélios Comment il descend ne se dit pas. Touche-le pour revenir à la carte.')
+})
+
+test('l’avatar qu’il porte dit aussi comment il l’a eu ; un emoji de l’inscription et un Divin, rien', async () => {
+  const portant = (plus: Partial<CarteDeJoueur>, profil: Partial<Profil> = {}) => enGrand('AvatarEnGrand', { ...plus, profil: habituee(profil) })
+  assert.match(await portant({ avatar: '🦚' }), /Comment Ben l’a eu Au niveau 2 /)
+  assert.match(await portant({ legendaire: 'br:cerf' }), /Comment Ben l’a eu Sur les sentiers : le palier 12 du sentier de la forêt/)
+  // Du légendaire porté, sa voie seule : les autres se lisent au dos, sa pièce touchée.
+  const phenix = await portant({ legendaire: 'lg:phenix' }, { voies: { 'lg:phenix': ['hf:phenix'] } })
+  assert.match(phenix, /Comment Ben l’a eu En soirée : /)
+  assert.doesNotMatch(phenix, /Il se gagne aussi/)
+  assert.equal(await portant({ avatar: '🦊' }), '🦊 Touche-le pour revenir à la carte.')
+  // Un Divin porté garde toute sa case : pas un mot de plus que son nom.
+  assert.doesNotMatch(await portant({ legendaire: 'dv:helios' }), /descend|Comment/)
+})
+
+test('sa collection se touche : chaque avatar est un bouton de 44 pixels sous le doigt, qui reprend le focus', () => {
+  const dos = CARTE.slice(CARTE.indexOf("<section className={classeDe('chiffres')}"), CARTE.indexOf("<section className={classeDe('savoir')}"))
+  assert.equal([...dos.matchAll(/<button key=\{cle\} type="button" className="carte-legendaire" data-piece=\{cle\} [^>]*onClick=\{ouvrir\('piece', cle\)\}>/g)].length, 2, 'les Divins, les légendaires')
+  assert.match(CARTE, /querySelector<HTMLElement>\(`\[data-piece="\$\{pieceOuverte\.current\}"\]`\)\?\.focus\(\)/)
+  // 32 px à l'œil, et la moitié de l'écart de chaque côté : deux cibles voisines se touchent sans se recouvrir.
+  const taille = Number(/font-size:\s*(\d+)px/.exec(regle('.carte-legendaire', /font-size/))![1])
+  const deborde = Number(/inset:\s*-(\d+)px/.exec(regle('.carte-legendaire::after'))![1])
+  assert.ok(taille + 2 * deborde >= 44, `${taille + 2 * deborde} px`)
+  assert.equal(Number(/gap:\s*(\d+)px/.exec(regle('.carte-legendaires'))![1]), 2 * deborde)
+  // Plus longue que la face, l'explication défile : resserrée et centrée, elle coupait le haut du dessin, hors d'atteinte.
+  assert.match(regle('.carte-loupe'), /flex:\s*none;/)
+})

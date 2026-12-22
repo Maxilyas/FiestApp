@@ -111,6 +111,7 @@ function habituee(lue: any, ligue = 'or') {
     profil: {
       ...lue.profil,
       legendaires: ['lg:phenix', 'lg:licorne', 'lg:dragon', 'lg:chouette'],
+      voies: { 'lg:phenix': ['hf:phenix'], 'lg:licorne': ['hf:seul-au-monde'], 'lg:dragon': ['cabinet:dragon'], 'lg:chouette': ['hf:grand-chelem', 'cabinet:chouette'] },
       divins: [],
       vitrine: [badge('hf:grand-chelem'), badge('hf:phenix', 2), badge('hf:oracle')],
       hautsFaits: 17,
@@ -133,6 +134,18 @@ function habituee(lue: any, ligue = 'or') {
   }
 }
 
+/** Une collection où chaque légendaire est venu par un chemin d'une autre sorte. */
+const SA_COLLECTION = {
+  'lg:chouette': ['hf:grand-chelem', 'cabinet:chouette'],
+  'lg:kraken': [],
+  'lg:sapin': ['saison:noel'],
+  'lg:chimere': ['hf:podium+hf:champion-du-jour+hf:alpiniste'],
+  'lg:pegase': ['grandprix:pegase'],
+  'lg:jormungandr': ['cadeau:jormungandr'],
+  'lg:dedale': ['puits:dedale'],
+  'lg:memoire': ['invasion:memoire'],
+}
+
 /** La même, le Séraphin au cou : ni Éclat ni sceau, qu'un Divin ne prend pas. */
 function divine(carte: any) {
   const { eclat: _eclat, sceau: _sceau, ...reste } = carte
@@ -149,9 +162,12 @@ interface Etat {
   /**
    * Ce qui se touche, une photo chacun : le dos, son savoir, ses sentiers —
    * retournée une, deux, trois fois —, le compagnon, l'avatar ; et le doigt
-   * qui glisse vers la gauche, deux fois, puis vers la droite (`glisse`).
+   * qui glisse vers la gauche, deux fois, puis vers la droite (`glisse`) ;
+   * chaque avatar de sa collection touché au dos, puis rendu (`collection`).
    */
-  gestes?: readonly ('dos' | 'savoir' | 'sentiers' | 'compagnon' | 'avatar' | 'glisse')[]
+  gestes?: readonly ('dos' | 'savoir' | 'sentiers' | 'compagnon' | 'avatar' | 'glisse' | 'collection')[]
+  /** Les pièces de sa collection qu'on touche au dos, une photo chacune (`collection`) : toutes, si l'état n'en dit rien. */
+  pieces?: readonly string[]
   /** La carte seule, sans la page autour : pour comparer les cadres. */
   seule?: boolean
   /** Un fond peint à l'essai (`FONDS_A_L_ESSAI`) : sa clé, que la page habille d'une feuille à part. */
@@ -264,6 +280,27 @@ const ETATS: Etat[] = [
     gestes: ['avatar'] as const,
     carte: (lue: any) => avecCeSoir({ ...divine(habituee(lue, 'diamant')), ...plus }),
   })),
+  // Sa collection, avatar par avatar (le 22 décembre 2026) : une voie, deux, trois étapes d'un coup, une voie qui n'existe
+  // plus, une fête, le puits, et les secrets qu'aucun autre écran ne nomme — un cadeau, un Grand Prix, l'Invasion.
+  {
+    nom: '13-collection',
+    gestes: ['collection'],
+    carte: (lue: any) => {
+      const c = habituee(lue)
+      return avecCeSoir({ ...c, profil: { ...c.profil, legendaires: Object.keys(SA_COLLECTION), voies: SA_COLLECTION, divins: ['dv:seraphin'] } })
+    },
+  },
+  { nom: '13-collection-ivoire', theme: 'ivoire', gestes: ['collection'], pieces: ['lg:chouette'], carte: (lue: any) => avecCeSoir(habituee(lue)) },
+  { nom: '13-collection-fond-nuit', gestes: ['collection'], pieces: ['lg:dragon'], carte: (lue: any) => avecCeSoir({ ...habituee(lue), profil: { ...habituee(lue).profil, fond: 'nuit' } }) },
+  // Ce qu'il porte dit aussi d'où il vient : un portrait des sentiers, un compagnon, un emoji de collection — et rien d'un emoji de l'inscription.
+  ...(
+    [
+      ['portrait', { legendaire: 'br:cerf' }],
+      ['compagnon', { legendaire: 'cp:loup-jeune' }],
+      ['emoji', { legendaire: undefined, avatar: '🦚' }],
+      ['inscription', { legendaire: undefined, avatar: '🦊' }],
+    ] as const
+  ).map(([nom, plus]) => ({ nom: `14-porte-${nom}`, gestes: ['avatar'] as const, carte: (lue: any) => avecCeSoir({ ...habituee(lue), ...plus }) })),
   { nom: '10-divin-ivoire', theme: 'ivoire', carte: (lue: any) => avecCeSoir(divine(habituee(lue, 'platine'))), gestes: ['avatar'] },
   { nom: '10-divin-fond-nuit', carte: (lue: any) => avecCeSoir({ ...divine(habituee(lue, 'or')), profil: { ...habituee(lue).profil, fond: 'nuit', divins: ['dv:seraphin'] } }) },
 ]
@@ -389,6 +426,23 @@ try {
         await photo(`${e.nom}-glisse-2`)
         await glisser(170)
         await photo(`${e.nom}-glisse-retour`)
+        continue
+      }
+      if (geste === 'collection') {
+        await page.click('.carte-retourner')
+        await page.waitForTimeout(400)
+        await photo(`${e.nom}-dos`)
+        const pieces: string[] = await page.evaluate(`[...document.querySelectorAll('.carte-dos [data-piece]')].map(b => b.dataset.piece)`)
+        for (const cle of pieces.filter(p => !e.pieces || e.pieces.includes(p))) {
+          await page.tap(`[data-piece="${cle}"]`)
+          await page.waitForSelector('.carte-loupe-piece')
+          await page.evaluate('Promise.all([...document.images].map(i => i.decode().catch(() => {})))')
+          await page.waitForTimeout(450)
+          await photo(`${e.nom}-${cle.split(':')[1]}`)
+          // Rendue, la carte est au dos, le focus sur l'avatar touché.
+          await page.tap('.carte-loupe-bouton')
+          await page.waitForSelector(`[data-piece="${cle}"]:focus`, { timeout: 2000 }).catch(() => console.error(`[${e.nom}] le focus n’est pas revenu à ${cle}`))
+        }
         continue
       }
       // Le dos, son savoir, ses sentiers : la carte retournée une, deux, trois fois.

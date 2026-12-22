@@ -45,6 +45,7 @@ import {
   PREFIXE_DE_L_INVASION,
   PREFIXE_DU_PUITS,
   cleDuCabinet,
+  cleDeLaVoie,
   cleDuPuits,
   legendaire,
   legendaireDeLExpedition,
@@ -57,7 +58,7 @@ import {
 import { CABINET_EN_PRODUCTION } from './cabinet/ouverture'
 import { NOM_PALIER, clePalier, hautFait, origineDe, regleDuPalier } from './hautsfaits'
 import { saison } from './saisons'
-import { PREFIXE_D_UN_PRIX } from './grandPrix'
+import { PREFIXE_D_UN_PRIX, cleDuPrix } from './grandPrix'
 import { PALIER_DE_DEDALE, PALIER_DU_MINOTAURE, TROIS_ETOILES_POUR_OEDIPE } from './puits/gains'
 import { recompensesDe } from './proches'
 import { formatNumber } from './typographie'
@@ -463,8 +464,10 @@ function etapeDuHautFait(c: SimpleCondition, recompenses: ReadonlyMap<string, nu
     }
   }
   if (lieu === 'grand-prix') {
-    // Il ne se gagnait qu'un jour : seul celui qui l'a voit sa fiche, et sa voie se dit tenue.
-    return { lieu, titre: `${OU['grand-prix']} : battre le fantôme, le jour venu`, regle: 'Il ne se gagnait que le jour de son Grand Prix', tenue: tenu, progres: null }
+    // Il ne se gagnait qu'un jour : seul celui qui l'a voit sa fiche, et sa voie se dit tenue. Pégase couronné n'est pas à
+    // un vainqueur : la personne fêtée le reçoit, et n'a pas battu le fantôme — c'est elle.
+    const quoi = c.hautFait === cleDuPrix('lg:pegase-couronne') ? 'être la personne fêtée' : 'battre le fantôme'
+    return { lieu, titre: `${OU['grand-prix']} : ${quoi}, le jour venu`, regle: 'Il ne se gagnait que le jour de son Grand Prix', tenue: tenu, progres: null }
   }
   if (lieu === 'cadeau') {
     // Il ne se gagne pas : seul celui qui l'a reçu voit sa fiche, et sa voie se dit tenue.
@@ -614,4 +617,42 @@ export function voiesDeLAvatar(cle: string, p: ProfilDesVoies, cabinet: boolean 
   const recompenses = recompensesDe(p.hautsFaits)
   const valeurs = new Map(p.hautsFaits.filter(h => h.famille === 'carriere').map(h => [h.key, h.valeur ?? 0]))
   return voiesMontrees(l, cabinet).map(v => partiesDe(v).map(c => etapeDuHautFait(c, recompenses, valeurs, p.legendaires.includes(l.key))))
+}
+
+/** Une voie d'un avatar, vue sur la carte de qui l'a : ses étapes, et s'il l'a eu par là. */
+export interface VoieDeSaCarte {
+  etapes: EtapeDUneVoie[]
+  tenue: boolean
+}
+
+/** Un profil qui n'a rien : les voies n'en lisent que les mots, jamais où l'on en est. */
+const QUI_N_A_RIEN: ProfilDesVoies = { niveau: 0, legendaires: [], divins: [], sentiers: {}, compagnons: [], hautsFaits: [] }
+
+/**
+ * Comment il l'a eu, touché sur sa carte (le souhait du propriétaire du
+ * 22 décembre 2026 : « pouvoir cliquer sur les avatars qu'ils ont eus et que
+ * ça nous dise comment ») : les voies de l'album, dans les mêmes mots, celles
+ * qu'il tient d'abord — sans jauge, la carte ne sait pas où il en est des
+ * autres. `tenues`, ce que le serveur dit d'un légendaire
+ * (`CarteDeJoueur.profil.voies`) ; absent — un serveur d'avant —, aucune ne se
+ * coche. Un portrait, un compagnon ou un emoji de collection n'a qu'une voie,
+ * et on ne le porte pas sans la tenir.
+ *
+ * Les légendaires secrets et ceux du puits s'y disent aussi, que l'album tait
+ * à qui ne les a pas (`taitA`) : la carte les montre déjà — on y voyait un
+ * avatar que rien, nulle part, n'expliquait —, et celle de qui tient un
+ * légendaire du puits a déjà son cadran « Le puits ». Vide pour un Divin
+ * (invariant 21) et pour un emoji de l'inscription.
+ */
+export function voiesDeSaCarte(cle: string, tenues?: readonly string[], cabinet: boolean = CABINET_EN_PRODUCTION): VoieDeSaCarte[] {
+  const voies = voiesDeLAvatar(cle, QUI_N_A_RIEN, cabinet)
+  const l = legendaire(cle)
+  // Un légendaire de saison n'a qu'une voie montrée, sa fête : l'une et l'autre listes se lisent rang par rang.
+  const noms = l && voiesMontrees(l, cabinet).map(cleDeLaVoie)
+  return voies
+    .map((etapes, i) => {
+      const tenue = noms ? !!tenues?.includes(noms[i]) : true
+      return { etapes: etapes.map(e => ({ ...e, tenue, progres: null })), tenue }
+    })
+    .sort((a, b) => Number(b.tenue) - Number(a.tenue))
 }

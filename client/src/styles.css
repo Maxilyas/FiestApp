@@ -7728,6 +7728,10 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
    compagnon en grand y prend sa niche (`CompagnonEnGrand`). */
 .carte-loupe {
   --loupe: min(300px, 100vw - 78px, max(160px, 76dvh - 186px));
+  /* Jamais plus courte que ce qu'elle dit : resserrée par la face qui la
+     porte, elle débordait des deux côtés, centrée, et le haut du dessin
+     passait hors d'atteinte. */
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7760,6 +7764,26 @@ body.avec-bandeau .niche { transition: top 0.32s cubic-bezier(0.3, 0.7, 0.3, 1),
 }
 .carte-loupe-avatar { font-size: calc(var(--loupe) / 1.7); animation: pop 0.35s ease-out both; }
 .carte-loupe-avatar.av-lumiere { font-size: calc(var(--loupe) / 2.8); }
+/* Comment il l'a eu, sous l'avatar en grand (le 22 décembre 2026) : la case
+   lui laisse la place d'une voie et de sa règle sur un petit téléphone — dès
+   que l'écran est assez haut, elle garde sa taille. Une pièce de sa
+   collection se regarde plus petite : dessous, on lit. */
+@supports (height: 1dvh) {
+  .carte-loupe-dite { --loupe: min(300px, 100vw - 78px, max(160px, 76dvh - 290px)); }
+}
+.carte-loupe-piece { --loupe: 148px; }
+.carte-loupe-piece .carte-loupe-avatar { font-size: calc(var(--loupe) / 1.3); line-height: 0; }
+.carte-loupe-piece .serif-note { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.carte-comment { align-self: stretch; display: flex; flex-direction: column; gap: 5px; margin: 2px 0 0; text-align: left; }
+p.carte-comment { text-align: center; }
+.carte-comment .label { margin: 0; text-align: center; }
+.carte-comment p { margin: 0; text-align: center; }
+.carte-comment ul { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.carte-comment-et { display: block; text-align: center; font-size: 0.8rem; line-height: 1.3; color: var(--muted); }
+.carte-comment .album-etape { gap: 10px; padding: 7px 10px; }
+.carte-comment .album-etape-icone { width: 28px; height: 28px; }
+.carte-comment .album-etape-texte { gap: 1px; font-size: 0.86rem; line-height: 1.25; }
+.carte-comment .album-etape-texte .small { font-size: 0.76rem; }
 .carte-loupe-legende { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; }
 .carte-loupe-nom { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; line-height: 1.15; }
 @media (prefers-reduced-motion: reduce) {
@@ -7834,8 +7858,14 @@ a.carte-collection:hover .carte-collection-pierre { box-shadow: 0 0 16px rgba(24
 .carte-collection-valeur span { font-size: 0.8rem; color: #e6c47c; }
 .carte-collection-nom { overflow: hidden; font-size: var(--t-label); letter-spacing: 0.04em; color: #d8cdbd; text-overflow: ellipsis; white-space: nowrap; }
 .carte-collection .icon { flex: none; width: 18px; height: 18px; margin-left: auto; color: #e6c47c; }
-.carte-legendaires { display: flex; flex-wrap: wrap; gap: 6px; }
-.carte-legendaire { font-size: 32px; line-height: 0; }
+/* Chaque avatar de sa collection se touche : 32 pixels à l'œil, 44 sous le
+   doigt — sa cible déborde de lui de la moitié de l'écart, sans grandir la
+   rangée. */
+.carte-legendaires { display: flex; flex-wrap: wrap; gap: 12px; }
+.carte-legendaire { position: relative; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; font-size: 32px; line-height: 0; cursor: zoom-in; }
+.carte-legendaire::after { content: ''; position: absolute; inset: -6px; }
+.carte-rangee-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.carte-rangee-mot { font-size: var(--t-label); line-height: 1.2; color: var(--muted); }
 /* Dans ses galeries, un médaillon ne bouge que sous le doigt ou la souris :
    la carte a déjà son sujet, l'avatar qu'il porte. Tous animés, trois
    médaillons prenaient le tiers du fil principal d'un téléphone moyen, et

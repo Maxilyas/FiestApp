@@ -251,3 +251,31 @@ test('son titre et sa vitrine : seulement ce qu’il a gagné ; la carte les mon
     const moi = ((await (await fetch(`${banc.url}/api/joueur/moi`, { headers: { Cookie: aliceCookie } })).json()) as any).profile
     assert.equal(moi.titre, null)
   }))
+
+test('la carte dit par où il a eu chacun de ses légendaires — et rien du chemin d’un Divin', () =>
+  avecBanc(async banc => {
+    const aliceCookie = await inscrireProfil(banc.url, 'alice', 'Alice', '🦊')
+    ecrireEnBase(banc, db => {
+      const profil = (db.prepare('SELECT id FROM profiles WHERE login = ?').get('alice') as { id: string }).id
+      const ranger = db.prepare(`INSERT INTO profile_badges (profile_id, badge, soiree_id, space_id, emoji, title, created_at) VALUES (?, ?, ?, '', '🎯', 'x', 1)`)
+      for (const [badge, soiree] of [
+        ['hf:phenix-du-jour', '#jour:2026-12-01'],
+        ['cabinet:kraken', '#cabinet'],
+        ['hf:lanterne-rouge', 'soiree-1'],
+        ['cadeau:jormungandr', '#cadeau:1'],
+        ['dv:seraphin', '#jour:2026-12-02'],
+      ])
+        ranger.run(profil, badge, soiree)
+    })
+    await banc.redemarrer()
+    const attendues = { 'lg:phenix': ['hf:phenix-du-jour'], 'lg:kraken': ['cabinet:kraken'], 'lg:jormungandr': ['cadeau:jormungandr'] }
+    const alice = await invite(banc.url, 'Alice', '🦊', { cookie: aliceCookie })
+    const enSalle = ((await (await carte(banc, alice.playerId)).json()) as any).profil
+    assert.deepEqual(enSalle.divins, ['dv:seraphin'])
+    assert.deepEqual(enSalle.voies, attendues)
+    assert.deepEqual(Object.keys(enSalle.voies).sort(), [...enSalle.legendaires].sort())
+    // La même hors d'une soirée : sa propre carte.
+    const sienne = ((await (await fetch(`${banc.url}/api/joueur/carte`, { headers: { Cookie: aliceCookie } })).json()) as any).profil
+    assert.deepEqual(sienne.voies, attendues)
+    alice.socket.close()
+  }))
