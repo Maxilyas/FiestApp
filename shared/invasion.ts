@@ -376,12 +376,13 @@ export const BATAILLE = 2
  * charge, 13, 10, 7, 5,5 et 3,5 : le front de la bataille, facile à moyen,
  * se jouait en assauts de dix questions.
  *
- * Six depuis le 22 décembre 2026 (le propriétaire) : les vrais joueurs sont
+ * Cinq depuis le 22 décembre 2026 (le propriétaire) : les vrais joueurs sont
  * moins forts que ceux du calibrage — 6,6 bonnes réponses par charge, pas
  * 12,7 — et tous ne reviennent pas le lendemain ; à huit, 54 sur 96 puis 58
- * sur 80, deux batailles tenues de suite.
+ * sur 80, deux batailles tenues de suite ; à six, elles l'auraient encore
+ * été.
  */
-export const OBJECTIF_PAR_TETE: Readonly<Record<Anneau, number>> = { 1: 6, 2: 6, 3: 6, 4: 6, 5: 6 }
+export const OBJECTIF_PAR_TETE: Readonly<Record<Anneau, number>> = { 1: 5, 2: 5, 3: 5, 4: 5, 5: 5 }
 
 /** Une bataille compte au moins trois têtes : à un ou deux venus la veille, l'objectif ne tombe pas à rien. */
 export const TETES_D_UNE_BATAILLE = 3

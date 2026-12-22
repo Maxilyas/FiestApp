@@ -909,7 +909,7 @@ try {
   await page.click('.inv-denouement .inv-tuto-suivant')
   await page.waitForSelector('.inv-bord-bataille')
   // La jauge pleine à deux charges n'est pas gagnée : la ligne le dit (« encore un résistant ») et ne passe pas en or. À
-  // six par tête, deux charges ne remplissent pas la jauge de la saison d'essai : la réponse du serveur retouchée.
+  // cinq par tête, deux charges ne remplissent pas la jauge de la saison d'essai : la réponse du serveur retouchée.
   {
     const retoucher = async (route: any) => {
       const reponse = await route.fetch()

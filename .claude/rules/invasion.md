@@ -859,7 +859,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   à ×2, le front facile, « 20 % sur son lieu » — ne valent plus). Une
   charge fait 12,7 bonnes réponses en 15,6 questions. **`OBJECTIF_PAR_TETE`
   vaut 8 à chaque anneau** (l'échelle ne dépend pas de l'anneau) : à dix
-  joueurs, 71 % des batailles gagnées à 0,7, 14 % à 0,4 — **6 depuis le
+  joueurs, 71 % des batailles gagnées à 0,7, 14 % à 0,4 — **5 depuis le
   22 décembre 2026** (le propriétaire) : une vraie charge fait 6,6 bonnes
   réponses, et deux batailles de suite étaient tenues ; une bataille déjà
   figée garde le sien. **`EMPRISE_PAR_ANNEAU`
