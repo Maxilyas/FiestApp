@@ -18,7 +18,8 @@
 
 import { classer } from './classement'
 import { jourAvant, jourDe } from './jour'
-import { SUJETS, type FamilleDeSujet, type Sujet } from './sujets'
+import { CATEGORIES, type Categorie } from './categories'
+import { SUJETS, sujetParCle, type FamilleDeSujet, type Sujet } from './sujets'
 import { estUneSpecialite } from './sousThemes'
 import type { Niveau, QuestionDeCampagne } from './campagne'
 import type { Melange, RegleDuPalier } from './sentiers'
@@ -47,15 +48,11 @@ export interface Territoire {
   court: string
   anneau: Anneau
   /**
-   * Ses fronts, des sujets de la campagne, à trois places (le 13 décembre
-   * 2026) : son pays, toujours, en premier ; son thème natif, seulement quand
-   * le lien se comprend en une seconde ; son front de la saison, le dernier —
-   * celui qu'une saison d'une autre époque de l'année changerait. Deux ou
-   * trois, donc ; le vaisseau-mère garde ses trois, sans pays. Un thème peut
-   * servir plusieurs territoires, si la base en tient assez pour tous
-   * (`invasion-regles.test.ts`).
+   * Ses fronts à demeure : son pays ; le vaisseau-mère, qui n'en a pas, ses
+   * trois thèmes de l'espace. Les deux autres d'un pays — une catégorie et un
+   * thème — se tirent chaque jour (`frontsDuJour`).
    */
-  fronts: readonly [string, string] | readonly [string, string, string]
+  fronts: readonly string[]
   /** Un bastion ne cède qu'à une escouade (`ESCOUADE`). */
   bastion: boolean
   /** Sa place sur la carte, en pourcentages de sa largeur et de sa hauteur. */
@@ -68,9 +65,9 @@ export const BASE = { cle: 'france', nom: 'La France', court: 'France', x: 34.6,
 
 export const VAISSEAU = 'vaisseau'
 
-/** Un territoire à ses trois places : son pays, son thème natif s'il en a un, son front de la saison. */
-const t = (cle: string, nom: string, court: string, anneau: Anneau, natif: string | null, deLaSaison: string, x: number, y: number, bastion = false): Territoire =>
-  ({ cle, nom, court, anneau, fronts: natif ? [cle, natif, deLaSaison] : [cle, deLaSaison], bastion, x, y })
+/** Un pays : son seul front à demeure est le sien. */
+const t = (cle: string, nom: string, court: string, anneau: Anneau, x: number, y: number, bastion = false): Territoire =>
+  ({ cle, nom, court, anneau, fronts: [cle], bastion, x, y })
 
 /**
  * Les vingt-cinq territoires, puis le vaisseau-mère. Les places viennent de
@@ -79,58 +76,37 @@ const t = (cle: string, nom: string, court: string, anneau: Anneau, natif: strin
  * États-Unis, la Chine, l'Australie et le vaisseau — ne cèdent qu'à une
  * escouade.
  *
- * Les fronts ont trois places depuis le 13 décembre 2026, une semaine avant
- * la première saison (du 19 décembre au 3 janvier). **Le pays**, toujours,
- * en premier (« est-ce que l'on garde le thème du pays ? Je trouve ça
- * bien », le propriétaire, le 12). **Son thème natif**, seulement quand le
- * lien se comprend en une seconde — Halloween en Irlande, Harry Potter au
- * Royaume-Uni, Pokémon au Japon — : « j'aimerais que les thèmes soient bien
- * en rapport avec le pays » ; la révision de la veille avait gardé des
- * voisins sans lien (la santé aux Pays-Bas, Lost en Asie du Sud-Est), ils
- * sont partis, et un pays sans thème évident n'en a pas (les Pays-Bas,
- * l'Amérique du Sud, l'Inde). **Son front de la saison**, le dernier :
- * « Comme c'est un event de Noël, j'aimerais avoir tous les thèmes de
- * Noël » — les douze y sont, l'hiver et le Nouvel An compris, chacun là
- * où il se comprend (les chants en
- * Irlande et en Autriche, les décors en Allemagne et en Italie, la table en
- * Pologne et au Portugal, le Nouvel An en Grèce, en Chine et en Asie du
- * Sud-Est). Une saison d'été ne changerait que cette place-là.
- *
- * Un même thème sert donc plusieurs territoires (la danse en Autriche et en
- * Russie, les animaux en Afrique et en Australie, « Noël autour du monde »
- * sur quatre) : ce qui le borne est la base — sa réserve tient le mélange de
- * chacun de ses territoires, deux fois chacun (`invasion-regles.test.ts`).
- * « Noël autour du monde », le front des pays lointains (l'Afrique, le
- * Mexique, le Japon, l'Australie), n'avait que 26 difficiles pour les 36
- * que quatre territoires demandent : le Japon et l'Australie ont attendu sur
- * `noel` les 57 questions hors d'Europe rangées le même jour.
+ * **Le pays**, toujours, en premier (« est-ce que l'on garde le thème du
+ * pays ? Je trouve ça bien », le propriétaire, le 12 décembre 2026). Un thème
+ * natif et un front de la saison le suivaient, fixes, jusqu'au 23 : un mauvais
+ * thème bloquait son pays jusqu'à la fin (`frontsDuJour`).
  */
 export const TERRITOIRES: readonly Territoire[] = [
-  t('irlande', 'L’Irlande', 'Irlande', 1, 'halloween', 'noel-chants', 27.9, 18.7),
-  t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, 'harry-potter', 'contes-hiver', 38.5, 14.7),
-  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, 'hiver', 'pere-noel', 53.1, 7.3),
-  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, null, 'cadeaux', 45.3, 26.7),
-  t('allemagne', 'L’Allemagne', 'Allemagne', 1, 'seconde-guerre-mondiale', 'noel-decors', 58.1, 29.3),
-  t('pologne', 'La Pologne', 'Pologne', 1, 'pionnieres', 'noel-table', 68.2, 22),
-  t('autriche', 'L’Autriche', 'Autriche', 1, 'danse', 'noel-chants', 59.8, 38.7),
-  t('espagne', 'L’Espagne', 'Espagne', 1, 'espagnol', 'cadeaux', 29.1, 50),
-  t('portugal', 'Le Portugal', 'Portugal', 1, 'mer', 'noel-table', 17.9, 55.3),
-  t('italie', 'L’Italie', 'Italie', 1, 'renaissance', 'noel-decors', 49.2, 48),
-  t('grece', 'La Grèce', 'Grèce', 1, 'mythes-legendes', 'nouvel-an', 62, 54),
-  t('russie', 'La Russie', 'Russie', 2, 'danse', 'contes-hiver', 79.9, 15.3, true),
-  t('turquie', 'La Turquie', 'Turquie', 2, 'antiquite', 'pere-noel', 73.7, 44),
-  t('egypte', 'L’Égypte', 'Égypte', 2, 'mysteres', 'famille', 65.9, 68),
-  t('afrique', 'L’Afrique', 'Afrique', 2, 'animaux', 'noel-monde', 49.2, 80),
-  t('canada', 'Le Canada', 'Canada', 3, 'francais', 'hiver', 9.5, 20.7),
-  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, 'disney', 'noel-films', 10.1, 38.7, true),
-  t('mexique', 'Le Mexique', 'Mexique', 3, 'terre-espace', 'noel-monde', 8.4, 62),
-  t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, null, 'noel', 19, 80),
-  t('chine', 'La Chine', 'Chine', 4, 'inventions', 'nouvel-an', 88.8, 30.7, true),
-  t('coree', 'La Corée', 'Corée', 4, 'jeux-video', 'noel', 83.8, 42.7),
-  t('japon', 'Le Japon', 'Japon', 4, 'pokemon', 'noel-monde', 95, 46.7),
-  t('inde', 'L’Inde', 'Inde', 4, null, 'famille', 80.4, 63.3),
-  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, 'plongee', 'nouvel-an', 89.9, 75.3),
-  t('australie', 'L’Australie', 'Australie', 4, 'animaux', 'noel-monde', 88.3, 89.3, true),
+  t('irlande', 'L’Irlande', 'Irlande', 1, 27.9, 18.7),
+  t('royaume-uni', 'Le Royaume-Uni', 'Royaume-Uni', 1, 38.5, 14.7),
+  t('pays-nordiques', 'Les pays nordiques', 'Nordiques', 1, 53.1, 7.3),
+  t('pays-bas', 'Les Pays-Bas', 'Pays-Bas', 1, 45.3, 26.7),
+  t('allemagne', 'L’Allemagne', 'Allemagne', 1, 58.1, 29.3),
+  t('pologne', 'La Pologne', 'Pologne', 1, 68.2, 22),
+  t('autriche', 'L’Autriche', 'Autriche', 1, 59.8, 38.7),
+  t('espagne', 'L’Espagne', 'Espagne', 1, 29.1, 50),
+  t('portugal', 'Le Portugal', 'Portugal', 1, 17.9, 55.3),
+  t('italie', 'L’Italie', 'Italie', 1, 49.2, 48),
+  t('grece', 'La Grèce', 'Grèce', 1, 62, 54),
+  t('russie', 'La Russie', 'Russie', 2, 79.9, 15.3, true),
+  t('turquie', 'La Turquie', 'Turquie', 2, 73.7, 44),
+  t('egypte', 'L’Égypte', 'Égypte', 2, 65.9, 68),
+  t('afrique', 'L’Afrique', 'Afrique', 2, 49.2, 80),
+  t('canada', 'Le Canada', 'Canada', 3, 9.5, 20.7),
+  t('etats-unis', 'Les États-Unis', 'États-Unis', 3, 10.1, 38.7, true),
+  t('mexique', 'Le Mexique', 'Mexique', 3, 8.4, 62),
+  t('amerique-du-sud', 'L’Amérique du Sud', 'Amérique du Sud', 3, 19, 80),
+  t('chine', 'La Chine', 'Chine', 4, 88.8, 30.7, true),
+  t('coree', 'La Corée', 'Corée', 4, 83.8, 42.7),
+  t('japon', 'Le Japon', 'Japon', 4, 95, 46.7),
+  t('inde', 'L’Inde', 'Inde', 4, 80.4, 63.3),
+  t('asie-du-sud-est', 'L’Asie du Sud-Est', 'Asie du S.-E.', 4, 89.9, 75.3),
+  t('australie', 'L’Australie', 'Australie', 4, 88.3, 89.3, true),
   // Le vaisseau-mère n'a pas de pays : ses trois fronts sont ceux de l'espace, quelle que soit la saison.
   { cle: VAISSEAU, nom: 'Le vaisseau-mère', court: 'Vaisseau-mère', anneau: 5, fronts: ['astronomie', 'star-wars', 'stargate'], bastion: true, x: 91.1, y: 6.7 },
 ]
@@ -456,10 +432,10 @@ export function ceQuiManqueALaBataille(b: { justes: number; objectif: number; re
  * territoire — passe devant lui : sans cela, la fiche ne montrait pas le front de l'assaut à reprendre, verrouillait
  * tous les autres et n'en cochait aucun. Sans l'un ni l'autre, les fronts du territoire, tous à la même taille.
  */
-export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null, surprise: string | null = null): { tete: string | null; autres: string[] } {
-  // La surprise du jour en troisième, après les fronts du territoire ; le jour d'une bataille sur le même thème, elle
-  // n'y paraît qu'une fois, en front de bataille — et l'assaut laissé sur la surprise d'hier passe en grand.
-  const offerts = surprise && !fronts.includes(surprise) ? [...fronts, surprise] : [...fronts]
+export function frontsDeLaFiche(fronts: readonly string[], bataille: string | null, repris: string | null, duJour: readonly string[] = []): { tete: string | null; autres: string[] } {
+  // Ceux du jour après ceux du territoire ; le thème de la bataille n'y paraît qu'une fois, en charge — et l'assaut laissé
+  // sur un thème d'hier passe en grand.
+  const offerts = [...fronts, ...duJour.filter(f => !fronts.includes(f))]
   const enPlus = repris && !offerts.includes(repris) && repris !== bataille ? repris : null
   const tete = enPlus ?? bataille
   if (!tete) return { tete: null, autres: offerts }
@@ -467,68 +443,60 @@ export function frontsDeLaFiche(fronts: readonly string[], bataille: string | nu
 }
 
 /**
- * Les fronts qu'un territoire offre aux assauts ce jour-là : les siens, puis la surprise du jour. Le jour d'une bataille
+ * Les fronts qu'un territoire offre aux assauts ce jour-là : les siens, puis ceux du jour. Le jour d'une bataille
  * sur ce territoire, son thème n'est plus un front d'assaut (le 14 décembre 2026) : il ne se joue qu'en charge, une
  * fois — même s'il est aussi un front du territoire, il n'y paraît qu'une fois, en charge. Une brèche dure vingt-quatre
  * heures, plus que le front qui l'a vue s'ouvrir : la vue ne dit que celles des fronts offerts (`territoiresVus`),
  * sans quoi la fiche choisissait d'office un front qu'elle ne montrait pas, et « Lancer l'assaut » se le voyait
  * refuser. Le pli, lui, paie la brèche d'un assaut repris sur un front parti.
  */
-export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null, surprise: string | null = null): string[] {
-  const fronts = [...(territoire(cle)?.fronts ?? [])]
-  if (surprise && !fronts.includes(surprise)) fronts.push(surprise)
+export function frontsOfferts(cle: string, bataille: { territoire: string | null; sujet: string } | null, duJour: readonly string[] = []): string[] {
+  const siens = territoire(cle)?.fronts ?? []
+  const fronts = [...siens, ...duJour.filter(f => !siens.includes(f))]
   return bataille && bataille.territoire === cle ? fronts.filter(f => f !== bataille.sujet) : fronts
 }
 
-// ── Le thème surprise du jour ─────────────────────────────────────────────
+// ── Les fronts du jour ────────────────────────────────────────────────────
 //
-// Le souhait du propriétaire, le 13 décembre 2026 : « Pour les pays qui n'ont
-// pas 3 thèmes propres, peut-être mettre un thème aléatoire ? car 2 c'est un
-// peu pauvre. » Les territoires sans thème natif — les Pays-Bas, l'Amérique
-// du Sud, l'Inde — reçoivent un troisième front, tiré au sort parmi les
-// sujets du catalogue. **Il change chaque jour à minuit de Paris, le même
-// pour tous** — proposé par le coordinateur, confirmé par le propriétaire le
-// même jour (« avec le tirage quotidien »). Fixé pour la saison, un thème au hasard ressemblerait au lien
-// arbitraire retiré le 12 décembre (« son thème natif seulement quand le lien
-// se comprend en une seconde ») ; changé chaque jour et marqué « Surprise »,
-// l'absence de lien est le jeu. Rien n'est écrit : une fonction pure de la
-// saison, du jour et du territoire, que le serveur lit à son horloge
-// (invariant 6) et dont la vue porte le résultat. La difficulté reste celle
-// de l'anneau (`regleDeLAnneau`) : aucun barème ne bouge, et le pli ne la
-// connaît pas — un assaut porte son front, quel qu'il soit.
+// Le choix du propriétaire, le 23 décembre 2026 : « les thèmes sur les
+// assauts devraient être aléatoires chaque jour sauf bien sûr le thème du
+// pays mais les deux en dessous […] soit catégorie ou thème spécifique […]
+// si des thèmes ne conviennent pas ou sont trop durs tout le monde sera
+// bloqué ». Sous son pays, chaque territoire offre **une catégorie** et **un
+// thème**, tirés à chaque minuit de Paris, les mêmes pour tous. Fixes, « Noël »
+// en Amérique du Sud en était à zéro assaut réussi sur cinq, et le serait
+// resté jusqu'à la fin. Trois pays avaient déjà un thème surprise quotidien
+// (le 13 décembre) : le tirage est le même, étendu à tous. Rien n'est écrit :
+// une fonction pure de la saison, du jour et du territoire, que le serveur
+// lit à son horloge (invariant 6) et dont la vue porte le résultat. La
+// difficulté reste celle de l'anneau (`regleDeLAnneau`), et le pli ne connaît
+// pas les fronts : un assaut porte le sien, quel qu'il soit.
 
-/**
- * Combien de jours dure une surprise : un, d'office. Le propriétaire peut vouloir un thème fixe pour la saison — c'est
- * cette seule constante qui change (seize, ou plus : le rang du jour reste zéro).
- */
-export const JOURS_D_UNE_SURPRISE = 1
-
-/** Les familles du catalogue où la surprise se tire : ni un pays — un autre pays sur un pays — ni une fête. */
-export const FAMILLES_DE_LA_SURPRISE: readonly FamilleDeSujet[] = ['theme', 'univers', 'epoque', 'fil']
-
-/**
- * Les sujets écartés de la surprise, chacun sa raison. Un candidat doit tenir quatre fois le mélange de chacun des
- * anneaux où elle se tire (`invasion-regles.test.ts`, sur la base livrée) : celui qui ne tient pas vient ici, il ne
- * fait pas baisser le seuil.
- */
-export const ECARTES_DE_LA_SURPRISE: Readonly<Record<string, string>> = {
-  // Mesurés le 13 décembre 2026 : neuf expertes chacun, pour douze à l'anneau de l'Inde (trois par assaut, quatre fois).
-  friends: 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
-  'game-of-thrones': 'neuf expertes : ne tient pas quatre fois le mélange de l’anneau 4',
+/** Le front d'une catégorie entière : « categorie:Histoire ». Un sujet n'a jamais de deux-points dans sa clé. */
+const PREFIXE_DE_CATEGORIE = 'categorie:'
+export const frontDeCategorie = (c: Categorie): string => `${PREFIXE_DE_CATEGORIE}${c}`
+/** La catégorie d'un front, s'il en est une ; null pour un sujet. */
+export function categorieDuFront(front: string): Categorie | null {
+  if (!front.startsWith(PREFIXE_DE_CATEGORIE)) return null
+  const c = front.slice(PREFIXE_DE_CATEGORIE.length)
+  return (CATEGORIES as readonly string[]).includes(c) ? (c as Categorie) : null
 }
+/** Le nom d'un front tel que la page le dit : sa catégorie, ou son sujet. */
+export const nomDuFront = (front: string): string => categorieDuFront(front) ?? sujetParCle(front)?.nom ?? front
 
-/** Les territoires qui ont une surprise : ceux qui n'ont que deux fronts (pas de thème natif), jamais le vaisseau. */
-export const TERRITOIRES_A_SURPRISE: readonly string[] = TERRITOIRES.filter(x => x.cle !== VAISSEAU && x.fronts.length < 3).map(x => x.cle)
+/** Les familles où le thème du jour se tire : jamais un pays — un autre pays sur un pays —, ni une rubrique. */
+export const FAMILLES_DU_TIRAGE: readonly FamilleDeSujet[] = ['theme', 'univers', 'epoque', 'fil', 'fete']
 
 /**
- * Les candidats, dans l'ordre du catalogue : les familles de la surprise, moins le front fixe d'un territoire de la
- * carte — sa réserve est déjà comptée pour ses territoires (la réserve d'un front partagé), une surprise de plus la
- * partagerait sans qu'aucune épreuve ne le recompte —, moins les écartés.
+ * Les thèmes que la base ne tient pas partout, et le dernier anneau qui les tire : un thème tient quatre fois le
+ * mélange de l'anneau où il se tire (`invasion-regles.test.ts`, sur la base livrée) ; celui qui ne tient pas vient ici,
+ * il ne fait pas baisser le seuil. Mesurés le 23 décembre 2026 : neuf à onze expertes, il en faut douze en Asie.
  */
-export const CANDIDATS_DE_LA_SURPRISE: readonly string[] = (() => {
-  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
-  return SUJETS.filter(s => FAMILLES_DE_LA_SURPRISE.includes(s.famille) && !fixes.has(s.cle) && !(s.cle in ECARTES_DE_LA_SURPRISE)).map(s => s.cle)
-})()
+export const THEMES_JUSQU_A_L_ANNEAU: Readonly<Record<string, Anneau>> = { friends: 3, 'game-of-thrones': 3, 'noel-table': 3 }
+
+/** Les thèmes qu'un anneau peut tirer, dans l'ordre du catalogue. */
+export const themesDuTirage = (anneau: Anneau): string[] =>
+  SUJETS.filter(s => FAMILLES_DU_TIRAGE.includes(s.famille) && (THEMES_JUSQU_A_L_ANNEAU[s.cle] ?? 5) >= anneau).map(s => s.cle)
 
 /** Un hasard semé, le même partout : FNV-1a sur la graine, puis mulberry32. Pur, sans `Math.random`. */
 function hasardSeme(graine: string): () => number {
@@ -547,39 +515,65 @@ function hasardSeme(graine: string): () => number {
 /** Le nombre de jours de Paris du premier au second (« 2026-12-19 » → « 2026-12-21 » : 2). */
 const joursEntre = (de: string, a: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000)
 
-/**
- * Le thème surprise d'un territoire un jour de Paris, ou null — un territoire à trois fronts, le vaisseau, un jour
- * avant la saison. Les candidats mélangés une fois par saison (semés par son identifiant), puis distribués par le rang
- * du jour et celui du territoire : trois thèmes différents chaque jour, et aucun deux fois dans la saison tant que la
- * liste le permet — seize jours, trois territoires, quarante-huit tirages ; au-delà, la liste recommence dans le même
- * ordre. **Un catalogue changé en cours de saison** (un sujet ajouté, écarté, devenu front fixe) rebat le mélange : les
- * surprises des jours à venir changent, celles du jour aussi — un assaut laissé sur l'ancienne se reprend quand même
- * (`reprise`), comme sur le front d'une bataille passée.
- */
-export function surpriseDuJour(
-  saison: { id: string; debut: number },
-  jour: string,
-  cle: string,
-  candidats: readonly string[] = CANDIDATS_DE_LA_SURPRISE,
-  periode: number = JOURS_D_UNE_SURPRISE,
-): string | null {
-  const rangDuTerritoire = TERRITOIRES_A_SURPRISE.indexOf(cle)
-  const ecart = joursEntre(jourDe(saison.debut), jour)
-  if (rangDuTerritoire < 0 || ecart < 0 || candidats.length === 0) return null
-  const hasard = hasardSeme(`surprise|${saison.id}`)
-  const melange = [...candidats]
-  for (let i = melange.length - 1; i > 0; i--) {
+/** Une liste battue, le même ordre pour la même graine. */
+function battue<T>(liste: readonly T[], graine: string): T[] {
+  const hasard = hasardSeme(graine)
+  const m = [...liste]
+  for (let i = m.length - 1; i > 0; i--) {
     const j = Math.floor(hasard() * (i + 1))
-    ;[melange[i], melange[j]] = [melange[j], melange[i]]
+    ;[m[i], m[j]] = [m[j], m[i]]
   }
-  const rangDuJour = Math.floor(ecart / Math.max(1, periode))
-  return melange[(rangDuJour * TERRITOIRES_A_SURPRISE.length + rangDuTerritoire) % melange.length]
+  return m
+}
+
+/** Les pays, dans l'ordre de la carte : ceux qui tirent leurs fronts. Le vaisseau-mère garde ses trois. */
+const PAYS_A_TIRER = TERRITOIRES.filter(x => x.cle !== VAISSEAU)
+
+/** Le tirage de chaque jour d'une saison, du premier au dernier demandé ; une saison gardée, la dernière lue. */
+let tirageGarde: { saison: string; jours: Map<string, readonly [string, string]>[]; themes: Map<string, { ordre: string[]; pris: Set<string> }> } | null = null
+
+/**
+ * Les deux fronts du jour d'un pays : une catégorie, puis un thème. Vide pour le vaisseau-mère et avant la saison.
+ *
+ * Les catégories, battues une fois par saison, tournent : chacune sert deux ou trois pays par jour, et aucun pays ne
+ * revoit la sienne avant d'avoir vu les douze. Les thèmes : chaque pays a son ordre, et prend chaque jour le premier
+ * qu'il n'a pas encore eu et que personne n'a pris ce jour-là — jamais deux pays sur le même thème, jamais deux fois le
+ * même sur un pays, sa liste épuisée mise à part. Il se rejoue du premier jour, d'où ce qu'on en garde.
+ *
+ * Un catalogue changé en cours de saison rebat le tirage, celui du jour compris : un assaut laissé sur un thème parti se
+ * reprend quand même (`reprise`), comme passé minuit.
+ */
+export function frontsDuJour(saison: { id: string; debut: number }, jour: string, cle: string): readonly string[] {
+  const rang = joursEntre(jourDe(saison.debut), jour)
+  if (rang < 0 || !PAYS_A_TIRER.some(x => x.cle === cle)) return []
+  const graine = `${saison.id}|${jourDe(saison.debut)}`
+  if (tirageGarde?.saison !== graine) tirageGarde = { saison: graine, jours: [], themes: new Map(PAYS_A_TIRER.map(x => [x.cle, { ordre: battue(themesDuTirage(x.anneau), `themes|${graine}|${x.cle}`), pris: new Set<string>() }])) }
+  const { jours, themes } = tirageGarde
+  const categories = battue(CATEGORIES, `categories|${graine}`)
+  for (let j = jours.length; j <= rang; j++) {
+    const duJour = new Map<string, readonly [string, string]>()
+    const tires = new Set<string>()
+    PAYS_A_TIRER.forEach((x, n) => {
+      const sien = themes.get(x.cle)!
+      let theme = sien.ordre.find(c => !sien.pris.has(c) && !tires.has(c))
+      if (theme === undefined) {
+        sien.pris.clear()
+        theme = sien.ordre.find(c => !tires.has(c))!
+      }
+      sien.pris.add(theme)
+      tires.add(theme)
+      // Cinq pas par jour : premier avec douze, chaque pays voit les douze avant d'en revoir une.
+      duJour.set(x.cle, [frontDeCategorie(categories[(n + 5 * j) % categories.length]), theme])
+    })
+    jours.push(duJour)
+  }
+  return jours[rang].get(cle)!
 }
 
 /**
  * Le thème d'une bataille tirée au sort, quand personne n'a voté la veille (le choix du propriétaire, le 13 décembre
  * 2026 : « Je veux bien une bataille tirée au sort quand personne n'a voté, sans Général ») : semé par la saison et le
- * jour, le même hasard semé que la surprise — un redémarrage tire le même —, parmi les candidats que le serveur passe
+ * jour, le même hasard semé que les fronts du jour — un redémarrage tire le même —, parmi les candidats que le serveur passe
  * (`candidatsAuTirage`). Null sans candidat : pas de bataille ce jour-là. Le serveur la fige comme une bataille votée :
  * une base qui change ensuite ne la rebat pas.
  */
@@ -1422,7 +1416,7 @@ export function etatDeLaSaison(saison: SaisonLue, assauts: readonly AssautLu[], 
 
 /**
  * Le minuit de Paris qui suit `instant` : la page de l'Invasion s'y relit d'elle-même (le 17 décembre 2026) — la
- * bataille s'y dénoue, une autre s'y ouvre, les assauts reviennent, la surprise change. Restée ouverte d'un jour à
+ * bataille s'y dénoue, une autre s'y ouvre, les assauts reviennent, les fronts du jour changent. Restée ouverte d'un jour à
  * l'autre, elle montrait au matin la carte de la veille, et chaque geste se faisait refuser.
  */
 export const minuitApres = (instant: number): number => debutDuJour(jourAvant(jourDe(instant), -1))
@@ -1570,10 +1564,10 @@ export interface TerritoireVu {
   /** Sa part ici, et son rang, quand il y a repris quelque chose : sa ligne sous le tableau s'il n'y est pas. */
   sienne: { repris: number; rang: number } | null
   /**
-   * Le thème surprise du jour (`surpriseDuJour`), lu à l'horloge du serveur — la page ne le tire pas à la sienne
-   * (invariant 6) ; null hors des trois territoires sans thème natif, et la saison close.
+   * Ses deux fronts du jour — une catégorie, un thème (`frontsDuJour`) —, lus à l'horloge du serveur : la page ne les
+   * tire pas à la sienne (invariant 6). Vide pour le vaisseau-mère, et la saison close.
    */
-  surprise: string | null
+  duJour: readonly string[]
   /** Les fronts où une brèche est ouverte, et jusqu'à quand — ceux offerts ce jour-là seulement (`frontsOfferts`). */
   breches: { front: string; jusqua: number; par: ResistantVu | null }[]
   /** Sa dernière réponse : un front que personne n'a touché depuis longtemps riposte (`RIPOSTE`). */

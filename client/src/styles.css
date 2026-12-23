@@ -12420,11 +12420,12 @@ body.avec-menu .accueil:has(.inv-epingle) { padding-bottom: 0; }
 /* L'ennemi d'en face à gauche, sur les deux lignes : son emprise et ce que l'assaut en a déjà repris. */
 .inv-emprise-assaut { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .inv-emprise-assaut > :not(.inv-adversaire) { grid-column: 2; }
-/* Les deux ou trois fronts d'un territoire : l'icône de son sujet et son nom, le choisi en or ; une brèche, l'assaut
+/* Les trois fronts d'un territoire : l'icône de son sujet et son nom, le choisi en or ; une brèche, l'assaut
    laissé, en pastille au bout. Une ligne de 46 px, deux lignes de nom au plus (« Le sapin, la crèche et les marchés »).
    À deux fronts, la fiche est d'autant plus courte : sa hauteur suit son contenu, la carte en gagne. */
 .inv-choix { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .inv-choix legend { margin-bottom: 4px; padding: 0; }
+.inv-choix-du-jour { font-size: 0.75rem; line-height: 1; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .inv-choix-front { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px 6px 7px; border: 1px solid var(--edge); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
 .inv-choix-front.choisi { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text-hover); box-shadow: inset 0 0 0 1px var(--accent); }
 .inv-choix-front.verrouille { opacity: var(--dim, 0.55); cursor: default; }

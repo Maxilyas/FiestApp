@@ -29,7 +29,7 @@ import { connexionAnimateur, demarrer, ecrire, inscrireProfil } from '../test/ba
 import { CampagneStore } from '../src/core/campagne'
 import { BaseDeLaCampagne, lireQuestionDeLaBase } from '../src/core/baseCampagne'
 import { SOUS_THEMES } from '../../shared/etiquettes'
-import { CANDIDATS_DE_LA_SURPRISE, OBJECTIF_PAR_TETE, type AssautVu, type ReponseDAssautALaCarte } from '../../shared/invasion'
+import { themesDuTirage, OBJECTIF_PAR_TETE, type AssautVu, type ReponseDAssautALaCarte } from '../../shared/invasion'
 import { RANG_DES_TROIS } from '../../shared/missions'
 
 const sortie = path.resolve(process.argv[2] ?? '../export/invasion')
@@ -570,32 +570,31 @@ try {
   await page.waitForTimeout(1300)
   await photo(page, '04-territoire-breche')
   await mesurerLaCarte(page, 'la fiche des Pays-Bas')
-  // Les Pays-Bas n'ont que deux fronts propres — leur pays et les cadeaux, sans thème natif (le 13 décembre 2026) — et le
-  // thème surprise du jour en troisième, tiré au sort chaque minuit, sa pastille « Surprise ».
-  if (!(await page.$('.inv-choix-front .inv-pastille >> text=Surprise'))) throw new Error('la fiche des Pays-Bas ne pose pas sa surprise du jour')
-  await photo(page, '41-surprise')
-  await mesurerLaFiche(page, 'les Pays-Bas, deux fronts, la surprise du jour et une brèche')
+  // Son pays, puis les deux fronts du jour — une catégorie, un thème (le 23 décembre 2026) —, et la ligne qui les dit.
+  if ((await page.$$('.inv-choix-front')).length !== 3 || !(await page.$('.inv-choix-du-jour'))) throw new Error('la fiche des Pays-Bas doit poser son pays et ses deux fronts du jour')
+  await photo(page, '41-fronts-du-jour')
+  await mesurerLaFiche(page, 'les Pays-Bas, leur pays, leurs deux fronts du jour et une brèche', 380)
   // Ses détails, derrière le « i » : la fiche peut défiler, on est venu lire.
   await page.click('.inv-fiche-i')
   await page.waitForSelector('.inv-fiche .inv-infos')
   await photo(page, '04-territoire-details')
   await page.click('.inv-fiche-fermer')
-  // La surprise un jour de bataille chez elle, puis l'assaut laissé sur la surprise d'hier : la vraie page, la réponse du
+  // Les fronts du jour un jour de bataille, puis l'assaut laissé sur un thème d'hier : la vraie page, la réponse du
   // serveur retouchée en route — aucune saison d'essai n'amène la bataille aux Pays-Bas, ni un assaut laissé sur un thème
   // que sa base ne tient pas. La fiche tient sans défiler, chaque fois.
   {
     const vraie = await page.evaluate(async () => (await (await fetch('/api/campagne/invasion')).json()) as any)
-    const surprise: string = vraie.territoires.find((t: any) => t.cle === 'pays-bas').surprise
-    const hier = CANDIDATS_DE_LA_SURPRISE.find(c => c !== surprise && c !== 'noel-decors')!
+    const duJour: string[] = vraie.territoires.find((t: any) => t.cle === 'pays-bas').duJour
+    const hier = themesDuTirage(1).find(c => !duJour.includes(c) && c !== 'noel-decors')!
     const cas = [
       {
-        nom: 'la surprise un jour de bataille chez elle : son front en grand, trois serrés',
-        photo: '41-surprise-bataille',
+        nom: 'un jour de bataille aux Pays-Bas : la charge en grand, leur pays et leurs deux fronts du jour serrés',
+        photo: '41-fronts-du-jour-bataille',
         retouche: { bataille: { jour: 'rendu', territoire: 'pays-bas', sujet: 'noel-decors', general: null, voix: 3, justes: 12, objectif: 21, resistants: 2, bonus: 2 } },
       },
       {
-        nom: 'l’assaut laissé sur la surprise d’hier : elle en grand, la surprise du jour à côté',
-        photo: '41-surprise-reprise',
+        nom: 'l’assaut laissé sur un thème d’hier : lui en grand, les fronts du jour à côté',
+        photo: '41-fronts-du-jour-reprise',
         retouche: {
           enCours: { id: 'rendu-laisse', saison: vraie.saison.id, territoire: 'pays-bas', front: hier, anneau: 1, seuil: 7, justes: 3, fausses: 1, total: 10, reussi: false, finie: false, question: { index: 4, texte: '…', reponses: ['…', '…', '…', '…'] } },
         },
@@ -620,7 +619,6 @@ try {
     await ouvrirLInvasion(page)
     await page.waitForSelector('.inv-repere')
   }
-  // L’Allemagne, ses trois fronts au plus long nom : « La Seconde Guerre mondiale », « Le sapin, la crèche et les marchés ».
   // La bataille du jour s'y livre, tirée au sort : sa charge en grand, choisie d'office, « Mener la charge ».
   await page.click('.inv-repere[data-cle="allemagne"]')
   await page.waitForSelector('.inv-choix')

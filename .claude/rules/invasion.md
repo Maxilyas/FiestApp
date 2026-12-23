@@ -224,7 +224,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
 - **La page se relit d'elle-même** (le 17 décembre 2026) : elle ne se
   relisait qu'à l'ouverture et après un geste, et restée ouverte d'un jour à
   l'autre — un téléphone rallumé le matin —, elle montrait la bataille
-  d'hier à mener, ses assauts faits, la surprise d'hier, chaque geste
+  d'hier à mener, ses assauts faits, les fronts d'hier, chaque geste
   refusé ; rendue par le retour du navigateur depuis son cache, après
   « Renfort aux missions », elle taisait le renfort gagné. Elle se relit,
   missions comprises, au retour sur elle (`visibilitychange`, `pageshow`
@@ -401,56 +401,35 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   mouvement », une seule image (`ArriveeFixe`) : le chef, trois répliques
   mot pour mot — « Nous allons voler tout votre… », « Savoir, chef. »,
   « Voilà ! Tout votre SAVOIR ! » —, le halo, la chute, le bouton.
-- **Les fronts ont trois places** (le 13 décembre 2026, avant la première
-  saison) : **le pays**, toujours, en premier ; **le thème natif**, seulement
-  quand le lien se comprend en une seconde (« j'aimerais que les thèmes soient
-  bien en rapport avec le pays », le propriétaire — la révision de la veille
-  gardait la santé aux Pays-Bas, Lost en Asie du Sud-Est) ; **le front de la
-  saison**, le dernier (« Comme c'est un event de Noël, j'aimerais avoir tous
-  les thèmes de Noël » : les douze de Noël et de l'hiver y sont). Deux ou
-  trois fronts, donc (`t(cle, …, natif | null, deLaSaison, …)`) — une saison
-  d'été ne changerait que la troisième place ; le vaisseau-mère garde ses
-  trois fronts de l'espace, sans pays. **Un thème sert plusieurs
-  territoires** (la danse en Autriche et en Russie, « Noël autour du monde »
-  sur quatre) : « un
-  thème ne sert qu'une fois » est tombé par décision de produit. Ce qui borne
-  la carte : chaque front est une clé de `SUJETS`, pas deux fois le même sur
-  un territoire, et **la réserve d'un front partagé tient le mélange de
-  chacun de ses territoires, deux fois chacun** — la somme, marche par
-  marche, de 2 × le mélange de l'anneau de chaque territoire où il sert
-  (`invasion-regles.test.ts`). Un univers sans expertes (Friends) ne tient
-  pas un anneau 4 ; `noel-monde` sur quatre territoires (l'Afrique, le
-  Mexique, le Japon, l'Australie) n'en tenait que 26 difficiles pour 36 :
-  cinquante-sept questions hors d'Europe l'ont porté à 46 le jour même
-  (règle `campagne-base.md`). Un front change sans rien rejouer tant que la saison n'a pas commencé ; en cours de
-  saison, les assauts menés sur l'ancien front le citent encore.
-- **Le thème surprise du jour** (le souhait du propriétaire, le 13 décembre
-  2026 : « Pour les pays qui n'ont pas 3 thèmes propres, peut-être mettre un
-  thème aléatoire ? car 2 c'est un peu pauvre ») : les trois territoires sans
-  thème natif — les Pays-Bas, l'Amérique du Sud, l'Inde
-  (`TERRITOIRES_A_SURPRISE`) — reçoivent un troisième front tiré au sort
-  (`surpriseDuJour`), **le même pour tous, changé à chaque minuit de Paris**
-  (`JOURS_D_UNE_SURPRISE`, le choix du propriétaire, le même jour — « avec
-  le tirage quotidien » : fixe, il ressemblerait au lien arbitraire retiré la
-  veille ; à seize, il le devient). Une fonction pure, sans table ni
-  figeage : les candidats (`CANDIDATS_DE_LA_SURPRISE` — thèmes, univers,
-  époques, fils rouges, moins les fronts fixes de la carte et les écartés,
-  `ECARTES_DE_LA_SURPRISE`, chacun sa raison) mélangés une fois par saison,
-  semés par son identifiant, puis distribués par (rang du jour, rang du
-  territoire) — trois différents chaque jour, aucun deux fois en seize jours
-  tant que la liste le permet. Chaque candidat tient quatre fois le mélange
-  des anneaux 1, 3 et 4 sur la base livrée (`invasion-regles.test.ts`) ;
-  celui qui ne tient pas s'écarte, le seuil ne baisse pas. La difficulté
-  reste celle de l'anneau, le pli ne la connaît pas. **Un catalogue changé
-  en cours de saison rebat le mélange** : les surprises du jour et des
-  jours à venir changent, un assaut laissé sur l'ancienne se reprend.
-  **Le serveur la tire à son horloge** (`InvasionStore.surpriseDe`, la
-  saison ouverte seulement) : `commencer` l'accepte parmi les fronts du jour
-  (`frontsOfferts`, qui la range en troisième, puis la bataille — le même
-  thème une seule fois, en front de bataille) ; passé minuit, celle d'hier
-  se refuse, sauf l'assaut laissé dessus (`reprise`) ; la vue la porte
-  (`TerritoireVu.surprise`), la page ne la recalcule jamais (invariant 6).
-  Sa brèche, comme celle d'une bataille, se tait le lendemain.
+- **Trois fronts par pays : le sien, une catégorie, un thème** (le choix du
+  propriétaire, le 23 décembre 2026 : « les thèmes sur les assauts devraient
+  être aléatoires chaque jour sauf bien sûr le thème du pays […] si des thèmes
+  ne conviennent pas ou sont trop durs tout le monde sera bloqué »). Fixes
+  jusque-là — un thème natif, un front de Noël —, « Noël » en Amérique du Sud
+  en était à zéro assaut réussi sur cinq, et le serait resté toute la saison.
+  `Territoire.fronts` ne tient plus que le pays (les trois de l'espace au
+  vaisseau-mère) ; `frontsDuJour` tire les deux autres à chaque minuit de
+  Paris, les mêmes pour tous. **Une fonction pure, sans table ni figeage**,
+  semée par la saison : les catégories tournent (un pays voit les douze avant
+  d'en revoir une) ; chaque pays a son ordre de thèmes et prend le premier
+  qu'il n'a pas eu et que personne n'a pris ce jour-là — d'où un tirage rejoué
+  du premier jour, gardé en mémoire. **Un catalogue changé en cours de saison
+  le rebat**, celui du jour compris ; un assaut laissé se reprend (`reprise`),
+  et les assauts menés citent encore leur front. **Une catégorie est un front
+  à la clé `categorie:Histoire`** (`frontDeCategorie`), rangée dans la colonne
+  `sujet` comme un sujet : `sujetParCle` ne la connaît pas — un nom passe par
+  `nomDuFront`, une icône par `iconeDuFront`, ses questions par
+  `jouablesDuSujet`. **Thème et catégorie tiennent quatre fois le mélange de
+  l'anneau où ils se tirent**, sur la base livrée (`invasion-regles.test.ts`) ;
+  un thème qui ne tient pas se borne (`THEMES_JUSQU_A_L_ANNEAU`), le seuil ne
+  baisse pas. La difficulté reste celle de l'anneau : le tirage évite de
+  rester sur un mauvais thème, il n'adoucit rien. **Le serveur tire à son
+  horloge** (`InvasionStore.frontsDuJourDe`, la saison ouverte seulement), la
+  vue porte le résultat (`TerritoireVu.duJour`), la page ne le recalcule jamais
+  (invariant 6). **Une brèche sur un front du jour se dit jusqu'à minuit** :
+  elle court vingt-quatre heures au pli, mais son front part avant ; celle du
+  pays garde les siennes. La fiche le dit une fois, à côté de « Choisis ton
+  front » : une pastille par front le redisait deux fois.
 - **La carte plein écran : on est dans la carte** (le propriétaire, le
   10 décembre 2026 : « lorsque l'on clique sur l'invasion on soit vraiment
   dans la carte, et que l'on bouge pour voir les pays », puis, parmi les
@@ -512,9 +491,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   fronts (`LesFronts`) reste le chemin du clavier et du lecteur d'écran.
   `rendu-invasion.ts` sort en erreur si la carte défile ou déborde, ou si la
   fiche d'un front défile (`mesurerLaFiche` : une brèche, le plus long nom de
-  front, un bastion et son escouade, le tir groupé, les Pays-Bas et leur
-  surprise du jour, la bataille sur un bastion à trois fronts et l'achat, la
-  surprise un jour de bataille chez elle et l'assaut laissé sur celle
+  front, un bastion et son escouade, le tir groupé, les Pays-Bas et leurs
+  fronts du jour, la bataille sur un bastion à trois fronts et l'achat, les
+  fronts du jour un jour de bataille et l'assaut laissé sur un thème
   d'hier), et dit
   quels repères la tête ou le bas couvrent ; `vue-du-monde.test.ts` garde
   le monde, le regard et le brouillard — un nom choisi pour son rang, le
@@ -651,7 +630,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   du propriétaire, le 13 décembre 2026 — aucune notification, rien hors de
   la page) : chaque jour du deuxième au dernier qui arrive à son figeage
   sans voix tire un sujet (`sujetTireAuSort`, semé par la saison et le jour,
-  le même hasard semé que la surprise) parmi les admis à une bataille
+  le même hasard semé que les fronts du jour) parmi les admis à une bataille
   (`sujetsDeBataille`), moins les déjà joués, les pays et **les thèmes de
   passionné** (`candidatsAuTirage`, `HORS_DU_TIRAGE` : un thème qui tient
   une spécialité de sa catégorie — l'équitation, la plongée, la danse, la
@@ -739,7 +718,7 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   d'ordinaire : il n'y paraît qu'une fois, en charge ; ailleurs, il reste un
   front. Un assaut ordinaire laissé hier sur ce thème se reprend en assaut.
   **La brèche d'un front parti se tait** : une brèche dure vingt-quatre
-  heures, plus que le front qui l'a vue s'ouvrir (la surprise d'hier, un
+  heures, plus que le front qui l'a vue s'ouvrir (le thème d'hier, un
   thème qui n'est plus qu'une charge) ; la vue ne dit que celles des fronts
   offerts ce jour-là (`frontsOfferts`, `territoiresVus`), et la fiche ne
   choisit d'office qu'une brèche d'un front qu'elle montre — elle choisissait
@@ -781,15 +760,9 @@ propriétaire : `retours/2026-12-06/l-invasion/`.
   deux lignes — sur une seule, on lisait « États… », « Disney e… ») — **326 px en 360 × 640**
   (359 avant que les serrés ne tiennent sur une rangée sans leur article) sur
   un bastion à trois fronts, une brèche, le plus long nom de front et
-  l'achat (380 sans bataille, les Pays-Bas et leur surprise compris ; 326
-  la bataille chez eux, trois serrés ; 322 l'assaut laissé sur la surprise
-  d'hier) ; l'escouade d'un bastion s'y dit, comme un autre jour. **La surprise sur la fiche** :
-  sous son vrai nom, en troisième (`frontsDeLaFiche`, la seule qui range
-  les fronts), sa pastille « Surprise » au dé ; serrée, le dé prend la place
-  de son icône — une pastille de plus ne lui laissait qu'une lettre — et le
-  lecteur d'écran l'entend (« surprise : un thème tiré au sort, qui change à
-  minuit ») ; ses détails le disent en une ligne. La liste des fronts
-  (`LigneDeFront`) ne la dit pas : sa ligne passait sur une ligne de plus. **La charge à l'écran** : ses trois vies
+  l'achat (380 sans bataille, les Pays-Bas compris ; 360
+  la bataille chez eux, trois serrés ; 342 l'assaut laissé sur un thème
+  d'hier) ; l'escouade d'un bastion s'y dit, comme un autre jour. **La charge à l'écran** : ses trois vies
   à la place de la barre (`Vies`), « Chine · Charge · question 7 » sans
   total, la marche de la question ; sa fin dit « Charge menée », jusqu'où elle
   est allée (« jusqu'aux difficiles »), ce qui « tombera à minuit, en double

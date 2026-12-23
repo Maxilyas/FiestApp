@@ -18,6 +18,7 @@ import { etapesDeLaPiste } from '../../shared/pistes'
 import { HAUTS_FAITS_DE_CARRIERE } from '../../shared/hautsfaits'
 import { pliDAvantLesBatailles } from './pliDAvantLesBatailles'
 import { readFileSync } from 'node:fs'
+import { CATEGORIES, type Categorie } from '../../shared/categories'
 import {
   minuitApres,
   recalageDeLAssaut,
@@ -35,7 +36,13 @@ import {
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
   frontsOfferts,
-  surpriseDuJour,
+  FAMILLES_DU_TIRAGE,
+  THEMES_JUSQU_A_L_ANNEAU,
+  categorieDuFront,
+  frontDeCategorie,
+  frontsDuJour,
+  nomDuFront,
+  themesDuTirage,
   lectureDeLaSaison,
   REPRISE_DE_REFERENCE_PAR_JOUR,
   BORNES_DU_REGLAGE,
@@ -51,10 +58,6 @@ import {
   candidatsAuTirage,
   HORS_DU_TIRAGE,
   estTireeAuSort,
-  CANDIDATS_DE_LA_SURPRISE,
-  ECARTES_DE_LA_SURPRISE,
-  JOURS_D_UNE_SURPRISE,
-  TERRITOIRES_A_SURPRISE,
   tombeAuBonus,
   issueDuVote,
   tientUneBataille,
@@ -146,56 +149,43 @@ test('la carte : vingt-cinq pays et le vaisseau, chaque route entre deux lieux c
   for (const x of TERRITOIRES) if (x.cle !== VAISSEAU) assert.ok(vus.has(x.cle), `${x.cle} atteignable`)
 })
 
-// Les trois places d'un territoire (le 13 décembre 2026) : son pays, son thème natif quand le lien se comprend en une
-// seconde, son front de la saison. « Aucun sujet ne sert deux fois » valait jusque-là ; le propriétaire l'a levé par
-// décision de produit (« j'aimerais que les thèmes soient bien en rapport avec le pays », « Comme c'est un event de
-// Noël, j'aimerais avoir tous les thèmes de Noël ») : un même thème sert désormais plusieurs territoires. Ce n'est pas
-// une assertion affaiblie pour passer — ce qu'elle gardait, qu'un front ait de quoi tirer, l'épreuve d'après le garde
-// pour la somme de ses territoires.
-test('la carte : le pays d’abord, deux ou trois fronts du catalogue, jamais deux fois le même sur un territoire', () => {
+// Le pays seul à demeure depuis le 23 décembre 2026 : le reste se tire chaque jour (`frontsDuJour`, plus bas).
+test('la carte : chaque territoire tient son pays, le vaisseau-mère ses trois thèmes de l’espace', () => {
   const sujets = new Map(SUJETS.map(s => [s.cle, s]))
   for (const x of TERRITOIRES) {
     if (x.cle !== VAISSEAU) {
-      assert.equal(x.fronts[0], x.cle, `${x.cle} : son pays d’abord`)
+      assert.deepEqual(x.fronts, [x.cle], `${x.cle} : son pays`)
       assert.equal(sujets.get(x.cle)?.famille, 'pays', `${x.cle} est un sujet de pays`)
-      assert.ok(x.fronts.slice(1).every(f => sujets.get(f)?.famille !== 'pays'), `${x.cle} : un seul pays, le sien`)
     } else {
-      assert.ok(x.fronts.every(f => sujets.get(f)?.famille !== 'pays'), 'le vaisseau-mère n’a pas de pays')
+      assert.equal(new Set(x.fronts).size, 3)
+      assert.ok(x.fronts.every(f => sujets.has(f) && sujets.get(f)?.famille !== 'pays'), 'le vaisseau-mère n’a pas de pays')
     }
-    assert.ok(x.fronts.length === 2 || x.fronts.length === 3, `${x.cle} : deux ou trois fronts`)
-    assert.equal(new Set(x.fronts).size, x.fronts.length, `${x.cle} : pas deux fois le même sujet`)
-    for (const f of x.fronts) assert.ok(sujets.has(f), `${x.cle} : le sujet ${f} existe`)
     assert.ok(x.x > 0 && x.x < 100 && x.y > 0 && x.y < 100, `${x.cle} sur la carte`)
   }
 })
 
-test('la base livrée : chaque front tient le mélange de chacun de ses territoires, deux fois chacun', () => {
-  const parSujet = new Map<string, Map<Niveau, number>>()
+/** Les questions de la base livrée à chaque marche, par sujet et par catégorie (sous la clé de son front). */
+function marchesDeLaBase(): (front: string, niveau: Niveau) => number {
+  const n = new Map<string, number>()
   for (const q of lireLaBase().questions) {
     const niveau = niveauDeQuestion(q.meta.difficulte)
-    for (const s of sujetsDe(q.meta)) {
-      const n = parSujet.get(s) ?? new Map<Niveau, number>()
-      n.set(niveau, (n.get(niveau) ?? 0) + 1)
-      parSujet.set(s, n)
-    }
+    for (const f of [...sujetsDe(q.meta), frontDeCategorie(q.meta.categorie as Categorie)]) n.set(`${f}|${niveau}`, (n.get(`${f}|${niveau}`) ?? 0) + 1)
   }
-  // Ce qu'un front partagé doit tenir, marche par marche : la somme, sur ses territoires, de deux fois le mélange de
-  // leur anneau — deux territoires joués le même jour ne se prennent pas leurs questions.
-  const besoin = new Map<string, { territoires: string[]; parNiveau: Map<Niveau, number> }>()
-  for (const x of TERRITOIRES) {
-    for (const f of x.fronts) {
-      const b = besoin.get(f) ?? { territoires: [], parNiveau: new Map<Niveau, number>() }
-      b.territoires.push(x.cle)
-      for (const [niveau, k] of Object.entries(regleDeLAnneau(x.anneau).melange) as [Niveau, number][]) b.parNiveau.set(niveau, (b.parNiveau.get(niveau) ?? 0) + 2 * k)
-      besoin.set(f, b)
-    }
+  return (front, niveau) => n.get(`${front}|${niveau}`) ?? 0
+}
+/** Tient-il `fois` fois le mélange d'un anneau, marche par marche ? */
+const tient = (marches: ReturnType<typeof marchesDeLaBase>, front: string, anneau: Anneau, fois: number) =>
+  (Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]).every(([niveau, k]) => marches(front, niveau) >= fois * k)
+
+test('la base livrée : chaque front à demeure tient deux fois le mélange de son anneau ; chaque thème du tirage et chaque catégorie, quatre fois', () => {
+  const marches = marchesDeLaBase()
+  for (const x of TERRITOIRES) for (const f of x.fronts) assert.ok(tient(marches, f, x.anneau, 2), `${f} : l’anneau ${x.anneau}`)
+  for (const anneau of [1, 2, 3, 4] as const) {
+    for (const f of themesDuTirage(anneau)) assert.ok(tient(marches, f, anneau, 4), `${f} ne tient pas l’anneau ${anneau} — à borner dans THEMES_JUSQU_A_L_ANNEAU`)
+    for (const c of CATEGORIES) assert.ok(tient(marches, frontDeCategorie(c), anneau, 4), `${c} : l’anneau ${anneau}`)
   }
-  for (const [f, { territoires, parNiveau }] of besoin) {
-    for (const [niveau, il] of parNiveau) {
-      const tenues = parSujet.get(f)?.get(niveau) ?? 0
-      assert.ok(tenues >= il, `${f} (${territoires.join(', ')}) : ${tenues} questions ${niveau}, il en faut ${il}`)
-    }
-  }
+  // Un thème borné ne tient vraiment pas l'anneau d'après : sinon, qu'il revienne.
+  for (const [f, jusqua] of Object.entries(THEMES_JUSQU_A_L_ANNEAU)) assert.ok(!tient(marches, f, (jusqua + 1) as Anneau, 4), `${f} n’a plus à être borné`)
 })
 
 test('les anneaux : dix questions, sept pour réussir, plus dur à mesure qu’on s’éloigne', () => {
@@ -612,6 +602,9 @@ function sansLesParts(etat: Pick<EtatDeLaSaison, 'territoires' | 'liberes' | 'va
   }
 }
 
+/** Des fronts en plus de son pays, pour qu'une brèche ne serve pas tout le territoire : le pli ne lit que leur nom. */
+const avecDesThemes = (x: { fronts: readonly string[] }) => [...x.fronts, 'hiver', 'noel']
+
 test('une saison sans bataille se replie à l’identique du pli d’avant les batailles', () => {
   // Des saisons au hasard, assez serrées pour tout traverser : des libérations, des bastions et leurs escouades — complètes
   // ou échues —, des brèches, des ripostes, le vaisseau ; comparées au pli d'avant, gardé mot pour mot dans le dépôt.
@@ -630,7 +623,7 @@ test('une saison sans bataille se replie à l’identique du pli d’avant les b
         const cible = fronts[Math.floor(r() * fronts.length)].cle
         const x = territoire(cible)!
         const reponses = Array.from({ length: 10 }, () => [NIVEAUX[Math.floor(r() * 4)], r() < 0.7] as [Niveau, boolean])
-        assauts.push(assaut(`p${Math.floor(r() * 8)}`, cible, t, reponses, { front: x.fronts[Math.floor(r() * x.fronts.length)], breche: r() < 0.15 }))
+        assauts.push(assaut(`p${Math.floor(r() * 8)}`, cible, t, reponses, { front: avecDesThemes(x)[Math.floor(r() * 3)], breche: r() < 0.15 }))
       }
     }
     for (const instant of [a(1, 23), a(2, 20), a(3, 12), a(6, 2), a(9, 23), FIN + JOUR]) {
@@ -998,88 +991,62 @@ test('le bonus d’une bataille se dit d’un seul endroit : « ×2 », « en do
   assert.equal(ceQuiManqueALaBataille({ justes: 28, objectif: 28, resistants: 3 }), null)
 })
 
-test('les fronts offerts aux assauts un jour : ceux du territoire et la surprise — le thème de la bataille, sur son lieu, n’est qu’une charge', () => {
-  const irlande = territoire('irlande')!.fronts
-  assert.deepEqual(frontsOfferts('irlande', null), [...irlande])
-  assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'asterix' }), [...irlande], 'la bataille d’ailleurs n’y est pas')
-  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }), [...irlande], 'son thème ne se joue qu’en charge')
-  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: irlande[0] }), irlande.slice(1), 'un front du territoire, ce jour-là, n’est plus qu’une charge')
-  assert.deepEqual(frontsOfferts('espagne', { territoire: 'irlande', sujet: territoire('espagne')!.fronts[0] }), [...territoire('espagne')!.fronts], 'ailleurs, le même thème reste un front')
-  // La surprise du jour en troisième ; le jour d'une bataille sur le même thème, elle n'est qu'une charge.
-  const paysBas = territoire('pays-bas')!.fronts
-  assert.deepEqual(frontsOfferts('pays-bas', null, 'dinosaures'), [...paysBas, 'dinosaures'])
-  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'dinosaures' }, 'dinosaures'), [...paysBas])
-  assert.deepEqual(frontsOfferts('pays-bas', { territoire: 'pays-bas', sujet: 'asterix' }, 'dinosaures'), [...paysBas, 'dinosaures'])
+test('les fronts offerts aux assauts un jour : son pays et les deux du jour — le thème de la bataille, sur son lieu, n’est qu’une charge', () => {
+  const duJour = [frontDeCategorie('Histoire'), 'dinosaures']
+  assert.deepEqual(frontsOfferts('irlande', null, duJour), ['irlande', ...duJour])
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'espagne', sujet: 'dinosaures' }, duJour), ['irlande', ...duJour], 'la bataille d’ailleurs n’y change rien')
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'asterix' }, duJour), ['irlande', ...duJour], 'son thème ne se joue qu’en charge')
+  assert.deepEqual(frontsOfferts('irlande', { territoire: 'irlande', sujet: 'dinosaures' }, duJour), ['irlande', duJour[0]], 'un thème du jour, ce jour-là, n’est qu’une charge')
+  assert.deepEqual(frontsOfferts(VAISSEAU, null), ['astronomie', 'star-wars', 'stargate'])
+  assert.deepEqual(frontsOfferts('irlande', null), ['irlande'], 'la saison close : son pays seul')
 })
 
-test('le thème surprise du jour : tiré au sort, le même pour tous, trois différents chaque jour, jamais deux fois la saison', () => {
+test('les fronts du jour : une catégorie et un thème par pays, les mêmes pour tous, retirés chaque jour', () => {
   const s = { id: 'noel-2026', debut: DEBUT }
   const jours = Array.from({ length: 16 }, (_, i) => jourDe(a(i + 1, 12)))
-  assert.deepEqual(TERRITOIRES_A_SURPRISE, ['pays-bas', 'amerique-du-sud', 'inde'], 'les trois territoires sans thème natif')
-  // Déterministe : la même saison, le même jour, le même territoire donnent le même thème.
-  assert.equal(surpriseDuJour(s, jours[3], 'inde'), surpriseDuJour({ ...s }, jours[3], 'inde'))
-  const tires = jours.flatMap(j => TERRITOIRES_A_SURPRISE.map(cle => surpriseDuJour(s, j, cle)!))
-  for (let i = 0; i < 16; i++) assert.equal(new Set(tires.slice(3 * i, 3 * i + 3)).size, 3, `jour ${i + 1} : trois thèmes différents`)
-  assert.ok(CANDIDATS_DE_LA_SURPRISE.length >= 48, `${CANDIDATS_DE_LA_SURPRISE.length} candidats : de quoi ne rien redire en seize jours`)
-  assert.equal(new Set(tires).size, 48, 'aucun thème deux fois dans une saison de seize jours')
-  // Jamais un pays, une fête, un front fixe de la carte, ni un écarté.
-  const fixes = new Set(TERRITOIRES.flatMap(x => x.fronts))
+  const pays = TERRITOIRES.filter(x => x.cle !== VAISSEAU)
   const famille = new Map(SUJETS.map(x => [x.cle, x.famille]))
-  for (const t of tires) {
-    assert.ok(!['pays', 'fete', 'rubrique'].includes(famille.get(t)!), `${t} : ni pays ni fête`)
-    assert.ok(!fixes.has(t), `${t} : pas un front fixe`)
-    assert.ok(!(t in ECARTES_DE_LA_SURPRISE), `${t} : pas un écarté`)
+  const tirage = jours.map(j => new Map(pays.map(x => [x.cle, frontsDuJour(s, j, x.cle)])))
+  for (const [i, duJour] of tirage.entries()) {
+    for (const x of pays) {
+      const [c, t] = duJour.get(x.cle)!
+      assert.ok(categorieDuFront(c), `${x.cle}, jour ${i + 1} : ${c} est une catégorie`)
+      assert.ok(FAMILLES_DU_TIRAGE.includes(famille.get(t)!), `${t} : ni un pays ni une rubrique`)
+      assert.ok(themesDuTirage(x.anneau).includes(t), `${t} tient l’anneau ${x.anneau}`)
+    }
+    assert.equal(new Set([...duJour.values()].map(f => f[1])).size, pays.length, `jour ${i + 1} : jamais deux pays sur le même thème`)
+    assert.equal(new Set([...duJour.values()].map(f => f[0])).size, 12, `jour ${i + 1} : les douze catégories sont quelque part`)
   }
-  // Une autre saison tire autrement.
-  assert.notDeepEqual(jours.map(j => surpriseDuJour({ id: 'paques-2027', debut: DEBUT }, j, 'inde')), jours.map(j => surpriseDuJour(s, j, 'inde')))
-  // Null pour un territoire à trois fronts, pour le vaisseau, et la veille de la saison.
-  assert.equal(surpriseDuJour(s, jours[0], 'irlande'), null)
-  assert.equal(surpriseDuJour(s, jours[0], VAISSEAU), null)
-  assert.equal(surpriseDuJour(s, jourDe(a(0, 12)), 'inde'), null)
-  // Une période de seize jours : le même thème toute la saison — la seule constante à changer pour le fixer.
-  assert.equal(new Set(jours.map(j => surpriseDuJour(s, j, 'inde', CANDIDATS_DE_LA_SURPRISE, 16))).size, 1)
-  assert.equal(JOURS_D_UNE_SURPRISE, 1)
+  for (const x of pays) {
+    assert.equal(new Set(tirage.map(d => d.get(x.cle)![1])).size, 16, `${x.cle} : jamais deux fois le même thème de la saison`)
+    assert.equal(new Set(tirage.slice(0, 12).map(d => d.get(x.cle)![0])).size, 12, `${x.cle} : les douze catégories avant d’en revoir une`)
+  }
+  // Une autre saison tire autrement ; revenue, la première tire comme avant, dans n'importe quel ordre de lecture.
+  const autre = { id: 'paques-2027', debut: DEBUT }
+  assert.notDeepEqual(jours.map(j => frontsDuJour(autre, j, 'inde')), jours.map(j => frontsDuJour(s, j, 'inde')))
+  assert.deepEqual([9, 2, 15].map(i => frontsDuJour(s, jours[i], 'inde')), [9, 2, 15].map(i => tirage[i].get('inde')))
+  // Rien pour le vaisseau-mère, ni la veille de la saison.
+  assert.deepEqual(frontsDuJour(s, jours[0], VAISSEAU), [])
+  assert.deepEqual(frontsDuJour(s, jourDe(a(0, 12)), 'inde'), [])
+  // Une longue saison épuise la liste d'un pays et la reprend, sans casser.
+  assert.equal(frontsDuJour(s, jourDe(a(150, 12)), 'inde').length, 2)
 })
 
-test('la base livrée : chaque candidat de la surprise tient quatre fois le mélange de chacun de ses anneaux', () => {
-  const parSujet = new Map<string, Map<Niveau, number>>()
-  for (const q of lireLaBase().questions) {
-    const niveau = niveauDeQuestion(q.meta.difficulte)
-    for (const x of sujetsDe(q.meta)) {
-      const n = parSujet.get(x) ?? new Map<Niveau, number>()
-      n.set(niveau, (n.get(niveau) ?? 0) + 1)
-      parSujet.set(x, n)
-    }
-  }
-  const anneaux = [...new Set(TERRITOIRES_A_SURPRISE.map(cle => territoire(cle)!.anneau))]
-  assert.deepEqual(anneaux.sort(), [1, 3, 4])
-  for (const c of CANDIDATS_DE_LA_SURPRISE) {
-    for (const anneau of anneaux) {
-      for (const [niveau, k] of Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]) {
-        const tenues = parSujet.get(c)?.get(niveau) ?? 0
-        assert.ok(tenues >= 4 * k, `${c} : ${tenues} questions ${niveau}, il en faut ${4 * k} à l’anneau ${anneau} — à écarter, avec sa raison`)
-      }
-    }
-  }
-  // Les écartés ne le tiennent pas : sinon, qu'ils reviennent.
-  for (const e of Object.keys(ECARTES_DE_LA_SURPRISE)) {
-    const tient = anneaux.every(anneau => (Object.entries(regleDeLAnneau(anneau).melange) as [Niveau, number][]).every(([niveau, k]) => (parSujet.get(e)?.get(niveau) ?? 0) >= 4 * k))
-    assert.ok(!tient, `${e} tient la surprise : il n'a plus à être écarté`)
-  }
+test('le nom d’un front : une catégorie se dit telle quelle, un sujet par son nom', () => {
+  assert.equal(nomDuFront(frontDeCategorie('Cinéma & séries')), 'Cinéma & séries')
+  assert.equal(nomDuFront('harry-potter'), SUJETS.find(x => x.cle === 'harry-potter')!.nom)
+  assert.equal(categorieDuFront('harry-potter'), null)
+  assert.equal(categorieDuFront('categorie:Rien'), null)
+  assert.ok(SUJETS.every(x => !x.cle.includes(':')), 'aucun sujet ne se confond avec une catégorie')
 })
 
-test('la fiche range la surprise du jour : en troisième, une fois le jour d’une bataille sur elle, celle d’hier en grand si l’assaut y est laissé', () => {
-  const paysBas = ['pays-bas', 'cadeaux']
-  // Trois fronts à la même taille, la surprise en troisième.
-  assert.deepEqual(frontsDeLaFiche(paysBas, null, null, 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
-  // Le jour d'une bataille chez lui : sa charge en grand, les trois autres serrés.
-  assert.deepEqual(frontsDeLaFiche(paysBas, 'asterix', null, 'dinosaures'), { tete: 'asterix', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
-  // La bataille sur le thème même de la surprise : il n'y paraît qu'une fois, en charge.
-  assert.deepEqual(frontsDeLaFiche(paysBas, 'dinosaures', null, 'dinosaures'), { tete: 'dinosaures', autres: ['pays-bas', 'cadeaux'] })
-  // L'assaut laissé sur la surprise d'hier : elle en grand, la surprise du jour à côté.
-  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'aviation', 'dinosaures'), { tete: 'aviation', autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
-  // Laissé sur la surprise du jour : rien ne change.
-  assert.deepEqual(frontsDeLaFiche(paysBas, null, 'dinosaures', 'dinosaures'), { tete: null, autres: ['pays-bas', 'cadeaux', 'dinosaures'] })
+test('la fiche range les fronts du jour : après le pays, une fois le jour d’une bataille sur l’un d’eux, celui d’hier en grand si l’assaut y est laissé', () => {
+  const [c, t] = [frontDeCategorie('Sport'), 'dinosaures']
+  assert.deepEqual(frontsDeLaFiche(['pays-bas'], null, null, [c, t]), { tete: null, autres: ['pays-bas', c, t] })
+  assert.deepEqual(frontsDeLaFiche(['pays-bas'], 'asterix', null, [c, t]), { tete: 'asterix', autres: ['pays-bas', c, t] })
+  assert.deepEqual(frontsDeLaFiche(['pays-bas'], t, null, [c, t]), { tete: t, autres: ['pays-bas', c] })
+  assert.deepEqual(frontsDeLaFiche(['pays-bas'], null, 'aviation', [c, t]), { tete: 'aviation', autres: ['pays-bas', c, t] })
+  assert.deepEqual(frontsDeLaFiche(['pays-bas'], null, c, [c, t]), { tete: null, autres: ['pays-bas', c, t] })
 })
 
 test('la bataille tirée au sort : semée par la saison et le jour, reconnue sans colonne, jamais l’ouverture', () => {

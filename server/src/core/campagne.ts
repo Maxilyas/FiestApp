@@ -284,7 +284,7 @@ import {
   type ReponseDuSujet,
   type SentierDeSujet,
 } from '../../../shared/sentiersDeSujets'
-import { CHANCE_DE_BRECHE, ECHELLE_DE_LA_CHARGE, QUESTIONS_D_UNE_CHARGE, VIES_D_UNE_CHARGE, territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
+import { categorieDuFront, CHANCE_DE_BRECHE, ECHELLE_DE_LA_CHARGE, QUESTIONS_D_UNE_CHARGE, VIES_D_UNE_CHARGE, territoire as territoireDeLInvasion, type Anneau, type AssautVu, type ReponseDAssaut } from '../../../shared/invasion'
 import { JOURS_DU_QG, jourDeLInstant, joursDesMinuits, minuitDe, minuitsDeParis } from '../../../shared/qg'
 import { DUELS_EN_ATTENTE_MONTRES, LIGNES_DU_CLASSEMENT_AU_QG, joueursParLigue, type JoueurDuDuel, type SuiviDesDuels } from '../../../shared/qgDuels'
 import { carteDeLaBaseEnTranches, questionsDeLaCampagneEnTranches, type BaseDeLaCampagneAuQg, type QuestionAuQg } from '../../../shared/qgContenu'
@@ -7467,6 +7467,9 @@ export class CampagneStore {
 
   /** Les questions qu'un sujet peut poser : la base jouable, sur lui. */
   private async jouablesDuSujet(cle: string): Promise<readonly QuestionDeLaBase[]> {
+    // Un front de l'Invasion peut être une catégorie entière (`frontDeCategorie`, le 23 décembre 2026).
+    const categorie = categorieDuFront(cle)
+    if (categorie) return this.deLaCategorie(await this.jouables(), categorie)
     return this.duSujet(await this.jouables(), cle)
   }
 
