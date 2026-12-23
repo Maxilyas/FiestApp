@@ -33,11 +33,13 @@ import {
   EMPRISE_PAR_ANNEAU,
   PRIX_D_UN_ASSAUT,
   CLES_DU_BUTIN,
-  CANDIDATS_DE_LA_SURPRISE,
   TERRITOIRES,
   etatDeLaSaison,
   rangementDeLInvasion,
-  surpriseDuJour,
+  categorieDuFront,
+  frontDeCategorie,
+  frontsDuJour,
+  themesDuTirage,
   type AssautLu,
   type AssautVu,
   type BatailleDeDemain,
@@ -93,10 +95,10 @@ function baseDeLInvasion({ surprises = false } = {}): BaseDeLaCampagne {
     ['disney', 64, i => [1, 3, 4, 5][i % 4], 'Musique'],
     ['pokemon', 35, i => (i < 10 ? 3 : 1), 'Jeux & pop culture'],
     ['star-wars', 60, i => (i % 2 ? 3 : 1), 'Sciences'],
-    // Les candidats du thème surprise, soixante-douze questions chacun — vingt-quatre faciles, vingt-quatre moyennes,
+    // Les thèmes du tirage du jour, soixante-douze questions chacun — vingt-quatre faciles, vingt-quatre moyennes,
     // douze difficiles, douze expertes : de quoi tenir un assaut de l'anneau 1, et une bataille tirée au sort — ;
     // seulement ceux qu'une étiquette suffit à nommer — une époque se lit à sa date —, filtrés plus bas.
-    ...(surprises ? CANDIDATS_DE_LA_SURPRISE.map((cle): Sujet => [cle, 72, i => [1, 1, 3, 3, 4, 5][i % 6], 'Culture générale']) : []),
+    ...(surprises ? themesDuTirage(4).filter(cle => !['asterix', 'harry-potter', 'disney', 'pokemon', 'star-wars'].includes(cle)).map((cle): Sujet => [cle, 72, i => [1, 1, 3, 3, 4, 5][i % 6], 'Culture générale']) : []),
   ]
   const questions = sujets.flatMap(([pays, combien, difficulte, categorie], p) =>
     Array.from({ length: combien }, (_, i) => {
@@ -127,7 +129,7 @@ function baseDeLInvasion({ surprises = false } = {}): BaseDeLaCampagne {
         aRelire: [],
       })
       if ('refus' in lu) {
-        // Un candidat de la surprise que son étiquette ne nomme pas (une époque, un thème de sous-thèmes) n'entre pas.
+        // Un thème du tirage que son étiquette ne nomme pas (une époque, un thème de sous-thèmes) n'entre pas.
         if (categorie === 'Culture générale') return []
         throw new Error(`baseDeLInvasion : ${lu.refus}`)
       }
@@ -228,7 +230,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
 
     // Un territoire qui n'est pas au front, un front qui n'est pas le sien : refusés.
     assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'canada', front: 'canada' }, lea)).corps.error, /pas encore au front/)
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'halloween' }, lea)).corps.error, /pas sur ce territoire/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'royaume-uni', front: 'halloween' }, lea)).corps.error, /pas proposé ici aujourd’hui/)
 
     // Léa mène un assaut sur l'Irlande, une faute : la barre baisse à chaque bonne réponse.
     const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, lea)
@@ -267,7 +269,7 @@ test('une saison de l’Invasion, de sa programmation à sa plaque', async () =>
     assert.equal(irlande.libere?.par, 2)
     assert.equal(territoireDe(liberee, 'canada').auFront, true)
     assert.equal(liberee.liberes, 1)
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'halloween' }, nina)).corps.error, /déjà libre/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: 'irlande' }, nina)).corps.error, /déjà libre/)
 
     // Son tableau d'honneur : Léa y a repris le plus — ses bonnes réponses et son assaut réussi —, Nina le reste ; « leurs
     // noms restent sur la carte » se promettait sans qu'un seul n'y reste.
@@ -828,8 +830,8 @@ test('la bataille du jour : la voix de la veille, figée à minuit, sa charge su
     const jour1 = await vue(lea)
     assert.deepEqual(jour1.bataille && { ou: jour1.bataille.territoire, sujet: jour1.bataille.sujet, general: jour1.bataille.general, objectif: jour1.bataille.objectif }, { ou: 'italie', sujet: 'harry-potter', general: null, objectif: 3 * OBJECTIF_PAR_TETE[1] })
     // Son thème n'est pas un front d'assaut, ni sur l'Italie ni ailleurs : il ne se joue qu'en charge, sur l'Italie.
-    assert.match((await lancer(lea, 'irlande', 'harry-potter')).corps.error!, /pas sur ce territoire/)
-    assert.match((await lancer(lea, 'italie', 'harry-potter')).corps.error!, /pas sur ce territoire/)
+    assert.match((await lancer(lea, 'irlande', 'harry-potter')).corps.error!, /pas proposé ici aujourd’hui/)
+    assert.match((await lancer(lea, 'italie', 'harry-potter')).corps.error!, /pas proposé ici aujourd’hui/)
     assert.match((await charger(lea, 'irlande')).corps.error!, /se livre ailleurs/)
     assert.deepEqual(jour1.charge, { etat: 'a-mener', justes: 0 }, 'ouverte à qui n’a mené aucun assaut')
     const depart = await charger(lea, 'italie')
@@ -899,8 +901,8 @@ test('la bataille du jour : la voix de la veille, figée à minuit, sa charge su
     assert.ok(!apres.admis.includes('asterix'), 'joué aujourd’hui, Astérix ne se propose plus de la saison')
     assert.equal((await vue(lea)).bataille?.sujet, 'asterix')
     // La charge du jour : sur l'Irlande ce jour-là ; plus sur l'Italie, ni ailleurs — et son thème n'y est pas un front.
-    assert.match((await lancer(lea, 'italie', 'harry-potter')).corps.error!, /pas sur ce territoire/)
-    assert.match((await lancer(lea, 'irlande', 'asterix')).corps.error!, /pas sur ce territoire/)
+    assert.match((await lancer(lea, 'italie', 'harry-potter')).corps.error!, /pas proposé ici aujourd’hui/)
+    assert.match((await lancer(lea, 'irlande', 'asterix')).corps.error!, /pas proposé ici aujourd’hui/)
     assert.match((await charger(lea, 'italie')).corps.error!, /se livre ailleurs/)
     const deLaVeille = await charger(lea, 'irlande')
     assert.equal(deLaVeille.status, 200, 'la charge d’hier menée, celle d’aujourd’hui reste à mener')
@@ -1081,7 +1083,7 @@ test('la carte gardée ne traverse pas minuit : la bataille d’hier se dénoue,
     const apresMinuit = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps.bataille
     assert.deepEqual(apresMinuit && { jour: apresMinuit.jour, tiree: apresMinuit.tiree }, { jour: '2026-12-20', tiree: true })
     assert.notEqual(apresMinuit!.sujet, 'asterix')
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, lea)).corps.error, /pas sur ce territoire/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'italie', front: 'asterix' }, lea)).corps.error, /pas proposé ici aujourd’hui/)
     const chronique = (await lire<ChroniqueDeLaSaison>(banc, '/api/campagne/invasion/chronique', lea)).corps
     assert.ok(chronique.evenements.some(e => e.sorte === 'bataille-tenue' && e.territoire === 'italie'))
   } finally {
@@ -1242,28 +1244,28 @@ test('la brèche d’un front parti ne se dit plus : la fiche n’en choisit jam
     const admin = await connexionAnimateur(banc.url)
     const ben = await inscrireProfil(banc.url, 'ben', 'Ben', '🐻')
     const saison = (await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)).corps.saisons[0]
-    // Le front qui part : la surprise du jour des Pays-Bas, que minuit change. Depuis la charge (le 14 décembre 2026),
+    // Le front qui part : le thème du jour des Pays-Bas, que minuit change. Depuis la charge (le 14 décembre 2026),
     // le thème de la bataille n'est plus un front d'assaut, et ne voit plus de brèche s'ouvrir.
-    const surprise = (n: number) => surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')
-    const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(surprise(j)!))!
-    const front = surprise(n)!
+    const theme = (n: number) => frontsDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')[1]
+    const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(theme(j)))!
+    const front = theme(n)
     // Le soir de ce jour-là, Ben y réussit son assaut, au bon tirage : une brèche de vingt-quatre heures sur ce front.
     horloge.t = a(n, 20)
     const assautDeBen = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, ben)
     await brechesTirees(true, () => jouer(banc, ben, assautDeBen.corps))
     const paysBas = async () => territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', ben)).corps, 'pays-bas')
-    assert.deepEqual((await paysBas()).breches.map(b => b.front), [front], 'le jour même, la brèche est sur un front offert')
-    // Le lendemain matin, la brèche court encore, mais la surprise a changé, son front avec : la vue ne la taisait pas, et
+    assert.deepEqual((await paysBas()).breches.map(b => [b.front, b.jusqua]), [[front, a(n + 1, 0)]], 'le jour même, sur un front du jour : elle se dit jusqu’à minuit, pas vingt-quatre heures')
+    // Le lendemain matin, la brèche court encore au pli, mais le thème du jour a changé : la vue ne la taisait pas, et
     // la fiche la choisissait d'office — « Lancer l'assaut » répondait « Ce front n'est pas sur ce territoire ».
     horloge.t = a(n + 1, 9)
     assert.deepEqual((await paysBas()).breches, [])
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, ben)).corps.error, /pas sur ce territoire/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, ben)).corps.error, /pas proposé ici aujourd’hui/)
   } finally {
     await banc.close()
   }
 })
 
-test('le thème surprise du jour : la vue le porte, un assaut s’y lance et paie, passé minuit il se refuse — l’assaut laissé se reprend', async () => {
+test('les fronts du jour : la vue les porte, un assaut s’y lance, sur la catégorie comme sur le thème, et paie, passé minuit il se refuse — l’assaut laissé se reprend', async () => {
   const base = baseDeLInvasion({ surprises: true })
   const tenus = new Set(base.questions.filter(q => q.meta.categorie === 'Culture générale').map(q => q.meta.etiquettes[0]))
   const horloge = { t: VEILLE }
@@ -1273,16 +1275,16 @@ test('le thème surprise du jour : la vue le porte, un assaut s’y lance et pai
     const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
     const programme = await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)
     const saison = programme.corps.saisons[0]
-    // Le premier jour où la surprise des Pays-Bas est un thème que la base d'essai tient, et le lendemain.
-    const surprise = (n: number) => surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')
-    const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(surprise(j)!))!
-    assert.ok(n, 'un jour à surprise jouable dans la saison d’essai')
-    const front = surprise(n)!
+    // Le premier jour où le thème des Pays-Bas en est un que la base d'essai tient, et le lendemain.
+    const theme = (n: number) => frontsDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'pays-bas')[1]
+    const n = Array.from({ length: 15 }, (_, i) => i + 1).find(j => tenus.has(theme(j)))!
+    assert.ok(n, 'un jour à thème jouable dans la saison d’essai')
+    const front = theme(n)
     horloge.t = a(n, 9)
     const vue = (await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps
-    assert.equal(territoireDe(vue, 'pays-bas').surprise, front, 'la vue la porte, tirée à l’horloge du serveur')
-    assert.equal(territoireDe(vue, 'irlande').surprise, null, 'un territoire à trois fronts n’en a pas')
-    assert.equal(territoireDe(vue, 'inde').surprise, surprise(n) === null ? null : surpriseDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), 'inde'))
+    const duJour = (cle: string) => frontsDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(n, 12)), cle)
+    for (const x of vue.territoires) assert.deepEqual(x.duJour, duJour(x.cle), `${x.cle} : ses fronts, tirés à l’horloge du serveur`)
+    assert.ok(categorieDuFront(territoireDe(vue, 'pays-bas').duJour[0]))
     // Un assaut s'y lance, à la règle de l'anneau, et paie comme un autre front.
     const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)
     assert.equal(depart.status, 200, JSON.stringify(depart.corps))
@@ -1292,15 +1294,45 @@ test('le thème surprise du jour : la vue le porte, un assaut s’y lance et pai
     const laisse = (await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps
     const q = laisse.question!
     await poster(banc, `/api/campagne/invasion/assaut/${laisse.id}/reponse`, { index: q.index, choix: q.reponses.findIndex(r => r.startsWith('Bonne')) }, lea)
-    // Passé minuit, la surprise d'hier n'est plus un front : l'assaut laissé dessus se reprend, un neuf se refuse.
+    // Passé minuit, le thème d'hier n'est plus un front : l'assaut laissé dessus se reprend, un neuf se refuse.
     horloge.t = a(n + 1, 9)
-    assert.notEqual(surprise(n + 1), front)
-    assert.equal(territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'pays-bas').surprise, surprise(n + 1))
+    assert.notEqual(theme(n + 1), front)
+    assert.equal(territoireDe((await lire<VueDeLInvasion>(banc, '/api/campagne/invasion', lea)).corps, 'pays-bas').duJour[1], theme(n + 1))
     const repris = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)
     assert.equal(repris.status, 200, JSON.stringify(repris.corps))
     assert.equal(repris.corps.id, laisse.id, 'l’assaut laissé se reprend')
     await jouer(banc, lea, repris.corps)
-    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps.error, /pas sur ce territoire/)
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'pays-bas', front }, lea)).corps.error, /pas proposé ici aujourd’hui/)
+  } finally {
+    await banc.close()
+  }
+})
+
+test('un assaut sur la catégorie du jour ne pose que ses questions, et ouvre une brèche jusqu’à minuit', async () => {
+  const horloge = { t: VEILLE }
+  const banc = await demarrer({ baseDeLaCampagne: baseDeLInvasion(), horlogeDuJour: () => ++horloge.t })
+  try {
+    const admin = await connexionAnimateur(banc.url)
+    const lea = await inscrireProfil(banc.url, 'lea', 'Léa', '🦊')
+    const saison = (await poster<PageDeLInvasionAuQg>(banc, '/api/admin/invasion', { jour: '2026-12-19', jours: 16, emprise: { 1: 300 } }, admin)).corps.saisons[0]
+    // La base d'essai tient la Géographie : le jour où elle tombe à l'Irlande — chaque pays voit les douze catégories.
+    const front = frontDeCategorie('Géographie')
+    const n = Array.from({ length: 12 }, (_, i) => i + 1).find(j => frontsDuJour({ id: saison.id, debut: a(1, 0) }, jourDe(a(j, 12)), 'irlande')[0] === front)!
+    horloge.t = a(n, 9)
+    const depart = await poster<AssautVu>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front }, lea)
+    assert.equal(depart.status, 200, JSON.stringify(depart.corps))
+    assert.equal(depart.corps.front, front)
+    const base = new Database(banc.quizDbUrl.replace(/^file:/, ''))
+    const questions = JSON.parse(String((base.prepare('SELECT questions FROM campagne_series WHERE id = ?').get(depart.corps.id) as { questions: string }).questions)) as { categorie: string }[]
+    base.close()
+    assert.equal(questions.length, 10)
+    assert.ok(questions.every(q => q.categorie === 'Géographie'), 'la catégorie, rien d’autre')
+    const { derniere } = await brechesTirees(true, () => jouer(banc, lea, depart.corps))
+    assert.equal(derniere.assaut.breche, true)
+    assert.deepEqual(derniere.territoire!.breches.map(b => [b.front, b.jusqua]), [[front, a(n + 1, 0)]])
+    // Une catégorie qui n'est pas celle du jour se refuse.
+    const autre = frontDeCategorie('Sport')
+    assert.match((await poster<{ error: string }>(banc, '/api/campagne/invasion/assaut', { territoire: 'irlande', front: autre }, lea)).corps.error, /pas proposé ici aujourd’hui/)
   } finally {
     await banc.close()
   }

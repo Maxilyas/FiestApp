@@ -46,6 +46,7 @@ import { TutorielDeLInvasion } from './TutorielDeLInvasion'
 import { useModale } from '../modale'
 import { RevoirLArrivee } from '../components/RevoirLArrivee'
 import { iconeDuSujet } from '../iconeDuSujet'
+import { EMBLEME } from '../components/Ecusson'
 import { PAGE_DE_L_INVASION } from '../../../shared/depart'
 import { rareEnCampagne, reactionDuSolo } from '../../../shared/niche'
 import { partsDeLXp } from '../../../shared/gains'
@@ -76,9 +77,11 @@ import {
   VAISSEAU,
   VAISSEAU_A,
   bonusDit,
+  categorieDuFront,
   ceQuiManqueALaBataille,
   frontsDeLaFiche,
   minuitApres,
+  nomDuFront,
   recalageDeLAssaut,
   vueApresLaFin,
   regleDeLAnneau,
@@ -145,7 +148,8 @@ const dansUnePhrase = (nom: string) => nom.charAt(0).toLowerCase() + nom.slice(1
 /** Et en tête de phrase : « La Grèce et le Canada ». */
 const enCapitale = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 const nomDe = (cle: string) => territoire(cle)?.nom ?? cle
-const nomDuFront = (front: string) => sujetParCle(front)?.nom ?? front
+/** Un front au milieu d'une phrase : « la Grèce », « l'hiver », « la catégorie Histoire ». */
+const frontDansUnePhrase = (front: string) => (categorieDuFront(front) ? `la catégorie ${nomDuFront(front)}` : dansUnePhrase(nomDuFront(front)))
 /**
  * Serré sur la rangée d’un jour de bataille, un front se dit sans son article : la place tient sept lettres, et
  * « Les inventions » y devenait « Les in… », « Le Nouvel An » « Le N… ».
@@ -178,6 +182,8 @@ function heureDe(instant: number): string {
 
 /** « jusqu'à 21 h », « jusqu'à demain 9 h » : lu à l'heure du serveur que la vue porte (invariant 6). */
 function jusquaLHeure(instant: number, maintenant: number): string {
+  // Une brèche sur un thème du jour part avec lui : « jusqu'à demain 0 h » ne se lisait pas.
+  if (instant === minuitApres(maintenant)) return 'jusqu’à minuit'
   return jourDe(instant) === jourDe(maintenant) ? `jusqu’à ${heureDe(instant)}` : `jusqu’à demain ${heureDe(instant)}`
 }
 
@@ -424,7 +430,7 @@ export function PageDeLInvasion() {
     // rendue par le retour du navigateur depuis son cache — « Renfort aux missions » mène à l'accueil, et le retour la
     // rendait telle quelle, sans le renfort que ses missions venaient de gagner. Elle ne se relisait qu'à l'ouverture et
     // après un geste : restée ouverte d'un jour à l'autre, elle montrait au matin la bataille d'hier à mener, ses
-    // assauts faits, la surprise d'hier, et chaque geste se faisait refuser. Pas plus d'une fois en quinze secondes :
+    // assauts faits, les fronts d'hier, et chaque geste se faisait refuser. Pas plus d'une fois en quinze secondes :
     // passer d'une application à l'autre ne la relit pas à chaque fois.
     const auRetour = () => {
       if (document.visibilityState === 'visible' && performance.now() - lueLe.current > RELUE_AU_PLUS_TOUTES_LES_MS) reprendre()
@@ -2176,6 +2182,8 @@ function JaugeDEmprise({ t, titre, avant }: { t: TerritoireVu; titre: string; av
 
 /** L'icône d'un front, celle de son sujet — la série et les parcours de thème la montrent déjà : un drapeau, un ballon. */
 const iconeDuFront = (front: string): IconName => {
+  const c = categorieDuFront(front)
+  if (c) return EMBLEME[c]
   const s = sujetParCle(front)
   return s ? iconeDuSujet(s) : 'flag'
 }
@@ -2190,7 +2198,7 @@ type PropsDeLaFiche = { vue: VueDeLInvasion; cle: string; busy: boolean; erreur:
  * dans un petit bouton "i" […] favoriser l'esthétique et la compréhension
  * rapide visuel car en général trop de texte et les gens ne lisent pas ») : à
  * l'œil, sa figure et son nom, l'emprise en une barre, ce qui la porte en
- * pastilles, ses deux ou trois fronts et « Lancer l'assaut » — la fiche d'avant les
+ * pastilles, ses trois fronts et « Lancer l'assaut » — la fiche d'avant les
  * passait sous le bouton collé, en 360 × 640. Le reste — les règles,
  * ce qu'elle ouvre, qui le repousse — derrière le « i ». Libre,
  * qui l'a libéré et son tableau d'honneur.
@@ -2291,7 +2299,7 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
   const charge = bataille ? vue.charge : null
   const menee = charge?.etat === 'menee'
   // Un assaut laissé sur un front parti se pose en grand lui aussi (`frontsDeLaFiche`).
-  const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null, t.surprise)
+  const { tete, autres } = frontsDeLaFiche(x.fronts, bataille?.sujet ?? null, ici?.front ?? null, t.duJour)
   // L'assaut laissé ici reprend son front ; sinon la charge qui reste à mener, ou le front d'une brèche ouverte, qui double
   // tout ; sa charge menée, un front d'assaut. Il survit aux détails.
   // Jamais un front que la fiche n'offre pas : la vue ne dit que les brèches des fronts du jour, et la fiche ne choisit
@@ -2353,21 +2361,22 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
       <PastillesDuTerritoire vue={vue} t={t} onInfos={() => onInfos(true)} />
       {x.bastion && <LigneDeLEscouade t={t} moi={vue.moi} maintenant={vue.maintenant} onInfos={() => onInfos(true)} />}
       <fieldset className={'inv-choix' + (bataille ? ' inv-choix-bataille' : '')}>
-        <legend className="label">Choisis ton front</legend>
+        <legend className="label">
+          Choisis ton front
+          {/* Dit une fois pour les deux : une pastille par front redisait la même chose sur chaque ligne. */}
+          {t.duJour.length > 0 && <small className="inv-choix-du-jour"> · nouveaux thèmes à minuit</small>}
+        </legend>
         {(() => {
           const unFront = (f: string, serre: boolean) => {
             const b = t.breches.find(y => y.front === f)
             const deBataille = bataille?.sujet === f
             // Sa charge menée, son front le dit et ne se choisit plus : un front d'assaut l'est d'office.
             const verrouille = (!!ici && ici.front !== f) || (deBataille && menee && !ici)
-            // La surprise du jour, sous son vrai nom, sa pastille « Surprise » : le dé dit qu'elle est tirée au sort.
-            const deSurprise = t.surprise === f && !deBataille
             return (
               <label key={f} className={'inv-choix-front' + (front === f ? ' choisi' : '') + (verrouille ? ' verrouille' : '') + (serre ? ' serre' : '') + (deBataille ? ' de-bataille' : '')}>
                 <input className="inv-choix-radio" type="radio" name="front" value={f} checked={front === f} disabled={verrouille} onChange={() => setFront(f)} />
                 <span className="inv-choix-icone" aria-hidden="true">
-                  {/* Serrée, la surprise prend le dé pour icône : une pastille de plus ne lui laissait qu'une lettre. */}
-                  <Icon name={deSurprise && serre ? 'dice' : iconeDuFront(f)} />
+                  <Icon name={iconeDuFront(f)} />
                 </span>
                 {/* Serré, le front d'un pays se dit court (« Chine »), un thème sans son article (`nomSerre`). */}
                 <b className="inv-choix-nom">
@@ -2390,16 +2399,6 @@ function CorpsDuTerritoire({ vue, cle, busy, erreur, onLancer, infos, onInfos }:
                     <span className="sr-only">, la charge de la bataille du jour : sa difficulté monte, trois vies</span>
                   </span>
                 )}
-                {deSurprise &&
-                  (serre ? (
-                    <span className="sr-only">, surprise : un thème tiré au sort, qui change à minuit</span>
-                  ) : (
-                    <span className="inv-pastille">
-                      <Icon name="dice" />
-                      Surprise
-                      <span className="sr-only">, un thème tiré au sort, qui change à minuit</span>
-                    </span>
-                  ))}
                 {ici?.front === f && !deBataille && (
                   <span className="inv-pastille or">
                     <Icon name="play" />
@@ -2596,7 +2595,7 @@ function InfosDuTerritoire({ vue, t, onRetour }: { vue: VueDeLInvasion; t: Terri
     const manque = ceQuiManqueALaBataille(bataille)
     lignes.push({ icone: 'swords', or: true, texte: `Bataille : ${manque ? `${manque} avant minuit, et les charges tombent ${tombeAuBonus(bataille.bonus)}.` : `gagnée ! Les charges tombent ${tombeAuBonus(bataille.bonus)} à minuit.`}` })
   }
-  if (breche) lignes.push({ icone: 'zap', or: true, texte: `Brèche${breche.par ? ` de ${breche.par.prenom}` : ''} : ×2 sur ${dansUnePhrase(nomDuFront(breche.front))}, ${jusquaLHeure(breche.jusqua, vue.maintenant)}.` })
+  if (breche) lignes.push({ icone: 'zap', or: true, texte: `Brèche${breche.par ? ` de ${breche.par.prenom}` : ''} : ×2 sur ${frontDansUnePhrase(breche.front)}, ${jusquaLHeure(breche.jusqua, vue.maintenant)}.` })
   const manqueAuTir = RESISTANTS_DU_TIR_GROUPE - t.resistantsDuJour
   lignes.push({ icone: 'users', or: manqueAuTir <= 0, texte: manqueAuTir <= 0 ? 'Tir groupé : +25 % ici, pour tous, jusqu’à minuit.' : `Tir groupé : encore ${manqueAuTir} joueur${manqueAuTir > 1 ? 's' : ''} ici aujourd’hui, et c’est +25 % pour tous.` })
   if (ouvre.length > 0) lignes.push({ icone: 'flag', texte: `Une fois libre, ${enUneListe(ouvre.map(v => dansUnePhrase(nomDe(v))))} ${ouvre.length > 1 ? 'passent' : 'passe'} au front.` })
@@ -2866,7 +2865,7 @@ function FinDeLAssaut({
             {a.breche && !apres?.libere && (
               <p className="inv-fin-breche">
                 <Icon name="zap" />
-                {`Brèche ouverte : ${bonusDit(BRECHE)} pour tous, 24\u00a0h`}
+                {`Brèche ouverte : ${bonusDit(BRECHE)} pour tous, ${x?.fronts.includes(a.front) ? '24\u00a0h' : 'jusqu’à minuit'}`}
               </p>
             )}
           </>
