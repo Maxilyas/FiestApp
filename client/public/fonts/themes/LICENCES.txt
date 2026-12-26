@@ -78,10 +78,6 @@ Fredoka — fredoka.woff2
   Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
   SIL Open Font License, Version 1.1
 
-Italiana — italiana.woff2
-  Copyright (c) 2011 by Santiago Orozco (hi@typemade.mx) with reserved name Italiana
-  SIL Open Font License, Version 1.1
-
 Josefin Sans — josefin-sans.woff2
   Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
   SIL Open Font License, Version 1.1

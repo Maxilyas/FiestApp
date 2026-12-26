@@ -13,12 +13,31 @@
    écarte (`:where(:not(.carte-fond, .carte-fond *))`), et son décor reste
    nocturne sous tous les thèmes (`fonds.test.ts`). */
 
+/* Marcellus, et non plus Italiana, sa police jusqu'au 26 décembre 2026 : ses
+   traits fins se perdaient sur un téléphone — la barre du « + » disparue, il
+   se lisait « ı », le « × » « \ », le chrono « II9 » pour 119, et « M'habiller »
+   n'avait plus la jambe gauche de son M. Il lui manquait aussi « œ », « − » et
+   « € », pris à une autre police au milieu d'un mot. Marcellus garde l'allure
+   d'une lettre gravée, d'un trait qui se lit à seize pixels. */
 @font-face {
-  font-family: 'Italiana';
+  font-family: 'Marcellus';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/themes/italiana.woff2') format('woff2');
+  src: url('/fonts/themes/marcellus.woff2') format('woff2');
+}
+
+/* Ses chiffres seuls viennent de Cormorant : le zéro de Marcellus est un « O »
+   parfait — « 1O questions », un record de « O ». La page l'a déjà chargée
+   (`index.html`) ; `size-adjust` les remonte à la hauteur des capitales. */
+@font-face {
+  font-family: 'Chiffres du Kintsugi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-600.woff2') format('woff2');
+  unicode-range: U+30-39;
+  size-adjust: 110%;
 }
 
 :root[data-theme='kintsugi'] {
@@ -61,9 +80,11 @@
 }
 
 :root[data-theme='kintsugi'] {
-  --serif: Italiana, Didot, Georgia, serif;
+  --serif: 'Chiffres du Kintsugi', Marcellus, Didot, Georgia, serif;
   --radius: 10px;
   font-synthesis: none;
+  /* Cormorant écrit ses chiffres à l'ancienne (règle `css.md`) : son « 1 » y est un petit « I ». */
+  font-variant-numeric: lining-nums;
 }
 
 :root[data-theme='kintsugi'] body {
@@ -137,9 +158,8 @@
 
 :root[data-theme='kintsugi'] .quiz-question {
   font-weight: 400;
-  font-size: 31px;
-  line-height: 1.16;
-  letter-spacing: .01em;
+  font-size: 29px;
+  line-height: 1.18;
 }
 
 :root[data-theme='kintsugi'] .timer-track {
@@ -156,10 +176,12 @@
   color: #e0b54a;
 }
 
+/* Le « +200 » d'une bonne réponse : l'or part de celui du thème, pas du brun
+   doré des jauges — il tombait sur le « + », le signe le plus mince. */
 :root[data-theme='kintsugi'] .result-banner .big,
 :root[data-theme='kintsugi'] .fin-xp {
   font-weight: 400;
-  background: linear-gradient(100deg, #a07b22, #f0cc6a 50%, #a07b22);
+  background: linear-gradient(100deg, #d4a73a, #f0cc6a 50%, #d4a73a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -169,7 +191,7 @@
 :root[data-theme='kintsugi'] h2,
 :root[data-theme='kintsugi'] h3 {
   font-weight: 400;
-  letter-spacing: .03em;
+  letter-spacing: .01em;
 }
 
 :root[data-theme='kintsugi'] .label {

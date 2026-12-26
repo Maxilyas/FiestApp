@@ -83,8 +83,8 @@ paths:
   dont le `color-scheme` que dit `clair`, ses `@keyframes` préfixées de sa
   clé, un bloc `prefers-reduced-motion` s'il anime), ses polices dans
   `client/public/fonts/themes` et leur ligne dans `LICENCES.txt` — aucune
-  autre adresse : `design.test.ts` n'admet que ses polices et les décors
-  sous empreinte —, son aperçu (`scripts/apercus-themes.ts <clé>`), et sa
+  autre adresse : `design.test.ts` n'admet que ses polices, la Cormorant de
+  la page et les décors sous empreinte —, son aperçu (`scripts/apercus-themes.ts <clé>`), et sa
   plaque de nom : sa règle de couleurs dans `styles.css` (`.plaque-<clé>`,
   plus bas), son dessin dans `EMBLEMES` (`scripts/emblemes-des-plaques.ts`,
   puis `--ecrire`) ; `plaques.test.ts` réclame l'un et l'autre. Et sa marche
@@ -108,6 +108,18 @@ paths:
   le `scaleY` de l'urgence en épaississait le haut et le bas, pas les côtés ;
   le trait de ses secondes, s'il en pose un, reste le sien — celui de
   l'urgence est plus faible (`cabinet-ecran.test.ts` relit chaque feuille).
+- **La police d'un thème se juge à ses signes et à ses chiffres, sur un
+  téléphone** — pas à ses lettres en grand. Le Kintsugi s'écrivait en
+  Italiana jusqu'au 26 décembre 2026 (« la typographie est difficile à lire,
+  notamment un "+" », le propriétaire) : la barre du « + » y est un cheveu, il
+  se lisait « ı », le « × » « \ », le chrono « II9 », et « œ », « − », « € »
+  lui manquaient. Presque tout ce qui prend `--serif` fait de seize à
+  vingt-six pixels. Une police candidate se photographie d'abord sur
+  « +120 · 7 × 3 = 21 − 5 · 0 10 119 · œ € », en 18 et en 29 px. Marcellus l'a
+  remplacée, ses chiffres pris à Cormorant (`unicode-range: U+30-39`, un
+  fichier que la page a déjà) : son zéro est un « O » — l'Horloge et l'Olympe,
+  qui la portent aussi, le gardent. Une police remplacée part avec son fichier
+  et sa ligne de `LICENCES.txt` (`themes.test.ts`).
 - **Un thème à deux camps a une plaque par camp, jamais une à lui**
   (`PLAQUES`, `shared/plaques.ts` : `bannieres-clans`, `bannieres-royaume`) —
   ses couleurs (aux jetons de son camp), son emblème, sa marche du podium.

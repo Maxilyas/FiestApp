@@ -196,6 +196,31 @@ test('chaque thème a son aperçu dans la boutique, et aucun aperçu n’est orp
   }
 })
 
+test('les polices des thèmes : chacune portée par une feuille, chacune sa licence, aucune oubliée', () => {
+  // Une police remplacée (l'Italiana du Kintsugi) laisserait son fichier et sa licence derrière elle, servis pour rien.
+  const dossier = new URL('../../client/public/fonts/themes/', import.meta.url)
+  const feuilles = THEMES.filter(t => !['velours', 'ivoire'].includes(t.key)).map(t => readFileSync(new URL(`../../client/src/themes/${t.key}.css`, import.meta.url), 'utf8'))
+  const citees = new Set(feuilles.flatMap(css => [...css.matchAll(/\/fonts\/themes\/([\w-]+\.woff2)/g)].map(m => m[1])))
+  const licences = new Set([...readFileSync(new URL('LICENCES.txt', dossier), 'utf8').matchAll(/[\w-]+\.woff2/g)].map(m => m[0]))
+  const livrees = readdirSync(dossier).filter(f => f.endsWith('.woff2')).sort()
+  assert.deepEqual([...citees].sort(), livrees, 'les feuilles citent toutes les polices livrées, et elles seules')
+  assert.deepEqual([...licences].sort(), livrees, 'LICENCES.txt aussi')
+})
+
+test('le Kintsugi se lit : une police aux traits francs, et des chiffres qui ne sont pas des lettres', () => {
+  // L'Italiana perdait la barre de son « + » sur un téléphone (« ı »), son « × » se lisait « \ » et 119 « II9 » ; Marcellus
+  // écrit son zéro comme un « O » : ses chiffres viennent de Cormorant, déjà chargée par la page, et d'elle seule.
+  const css = readFileSync(new URL('../../client/src/themes/kintsugi.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.doesNotMatch(css, /Italiana/)
+  assert.match(css, /--serif:\s*'Chiffres du Kintsugi', Marcellus,/, 'les chiffres passent devant les lettres')
+  const chiffres = css.match(/@font-face\s*\{[^}]*'Chiffres du Kintsugi'[^}]*\}/)?.[0] ?? ''
+  assert.match(chiffres, /unicode-range:\s*U\+30-39;/, 'les dix chiffres, aucune lettre ni aucun signe')
+  const page = readFileSync(new URL('../../client/index.html', import.meta.url), 'utf8')
+  const police = chiffres.match(/url\('([^']+)'\)/)?.[1] ?? 'aucune'
+  assert.ok(page.includes(`rel="preload" href="${police}"`), `${police} est déjà chargée par la page`)
+  assert.match(css, /font-variant-numeric:\s*lining-nums;/, 'Cormorant écrit ses chiffres à l’ancienne : son « 1 » y serait un « I »')
+})
+
 test('le thème suit la personne : toutes ses pages le portent, jamais l’écran commun ni le QG', () => {
   // « Mes quiz », « Compte », « Créer un salon », le bilan d'une soirée
   // restaient en Velours sous un profil qui portait la Licorne : les pièces
