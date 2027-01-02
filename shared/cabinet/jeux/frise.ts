@@ -20,7 +20,15 @@
 
 import type { Niveau } from '../../campagne'
 import { QUESTION_DE_LA_FRISE, anneeDite } from '../../frise'
-import { DUREES_DES_JEUX, ECART_DES_ANNEES_DE_LA_FRISE, ECART_D_UNE_FRISE_EPIQUE, ERREURS_DE_LA_FRISE, ERREURS_D_UN_OUBLI, VAGUES_DE_LA_FRISE } from '../bareme'
+import {
+  DUREES_DES_JEUX,
+  ECART_DES_ANNEES_DE_LA_FRISE,
+  ECART_D_UNE_FRISE_EPIQUE,
+  ERREURS_DE_LA_FRISE,
+  ERREURS_DE_LA_PREMIERE_VAGUE,
+  ERREURS_D_UN_OUBLI,
+  VAGUES_DE_LA_FRISE,
+} from '../bareme'
 import { idDeLaFriseATheme, idDeLaFriseDeSujet, type PieceDuCabinet } from '../pieces'
 import { GESTE_A_JUGER, battre, champsDuGeste, reponseEnvoyee, rienAEclairer, type RegleQuiTranche } from './outils'
 import { justeDeLaPiece, type VerdictDUneManche } from './regle'
@@ -49,6 +57,15 @@ export interface FriseAPartager {
   niveau?: Niveau
 }
 
+/** Les erreurs qu'une manche tolère, au plus, pour ★★★, ★★ et ★. */
+export type ErreursTolerees = readonly [number, number, number]
+
+/**
+ * Ce que tolère une manche tirée avant le 2 janvier 2027, qui ne le disait pas : sans faute ★★★, une erreur ★★, au-delà
+ * rien — la première comme les autres. En dur : jugée au barème du jour, une partie d'hier changerait d'étoiles.
+ */
+const TOLEREES_D_AVANT: ErreursTolerees = [0, 1, 1]
+
 /** Ce que le départ fige d'une manche de la Frise : toute la frise, et la vague que cette manche pose. */
 export interface FriseTiree {
   jeu: 'frise'
@@ -61,6 +78,8 @@ export interface FriseTiree {
   vagues: number[][]
   /** La vague de cette manche : celles d'avant sont ses ancres. */
   vague: number
+  /** Les erreurs que cette manche tolère, au barème du jour de son tirage ; absentes avant le 2 janvier 2027 (`TOLEREES_D_AVANT`). */
+  tolerees?: ErreursTolerees
   savais: string | null
   categorie: string
   niveau?: Niveau
@@ -153,19 +172,23 @@ export function erreursDeLaFrise(ordre: readonly number[], annees: readonly numb
  * de côté, `ERREURS_D_UN_OUBLI` — autant que la pire place, la sienne et celle
  * du voisin qu'il contredit. Poser n'est ainsi jamais pire que s'abstenir : à
  * une, laisser de côté celui dont on doute valait ★★ et une pièce juste, et un
- * seul jeton posé à la première manche, ★ sans rien ranger.
+ * seul jeton posé à la première manche, ★ sans rien ranger. À deux, ce jeton
+ * seul en compte quatre : rien, même à la première manche.
  */
 export const erreursComptees = (ordre: readonly number[], faux: readonly number[]) =>
   faux.reduce((n, x) => n + (ordre.includes(x) ? 1 : ERREURS_D_UN_OUBLI), 0)
 
+/** Ce que tolère une vague, au barème du code : seules les manches qui se tirent le lisent. */
+const tolereesALaVague = (vague: number): ErreursTolerees => (vague === 0 ? ERREURS_DE_LA_PREMIERE_VAGUE : ERREURS_DE_LA_FRISE)
+
 /**
- * Les étoiles de tant d'erreurs comptées, au premier palier qui les tolère
- * (`ERREURS_DE_LA_FRISE`) : sans faute ★★★, une ★★, au-delà rien — deux ne
- * valent plus ★ depuis le calibrage du 25 octobre 2026. Un palier que sa borne
- * ne fait pas monter n'est jamais atteint.
+ * Les étoiles de tant d'erreurs comptées, au premier palier qui les tolère :
+ * sans faute ★★★, une ★★, et deux, ★ à la première manche seulement
+ * (`ERREURS_DE_LA_PREMIERE_VAGUE`). Un palier que sa borne ne fait pas monter
+ * n'est jamais atteint.
  */
-export function etoilesDeLaFrise(erreurs: number): VerdictDUneManche['naturel'] {
-  const palier = ERREURS_DE_LA_FRISE.findIndex(au => erreurs <= au)
+export function etoilesDeLaFrise(erreurs: number, tolerees: ErreursTolerees = TOLEREES_D_AVANT): VerdictDUneManche['naturel'] {
+  const palier = tolerees.findIndex(au => erreurs <= au)
   return (palier < 0 ? 0 : 3 - palier) as VerdictDUneManche['naturel']
 }
 
@@ -213,6 +236,7 @@ export function friseEnVagues(frise: FriseAPartager, hasard: () => number): Fris
     evenements: evenements.map(e => ({ ...e })),
     vagues: vagues.map(v => [...v]),
     vague,
+    tolerees: [...tolereesALaVague(vague)],
     savais: frise.savais,
     categorie: frise.categorie,
     ...(frise.niveau ? { niveau: frise.niveau } : {}),
@@ -314,7 +338,7 @@ export const REGLE_DE_LA_FRISE: RegleQuiTranche<FriseTiree, EtatDeLaFrise, Geste
     // Les ancres seules, c'est n'avoir rien posé : rien, et `composee` NULL — rien de rangé au journal.
     if (!reponse.rangs.some(r => nouveaux.includes(r))) return RIEN_DE_RANGE
     const faux = erreursDeLaFrise(reponse.rangs, t.evenements.map(e => e.annee), nouveaux)
-    const naturel = etoilesDeLaFrise(erreursComptees(reponse.rangs, faux))
+    const naturel = etoilesDeLaFrise(erreursComptees(reponse.rangs, faux), t.tolerees)
     const juste = justeDeLaPiece(naturel, 'frise') === true
     return { naturel, pieces: [{ juste, choix: juste ? 0 : -1, composee: composee(reponse.rangs) }] }
   },

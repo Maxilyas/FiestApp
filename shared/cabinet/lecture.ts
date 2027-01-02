@@ -56,7 +56,7 @@ import type { DetailTire } from './jeux/detail'
 import type { EpingleTiree } from './jeux/epingle'
 import { TAILLES_DU_FILET, type FiletTire } from './jeux/filet'
 import { AIDES_DU_FILET, type CleDAideDuFilet, type FiletEnDeuxTempsTire, type RepereDuFilet, type TrancheDuFilet } from './jeux/filetEnDeuxTemps'
-import type { EvenementTire, FriseTiree } from './jeux/frise'
+import type { ErreursTolerees, EvenementTire, FriseTiree } from './jeux/frise'
 import type { IndicesTires } from './jeux/indices'
 import type { MotTire } from './jeux/mot'
 import type { PariTire } from './jeux/pari'
@@ -244,6 +244,9 @@ function laFrise(x: Brut): FriseTiree | null {
   // oublié ne se poserait jamais. Leur nombre est celui de la frise tirée, jamais relu au barème du jour.
   const poses = vagues?.flat() ?? []
   if (!vagues || new Set(poses).size !== poses.length || poses.length !== evenements.length || !entier(x.vague, 0, vagues.length - 1)) return null
+  // Ce qu'elle tolère d'erreurs, figé au tirage : une borne par étoile, qui ne redescend jamais — absent, la règle d'avant.
+  const t = x.tolerees
+  if (t !== undefined && !(Array.isArray(t) && t.length === 3 && t.every((n, i) => entier(n, i === 0 ? 0 : t[i - 1], ELEMENTS_D_UNE_REPONSE_MAX)))) return null
   return {
     jeu: 'frise',
     sorte: x.sorte,
@@ -252,6 +255,7 @@ function laFrise(x: Brut): FriseTiree | null {
     evenements,
     vagues,
     vague: x.vague,
+    ...(t !== undefined && { tolerees: [t[0], t[1], t[2]] satisfies ErreursTolerees }),
     savais: x.savais,
     categorie: x.categorie,
     ...(x.niveau !== undefined && { niveau: x.niveau as Niveau }),

@@ -325,11 +325,22 @@ export const ECART_DES_ANNEES_DE_LA_FRISE = 3
  * valaient ★ jusqu'au calibrage du 25 octobre 2026 : avec des vagues de deux,
  * une manche où les deux nouveaux venus sont posés ne descendait jamais sous
  * ★, et qui rangeait au hasard gagnait une commune 28,2 fois sur cent — 12,2
- * désormais, quand l'occasionnel en garde 86,7. La première manche, sans
- * ancre, se joue ainsi tout ou rien : deux voisins dans le désordre y sont faux
- * tous deux, un oubli en compte deux, et une seule erreur n'y est pas possible.
+ * alors, quand l'occasionnel en gardait 86,7. La première manche a les siennes
+ * (`ERREURS_DE_LA_PREMIERE_VAGUE`). Figées au tirage (`FriseTiree.tolerees`) :
+ * changées, elles ne valent que pour les parties qui commencent.
  */
 export const ERREURS_DE_LA_FRISE: readonly [number, number, number] = [0, 1, 1]
+/**
+ * La Frise, à sa première manche : deux erreurs y gardent ★ — un seul des trois
+ * événements à sa place. Sans ancre, une seule erreur n'y est pas possible :
+ * deux voisins dans le désordre sont faux tous deux, un oubli en compte deux.
+ * Au barème des autres manches, elle se jouait donc tout ou rien, et c'était la
+ * plus dure des trois : en production, 60 % de zéros sur 85 manches, contre 29
+ * aux deux autres, et 43 de ces 51 zéros avaient un événement bien placé
+ * (le 2 janvier 2027, `retours/2027-01-02/la-frise.md`), ce qu'un joueur ne
+ * comprenait pas. Figées au tirage, comme les autres.
+ */
+export const ERREURS_DE_LA_PREMIERE_VAGUE: readonly [number, number, number] = [0, 1, 2]
 /** La Frise : un nouveau venu laissé de côté compte autant que la pire place — la sienne, et celle du voisin qu'il contredit : poser n'est jamais pire que s'abstenir. */
 export const ERREURS_D_UN_OUBLI = 2
 /**

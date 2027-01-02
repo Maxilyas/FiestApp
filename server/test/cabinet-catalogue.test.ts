@@ -69,7 +69,7 @@ import {
 } from '../../shared/cabinet/pieces'
 import { DANS_LA_FRANCE, dansLaFrance, distanceKm, projeter, deprojeter, LARGEUR_DE_LA_CARTE, HAUTEUR_DE_LA_CARTE } from '../../shared/cabinet/france'
 import { FORME_D_UN_IDENTIFIANT, FORME_D_UNE_CLE } from '../../shared/cabinet/contenu'
-import { CLES_DES_JEUX, JEUX, MOTS_DU_PARI, baremeDesErreurs, justeDeLaPiece, motsDuPari, type CleDeJeu } from '../../shared/cabinet/jeux/regle'
+import { CLES_DES_JEUX, JEUX, MOTS_DU_PARI, baremeDeLaFrise, baremeDesErreurs, justeDeLaPiece, motsDuPari, type CleDeJeu } from '../../shared/cabinet/jeux/regle'
 
 /** La table des cartes peintes, telle que la chaîne `peindre` l'écrit — un fichier du client, lu par son adresse. */
 const peintes = async (): Promise<Record<string, unknown>> =>
@@ -460,8 +460,9 @@ test('dix jeux, chacun ses mots, son chrono et son barème dit', () => {
     `à moins de ${B.KM_DE_L_EPINGLE[0]} km ★★★ · ${B.KM_DE_L_EPINGLE[1]} km ★★ · ${B.KM_DE_L_EPINGLE[2]} km ★ — un indice, ${etoiles(B.ETOILES_AUX_INDICES_DE_L_EPINGLE[1])} au plus · deux indices, ${etoiles(B.ETOILES_AUX_INDICES_DE_L_EPINGLE[2])} au plus`,
   )
   // La Frise, depuis le calibrage du 25 octobre 2026 : deux erreurs ne valent plus une étoile, et l'annonce ne dit
-  // pas le palier qui n'existe plus (« deux à une ★ », lu tel quel des bornes [0, 1, 1]).
-  assert.equal(JEUX.frise.bareme, 'sans faute ★★★ · une erreur ★★')
+  // pas le palier qui n'existe plus (« deux à une ★ », lu tel quel des bornes [0, 1, 1]) — sauf à la première manche,
+  // depuis le 2 janvier 2027, et l'annonce dit que c'est à elle seule.
+  assert.equal(JEUX.frise.bareme, 'sans faute ★★★ · une erreur ★★ · deux erreurs à la première manche ★')
   assert.equal(JEUX.mot.bareme, 'en 1 ou 2 essais ★★★ · 3 ou 4 ★★ · 5 ★')
   assert.equal(JEUX.detail.bareme, 'au premier coup d’œil ★★★ · un pas ★★ · deux ★')
   // Le Filet dit celui qui se joue (`FILET_EN_DEUX_TEMPS`) : en deux temps depuis le 9 novembre 2026, la bonne époque puis ses
@@ -506,6 +507,7 @@ test('dix jeux, chacun ses mots, son chrono et son barème dit', () => {
   assert.deepEqual(B.INDICES_DES_ETOILES, [2, 4])
   assert.equal(B.INDICES_D_UNE_FICHE, 5)
   assert.deepEqual(B.ERREURS_DE_LA_FRISE, [0, 1, 1])
+  assert.deepEqual(B.ERREURS_DE_LA_PREMIERE_VAGUE, [0, 1, 2])
   assert.deepEqual(B.ETOILES_AU_CADRAGE, [3, 2, 1, 0])
   assert.deepEqual(B.ETOILES_DU_FILET, { petit: 3, moyen: 2, grand: 1 })
   assert.deepEqual(B.ETOILES_DU_PARI, { garder: 2, parier: 3, perdu: 1 })
@@ -520,6 +522,10 @@ test('le barème des erreurs dit à l’annonce ne dit jamais un palier vide', (
   assert.equal(baremeDesErreurs([0, 2, 4]), 'sans faute ★★★ · une ou deux erreurs ★★ · trois ou quatre ★')
   assert.equal(baremeDesErreurs([0, 0, 1]), 'sans faute ★★★ · une erreur ★')
   assert.equal(baremeDesErreurs([1, 1, 3]), 'au plus une erreur ★★★ · deux ou trois ★')
+  // La première manche de la Frise ne se dit que si elle tolère plus que les autres.
+  assert.equal(baremeDeLaFrise([0, 1, 1], [0, 1, 2]), 'sans faute ★★★ · une erreur ★★ · deux erreurs à la première manche ★')
+  assert.equal(baremeDeLaFrise([0, 1, 1], [0, 1, 1]), 'sans faute ★★★ · une erreur ★★')
+  assert.equal(baremeDeLaFrise([0, 1, 2], [0, 1, 2]), 'sans faute ★★★ · une erreur ★★ · deux ★')
   for (const bornes of [[0, 1, 1], [0, 0, 1], [1, 1, 3], [0, 0, 0]]) assert.doesNotMatch(baremeDesErreurs(bornes), /\b(\S+) à (\S+)\b/, `${bornes}`)
 })
 
