@@ -19,6 +19,7 @@ import {
   ANNEAUX_DES_GRANDEURS,
   DUREES_DES_JEUX,
   ERREURS_DE_LA_FRISE,
+  ERREURS_DE_LA_PREMIERE_VAGUE,
   ESSAIS_DES_ETOILES,
   ESSAIS_DU_MOT,
   ETOILES_AU_CADRAGE,
@@ -132,6 +133,17 @@ export function baremeDesErreurs(bornes: readonly number[]): string {
 }
 
 /**
+ * Le barème de la Frise : celui de toutes ses manches, puis l'étoile que la
+ * première garde à plus d'erreurs — « sans faute ★★★ · une erreur ★★ · deux
+ * erreurs à la première manche ★ ». Sans ce dernier mot, l'annonce taisait
+ * qu'une manche 1 à moitié rangée ne vaut pas zéro.
+ */
+export function baremeDeLaFrise(bornes: readonly number[], premiere: readonly number[]): string {
+  const au = premiere[2]
+  return baremeDesErreurs(bornes) + (au > bornes[2] ? ` · ${enLettres(au, 'feminin')} erreurs à la première manche ${etoiles(1)}` : '')
+}
+
+/**
  * Les mots du Pari qui comptent ses étoiles, au nombre du barème : une étoile
  * gardée, puis deux depuis le calibrage du 25 octobre 2026. Une seule source,
  * que l'annonce, le refus et la révélation du jeu (`pari.ts`) lisent, et la page
@@ -234,7 +246,7 @@ export const JEUX: Readonly<Record<CleDeJeu, DescriptionDUnJeu>> = {
     nom: 'La Frise',
     a: 'à la Frise',
     geste: 'Range les événements du plus ancien au plus récent : à chaque manche, la frise s’allonge.',
-    bareme: baremeDesErreurs(ERREURS_DE_LA_FRISE),
+    bareme: baremeDeLaFrise(ERREURS_DE_LA_FRISE, ERREURS_DE_LA_PREMIERE_VAGUE),
     eclairer: 'dévoile l’année d’un nouveau venu',
     changeable: false,
     etapes: 1,

@@ -58,6 +58,7 @@ import {
   ECART_D_UNE_FRISE_EPIQUE,
   EFFACES_AU_PLUS,
   ERREURS_DE_LA_FRISE,
+  ERREURS_DE_LA_PREMIERE_VAGUE,
   ERREURS_D_UN_OUBLI,
   ETOILES_AU_CADRAGE,
   EVENEMENTS_D_UNE_FRISE_A_THEME,
@@ -672,26 +673,30 @@ test('la Frise : un nouveau venu est faux si une ancre le contredit, ou, entre l
   assert.deepEqual(erreursDeLaFrise([2, 1, 0], [1969, 1903, 1927], [0, 1, 2]), [1, 2], '1927 avant 1903 : les deux se contredisent')
 })
 
-test('la Frise : sans faute ★★★, une erreur ★★, deux rien — un laissé de côté en compte deux, et rien de posé, rien', () => {
+test('la Frise : sans faute ★★★, une erreur ★★, deux ★ à la première manche et rien ensuite — un laissé de côté en compte deux, et rien de posé, rien', () => {
   // Deux erreurs valaient ★ jusqu'au calibrage du 25 octobre 2026 : avec des vagues de deux, une manche où les deux
   // nouveaux venus sont posés ne descendait jamais sous ★, et qui rangeait au hasard gagnait une commune plus
   // d'une partie sur quatre (28,2 %, près du double du Détail, le suivant). Sans faute ou une erreur, désormais ;
-  // au-delà, rien.
+  // au-delà, rien — sauf à la première manche, depuis le 2 janvier 2027 : deux erreurs y gardent ★, un événement sur
+  // trois à sa place.
   assert.deepEqual([...ERREURS_DE_LA_FRISE], [0, 1, 1])
+  assert.deepEqual([...ERREURS_DE_LA_PREMIERE_VAGUE], [0, 1, 2])
   assert.equal(ERREURS_D_UN_OUBLI, 2)
-  assert.deepEqual([0, 1, 2, 3, 4].map(etoilesDeLaFrise), [3, 2, 0, 0, 0])
+  assert.deepEqual([0, 1, 2, 3, 4].map(n => etoilesDeLaFrise(n, ERREURS_DE_LA_FRISE)), [3, 2, 0, 0, 0])
+  assert.deepEqual([0, 1, 2, 3, 4].map(n => etoilesDeLaFrise(n, ERREURS_DE_LA_PREMIERE_VAGUE)), [3, 2, 1, 0, 0])
   assert.equal(erreursComptees([0, 2], [1, 2]), 1 + ERREURS_D_UN_OUBLI, 'un faux posé, un laissé de côté')
   const [premiere, , troisieme] = uneFrise('bareme')
   const juste = [...premiere.vagues[0]].sort((a, b) => a - b)
   // La première manche : trois nouveaux venus, aucune ancre.
   const cas: [number[], number, boolean][] = [
     [juste, 3, true],
-    [[juste[0], juste[2], juste[1]], 0, false], // deux voisins échangés : deux erreurs
-    [[juste[2], juste[0], juste[1]], 0, false], // un bloc décalé : deux erreurs
-    [[juste[2], juste[1], juste[0]], 0, false],
+    [[juste[0], juste[2], juste[1]], 1, false], // deux voisins échangés : deux erreurs, un à sa place
+    [[juste[2], juste[0], juste[1]], 1, false], // un bloc décalé : deux erreurs
+    [[juste[2], juste[1], juste[0]], 0, false], // à rebours : trois
     // Laissé de côté, il compte autant que la pire place : à une erreur, ne pas poser celui dont on doute valait
-    // ★★ et une pièce juste, quand le poser n'importe où ailleurs qu'à sa place en coûtait deux.
-    [[juste[1], juste[2]], 0, false],
+    // ★★ et une pièce juste, quand le poser n'importe où ailleurs qu'à sa place en coûtait deux. À deux, il vaut ce
+    // que la pire place laisse : ★, comme les deux échangés.
+    [[juste[1], juste[2]], 1, false],
     // Un seul jeton posé n'a personne pour le contredire : à une erreur par oubli, il valait ★ sans rien ranger.
     [[juste[0]], 0, false],
     [[juste[1]], 0, false],
@@ -723,13 +728,14 @@ test('la Frise : sans faute ★★★, une erreur ★★, deux rien — un laiss
   assert.equal(REGLE_DE_LA_FRISE.juger(troisieme, e, repondre(troisieme, tout)).naturel, 3)
 })
 
-test('la Frise : à la première manche, sans ancre, une seule erreur ne se peut pas — tout ou rien', () => {
+test('la Frise : à la première manche, sans ancre, une seule erreur ne se peut pas — deux y gardent une étoile', () => {
   // Sans ancre, deux voisins dans le désordre se contredisent l'un l'autre, faux tous les deux, et un oubli compte
-  // deux erreurs (`ERREURS_D_UN_OUBLI`) : la première manche n'a que zéro erreur, ou deux au moins. Depuis que deux
-  // erreurs ne valent plus une étoile (le calibrage du 25 octobre 2026), elle se joue ★★★ ou rien — deux voisins
-  // échangés y valaient ★. Le palier ★★ que l'annonce dit ne s'atteint qu'aux manches 2 et 3, parmi des ancres.
+  // deux erreurs (`ERREURS_D_UN_OUBLI`) : la première manche n'a que zéro erreur, ou deux au moins. Du calibrage du
+  // 25 octobre 2026 au 2 janvier 2027, elle se jouait donc ★★★ ou rien, et c'était la plus dure des trois : 60 % de
+  // zéros en production, cinq sur six avec un événement à sa place (`retours/2027-01-02/la-frise.md`). Le palier ★★
+  // que l'annonce dit ne s'atteint qu'aux manches 2 et 3, parmi des ancres.
   const annees = EVENEMENTS.map(x => x.annee)
-  const [premiere, deuxieme, troisieme] = uneFrise('tout ou rien')
+  const [premiere, deuxieme, troisieme] = uneFrise('première manche')
   const nouveaux = premiere.vagues[0]
   // Toutes les réponses où quelque chose est posé : un, deux ou les trois nouveaux venus, dans chaque ordre.
   const ordres = (reste: readonly number[]): number[][] => reste.flatMap(x => [[x], ...ordres(reste.filter(y => y !== x)).map(o => [x, ...o])])
@@ -738,10 +744,14 @@ test('la Frise : à la première manche, sans ancre, une seule erreur ne se peut
     const compte = erreursComptees(rangs, erreursDeLaFrise(rangs, annees, nouveaux))
     assert.notEqual(compte, 1, `${rangs} : une seule erreur à la première manche`)
     const v = REGLE_DE_LA_FRISE.juger(premiere, REGLE_DE_LA_FRISE.ouvrir(premiere), repondre(premiere, rangs))
-    assert.equal(v.naturel, compte === 0 ? 3 : 0, `${rangs}`)
+    assert.equal(v.naturel, compte === 0 ? 3 : compte === 2 ? 1 : 0, `${rangs}`)
+    // Une étoile ne fait pas une pièce juste : le journal et la fraîcheur lisent la même règle qu'aux autres jeux.
+    assert.equal(v.pieces[0].juste, compte === 0, `${rangs}`)
     etoiles.set(v.naturel, (etoiles.get(v.naturel) ?? 0) + 1)
   }
-  assert.deepEqual(Object.fromEntries(etoiles), { 0: 14, 3: 1 }, 'quinze réponses : une seule à ★★★, les quatorze autres à rien')
+  // Quinze réponses : l'ordre juste ; à ★, les quatre ordres qui n'en mettent qu'un à sa place et les trois paires bien
+  // rangées ; à rien, l'ordre à rebours, les trois paires à l'envers et les trois jetons seuls.
+  assert.deepEqual(Object.fromEntries(etoiles), { 0: 7, 1: 7, 3: 1 })
   // Parmi des ancres, une erreur se peut : l'un des deux nouveaux venus à sa place, l'autre qu'une ancre contredit.
   for (const t of [deuxieme, troisieme]) {
     const ancres = t.vagues.slice(0, t.vague).flat().sort((a, b) => a - b)
@@ -759,6 +769,21 @@ test('la Frise : à la première manche, sans ancre, une seule erreur ne se peut
     }
     assert.ok(uneErreur > 0, `manche ${t.vague + 1} : une erreur s’y fait, ★★`)
   }
+})
+
+test('la Frise : chaque manche fige au tirage ce qu’elle tolère — une frise d’avant garde ses étoiles', () => {
+  // Le pli rejoue une partie finie pour son bilan et « Mes réponses » : jugée au barème du jour, la première manche d'hier,
+  // à zéro, se relirait à une étoile, et la traversée qui l'a comptée ratée se contredirait.
+  const ts = uneFrise('figée')
+  assert.deepEqual(ts.map(t => t.tolerees), [[0, 1, 2], [0, 1, 1], [0, 1, 1]])
+  const [premiere] = ts
+  const [a, b, c] = [...premiere.vagues[0]].sort((x, y) => x - y)
+  const { tolerees: _, ...davant } = premiere
+  const etoiles = (t: FriseTiree, rangs: number[]) => REGLE_DE_LA_FRISE.juger(t, REGLE_DE_LA_FRISE.ouvrir(t), repondre(t, rangs)).naturel
+  assert.deepEqual([[a, b, c], [b, a, c], [c, b, a]].map(o => etoiles(premiere, o)), [3, 1, 0])
+  assert.deepEqual([[a, b, c], [b, a, c], [c, b, a]].map(o => etoiles(davant, o)), [3, 0, 0], 'tirée avant le 2 janvier 2027')
+  // Et c'est le tirage qui décide, pas le barème du jour : ce qu'une partie commencée tolère ne bouge plus.
+  assert.equal(etoiles({ ...premiere, tolerees: [0, 2, 2] }, [b, a, c]), 2)
 })
 
 test('la Frise : deux nouveaux venus collés au bout, sans rien savoir des ancres, ne sont justes qu’à leur vraie place', () => {

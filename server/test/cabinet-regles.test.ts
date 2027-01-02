@@ -688,6 +688,19 @@ test('un départ se relit variante par variante — la zone de l’Épingle et l
   assert.ok(lireLeDepart(filet), 'un départ écrit est un fait : le barème du jour ne le rejuge pas')
   // La Frise : trois vagues d'une même frise, chacune à sa manche, jamais de rechange.
   const frise = JSON.parse(JSON.stringify(departDe('frise')))
+  // Ce que chaque manche tolère d'erreurs, figé depuis le 2 janvier 2027 : relu tel quel, absent d'une frise d'avant —
+  // qui se lit toujours, jugée à sa règle —, refusé s'il ne dit pas une borne par étoile qui ne redescend jamais.
+  assert.deepEqual(lireLeDepart(frise)?.tirages.map(t => (t as FriseTiree).tolerees), [[0, 1, 2], [0, 1, 1], [0, 1, 1]])
+  const davant = JSON.parse(JSON.stringify(frise))
+  for (const t of davant.tirages) delete t.tolerees
+  const relue = lireLeDepart(davant)
+  assert.ok(relue, 'une frise tirée avant se lit')
+  assert.ok(relue.tirages.every(t => !('tolerees' in t)))
+  for (const tolerees of [null, 2, [], [0, 1], [0, 1, 1, 1], [0, 2, 1], [-1, 1, 1], [0, 1, 1.5], [0, '1', 2]]) {
+    const faussee = JSON.parse(JSON.stringify(frise))
+    faussee.tirages[0].tolerees = tolerees
+    assert.equal(lireLeDepart(faussee), null, JSON.stringify(tolerees))
+  }
   frise.tirages = [frise.tirages[1], frise.tirages[0], frise.tirages[2]]
   assert.equal(lireLeDepart(frise), null)
 })

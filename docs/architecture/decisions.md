@@ -2633,6 +2633,15 @@ Le prix, que le propriétaire peut trancher autrement : la découverte. Le bon n
 
 *Fichiers : `shared/cabinet/{bareme,partie,lecture,pouvoirs}.ts`, `shared/cabinet/jeux/{filetEnDeuxTemps,filets,regle}.ts`, `client/src/views/cabinet/jeux/FiletEnDeuxTemps.tsx`, `client/src/styles.css`, `server/scripts/calibrage-cabinet.ts`, `server/test/{cabinet-filet-en-deux-etapes,cabinet-filet-en-deux-temps,cabinet-ecran-filet,cabinet-secret}.test.ts`, `retours/2026-11-17/`*
 
+### La première manche de la Frise n'est plus tout ou rien
+**Contexte** : le 2 janvier 2027, un joueur demande pourquoi, à la Frise, un élément juste ne vaut pas une étoile, et ce qui sépare une étoile de deux. Il n'y en avait jamais une : sans faute ★★★, une erreur ★★, au-delà rien, depuis le calibrage du 25 octobre 2026. Et à la première manche, trois événements sans ancre, une seule erreur ne se peut pas — deux voisins échangés sont faux tous deux — : elle se jouait ★★★ ou zéro. En production, 245 manches de quatorze joueurs : 60 % de zéros à la première manche, 28 et 30 aux deux suivantes ; 43 de ces 51 zéros n'avaient que deux erreurs, un événement à sa place. La Frise était, avec le Pari, le jeu aux plus nombreux zéros (40 %), et de loin le moins choisi sur la carte : 12 fois sur cent, 23 pour le Filet (`retours/2027-01-02/la-frise.md`).
+
+**Décision** : à la première manche, deux erreurs gardent une étoile (`ERREURS_DE_LA_PREMIERE_VAGUE`), et l'annonce le dit : « sans faute ★★★ · une erreur ★★ · deux erreurs à la première manche ★ ». Aux manches 2 et 3, rien ne change. Écartés : **une étoile par élément juste, à la lettre** — les manches 2 et 3 n'ont que deux événements à poser, et n'auraient plus donné que deux étoiles — ; **le barème d'avant le 25 octobre**, deux erreurs à une étoile partout — aux vagues de deux, une manche toute posée ne descendait jamais sous ★, même rien à sa place, et c'est ce que le calibrage avait retiré.
+
+**Conséquence** : rejouées à cette règle, les mêmes 245 manches passent de 40 à 22 % de zéros, et la première de 60 à 9 %. Le prix est à la première manche, qui ne coûte presque plus de cœur : rangée au hasard, elle le garde cinq fois sur six au lieu d'une. Au calibrage, la traversée n'en bouge pas — 44,4 gagnées sur cent au moyen, 44,1 avant. Ce qu'une manche tolère se fige au tirage (`FriseTiree.tolerees`), comme l'étoile du pari perdu : une frise tirée avant se juge à sa règle, en dur, sans version du départ. Une étoile ne fait toujours pas une pièce juste. Que la Frise soit plus choisie, rien ne le dit : son rejet peut tenir à l'écran ou au thème, et se relira sur la carte (`reproductions/la-frise-en-production.mts`).
+
+*Fichiers : `shared/cabinet/{bareme,lecture}.ts`, `shared/cabinet/jeux/{frise,regle}.ts`, `server/test/{cabinet-jeux-images,cabinet-regles,cabinet-catalogue}.test.ts`, `retours/2027-01-02/`*
+
 ## L'Invasion
 
 ### Une saison commune, dérivée des réponses de chacun
