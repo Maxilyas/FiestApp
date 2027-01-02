@@ -440,6 +440,9 @@ const releve = (qcm: number, justes: number, rang: number) => ({
   rang,
 })
 
+// « Mes soirées » n'écrit l'année que d'une soirée d'une autre année que celle-ci : écrites 2026 et 2025, les deux
+// l'affichaient dès le 1er janvier 2027, et le test rougissait tout seul.
+const CETTE_ANNEE = new Date().getFullYear()
 const vecu = {
   ...profil,
   vitrine: [],
@@ -463,8 +466,8 @@ const vecu = {
   },
   categories: { Histoire: { questions: 10, justes: 9 }, Sciences: { questions: 10, justes: 7 } },
   soirees: [
-    { soireeId: 's2', chez: 'Antoine', slug: 'chez-antoine', titre: 'Soirée jeux', joueurId: 'j2', xp: 214, gain: {}, releve: releve(10, 8, 1), at: Date.UTC(2026, 8, 29, 19) },
-    { soireeId: 's1', chez: 'Hugo', slug: 'chez-hugo', titre: null, joueurId: null, xp: 120, gain: {}, releve: releve(10, 8, 4), at: Date.UTC(2025, 8, 20, 19) },
+    { soireeId: 's2', chez: 'Antoine', slug: 'chez-antoine', titre: 'Soirée jeux', joueurId: 'j2', xp: 214, gain: {}, releve: releve(10, 8, 1), at: Date.UTC(CETTE_ANNEE, 8, 29, 19) },
+    { soireeId: 's1', chez: 'Hugo', slug: 'chez-hugo', titre: null, joueurId: null, xp: 120, gain: {}, releve: releve(10, 8, 4), at: Date.UTC(CETTE_ANNEE - 1, 8, 20, 19) },
   ],
   prix: [{ key: 'prix:eclair', emoji: '⚡', title: 'L’Éclair', rule: 'Le plus rapide', fois: 1 }],
 }
